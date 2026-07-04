@@ -1,24 +1,19 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
-import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Table } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useState, useEffect, useMemo } from 'react'
+import { Col, Form, Modal, Row, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { scopeApi } from '@/app/(admin)/planning-forecasting/projects/utils/scopeApi'
 
-export default function ScopeAndDeliverables({
-  detail,
-  can,
-  loadDetail,
-  deliverableTypeOptions,
-  inclusionOptions,
-}) {
+import DeliverablesTable from './DeliverablesTable'
+import ScopeItemsTable from './ScopeItemsTable'
+
+export default function ScopeAndDeliverables({ detail, can, loadDetail, deliverableTypeOptions, inclusionOptions }) {
   const isDraft = detail?.status === 'draft'
 
   // Modals state
@@ -26,11 +21,11 @@ export default function ScopeAndDeliverables({
   const scopeItemModal = useModal()
   const [editingDeliverable, setEditingDeliverable] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
-  
+
   const [deliverableHistoryOpen, setDeliverableHistoryOpen] = useState(false)
   const [selectedDeliverableForHistory, setSelectedDeliverableForHistory] = useState(null)
   const [deliverableModelHistoryOpen, setDeliverableModelHistoryOpen] = useState(false)
-  
+
   const [scopeItemHistoryOpen, setScopeItemHistoryOpen] = useState(false)
   const [selectedScopeItemForHistory, setSelectedScopeItemForHistory] = useState(null)
   const [scopeItemModelHistoryOpen, setScopeItemModelHistoryOpen] = useState(false)
@@ -55,240 +50,47 @@ export default function ScopeAndDeliverables({
 
   return (
     <>
-      {/* Deliverables Card */}
-      <Card className="border mb-3 shadow-sm">
-        <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
-          <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:box-broken" className="text-primary" />
-            Deliverables
-          </span>
-          <div className="d-flex align-items-center gap-1.5">
-            {can.auditViewModel && (
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                icon="solar:history-broken"
-                onClick={() => setDeliverableModelHistoryOpen(true)}
-              >
-                Audit History
-              </AppButton>
-            )}
-            {isDraft && can.update && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:add-circle-broken"
-                onClick={() => {
-                  setEditingDeliverable(null)
-                  deliverableModal.show()
-                }}
-              >
-                Add Deliverable
-              </AppButton>
-            )}
-          </div>
-        </Card.Header>
-        <CardBody className="p-0">
-          {deliverablesList.length === 0 ? (
-            <div className="text-center py-4 text-muted small">No deliverables defined.</div>
-          ) : (
-            <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
-              <thead className="bg-light-subtle">
-                <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th className="text-center">Due</th>
-                  <th className="text-center">Status</th>
-                  {(can.auditView || (isDraft && can.update)) && <th className="text-end">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {deliverablesList.map((d) => (
-                  <tr key={d.id}>
-                    <td className="font-monospace small">{d.code || '—'}</td>
-                    <td className="fw-medium text-dark">{d.name}</td>
-                    <td>
-                      <Badge bg="light" className="text-dark border text-capitalize">
-                        {d.deliverable_type}
-                      </Badge>
-                    </td>
-                    <td className="text-center">{d.due_date ? formatDate(d.due_date) : '—'}</td>
-                    <td className="text-center">
-                      <span className="badge bg-light border text-dark text-capitalize">{d.status}</span>
-                    </td>
-                    {(can.auditView || (isDraft && can.update)) && (
-                      <td className="text-end">
-                        <div className="d-flex align-items-center justify-content-end gap-1">
-                          {can.auditView && (
-                            <AppButton
-                              variant="soft-secondary"
-                              size="sm"
-                              icon="solar:history-broken"
-                              onClick={() => {
-                                setSelectedDeliverableForHistory(d)
-                                setDeliverableHistoryOpen(true)
-                              }}
-                              title="View history"
-                            />
-                          )}
-                          {isDraft && can.update && (
-                            <>
-                              <AppButton
-                                variant="soft-secondary"
-                                size="sm"
-                                icon="solar:pen-2-broken"
-                                onClick={() => {
-                                  setEditingDeliverable(d)
-                                  deliverableModal.show()
-                                }}
-                              />
-                              <AppButton
-                                variant="soft-danger"
-                                size="sm"
-                                icon="solar:trash-bin-trash-broken"
-                                loading={acting}
-                                onClick={() =>
-                                  actOnItem(
-                                    () => scopeApi.removeDeliverable(d.id),
-                                    'Deliverable removed successfully.'
-                                  )
-                                }
-                              />
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </CardBody>
-      </Card>
+      <DeliverablesTable
+        data={deliverablesList}
+        can={can}
+        isDraft={isDraft}
+        acting={acting}
+        onHistory={(d) => {
+          setSelectedDeliverableForHistory(d)
+          setDeliverableHistoryOpen(true)
+        }}
+        onEdit={(d) => {
+          setEditingDeliverable(d)
+          deliverableModal.show()
+        }}
+        onDelete={(d) => actOnItem(() => scopeApi.removeDeliverable(d.id), 'Deliverable removed successfully.')}
+        onAuditHistoryClick={() => setDeliverableModelHistoryOpen(true)}
+        onAddClick={() => {
+          setEditingDeliverable(null)
+          deliverableModal.show()
+        }}
+      />
 
-      {/* Scope Items Card */}
-      <Card className="border shadow-sm">
-        <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
-          <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
-            <IconifyIcon icon="solar:list-check-broken" className="text-primary" />
-            Scope Items
-          </span>
-          <div className="d-flex align-items-center gap-1.5">
-            {can.auditViewModel && (
-              <AppButton
-                variant="soft-secondary"
-                size="sm"
-                icon="solar:history-broken"
-                onClick={() => setScopeItemModelHistoryOpen(true)}
-              >
-                Audit History
-              </AppButton>
-            )}
-            {isDraft && can.update && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:add-circle-broken"
-                onClick={() => {
-                  setEditingItem(null)
-                  scopeItemModal.show()
-                }}
-              >
-                Add Scope Item
-              </AppButton>
-            )}
-          </div>
-        </Card.Header>
-        <CardBody className="p-0">
-          {scopeItemsList.length === 0 ? (
-            <div className="text-center py-4 text-muted small">No scope items defined.</div>
-          ) : (
-            <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
-              <thead className="bg-light-subtle">
-                <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  <th>Code</th>
-                  <th>Name</th>
-                  <th>Inclusion</th>
-                  <th className="text-center">Effort (h)</th>
-                  {(can.auditView || (isDraft && can.update)) && <th className="text-end">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {scopeItemsList.map((s) => (
-                  <tr key={s.id}>
-                    <td className="font-monospace small">{s.code || '—'}</td>
-                    <td className="fw-medium text-dark">{s.name}</td>
-                    <td>
-                      <Badge
-                        bg={
-                          s.inclusion === 'in_scope'
-                            ? 'success'
-                            : s.inclusion === 'out_of_scope' || s.inclusion === 'exclusion'
-                            ? 'secondary'
-                            : 'info'
-                        }
-                        className="text-capitalize"
-                      >
-                        {String(s.inclusion).replace(/_/g, ' ')}
-                      </Badge>
-                    </td>
-                    <td className="text-center font-monospace">{s.estimated_effort_hours ?? '—'}</td>
-                    {(can.auditView || (isDraft && can.update)) && (
-                      <td className="text-end">
-                        <div className="d-flex align-items-center justify-content-end gap-1">
-                          {can.auditView && (
-                            <AppButton
-                              variant="soft-secondary"
-                              size="sm"
-                              icon="solar:history-broken"
-                              onClick={() => {
-                                setSelectedScopeItemForHistory(s)
-                                setScopeItemHistoryOpen(true)
-                              }}
-                              title="View history"
-                            />
-                          )}
-                          {isDraft && (
-                            <>
-                              {can.update && (
-                                <AppButton
-                                  variant="soft-secondary"
-                                  size="sm"
-                                  icon="solar:pen-2-broken"
-                                  onClick={() => {
-                                    setEditingItem(s)
-                                    scopeItemModal.show()
-                                  }}
-                                />
-                              )}
-                              {can.delete && (
-                                <AppButton
-                                  variant="soft-danger"
-                                  size="sm"
-                                  icon="solar:trash-bin-trash-broken"
-                                  loading={acting}
-                                  onClick={() =>
-                                    actOnItem(
-                                      () => scopeApi.removeScopeItem(s.id),
-                                      'Scope item removed successfully.'
-                                    )
-                                  }
-                                />
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </CardBody>
-      </Card>
+      <ScopeItemsTable
+        data={scopeItemsList}
+        can={can}
+        isDraft={isDraft}
+        acting={acting}
+        onHistory={(s) => {
+          setSelectedScopeItemForHistory(s)
+          setScopeItemHistoryOpen(true)
+        }}
+        onEdit={(s) => {
+          setEditingItem(s)
+          scopeItemModal.show()
+        }}
+        onDelete={(s) => actOnItem(() => scopeApi.removeScopeItem(s.id), 'Scope item removed successfully.')}
+        onAuditHistoryClick={() => setScopeItemModelHistoryOpen(true)}
+        onAddClick={() => {
+          setEditingItem(null)
+          scopeItemModal.show()
+        }}
+      />
 
       {/* Deliverable Modal */}
       <DeliverableModal
@@ -409,9 +211,7 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {record ? 'Edit Deliverable' : 'Add Deliverable'}
-        </Modal.Title>
+        <Modal.Title className="fs-16 fw-semibold text-primary">{record ? 'Edit Deliverable' : 'Add Deliverable'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
@@ -420,21 +220,13 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
               <Form.Label>
                 Code <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control
-                value={form.code}
-                onChange={(e) => set('code', e.target.value)}
-                autoFocus={!record}
-              />
+              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} autoFocus={!record} />
             </Col>
             <Col md={6}>
               <Form.Label>
                 Name <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control
-                value={form.name}
-                onChange={(e) => set('name', e.target.value)}
-                autoFocus={!!record}
-              />
+              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus={!!record} />
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown
@@ -448,29 +240,15 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control
-                type="date"
-                value={form.due_date}
-                onChange={(e) => set('due_date', e.target.value)}
-              />
+              <Form.Control type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Acceptance Criteria</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.acceptance_criteria}
-                onChange={(e) => set('acceptance_criteria', e.target.value)}
-              />
+              <Form.Control as="textarea" rows={2} value={form.acceptance_criteria} onChange={(e) => set('acceptance_criteria', e.target.value)} />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.description}
-                onChange={(e) => set('description', e.target.value)}
-              />
+              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
             </Col>
           </Row>
         </Modal.Body>
@@ -488,16 +266,7 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
 }
 
 // ── Scope Item Modal ──
-const ScopeItemModal = ({
-  show,
-  onHide,
-  baselineId,
-  record,
-  scopeItems = [],
-  deliverables = [],
-  inclusionOptions,
-  onSuccess,
-}) => {
+const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], deliverables = [], inclusionOptions, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -517,17 +286,11 @@ const ScopeItemModal = ({
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   const parentOptions = useMemo(
-    () =>
-      scopeItems
-        .filter((x) => x.id !== record?.id)
-        .map((x) => ({ value: x.id, label: `${x.name} (${x.code || 'No Code'})` })),
-    [scopeItems, record]
+    () => scopeItems.filter((x) => x.id !== record?.id).map((x) => ({ value: x.id, label: `${x.name} (${x.code || 'No Code'})` })),
+    [scopeItems, record],
   )
 
-  const delOptions = useMemo(
-    () => deliverables.map((x) => ({ value: x.id, label: `${x.name} (${x.code || 'No Code'})` })),
-    [deliverables]
-  )
+  const delOptions = useMemo(() => deliverables.map((x) => ({ value: x.id, label: `${x.name} (${x.code || 'No Code'})` })), [deliverables])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -561,9 +324,7 @@ const ScopeItemModal = ({
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {record ? 'Edit Scope Item' : 'Add Scope Item'}
-        </Modal.Title>
+        <Modal.Title className="fs-16 fw-semibold text-primary">{record ? 'Edit Scope Item' : 'Add Scope Item'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
@@ -572,21 +333,13 @@ const ScopeItemModal = ({
               <Form.Label>
                 Code <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control
-                value={form.code}
-                onChange={(e) => set('code', e.target.value)}
-                autoFocus={!record}
-              />
+              <Form.Control value={form.code} onChange={(e) => set('code', e.target.value)} autoFocus={!record} />
             </Col>
             <Col md={8}>
               <Form.Label>
                 Name <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control
-                value={form.name}
-                onChange={(e) => set('name', e.target.value)}
-                autoFocus={!!record}
-              />
+              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus={!!record} />
             </Col>
             <Col md={4}>
               <UniversalSearchableDropdown
@@ -600,11 +353,7 @@ const ScopeItemModal = ({
             </Col>
             <Col md={4}>
               <Form.Label>Effort (hours)</Form.Label>
-              <Form.Control
-                type="number"
-                value={form.estimated_effort_hours}
-                onChange={(e) => set('estimated_effort_hours', e.target.value)}
-              />
+              <Form.Control type="number" value={form.estimated_effort_hours} onChange={(e) => set('estimated_effort_hours', e.target.value)} />
             </Col>
             <Col md={8}>
               <UniversalSearchableDropdown

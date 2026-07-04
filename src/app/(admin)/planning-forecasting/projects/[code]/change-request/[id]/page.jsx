@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Table, Spinner, Button, Modal } from 'react-bootstrap'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Button, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -18,6 +18,7 @@ import { showToast } from '@/utils/toast'
 
 import { scopeApi } from '../../../utils/scopeApi'
 import AddLineModal from '../components/AddLineModal'
+import ChangeLinesTable from '../components/ChangeLinesTable'
 
 export default function ChangeRequestDetailsPage() {
   const params = useParams()
@@ -233,63 +234,12 @@ export default function ChangeRequestDetailsPage() {
             </DetailsCard>
 
             {/* Change Lines Card */}
-            <Card className="border shadow-sm mt-3">
-              <CardHeader className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
-                <h6 className="mb-0">Change Lines</h6>
-                {isDraft && can.update && (
-                  <AppButton
-                    variant="soft-primary"
-                    size="sm"
-                    icon="solar:add-circle-broken"
-                    onClick={lineModal.show}
-                  >
-                    Add Line
-                  </AppButton>
-                )}
-              </CardHeader>
-              <CardBody className="p-0">
-                {(!detail?.lines || detail.lines.length === 0) ? (
-                  <div className="py-4 text-center text-muted small">No change lines added yet.</div>
-                ) : (
-                  <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
-                    <thead className="bg-light-subtle">
-                      <tr className="text-muted font-monospace" style={{ fontSize: '0.78rem' }}>
-                        <th>Action</th>
-                        <th>Target Item / Proposed Payload</th>
-                        <th className="text-center">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detail.lines.map((l) => (
-                        <tr key={l.id}>
-                          <td className="text-capitalize fw-semibold text-dark">{l.action}</td>
-                          <td>
-                            {l.target_scope_item_name || l.target_scope_item ? (
-                              <div>
-                                <span className="text-muted small">Target:</span> {l.target_scope_item_name || l.target_scope_item}
-                              </div>
-                            ) : null}
-                            {l.proposed_payload?.name ? (
-                              <div>
-                                <span className="text-muted small">Proposed:</span> {l.proposed_payload.name}
-                                {l.proposed_payload.inclusion && (
-                                  <Badge bg="light" className="text-dark border ms-1 text-capitalize">
-                                    {String(l.proposed_payload.inclusion).replace(/_/g, ' ')}
-                                  </Badge>
-                                )}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="text-center">
-                            {l.applied ? <Badge bg="success">Applied</Badge> : <Badge bg="secondary">Pending</Badge>}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                )}
-              </CardBody>
-            </Card>
+            <ChangeLinesTable
+              data={detail?.lines || []}
+              isDraft={isDraft}
+              can={can}
+              onAddLineClick={lineModal.show}
+            />
           </Col>
 
           {/* Sidebar / Metadata Col */}

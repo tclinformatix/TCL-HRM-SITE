@@ -29,7 +29,15 @@ export default function BaselineDetailPage() {
   const id = params.id
   const companyId = searchParams.get('company_id') || ''
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-baseline')
+  const { loading: permissionsLoading, can } = useModulePermissions('project-baseline', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'submit',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   // Fetch all utility lookup mappings for scope sub-features
   const {
@@ -151,7 +159,7 @@ export default function BaselineDetailPage() {
           title={detail ? `v${detail.version_no} · ${detail.title}` : 'Scope Baseline Details'}
           subTitle={
             detail && (
-              <div className="d-flex align-items-center gap-1.5 mt-0.5">
+              <div className="d-flex align-items-center gap-2 mt-0.5">
                 <Badge bg="light" className="text-capitalize border text-dark fs-12 px-2 py-1">
                   {detail.status}
                 </Badge>
@@ -160,8 +168,18 @@ export default function BaselineDetailPage() {
             )
           }
           onBack={handleBack}
-          api={scopeApi}
-          canUpdate={false}
+          api={{
+            ...scopeApi,
+            submit: scopeApi.submitBaseline,
+          }}
+          can={can}
+          enableWorkflow={true}
+          onWorkflowSuccess={loadDetail}
+          // canUpdate={isDraft && can.update}
+          setIsEditing={() => {
+            setBaselineEdit(true)
+            baselineModal.show()
+          }}
           canDelete={isDraft && can.delete}
           onDelete={() => scopeApi.removeBaseline(detail.id)}
           onDeleteSuccess={handleBack}
@@ -172,38 +190,6 @@ export default function BaselineDetailPage() {
           extraActions={
             detail && (
               <>
-                {isDraft && can.update && (
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    icon="solar:pen-2-broken"
-                    onClick={() => {
-                      setBaselineEdit(true)
-                      baselineModal.show()
-                    }}
-                  >
-                    Edit
-                  </AppButton>
-                )}
-                {detail.can_submit && can.submit && (
-                  <AppButton
-                    variant="soft-warning"
-                    size="sm"
-                    icon="solar:plain-broken"
-                    loading={acting}
-                    onClick={() =>
-                      triggerConfirm(
-                        'submit',
-                        'Submit Baseline',
-                        'Are you sure you want to submit this scope baseline for approval?',
-                        'warning',
-                        'solar:plain-broken'
-                      )
-                    }
-                  >
-                    Submit
-                  </AppButton>
-                )}
                 {detail.can_freeze && can.freeze && (
                   <AppButton
                     variant="soft-success"
@@ -271,17 +257,6 @@ export default function BaselineDetailPage() {
                   </DetailsField>
                   <DetailsField label="Created At" value={formatDate(detail.created_at)} />
 
-                  <Col xs={12} className="mt-3">
-                    {!isDraft ? (
-                      <InfoAlert variant="warning" className="mb-0">
-                        This baseline is {detail.status}. Edits are locked — raise a Change Request to alter scope.
-                      </InfoAlert>
-                    ) : (
-                      <div className="text-muted small bg-light p-2.5 rounded border">
-                        This baseline is a draft. You can add, edit, or delete deliverables and scope items before submitting it for approval.
-                      </div>
-                    )}
-                  </Col>
                 </DetailsCard>
 
                 {/* Scope And Deliverables Section */}
