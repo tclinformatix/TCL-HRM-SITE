@@ -5,7 +5,7 @@ import { Modal, Form, Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { planningProfileApi } from '../../utils/projectsApi'
+import { planningProfileApi } from '../../../utils/planningProfileApi'
 
 /** Align a project to a strategic goal with a contribution weight. */
 const AlignGoalModal = ({ show, onHide, projectCode, goalOptions = [], onSaved = () => {} }) => {
@@ -59,8 +59,8 @@ const AlignGoalModal = ({ show, onHide, projectCode, goalOptions = [], onSaved =
           </div>
           <div className="mb-3">
             <Form.Label>Contribution Weight</Form.Label>
-            <Form.Control type="number" step="0.01" min="0" max="1" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="e.g. 0.6" />
-            <Form.Text muted>Relative contribution to the goal (0–1).</Form.Text>
+            <Form.Control type="number" step="any" min="0" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="e.g. 25" />
+            <Form.Text muted>Relative contribution weight to the goal.</Form.Text>
           </div>
           <div className="mb-1">
             <Form.Label>Notes</Form.Label>

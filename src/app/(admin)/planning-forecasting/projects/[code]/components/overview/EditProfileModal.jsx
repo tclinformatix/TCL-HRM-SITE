@@ -5,7 +5,7 @@ import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { planningProfileApi } from '../../utils/projectsApi'
+import { planningProfileApi } from '../../../utils/planningProfileApi'
 
 const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low' },
@@ -31,6 +31,8 @@ const EditProfileModal = ({
   programOptions = [],
   categoryOptions = [],
   businessUnitOptions = [],
+  priorityOptions = [],
+  healthOptions = [],
   onSaved = () => {},
 }) => {
   const [priority, setPriority] = useState('')
@@ -41,6 +43,9 @@ const EditProfileModal = ({
   const [plannedStart, setPlannedStart] = useState('')
   const [plannedEnd, setPlannedEnd] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const activePriorityOptions = priorityOptions.length > 0 ? priorityOptions : PRIORITY_OPTIONS
+  const activeHealthOptions = healthOptions.length > 0 ? healthOptions : HEALTH_OPTIONS
 
   useEffect(() => {
     if (!show) return
@@ -93,10 +98,10 @@ const EditProfileModal = ({
         <Modal.Body>
           <Row className="g-3">
             <Col md={6}>
-              <UniversalSearchableDropdown options={PRIORITY_OPTIONS} value={priority} label="Priority" onChange={(e) => setPriority(e.target.value)} placeholder="Select priority" showIcon={false} />
+              <UniversalSearchableDropdown options={activePriorityOptions} value={priority} label="Priority" onChange={(e) => setPriority(e.target.value)} placeholder="Select priority" showIcon={false} />
             </Col>
             <Col md={6}>
-              <UniversalSearchableDropdown options={HEALTH_OPTIONS} value={health} label="Health (RAG)" onChange={(e) => setHealth(e.target.value)} placeholder="Select health" showIcon={false} />
+              <UniversalSearchableDropdown options={activeHealthOptions} value={health} label="Health (RAG)" onChange={(e) => setHealth(e.target.value)} placeholder="Select health" showIcon={false} />
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown options={programOptions} value={program} label="Program" onChange={(e) => setProgram(e.target.value)} placeholder="Select program" showIcon={false} />

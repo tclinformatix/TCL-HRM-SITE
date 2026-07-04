@@ -1,27 +1,14 @@
 import { PLANNING_BASE, getHeaders, handleApiError } from '../../_shared/planningApi'
 
-/**
- * Planning profile + strategic alignment API (nested under planning/projects/{project_code}).
- * `pk` is the project_code (CharField), per the backend PlanningProfileViewSet.
- * Note: unalign-goal is a POST with goal_id in the path (not DELETE).
- */
-
 const PROJECTS = `${PLANNING_BASE}/projects`
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-
-export const planningProfileApi = {
-  /** Returns the profile or throws (404) when none exists yet — caller treats 404 as "no profile". */
-  getProfile: (projectCode) => GET(`${PROJECTS}/${projectCode}/get-planning-profile/`),
-  /** Upsert — first save creates, later saves update. Body: program, category, business_unit, priority, planned_start, planned_end, health, … */
-  setProfile: (projectCode, data) => POST(`${PROJECTS}/${projectCode}/set-planning-profile/`, data),
-  /** Body: strategic_goal, contribution_weight, notes */
-  alignGoal: (projectCode, data) => POST(`${PROJECTS}/${projectCode}/align-goal/`, data),
-  unalignGoal: (projectCode, goalId) => POST(`${PROJECTS}/${projectCode}/unalign-goal/${goalId}/`, {}),
-}
 
 export const projectsApi = {
-  getUtils: () => GET(`${PROJECTS}/utils/`),
+  getUtils: (companyId) => {
+    const p = new URLSearchParams()
+    if (companyId) p.set('company_id', companyId)
+    return GET(`${PROJECTS}/utils/?${p.toString()}`)
+  },
   list: (companyId, { page, page_size, search } = {}) => {
     const p = new URLSearchParams()
     if (companyId) p.set('company_id', companyId)
@@ -31,4 +18,3 @@ export const projectsApi = {
     return GET(`${PROJECTS}/fetch-projects/?${p.toString()}`)
   },
 }
-

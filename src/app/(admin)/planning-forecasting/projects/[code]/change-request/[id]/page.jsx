@@ -1,0 +1,297 @@
+'use client'
+
+import { useCallback, useEffect, useState, useMemo } from 'react'
+import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Button, Modal } from 'react-bootstrap'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import AppButton from '@/components/ui/AppButton'
+import EntityLink from '@/components/planning/EntityLink'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
+import { useModal } from '@/hooks/useModalView'
+import { showToast } from '@/utils/toast'
+
+import { scopeApi } from '../../../utils/scopeApi'
+import AddLineModal from '../components/AddLineModal'
+import ChangeLinesTable from '../components/ChangeLinesTable'
+
+export default function ChangeRequestDetailsPage() {
+  const params = useParams()
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const projectCode = decodeURIComponent(params.code)
+  const crId = params.id
+
+  const company = searchParams.get('company_id') || ''
+
+  const { loading: permissionsLoading, can } = useModulePermissions('project-change-request', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'submit',
+    'audit-view',
+  ])
+
+  const [detail, setDetail] = useState(null)
+  const [detailLoading, setDetailLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
+  const [formData, setFormData] = useState({})
+
+  const lineModal = useModal()
+
+  // Load Change Request Detail
+  const loadDetail = useCallback(async () => {
+    setDetailLoading(true)
+    try {
+      const data = await scopeApi.getCR(crId)
+      setDetail(data?.data || data)
+    } catch (err) {
+      showToast(err.message || 'Failed to load change request details.', 'danger')
+    } finally {
+      setDetailLoading(false)
+    }
+  }, [crId])
+
+  useEffect(() => {
+    loadDetail()
+  }, [loadDetail])
+
+  // Load Option Lookups (Utils)
+  const {
+    initLoading: utilsLoading,
+    scope_change_requests = {},
+    scope_change_line_actions = {},
+    scope_items = {},
+    scopeItemsList = [],
+  } = useModuleUtils(
+    scopeApi.getUtils,
+    {
+      scope_change_requests: { default: {} },
+      scope_change_line_actions: { default: {} },
+      scope_items: { default: {} },
+      scopeItemsList: { default: [], deps: [company], key: 'scope_items' },
+    },
+    { companyId: company }
+  )
+
+  const changeTypeOptions = useOpt(scope_change_requests)
+  const lineActionOptions = useOpt(scope_change_line_actions)
+  const inclusionOptions = useOpt(scope_items)
+
+  // Sync Form Data when toggling Edit mode
+  useEffect(() => {
+    if (detail) {
+      setFormData({
+        title: detail.title || '',
+        change_type: detail.change_type || 'modification',
+        impact_schedule_days: detail.impact_schedule_days ?? '',
+        impact_cost: detail.impact_cost ?? '',
+        description: detail.description || '',
+        justification: detail.justification || '',
+      })
+    }
+  }, [isEditing, detail])
+
+  const setFormVal = (k, v) => setFormData((f) => ({ ...f, [k]: v }))
+
+  // Save changes
+  const handleSave = async (e) => {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault()
+    if (!formData.title?.trim()) return showToast('Title is required.', 'danger')
+
+    setSubmitting(true)
+    try {
+      const payload = {
+        title: formData.title.trim(),
+        change_type: formData.change_type,
+        impact_schedule_days: formData.impact_schedule_days === '' ? null : Number(formData.impact_schedule_days),
+        impact_cost: formData.impact_cost === '' ? null : Number(formData.impact_cost),
+        description: formData.description,
+        justification: formData.justification,
+      }
+      await scopeApi.updateCR(crId, payload)
+      showToast('Change request updated successfully.', 'success')
+      setIsEditing(false)
+      await loadDetail()
+    } catch (err) {
+      showToast(err.message || 'Failed to update change request.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleBack = () => {
+    router.push(`/planning-forecasting/projects/${projectCode}/change-request?company_id=${company}`)
+  }
+
+  const handleWorkflowSuccess = async () => {
+    await loadDetail()
+  }
+
+  const isDraft = detail?.status === 'draft'
+
+  return (
+    <PageAccessGuard featureName="project-change-request" requiredAction="view">
+      <ModuleStateGuard
+        initLoading={permissionsLoading || detailLoading || utilsLoading}
+        subName="Planning & Forecasting"
+        title="Change Request Details"
+      >
+        <DetailsPageHeader
+          record={detail}
+          title={detail ? `${detail.cr_number || 'Change Request'}` : 'Change Request Details'}
+          subTitle={detail?.title}
+          onBack={handleBack}
+          api={{
+            submit: scopeApi.submitCR,
+          }}
+          enableWorkflow={true}
+          onWorkflowSuccess={handleWorkflowSuccess}
+          can={can}
+          isEditing={isEditing}
+          setIsEditing={setIsEditing}
+          onSubmitEdit={handleSave}
+          onCancelEdit={() => setIsEditing(false)}
+          submitting={submitting}
+          showDelete={false}
+          showHistory={true}
+          historyFetchData={() => scopeApi.crHistory(crId)}
+          historyModelName={`Change Request: ${detail?.cr_number || crId}`}
+        />
+
+        <Row className="g-3">
+          <Col lg={8}>
+            {/* General Specs DetailsCard */}
+            <DetailsCard
+              title="Specifications"
+              isEditing={isEditing}
+              editContent={
+                <Form onSubmit={handleSave}>
+                  <Row className="g-3">
+                    <DetailsFormField
+                      label="Title"
+                      required
+                      value={formData.title || ''}
+                      onChange={(e) => setFormVal('title', e.target.value)}
+                      xl={6} lg={6} md={6}
+                    />
+                    <DetailsFormField label="Change Type" xl={6} lg={6} md={6}>
+                      <UniversalSearchableDropdown
+                        options={changeTypeOptions}
+                        value={formData.change_type}
+                        onChange={(e) => setFormVal('change_type', e.target.value)}
+                        showIcon={false}
+                        hidePlaceholderOption
+                      />
+                    </DetailsFormField>
+                    <DetailsFormField
+                      label="Impact Schedule Days"
+                      type="number"
+                      value={formData.impact_schedule_days ?? ''}
+                      onChange={(e) => setFormVal('impact_schedule_days', e.target.value)}
+                      xl={6} lg={6} md={6}
+                    />
+                    <DetailsFormField
+                      label="Impact Cost"
+                      type="number"
+                      value={formData.impact_cost ?? ''}
+                      onChange={(e) => setFormVal('impact_cost', e.target.value)}
+                      xl={6} lg={6} md={6}
+                    />
+                    <DetailsFormField
+                      label="Description"
+                      as="textarea"
+                      rows={2}
+                      value={formData.description || ''}
+                      onChange={(e) => setFormVal('description', e.target.value)}
+                      xl={12} lg={12} md={12}
+                    />
+                    <DetailsFormField
+                      label="Justification"
+                      as="textarea"
+                      rows={2}
+                      value={formData.justification || ''}
+                      onChange={(e) => setFormVal('justification', e.target.value)}
+                      xl={12} lg={12} md={12}
+                    />
+                  </Row>
+                </Form>
+              }
+            >
+              <DetailsField label="Title" value={detail?.title} xl={6} lg={6} />
+              <DetailsField label="Change Type" value={detail?.change_type} className="text-capitalize" xl={6} lg={6} />
+              <DetailsField label="Impact Schedule" value={detail?.impact_schedule_days != null ? `${detail.impact_schedule_days} days` : '—'} xl={6} lg={6} />
+              <DetailsField label="Impact Cost" value={detail?.impact_cost ? Number(detail.impact_cost).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '—'} xl={6} lg={6} />
+              <DetailsField label="Description" value={detail?.description} xl={12} lg={12} />
+              <DetailsField label="Justification" value={detail?.justification} xl={12} lg={12} />
+            </DetailsCard>
+
+            {/* Change Lines Card */}
+            <ChangeLinesTable
+              data={detail?.lines || []}
+              isDraft={isDraft}
+              can={can}
+              onAddLineClick={lineModal.show}
+            />
+          </Col>
+
+          {/* Sidebar / Metadata Col */}
+          <Col lg={4}>
+            <DetailsCard title="Metadata">
+              <DetailsField label="Status" xl={12} lg={12} sm={12}>
+                <div className="mt-1">
+                  <Badge bg={detail?.status === 'approved' ? 'success' : detail?.status === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
+                    {detail?.status || 'Draft'}
+                  </Badge>
+                </div>
+              </DetailsField>
+
+              {detail?.resulting_baseline && (
+                <DetailsField label="Resulting Baseline" xl={12} lg={12} sm={12}>
+                  <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
+                </DetailsField>
+              )}
+
+              <DetailsField
+                label="Created At"
+                value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'}
+                xl={12} lg={12} sm={12}
+              />
+
+              <DetailsField
+                label="Last Updated"
+                value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'}
+                xl={12} lg={12} sm={12}
+              />
+
+              <DetailsField
+                label="Project Code"
+                value={projectCode}
+                fontMonospace
+                xl={12} lg={12} sm={12}
+              />
+            </DetailsCard>
+          </Col>
+        </Row>
+
+        {/* Add Line Modal */}
+        <AddLineModal
+          show={lineModal.open}
+          onHide={lineModal.hide}
+          crId={crId}
+          inclusionOptions={inclusionOptions}
+          lineActionOptions={lineActionOptions}
+          scopeItemsList={scopeItemsList}
+          onSuccess={loadDetail}
+        />
+      </ModuleStateGuard>
+    </PageAccessGuard>
+  )
+}
