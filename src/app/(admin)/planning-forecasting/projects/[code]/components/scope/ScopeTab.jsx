@@ -26,6 +26,8 @@ export default function ScopeTab({ projectCode, companyId }) {
     scope_change_requests = {},
     scope_change_line_actions = {},
     scopeItemsList = [],
+    baseline_status = {},
+    change_request_status = {},
   } = useModuleUtils(
     scopeApi.getUtils,
     {
@@ -34,6 +36,8 @@ export default function ScopeTab({ projectCode, companyId }) {
       scope_change_requests: { default: {} },
       scope_change_line_actions: { default: {} },
       scopeItemsList: { default: [], deps: [companyId], key: 'scope_items' },
+      baseline_status: { default: {} },
+      change_request_status: { default: {} },
     },
     { companyId }
   )
@@ -42,6 +46,8 @@ export default function ScopeTab({ projectCode, companyId }) {
   const inclusionOptions = useOpt(scope_items)
   const changeTypeOptions = useOpt(scope_change_requests)
   const lineActionOptions = useOpt(scope_change_line_actions)
+  const baselineStatusOptions = useOpt(baseline_status)
+  const crStatusOptions = useOpt(change_request_status)
 
   if (permissionsLoading || utilsLoading) {
     return (
@@ -66,6 +72,7 @@ export default function ScopeTab({ projectCode, companyId }) {
             companyId={companyId}
             deliverableTypeOptions={deliverableTypeOptions}
             inclusionOptions={inclusionOptions}
+            statusOptions={baselineStatusOptions}
           />
         ) : (
           <ChangeRequestsPanel
@@ -76,6 +83,7 @@ export default function ScopeTab({ projectCode, companyId }) {
             inclusionOptions={inclusionOptions}
             lineActionOptions={lineActionOptions}
             scopeItemsList={scopeItemsList}
+            statusOptions={crStatusOptions}
           />
         )}
       </div>

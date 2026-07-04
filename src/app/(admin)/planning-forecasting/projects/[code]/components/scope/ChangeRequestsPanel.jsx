@@ -24,21 +24,12 @@ export default function ChangeRequestsPanel({
   projectCode,
   companyId,
   changeTypeOptions = [],
+  statusOptions = [],
 }) {
   const router = useRouter()
 
   // 1. Fetch Module Permissions
   const { loading: permissionsLoading, can } = useModulePermissions('project-change-request')
-
-  const statusOptions = useMemo(
-    () => [
-      { value: 'draft', label: 'Draft' },
-      { value: 'submitted', label: 'Submitted' },
-      { value: 'approved', label: 'Approved' },
-      { value: 'rejected', label: 'Rejected' },
-    ],
-    []
-  )
 
   // 2. Fetch Paginated List
   const {

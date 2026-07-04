@@ -41,16 +41,12 @@ export default function ChangeRequestsListPage() {
   const {
     initLoading: utilsLoading,
     scope_change_requests = {},
-    scope_change_requests_statuses = {
-      draft: 'Draft',
-      submitted: 'Submitted',
-      approved: 'Approved',
-      rejected: 'Rejected',
-    },
+    change_request_status = {},
   } = useModuleUtils(
     scopeApi.getUtils,
     {
       scope_change_requests: { default: {} },
+      change_request_status: { default: {} },
     },
     {
       companyId: company,
@@ -60,7 +56,7 @@ export default function ChangeRequestsListPage() {
   )
 
   const changeTypeOptions = useOpt(scope_change_requests)
-  const statusOptions = useOpt(scope_change_requests_statuses)
+  const statusOptions = useOpt(change_request_status)
 
   // 3. Fetch Paginated List
   const {
