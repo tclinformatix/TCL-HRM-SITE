@@ -293,7 +293,14 @@ const ItemDetailsPage = () => {
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
-    router.push(`/inventory-management/item?company=${defaultCompany}`)
+    const from = searchParams.get('from')
+    const sourceId = searchParams.get('source_id')
+
+    if (from === 'item-sub-category' && sourceId) {
+      router.push(`/inventory-management/item-sub-category/${sourceId}?company=${defaultCompany}`)
+    } else {
+      router.push(`/inventory-management/item?company=${defaultCompany}`)
+    }
   }
 
   const handleFormChange = (key, value) => {
