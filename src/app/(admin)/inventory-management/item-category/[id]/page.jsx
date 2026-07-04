@@ -274,7 +274,7 @@ const ItemCategoryDetailsPage = () => {
     can: { delete: false, auditView: false },
     onView: (row) => {
       const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}`)
+      router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}&from=item-category&source_id=${categoryId}`)
     },
   })
 
@@ -465,7 +465,7 @@ const ItemCategoryDetailsPage = () => {
               }}
               onPageChange={setSubPage}
               company={details?.company || searchParams.get('company') || '1'}
-              onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}&from=item-category&source_id=${categoryId}`)}
               emptyText="No Item Subcategories Found."
               selectCompanyText="Select A Company To Load Item Subcategories."
             />

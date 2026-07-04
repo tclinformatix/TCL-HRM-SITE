@@ -109,8 +109,11 @@ const ItemSubCategoryDetailsPage = () => {
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
     const from = searchParams.get('from')
+    const sourceId = searchParams.get('source_id')
     if (from === 'item') {
       router.push(`/inventory-management/item?company=${defaultCompany}`)
+    } else if (from === 'item-category' && sourceId) {
+      router.push(`/inventory-management/item-category/${sourceId}?company=${defaultCompany}`)
     } else {
       router.push(`/inventory-management/item-sub-category?company=${defaultCompany}`)
     }
