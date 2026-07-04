@@ -46,6 +46,8 @@ export const scopeApi = {
   createDeliverable: (data) => POST(`${DELIVERABLES}/create-deliverable/`, data),
   updateDeliverable: (id, data) => PATCH(`${DELIVERABLES}/${id}/update-deliverable/`, data),
   removeDeliverable: (id) => DELETE(`${DELIVERABLES}/${id}/delete-deliverable/`),
+  deliverableHistory: (id) => GET(`${DELIVERABLES}/${id}/get-deliverable-history/`),
+  deliverableModelHistory: () => GET(`${DELIVERABLES}/get-deliverable-model-history/`),
 
   // Scope items (draft baseline only)
   createScopeItem: (data) => POST(`${ITEMS}/create-scope-item/`, data),

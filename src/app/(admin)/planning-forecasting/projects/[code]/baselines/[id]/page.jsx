@@ -13,6 +13,8 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -60,6 +62,9 @@ export default function BaselineDetailPage() {
   const scopeItemModal = useModal()
   const [editingDeliverable, setEditingDeliverable] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
+  const [deliverableHistoryOpen, setDeliverableHistoryOpen] = useState(false)
+  const [selectedDeliverableForHistory, setSelectedDeliverableForHistory] = useState(null)
+  const [deliverableModelHistoryOpen, setDeliverableModelHistoryOpen] = useState(false)
 
 
   // Confirm dialog config
@@ -313,19 +318,31 @@ export default function BaselineDetailPage() {
                       <IconifyIcon icon="solar:box-broken" className="text-primary" />
                       Deliverables
                     </span>
-                    {isDraft && can.update && (
-                      <AppButton
-                        variant="soft-primary"
-                        size="sm"
-                        icon="solar:add-circle-broken"
-                        onClick={() => {
-                          setEditingDeliverable(null)
-                          deliverableModal.show()
-                        }}
-                      >
-                        Add Deliverable
-                      </AppButton>
-                    )}
+                    <div className="d-flex align-items-center gap-1.5">
+                      {can.auditViewModel && (
+                        <AppButton
+                          variant="soft-secondary"
+                          size="sm"
+                          icon="solar:history-broken"
+                          onClick={() => setDeliverableModelHistoryOpen(true)}
+                        >
+                          Audit History
+                        </AppButton>
+                      )}
+                      {isDraft && can.update && (
+                        <AppButton
+                          variant="soft-primary"
+                          size="sm"
+                          icon="solar:add-circle-broken"
+                          onClick={() => {
+                            setEditingDeliverable(null)
+                            deliverableModal.show()
+                          }}
+                        >
+                          Add Deliverable
+                        </AppButton>
+                      )}
+                    </div>
                   </Card.Header>
                   <CardBody className="p-0">
                     {deliverablesList.length === 0 ? (
@@ -339,7 +356,7 @@ export default function BaselineDetailPage() {
                             <th>Type</th>
                             <th className="text-center">Due</th>
                             <th className="text-center">Status</th>
-                            {isDraft && <th className="text-end">Actions</th>}
+                            {(can.auditView || (isDraft && can.update)) && <th className="text-end">Actions</th>}
                           </tr>
                         </thead>
                         <tbody>
@@ -356,33 +373,46 @@ export default function BaselineDetailPage() {
                               <td className="text-center">
                                 <span className="badge bg-light border text-dark text-capitalize">{d.status}</span>
                               </td>
-                              {isDraft && (
+                              {(can.auditView || (isDraft && can.update)) && (
                                 <td className="text-end">
-                                  {can.update && (
-                                    <AppButton
-                                      variant="soft-secondary"
-                                      size="sm"
-                                      icon="solar:pen-2-broken"
-                                      onClick={() => {
-                                        setEditingDeliverable(d)
-                                        deliverableModal.show()
-                                      }}
-                                    />
-                                  )}
-                                  {can.delete && (
-                                    <AppButton
-                                      variant="soft-danger"
-                                      size="sm"
-                                      icon="solar:trash-bin-trash-broken"
-                                      className="ms-1"
-                                      onClick={() =>
-                                        actOnItem(
-                                          () => scopeApi.removeDeliverable(d.id),
-                                          'Deliverable removed successfully.'
-                                        )
-                                      }
-                                    />
-                                  )}
+                                  <div className="d-flex align-items-center justify-content-end gap-1">
+                                    {can.auditView && (
+                                      <AppButton
+                                        variant="soft-secondary"
+                                        size="sm"
+                                        icon="solar:history-broken"
+                                        onClick={() => {
+                                          setSelectedDeliverableForHistory(d)
+                                          setDeliverableHistoryOpen(true)
+                                        }}
+                                        title="View history"
+                                      />
+                                    )}
+                                    {isDraft && can.update && (
+                                      <>
+                                        <AppButton
+                                          variant="soft-secondary"
+                                          size="sm"
+                                          icon="solar:pen-2-broken"
+                                          onClick={() => {
+                                            setEditingDeliverable(d)
+                                            deliverableModal.show()
+                                          }}
+                                        />
+                                        <AppButton
+                                          variant="soft-danger"
+                                          size="sm"
+                                          icon="solar:trash-bin-trash-broken"
+                                          onClick={() =>
+                                            actOnItem(
+                                              () => scopeApi.removeDeliverable(d.id),
+                                              'Deliverable removed successfully.'
+                                            )
+                                          }
+                                        />
+                                      </>
+                                    )}
+                                  </div>
                                 </td>
                               )}
                             </tr>
@@ -545,6 +575,27 @@ export default function BaselineDetailPage() {
           message={confirmConfig.message}
           submitting={acting}
         />
+
+        {/* Deliverables History Modals */}
+        {deliverableHistoryOpen && selectedDeliverableForHistory && (
+          <RecordHistoryModal
+            show={deliverableHistoryOpen}
+            onHide={() => {
+              setDeliverableHistoryOpen(false)
+              setSelectedDeliverableForHistory(null)
+            }}
+            fetchData={() => scopeApi.deliverableHistory(selectedDeliverableForHistory.id)}
+            modelName={`Deliverable: ${selectedDeliverableForHistory.name}`}
+          />
+        )}
+
+        {deliverableModelHistoryOpen && (
+          <HistoryViewModal
+            show={deliverableModelHistoryOpen}
+            onHide={() => setDeliverableModelHistoryOpen(false)}
+            fetchData={scopeApi.deliverableModelHistory}
+          />
+        )}
       </ModuleStateGuard>
     </PageAccessGuard>
   )
@@ -621,10 +672,12 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
   useEffect(() => {
     if (show) {
       setForm({
+        code: record?.code || '',
         name: record?.name || '',
-        deliverable_type: record?.deliverable_type || deliverableTypeOptions[0]?.value || 'milestone',
+        deliverable_type: record?.deliverable_type || deliverableTypeOptions[0]?.value || 'product',
         due_date: record?.due_date || '',
-        status: record?.status || 'not_started',
+        acceptance_criteria: record?.acceptance_criteria || '',
+        description: record?.description || '',
       })
     }
   }, [show, record, deliverableTypeOptions])
@@ -633,14 +686,17 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
 
   const submit = async (e) => {
     e.preventDefault()
+    if (!form.code?.trim()) return showToast('Code is required.', 'danger')
     if (!form.name?.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
     try {
       const body = {
+        code: form.code.trim(),
         name: form.name.trim(),
         deliverable_type: form.deliverable_type,
         due_date: form.due_date || null,
-        status: form.status,
+        acceptance_criteria: form.acceptance_criteria || '',
+        description: form.description || '',
       }
       if (record) {
         await scopeApi.updateDeliverable(record.id, body)
@@ -667,11 +723,25 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={12}>
+            <Col md={6}>
+              <Form.Label>
+                Code <span className="text-danger">*</span>
+              </Form.Label>
+              <Form.Control
+                value={form.code}
+                onChange={(e) => set('code', e.target.value)}
+                autoFocus={!record}
+              />
+            </Col>
+            <Col md={6}>
               <Form.Label>
                 Name <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.name} onChange={(e) => set('name', e.target.value)} autoFocus />
+              <Form.Control
+                value={form.name}
+                onChange={(e) => set('name', e.target.value)}
+                autoFocus={!!record}
+              />
             </Col>
             <Col md={6}>
               <UniversalSearchableDropdown
@@ -685,7 +755,29 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
             </Col>
             <Col md={6}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
+              <Form.Control
+                type="date"
+                value={form.due_date}
+                onChange={(e) => set('due_date', e.target.value)}
+              />
+            </Col>
+            <Col md={12}>
+              <Form.Label>Acceptance Criteria</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                value={form.acceptance_criteria}
+                onChange={(e) => set('acceptance_criteria', e.target.value)}
+              />
+            </Col>
+            <Col md={12}>
+              <Form.Label>Description</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                value={form.description}
+                onChange={(e) => set('description', e.target.value)}
+              />
             </Col>
           </Row>
         </Modal.Body>
