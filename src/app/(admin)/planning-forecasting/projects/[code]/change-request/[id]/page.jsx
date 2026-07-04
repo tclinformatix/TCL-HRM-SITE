@@ -17,6 +17,7 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 
 import { scopeApi } from '../../../utils/scopeApi'
+import AddLineModal from '../components/AddLineModal'
 
 export default function ChangeRequestDetailsPage() {
   const params = useParams()
@@ -27,7 +28,14 @@ export default function ChangeRequestDetailsPage() {
 
   const company = searchParams.get('company_id') || ''
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-change-request')
+  const { loading: permissionsLoading, can } = useModulePermissions('project-change-request', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'submit',
+    'audit-view',
+  ])
 
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(true)
@@ -132,7 +140,7 @@ export default function ChangeRequestDetailsPage() {
     <PageAccessGuard featureName="project-change-request" requiredAction="view">
       <ModuleStateGuard
         initLoading={permissionsLoading || detailLoading || utilsLoading}
-        subName="Project Management"
+        subName="Planning & Forecasting"
         title="Change Request Details"
       >
         <DetailsPageHeader
@@ -148,13 +156,11 @@ export default function ChangeRequestDetailsPage() {
           can={can}
           isEditing={isEditing}
           setIsEditing={setIsEditing}
-          canUpdate={isDraft && can.update}
           onSubmitEdit={handleSave}
           onCancelEdit={() => setIsEditing(false)}
           submitting={submitting}
           showDelete={false}
           showHistory={true}
-          canHistory={can.auditView}
           historyFetchData={() => scopeApi.crHistory(crId)}
           historyModelName={`Change Request: ${detail?.cr_number || crId}`}
         />
@@ -288,49 +294,40 @@ export default function ChangeRequestDetailsPage() {
 
           {/* Sidebar / Metadata Col */}
           <Col lg={4}>
-            <Card className="border shadow-sm">
-              <CardHeader className="py-2 border-bottom">
-                <h6 className="mb-0">Metadata</h6>
-              </CardHeader>
-              <CardBody className="p-3">
-                <div className="mb-3">
-                  <span className="text-muted fs-12 mb-1 d-block select-none">Status</span>
-                  <div className="mt-1">
-                    <Badge bg={detail?.status === 'approved' ? 'success' : detail?.status === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
-                      {detail?.status || 'Draft'}
-                    </Badge>
-                  </div>
+            <DetailsCard title="Metadata">
+              <DetailsField label="Status" xl={12} lg={12} sm={12}>
+                <div className="mt-1">
+                  <Badge bg={detail?.status === 'approved' ? 'success' : detail?.status === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
+                    {detail?.status || 'Draft'}
+                  </Badge>
                 </div>
+              </DetailsField>
 
-                {detail?.resulting_baseline && (
-                  <div className="mb-3">
-                    <span className="text-muted fs-12 mb-1 d-block select-none">Resulting Baseline</span>
-                    <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
-                  </div>
-                )}
+              {detail?.resulting_baseline && (
+                <DetailsField label="Resulting Baseline" xl={12} lg={12} sm={12}>
+                  <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
+                </DetailsField>
+              )}
 
-                <div className="mb-3">
-                  <span className="text-muted fs-12 mb-1 d-block select-none">Created At</span>
-                  <span className="text-dark fs-13 fw-semibold">
-                    {detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'}
-                  </span>
-                </div>
+              <DetailsField
+                label="Created At"
+                value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'}
+                xl={12} lg={12} sm={12}
+              />
 
-                <div className="mb-3">
-                  <span className="text-muted fs-12 mb-1 d-block select-none">Last Updated</span>
-                  <span className="text-dark fs-13 fw-semibold">
-                    {detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'}
-                  </span>
-                </div>
+              <DetailsField
+                label="Last Updated"
+                value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'}
+                xl={12} lg={12} sm={12}
+              />
 
-                <div className="mb-0">
-                  <span className="text-muted fs-12 mb-1 d-block select-none">Project Code</span>
-                  <span className="text-dark font-monospace fs-13 fw-semibold">
-                    {projectCode}
-                  </span>
-                </div>
-              </CardBody>
-            </Card>
+              <DetailsField
+                label="Project Code"
+                value={projectCode}
+                fontMonospace
+                xl={12} lg={12} sm={12}
+              />
+            </DetailsCard>
           </Col>
         </Row>
 
@@ -346,128 +343,5 @@ export default function ChangeRequestDetailsPage() {
         />
       </ModuleStateGuard>
     </PageAccessGuard>
-  )
-}
-
-// ── Add Change Line Modal ──
-function AddLineModal({
-  show,
-  onHide,
-  crId,
-  inclusionOptions,
-  lineActionOptions,
-  scopeItemsList = [],
-  onSuccess,
-}) {
-  const [action, setAction] = useState('add')
-  const [name, setName] = useState('')
-  const [inclusion, setInclusion] = useState('in_scope')
-  const [target, setTarget] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (show) {
-      setAction('add')
-      setName('')
-      setInclusion('in_scope')
-      setTarget('')
-    }
-  }, [show])
-
-  const targetOptions = useMemo(
-    () =>
-      scopeItemsList.map((item) => ({
-        value: item.id,
-        label: `${item.name} (${item.code || 'No Code'})`,
-      })),
-    [scopeItemsList]
-  )
-
-  const submit = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
-    try {
-      const body = { action }
-      if (action === 'add') {
-        body.proposed_payload = { name: name.trim(), inclusion }
-      } else {
-        body.target_scope_item = target || null
-        if (action === 'modify') {
-          body.proposed_payload = { name: name.trim() }
-        }
-      }
-      await scopeApi.addCRLine(crId, body)
-      showToast('Change line added.', 'success')
-      onSuccess()
-      onHide()
-    } catch (err) {
-      showToast(err.message || 'Failed to add line.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Add Change Line</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <UniversalSearchableDropdown
-              options={lineActionOptions}
-              value={action}
-              label="Action"
-              onChange={(e) => setAction(e.target.value)}
-              showIcon={false}
-              hidePlaceholderOption
-            />
-          </div>
-          {action !== 'remove' && (
-            <div className="mb-3">
-              <Form.Label>Item Name</Form.Label>
-              <Form.Control
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Pedestrian walkway"
-              />
-            </div>
-          )}
-          {action === 'add' && (
-            <div className="mb-3">
-              <UniversalSearchableDropdown
-                options={inclusionOptions}
-                value={inclusion}
-                label="Inclusion"
-                onChange={(e) => setInclusion(e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </div>
-          )}
-          {action !== 'add' && (
-            <div className="mb-3">
-              <UniversalSearchableDropdown
-                options={targetOptions}
-                value={target}
-                label="Target Scope Item"
-                onChange={(e) => setTarget(e.target.value)}
-                placeholder="Select existing scope item..."
-                showIcon={false}
-              />
-            </div>
-          )}
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            Add Line
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
   )
 }
