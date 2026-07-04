@@ -17,6 +17,20 @@ export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
       whiteSpace: 'normal',
       render: (val) => <span className="text-dark">{val || '—'}</span>,
     },
+    // {
+    //   key: 'scope_item_count',
+    //   label: 'Scope Items',
+    //   align: 'center',
+    //   width: 120,
+    //   render: (val) => <span className="font-monospace fs-13 text-dark">{val ?? 0}</span>,
+    // },
+    // {
+    //   key: 'deliverable_count',
+    //   label: 'Deliverables',
+    //   align: 'center',
+    //   width: 120,
+    //   render: (val) => <span className="font-monospace fs-13 text-dark">{val ?? 0}</span>,
+    // },
     {
       key: 'is_current',
       label: 'Active Status',
@@ -24,10 +38,12 @@ export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
       width: 150,
       render: (val) => val ? (
         <Badge bg="success-subtle" className="text-success border border-success-subtle py-1.5 px-2">
-          Current Active
+          Active
         </Badge>
       ) : (
-        <span className="text-muted small">—</span>
+        <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle py-1.5 px-2">
+          Inactive
+        </Badge>
       ),
     },
     {

@@ -244,10 +244,12 @@ export default function BaselineDetailPage() {
                   <DetailsField label="Active Status" xl={3} lg={3} md={6}>
                     {detail.is_current ? (
                       <Badge bg="success-subtle" className="text-success border border-success-subtle py-1.5 px-2">
-                        Current Active
+                        Active
                       </Badge>
                     ) : (
-                      <span className="text-muted fs-13">—</span>
+                      <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle py-1.5 px-2">
+                        Inactive
+                      </Badge>
                     )}
                   </DetailsField>
                   <DetailsField label="Approval Status" xl={3} lg={3} md={6}>
