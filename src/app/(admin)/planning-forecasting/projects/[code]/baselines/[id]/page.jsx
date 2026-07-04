@@ -190,7 +190,7 @@ export default function BaselineDetailPage() {
           extraActions={
             detail && (
               <>
-                {detail.can_freeze && can.freeze && (
+                {detail.can_freeze && can.update && (
                   <AppButton
                     variant="soft-success"
                     size="sm"

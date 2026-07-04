@@ -240,7 +240,7 @@ export default function BaselineTab({
                       Submit
                     </AppButton>
                   )}
-                  {detail.can_freeze && can.freeze && (
+                  {detail.can_freeze && can.update && (
                     <AppButton
                       variant="soft-success"
                       size="sm"
