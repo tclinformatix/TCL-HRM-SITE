@@ -8,6 +8,7 @@ export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
       key: 'version_no',
       label: 'Version',
       width: 100,
+      underlineOnHover: true,
       render: (val) => <span className="fw-semibold text-dark">v{val}</span>,
     },
     {
