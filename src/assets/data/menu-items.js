@@ -947,6 +947,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/projects/:code/baseline',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: "project-change-request",
+        label: "Project Change Request",
+        url: "/planning-forecasting/projects/:code/change-request",
+        parentKey: "planning-forecasting",
+        hideInMenu: true,
       }
     ],
   },

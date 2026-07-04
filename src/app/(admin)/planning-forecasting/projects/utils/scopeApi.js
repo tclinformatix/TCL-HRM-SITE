@@ -63,4 +63,6 @@ export const scopeApi = {
   updateCR: (id, data) => PATCH(`${CRS}/${id}/update-change-request/`, data),
   addCRLine: (id, data) => POST(`${CRS}/${id}/add-line/`, data),
   submitCR: (id) => POST(`${CRS}/${id}/submit/`, {}),
+  crHistory: (id) => GET(`${CRS}/${id}/get-change-request-history/`),
+  crModelHistory: () => GET(`${CRS}/get-change-request-model-history/`),
 }
