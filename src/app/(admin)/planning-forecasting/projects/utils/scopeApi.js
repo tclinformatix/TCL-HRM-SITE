@@ -53,6 +53,8 @@ export const scopeApi = {
   createScopeItem: (data) => POST(`${ITEMS}/create-scope-item/`, data),
   updateScopeItem: (id, data) => PATCH(`${ITEMS}/${id}/update-scope-item/`, data),
   removeScopeItem: (id) => DELETE(`${ITEMS}/${id}/delete-scope-item/`),
+  scopeItemHistory: (id) => GET(`${ITEMS}/${id}/get-scope-item-history/`),
+  scopeItemModelHistory: () => GET(`${ITEMS}/get-scope-item-model-history/`),
 
   // Change requests
   listCRs: (projectCode, filters = {}) => GET(`${CRS}/fetch-change-requests/${qs({ project: projectCode, ...filters })}`),
