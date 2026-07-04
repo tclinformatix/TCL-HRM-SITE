@@ -5,14 +5,12 @@ import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } 
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import PageTitle from '@/components/ui/PageTitle'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import { useModal } from '@/hooks/useModalView'
@@ -63,9 +61,6 @@ export default function BaselineDetailPage() {
   const [editingDeliverable, setEditingDeliverable] = useState(null)
   const [editingItem, setEditingItem] = useState(null)
 
-  // History modals
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [modelHistoryOpen, setModelHistoryOpen] = useState(false)
 
   // Confirm dialog config
   const [confirmConfig, setConfirmConfig] = useState({
@@ -173,348 +168,338 @@ export default function BaselineDetailPage() {
         title="Scope Baseline Details"
         message="Loading details..."
       >
-        <div className="d-flex align-items-center gap-2 mb-3">
-          <AppButton
-            variant="light"
-            size="sm"
-            icon="solar:alt-arrow-left-broken"
-            onClick={handleBack}
-          >
-            Back to Workspace
-          </AppButton>
-          <span className="text-muted">/</span>
-          <span className="fw-semibold text-dark">v{detail?.version_no} · {detail?.title}</span>
-        </div>
-
-        <PageTitle title="Scope Baseline Details" />
+        <DetailsPageHeader
+          record={detail}
+          title={detail ? `v${detail.version_no} · ${detail.title}` : 'Scope Baseline Details'}
+          subTitle={
+            detail && (
+              <div className="d-flex align-items-center gap-1.5 mt-0.5">
+                <Badge bg="light" className="text-capitalize border text-dark fs-12 px-2 py-1">
+                  {detail.status}
+                </Badge>
+                {detail.is_current && <Badge bg="warning" className="text-dark fs-12 px-2 py-1">Current</Badge>}
+              </div>
+            )
+          }
+          onBack={handleBack}
+          api={scopeApi}
+          canUpdate={false}
+          canDelete={isDraft && can.delete}
+          onDelete={() => scopeApi.removeBaseline(detail.id)}
+          onDeleteSuccess={handleBack}
+          showHistory={true}
+          canHistory={can.auditView}
+          historyFetchData={() => scopeApi.baselineHistory(detail?.id)}
+          historyModelName={`Baseline: ${detail?.title || projectCode}`}
+          extraActions={
+            detail && (
+              <>
+                {isDraft && can.update && (
+                  <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    icon="solar:pen-2-broken"
+                    onClick={() => {
+                      setBaselineEdit(true)
+                      baselineModal.show()
+                    }}
+                  >
+                    Edit
+                  </AppButton>
+                )}
+                {detail.can_submit && can.submit && (
+                  <AppButton
+                    variant="soft-warning"
+                    size="sm"
+                    icon="solar:plain-broken"
+                    loading={acting}
+                    onClick={() =>
+                      triggerConfirm(
+                        'submit',
+                        'Submit Baseline',
+                        'Are you sure you want to submit this scope baseline for approval?',
+                        'warning',
+                        'solar:plain-broken'
+                      )
+                    }
+                  >
+                    Submit
+                  </AppButton>
+                )}
+                {detail.can_freeze && can.freeze && (
+                  <AppButton
+                    variant="soft-success"
+                    size="sm"
+                    icon="solar:lock-broken"
+                    loading={acting}
+                    onClick={() =>
+                      triggerConfirm(
+                        'freeze',
+                        'Freeze Baseline',
+                        'Are you sure you want to freeze this scope baseline? Edits will be locked and changes must be done via CR.',
+                        'success',
+                        'solar:lock-broken'
+                      )
+                    }
+                  >
+                    Freeze
+                  </AppButton>
+                )}
+                {detail.can_set_current && can.update && (
+                  <AppButton
+                    variant="soft-info"
+                    size="sm"
+                    icon="solar:check-circle-broken"
+                    loading={acting}
+                    onClick={() =>
+                      triggerConfirm(
+                        'setCurrent',
+                        'Set Current Baseline',
+                        'Are you sure you want to set this baseline as the current active version?',
+                        'info',
+                        'solar:check-circle-broken'
+                      )
+                    }
+                  >
+                    Set Current
+                  </AppButton>
+                )}
+              </>
+            )
+          }
+        />
 
         {detail && (
           <Row className="g-3">
-            <Col lg={8}>
-              {/* Baseline Detail Card */}
-              <Card className="border mb-3 shadow-sm">
-                <Card.Header className="py-2 border-bottom bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <div className="d-flex align-items-center gap-2">
-                    <h6 className="mb-0 fw-semibold text-dark">
-                      v{detail.version_no} · {detail.title}
-                    </h6>
-                    <span className={`badge bg-light text-capitalize border text-dark`}>
+            <Col xs={12}>
+              <div className="d-flex flex-column gap-3 mb-3">
+                {/* Baseline Detail Card */}
+                <DetailsCard title="Baseline Details" className="mb-3 border shadow-sm">
+                  <DetailsField label="Version Number" value={`v${detail.version_no}`} fontMonospace />
+                  <DetailsField label="Baseline Title" value={detail.title} />
+                  <DetailsField label="Active Status">
+                    {detail.is_current ? (
+                      <Badge bg="success-subtle" className="text-success border border-success-subtle py-1.5 px-2">
+                        Current Active
+                      </Badge>
+                    ) : (
+                      <span className="text-muted fs-13">—</span>
+                    )}
+                  </DetailsField>
+                  <DetailsField label="Approval Status">
+                    <Badge bg="light" className="text-capitalize border text-dark fs-12">
                       {detail.status}
+                    </Badge>
+                  </DetailsField>
+                  <DetailsField label="Created At" value={formatDate(detail.created_at)} />
+
+                  <Col xs={12} className="mt-3">
+                    {!isDraft ? (
+                      <InfoAlert variant="warning" className="mb-0">
+                        This baseline is {detail.status}. Edits are locked — raise a Change Request to alter scope.
+                      </InfoAlert>
+                    ) : (
+                      <div className="text-muted small bg-light p-2.5 rounded border">
+                        This baseline is a draft. You can add, edit, or delete deliverables and scope items before submitting it for approval.
+                      </div>
+                    )}
+                  </Col>
+                </DetailsCard>
+
+                {/* Deliverables Card */}
+                <Card className="border mb-3 shadow-sm">
+                  <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
+                    <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:box-broken" className="text-primary" />
+                      Deliverables
                     </span>
-                    {detail.is_current && <Badge bg="warning">Current</Badge>}
-                  </div>
-                  <div className="d-flex gap-1">
                     {isDraft && can.update && (
                       <AppButton
-                        variant="soft-secondary"
+                        variant="soft-primary"
                         size="sm"
-                        icon="solar:pen-2-broken"
+                        icon="solar:add-circle-broken"
                         onClick={() => {
-                          setBaselineEdit(true)
-                          baselineModal.show()
+                          setEditingDeliverable(null)
+                          deliverableModal.show()
                         }}
                       >
-                        Edit
+                        Add Deliverable
                       </AppButton>
                     )}
-                    {detail.can_submit && can.update && (
-                      <AppButton
-                        variant="soft-warning"
-                        size="sm"
-                        icon="solar:plain-broken"
-                        loading={acting}
-                        onClick={() =>
-                          triggerConfirm(
-                            'submit',
-                            'Submit Baseline',
-                            'Are you sure you want to submit this scope baseline for approval?',
-                            'warning',
-                            'solar:plain-broken'
-                          )
-                        }
-                      >
-                        Submit
-                      </AppButton>
-                    )}
-                    {detail.can_freeze && can.freeze && (
-                      <AppButton
-                        variant="soft-success"
-                        size="sm"
-                        icon="solar:lock-broken"
-                        loading={acting}
-                        onClick={() =>
-                          triggerConfirm(
-                            'freeze',
-                            'Freeze Baseline',
-                            'Are you sure you want to freeze this scope baseline? Edits will be locked and changes must be done via CR.',
-                            'success',
-                            'solar:lock-broken'
-                          )
-                        }
-                      >
-                        Freeze
-                      </AppButton>
-                    )}
-                    {detail.can_set_current && can.update && (
-                      <AppButton
-                        variant="soft-info"
-                        size="sm"
-                        icon="solar:check-circle-broken"
-                        loading={acting}
-                        onClick={() =>
-                          triggerConfirm(
-                            'setCurrent',
-                            'Set Current Baseline',
-                            'Are you sure you want to set this baseline as the current active version?',
-                            'info',
-                            'solar:check-circle-broken'
-                          )
-                        }
-                      >
-                        Set Current
-                      </AppButton>
-                    )}
-                    {isDraft && can.delete && (
-                      <AppButton
-                        variant="soft-danger"
-                        size="sm"
-                        icon="solar:trash-bin-trash-broken"
-                        loading={acting}
-                        onClick={() =>
-                          triggerConfirm(
-                            'delete',
-                            'Delete Baseline',
-                            'Are you sure you want to delete this scope baseline version?',
-                            'danger',
-                            'solar:trash-bin-trash-broken'
-                          )
-                        }
-                      >
-                        Delete
-                      </AppButton>
-                    )}
-                    {can.auditView && (
-                      <AppButton
-                        variant="soft-secondary"
-                        size="sm"
-                        icon="solar:history-broken"
-                        onClick={() => setHistoryOpen(true)}
-                        title="View baseline history"
-                      >
-                        History
-                      </AppButton>
-                    )}
-                    {can.auditViewModel && (
-                      <ModelHistoryButton size="sm" onClick={() => setModelHistoryOpen(true)} />
-                    )}
-                  </div>
-                </Card.Header>
-                <CardBody className="p-3">
-                  {!isDraft && (
-                    <InfoAlert variant="warning" className="mb-0">
-                      This baseline is {detail.status}. Edits are locked — raise a Change Request to alter scope.
-                    </InfoAlert>
-                  )}
-                  {isDraft && (
-                    <div className="text-muted small">
-                      This baseline is a draft. You can add, edit, or delete deliverables and scope items before submitting it for approval.
-                    </div>
-                  )}
-                </CardBody>
-              </Card>
-
-              {/* Deliverables Card */}
-              <Card className="border mb-3 shadow-sm">
-                <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
-                  <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:box-broken" className="text-primary" />
-                    Deliverables
-                  </span>
-                  {isDraft && can.update && (
-                    <AppButton
-                      variant="soft-primary"
-                      size="sm"
-                      icon="solar:add-circle-broken"
-                      onClick={() => {
-                        setEditingDeliverable(null)
-                        deliverableModal.show()
-                      }}
-                    >
-                      Add Deliverable
-                    </AppButton>
-                  )}
-                </Card.Header>
-                <CardBody className="p-0">
-                  {deliverablesList.length === 0 ? (
-                    <div className="text-center py-4 text-muted small">No deliverables defined.</div>
-                  ) : (
-                    <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
-                      <thead className="bg-light-subtle">
-                        <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                          <th>Code</th>
-                          <th>Name</th>
-                          <th>Type</th>
-                          <th className="text-center">Due</th>
-                          <th className="text-center">Status</th>
-                          {isDraft && <th className="text-end">Actions</th>}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {deliverablesList.map((d) => (
-                          <tr key={d.id}>
-                            <td className="font-monospace small">{d.code || '—'}</td>
-                            <td className="fw-medium text-dark">{d.name}</td>
-                            <td>
-                              <Badge bg="light" className="text-dark border text-capitalize">
-                                {d.deliverable_type}
-                              </Badge>
-                            </td>
-                            <td className="text-center">{d.due_date ? formatDate(d.due_date) : '—'}</td>
-                            <td className="text-center">
-                              <span className="badge bg-light border text-dark text-capitalize">{d.status}</span>
-                            </td>
-                            {isDraft && (
-                              <td className="text-end">
-                                {can.update && (
-                                  <AppButton
-                                    variant="soft-secondary"
-                                    size="sm"
-                                    icon="solar:pen-2-broken"
-                                    onClick={() => {
-                                      setEditingDeliverable(d)
-                                      deliverableModal.show()
-                                    }}
-                                  />
-                                )}
-                                {can.delete && (
-                                  <AppButton
-                                    variant="soft-danger"
-                                    size="sm"
-                                    icon="solar:trash-bin-trash-broken"
-                                    className="ms-1"
-                                    onClick={() =>
-                                      actOnItem(
-                                        () => scopeApi.removeDeliverable(d.id),
-                                        'Deliverable removed successfully.'
-                                      )
-                                    }
-                                  />
-                                )}
-                              </td>
-                            )}
+                  </Card.Header>
+                  <CardBody className="p-0">
+                    {deliverablesList.length === 0 ? (
+                      <div className="text-center py-4 text-muted small">No deliverables defined.</div>
+                    ) : (
+                      <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
+                        <thead className="bg-light-subtle">
+                          <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th className="text-center">Due</th>
+                            <th className="text-center">Status</th>
+                            {isDraft && <th className="text-end">Actions</th>}
                           </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </CardBody>
-              </Card>
-
-              {/* Scope Items Card */}
-              <Card className="border shadow-sm">
-                <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
-                  <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:list-check-broken" className="text-primary" />
-                    Scope Items
-                  </span>
-                  {isDraft && can.update && (
-                    <AppButton
-                      variant="soft-primary"
-                      size="sm"
-                      icon="solar:add-circle-broken"
-                      onClick={() => {
-                        setEditingItem(null)
-                        scopeItemModal.show()
-                      }}
-                    >
-                      Add Scope Item
-                    </AppButton>
-                  )}
-                </Card.Header>
-                <CardBody className="p-0">
-                  {scopeItemsList.length === 0 ? (
-                    <div className="text-center py-4 text-muted small">No scope items defined.</div>
-                  ) : (
-                    <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
-                      <thead className="bg-light-subtle">
-                        <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                          <th>Code</th>
-                          <th>Name</th>
-                          <th>Inclusion</th>
-                          <th className="text-center">Effort (h)</th>
-                          {isDraft && <th className="text-end">Actions</th>}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {scopeItemsList.map((s) => (
-                          <tr key={s.id}>
-                            <td className="font-monospace small">{s.code || '—'}</td>
-                            <td className="fw-medium text-dark">{s.name}</td>
-                            <td>
-                              <Badge
-                                bg={
-                                  s.inclusion === 'in_scope'
-                                    ? 'success'
-                                    : s.inclusion === 'out_of_scope' || s.inclusion === 'exclusion'
-                                    ? 'secondary'
-                                    : 'info'
-                                }
-                                className="text-capitalize"
-                              >
-                                {String(s.inclusion).replace(/_/g, ' ')}
-                              </Badge>
-                            </td>
-                            <td className="text-center font-monospace">{s.estimated_effort_hours ?? '—'}</td>
-                            {isDraft && (
-                              <td className="text-end">
-                                {can.update && (
-                                  <AppButton
-                                    variant="soft-secondary"
-                                    size="sm"
-                                    icon="solar:pen-2-broken"
-                                    onClick={() => {
-                                      setEditingItem(s)
-                                      scopeItemModal.show()
-                                    }}
-                                  />
-                                )}
-                                {can.delete && (
-                                  <AppButton
-                                    variant="soft-danger"
-                                    size="sm"
-                                    icon="solar:trash-bin-trash-broken"
-                                    className="ms-1"
-                                    onClick={() =>
-                                      actOnItem(
-                                        () => scopeApi.removeScopeItem(s.id),
-                                        'Scope item removed successfully.'
-                                      )
-                                    }
-                                  />
-                                )}
+                        </thead>
+                        <tbody>
+                          {deliverablesList.map((d) => (
+                            <tr key={d.id}>
+                              <td className="font-monospace small">{d.code || '—'}</td>
+                              <td className="fw-medium text-dark">{d.name}</td>
+                              <td>
+                                <Badge bg="light" className="text-dark border text-capitalize">
+                                  {d.deliverable_type}
+                                </Badge>
                               </td>
-                            )}
+                              <td className="text-center">{d.due_date ? formatDate(d.due_date) : '—'}</td>
+                              <td className="text-center">
+                                <span className="badge bg-light border text-dark text-capitalize">{d.status}</span>
+                              </td>
+                              {isDraft && (
+                                <td className="text-end">
+                                  {can.update && (
+                                    <AppButton
+                                      variant="soft-secondary"
+                                      size="sm"
+                                      icon="solar:pen-2-broken"
+                                      onClick={() => {
+                                        setEditingDeliverable(d)
+                                        deliverableModal.show()
+                                      }}
+                                    />
+                                  )}
+                                  {can.delete && (
+                                    <AppButton
+                                      variant="soft-danger"
+                                      size="sm"
+                                      icon="solar:trash-bin-trash-broken"
+                                      className="ms-1"
+                                      onClick={() =>
+                                        actOnItem(
+                                          () => scopeApi.removeDeliverable(d.id),
+                                          'Deliverable removed successfully.'
+                                        )
+                                      }
+                                    />
+                                  )}
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {/* Scope Items Card */}
+                <Card className="border shadow-sm">
+                  <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
+                    <span className="fw-semibold fs-13 d-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:list-check-broken" className="text-primary" />
+                      Scope Items
+                    </span>
+                    {isDraft && can.update && (
+                      <AppButton
+                        variant="soft-primary"
+                        size="sm"
+                        icon="solar:add-circle-broken"
+                        onClick={() => {
+                          setEditingItem(null)
+                          scopeItemModal.show()
+                        }}
+                      >
+                        Add Scope Item
+                      </AppButton>
+                    )}
+                  </Card.Header>
+                  <CardBody className="p-0">
+                    {scopeItemsList.length === 0 ? (
+                      <div className="text-center py-4 text-muted small">No scope items defined.</div>
+                    ) : (
+                      <Table responsive hover className="align-middle mb-0 text-nowrap table-centered card-table border-0">
+                        <thead className="bg-light-subtle">
+                          <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Inclusion</th>
+                            <th className="text-center">Effort (h)</th>
+                            {isDraft && <th className="text-end">Actions</th>}
                           </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </CardBody>
-              </Card>
+                        </thead>
+                        <tbody>
+                          {scopeItemsList.map((s) => (
+                            <tr key={s.id}>
+                              <td className="font-monospace small">{s.code || '—'}</td>
+                              <td className="fw-medium text-dark">{s.name}</td>
+                              <td>
+                                <Badge
+                                  bg={
+                                    s.inclusion === 'in_scope'
+                                      ? 'success'
+                                      : s.inclusion === 'out_of_scope' || s.inclusion === 'exclusion'
+                                      ? 'secondary'
+                                      : 'info'
+                                  }
+                                  className="text-capitalize"
+                                >
+                                  {String(s.inclusion).replace(/_/g, ' ')}
+                                </Badge>
+                              </td>
+                              <td className="text-center font-monospace">{s.estimated_effort_hours ?? '—'}</td>
+                              {isDraft && (
+                                <td className="text-end">
+                                  {can.update && (
+                                    <AppButton
+                                      variant="soft-secondary"
+                                      size="sm"
+                                      icon="solar:pen-2-broken"
+                                      onClick={() => {
+                                        setEditingItem(s)
+                                        scopeItemModal.show()
+                                      }}
+                                    />
+                                  )}
+                                  {can.delete && (
+                                    <AppButton
+                                      variant="soft-danger"
+                                      size="sm"
+                                      icon="solar:trash-bin-trash-broken"
+                                      className="ms-1"
+                                      onClick={() =>
+                                        actOnItem(
+                                          () => scopeApi.removeScopeItem(s.id),
+                                          'Scope item removed successfully.'
+                                        )
+                                      }
+                                    />
+                                  )}
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
+                    )}
+                  </CardBody>
+                </Card>
+              </div>
             </Col>
 
-            <Col lg={4}>
-              {/* Signatory Card for baseline */}
-              <SignatoryCard
-                signatory_details={detail.signatory_details}
-                signatory_history={detail.signatory_history}
-                objectId={detail.id}
-                modelName="ScopeBaseline"
-                status={detail.status}
-                uiPermissions={can}
-                onActionSuccess={loadDetail}
-              />
-            </Col>
+            {detail?.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={detail.signatory_details}
+                  signatory_history={detail.signatory_history}
+                  objectId={detail.id}
+                  modelName="ScopeBaseline"
+                  status={detail.status}
+                  uiPermissions={can}
+                  onActionSuccess={loadDetail}
+                />
+              </Col>
+            )}
           </Row>
         )}
 
@@ -559,20 +544,6 @@ export default function BaselineDetailPage() {
           icon={confirmConfig.icon}
           message={confirmConfig.message}
           submitting={acting}
-        />
-
-        {/* History Modals */}
-        <RecordHistoryModal
-          show={historyOpen}
-          onHide={() => setHistoryOpen(false)}
-          fetchData={() => scopeApi.baselineHistory(detail?.id)}
-          modelName={`Baseline: ${detail?.title || projectCode}`}
-        />
-
-        <HistoryViewModal
-          show={modelHistoryOpen}
-          onHide={() => setModelHistoryOpen(false)}
-          fetchData={scopeApi.baselineModelHistory}
         />
       </ModuleStateGuard>
     </PageAccessGuard>
