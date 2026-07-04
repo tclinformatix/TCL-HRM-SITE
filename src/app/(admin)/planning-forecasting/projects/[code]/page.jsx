@@ -16,9 +16,9 @@ import { showToast } from '@/utils/toast'
 import RagChip from '@/components/planning/RagChip'
 import KpiStat from '@/components/planning/KpiStat'
 import InsightPanel from '@/components/planning/InsightPanel'
-import { planningProfileApi } from '../utils/projectsApi'
-import OverviewTab from './components/OverviewTab'
-import ScopeTab from '../../_features/scope/ScopeTab'
+import { planningProfileApi } from '../utils/planningProfileApi'
+import OverviewTab from './components/overview/OverviewTab'
+import ScopeTab from './components/scope/ScopeTab'
 import ScheduleTab from '../../_features/wbs/ScheduleTab'
 import BudgetTab from '../../_features/budget/BudgetTab'
 import AllocationTab from '../../resources/components/AllocationTab'
@@ -168,7 +168,7 @@ const ProjectWorkspacePage = () => {
                 loadProfile={loadProfile}
               />
             ) : activeTab === 'scope' ? (
-              <ScopeTab projectCode={projectCode} />
+              <ScopeTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'schedule' ? (
               <ScheduleTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'budget' ? (

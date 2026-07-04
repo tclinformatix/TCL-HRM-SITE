@@ -933,6 +933,20 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/projects/:code/strategic-alignment',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'project-scope',
+        label: 'Project Scope',
+        url: '/planning-forecasting/projects/:code/scope',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'project-baseline',
+        label: 'Project Baseline',
+        url: '/planning-forecasting/projects/:code/baseline',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },

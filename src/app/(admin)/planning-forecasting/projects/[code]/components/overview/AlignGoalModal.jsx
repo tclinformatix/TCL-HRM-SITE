@@ -5,7 +5,7 @@ import { Modal, Form, Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { planningProfileApi } from '../../utils/projectsApi'
+import { planningProfileApi } from '../../../utils/planningProfileApi'
 
 /** Align a project to a strategic goal with a contribution weight. */
 const AlignGoalModal = ({ show, onHide, projectCode, goalOptions = [], onSaved = () => {} }) => {

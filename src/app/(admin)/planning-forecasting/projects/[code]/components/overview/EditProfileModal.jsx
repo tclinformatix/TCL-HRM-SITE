@@ -5,7 +5,7 @@ import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { planningProfileApi } from '../../utils/projectsApi'
+import { planningProfileApi } from '../../../utils/planningProfileApi'
 
 const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low' },

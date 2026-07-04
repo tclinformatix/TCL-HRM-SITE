@@ -7,7 +7,7 @@ import useOpt from '@/hooks/useOpt'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import PlanningProfileCard from './PlanningProfileCard'
 import StrategicAlignmentCard from './StrategicAlignmentCard'
-import { projectsApi } from '../../utils/projectsApi'
+import { projectsApi } from '../../../utils/projectsApi'
 
 export default function OverviewTab({
   projectCode,

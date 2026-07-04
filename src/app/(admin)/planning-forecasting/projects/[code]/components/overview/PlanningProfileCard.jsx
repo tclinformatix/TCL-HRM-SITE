@@ -12,7 +12,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { planningProfileApi } from '../../utils/projectsApi'
+import { planningProfileApi } from '../../../utils/planningProfileApi'
 
 export default function PlanningProfileCard({
   projectCode,
