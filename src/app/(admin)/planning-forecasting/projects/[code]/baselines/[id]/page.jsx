@@ -105,7 +105,7 @@ export default function BaselineDetailPage() {
     )
   }
 
-  const isDraft = detail?.status === 'draft'
+  const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   const triggerConfirm = (action, title, message, variant = 'primary', icon = 'solar:info-circle-broken') => {
     setConfirmConfig({
@@ -175,7 +175,7 @@ export default function BaselineDetailPage() {
           can={can}
           enableWorkflow={true}
           onWorkflowSuccess={loadDetail}
-          // canUpdate={isDraft && can.update}
+          canUpdate={isDraft && can.update}
           setIsEditing={() => {
             setBaselineEdit(true)
             baselineModal.show()

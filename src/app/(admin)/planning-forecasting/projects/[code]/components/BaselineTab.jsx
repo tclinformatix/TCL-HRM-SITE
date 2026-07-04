@@ -91,7 +91,7 @@ export default function BaselineTab({
     loadDetail(selectedId)
   }, [selectedId, loadDetail])
 
-  const isDraft = detail?.status === 'draft'
+  const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   const triggerConfirm = (action, title, message, variant = 'primary', icon = 'solar:info-circle-broken') => {
     setConfirmConfig({

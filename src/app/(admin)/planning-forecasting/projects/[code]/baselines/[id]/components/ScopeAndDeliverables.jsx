@@ -14,7 +14,7 @@ import DeliverablesTable from './DeliverablesTable'
 import ScopeItemsTable from './ScopeItemsTable'
 
 export default function ScopeAndDeliverables({ detail, can, loadDetail, deliverableTypeOptions, inclusionOptions }) {
-  const isDraft = detail?.status === 'draft'
+  const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   // Modals state
   const deliverableModal = useModal()

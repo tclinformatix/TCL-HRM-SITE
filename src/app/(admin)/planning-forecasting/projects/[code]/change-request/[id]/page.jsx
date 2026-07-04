@@ -135,7 +135,7 @@ export default function ChangeRequestDetailsPage() {
     await loadDetail()
   }
 
-  const isDraft = detail?.status === 'draft'
+  const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   return (
     <PageAccessGuard featureName="project-change-request" requiredAction="view">
@@ -247,7 +247,7 @@ export default function ChangeRequestDetailsPage() {
             <DetailsCard title="Metadata">
               <DetailsField label="Status" xl={12} lg={12} sm={12}>
                 <div className="mt-1">
-                  <Badge bg={detail?.status === 'approved' ? 'success' : detail?.status === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
+                  <Badge bg={detail?.status?.toLowerCase() === 'approved' ? 'success' : detail?.status?.toLowerCase() === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
                     {detail?.status || 'Draft'}
                   </Badge>
                 </div>
