@@ -128,7 +128,7 @@ export default function ChangeRequestDetailsPage() {
   }
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}/change-request?company_id=${company}`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&subTab=crs&company_id=${company}`)
   }
 
   const handleWorkflowSuccess = async () => {

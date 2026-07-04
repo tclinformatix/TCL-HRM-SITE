@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import CardTabs from '@/components/ui/CardTabs'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -15,7 +16,9 @@ const SUB_TABS = [
 ]
 
 export default function ScopeTab({ projectCode, companyId }) {
-  const [activeTab, setActiveTab] = useState('baselines')
+  const searchParams = useSearchParams()
+  const defaultSubTab = searchParams.get('subTab') || 'baselines'
+  const [activeTab, setActiveTab] = useState(defaultSubTab)
   const { loading: permissionsLoading, can } = useModulePermissions('project-scope')
 
   // Fetch all utility lookup mappings for scope sub-features
