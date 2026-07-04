@@ -350,6 +350,14 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
+            {!(formData.is_stock_item || formData.is_consumable || formData.is_service || formData.is_producible || formData.is_tool) && (
+              <Col md={12} className="mt-0">
+                <small className="text-danger">
+                  At least one Type Flag (Stock, Consumable, Service, Producible, or Tool) must be selected.
+                </small>
+              </Col>
+            )}
+
             {/* Tracking */}
             <Col md={12} className="mt-4">
               <h6 className="text-primary border-bottom pb-1">Tracking</h6>
@@ -376,14 +384,6 @@ const CreateItemModal = ({
                 />
               </Form.Group>
             </Col>
-
-            {!(formData.is_stock_item || formData.is_consumable || formData.is_service || formData.is_producible || formData.is_tool) && (
-              <Col md={12} className="mt-0">
-                <small className="text-danger">
-                  At least one Type Flag (Stock, Consumable, Service, Producible, or Tool) must be selected.
-                </small>
-              </Col>
-            )}
 
             {/* Stock Control */}
             <Col md={12} className="mt-4">
