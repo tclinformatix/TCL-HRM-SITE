@@ -5,7 +5,7 @@ import { Modal, Form, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { scopeApi } from '../../../utils/scopeApi'
+import { scopeApi } from '../../../../utils/scopeApi'
 
 export default function AddLineModal({
   show,
@@ -50,7 +50,7 @@ export default function AddLineModal({
       } else {
         body.target_scope_item = target || null
         if (action === 'modify') {
-          body.proposed_payload = { name: name.trim() }
+          body.proposed_payload = { name: name.trim()}
         }
       }
       await scopeApi.addCRLine(crId, body)
