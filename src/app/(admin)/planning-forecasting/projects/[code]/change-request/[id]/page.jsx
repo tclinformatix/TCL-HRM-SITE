@@ -189,9 +189,9 @@ export default function ChangeRequestDetailsPage() {
                       required
                       value={formData.title || ''}
                       onChange={(e) => setFormVal('title', e.target.value)}
-                      xl={6} lg={6} md={12}
+                      xl={3} lg={3} md={6}
                     />
-                    <DetailsFormField label="Change Type" xl={6} lg={6} md={12}>
+                    <DetailsFormField label="Change Type" xl={3} lg={3} md={6}>
                       <UniversalSearchableDropdown
                         options={changeTypeOptions}
                         value={formData.change_type}
@@ -234,8 +234,8 @@ export default function ChangeRequestDetailsPage() {
                 </Form>
               }
             >
-              <DetailsField label="Title" value={detail?.title} xl={6} lg={6} />
-              <DetailsField label="Change Type" value={detail?.change_type} className="text-capitalize" xl={6} lg={6} />
+              <DetailsField label="Title" value={detail?.title} xl={3} lg={3} md={6} />
+              <DetailsField label="Change Type" value={detail?.change_type} className="text-capitalize" xl={3} lg={3} md={6} />
               <DetailsField label="Impact Schedule" value={detail?.impact_schedule_days != null ? `${detail.impact_schedule_days} days` : '—'} xl={3} lg={3} md={6} />
               <DetailsField label="Impact Cost" value={detail?.impact_cost ? Number(detail.impact_cost).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '—'} xl={3} lg={3} md={6} />
               <DetailsField label="Project Code" value={projectCode} fontMonospace xl={3} lg={3} md={6} />
@@ -244,8 +244,8 @@ export default function ChangeRequestDetailsPage() {
                   <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
                 ) : '—'}
               </DetailsField>
-              <DetailsField label="Created At" value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'} xl={6} lg={6} md={6} />
-              <DetailsField label="Last Updated" value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'} xl={6} lg={6} md={6} />
+              <DetailsField label="Created At" value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
+              <DetailsField label="Last Updated" value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
               <DetailsField label="Description" value={detail?.description} xl={12} lg={12} />
               <DetailsField label="Justification" value={detail?.justification} xl={12} lg={12} />
             </DetailsCard>

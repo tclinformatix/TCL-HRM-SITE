@@ -239,9 +239,9 @@ export default function BaselineDetailPage() {
               <div className="d-flex flex-column gap-3 mb-3">
                 {/* Baseline Detail Card */}
                 <DetailsCard title="Baseline Details" className="mb-3 border shadow-sm">
-                  <DetailsField label="Version Number" value={`v${detail.version_no}`} fontMonospace />
-                  <DetailsField label="Baseline Title" value={detail.title} />
-                  <DetailsField label="Active Status">
+                  <DetailsField label="Version Number" value={`v${detail.version_no}`} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Baseline Title" value={detail.title} xl={3} lg={3} md={6} />
+                  <DetailsField label="Active Status" xl={3} lg={3} md={6}>
                     {detail.is_current ? (
                       <Badge bg="success-subtle" className="text-success border border-success-subtle py-1.5 px-2">
                         Current Active
@@ -250,12 +250,12 @@ export default function BaselineDetailPage() {
                       <span className="text-muted fs-13">—</span>
                     )}
                   </DetailsField>
-                  <DetailsField label="Approval Status">
+                  <DetailsField label="Approval Status" xl={3} lg={3} md={6}>
                     <Badge bg="light" className="text-capitalize border text-dark fs-12">
                       {detail.status}
                     </Badge>
                   </DetailsField>
-                  <DetailsField label="Created At" value={formatDate(detail.created_at)} />
+                  <DetailsField label="Created At" value={formatDate(detail.created_at)} xl={3} lg={3} md={6} />
 
                 </DetailsCard>
 

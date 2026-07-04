@@ -1,20 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Card, CardHeader, CardBody, Col, Form, Modal, Row, Spinner, Button } from 'react-bootstrap'
+import { useCallback, useEffect } from 'react'
+import { Col, Row, Spinner } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import AppButton from '@/components/ui/AppButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { showToast } from '@/utils/toast'
 import { scopeApi } from '../../../utils/scopeApi'
+import BaselineModal from './BaselineModal'
 
 import BaselineFilters from '../../baselines/components/BaselineFilters'
 import useBaselineTableConfig from '../../baselines/hooks/useBaselineTableConfig'
@@ -138,11 +135,8 @@ export default function BaselineTab({
             data={baselines}
             columns={columns}
             actions={actions}
-            searchPlaceholder="Search by title..."
             pagination={pagination}
             tableLoading={tableLoading}
-            searchText={searchText}
-            onSearchChange={setSearchText}
             pageSize={pageSize}
             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
             onPageChange={(p) => patchUrl({ page: String(p) })}
@@ -167,66 +161,5 @@ export default function BaselineTab({
       {/* Global Action Modals */}
       <ModuleActionModals recordActions={recordActions} />
     </>
-  )
-}
-
-
-
-// ── Baseline Create Modal ──
-const BaselineModal = ({ show, onHide, projectCode, onSuccess }) => {
-  const [title, setTitle] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-
-  useEffect(() => {
-    if (show) {
-      setTitle('')
-    }
-  }, [show])
-
-  const handleSave = async (e) => {
-    e.preventDefault()
-    if (!title.trim()) return showToast('Title is required.', 'danger')
-    setSubmitting(true)
-    try {
-      const res = await scopeApi.createBaseline({ project: projectCode, title: title.trim() })
-      showToast('Baseline created successfully.', 'success')
-      onSuccess(res?.data || res)
-      onHide()
-    } catch (err) {
-      showToast(err.message || 'Failed to create baseline.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New Scope Baseline</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={handleSave}>
-        <Modal.Body>
-          <Form.Group>
-            <Form.Label>
-              Baseline Title <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Initial Tender Baseline"
-              autoFocus
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            Create
-          </AppButton>
-        </Modal.Footer>
-      </Form>
-    </Modal>
   )
 }

@@ -102,7 +102,7 @@ export default function PlanningProfileCard({
           </div>
         </Card.Header>
         <CardBody className="p-0">
-          <Table responsive hover={false} bordered className="align-middle mb-0 text-nowrap table-centered card-table border-0">
+          <Table responsive hover={false} borderless className="align-middle mb-0 text-nowrap table-centered card-table border-0">
             <tbody>
               <tr>
                 <td className="fw-semibold text-muted py-2" style={{ width: '35%' }}>Priority</td>
