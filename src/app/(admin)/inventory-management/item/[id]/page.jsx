@@ -505,6 +505,7 @@ const ItemDetailsPage = () => {
         can={can}
         api={itemApi}
         modelName="Item"
+        subTitle={details?.sku ? `SKU: ${details.sku}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
@@ -883,8 +884,8 @@ const ItemDetailsPage = () => {
           </Form>
         }
       >
-        <DetailsField label="SKU" value={details?.sku} fontMonospace />
         <DetailsField label="Item Name" value={details?.name} />
+        <DetailsField label="SKU" value={details?.sku} fontMonospace />
         <DetailsField
           label="Category Path"
           value={

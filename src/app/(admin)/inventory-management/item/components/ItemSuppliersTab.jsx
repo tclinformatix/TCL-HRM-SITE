@@ -17,7 +17,7 @@ const ItemSuppliersTab = ({
   return (
     <>
       <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between bg-light-subtle">
-        <h6 className="mb-0 text-muted fs-13">Linked Suppliers</h6>
+        <h6 className="mb-0 text-muted fs-13">Linked Suppliers List</h6>
         {(can.create || can.update) && (
           <AppButton
             variant="soft-primary"
