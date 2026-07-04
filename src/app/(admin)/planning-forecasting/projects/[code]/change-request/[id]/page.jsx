@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Card, CardBody, CardHeader, Col, Form, Row, Spinner, Button, Modal } from 'react-bootstrap'
+import { Badge, Col, Form, Row } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -128,14 +128,14 @@ export default function ChangeRequestDetailsPage() {
   }
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}/change-request?company_id=${company}`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&subTab=crs&company_id=${company}`)
   }
 
   const handleWorkflowSuccess = async () => {
     await loadDetail()
   }
 
-  const isDraft = detail?.status === 'draft'
+  const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   return (
     <PageAccessGuard featureName="project-change-request" requiredAction="view">
@@ -147,7 +147,16 @@ export default function ChangeRequestDetailsPage() {
         <DetailsPageHeader
           record={detail}
           title={detail ? `${detail.cr_number || 'Change Request'}` : 'Change Request Details'}
-          subTitle={detail?.title}
+          subTitle={
+            detail && (
+              <span className="d-flex align-items-center gap-2 mt-1">
+                <Badge bg={detail?.status?.toLowerCase() === 'approved' ? 'success' : detail?.status?.toLowerCase() === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
+                  {detail.status || 'Draft'}
+                </Badge>
+                <span className="text-muted">{detail.title}</span>
+              </span>
+            )
+          }
           onBack={handleBack}
           api={{
             submit: scopeApi.submitCR,
@@ -167,7 +176,7 @@ export default function ChangeRequestDetailsPage() {
         />
 
         <Row className="g-3">
-          <Col lg={8}>
+          <Col lg={12}>
             {/* General Specs DetailsCard */}
             <DetailsCard
               title="Specifications"
@@ -180,9 +189,9 @@ export default function ChangeRequestDetailsPage() {
                       required
                       value={formData.title || ''}
                       onChange={(e) => setFormVal('title', e.target.value)}
-                      xl={6} lg={6} md={6}
+                      xl={3} lg={3} md={6}
                     />
-                    <DetailsFormField label="Change Type" xl={6} lg={6} md={6}>
+                    <DetailsFormField label="Change Type" xl={3} lg={3} md={6}>
                       <UniversalSearchableDropdown
                         options={changeTypeOptions}
                         value={formData.change_type}
@@ -196,14 +205,14 @@ export default function ChangeRequestDetailsPage() {
                       type="number"
                       value={formData.impact_schedule_days ?? ''}
                       onChange={(e) => setFormVal('impact_schedule_days', e.target.value)}
-                      xl={6} lg={6} md={6}
+                      xl={3} lg={3} md={6}
                     />
                     <DetailsFormField
                       label="Impact Cost"
                       type="number"
                       value={formData.impact_cost ?? ''}
                       onChange={(e) => setFormVal('impact_cost', e.target.value)}
-                      xl={6} lg={6} md={6}
+                      xl={3} lg={3} md={6}
                     />
                     <DetailsFormField
                       label="Description"
@@ -225,14 +234,24 @@ export default function ChangeRequestDetailsPage() {
                 </Form>
               }
             >
-              <DetailsField label="Title" value={detail?.title} xl={6} lg={6} />
-              <DetailsField label="Change Type" value={detail?.change_type} className="text-capitalize" xl={6} lg={6} />
-              <DetailsField label="Impact Schedule" value={detail?.impact_schedule_days != null ? `${detail.impact_schedule_days} days` : '—'} xl={6} lg={6} />
-              <DetailsField label="Impact Cost" value={detail?.impact_cost ? Number(detail.impact_cost).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '—'} xl={6} lg={6} />
+              <DetailsField label="Title" value={detail?.title} xl={3} lg={3} md={6} />
+              <DetailsField label="Change Type" value={detail?.change_type} className="text-capitalize" xl={3} lg={3} md={6} />
+              <DetailsField label="Impact Schedule" value={detail?.impact_schedule_days != null ? `${detail.impact_schedule_days} days` : '—'} xl={3} lg={3} md={6} />
+              <DetailsField label="Impact Cost" value={detail?.impact_cost ? Number(detail.impact_cost).toLocaleString(undefined, { minimumFractionDigits: 2 }) : '—'} xl={3} lg={3} md={6} />
+              <DetailsField label="Project Code" value={projectCode} fontMonospace xl={3} lg={3} md={6} />
+              <DetailsField label="Resulting Baseline" xl={3} lg={3} md={6}>
+                {detail?.resulting_baseline ? (
+                  <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
+                ) : '—'}
+              </DetailsField>
+              <DetailsField label="Created At" value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
+              <DetailsField label="Last Updated" value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'} xl={3} lg={3} md={6} />
               <DetailsField label="Description" value={detail?.description} xl={12} lg={12} />
               <DetailsField label="Justification" value={detail?.justification} xl={12} lg={12} />
             </DetailsCard>
+          </Col>
 
+          <Col lg={12}>
             {/* Change Lines Card */}
             <ChangeLinesTable
               data={detail?.lines || []}
@@ -240,44 +259,6 @@ export default function ChangeRequestDetailsPage() {
               can={can}
               onAddLineClick={lineModal.show}
             />
-          </Col>
-
-          {/* Sidebar / Metadata Col */}
-          <Col lg={4}>
-            <DetailsCard title="Metadata">
-              <DetailsField label="Status" xl={12} lg={12} sm={12}>
-                <div className="mt-1">
-                  <Badge bg={detail?.status === 'approved' ? 'success' : detail?.status === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
-                    {detail?.status || 'Draft'}
-                  </Badge>
-                </div>
-              </DetailsField>
-
-              {detail?.resulting_baseline && (
-                <DetailsField label="Resulting Baseline" xl={12} lg={12} sm={12}>
-                  <EntityLink type="scope_baseline" id={detail.resulting_baseline} projectCode={projectCode} label="View Baseline" />
-                </DetailsField>
-              )}
-
-              <DetailsField
-                label="Created At"
-                value={detail?.created_at ? new Date(detail.created_at).toLocaleString() : '—'}
-                xl={12} lg={12} sm={12}
-              />
-
-              <DetailsField
-                label="Last Updated"
-                value={detail?.updated_at ? new Date(detail.updated_at).toLocaleString() : '—'}
-                xl={12} lg={12} sm={12}
-              />
-
-              <DetailsField
-                label="Project Code"
-                value={projectCode}
-                fontMonospace
-                xl={12} lg={12} sm={12}
-              />
-            </DetailsCard>
           </Col>
         </Row>
 

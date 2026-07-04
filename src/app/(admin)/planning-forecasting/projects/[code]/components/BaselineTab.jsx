@@ -91,7 +91,7 @@ export default function BaselineTab({
     loadDetail(selectedId)
   }, [selectedId, loadDetail])
 
-  const isDraft = detail?.status === 'draft'
+  const isDraft = detail?.status?.toLowerCase() === 'draft'
 
   const triggerConfirm = (action, title, message, variant = 'primary', icon = 'solar:info-circle-broken') => {
     setConfirmConfig({
@@ -240,7 +240,7 @@ export default function BaselineTab({
                       Submit
                     </AppButton>
                   )}
-                  {detail.can_freeze && can.freeze && (
+                  {detail.can_freeze && can.update && (
                     <AppButton
                       variant="soft-success"
                       size="sm"

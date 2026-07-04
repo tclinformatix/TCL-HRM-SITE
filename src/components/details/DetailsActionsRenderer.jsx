@@ -64,7 +64,6 @@ export default function DetailsActionsRenderer({
   showDelete = true,
   showHistory = true,
 
-  // Custom icon overrides
   submitIcon = 'solar:check-circle-broken',
   resubmitIcon = 'solar:check-circle-broken',
 
@@ -505,7 +504,7 @@ export default function DetailsActionsRenderer({
           onHide={() => !localSubmitting && setShowSubmitModal(false)}
           onConfirm={handleConfirmSubmit}
           actionName="Submit"
-          variant="soft-success"
+          variant="success"
           message={`Are you sure you want to submit this ${resolvedModelName.toLowerCase()} for approval?`}
           icon={submitIcon}
           submitting={localSubmitting && activeAction === 'submit'}
