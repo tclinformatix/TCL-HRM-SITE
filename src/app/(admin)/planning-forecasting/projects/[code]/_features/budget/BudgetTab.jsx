@@ -233,15 +233,24 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
 
 
-  const act = async (fn, msg) => {
-    setActing(true)
-    try { await fn(); showToast(msg, 'success'); await loadVersions(budget.id, versionId); await loadVersionDetail(versionId); await loadLines(versionId) }
-    catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
-  }
-
   const loadVariance = useCallback(async () => { if (!versionId) return; try { const d = await versionApi.variance(versionId); setVariance(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [versionId])
   const loadCashflow = useCallback(async () => { if (!budget) return; try { const d = await cashflowApi.fetch(budget.id); setCashflow(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
   const loadForecasts = useCallback(async () => { if (!budget) return; try { const d = await forecastApi.fetch(budget.id); setForecasts(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
+
+  const act = async (fn, msg) => {
+    setActing(true)
+    try {
+      await fn()
+      showToast(msg, 'success')
+      await loadVersions(budget.id, versionId)
+      await loadVersionDetail(versionId)
+      await loadLines(versionId)
+      if (activeTab === 'variance') await loadVariance()
+      if (activeTab === 'cashflow') await loadCashflow()
+      if (activeTab === 'forecast') await loadForecasts()
+    }
+    catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
+  }
 
   useEffect(() => {
     if (activeTab === 'variance') loadVariance()
