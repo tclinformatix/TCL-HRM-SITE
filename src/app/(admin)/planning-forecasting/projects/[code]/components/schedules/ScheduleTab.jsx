@@ -99,6 +99,13 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const [variance, setVariance] = useState(null)
   const [varLoading, setVarLoading] = useState(false)
 
+  const fetchUtilsWithScheduleFirst = useCallback(
+    (schedId, compId) => {
+      return schedulesApi.getUtils(compId, schedId)
+    },
+    []
+  )
+
   // 1. Fetch Lookups (Utils) using useModuleUtils
   const {
     initLoading: utilsLoading,
@@ -111,19 +118,20 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     programs = [],
     refetch: refetchUtils,
   } = useModuleUtils(
-    schedulesApi.getUtils,
+    fetchUtilsWithScheduleFirst,
     {
-      status: {},
-      dependency_type: {},
-      milestone_type: {},
-      task_type_choice: {},
-      schedule_task: { default: [], deps: [companyId, selectedId] },
-      calendars: { default: [], deps: [companyId] },
-      programs: { default: [], deps: [companyId] },
+      status: { default: {}, deps: [selectedId, companyId] },
+      dependency_type: { default: {}, deps: [selectedId, companyId] },
+      milestone_type: { default: {}, deps: [selectedId, companyId] },
+      task_type_choice: { default: {}, deps: [selectedId, companyId] },
+      schedule_task: { default: [], deps: [selectedId, companyId] },
+      calendars: { default: [], deps: [selectedId, companyId] },
+      programs: { default: [], deps: [selectedId, companyId] },
     },
     {
       companyId: companyId,
       urlKey: 'company_id',
+      skipMount: true,
     }
   )
 
@@ -188,6 +196,12 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
 
   useEffect(() => { loadSchedules() }, [loadSchedules])
   useEffect(() => { loadGantt(selectedId) }, [selectedId, loadGantt])
+
+  useEffect(() => {
+    if (taskModal.open || depModal.open || milestoneModal.open) {
+      refetchUtils()
+    }
+  }, [taskModal.open, depModal.open, milestoneModal.open, refetchUtils])
 
   const act = async (fn, msg) => {
     setActing(true)

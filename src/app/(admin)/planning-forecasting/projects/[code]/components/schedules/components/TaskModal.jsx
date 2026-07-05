@@ -89,6 +89,7 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, task
                 onChange={(e) => set('parent_task', e.target.value)}
                 placeholder="None (top-level)"
                 showIcon={false}
+                disabled={!isEdit && Boolean(parent)}
               />
             </Col>
             <Col md={3}>
