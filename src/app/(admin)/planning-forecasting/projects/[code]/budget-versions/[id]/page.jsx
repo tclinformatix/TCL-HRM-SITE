@@ -257,6 +257,7 @@ export default function BudgetVersionDetailPage() {
           }}
           can={can}
           enableWorkflow={true}
+          actions={['submit', 'edit', 'delete', 'history']}
           onWorkflowSuccess={loadDetail}
           canUpdate={isDraft && can.update}
           setIsEditing={setIsEditing}
