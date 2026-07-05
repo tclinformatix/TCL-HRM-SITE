@@ -70,7 +70,7 @@ const SupplierLinkModal = ({
   return (
     <Modal show={show} onHide={onHide} centered>
       <Modal.Header closeButton>
-        <Modal.Title>{editingRecord ? 'Edit Supplier Link' : 'Add Supplier Link'}</Modal.Title>
+        <Modal.Title>{editingRecord ? 'Edit Linked Supplier' : 'Add Linked Supplier'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
