@@ -21,7 +21,7 @@ const DependenciesTab = ({
 }) => {
   const { columns, actions } = useDependenciesTableConfig({
     isLocked,
-    canUpdate: can.update,
+    canDelete: can.delete,
     canAuditView,
     deleteDependency,
     onHistory,
@@ -30,7 +30,7 @@ const DependenciesTab = ({
   return (
     <>
       <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {!isLocked && can.update && (
+        {!isLocked && can.create && (
           <AppButton
             variant="primary"
             size="sm"

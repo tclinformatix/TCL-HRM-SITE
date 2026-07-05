@@ -4,6 +4,7 @@ import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useMilestonesTableConfig = ({
   canUpdate,
+  canDelete,
   canAuditView,
   formatDate,
   setEditingMilestone,
@@ -77,16 +78,18 @@ export const useMilestonesTableConfig = ({
               setEditingMilestone(m)
               milestoneModal.show()
             },
-          },
-          {
-            key: 'delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            title: 'Delete',
-            visible: true,
-            onClick: (m) => deleteMilestone(m),
           }
         )
+      }
+      if (canDelete) {
+        list.push({
+          key: 'delete',
+          icon: 'solar:trash-bin-trash-broken',
+          variant: 'soft-danger',
+          title: 'Delete',
+          visible: true,
+          onClick: (m) => deleteMilestone(m),
+        })
       }
       if (canAuditView) {
         list.push({
@@ -100,7 +103,7 @@ export const useMilestonesTableConfig = ({
       }
       return list
     },
-    [canUpdate, canAuditView, setEditingMilestone, milestoneModal, signOffMilestone, deleteMilestone, onHistory]
+    [canUpdate, canDelete, canAuditView, setEditingMilestone, milestoneModal, signOffMilestone, deleteMilestone, onHistory]
   )
 
   return { columns, actions }

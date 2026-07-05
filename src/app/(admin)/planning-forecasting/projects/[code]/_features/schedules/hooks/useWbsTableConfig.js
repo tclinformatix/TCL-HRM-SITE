@@ -4,7 +4,9 @@ import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useWbsTableConfig = ({
   isLocked,
+  canCreate,
   canUpdate,
+  canDelete,
   canAuditView,
   formatDate,
   setEditingTask,
@@ -77,42 +79,44 @@ export const useWbsTableConfig = ({
     () => {
       const list = []
       if (!isLocked) {
+        if (canCreate) {
+          list.push({
+            key: 'addSubtask',
+            icon: 'solar:add-circle-broken',
+            variant: 'soft-secondary',
+            title: 'Add subtask',
+            visible: true,
+            visibleWhen: (t) => t.task_type !== 'milestone',
+            onClick: (t) => {
+              setEditingTask(null)
+              setParentForNew(t)
+              taskModal.show()
+            },
+          })
+        }
         if (canUpdate) {
-          list.push(
-            {
-              key: 'addSubtask',
-              icon: 'solar:add-circle-broken',
-              variant: 'soft-secondary',
-              title: 'Add subtask',
-              visible: true,
-              visibleWhen: (t) => t.task_type !== 'milestone',
-              onClick: (t) => {
-                setEditingTask(null)
-                setParentForNew(t)
-                taskModal.show()
-              },
+          list.push({
+            key: 'edit',
+            icon: 'solar:pen-2-broken',
+            variant: 'soft-info',
+            title: 'Edit',
+            visible: true,
+            onClick: (t) => {
+              setEditingTask(t)
+              setParentForNew(null)
+              taskModal.show()
             },
-            {
-              key: 'edit',
-              icon: 'solar:pen-2-broken',
-              variant: 'soft-info',
-              title: 'Edit',
-              visible: true,
-              onClick: (t) => {
-                setEditingTask(t)
-                setParentForNew(null)
-                taskModal.show()
-              },
-            },
-            {
-              key: 'delete',
-              icon: 'solar:trash-bin-trash-broken',
-              variant: 'soft-danger',
-              title: 'Delete',
-              visible: true,
-              onClick: (t) => deleteTask(t),
-            }
-          )
+          })
+        }
+        if (canDelete) {
+          list.push({
+            key: 'delete',
+            icon: 'solar:trash-bin-trash-broken',
+            variant: 'soft-danger',
+            title: 'Delete',
+            visible: true,
+            onClick: (t) => deleteTask(t),
+          })
         }
       }
       if (canUpdate) {
@@ -140,7 +144,7 @@ export const useWbsTableConfig = ({
       }
       return list
     },
-    [isLocked, canUpdate, canAuditView, setEditingTask, setParentForNew, taskModal, setProgressTask, progressModal, deleteTask, onHistory]
+    [isLocked, canCreate, canUpdate, canDelete, canAuditView, setEditingTask, setParentForNew, taskModal, setProgressTask, progressModal, deleteTask, onHistory]
   )
 
   return { columns, actions }
