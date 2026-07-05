@@ -11,8 +11,10 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import StatusBadge from '@/components/planning/StatusBadge'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
@@ -39,12 +41,21 @@ const SUB_TABS = [
   { eventKey: 'variance', label: 'Baseline & Variance', icon: 'solar:graph-up-broken' },
 ]
 
-const ALLOW_ALL = { create: true, update: true, baseline: true, revise: true }
-
-const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
+const ScheduleTab = ({ projectCode, companyId }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlScheduleId = searchParams.get('scheduleId')
+
+  const { loading: permissionsLoading, can } = useModulePermissions('project-schedule', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'baseline',
+    'revise',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const urlSubTab = searchParams.get('subTab')
   const initialTab = ['wbs', 'gantt', 'deps', 'milestones', 'variance'].includes(urlSubTab) ? urlSubTab : 'wbs'
@@ -303,6 +314,18 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       .sort((a, b) => (a.wbs_code || '').localeCompare(b.wbs_code || '', undefined, { numeric: true }))
       .map((t) => ({ ...t, _depth: depth(t) }))
   }, [tasks])
+
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />Checking permissions…
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Schedule" />
+  }
 
   const deleteTask = (t) => {
     triggerConfirm({
