@@ -14,6 +14,7 @@ import GanttChart from '@/components/planning/GanttChart'
 import DependencyNetwork from '@/components/planning/DependencyNetwork'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
 import ScheduleModal from './components/ScheduleModal'
@@ -94,6 +95,13 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const taskOptions = useOpt(schedule_task, 'id', 'task_name')
   const calendarOptions = useOpt(calendars, 'id', 'name')
   const programOptions = useOpt(programs, 'id', 'name')
+
+  const scheduleOptions = useMemo(() => {
+    return schedules.map((s) => ({
+      value: s.id,
+      label: `${s.title} v${s.version}${s.is_locked ? ' 🔒' : ''}`,
+    }))
+  }, [schedules])
 
   const schedule = gantt?.schedule
   const tasks = useMemo(() => gantt?.tasks || [], [gantt])
@@ -192,23 +200,22 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     <>
       {/* version switcher + container header */}
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <span className="text-muted small me-2">Schedules:</span>
+        <span className="text-muted small me-2">Schedule:</span>
         {loading ? (
           <Spinner size="sm" animation="border" />
         ) : schedules.length === 0 ? (
           <span className="text-muted small">None yet.</span>
         ) : (
-          schedules.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              className={`btn btn-sm ${selectedId === s.id ? 'btn-primary' : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1`}
-              onClick={() => setSelectedId(s.id)}
-            >
-              {s.title} <span className="opacity-75">v{s.version}</span>
-              {s.is_locked && <IconifyIcon icon="solar:lock-bold" className="text-warning" />}
-            </button>
-          ))
+          <div>
+            <UniversalSearchableDropdown
+              options={scheduleOptions}
+              value={selectedId}
+              onChange={(e) => setSelectedId(e.target.value)}
+              placeholder="Select schedule"
+              showIcon={false}
+              compact
+            />
+          </div>
         )}
         {can.create && (
           <AppButton
