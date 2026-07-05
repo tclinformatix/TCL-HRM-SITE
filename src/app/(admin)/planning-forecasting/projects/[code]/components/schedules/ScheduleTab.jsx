@@ -46,15 +46,29 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const searchParams = useSearchParams()
   const urlScheduleId = searchParams.get('scheduleId')
 
-  const [activeTab, setActiveTab] = useState('wbs')
+  const urlSubTab = searchParams.get('subTab')
+  const initialTab = ['wbs', 'gantt', 'deps', 'milestones', 'variance'].includes(urlSubTab) ? urlSubTab : 'wbs'
+  const [activeTab, setActiveTab] = useState(initialTab)
+
+  useEffect(() => {
+    const currentSubTab = searchParams.get('subTab')
+    const validTab = ['wbs', 'gantt', 'deps', 'milestones', 'variance'].includes(currentSubTab) ? currentSubTab : 'wbs'
+    if (validTab !== activeTab) {
+      setActiveTab(validTab)
+    }
+  }, [searchParams, activeTab])
+
   const [schedules, setSchedules] = useState([])
   const [selectedId, setSelectedId] = useState(null)
 
   useEffect(() => {
     if (urlScheduleId && urlScheduleId !== selectedId) {
-      setSelectedId(urlScheduleId)
+      const exists = schedules.some((s) => String(s.id) === String(urlScheduleId))
+      if (exists) {
+        setSelectedId(urlScheduleId)
+      }
     }
-  }, [urlScheduleId, selectedId])
+  }, [urlScheduleId, selectedId, schedules])
   const [gantt, setGantt] = useState(null) // { schedule, tasks, dependencies, milestones }
   const [loading, setLoading] = useState(false)
   const [ganttLoading, setGanttLoading] = useState(false)
@@ -201,10 +215,14 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   }, [companyId, projectCode, router])
 
   const loadGantt = useCallback(async (id) => {
-    if (!id) { setGantt(null); return }
+    let resolvedId = id
+    if (id && typeof id === 'object') {
+      resolvedId = id.id || id.data?.id
+    }
+    if (!resolvedId) { setGantt(null); return }
     setGanttLoading(true)
     try {
-      const data = await schedulesApi.gantt(id)
+      const data = await schedulesApi.gantt(resolvedId)
       setGantt(data?.data || data)
     } catch (err) {
       showToast(err.message || 'Failed to load schedule.', 'danger')
@@ -227,7 +245,19 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     try {
       const res = await fn()
       showToast(msg, 'success')
-      const targetId = res || selectedId
+      
+      let targetId = selectedId
+      if (res) {
+        if (typeof res === 'string') {
+          targetId = res
+        } else if (typeof res === 'object') {
+          const possibleId = res.id || res.data?.id
+          if (possibleId && typeof possibleId === 'string') {
+            targetId = possibleId
+          }
+        }
+      }
+
       await loadSchedules(targetId)
       await loadGantt(targetId)
       refetchUtils()
@@ -435,7 +465,16 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
           </Card>
 
           <Card className="border">
-            <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+            <CardTabs
+              tabs={SUB_TABS}
+              activeKey={activeTab}
+              onSelect={(tabKey) => {
+                setActiveTab(tabKey)
+                const params = new URLSearchParams(window.location.search)
+                params.set('subTab', tabKey)
+                router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+              }}
+            />
             <CardBody>
               {/* WBS TREE */}
               {activeTab === 'wbs' && (
