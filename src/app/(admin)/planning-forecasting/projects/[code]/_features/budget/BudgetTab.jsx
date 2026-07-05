@@ -288,6 +288,9 @@ const BudgetTab = ({ projectCode, companyId }) => {
         act={act}
         taskStatus={taskStatus}
         onNewVersionClick={versionModal.show}
+        projectCode={projectCode}
+        companyId={companyId}
+        openHistory={openHistory}
       />
 
       <Card className="border">

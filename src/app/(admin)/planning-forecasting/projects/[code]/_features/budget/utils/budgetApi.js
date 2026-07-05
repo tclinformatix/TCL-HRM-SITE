@@ -53,6 +53,8 @@ export const versionApi = {
   loadResourceCosts: (id) => POST(`${VERSIONS}/${id}/load-resource-costs/`, {}),
   syncActuals: (id) => POST(`${VERSIONS}/${id}/sync-actuals/`, {}),
   variance: (id, asOf) => GET(`${VERSIONS}/${id}/variance/${qs({ as_of: asOf })}`),
+  history: (id) => GET(`${VERSIONS}/${id}/get-version-history/`),
+  modelHistory: () => GET(`${VERSIONS}/get-version-model-history/`),
 }
 
 export const lineApi = {

@@ -8,6 +8,8 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { formatAmount } from '@/utils/numberFormatter'
 import { versionApi } from '../utils/budgetApi'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+
 
 export default function BudgetVersionSection({
   versions = [],
@@ -19,6 +21,9 @@ export default function BudgetVersionSection({
   act,
   taskStatus,
   onNewVersionClick,
+  projectCode,
+  companyId,
+  openHistory,
 }) {
   const isDraft = version?.status === 'draft'
 
@@ -55,6 +60,11 @@ export default function BudgetVersionSection({
             New Version
           </AppButton>
         )}
+        <ModelHistoryButton
+          show={can.auditViewModel}
+          className={can.create ? 'ms-1' : 'ms-auto'}
+          onClick={() => openHistory(() => versionApi.modelHistory(), 'Budget Version Model History')}
+        />
       </div>
 
       {version && (
@@ -63,9 +73,30 @@ export default function BudgetVersionSection({
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div className="d-flex align-items-center gap-2 flex-wrap">
                 <h6 className="mb-0 fw-semibold">Version v{version.version_no}</h6>
+                {can.auditView && (
+                  <AppButton
+                    variant="link"
+                    size="sm"
+                    className="p-0 text-muted d-inline-flex align-items-center"
+                    title="View Version History"
+                    onClick={() => openHistory(() => versionApi.history(version.id), `Budget Version: v${version.version_no}`)}
+                  >
+                    <IconifyIcon icon="solar:history-broken" style={{ fontSize: '1.1rem' }} />
+                  </AppButton>
+                )}
                 <StatusBadge value={version.status} />
                 {version.is_current && <Badge bg="warning">Current</Badge>}
                 <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
+                <AppButton
+                  as="a"
+                  href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}?company_id=${companyId}`}
+                  variant="soft-secondary"
+                  size="sm"
+                  icon="solar:eye-broken"
+                  className="ms-2"
+                >
+                  View
+                </AppButton>
               </div>
               <div className="d-flex gap-1 flex-wrap">
                 {isDraft && can.update && (
@@ -90,17 +121,7 @@ export default function BudgetVersionSection({
                     Resource Costs
                   </AppButton>
                 )}
-                {isDraft && can.update && (
-                  <AppButton
-                    variant="soft-warning"
-                    size="sm"
-                    icon="solar:plain-broken"
-                    loading={acting}
-                    onClick={() => act(() => versionApi.submit(versionId), 'Submitted for approval.')}
-                  >
-                    Submit
-                  </AppButton>
-                )}
+
                 {version.status === 'approved' && can.freeze && (
                   <AppButton
                     variant="soft-success"
