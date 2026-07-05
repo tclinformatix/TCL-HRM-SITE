@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Badge, Card, CardBody, Col, Row, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
@@ -9,6 +9,8 @@ import CardTabs from '@/components/ui/CardTabs'
 import { useModal } from '@/hooks/useModalView'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { formatAmount, formatCeil3Decimals } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
@@ -46,6 +48,21 @@ const BudgetTab = ({ projectCode, companyId }) => {
     'audit-view-model',
   ])
 
+  const {
+    companies,
+    budget_class_choice,
+    version_type,
+    initLoading: utilsLoading,
+  } = useModuleUtils(
+    budgetApi.utils,
+    {
+      companies: [],
+      budget_class_choice: {},
+      version_type: {},
+    },
+    { companyId }
+  )
+
   const [activeTab, setActiveTab] = useState('lines')
   const [budget, setBudget] = useState(null)
   const [versions, setVersions] = useState([])
@@ -55,7 +72,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const [acting, setActing] = useState(false)
   const [contentTypeId, setContentTypeId] = useState(null)
   const [taskStatus, setTaskStatus] = useState(null)
-  const [utils, setUtils] = useState(null)
 
   const [lines, setLines] = useState([])
   const [categories, setCategories] = useState([])
@@ -133,10 +149,14 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
   const loadLines = useCallback(async (id) => { if (!id) return; try { const d = await lineApi.list(id); setLines(d?.results || d || []) } catch { /* */ } }, [])
 
-  // Fetch lookups/choices from utils endpoint
+  // Show toast if configuration options are missing on load complete
   useEffect(() => {
-    budgetApi.utils().then(setUtils).catch(() => {})
-  }, [])
+    if (!utilsLoading) {
+      if (!companies?.length || !Object.keys(budget_class_choice || {}).length || !Object.keys(version_type || {}).length) {
+        showToast('Required budget planning utility configuration options were not found on the server.', 'warning')
+      }
+    }
+  }, [utilsLoading, companies, budget_class_choice, version_type])
 
   useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
   useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
@@ -144,35 +164,10 @@ const BudgetTab = ({ projectCode, companyId }) => {
   useEffect(() => { loadVersionDetail(versionId); loadLines(versionId) }, [versionId, loadVersionDetail, loadLines])
   useEffect(() => { if (companyId) budgetCategoryApi.list(companyId).then((d) => setCategories(d?.results || d || [])).catch(() => {}) }, [companyId])
 
-  const budgetClassOptions = useMemo(() => {
-    if (!utils?.budget_class_choice) {
-      return [
-        { value: 'capex', label: 'CAPEX' },
-        { value: 'opex', label: 'OPEX' },
-        { value: 'mixed', label: 'Mixed' },
-      ]
-    }
-    return Object.entries(utils.budget_class_choice).map(([k, v]) => ({ value: k, label: v }))
-  }, [utils])
-
-  const companyOptions = useMemo(() => {
-    if (!utils?.companies) return []
-    return utils.companies.map((c) => ({ value: c.id, label: c.company_name }))
-  }, [utils])
-
-  const versionTypeOptions = useMemo(() => {
-    if (!utils?.version_type) {
-      return [
-        { value: 'original', label: 'Original' },
-        { value: 'revised', label: 'Revised' },
-        { value: 'forecast', label: 'Forecast' },
-        { value: 'rolling', label: 'Rolling' },
-      ]
-    }
-    return Object.entries(utils.version_type).map(([k, v]) => ({ value: k, label: v }))
-  }, [utils])
-
-  const categoryOptions = useMemo(() => categories.map((c) => ({ value: String(c.id), label: c.name })), [categories])
+  const budgetClassOptions = useOpt(budget_class_choice)
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const versionTypeOptions = useOpt(version_type)
+  const categoryOptions = useOpt(categories, 'id', 'name')
   const isDraft = version?.status === 'draft'
 
   const act = async (fn, msg) => {
@@ -217,7 +212,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
     })
   }
 
-  if (permissionsLoading || loading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>
+  if (permissionsLoading || loading || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>
   if (!can.view) return <AccessDeniedView tabName="Budget" />
 
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the budget loads here.</InfoAlert>
