@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Card, CardBody, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -43,7 +43,6 @@ const ALLOW_ALL = { create: true, update: true, baseline: true, revise: true }
 
 const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const router = useRouter()
-  const pathname = usePathname()
   const searchParams = useSearchParams()
   const urlScheduleId = searchParams.get('scheduleId')
 
@@ -108,8 +107,6 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
 
   // 1. Fetch Lookups (Utils) using useModuleUtils
   const {
-    initLoading: utilsLoading,
-    status = {},
     dependency_type = {},
     milestone_type = {},
     task_type_choice = {},
@@ -120,7 +117,6 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   } = useModuleUtils(
     fetchUtilsWithScheduleFirst,
     {
-      status: { default: {}, deps: [selectedId, companyId] },
       dependency_type: { default: {}, deps: [selectedId, companyId] },
       milestone_type: { default: {}, deps: [selectedId, companyId] },
       task_type_choice: { default: {}, deps: [selectedId, companyId] },
@@ -136,7 +132,6 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   )
 
   // 2. Format dropdown options using useOpt hook
-  const statusOptions = useOpt(status)
   const depTypeOptions = useOpt(dependency_type)
   const milestoneTypeOptions = useOpt(milestone_type)
   const taskTypeOptions = useOpt(task_type_choice)
@@ -166,7 +161,31 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       setSchedules(rows)
 
       const currentUrlParam = new URLSearchParams(window.location.search).get('scheduleId')
-      const targetId = selectId || currentUrlParam || rows.find((s) => s.status !== 'archived')?.id || rows[0]?.id || null
+
+      // 1. Resolve selectId in case it was passed as an API response object
+      let resolvedId = selectId
+      if (selectId && typeof selectId === 'object') {
+        resolvedId = selectId.id || selectId.data?.id
+      }
+
+      // 2. Determine the latest version to use as a fallback
+      const sortedRows = [...rows].sort((a, b) => {
+        const verA = parseFloat(a.version) || 0
+        const verB = parseFloat(b.version) || 0
+        if (verB !== verA) return verB - verA
+        return String(b.id).localeCompare(String(a.id))
+      })
+      const latestScheduleId = sortedRows[0]?.id || null
+
+      // 3. Select targetId: resolvedId, or urlId (if valid), or latest version fallback
+      let targetId = resolvedId
+      if (!targetId && currentUrlParam && rows.some((s) => String(s.id) === String(currentUrlParam))) {
+        targetId = currentUrlParam
+      }
+      if (!targetId || !rows.some((s) => String(s.id) === String(targetId))) {
+        targetId = latestScheduleId
+      }
+
       setSelectedId(targetId)
 
       if (targetId && targetId !== currentUrlParam) {
