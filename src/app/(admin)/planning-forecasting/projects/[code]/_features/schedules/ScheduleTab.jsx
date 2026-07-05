@@ -7,6 +7,7 @@ import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import CardTabs from '@/components/ui/CardTabs'
 import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -90,7 +91,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
   const progressModal = useModal()
   const depModal = useModal()
   const milestoneModal = useModal()
-  const confirmModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const [historyModalState, setHistoryModalState] = useState({
     open: false,
@@ -105,26 +106,6 @@ const ScheduleTab = ({ projectCode, companyId }) => {
       modelName,
     })
   }, [])
-
-  const [confirmConfig, setConfirmConfig] = useState({
-    actionName: '',
-    message: '',
-    variant: 'danger',
-    onConfirm: () => {},
-  })
-
-  const triggerConfirm = (config) => {
-    setConfirmConfig({
-      actionName: config.actionName || 'Submit',
-      message: config.message || 'Are you sure?',
-      variant: config.variant || 'success',
-      onConfirm: async () => {
-        confirmModal.hide()
-        await config.onConfirm()
-      },
-    })
-    confirmModal.show()
-  }
 
   const [editingTask, setEditingTask] = useState(null)
   const [parentForNew, setParentForNew] = useState(null)
@@ -569,14 +550,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
         milestoneTypeOptions={milestoneTypeOptions}
         onSuccess={refresh}
       />
-      <ActionConfirmModal
-        show={confirmModal.open}
-        onHide={confirmModal.hide}
-        onConfirm={confirmConfig.onConfirm}
-        actionName={confirmConfig.actionName}
-        variant={confirmConfig.variant}
-        message={confirmConfig.message}
-      />
+      <ActionConfirmModal {...confirmModalProps} />
       <RecordHistoryModal
         show={historyModalState.open}
         onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
