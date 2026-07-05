@@ -5,8 +5,8 @@ import { Table, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { budgetCategoryApi } from '../utils/budgetApi'
-import BudgetCategoryModal from './BudgetCategoryModal'
+import { budgetCategoryApi } from '../../utils/budgetApi'
+import BudgetCategoryModal from '../modals/BudgetCategoryModal'
 
 export default function CategoriesView({ companyId, can }) {
   const modal = useModal()

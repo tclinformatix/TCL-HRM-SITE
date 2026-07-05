@@ -19,8 +19,8 @@ import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { formatAmount, formatCeil3Decimals, ceilTo3Decimals } from '@/utils/numberFormatter'
 import { versionApi, lineApi, budgetCategoryApi, budgetApi } from '../../_features/budget/utils/budgetApi'
-import LineModal from '../../_features/budget/components/LineModal'
-import BudgetLinesTable from '../../_features/budget/components/BudgetLinesTable'
+import LineModal from '../../_features/budget/components/modals/LineModal'
+import BudgetLinesTable from '../../_features/budget/components/tables/BudgetLinesTable'
 
 
 

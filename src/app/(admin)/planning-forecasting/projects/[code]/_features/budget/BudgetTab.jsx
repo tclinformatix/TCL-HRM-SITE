@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Card, CardBody, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -13,23 +13,24 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import { formatAmount, formatCeil3Decimals } from '@/utils/numberFormatter'
-import KpiStat from '@/components/planning/KpiStat'
+import { formatAmount } from '@/utils/numberFormatter'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import BudgetLinesTable from './components/BudgetLinesTable'
 
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './utils/budgetApi'
-import BudgetHeader from './components/BudgetHeader'
-import BudgetVersionSection from './components/BudgetVersionSection'
-import CashflowView from './components/CashflowView'
-import CategoriesView from './components/CategoriesView'
-import CreateBudgetModal from './components/CreateBudgetModal'
-import EditBudgetModal from './components/EditBudgetModal'
-import VersionModal from './components/VersionModal'
-import LineModal from './components/LineModal'
+import BudgetHeader from './components/sections/BudgetHeader'
+import BudgetVersionSection from './components/sections/BudgetVersionSection'
+import CashflowView from './components/tabs/CashflowTab'
+import CategoriesView from './components/tabs/CategoriesTab'
+import CreateBudgetModal from './components/modals/CreateBudgetModal'
+import EditBudgetModal from './components/modals/EditBudgetModal'
+import VersionModal from './components/modals/VersionModal'
+import LineModal from './components/modals/LineModal'
+import LinesTab from './components/tabs/LinesTab'
+import VarianceTab from './components/tabs/VarianceTab'
+import ForecastTab from './components/tabs/ForecastTab'
 
 const SUB_TABS = [
   { eventKey: 'lines', label: 'Lines', icon: 'solar:list-broken' },
@@ -314,55 +315,26 @@ const BudgetTab = ({ projectCode, companyId }) => {
         <CardBody>
           {/* LINES */}
           {activeTab === 'lines' && (
-            <>
-              <div className="d-flex justify-content-end mb-2">
-                {isDraft && can.update && (
-                  <AppButton
-                    variant="primary"
-                    size="sm"
-                    icon="solar:add-circle-broken"
-                    onClick={() => {
-                      setEditingLine(null)
-                      lineModal.show()
-                    }}
-                  >
-                    Add Line
-                  </AppButton>
-                )}
-              </div>
-              <BudgetLinesTable
-                lines={lines}
-                linesLoading={linesLoading}
-                isDraft={isDraft}
-                can={can}
-                onEdit={(row) => {
-                  setEditingLine(row)
-                  lineModal.show()
-                }}
-                onDelete={handleDeleteLine}
-              />
-            </>
+            <LinesTab
+              lines={lines}
+              linesLoading={linesLoading}
+              isDraft={isDraft}
+              can={can}
+              onAddLine={() => {
+                setEditingLine(null)
+                lineModal.show()
+              }}
+              onEditLine={(row) => {
+                setEditingLine(row)
+                lineModal.show()
+              }}
+              onDeleteLine={handleDeleteLine}
+            />
           )}
 
           {/* VARIANCE */}
           {activeTab === 'variance' && (
-            variance.length === 0 ? <InfoAlert variant="info" className="mb-0">No variance computed yet. Sync actuals on an approved/frozen version to populate planned-vs-actual.</InfoAlert> : (
-              <Table responsive bordered hover className="align-middle mb-0">
-                <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>Cost Type</th><th className="text-end">Planned</th><th className="text-end">Committed</th><th className="text-end">Actual</th><th className="text-end">Variance</th><th className="text-end">%</th></tr></thead>
-                <tbody>
-                  {variance.map((v) => (
-                    <tr key={v.id}>
-                      <td className="text-capitalize">{v.cost_type}</td>
-                      <td className="text-end">{formatAmount(v.planned_base || 0)}</td>
-                      <td className="text-end">{formatAmount(v.committed_base || 0)}</td>
-                      <td className="text-end">{formatAmount(v.actual_base || 0)}</td>
-                      <td className={`text-end fw-semibold ${Number(v.variance_base) < 0 ? 'text-danger' : 'text-success'}`}>{formatAmount(v.variance_base || 0)}</td>
-                      <td className="text-end">{v.variance_pct ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            )
+            <VarianceTab variance={variance} />
           )}
 
           {/* CASHFLOW */}
@@ -372,27 +344,14 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
           {/* FORECAST */}
           {activeTab === 'forecast' && (
-            <>
-              <div className="d-flex justify-content-end mb-3">{can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" onClick={async () => { try { await forecastApi.recompute({ budget: budget.id, version: versionId }); showToast('Forecast recomputed.', 'success'); loadForecasts() } catch (err) { showToast(err.message, 'danger') } }}>Recompute (EAC)</AppButton>}</div>
-              {!latestForecast ? <InfoAlert variant="info" className="mb-0">No rolling forecast yet. Recompute to estimate EAC from CPI.</InfoAlert> : (
-                <>
-                  <Row className="g-3 mb-3">
-                    <Col xs={6} md={3}><KpiStat label="BAC" value={formatAmount(latestForecast.bac_base || 0)} icon="solar:wallet-broken" variant="primary" /></Col>
-                    <Col xs={6} md={3}><KpiStat label="Actual" value={formatAmount(latestForecast.actual_base || 0)} icon="solar:bill-list-broken" variant="info" /></Col>
-                    <Col xs={6} md={3}><KpiStat label="CPI" value={latestForecast.cpi ?? '—'} icon="solar:speedometer-middle-broken" variant={Number(latestForecast.cpi) >= 1 ? 'success' : 'danger'} /></Col>
-                    <Col xs={6} md={3}><KpiStat label="EAC" value={formatAmount(latestForecast.eac_base || 0)} icon="solar:compass-broken" variant="warning" /></Col>
-                  </Row>
-                  <Table responsive bordered hover className="align-middle mb-0">
-                    <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>As of</th><th>Method</th><th className="text-end">BAC</th><th className="text-end">EAC</th><th className="text-end">ETC</th><th className="text-end">CPI</th></tr></thead>
-                    <tbody>
-                      {forecasts.map((f) => (
-                        <tr key={f.id}><td>{f.as_of_date}</td><td className="text-uppercase small">{f.method}</td><td className="text-end">{formatAmount(f.bac_base || 0)}</td><td className="text-end">{formatAmount(f.eac_base || 0)}</td><td className="text-end">{formatAmount(f.etc_base || 0)}</td><td className="text-end">{f.cpi ?? '—'}</td></tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </>
-              )}
-            </>
+            <ForecastTab
+              budget={budget}
+              versionId={versionId}
+              forecasts={forecasts}
+              latestForecast={latestForecast}
+              reloadForecasts={loadForecasts}
+              can={can}
+            />
           )}
 
           {/* CATEGORIES */}
