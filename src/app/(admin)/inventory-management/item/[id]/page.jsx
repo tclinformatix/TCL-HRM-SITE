@@ -293,7 +293,14 @@ const ItemDetailsPage = () => {
 
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
-    router.push(`/inventory-management/item?company=${defaultCompany}`)
+    const from = searchParams.get('from')
+    const sourceId = searchParams.get('source_id')
+
+    if (from === 'item-sub-category' && sourceId) {
+      router.push(`/inventory-management/item-sub-category/${sourceId}?company=${defaultCompany}`)
+    } else {
+      router.push(`/inventory-management/item?company=${defaultCompany}`)
+    }
   }
 
   const handleFormChange = (key, value) => {
@@ -498,6 +505,7 @@ const ItemDetailsPage = () => {
         can={can}
         api={itemApi}
         modelName="Item"
+        subTitle={details?.sku ? `SKU: ${details.sku}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}
@@ -876,8 +884,8 @@ const ItemDetailsPage = () => {
           </Form>
         }
       >
-        <DetailsField label="SKU" value={details?.sku} fontMonospace />
         <DetailsField label="Item Name" value={details?.name} />
+        <DetailsField label="SKU" value={details?.sku} fontMonospace />
         <DetailsField
           label="Category Path"
           value={

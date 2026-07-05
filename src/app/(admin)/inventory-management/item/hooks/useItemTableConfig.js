@@ -39,7 +39,7 @@ export const useItemTableConfig = ({
         width: 120,
         copyable: true,
         render: (value) => (
-          <div className="font-monospace fw-semibold text-dark fs-13" style={{ minWidth: '100px' }}>
+          <div className="font-monospace fw-semibold text-secondary fs-13" style={{ minWidth: '100px' }}>
             {value || '—'}
           </div>
         ),
@@ -97,8 +97,9 @@ export const useItemTableConfig = ({
         key: 'flags',
         label: 'Type',
         width: 60,
+        align: 'center',
         render: (value, record) => (
-          <div className="d-flex flex-wrap gap-1 align-items-center" style={{ minWidth: '60px' }}>
+          <div className="d-flex flex-wrap gap-1 align-items-center justify-content-center" style={{ minWidth: '60px' }}>
             {record.is_stock_item && (
               <Badge bg="soft-primary" className="text-primary font-monospace">
                 Stock
@@ -172,7 +173,7 @@ export const useItemTableConfig = ({
       },
       {
         key: 'is_active',
-        label: 'Active',
+        label: 'Status',
         align: 'center',
         width: 100,
         render: (value) => (

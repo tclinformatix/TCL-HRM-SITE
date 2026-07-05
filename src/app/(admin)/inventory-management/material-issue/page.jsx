@@ -15,9 +15,10 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { materialIssueApi } from './utils/materialIssueApi'
 import MaterialIssueFilters from './components/MaterialIssueFilters'
-import MaterialIssueTable from './components/MaterialIssueTable'
+import { useMaterialIssueTable } from './hooks/useMaterialIssueTable'
 import { CreateFreeFormModal, CreateFromRequisitionModal } from './components/MaterialIssueCreateModal'
 
 const MaterialIssuePage = () => {
@@ -120,7 +121,12 @@ const MaterialIssuePage = () => {
     }
   }
 
-
+  const { columns, actions, searchPlaceholder } = useMaterialIssueTable({
+    can: { auditView: can.auditView, delete: can.delete },
+    onView: recordActions.handleView,
+    onHistory: recordActions.recordHistoryModal.show,
+    onDelete: recordActions.deleteConfirmModal.show,
+  })
 
   return (
     <PageAccessGuard featureName="material-issue" requiredAction="view">
@@ -161,21 +167,22 @@ const MaterialIssuePage = () => {
               </div>
             )}
 
-            <MaterialIssueTable
-              dataList={dataList}
-              loading={tableLoading}
-              emptyText={selectedCompany ? 'No material issues found matching filters.' : 'Select a company to load material issues.'}
-              onView={recordActions.handleView}
-              onHistory={recordActions.recordHistoryModal.show}
-              onDelete={recordActions.deleteConfirmModal.show}
-              can={{ auditView: can.auditView, delete: can.delete }}
+            <SmartTableSection
+              data={dataList}
+              columns={columns}
+              actions={actions}
+              searchPlaceholder={searchPlaceholder}
               pagination={pagination}
-              pageNo={pageNo}
-              pageSize={pageSize}
-              patchUrl={patchUrl}
+              tableLoading={tableLoading}
               searchText={searchText}
-              setSearchText={setSearchText}
+              onSearchChange={setSearchText}
+              pageSize={pageSize}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
               company={selectedCompany}
+              onRowClick={recordActions.handleView}
+              emptyText="No material issues found matching filters."
+              selectCompanyText="Select a company to load material issues."
             />
           </div>
         </Col>

@@ -274,7 +274,7 @@ const ItemCategoryDetailsPage = () => {
     can: { delete: false, auditView: false },
     onView: (row) => {
       const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}`)
+      router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}&from=item-category&source_id=${categoryId}`)
     },
   })
 
@@ -439,15 +439,6 @@ const ItemCategoryDetailsPage = () => {
                   {subcategories.length}
                 </span>
               </div>
-              {can.update && (
-                <AppButton
-                  variant="soft-primary"
-                  size="sm"
-                  icon="solar:add-circle-broken"
-                  onClick={handleCreateSubCategoryRedirect}>
-                  Create Subcategory
-                </AppButton>
-              )}
             </div>
             <SmartTableSection
               data={paginatedSubcategories}
@@ -458,6 +449,15 @@ const ItemCategoryDetailsPage = () => {
               tableLoading={subcategoriesLoading}
               searchText={subSearchText}
               onSearchChange={setSubSearchText}
+              searchActions={can.update && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:add-circle-broken"
+                  onClick={handleCreateSubCategoryRedirect}>
+                  Create Subcategory
+                </AppButton>
+              )}
               pageSize={subPageSize}
               onPageSizeChange={(size) => {
                 setSubPageSize(size)
@@ -465,7 +465,7 @@ const ItemCategoryDetailsPage = () => {
               }}
               onPageChange={setSubPage}
               company={details?.company || searchParams.get('company') || '1'}
-              onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              onRowClick={(row) => router.push(`/inventory-management/item-sub-category/${row.id}?company=${details?.company || searchParams.get('company') || ''}&from=item-category&source_id=${categoryId}`)}
               emptyText="No Item Subcategories Found."
               selectCompanyText="Select A Company To Load Item Subcategories."
             />
@@ -479,16 +479,6 @@ const ItemCategoryDetailsPage = () => {
                   {items.length}
                 </span>
               </div>
-              {can.update && (
-                <AppButton
-                  variant="soft-primary"
-                  size="sm"
-                  icon="solar:add-circle-broken"
-                  className="d-inline-flex align-items-center gap-1"
-                  onClick={handleCreateItemRedirect}>
-                  Create Item
-                </AppButton>
-              )}
             </div>
             <SmartTableSection
               data={paginatedItems}
@@ -499,6 +489,16 @@ const ItemCategoryDetailsPage = () => {
               tableLoading={itemsLoading}
               searchText={itemSearchText}
               onSearchChange={setItemSearchText}
+              searchActions={can.update && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:add-circle-broken"
+                  className="d-inline-flex align-items-center gap-1"
+                  onClick={handleCreateItemRedirect}>
+                  Create Item
+                </AppButton>
+              )}
               pageSize={itemPageSize}
               onPageSizeChange={(size) => {
                 setItemPageSize(size)

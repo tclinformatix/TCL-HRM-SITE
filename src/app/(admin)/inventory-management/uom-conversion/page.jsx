@@ -13,7 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
 import { uomConversionApi } from './utils/uomConversionApi'
 import UomConversionFilters from './components/UomConversionFilters'
-import UomConversionTableSection from './components/UomConversionTableSection'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useUomConversionTableConfig } from './hooks/useUomConversionTableConfig'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -187,7 +187,7 @@ const UomConversionPage = () => {
               onOpenHistory={modelHistoryModal.show}
             />
 
-            <UomConversionTableSection
+            <SmartTableSection
               data={conversions}
               columns={columns}
               actions={actions}
@@ -198,6 +198,8 @@ const UomConversionPage = () => {
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${company}`)}
+              emptyText="No UOM Conversions Found."
+              selectCompanyText="Select A Company To Load UOM Conversions."
             />
           </Col>
         </Row>

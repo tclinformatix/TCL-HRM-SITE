@@ -109,8 +109,11 @@ const ItemSubCategoryDetailsPage = () => {
   const handleBack = () => {
     const defaultCompany = details?.company || searchParams.get('company') || ''
     const from = searchParams.get('from')
+    const sourceId = searchParams.get('source_id')
     if (from === 'item') {
       router.push(`/inventory-management/item?company=${defaultCompany}`)
+    } else if (from === 'item-category' && sourceId) {
+      router.push(`/inventory-management/item-category/${sourceId}?company=${defaultCompany}`)
     } else {
       router.push(`/inventory-management/item-sub-category?company=${defaultCompany}`)
     }
@@ -170,7 +173,7 @@ const ItemSubCategoryDetailsPage = () => {
     can: { create: false, delete: false, auditView: false },
     onView: (row) => {
       const defaultCompany = details?.company || searchParams.get('company') || ''
-      router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
+      router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}&from=item-sub-category&source_id=${subcategoryId}`)
     },
   })
 
@@ -266,10 +269,11 @@ const ItemSubCategoryDetailsPage = () => {
       >
         <DetailsField label="Subcategory Name" value={details?.name} />
         <DetailsField label="Code" value={details?.code} fontMonospace />
+        <DetailsField label="Category Name" value={details?.category_name} />
         <DetailsField label="Category Code" value={details?.category_code} fontMonospace>
           {details?.category_code ? (
             <a
-              href={`/inventory-management/item-category/${details?.category_code}?from=item-sub-category`}
+              href={`/inventory-management/item-category/${details?.category}?from=item-sub-category`}
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary fw-semibold font-monospace fs-13 t cursor-pointer"
@@ -279,7 +283,6 @@ const ItemSubCategoryDetailsPage = () => {
             </a>
           ) : ('—')}
         </DetailsField>
-        <DetailsField label="Category Name" value={details?.category_name} />
         <DetailsField label="Company" value={details?.company_name} />
         <DetailsField label="Items Count" value={details?.items_count ?? 0} fontMonospace />
       </DetailsCard>
@@ -294,15 +297,6 @@ const ItemSubCategoryDetailsPage = () => {
                   {items.length}
                 </span>
               </div>
-              {can.createItem && (
-                <AppButton
-                  variant="soft-primary"
-                  size="sm"
-                  icon="solar:add-circle-broken"
-                  onClick={handleCreateItemRedirect}>
-                  Create Item
-                </AppButton>
-              )}
             </div>
             <SmartTableSection
               data={paginatedItems}
@@ -317,6 +311,15 @@ const ItemSubCategoryDetailsPage = () => {
               tableLoading={itemsLoading}
               searchText={itemSearchText}
               onSearchChange={setItemSearchText}
+              searchActions={can.createItem && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:add-circle-broken"
+                  onClick={handleCreateItemRedirect}>
+                  Create Item
+                </AppButton>
+              )}
               pageSize={itemPageSize}
               onPageSizeChange={(size) => {
                 setItemPageSize(size)
@@ -324,7 +327,7 @@ const ItemSubCategoryDetailsPage = () => {
               }}
               onPageChange={setItemPage}
               company={details?.company || searchParams.get('company') || '1'}
-              onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${details?.company || searchParams.get('company') || ''}`)}
+              onRowClick={(row) => router.push(`/inventory-management/item/${row.id}?company=${details?.company || searchParams.get('company') || ''}&from=item-sub-category&source_id=${subcategoryId}`)}
               emptyText="No Items Found."
               selectCompanyText="Select A Company To Load Items."
             />
