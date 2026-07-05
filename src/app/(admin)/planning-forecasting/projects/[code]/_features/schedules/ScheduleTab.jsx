@@ -3,24 +3,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import CardTabs from '@/components/ui/CardTabs'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import StatusBadge from '@/components/planning/StatusBadge'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
+import ScheduleHeader from './components/ScheduleHeader'
 import ScheduleModal from './components/ScheduleModal'
 import InstantiateTemplateModal from './components/InstantiateTemplateModal'
 import TaskModal from './components/TaskModal'
@@ -383,52 +379,51 @@ const ScheduleTab = ({ projectCode, companyId }) => {
 
   return (
     <>
-      {/* version switcher + container header */}
-      <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <span className="text-muted small me-2">Schedule:</span>
-        {loading ? (
-          <Spinner size="sm" animation="border" />
-        ) : schedules.length === 0 ? (
-          <span className="text-muted small">None yet.</span>
-        ) : (
-          <div>
-            <UniversalSearchableDropdown
-              options={scheduleOptions}
-              value={selectedId}
-              onChange={(e) => {
-                const newId = e.target.value
-                setSelectedId(newId)
-                const params = new URLSearchParams(window.location.search)
-                if (newId) {
-                  params.set('scheduleId', newId)
-                } else {
-                  params.delete('scheduleId')
-                }
-                router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
-              }}
-              placeholder="Select schedule"
-              showIcon={false}
-              compact
-            />
-          </div>
-        )}
-        {can.create && (
-          <AppButton
-            variant="soft-primary"
-            size="sm"
-            icon="solar:calendar-add-broken"
-            className="ms-auto me-1"
-            onClick={scheduleModal.show}
-          >
-            New Schedule
-          </AppButton>
-        )}
-        <ModelHistoryButton
-          show={can.auditViewModel}
-          className={can.create ? '' : 'ms-auto'}
-          onClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History')}
-        />
-      </div>
+      <ScheduleHeader
+        loading={loading}
+        schedules={schedules}
+        scheduleOptions={scheduleOptions}
+        selectedId={selectedId}
+        onChangeSelectedId={(e) => {
+          const newId = e.target.value
+          setSelectedId(newId)
+          const params = new URLSearchParams(window.location.search)
+          if (newId) {
+            params.set('scheduleId', newId)
+          } else {
+            params.delete('scheduleId')
+          }
+          router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+        }}
+        can={can}
+        acting={acting}
+        schedule={schedule}
+        isLocked={isLocked}
+        onNewScheduleClick={scheduleModal.show}
+        onModelHistoryClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History')}
+        onScheduleHistoryClick={() => openHistory(() => schedulesApi.history(schedule.id), `Schedule: ${schedule.title} v${schedule.version}`)}
+        onInstantiateTemplateClick={templateModal.show}
+        onBaselineClick={() =>
+          triggerConfirm({
+            actionName: 'Baseline Schedule',
+            message: 'Are you sure you want to baseline and lock this schedule? This will freeze the schedule version and create a baseline target.',
+            variant: 'success',
+            onConfirm: () => act(() => schedulesApi.baseline(selectedId), 'Schedule baselined & locked.'),
+          })
+        }
+        onCreateRevisionClick={() =>
+          triggerConfirm({
+            actionName: 'Create Revision',
+            message: 'Are you sure you want to create a new revision of this schedule? This will clone the baselined schedule into a new draft version.',
+            variant: 'warning',
+            onConfirm: () =>
+              act(async () => {
+                const r = await schedulesApi.createRevision(selectedId)
+                return (r?.data || r)?.id
+              }, 'Revision created.'),
+          })
+        }
+      />
 
       {ganttLoading ? (
         <div className="text-center py-5 text-muted">
@@ -437,99 +432,17 @@ const ScheduleTab = ({ projectCode, companyId }) => {
       ) : !schedule ? (
         <InfoAlert variant="info">Create the first schedule for this project (pick a calendar — it drives all date math).</InfoAlert>
       ) : (
-        <>
-          <Card className="border mb-3">
-            <CardBody className="py-2">
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <div className="d-flex align-items-center gap-2 flex-wrap">
-                  <h6 className="mb-0 fw-semibold">{schedule.title} · v{schedule.version}</h6>
-                  {can.auditView && (
-                    <AppButton
-                      variant="link"
-                      size="sm"
-                      className="p-0 text-muted d-inline-flex align-items-center"
-                      title="View Schedule History"
-                      onClick={() => openHistory(() => schedulesApi.history(schedule.id), `Schedule: ${schedule.title} v${schedule.version}`)}
-                    >
-                      <IconifyIcon icon="solar:history-broken" style={{ fontSize: '1.1rem' }} />
-                    </AppButton>
-                  )}
-                  <StatusBadge value={schedule.status} />
-                  {schedule.calendar_name && (
-                    <span className="text-muted small d-inline-flex align-items-center gap-1">
-                      <IconifyIcon icon="solar:calendar-broken" />{schedule.calendar_name}
-                    </span>
-                  )}
-                  {schedule.planning_start_date && (
-                    <span className="text-muted small">
-                      {formatDate(schedule.planning_start_date)} → {schedule.planning_end_date ? formatDate(schedule.planning_end_date) : '—'}
-                    </span>
-                  )}
-                  <span className="text-muted small">{schedule.overall_progress ?? 0}% complete</span>
-                </div>
-                <div className="d-flex gap-1">
-                  {!isLocked && can.update && (
-                    <AppButton variant="soft-info" size="sm" icon="solar:copy-broken" loading={acting} onClick={templateModal.show}>
-                      Instantiate Template
-                    </AppButton>
-                  )}
-                  {!isLocked && can.baseline && (
-                    <AppButton
-                      variant="soft-success"
-                      size="sm"
-                      icon="solar:lock-broken"
-                      loading={acting}
-                      onClick={() =>
-                        triggerConfirm({
-                          actionName: 'Baseline Schedule',
-                          message: 'Are you sure you want to baseline and lock this schedule? This will freeze the schedule version and create a baseline target.',
-                          variant: 'success',
-                          onConfirm: () => act(() => schedulesApi.baseline(selectedId), 'Schedule baselined & locked.'),
-                        })
-                      }
-                    >
-                      Baseline
-                    </AppButton>
-                  )}
-                  {isLocked && can.revise && (
-                    <AppButton
-                      variant="soft-warning"
-                      size="sm"
-                      icon="solar:copy-broken"
-                      loading={acting}
-                      onClick={() =>
-                        triggerConfirm({
-                          actionName: 'Create Revision',
-                          message: 'Are you sure you want to create a new revision of this schedule? This will clone the baselined schedule into a new draft version.',
-                          variant: 'warning',
-                          onConfirm: () =>
-                            act(async () => {
-                              const r = await schedulesApi.createRevision(selectedId)
-                              return (r?.data || r)?.id
-                            }, 'Revision created.'),
-                        })
-                      }
-                    >
-                      Create Revision
-                    </AppButton>
-                  )}
-                </div>
-              </div>
-              {isLocked && <InfoAlert variant="warning" className="mb-0 mt-2">Schedule is baselined &amp; locked — create a revision to edit tasks.</InfoAlert>}
-            </CardBody>
-          </Card>
-
-          <Card className="border">
-            <CardTabs
-              tabs={SUB_TABS}
-              activeKey={activeTab}
-              onSelect={(tabKey) => {
-                setActiveTab(tabKey)
-                const params = new URLSearchParams(window.location.search)
-                params.set('subTab', tabKey)
-                router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
-              }}
-            />
+        <Card className="border">
+          <CardTabs
+            tabs={SUB_TABS}
+            activeKey={activeTab}
+            onSelect={(tabKey) => {
+              setActiveTab(tabKey)
+              const params = new URLSearchParams(window.location.search)
+              params.set('subTab', tabKey)
+              router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+            }}
+          />
             <CardBody>
               {/* WBS TREE */}
               {activeTab === 'wbs' && (
@@ -604,7 +517,6 @@ const ScheduleTab = ({ projectCode, companyId }) => {
 
             </CardBody>
           </Card>
-        </>
       )}
 
       {/* Modals */}
