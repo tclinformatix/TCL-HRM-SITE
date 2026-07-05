@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Badge, Card, CardBody, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
@@ -40,9 +41,20 @@ const SUB_TABS = [
 const ALLOW_ALL = { create: true, update: true, baseline: true, revise: true }
 
 const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const urlScheduleId = searchParams.get('scheduleId')
+
   const [activeTab, setActiveTab] = useState('wbs')
   const [schedules, setSchedules] = useState([])
   const [selectedId, setSelectedId] = useState(null)
+
+  useEffect(() => {
+    if (urlScheduleId && urlScheduleId !== selectedId) {
+      setSelectedId(urlScheduleId)
+    }
+  }, [urlScheduleId, selectedId])
   const [gantt, setGantt] = useState(null) // { schedule, tasks, dependencies, milestones }
   const [loading, setLoading] = useState(false)
   const [ganttLoading, setGanttLoading] = useState(false)
@@ -121,13 +133,22 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       const data = await schedulesApi.list(companyId, projectCode)
       const rows = data?.results || []
       setSchedules(rows)
-      setSelectedId(selectId || rows.find((s) => s.status !== 'archived')?.id || rows[0]?.id || null)
+
+      const currentUrlParam = new URLSearchParams(window.location.search).get('scheduleId')
+      const targetId = selectId || currentUrlParam || rows.find((s) => s.status !== 'archived')?.id || rows[0]?.id || null
+      setSelectedId(targetId)
+
+      if (targetId && targetId !== currentUrlParam) {
+        const params = new URLSearchParams(window.location.search)
+        params.set('scheduleId', targetId)
+        router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+      }
     } catch (err) {
       showToast(err.message || 'Failed to load schedules.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId, projectCode])
+  }, [companyId, projectCode, router])
 
   const loadGantt = useCallback(async (id) => {
     if (!id) { setGantt(null); return }
@@ -148,10 +169,11 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const act = async (fn, msg) => {
     setActing(true)
     try {
-      await fn()
+      const res = await fn()
       showToast(msg, 'success')
-      await loadSchedules(selectedId)
-      await loadGantt(selectedId)
+      const targetId = res || selectedId
+      await loadSchedules(targetId)
+      await loadGantt(targetId)
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
     } finally {
@@ -216,7 +238,17 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
             <UniversalSearchableDropdown
               options={scheduleOptions}
               value={selectedId}
-              onChange={(e) => setSelectedId(e.target.value)}
+              onChange={(e) => {
+                const newId = e.target.value
+                setSelectedId(newId)
+                const params = new URLSearchParams(window.location.search)
+                if (newId) {
+                  params.set('scheduleId', newId)
+                } else {
+                  params.delete('scheduleId')
+                }
+                router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+              }}
               placeholder="Select schedule"
               showIcon={false}
               compact
@@ -288,8 +320,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
                       onClick={() =>
                         act(async () => {
                           const r = await schedulesApi.createRevision(selectedId)
-                          const nid = (r?.data || r)?.id
-                          if (nid) setSelectedId(nid)
+                          return (r?.data || r)?.id
                         }, 'Revision created.')
                       }
                     >

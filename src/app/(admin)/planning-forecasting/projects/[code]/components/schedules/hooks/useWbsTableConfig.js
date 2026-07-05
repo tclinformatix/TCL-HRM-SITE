@@ -23,6 +23,7 @@ export const useWbsTableConfig = ({
       {
         key: 'task_name',
         label: 'Task',
+        underlineOnHover: true,
         render: (val, t) => (
           <div style={{ paddingLeft: 8 + t._depth * 18 }}>
             <IconifyIcon
