@@ -18,7 +18,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { formatAmount, formatCeil3Decimals, ceilTo3Decimals } from '@/utils/numberFormatter'
-import { versionApi, lineApi, budgetCategoryApi } from '../../_features/budget/utils/budgetApi'
+import { versionApi, lineApi, budgetCategoryApi, budgetApi } from '../../_features/budget/utils/budgetApi'
 import LineModal from '../../_features/budget/components/LineModal'
 
 
@@ -71,6 +71,7 @@ export default function BudgetVersionDetailPage() {
   const [isEditing, setIsEditing] = useState(false)
   const [formData, setFormData] = useState({})
   const [editingLine, setEditingLine] = useState(null)
+  const [budget, setBudget] = useState(null)
 
   const lineModal = useModal()
 
@@ -129,6 +130,14 @@ export default function BudgetVersionDetailPage() {
     loadLines()
     loadCategories()
   }, [loadDetail, loadLines, loadCategories])
+
+  useEffect(() => {
+    if (detail?.budget) {
+      budgetApi.get(detail.budget).then(res => {
+        setBudget(res?.data || res)
+      }).catch(() => {})
+    }
+  }, [detail?.budget])
 
   // Sync Form Data when toggling Edit mode
   useEffect(() => {
@@ -441,7 +450,7 @@ export default function BudgetVersionDetailPage() {
                                       }}
                                     />
                                   )}
-                                  {can.delete && (
+                                  {can.update && (
                                     <AppButton
                                       variant="soft-danger"
                                       size="sm"
@@ -493,8 +502,9 @@ export default function BudgetVersionDetailPage() {
           onHide={lineModal.hide}
           versionId={id}
           record={editingLine}
-          categoryOptions={categoryOptions}
           companyId={companyId}
+          projectCode={projectCode}
+          defaultScheduleId={budget?.linked_schedule}
           onSuccess={() => {
             loadLines()
             loadDetail()

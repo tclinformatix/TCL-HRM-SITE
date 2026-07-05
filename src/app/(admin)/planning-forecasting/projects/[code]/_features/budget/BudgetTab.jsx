@@ -330,7 +330,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
                         {isDraft && (
                           <td className="text-end text-nowrap">
                             {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" onClick={() => { setEditingLine(l); lineModal.show() }} />}
-                            {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => handleDeleteLine(l)} />}
+                            {can.update && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => handleDeleteLine(l)} />}
                           </td>
                         )}
                       </tr>
@@ -401,7 +401,19 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
       <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
-      <LineModal show={lineModal.open} onHide={lineModal.hide} versionId={versionId} record={editingLine} categoryOptions={categoryOptions} companyId={companyId} onSuccess={() => { loadLines(versionId); loadVersionDetail(versionId) }} />
+      <LineModal
+        show={lineModal.open}
+        onHide={lineModal.hide}
+        versionId={versionId}
+        record={editingLine}
+        companyId={companyId}
+        projectCode={projectCode}
+        defaultScheduleId={budget?.linked_schedule}
+        onSuccess={() => {
+          loadLines(versionId)
+          loadVersionDetail(versionId)
+        }}
+      />
       <ActionConfirmModal {...confirmModalProps} />
       <RecordHistoryModal
         show={historyModalState.open}
