@@ -105,17 +105,6 @@ export const useWbsTableConfig = ({
               },
             },
             {
-              key: 'logProgress',
-              icon: 'solar:chart-square-broken',
-              variant: 'soft-primary',
-              title: 'Log progress',
-              visible: true,
-              onClick: (t) => {
-                setProgressTask(t)
-                progressModal.show()
-              },
-            },
-            {
               key: 'delete',
               icon: 'solar:trash-bin-trash-broken',
               variant: 'soft-danger',
@@ -125,6 +114,19 @@ export const useWbsTableConfig = ({
             }
           )
         }
+      }
+      if (canUpdate) {
+        list.push({
+          key: 'logProgress',
+          icon: 'solar:chart-square-broken',
+          variant: 'soft-primary',
+          title: 'Log progress',
+          visible: true,
+          onClick: (t) => {
+            setProgressTask(t)
+            progressModal.show()
+          },
+        })
       }
       if (canAuditView) {
         list.push({
