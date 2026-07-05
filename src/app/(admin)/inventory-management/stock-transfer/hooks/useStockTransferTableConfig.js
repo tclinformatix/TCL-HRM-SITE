@@ -72,7 +72,7 @@ export const useStockTransferTableConfig = ({ can, onView, onHistory, onDelete }
      {
       key: 'status',
       label: 'Status',
-      // align: 'center',
+      align: 'center',
       width: 120,
       render: (value, record) => {
         let bgVariant = 'secondary'

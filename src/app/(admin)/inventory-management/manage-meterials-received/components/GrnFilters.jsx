@@ -10,18 +10,18 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const GrnFilters = ({
   filters = {},
-  onFilterChange = () => {},
-  onClearFilters = () => {},
+  onFilterChange = () => { },
+  onClearFilters = () => { },
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   statusOptions = [],
   poOptions = [],
   warehouseOptions = [],
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -59,7 +59,7 @@ const GrnFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col xs={12} sm={6} lg={4} xl={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={companyOptions}
@@ -74,7 +74,7 @@ const GrnFilters = ({
         </Col>
 
         {/* Purchase Order */}
-        <Col xs={12} sm={6} md={2} className="d-flex">
+        <Col xs={12} sm={6} lg={4} xl={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={poOptions}
@@ -88,7 +88,7 @@ const GrnFilters = ({
         </Col>
 
         {/* Warehouse */}
-        <Col xs={12} sm={6} md={2} className="d-flex">
+        <Col xs={12} sm={6} lg={4} xl={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={warehouseOptions}
@@ -102,7 +102,7 @@ const GrnFilters = ({
         </Col>
 
         {/* Status */}
-        <Col xs={12} sm={6} md={2} className="d-flex">
+        <Col xs={12} sm={6} lg={3} xl={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={statusOptions}
@@ -116,7 +116,7 @@ const GrnFilters = ({
         </Col>
 
         {/* Is Reversed */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col xs={12} sm={6} lg={3} xl={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={reversedOptions}
@@ -130,13 +130,13 @@ const GrnFilters = ({
         </Col>
 
         {/* Date From */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col xs={12} sm={6} lg={3} xl={2} className="d-flex">
           <Form.Group className="w-100">
-            <Form.Label className="fs-12 text-muted mb-1">Date From</Form.Label>
+            <Form.Label>Date From</Form.Label>
             <Form.Control
               type="date"
-              className="form-control-sm"
-              style={{ height: 38 }}
+              className="form-control-md"
+              style={{ height: 42 }}
               value={filters.date_from || ''}
               onChange={(e) => onFilterChange('date_from', e.target.value)}
               disabled={!company}
@@ -145,13 +145,13 @@ const GrnFilters = ({
         </Col>
 
         {/* Date To */}
-        <Col xs={12} sm={6} md={3} className="d-flex">
+        <Col xs={12} sm={6} lg={3} xl={2} className="d-flex">
           <Form.Group className="w-100">
-            <Form.Label className="fs-12 text-muted mb-1">Date To</Form.Label>
+            <Form.Label>Date To</Form.Label>
             <Form.Control
               type="date"
-              className="form-control-sm"
-              style={{ height: 38 }}
+              className="form-control-md"
+              style={{ height: 42 }}
               value={filters.date_to || ''}
               onChange={(e) => onFilterChange('date_to', e.target.value)}
               disabled={!company}

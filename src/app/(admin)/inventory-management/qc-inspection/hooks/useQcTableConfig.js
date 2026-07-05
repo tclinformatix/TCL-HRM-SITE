@@ -83,6 +83,7 @@ export const useQcTableConfig = ({ can, onView, onHistory }) => {
         key: 'status',
         label: 'Status',
         width: 120,
+        align: 'center',
         render: (value, record) => {
           let bgVariant = 'secondary'
           const labelText = record.status_display || value || '—'

@@ -56,6 +56,11 @@ export const resolveEntityRoute = ({ type, id, projectCode } = {}) => {
   if (t === 'report' || t === 'dashboard') return `${BASE}/analytics?tab=reports&focus=${id}`
   if (t === 'calendar') return id ? `${BASE}/calendars/${id}` : null
 
+  if (t === 'cr' || t === 'scope_change_request') {
+    if (!projectCode) return null
+    return `${BASE}/projects/${projectCode}/change-request/${id}`
+  }
+
   if (CONSTRUCTION_TAB[t]) return `${BASE}/construction?tab=${CONSTRUCTION_TAB[t]}&focus=${id}`
 
   if (WORKSPACE_TAB[t]) {

@@ -2,11 +2,45 @@
 
 import { useState } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
+import { usePathname } from 'next/navigation'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import { MENU_ITEMS } from '@/assets/data/menu-items'
+
+const findMenuItemByUrl = (items, path) => {
+  if (!items || !path) return null
+  const cleanPath = path.replace(/\/$/, '')
+  
+  // Try exact match first
+  for (const item of items) {
+    if (item.url && item.url.replace(/\/$/, '') === cleanPath) {
+      return item
+    }
+    if (item.children) {
+      const found = findMenuItemByUrl(item.children, path)
+      if (found) return found
+    }
+  }
+  
+  // Try prefix match (only if cleanPath starts with item.url and item.url is longer than just a single segment)
+  for (const item of items) {
+    if (item.url) {
+      const itemPath = item.url.replace(/\/$/, '')
+      if (itemPath && itemPath !== '/' && cleanPath.startsWith(itemPath)) {
+        return item
+      }
+    }
+    if (item.children) {
+      const found = findMenuItemByUrl(item.children, path)
+      if (found) return found
+    }
+  }
+  
+  return null
+}
 
 const SmartTableSection = ({
   data = [],
@@ -29,6 +63,7 @@ const SmartTableSection = ({
   striped = false,
   bordered = true,
   title = '',
+  label = '',
   titleIcon = '',
   titleBadge = null,
   headerActions = null,
@@ -38,6 +73,48 @@ const SmartTableSection = ({
   defaultCollapsed = true,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
+  const pathname = usePathname()
+
+  const defaultLabel = (() => {
+    // 1. Try to find the label from MENU_ITEMS matching the current pathname
+    const menuItem = findMenuItemByUrl(MENU_ITEMS, pathname)
+    if (menuItem && menuItem.label) {
+      const labelText = menuItem.label
+      if (labelText.endsWith('List') || labelText.endsWith('Management')) {
+        return labelText
+      }
+      return `${labelText} List`
+    }
+
+    // 2. Fallback to parsing pathname segments
+    if (!pathname) return 'Records'
+    const segments = pathname.split('/').filter((seg) => {
+      if (!seg) return false
+      if (/^[0-9a-fA-F-]{8,}$/.test(seg)) return false
+      if (/^\d+$/.test(seg)) return false
+      if (seg.includes('[') || seg.includes(']')) return false
+      return true
+    })
+
+    if (segments.length === 0) return 'Records'
+
+    let lastSegment = segments[segments.length - 1]
+    if (['details', 'view', 'edit', 'components', 'list'].includes(lastSegment.toLowerCase()) && segments.length > 1) {
+      lastSegment = segments[segments.length - 2]
+    }
+
+    const formatted = lastSegment
+      .replace(/[-_]/g, ' ')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+
+    if (formatted.endsWith('List') || formatted.endsWith('Management')) {
+      return formatted
+    }
+    return `${formatted} List`
+  })()
+
+  const displayLabel = label || title || defaultLabel
 
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
@@ -85,21 +162,18 @@ const SmartTableSection = ({
           <CardHeader className="py-2 border-bottom bg-transparent">
             <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
               <div className="d-flex align-items-center gap-3 flex-wrap">
-                <small className="text-muted">
-                  {company && (
-                    <>
-                      Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                      <span className="fw-semibold text-dark">{pagination.totalPage}</span> -{' '}
-                      <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                      {pagination.totalRecords !== 1 ? 's' : ''}
-                    </>
-                  )}
-                </small>
+                {company && (
+                  <span className="fw-semibold text-dark fs-14">
+                    {displayLabel} ({pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''})
+                  </span>
+                )}
                 {bulkActionsSection}
               </div>
 
               {onSearchChange && (
                 <div className="d-flex align-items-center gap-2">
+                  {searchActions}
+
                   <TableSearch
                     value={searchText}
                     onChange={onSearchChange}
@@ -107,7 +181,6 @@ const SmartTableSection = ({
                     disabled={!company}
                     width={searchWidth}
                   />
-                  {searchActions}
                 </div>
               )}
             </div>
@@ -130,7 +203,11 @@ const SmartTableSection = ({
             </div>
 
             {company && !tableLoading && data.length > 0 && (
-              <div className="mt-3">
+              <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <small className="text-muted">
+                  Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                  <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                </small>
                 <PaginationBar
                   info={pagination}
                   onPage={onPageChange}
