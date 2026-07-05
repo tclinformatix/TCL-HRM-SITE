@@ -445,19 +445,21 @@ export default function BudgetVersionDetailPage() {
         )}
 
         {/* Create/Edit Line Modal */}
-        <LineModal
-          show={lineModal.open}
-          onHide={lineModal.hide}
-          versionId={id}
-          record={editingLine}
-          companyId={companyId}
-          projectCode={projectCode}
-          defaultScheduleId={budget?.linked_schedule}
-          onSuccess={() => {
-            loadLines()
-            loadDetail()
-          }}
-        />
+        {lineModal.open && (
+          <LineModal
+            show={lineModal.open}
+            onHide={lineModal.hide}
+            versionId={id}
+            record={editingLine}
+            companyId={companyId}
+            projectCode={projectCode}
+            defaultScheduleId={budget?.linked_schedule}
+            onSuccess={() => {
+              loadLines()
+              loadDetail()
+            }}
+          />
+        )}
 
 
         {/* Action Confirmation Modal */}

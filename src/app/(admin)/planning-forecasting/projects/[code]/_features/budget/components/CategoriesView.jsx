@@ -1,28 +1,56 @@
 'use client'
 
-import { useState } from 'react'
-import { Table } from 'react-bootstrap'
+import { useState, useEffect, useCallback } from 'react'
+import { Table, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { budgetCategoryApi } from '../utils/budgetApi'
 import BudgetCategoryModal from './BudgetCategoryModal'
 
-export default function CategoriesView({ companyId, categories, reload, can }) {
+export default function CategoriesView({ companyId, can }) {
   const modal = useModal()
   const [seeding, setSeeding] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [categories, setCategories] = useState([])
+
+  const loadCategories = useCallback(async () => {
+    if (!companyId) return
+    setLoading(true)
+    try {
+      const d = await budgetCategoryApi.list(companyId)
+      setCategories(d?.results || d || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load categories', 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId])
+
+  useEffect(() => {
+    loadCategories()
+  }, [loadCategories])
 
   const seed = async () => {
     setSeeding(true)
     try {
       await budgetCategoryApi.seedDefaults(companyId)
       showToast('Default categories seeded.', 'success')
-      reload()
+      loadCategories()
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
       setSeeding(false)
     }
+  }
+
+  if (loading) {
+    return (
+      <div className="text-center py-4 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />
+        Loading categories...
+      </div>
+    )
   }
 
   return (
@@ -53,7 +81,7 @@ export default function CategoriesView({ companyId, categories, reload, can }) {
           </tbody>
         </Table>
       )}
-      <BudgetCategoryModal show={modal.open} onHide={modal.hide} companyId={companyId} categories={categories} onSuccess={reload} />
+      <BudgetCategoryModal show={modal.open} onHide={modal.hide} companyId={companyId} categories={categories} onSuccess={loadCategories} />
     </>
   )
 }

@@ -83,7 +83,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const [taskStatus, setTaskStatus] = useState(null)
 
   const [lines, setLines] = useState([])
-  const [categories, setCategories] = useState([])
+
   const [variance, setVariance] = useState([])
   const [cashflow, setCashflow] = useState([])
   const [forecasts, setForecasts] = useState([])
@@ -220,12 +220,12 @@ const BudgetTab = ({ projectCode, companyId }) => {
   }, [urlVersionId, versionId, versions])
 
   useEffect(() => { loadVersionDetail(versionId); loadLines(versionId) }, [versionId, loadVersionDetail, loadLines])
-  useEffect(() => { if (companyId) budgetCategoryApi.list(companyId).then((d) => setCategories(d?.results || d || [])).catch(() => {}) }, [companyId])
+
 
   const budgetClassOptions = useOpt(budget_class_choice)
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const versionTypeOptions = useOpt(version_type)
-  const categoryOptions = useOpt(categories, 'id', 'name')
+
   const isDraft = version?.status === 'draft'
 
 
@@ -397,26 +397,28 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
           {/* CATEGORIES */}
           {activeTab === 'categories' && (
-            <CategoriesView companyId={companyId} categories={categories} reload={() => budgetCategoryApi.list(companyId).then((d) => setCategories(d?.results || d || []))} can={can} />
+            <CategoriesView companyId={companyId} can={can} />
           )}
         </CardBody>
       </Card>
 
       <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
-      <LineModal
-        show={lineModal.open}
-        onHide={lineModal.hide}
-        versionId={versionId}
-        record={editingLine}
-        companyId={companyId}
-        projectCode={projectCode}
-        defaultScheduleId={budget?.linked_schedule}
-        onSuccess={() => {
-          loadLines(versionId)
-          loadVersionDetail(versionId)
-        }}
-      />
+      {lineModal.open && (
+        <LineModal
+          show={lineModal.open}
+          onHide={lineModal.hide}
+          versionId={versionId}
+          record={editingLine}
+          companyId={companyId}
+          projectCode={projectCode}
+          defaultScheduleId={budget?.linked_schedule}
+          onSuccess={() => {
+            loadLines(versionId)
+            loadVersionDetail(versionId)
+          }}
+        />
+      )}
       <ActionConfirmModal {...confirmModalProps} />
       <RecordHistoryModal
         show={historyModalState.open}
