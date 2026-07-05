@@ -71,6 +71,9 @@ export const budgetCategoryApi = {
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),
   seedDefaults: (companyId) => POST(`${CATS}/seed-defaults/`, { company_id: companyId }),
+  utils: (companyId) => GET(`${CATS}/utils/${qs({ company_id: companyId })}`),
+  history: (id) => GET(`${CATS}/${id}/get-budget-category-history/`),
+  modelHistory: () => GET(`${CATS}/get-budget-category-model-history/`),
 }
 
 export const cashflowApi = {
