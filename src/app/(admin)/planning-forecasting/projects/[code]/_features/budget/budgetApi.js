@@ -1,0 +1,80 @@
+import { PM_BASE, getHeaders, handleApiError } from '../../../../_shared/planningApi'
+
+/**
+ * Budget Planning API (budgets, versions, lines, categories, cashflow, rolling-forecast).
+ * Verified against budget_feature/views.py + budget_serializer.py. Base path
+ * /api/project-management/budget-planning/... Budgets list by company_id + project (project_code).
+ * create-budget auto-creates a v1 draft version. Versions are signatory-gated (submit → freeze).
+ */
+
+const BP = `${PM_BASE}/budget-planning`
+const qs = (params = {}) => {
+  const p = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => (v ?? '') !== '' && p.set(k, String(v)))
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+
+const BUDGETS = `${BP}/budgets`
+const VERSIONS = `${BP}/versions`
+const LINES = `${BP}/lines`
+const CATS = `${BP}/categories`
+const CASHFLOW = `${BP}/cashflow`
+const FORECAST = `${BP}/rolling-forecast`
+
+export const budgetApi = {
+  list: (companyId, projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  get: (id) => GET(`${BUDGETS}/${id}/get-budget/`),
+  fetchByProject: (projectCode) => GET(`${BUDGETS}/fetch-budget-by-project/${qs({ project: projectCode })}`),
+  utils: () => GET(`${BUDGETS}/utils/`),
+  create: (data) => POST(`${BUDGETS}/create-budget/`, data),
+  update: (id, data) => PATCH(`${BUDGETS}/${id}/update-budget/`, data),
+  remove: (id) => DELETE(`${BUDGETS}/${id}/delete-budget/`),
+  history: (id) => GET(`${BUDGETS}/${id}/get-budget-history/`),
+  modelHistory: () => GET(`${BUDGETS}/get-budget-model-history/`),
+}
+
+export const versionApi = {
+  list: (budgetId) => GET(`${VERSIONS}/fetch-versions/${qs({ budget: budgetId })}`),
+  get: (id) => GET(`${VERSIONS}/${id}/get-version/`),
+  create: (data) => POST(`${VERSIONS}/create-version/`, data),
+  update: (id, data) => PATCH(`${VERSIONS}/${id}/update-version/`, data),
+  remove: (id) => DELETE(`${VERSIONS}/${id}/delete-version/`),
+  submit: (id) => POST(`${VERSIONS}/${id}/submit/`, {}),
+  freeze: (id) => POST(`${VERSIONS}/${id}/freeze/`, {}),
+  createRevision: (id) => POST(`${VERSIONS}/${id}/create-revision/`, {}),
+  rollup: (id) => GET(`${VERSIONS}/${id}/rollup/`),
+  loadFromBoq: (id) => POST(`${VERSIONS}/${id}/load-from-boq/`, {}),
+  loadResourceCosts: (id) => POST(`${VERSIONS}/${id}/load-resource-costs/`, {}),
+  syncActuals: (id) => POST(`${VERSIONS}/${id}/sync-actuals/`, {}),
+  variance: (id, asOf) => GET(`${VERSIONS}/${id}/variance/${qs({ as_of: asOf })}`),
+}
+
+export const lineApi = {
+  list: (versionId) => GET(`${LINES}/fetch-lines/${qs({ version: versionId })}`),
+  create: (data) => POST(`${LINES}/create-line/`, data),
+  update: (id, data) => PATCH(`${LINES}/${id}/update-line/`, data),
+  remove: (id) => DELETE(`${LINES}/${id}/delete-line/`),
+}
+
+export const budgetCategoryApi = {
+  list: (companyId, filters = {}) => GET(`${CATS}/fetch-categories/${qs({ company_id: companyId, ...filters })}`),
+  create: (data) => POST(`${CATS}/create-category/`, data),
+  update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
+  remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),
+  seedDefaults: (companyId) => POST(`${CATS}/seed-defaults/`, { company_id: companyId }),
+}
+
+export const cashflowApi = {
+  fetch: (budgetId) => GET(`${CASHFLOW}/fetch-cashflow/${qs({ budget: budgetId })}`),
+  generate: (data) => POST(`${CASHFLOW}/generate/`, data),
+}
+
+export const forecastApi = {
+  fetch: (budgetId) => GET(`${FORECAST}/fetch-forecasts/${qs({ budget: budgetId })}`),
+  recompute: (data) => POST(`${FORECAST}/recompute/`, data),
+}
