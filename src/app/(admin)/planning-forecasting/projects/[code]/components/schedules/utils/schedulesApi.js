@@ -17,9 +17,10 @@ const DEPS = `${PLANNING_BASE}/dependencies`
 const MILESTONES = `${PLANNING_BASE}/milestones`
 
 export const schedulesApi = {
-  getUtils: (companyId) => {
+  getUtils: (companyId, projectScheduleId) => {
     const p = new URLSearchParams()
     if (companyId) p.set('company_id', companyId)
+    if (projectScheduleId) p.set('project_schedule_id', projectScheduleId)
     const s = p.toString()
     return GET(`${SCHEDULES}/utils/${s ? `?${s}` : ''}`)
   },

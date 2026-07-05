@@ -87,6 +87,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     schedule_task = [],
     calendars = [],
     programs = [],
+    refetch: refetchUtils,
   } = useModuleUtils(
     schedulesApi.getUtils,
     {
@@ -94,7 +95,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       dependency_type: {},
       milestone_type: {},
       task_type_choice: {},
-      schedule_task: { default: [], deps: [companyId] },
+      schedule_task: { default: [], deps: [companyId, selectedId] },
       calendars: { default: [], deps: [companyId] },
       programs: { default: [], deps: [companyId] },
     },
@@ -174,6 +175,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       const targetId = res || selectedId
       await loadSchedules(targetId)
       await loadGantt(targetId)
+      refetchUtils()
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
     } finally {
@@ -181,7 +183,10 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     }
   }
 
-  const refresh = () => loadGantt(selectedId)
+  const refresh = () => {
+    loadGantt(selectedId)
+    refetchUtils()
+  }
 
   const runVariance = async (persist = false) => {
     setVarLoading(true)
