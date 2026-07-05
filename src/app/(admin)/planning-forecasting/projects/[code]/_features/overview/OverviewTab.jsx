@@ -5,8 +5,8 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import PlanningProfileCard from './PlanningProfileCard'
-import StrategicAlignmentCard from './StrategicAlignmentCard'
+import PlanningProfileCard from './components/PlanningProfileCard'
+import StrategicAlignmentCard from './components/StrategicAlignmentCard'
 import { projectsApi } from '../../../utils/projectsApi'
 
 export default function OverviewTab({
