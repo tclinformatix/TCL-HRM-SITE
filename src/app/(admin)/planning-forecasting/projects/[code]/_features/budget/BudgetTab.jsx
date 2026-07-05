@@ -1,0 +1,399 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Card, CardBody, Col, Row, Spinner } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import AppButton from '@/components/ui/AppButton'
+import InfoAlert from '@/components/ui/InfoAlert'
+import CardTabs from '@/components/ui/CardTabs'
+import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+import { formatAmount } from '@/utils/numberFormatter'
+import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
+import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './utils/budgetApi'
+import BudgetHeader from './components/sections/BudgetHeader'
+import BudgetVersionSection from './components/sections/BudgetVersionSection'
+import CashflowView from './components/tabs/CashflowTab'
+import CategoriesView from './components/tabs/CategoriesTab'
+import CreateBudgetModal from './components/modals/CreateBudgetModal'
+import EditBudgetModal from './components/modals/EditBudgetModal'
+import VersionModal from './components/modals/VersionModal'
+import LineModal from './components/modals/LineModal'
+import LinesTab from './components/tabs/LinesTab'
+import VarianceTab from './components/tabs/VarianceTab'
+import ForecastTab from './components/tabs/ForecastTab'
+
+const SUB_TABS = [
+  { eventKey: 'lines', label: 'Lines', icon: 'solar:list-broken' },
+  { eventKey: 'variance', label: 'Variance', icon: 'solar:graph-up-broken' },
+  { eventKey: 'cashflow', label: 'Cashflow', icon: 'solar:chart-2-broken' },
+  { eventKey: 'forecast', label: 'Rolling Forecast', icon: 'solar:compass-broken' },
+  { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
+]
+
+const BudgetTab = ({ projectCode, companyId }) => {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const urlVersionId = searchParams.get('versionId')
+
+  const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'submit',
+    'freeze',
+    'revise',
+    'sync-actuals',
+    'audit-view',
+    'audit-view-model',
+  ])
+
+  const {
+    companies,
+    budget_class_choice,
+    version_type,
+    initLoading: utilsLoading,
+  } = useModuleUtils(
+    budgetApi.utils,
+    {
+      companies: [],
+      budget_class_choice: {},
+      version_type: {},
+    },
+    { companyId }
+  )
+
+  const [activeTab, setActiveTab] = useState('lines')
+  const [budget, setBudget] = useState(null)
+  const [versions, setVersions] = useState([])
+  const [versionId, setVersionId] = useState(null)
+  const [version, setVersion] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [acting, setActing] = useState(false)
+  const [contentTypeId, setContentTypeId] = useState(null)
+  const [taskStatus, setTaskStatus] = useState(null)
+
+  const [lines, setLines] = useState({ results: [], count: 0 })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+
+  const [variance, setVariance] = useState([])
+  const [cashflow, setCashflow] = useState([])
+  const [forecasts, setForecasts] = useState([])
+
+  const createBudgetModal = useModal()
+  const editBudgetModal = useModal()
+  const versionModal = useModal()
+  const lineModal = useModal()
+  const [editingLine, setEditingLine] = useState(null)
+
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
+
+  // Load project-specific budget check
+  const loadBudget = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await budgetApi.fetchByProject(projectCode)
+      let b = res
+      if (b && typeof b === 'object' && 'data' in b) b = b.data
+      if (Array.isArray(b)) b = b[0]
+      if (b && typeof b === 'object' && (b.id || b.title || b.code)) {
+        setBudget(b)
+      } else {
+        setBudget(null)
+      }
+    } catch (err) {
+      if (err.status === 404 || /not found/i.test(err.message || '')) {
+        setBudget(null)
+      } else {
+        showToast(err.message || 'Failed to load project budget.', 'danger')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }, [projectCode])
+
+  const loadVersions = useCallback(async (budgetId, pickVersionId) => {
+    if (!budgetId) { setVersions([]); setVersionId(null); return }
+    try {
+      const data = await versionApi.list(budgetId)
+      const rows = data?.results || data?.data || data || []
+      setVersions(rows)
+
+      const currentUrlParam = new URLSearchParams(window.location.search).get('versionId')
+
+      let targetId = pickVersionId
+      if (!targetId && currentUrlParam && rows.some((v) => String(v.id) === String(currentUrlParam))) {
+        targetId = currentUrlParam
+      }
+      if (!targetId || !rows.some((v) => String(v.id) === String(targetId))) {
+        const sorted = [...rows].sort((a, b) => (b.version_no || 0) - (a.version_no || 0))
+        targetId = rows.find((v) => v.is_current)?.id || sorted[0]?.id || null
+      }
+
+      setVersionId(targetId)
+
+      if (targetId && targetId !== currentUrlParam) {
+        const params = new URLSearchParams(window.location.search)
+        params.set('versionId', targetId)
+        router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load versions.', 'danger')
+    }
+  }, [router])
+
+  const handleSelectVersion = useCallback((id) => {
+    setVersionId(id)
+    const params = new URLSearchParams(window.location.search)
+    params.set('versionId', id)
+    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+  }, [router])
+
+  const loadVersionDetail = useCallback(async (id) => {
+    if (!id) { setVersion(null); return }
+    try {
+      const d = await versionApi.get(id)
+      const v = d?.data || d
+      setVersion(v)
+      if (['submitted', 'approved', 'frozen'].includes(v.status) && contentTypeId) {
+        signatoryApprovalApi.getTaskStatus(contentTypeId, id).then(setTaskStatus).catch(() => setTaskStatus(null))
+      } else setTaskStatus(null)
+    } catch (err) { showToast(err.message, 'danger') }
+  }, [contentTypeId])
+
+  const [linesLoading, setLinesLoading] = useState(false)
+  const loadLines = useCallback(async (id, p = page, sz = pageSize) => {
+    if (!id) return
+    setLinesLoading(true)
+    try {
+      const d = await lineApi.list(id, { page: p, page_size: sz })
+      setLines(d)
+    } catch {
+      /* */
+    } finally {
+      setLinesLoading(false)
+    }
+  }, [page, pageSize])
+
+  // Show toast if configuration options are missing on load complete
+  useEffect(() => {
+    if (!utilsLoading) {
+      if (!companies?.length || !Object.keys(budget_class_choice || {}).length || !Object.keys(version_type || {}).length) {
+        showToast('Required budget planning utility configuration options were not found on the server.', 'warning')
+      }
+    }
+  }, [utilsLoading, companies, budget_class_choice, version_type])
+
+  useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
+  useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
+  useEffect(() => { if (budget) loadVersions(budget.id) }, [budget, loadVersions])
+
+  useEffect(() => {
+    if (urlVersionId && urlVersionId !== versionId) {
+      const exists = versions.some((v) => String(v.id) === String(urlVersionId))
+      if (exists) {
+        setVersionId(urlVersionId)
+      }
+    }
+  }, [urlVersionId, versionId, versions])
+
+  useEffect(() => { loadVersionDetail(versionId); loadLines(versionId, page, pageSize) }, [versionId, loadVersionDetail, loadLines, page, pageSize])
+
+
+  const budgetClassOptions = useOpt(budget_class_choice)
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+  const versionTypeOptions = useOpt(version_type)
+
+  const isDraft = version?.status === 'draft'
+
+
+
+  const act = async (fn, msg) => {
+    setActing(true)
+    try { await fn(); showToast(msg, 'success'); await loadVersions(budget.id, versionId); await loadVersionDetail(versionId); await loadLines(versionId) }
+    catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
+  }
+
+  const loadVariance = useCallback(async () => { if (!versionId) return; try { const d = await versionApi.variance(versionId); setVariance(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [versionId])
+  const loadCashflow = useCallback(async () => { if (!budget) return; try { const d = await cashflowApi.fetch(budget.id); setCashflow(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
+  const loadForecasts = useCallback(async () => { if (!budget) return; try { const d = await forecastApi.fetch(budget.id); setForecasts(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
+
+  useEffect(() => {
+    if (activeTab === 'variance') loadVariance()
+    if (activeTab === 'cashflow') loadCashflow()
+    if (activeTab === 'forecast') loadForecasts()
+  }, [activeTab, loadVariance, loadCashflow, loadForecasts])
+
+  const handleDeleteBudget = () => {
+    triggerConfirm({
+      actionName: 'Delete Budget',
+      message: `Are you sure you want to delete budget "${budget.title}"? This will permanently remove all of its versions and lines.`,
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await budgetApi.remove(budget.id)
+          showToast('Budget deleted successfully.', 'success')
+          setBudget(null)
+        } catch (err) {
+          showToast(err.message || 'Failed to delete budget.', 'danger')
+        }
+      }
+    })
+  }
+
+  const handleDeleteLine = (l) => {
+    triggerConfirm({
+      actionName: 'Delete Budget Line',
+      message: `Are you sure you want to delete the budget line "${l.description}"?`,
+      variant: 'danger',
+      onConfirm: () => act(() => lineApi.remove(l.id), 'Line removed.')
+    })
+  }
+
+  if (permissionsLoading || loading || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>
+  if (!can.view) return <AccessDeniedView tabName="Budget" />
+
+  if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the budget loads here.</InfoAlert>
+
+  if (!budget) {
+    return (
+      <div className="text-center py-5">
+        <IconifyIcon icon="solar:wallet-money-broken" className="text-muted mb-2" style={{ fontSize: 40 }} />
+        <p className="text-muted">No budget for this project yet.</p>
+        {can.create && <AppButton variant="primary" icon="solar:add-circle-broken" onClick={createBudgetModal.show}>Create Budget</AppButton>}
+        <CreateBudgetModal show={createBudgetModal.open} onHide={createBudgetModal.hide} projectCode={projectCode} companyId={companyId} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
+      </div>
+    )
+  }
+
+  const latestForecast = forecasts[0]
+
+  return (
+    <>
+      <BudgetHeader budget={budget} can={can} onEdit={editBudgetModal.show} onDelete={handleDeleteBudget} openHistory={openHistory} />
+
+      <BudgetVersionSection
+        versions={versions}
+        versionId={versionId}
+        setVersionId={handleSelectVersion}
+        version={version}
+        can={can}
+        acting={acting}
+        act={act}
+        taskStatus={taskStatus}
+        onNewVersionClick={versionModal.show}
+        projectCode={projectCode}
+        companyId={companyId}
+        openHistory={openHistory}
+      />
+
+      <Card className="border">
+        <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+        <CardBody>
+          {/* LINES */}
+          {activeTab === 'lines' && (
+            <LinesTab
+              lines={lines}
+              linesLoading={linesLoading}
+              isDraft={isDraft}
+              can={can}
+              onAddLine={() => {
+                setEditingLine(null)
+                lineModal.show()
+              }}
+              onEditLine={(row) => {
+                setEditingLine(row)
+                lineModal.show()
+              }}
+              onDeleteLine={handleDeleteLine}
+              onPageChange={(p) => setPage(p)}
+              onPageSizeChange={(sz) => {
+                setPageSize(sz)
+                setPage(1)
+              }}
+            />
+          )}
+
+          {/* VARIANCE */}
+          {activeTab === 'variance' && (
+            <VarianceTab variance={variance} />
+          )}
+
+          {/* CASHFLOW */}
+          {activeTab === 'cashflow' && (
+            <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} />
+          )}
+
+          {/* FORECAST */}
+          {activeTab === 'forecast' && (
+            <ForecastTab
+              budget={budget}
+              versionId={versionId}
+              forecasts={forecasts}
+              latestForecast={latestForecast}
+              reloadForecasts={loadForecasts}
+              can={can}
+            />
+          )}
+
+          {/* CATEGORIES */}
+          {activeTab === 'categories' && (
+            <CategoriesView companyId={companyId} can={can} />
+          )}
+        </CardBody>
+      </Card>
+
+      <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
+      <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
+      {lineModal.open && (
+        <LineModal
+          show={lineModal.open}
+          onHide={lineModal.hide}
+          versionId={versionId}
+          record={editingLine}
+          companyId={companyId}
+          projectCode={projectCode}
+          defaultScheduleId={budget?.linked_schedule}
+          onSuccess={() => {
+            loadLines(versionId)
+            loadVersionDetail(versionId)
+          }}
+        />
+      )}
+      <ActionConfirmModal {...confirmModalProps} />
+      <RecordHistoryModal
+        show={historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
+      />
+    </>
+  )
+}
+
+export default BudgetTab

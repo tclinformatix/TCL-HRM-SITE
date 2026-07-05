@@ -26,7 +26,9 @@ const WbsTab = ({
 }) => {
   const { columns: wbsColumns, actions: wbsActions } = useWbsTableConfig({
     isLocked,
+    canCreate: can.create,
     canUpdate: can.update,
+    canDelete: can.delete,
     canAuditView,
     formatDate,
     setEditingTask,
@@ -41,7 +43,7 @@ const WbsTab = ({
   return (
     <>
       <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {!isLocked && can.update && (
+        {!isLocked && can.create && (
           <AppButton
             variant="primary"
             size="sm"

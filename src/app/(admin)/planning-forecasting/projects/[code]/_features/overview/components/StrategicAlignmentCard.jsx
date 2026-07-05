@@ -11,9 +11,9 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { planningProfileApi } from '../../../utils/planningProfileApi'
+import { planningProfileApi } from '../utils/planningProfileApi'
 import { showToast } from '@/utils/toast'
-import useStrategicAlignmentTableConfig from '../../hooks/overview/useStrategicAlignmentTableConfig'
+import useStrategicAlignmentTableConfig from '../../../hooks/overview/useStrategicAlignmentTableConfig'
 
 export default function StrategicAlignmentCard({
   projectCode,
@@ -88,7 +88,6 @@ export default function StrategicAlignmentCard({
   if (!can.view) {
     return <AccessDeniedView tabName="Strategic Alignment" />
   }
-
 
   return (
     <>

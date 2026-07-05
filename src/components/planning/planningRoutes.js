@@ -61,6 +61,11 @@ export const resolveEntityRoute = ({ type, id, projectCode } = {}) => {
     return `${BASE}/projects/${projectCode}/change-request/${id}`
   }
 
+  if (t === 'budget_version') {
+    if (!projectCode) return null
+    return id ? `${BASE}/projects/${projectCode}/budget-versions/${id}` : `${BASE}/projects/${projectCode}?tab=budget`
+  }
+
   if (CONSTRUCTION_TAB[t]) return `${BASE}/construction?tab=${CONSTRUCTION_TAB[t]}&focus=${id}`
 
   if (WORKSPACE_TAB[t]) {

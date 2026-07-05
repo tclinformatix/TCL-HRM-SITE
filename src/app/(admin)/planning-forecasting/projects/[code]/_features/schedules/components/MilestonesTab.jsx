@@ -21,6 +21,7 @@ const MilestonesTab = ({
 }) => {
   const { columns, actions } = useMilestonesTableConfig({
     canUpdate: can.update,
+    canDelete: can.delete,
     canAuditView,
     formatDate,
     setEditingMilestone,
@@ -33,7 +34,7 @@ const MilestonesTab = ({
   return (
     <>
       <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {can.update && (
+        {can.create && (
           <AppButton
             variant="primary"
             size="sm"

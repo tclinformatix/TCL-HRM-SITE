@@ -961,7 +961,14 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/projects/:code/schedule',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
-      }
+      },
+      {
+        key: 'project-budget',
+        label: 'Project Budget',
+        url: '/planning-forecasting/projects/:code/budget',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
     ],
   },
   {

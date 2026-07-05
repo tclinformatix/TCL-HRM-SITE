@@ -3,7 +3,7 @@ import { Badge } from 'react-bootstrap'
 
 export const useDependenciesTableConfig = ({
   isLocked,
-  canUpdate,
+  canDelete,
   canAuditView,
   deleteDependency,
   onHistory,
@@ -41,7 +41,7 @@ export const useDependenciesTableConfig = ({
     () => {
       const list = []
       if (!isLocked) {
-        if (canUpdate) {
+        if (canDelete) {
           list.push({
             key: 'delete',
             icon: 'solar:trash-bin-trash-broken',
@@ -64,7 +64,7 @@ export const useDependenciesTableConfig = ({
       }
       return list
     },
-    [isLocked, canUpdate, canAuditView, deleteDependency, onHistory]
+    [isLocked, canDelete, canAuditView, deleteDependency, onHistory]
   )
 
   return { columns, actions }
