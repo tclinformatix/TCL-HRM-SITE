@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Badge, Card, CardBody, Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -13,7 +13,6 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { formatAmount, formatCeil3Decimals } from '@/utils/numberFormatter'
-import StatusBadge from '@/components/planning/StatusBadge'
 import KpiStat from '@/components/planning/KpiStat'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -22,6 +21,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './utils/budgetApi'
 import BudgetHeader from './components/BudgetHeader'
+import BudgetVersionSection from './components/BudgetVersionSection'
 import CashflowView from './components/CashflowView'
 import CategoriesView from './components/CategoriesView'
 import CreateBudgetModal from './components/CreateBudgetModal'
@@ -234,46 +234,17 @@ const BudgetTab = ({ projectCode, companyId }) => {
     <>
       <BudgetHeader budget={budget} can={can} onEdit={editBudgetModal.show} onDelete={handleDeleteBudget} openHistory={openHistory} />
 
-      <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <span className="text-muted small me-1">Versions:</span>
-        {versions.map((v) => (
-          <button key={v.id} type="button" className={`btn btn-sm ${versionId === v.id ? 'btn-primary' : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1`} onClick={() => setVersionId(v.id)}>
-            v{v.version_no}{v.is_current && <IconifyIcon icon="solar:check-circle-bold" className="text-warning" />}
-          </button>
-        ))}
-        {can.create && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" className="ms-auto" onClick={versionModal.show}>New Version</AppButton>}
-      </div>
-
-      {version && (
-        <Card className="border mb-3 bg-light-subtle">
-          <CardBody className="py-2">
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h6 className="mb-0 fw-semibold">Version v{version.version_no}</h6>
-                <StatusBadge value={version.status} />
-                {version.is_current && <Badge bg="warning">Current</Badge>}
-                <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
-              </div>
-              <div className="d-flex gap-1 flex-wrap">
-                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:import-broken" loading={acting} onClick={() => act(() => versionApi.loadFromBoq(versionId), 'Loaded from BOQ.')}>Load BOQ</AppButton>}
-                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:users-group-rounded-broken" loading={acting} onClick={() => act(() => versionApi.loadResourceCosts(versionId), 'Loaded resource costs.')}>Resource Costs</AppButton>}
-                {isDraft && can.update && <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" loading={acting} onClick={() => act(() => versionApi.submit(versionId), 'Submitted for approval.')}>Submit</AppButton>}
-                {version.status === 'approved' && can.freeze && <AppButton variant="soft-success" size="sm" icon="solar:lock-broken" loading={acting} onClick={() => act(() => versionApi.freeze(versionId), 'Version frozen.')}>Freeze</AppButton>}
-                {['frozen', 'approved'].includes(version.status) && can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:refresh-broken" loading={acting} onClick={() => act(() => versionApi.syncActuals(versionId), 'Actuals synced.')}>Sync Actuals</AppButton>}
-                {version.is_baseline && can.update && <AppButton variant="soft-warning" size="sm" icon="solar:copy-broken" loading={acting} onClick={() => act(async () => { const r = await versionApi.createRevision(versionId); const nid = (r?.data || r)?.id; if (nid) setVersionId(nid) }, 'Revision created.')}>Revise</AppButton>}
-              </div>
-            </div>
-            {taskStatus && (
-              <div className="mt-2 d-flex flex-wrap align-items-center gap-2">
-                <span className="text-muted small">Approval:</span>
-                <Badge bg="light" className="text-dark border">{taskStatus.status || '—'}</Badge>
-                <span className="text-muted small">{taskStatus.approved_count ?? 0}/{taskStatus.total_layers ?? 0} layers</span>
-                {taskStatus.pending_count ? <Badge bg="warning">{taskStatus.pending_count} pending</Badge> : null}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-      )}
+      <BudgetVersionSection
+        versions={versions}
+        versionId={versionId}
+        setVersionId={setVersionId}
+        version={version}
+        can={can}
+        acting={acting}
+        act={act}
+        taskStatus={taskStatus}
+        onNewVersionClick={versionModal.show}
+      />
 
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
