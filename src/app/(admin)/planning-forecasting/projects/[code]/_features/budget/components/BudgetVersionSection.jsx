@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { formatAmount } from '@/utils/numberFormatter'
 import { versionApi } from '../utils/budgetApi'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import SubmitButton from '@/components/ui/SubmitButton'
 
 
 export default function BudgetVersionSection({
@@ -87,18 +88,17 @@ export default function BudgetVersionSection({
                 <StatusBadge value={version.status} />
                 {version.is_current && <Badge bg="warning">Current</Badge>}
                 <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
+              </div>
+              <div className="d-flex gap-1 flex-wrap">
                 <AppButton
                   as="a"
                   href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}?company_id=${companyId}`}
                   variant="soft-secondary"
                   size="sm"
                   icon="solar:eye-broken"
-                  className="ms-2"
                 >
                   View
                 </AppButton>
-              </div>
-              <div className="d-flex gap-1 flex-wrap">
                 {isDraft && can.update && (
                   <AppButton
                     variant="soft-info"
@@ -121,8 +121,14 @@ export default function BudgetVersionSection({
                     Resource Costs
                   </AppButton>
                 )}
+                 {version.can_submit && can.submit && (
+                  <SubmitButton
+                    loading={acting}
+                    onClick={() => act(() => versionApi.submit(versionId), 'Submitted for approval.')}
+                  />
+                )}
 
-                {version.status === 'approved' && can.freeze && (
+                {version.can_freeze && can.freeze && (
                   <AppButton
                     variant="soft-success"
                     size="sm"

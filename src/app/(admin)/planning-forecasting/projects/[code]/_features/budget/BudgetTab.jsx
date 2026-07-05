@@ -48,6 +48,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
     'create',
     'update',
     'delete',
+    'submit',
     'freeze',
     'revise',
     'sync-actuals',
