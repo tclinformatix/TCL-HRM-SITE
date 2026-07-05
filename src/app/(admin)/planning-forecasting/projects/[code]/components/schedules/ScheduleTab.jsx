@@ -14,6 +14,7 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
 import ScheduleModal from './components/ScheduleModal'
@@ -66,6 +67,27 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const progressModal = useModal()
   const depModal = useModal()
   const milestoneModal = useModal()
+  const confirmModal = useModal()
+
+  const [confirmConfig, setConfirmConfig] = useState({
+    actionName: '',
+    message: '',
+    variant: 'danger',
+    onConfirm: () => {},
+  })
+
+  const triggerConfirm = (config) => {
+    setConfirmConfig({
+      actionName: config.actionName || 'Submit',
+      message: config.message || 'Are you sure?',
+      variant: config.variant || 'success',
+      onConfirm: async () => {
+        confirmModal.hide()
+        await config.onConfirm()
+      },
+    })
+    confirmModal.show()
+  }
 
   const [editingTask, setEditingTask] = useState(null)
   const [parentForNew, setParentForNew] = useState(null)
@@ -219,10 +241,38 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       .map((t) => ({ ...t, _depth: depth(t) }))
   }, [tasks])
 
-  const deleteTask = (t) => act(() => taskApi.remove(t.id), 'Task deleted.')
-  const deleteDependency = (d) => act(() => dependencyApi.remove(d.id), 'Dependency removed.')
-  const deleteMilestone = (m) => act(() => milestoneApi.remove(m.id), 'Milestone removed.')
-  const signOffMilestone = (m) => act(() => milestoneApi.signOff(m.id), 'Milestone signed off.')
+  const deleteTask = (t) => {
+    triggerConfirm({
+      actionName: 'Delete Task',
+      message: `Are you sure you want to delete task "${t.task_name}"?`,
+      variant: 'danger',
+      onConfirm: () => act(() => taskApi.remove(t.id), 'Task deleted.'),
+    })
+  }
+  const deleteDependency = (d) => {
+    triggerConfirm({
+      actionName: 'Delete Dependency',
+      message: `Are you sure you want to delete the dependency between "${d.predecessor_name}" and "${d.successor_name}"?`,
+      variant: 'danger',
+      onConfirm: () => act(() => dependencyApi.remove(d.id), 'Dependency removed.'),
+    })
+  }
+  const deleteMilestone = (m) => {
+    triggerConfirm({
+      actionName: 'Delete Milestone',
+      message: `Are you sure you want to delete milestone "${m.name}"?`,
+      variant: 'danger',
+      onConfirm: () => act(() => milestoneApi.remove(m.id), 'Milestone removed.'),
+    })
+  }
+  const signOffMilestone = (m) => {
+    triggerConfirm({
+      actionName: 'Sign Off Milestone',
+      message: `Are you sure you want to sign off milestone "${m.name}"?`,
+      variant: 'success',
+      onConfirm: () => act(() => milestoneApi.signOff(m.id), 'Milestone signed off.'),
+    })
+  }
 
 
   if (!companyId) {
@@ -311,7 +361,14 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
                       size="sm"
                       icon="solar:lock-broken"
                       loading={acting}
-                      onClick={() => act(() => schedulesApi.baseline(selectedId), 'Schedule baselined & locked.')}
+                      onClick={() =>
+                        triggerConfirm({
+                          actionName: 'Baseline Schedule',
+                          message: 'Are you sure you want to baseline and lock this schedule? This will freeze the schedule version and create a baseline target.',
+                          variant: 'success',
+                          onConfirm: () => act(() => schedulesApi.baseline(selectedId), 'Schedule baselined & locked.'),
+                        })
+                      }
                     >
                       Baseline
                     </AppButton>
@@ -323,10 +380,16 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
                       icon="solar:copy-broken"
                       loading={acting}
                       onClick={() =>
-                        act(async () => {
-                          const r = await schedulesApi.createRevision(selectedId)
-                          return (r?.data || r)?.id
-                        }, 'Revision created.')
+                        triggerConfirm({
+                          actionName: 'Create Revision',
+                          message: 'Are you sure you want to create a new revision of this schedule? This will clone the baselined schedule into a new draft version.',
+                          variant: 'warning',
+                          onConfirm: () =>
+                            act(async () => {
+                              const r = await schedulesApi.createRevision(selectedId)
+                              return (r?.data || r)?.id
+                            }, 'Revision created.'),
+                        })
                       }
                     >
                       Create Revision
@@ -452,6 +515,14 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
         taskOptions={taskOptions}
         milestoneTypeOptions={milestoneTypeOptions}
         onSuccess={refresh}
+      />
+      <ActionConfirmModal
+        show={confirmModal.open}
+        onHide={confirmModal.hide}
+        onConfirm={confirmConfig.onConfirm}
+        actionName={confirmConfig.actionName}
+        variant={confirmConfig.variant}
+        message={confirmConfig.message}
       />
     </>
   )
