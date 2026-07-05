@@ -19,6 +19,7 @@ import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import BudgetLinesTable from './components/BudgetLinesTable'
 
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './utils/budgetApi'
 import BudgetHeader from './components/BudgetHeader'
@@ -182,7 +183,19 @@ const BudgetTab = ({ projectCode, companyId }) => {
     } catch (err) { showToast(err.message, 'danger') }
   }, [contentTypeId])
 
-  const loadLines = useCallback(async (id) => { if (!id) return; try { const d = await lineApi.list(id); setLines(d?.results || d || []) } catch { /* */ } }, [])
+  const [linesLoading, setLinesLoading] = useState(false)
+  const loadLines = useCallback(async (id) => {
+    if (!id) return
+    setLinesLoading(true)
+    try {
+      const d = await lineApi.list(id)
+      setLines(d?.results || d || [])
+    } catch {
+      /* */
+    } finally {
+      setLinesLoading(false)
+    }
+  }, [])
 
   // Show toast if configuration options are missing on load complete
   useEffect(() => {
@@ -214,6 +227,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const versionTypeOptions = useOpt(version_type)
   const categoryOptions = useOpt(categories, 'id', 'name')
   const isDraft = version?.status === 'draft'
+
+
 
   const act = async (fn, msg) => {
     setActing(true)
@@ -300,44 +315,32 @@ const BudgetTab = ({ projectCode, companyId }) => {
           {/* LINES */}
           {activeTab === 'lines' && (
             <>
-              <div className="d-flex justify-content-end mb-2">{isDraft && can.update && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={() => { setEditingLine(null); lineModal.show() }}>Add Line</AppButton>}</div>
-              {lines.length === 0 ? <InfoAlert variant="info" className="mb-0">No budget lines. Add lines, or load from BOQ / resource costs.</InfoAlert> : (
-                <Table responsive bordered hover className="align-middle mb-0">
-                  <thead className="bg-light-subtle">
-                    <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                      <th>Description</th>
-                      <th>Category</th>
-                      <th>Cost Type</th>
-                      <th>Cost Center</th>
-                      <th>Dept</th>
-                      <th className="text-end">Qty</th>
-                      <th className="text-end">Rate</th>
-                      <th className="text-end">Planned</th>
-                      {isDraft && <th className="text-end">Actions</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lines.map((l) => (
-                      <tr key={l.id}>
-                        <td>{l.description || '—'}</td>
-                        <td>{l.category_name || '—'}</td>
-                        <td className="text-capitalize">{l.cost_type}</td>
-                        <td>{l.cost_center_name || '—'}</td>
-                        <td>{l.department_ref || '—'}</td>
-                        <td className="text-end">{l.quantity != null ? formatCeil3Decimals(l.quantity) : '—'} {l.unit || ''}</td>
-                        <td className="text-end">{l.unit_rate != null ? formatCeil3Decimals(l.unit_rate) : '—'}</td>
-                        <td className="text-end fw-semibold">{formatAmount(l.planned_amount_base ?? l.planned_amount ?? 0)}</td>
-                        {isDraft && (
-                          <td className="text-end text-nowrap">
-                            {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" onClick={() => { setEditingLine(l); lineModal.show() }} />}
-                            {can.update && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => handleDeleteLine(l)} />}
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-              )}
+              <div className="d-flex justify-content-end mb-2">
+                {isDraft && can.update && (
+                  <AppButton
+                    variant="primary"
+                    size="sm"
+                    icon="solar:add-circle-broken"
+                    onClick={() => {
+                      setEditingLine(null)
+                      lineModal.show()
+                    }}
+                  >
+                    Add Line
+                  </AppButton>
+                )}
+              </div>
+              <BudgetLinesTable
+                lines={lines}
+                linesLoading={linesLoading}
+                isDraft={isDraft}
+                can={can}
+                onEdit={(row) => {
+                  setEditingLine(row)
+                  lineModal.show()
+                }}
+                onDelete={handleDeleteLine}
+              />
             </>
           )}
 

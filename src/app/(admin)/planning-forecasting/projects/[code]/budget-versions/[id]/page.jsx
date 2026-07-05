@@ -20,6 +20,7 @@ import { showToast } from '@/utils/toast'
 import { formatAmount, formatCeil3Decimals, ceilTo3Decimals } from '@/utils/numberFormatter'
 import { versionApi, lineApi, budgetCategoryApi, budgetApi } from '../../_features/budget/utils/budgetApi'
 import LineModal from '../../_features/budget/components/LineModal'
+import BudgetLinesTable from '../../_features/budget/components/BudgetLinesTable'
 
 
 
@@ -222,7 +223,8 @@ export default function BudgetVersionDetailPage() {
   }
 
   const isDraft = detail?.status?.toLowerCase() === 'draft'
-  const categoryOptions = useOpt(categories, 'id', 'name')
+
+
 
   return (
     <PageAccessGuard featureName="project-budget" requiredAction="view">
@@ -401,80 +403,26 @@ export default function BudgetVersionDetailPage() {
                     )}
                   </Card.Header>
                   <Card.Body className="p-0">
-                    {lines.length === 0 ? (
-                      <InfoAlert variant="info" className="m-3">
-                        No budget lines. Add lines, or load from BOQ / resource costs.
-                      </InfoAlert>
-                    ) : (
-                      <Table responsive bordered hover className="align-middle mb-0">
-                        <thead className="bg-light-subtle">
-                          <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                            <th>Description</th>
-                            <th>Category</th>
-                            <th>Cost Type</th>
-                            <th>Cost Center</th>
-                            <th>Dept</th>
-                            <th className="text-end">Qty</th>
-                            <th className="text-end">Rate</th>
-                            <th className="text-end">Planned</th>
-                            {isDraft && <th className="text-end">Actions</th>}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {lines.map((l) => (
-                            <tr key={l.id}>
-                              <td>{l.description || '—'}</td>
-                              <td>{l.category_name || '—'}</td>
-                              <td className="text-capitalize">{l.cost_type}</td>
-                              <td>{l.cost_center_name || '—'}</td>
-                              <td>{l.department_ref || '—'}</td>
-                              <td className="text-end">
-                                {l.quantity != null ? formatCeil3Decimals(l.quantity) : '—'} {l.unit || ''}
-                              </td>
-                              <td className="text-end">
-                                {l.unit_rate != null ? formatCeil3Decimals(l.unit_rate) : '—'}
-                              </td>
-                              <td className="text-end fw-semibold">
-                                {formatAmount(l.planned_amount_base ?? l.planned_amount ?? 0)}
-                              </td>
-                              {isDraft && (
-                                <td className="text-end text-nowrap">
-                                  {can.update && (
-                                    <AppButton
-                                      variant="soft-secondary"
-                                      size="sm"
-                                      icon="solar:pen-2-broken"
-                                      onClick={() => {
-                                        setEditingLine(l)
-                                        lineModal.show()
-                                      }}
-                                    />
-                                  )}
-                                  {can.update && (
-                                    <AppButton
-                                      variant="soft-danger"
-                                      size="sm"
-                                      icon="solar:trash-bin-trash-broken"
-                                      className="ms-1"
-                                      onClick={() =>
-                                        triggerConfirm(
-                                          'deleteLine',
-                                          'Delete Budget Line',
-                                          `Are you sure you want to delete the budget line "${l.description}"?`,
-                                          'danger',
-                                          'solar:trash-bin-trash-broken',
-                                          l
-                                        )
-                                      }
-                                    />
-                                  )}
-                                </td>
-                              )}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </Table>
-                    )}
+                    <BudgetLinesTable
+                      lines={lines}
+                      linesLoading={linesLoading}
+                      isDraft={isDraft}
+                      can={can}
+                      onEdit={(row) => {
+                        setEditingLine(row)
+                        lineModal.show()
+                      }}
+                      onDelete={(row) =>
+                        triggerConfirm(
+                          'deleteLine',
+                          'Delete Budget Line',
+                          `Are you sure you want to delete the budget line "${row.description}"?`,
+                          'danger',
+                          'solar:trash-bin-trash-broken',
+                          row
+                        )
+                      }
+                    />
                   </Card.Body>
                 </Card>
               </div>
