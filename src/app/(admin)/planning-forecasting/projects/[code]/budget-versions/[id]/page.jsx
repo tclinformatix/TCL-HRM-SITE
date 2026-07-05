@@ -441,7 +441,7 @@ export default function BudgetVersionDetailPage() {
                   signatory_details={detail.signatory_details}
                   signatory_history={detail.signatory_history}
                   objectId={detail.id}
-                  modelName="BudgetVersion"
+                  modelName="budgetversion"
                   status={detail.status}
                   uiPermissions={can}
                   onActionSuccess={loadDetail}

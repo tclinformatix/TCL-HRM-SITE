@@ -44,6 +44,7 @@ const SignatoryCard = ({
     }
 
     if (modelName) {
+      modelName = modelName.toLowerCase()
       signatoryApprovalApi
         .getContentType(modelName)
         .then((data) => {
