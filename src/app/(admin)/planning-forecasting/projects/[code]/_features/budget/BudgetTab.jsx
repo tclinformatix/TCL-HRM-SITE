@@ -18,10 +18,10 @@ import KpiStat from '@/components/planning/KpiStat'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './utils/budgetApi'
+import BudgetHeader from './components/BudgetHeader'
 import CashflowView from './components/CashflowView'
 import CategoriesView from './components/CategoriesView'
 import CreateBudgetModal from './components/CreateBudgetModal'
@@ -232,69 +232,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
   return (
     <>
-      {budget && (
-        <Card className="border mb-3 shadow-sm">
-          <CardBody className="py-2">
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div className="d-flex align-items-center gap-3 flex-wrap">
-                <span className="fw-semibold fs-15 text-primary d-flex align-items-center gap-1">
-                  <IconifyIcon icon="solar:wallet-money-broken" />
-                  {budget.title}
-                </span>
-                <span className="text-muted small">Code: <strong className="font-monospace text-dark">{budget.code}</strong></span>
-                <span className="text-muted small">Class: <strong className="text-uppercase text-dark">{budget.budget_class}</strong></span>
-                {budget.description && <span className="text-muted small">Description: <span className="text-dark">{budget.description}</span></span>}
-              </div>
-              <div className="d-flex gap-1 flex-wrap align-items-center">
-                {can.update && (
-                  <AppButton
-                    variant="soft-primary"
-                    size="sm"
-                    icon="solar:pen-2-broken"
-                    onClick={editBudgetModal.show}
-                    title="Edit Budget Details"
-                  >
-                    Edit
-                  </AppButton>
-                )}
-                {can.delete && (
-                  <AppButton
-                    variant="soft-danger"
-                    size="sm"
-                    icon="solar:trash-bin-trash-broken"
-                    onClick={handleDeleteBudget}
-                    title="Delete Budget"
-                  >
-                    Delete
-                  </AppButton>
-                )}
-                {can.auditView && (
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    icon="solar:history-broken"
-                    onClick={() => openHistory(() => budgetApi.history(budget.id), `Budget: ${budget.title}`)}
-                    title="View Budget History"
-                  >
-                    History
-                  </AppButton>
-                )}
-                {can.auditViewModel && (
-                  <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    icon="solar:shield-keyhole-broken"
-                    onClick={() => openHistory(() => budgetApi.modelHistory(), 'Budget Model History')}
-                    title="View Budget Model Audit History"
-                  >
-                    Audit History
-                  </AppButton>
-                )}
-              </div>
-            </div>
-          </CardBody>
-        </Card>
-      )}
+      <BudgetHeader budget={budget} can={can} onEdit={editBudgetModal.show} onDelete={handleDeleteBudget} openHistory={openHistory} />
 
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         <span className="text-muted small me-1">Versions:</span>
