@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import { Row, Col, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/alerts/InfoAlert'
+import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'

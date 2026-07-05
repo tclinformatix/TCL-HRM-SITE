@@ -5,7 +5,7 @@ import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import { versionApi } from '../utils/budgetApi'
+import { versionApi } from '../../utils/budgetApi'
 
 export default function VersionModal({ show, onHide, budgetId, versionTypeOptions, onSuccess }) {
   const [form, setForm] = useState({})

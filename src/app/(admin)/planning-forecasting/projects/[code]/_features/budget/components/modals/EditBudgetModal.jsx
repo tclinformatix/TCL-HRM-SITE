@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Modal, Form, Button, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { budgetApi } from '../utils/budgetApi'
+import { budgetApi } from '../../utils/budgetApi'
 
 export default function EditBudgetModal({ show, onHide, budget, companyOptions, budgetClassOptions, onSuccess }) {
   const [form, setForm] = useState({})

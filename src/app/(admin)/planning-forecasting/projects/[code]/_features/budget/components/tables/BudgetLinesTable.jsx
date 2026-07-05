@@ -1,7 +1,7 @@
 'use client'
 
 import TableView from '@/components/table/TableView'
-import { useBudgetLinesTableConfig } from '../hooks/useBudgetLinesTableConfig'
+import { useBudgetLinesTableConfig } from '../../hooks/useBudgetLinesTableConfig'
 
 export default function BudgetLinesTable({
   lines,

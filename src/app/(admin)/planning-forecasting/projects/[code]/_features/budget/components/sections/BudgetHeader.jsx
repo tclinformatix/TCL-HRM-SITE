@@ -4,7 +4,7 @@ import { Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
-import { budgetApi } from '../utils/budgetApi'
+import { budgetApi } from '../../utils/budgetApi'
 
 export default function BudgetHeader({ budget, can, onEdit, onDelete, openHistory }) {
   if (!budget) return null

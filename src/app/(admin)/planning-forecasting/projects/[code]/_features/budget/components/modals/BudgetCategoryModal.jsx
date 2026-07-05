@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { budgetCategoryApi } from '../utils/budgetApi'
+import { budgetCategoryApi } from '../../utils/budgetApi'
 
 const COST_NATURE = [{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }]
 

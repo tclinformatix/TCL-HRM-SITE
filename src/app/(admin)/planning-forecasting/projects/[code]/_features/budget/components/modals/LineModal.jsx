@@ -7,7 +7,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import { lineApi } from '../utils/budgetApi'
+import { lineApi } from '../../utils/budgetApi'
 
 export default function LineModal({
   show,

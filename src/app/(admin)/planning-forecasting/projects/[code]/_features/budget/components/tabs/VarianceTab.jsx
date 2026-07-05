@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import InfoAlert from '@/components/alerts/InfoAlert'
+import InfoAlert from '@/components/ui/InfoAlert'
 import { Table } from 'react-bootstrap'
 import { formatAmount } from '@/utils/numberFormatter'
 

@@ -7,7 +7,7 @@ import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { formatAmount } from '@/utils/numberFormatter'
-import { versionApi } from '../utils/budgetApi'
+import { versionApi } from '../../utils/budgetApi'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SubmitButton from '@/components/ui/SubmitButton'
 
