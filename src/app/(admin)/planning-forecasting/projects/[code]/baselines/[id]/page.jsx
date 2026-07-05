@@ -35,6 +35,7 @@ export default function BaselineDetailPage() {
     'update',
     'delete',
     'submit',
+    'freeze',
     'audit-view',
     'audit-view-model',
   ])
@@ -190,7 +191,7 @@ export default function BaselineDetailPage() {
           extraActions={
             detail && (
               <>
-                {detail.can_freeze && can.update && (
+                {detail.can_freeze && can.freeze && (
                   <AppButton
                     variant="soft-success"
                     size="sm"
