@@ -89,8 +89,15 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const loadBudget = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await budgetApi.fetchByProject(projectCode)
-      setBudget(data || null)
+      const res = await budgetApi.fetchByProject(projectCode)
+      let b = res
+      if (b && typeof b === 'object' && 'data' in b) b = b.data
+      if (Array.isArray(b)) b = b[0]
+      if (b && typeof b === 'object' && (b.id || b.title || b.code)) {
+        setBudget(b)
+      } else {
+        setBudget(null)
+      }
     } catch (err) {
       if (err.status === 404 || /not found/i.test(err.message || '')) {
         setBudget(null)
@@ -106,7 +113,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
     if (!budgetId) { setVersions([]); setVersionId(null); return }
     try {
       const data = await versionApi.list(budgetId)
-      const rows = data?.results || []
+      const rows = data?.results || data?.data || data || []
       setVersions(rows)
       setVersionId(pickVersionId || rows.find((v) => v.is_current)?.id || rows[0]?.id || null)
     } catch (err) { showToast(err.message || 'Failed to load versions.', 'danger') }
@@ -230,6 +237,70 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
   return (
     <>
+      {budget && (
+        <Card className="border mb-3 shadow-sm">
+          <CardBody className="py-2">
+            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div className="d-flex align-items-center gap-3 flex-wrap">
+                <span className="fw-semibold fs-15 text-primary d-flex align-items-center gap-1">
+                  <IconifyIcon icon="solar:wallet-money-broken" />
+                  {budget.title}
+                </span>
+                <span className="text-muted small">Code: <strong className="font-monospace text-dark">{budget.code}</strong></span>
+                <span className="text-muted small">Class: <strong className="text-uppercase text-dark">{budget.budget_class}</strong></span>
+                {budget.description && <span className="text-muted small">Description: <span className="text-dark">{budget.description}</span></span>}
+              </div>
+              <div className="d-flex gap-1 flex-wrap align-items-center">
+                {can.update && (
+                  <AppButton
+                    variant="soft-primary"
+                    size="sm"
+                    icon="solar:pen-2-broken"
+                    onClick={editBudgetModal.show}
+                    title="Edit Budget Details"
+                  >
+                    Edit
+                  </AppButton>
+                )}
+                {can.delete && (
+                  <AppButton
+                    variant="soft-danger"
+                    size="sm"
+                    icon="solar:trash-bin-trash-broken"
+                    onClick={handleDeleteBudget}
+                    title="Delete Budget"
+                  >
+                    Delete
+                  </AppButton>
+                )}
+                {can.auditView && (
+                  <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    icon="solar:history-broken"
+                    onClick={() => openHistory(() => budgetApi.history(budget.id), `Budget: ${budget.title}`)}
+                    title="View Budget History"
+                  >
+                    History
+                  </AppButton>
+                )}
+                {can.auditViewModel && (
+                  <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    icon="solar:shield-keyhole-broken"
+                    onClick={() => openHistory(() => budgetApi.modelHistory(), 'Budget Model History')}
+                    title="View Budget Model Audit History"
+                  >
+                    Audit History
+                  </AppButton>
+                )}
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         <span className="text-muted small me-1">Versions:</span>
         {versions.map((v) => (
@@ -238,52 +309,14 @@ const BudgetTab = ({ projectCode, companyId }) => {
           </button>
         ))}
         {can.create && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" className="ms-auto" onClick={versionModal.show}>New Version</AppButton>}
-        <ModelHistoryButton
-          show={can.auditViewModel}
-          className={can.create ? 'ms-1' : 'ms-auto'}
-          onClick={() => openHistory(() => budgetApi.modelHistory(), 'Budget Model History')}
-        />
       </div>
 
       {version && (
-        <Card className="border mb-3">
+        <Card className="border mb-3 bg-light-subtle">
           <CardBody className="py-2">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
               <div className="d-flex align-items-center gap-2 flex-wrap">
-                <h6 className="mb-0 fw-semibold">{budget.title} · v{version.version_no}</h6>
-                {can.auditView && (
-                  <AppButton
-                    variant="link"
-                    size="sm"
-                    className="p-0 text-muted d-inline-flex align-items-center"
-                    title="View Budget History"
-                    onClick={() => openHistory(() => budgetApi.history(budget.id), `Budget: ${budget.title}`)}
-                  >
-                    <IconifyIcon icon="solar:history-broken" style={{ fontSize: '1.1rem' }} />
-                  </AppButton>
-                )}
-                {can.update && (
-                  <AppButton
-                    variant="link"
-                    size="sm"
-                    className="p-0 text-muted d-inline-flex align-items-center ms-1"
-                    title="Edit Budget Details"
-                    onClick={editBudgetModal.show}
-                  >
-                    <IconifyIcon icon="solar:pen-2-broken" style={{ fontSize: '1.1rem' }} />
-                  </AppButton>
-                )}
-                {can.delete && (
-                  <AppButton
-                    variant="link"
-                    size="sm"
-                    className="p-0 text-danger d-inline-flex align-items-center ms-1"
-                    title="Delete Budget"
-                    onClick={handleDeleteBudget}
-                  >
-                    <IconifyIcon icon="solar:trash-bin-trash-broken" style={{ fontSize: '1.1rem' }} />
-                  </AppButton>
-                )}
+                <h6 className="mb-0 fw-semibold">Version v{version.version_no}</h6>
                 <StatusBadge value={version.status} />
                 {version.is_current && <Badge bg="warning">Current</Badge>}
                 <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
