@@ -513,6 +513,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   varLoading={varLoading}
                   runVariance={runVariance}
                   variance={variance}
+                  can={can}
                 />
               )}
 

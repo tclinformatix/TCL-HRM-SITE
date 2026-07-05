@@ -36,7 +36,7 @@ export default function ScheduleHeader({
         ) : schedules.length === 0 ? (
           <span className="text-muted small">None yet.</span>
         ) : (
-          <div>
+          <div style={{ minWidth: '250px' }}>
             <UniversalSearchableDropdown
               options={scheduleOptions}
               value={selectedId}

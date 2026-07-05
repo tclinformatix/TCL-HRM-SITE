@@ -12,6 +12,7 @@ const VarianceTab = ({
   varLoading,
   runVariance,
   variance,
+  can = {},
 }) => {
   return (
     <>
@@ -31,29 +32,33 @@ const VarianceTab = ({
                 onChange={(e) => setAsOf(e.target.value)}
               />
             </Col>
-            <Col xs="auto">
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:play-broken"
-                loading={varLoading}
-                onClick={() => runVariance(false)}
-              >
-                Compute
-              </AppButton>
-            </Col>
-            <Col xs="auto">
-              <AppButton
-                variant="soft-success"
-                size="sm"
-                icon="solar:diskette-broken"
-                loading={varLoading}
-                disabled={!variance}
-                onClick={() => runVariance(true)}
-              >
-                Persist
-              </AppButton>
-            </Col>
+            {can.view && (
+              <Col xs="auto">
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:play-broken"
+                  loading={varLoading}
+                  onClick={() => runVariance(false)}
+                >
+                  Compute
+                </AppButton>
+              </Col>
+            )}
+            {can.view && (
+              <Col xs="auto">
+                <AppButton
+                  variant="soft-success"
+                  size="sm"
+                  icon="solar:diskette-broken"
+                  loading={varLoading}
+                  disabled={!variance}
+                  onClick={() => runVariance(true)}
+                >
+                  Persist
+                </AppButton>
+              </Col>
+            )}
             {variance && (
               <Col xs="auto">
                 <Badge bg={variance.worst_finish_slip_days > 0 ? 'danger' : 'success'}>
