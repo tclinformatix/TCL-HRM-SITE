@@ -64,8 +64,10 @@ export default function BudgetVersionDetailPage() {
 
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(true)
-  const [lines, setLines] = useState([])
+  const [lines, setLines] = useState({ results: [], count: 0 })
   const [linesLoading, setLinesLoading] = useState(true)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
   const [categories, setCategories] = useState([])
   const [acting, setActing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -106,14 +108,14 @@ export default function BudgetVersionDetailPage() {
     if (!id) return
     setLinesLoading(true)
     try {
-      const data = await lineApi.list(id)
-      setLines(data?.data || data || [])
+      const data = await lineApi.list(id, { page, page_size: pageSize })
+      setLines(data)
     } catch (err) {
       showToast(err.message || 'Failed to load lines.', 'danger')
     } finally {
       setLinesLoading(false)
     }
-  }, [id])
+  }, [id, page, pageSize])
 
   // Load Categories for the line form dropdown
   const loadCategories = useCallback(async () => {
@@ -387,7 +389,7 @@ export default function BudgetVersionDetailPage() {
                 {/* Lines Table Card */}
                 <Card className="border shadow-sm">
                   <Card.Header className="bg-light-subtle d-flex align-items-center justify-content-between py-2 border-bottom">
-                    <h6 className="mb-0 fw-semibold text-primary">Budget Lines ({lines.length})</h6>
+                    <h6 className="mb-0 fw-semibold text-primary">Budget Lines ({lines.count})</h6>
                     {isDraft && can.update && (
                       <AppButton
                         variant="primary"
@@ -422,6 +424,11 @@ export default function BudgetVersionDetailPage() {
                           row
                         )
                       }
+                      onPageChange={(p) => setPage(p)}
+                      onPageSizeChange={(sz) => {
+                        setPageSize(sz)
+                        setPage(1)
+                      }}
                     />
                   </Card.Body>
                 </Card>

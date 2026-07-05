@@ -83,7 +83,9 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const [contentTypeId, setContentTypeId] = useState(null)
   const [taskStatus, setTaskStatus] = useState(null)
 
-  const [lines, setLines] = useState([])
+  const [lines, setLines] = useState({ results: [], count: 0 })
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
 
   const [variance, setVariance] = useState([])
   const [cashflow, setCashflow] = useState([])
@@ -185,18 +187,18 @@ const BudgetTab = ({ projectCode, companyId }) => {
   }, [contentTypeId])
 
   const [linesLoading, setLinesLoading] = useState(false)
-  const loadLines = useCallback(async (id) => {
+  const loadLines = useCallback(async (id, p = page, sz = pageSize) => {
     if (!id) return
     setLinesLoading(true)
     try {
-      const d = await lineApi.list(id)
-      setLines(d?.results || d || [])
+      const d = await lineApi.list(id, { page: p, page_size: sz })
+      setLines(d)
     } catch {
       /* */
     } finally {
       setLinesLoading(false)
     }
-  }, [])
+  }, [page, pageSize])
 
   // Show toast if configuration options are missing on load complete
   useEffect(() => {
@@ -220,7 +222,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
     }
   }, [urlVersionId, versionId, versions])
 
-  useEffect(() => { loadVersionDetail(versionId); loadLines(versionId) }, [versionId, loadVersionDetail, loadLines])
+  useEffect(() => { loadVersionDetail(versionId); loadLines(versionId, page, pageSize) }, [versionId, loadVersionDetail, loadLines, page, pageSize])
 
 
   const budgetClassOptions = useOpt(budget_class_choice)
@@ -329,6 +331,11 @@ const BudgetTab = ({ projectCode, companyId }) => {
                 lineModal.show()
               }}
               onDeleteLine={handleDeleteLine}
+              onPageChange={(p) => setPage(p)}
+              onPageSizeChange={(sz) => {
+                setPageSize(sz)
+                setPage(1)
+              }}
             />
           )}
 

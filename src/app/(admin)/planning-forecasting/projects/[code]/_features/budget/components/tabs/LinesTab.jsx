@@ -12,6 +12,8 @@ export default function LinesTab({
   onAddLine,
   onEditLine,
   onDeleteLine,
+  onPageChange,
+  onPageSizeChange,
 }) {
   return (
     <>
@@ -34,6 +36,8 @@ export default function LinesTab({
         can={can}
         onEdit={onEditLine}
         onDelete={onDeleteLine}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
       />
     </>
   )

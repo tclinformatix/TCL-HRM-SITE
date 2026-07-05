@@ -58,7 +58,7 @@ export const versionApi = {
 }
 
 export const lineApi = {
-  list: (versionId) => GET(`${LINES}/fetch-lines/${qs({ version: versionId })}`),
+  list: (versionId, params = {}) => GET(`${LINES}/fetch-lines/${qs({ version: versionId, ...params })}`),
   utils: (params) => GET(`${LINES}/utils/${qs(params)}`),
   create: (data) => POST(`${LINES}/create-line/`, data),
   update: (id, data) => PATCH(`${LINES}/${id}/update-line/`, data),
