@@ -29,7 +29,7 @@ const FORECAST = `${BP}/rolling-forecast`
 export const budgetApi = {
   list: (companyId, projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
   get: (id) => GET(`${BUDGETS}/${id}/get-budget/`),
-  fetchByProject: (projectCode) => GET(`${BUDGETS}/fetch-budget-by-project/${qs({ project: projectCode })}`),
+  fetchByProject: (projectCode) => GET(`${BUDGETS}/fetch-budget-by-project/${qs({ project_id: projectCode })}`),
   utils: () => GET(`${BUDGETS}/utils/`),
   create: (data) => POST(`${BUDGETS}/create-budget/`, data),
   update: (id, data) => PATCH(`${BUDGETS}/${id}/update-budget/`, data),
