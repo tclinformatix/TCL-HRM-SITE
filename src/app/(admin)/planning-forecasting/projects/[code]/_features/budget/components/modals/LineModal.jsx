@@ -24,7 +24,24 @@ export default function LineModal({
   const [submitting, setSubmitting] = useState(false)
 
   // Adapter for useModuleUtils to fetch lines/utils dynamically
-  const fetchUtils = useCallback(async (compId, projCode, schedId) => {
+  const fetchUtils = useCallback(async (...args) => {
+    let compId = ''
+    let projCode = ''
+    let schedId = ''
+
+    if (args.length === 3) {
+      // Group: [form.project_schedule, companyId, projectCode]
+      const [sId, cId, pCode] = args
+      compId = cId
+      projCode = pCode
+      schedId = sId
+    } else {
+      // Group: [companyId, projectCode]
+      const [cId, pCode] = args
+      compId = cId
+      projCode = pCode
+    }
+
     return lineApi.utils({
       company_id: compId,
       project_code: projCode || '',
@@ -61,7 +78,7 @@ export default function LineModal({
       scope_item: { default: [], deps: [companyId, projectCode] },
       boq_budget_lines: { default: [], deps: [companyId, projectCode] },
       project_schedule: { default: [], deps: [companyId, projectCode] },
-      schedule_task: { default: [], deps: [companyId, projectCode, form.project_schedule] },
+      schedule_task: { default: [], deps: [form.project_schedule, companyId, projectCode] },
     },
     { companyId, skipMount: true }
   )
