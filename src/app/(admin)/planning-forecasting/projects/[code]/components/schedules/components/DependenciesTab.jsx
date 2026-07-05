@@ -13,16 +13,32 @@ const DependenciesTab = ({
   tasks = [],
   dependencies = [],
   deleteDependency,
+  canAuditView,
+  onHistory,
+  canAuditViewModel,
+  onModelHistory,
 }) => {
   const { columns, actions } = useDependenciesTableConfig({
     isLocked,
     canUpdate: can.update,
+    canAuditView,
     deleteDependency,
+    onHistory,
   })
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
+        {canAuditViewModel && (
+          <AppButton
+            variant="soft-secondary"
+            size="sm"
+            icon="solar:history-broken"
+            onClick={onModelHistory}
+          >
+            Audit Trail
+          </AppButton>
+        )}
         {!isLocked && can.update && (
           <AppButton
             variant="primary"

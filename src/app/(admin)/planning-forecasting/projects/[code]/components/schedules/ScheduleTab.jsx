@@ -17,6 +17,7 @@ import useOpt from '@/hooks/useOpt'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
 import ScheduleModal from './components/ScheduleModal'
@@ -92,6 +93,20 @@ const ScheduleTab = ({ projectCode, companyId }) => {
   const depModal = useModal()
   const milestoneModal = useModal()
   const confirmModal = useModal()
+
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
 
   const [confirmConfig, setConfirmConfig] = useState({
     actionName: '',
@@ -396,12 +411,23 @@ const ScheduleTab = ({ projectCode, companyId }) => {
             />
           </div>
         )}
+        {can.auditViewModel && (
+          <AppButton
+            variant="soft-secondary"
+            size="sm"
+            icon="solar:history-broken"
+            className={can.create ? 'ms-auto me-1' : 'ms-auto'}
+            onClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History')}
+          >
+            Audit Trail
+          </AppButton>
+        )}
         {can.create && (
           <AppButton
             variant="soft-primary"
             size="sm"
             icon="solar:calendar-add-broken"
-            className="ms-auto"
+            className={can.auditViewModel ? '' : 'ms-auto'}
             onClick={scheduleModal.show}
           >
             New Schedule
@@ -422,6 +448,17 @@ const ScheduleTab = ({ projectCode, companyId }) => {
               <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div className="d-flex align-items-center gap-2 flex-wrap">
                   <h6 className="mb-0 fw-semibold">{schedule.title} · v{schedule.version}</h6>
+                  {can.auditView && (
+                    <AppButton
+                      variant="link"
+                      size="sm"
+                      className="p-0 text-muted d-inline-flex align-items-center"
+                      title="View Schedule History"
+                      onClick={() => openHistory(() => schedulesApi.history(schedule.id), `Schedule: ${schedule.title} v${schedule.version}`)}
+                    >
+                      <IconifyIcon icon="solar:history-broken" style={{ fontSize: '1.1rem' }} />
+                    </AppButton>
+                  )}
                   <StatusBadge value={schedule.status} />
                   {schedule.calendar_name && (
                     <span className="text-muted small d-inline-flex align-items-center gap-1">
@@ -513,6 +550,10 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   setProgressTask={setProgressTask}
                   progressModal={progressModal}
                   deleteTask={deleteTask}
+                  canAuditView={can.auditView}
+                  onHistory={(t) => openHistory(() => taskApi.history(t.id), `Task: ${t.task_name}`)}
+                  canAuditViewModel={can.auditViewModel}
+                  onModelHistory={() => openHistory(() => taskApi.modelHistory(), 'Task Model History')}
                 />
               )}
 
@@ -530,6 +571,10 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   tasks={tasks}
                   dependencies={dependencies}
                   deleteDependency={deleteDependency}
+                  canAuditView={can.auditView}
+                  onHistory={(d) => openHistory(() => dependencyApi.history(d.id), `Dependency: ${d.predecessor_name} → ${d.successor_name}`)}
+                  canAuditViewModel={can.auditViewModel}
+                  onModelHistory={() => openHistory(() => dependencyApi.modelHistory(), 'Dependency Model History')}
                 />
               )}
 
@@ -543,6 +588,10 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   formatDate={formatDate}
                   signOffMilestone={signOffMilestone}
                   deleteMilestone={deleteMilestone}
+                  canAuditView={can.auditView}
+                  onHistory={(m) => openHistory(() => milestoneApi.history(m.id), `Milestone: ${m.name}`)}
+                  canAuditViewModel={can.auditViewModel}
+                  onModelHistory={() => openHistory(() => milestoneApi.modelHistory(), 'Milestone Model History')}
                 />
               )}
 
@@ -618,6 +667,12 @@ const ScheduleTab = ({ projectCode, companyId }) => {
         actionName={confirmConfig.actionName}
         variant={confirmConfig.variant}
         message={confirmConfig.message}
+      />
+      <RecordHistoryModal
+        show={historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
       />
     </>
   )

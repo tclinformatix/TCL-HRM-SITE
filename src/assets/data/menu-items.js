@@ -954,6 +954,13 @@ export const MENU_ITEMS = [
         url: "/planning-forecasting/projects/:code/change-request",
         parentKey: "planning-forecasting",
         hideInMenu: true,
+      },
+      {
+        key: 'project-schedule',
+        label: 'Project Schedule',
+        url: '/planning-forecasting/projects/:code/schedule',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },

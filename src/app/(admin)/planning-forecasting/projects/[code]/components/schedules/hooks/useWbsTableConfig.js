@@ -5,6 +5,7 @@ import StatusBadge from '@/components/planning/StatusBadge'
 export const useWbsTableConfig = ({
   isLocked,
   canUpdate,
+  canAuditView,
   formatDate,
   setEditingTask,
   setParentForNew,
@@ -12,6 +13,7 @@ export const useWbsTableConfig = ({
   setProgressTask,
   progressModal,
   deleteTask,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -73,55 +75,70 @@ export const useWbsTableConfig = ({
 
   const actions = useMemo(
     () => {
-      if (isLocked) return []
-      return [
-        {
-          key: 'addSubtask',
-          icon: 'solar:add-circle-broken',
+      const list = []
+      if (!isLocked) {
+        if (canUpdate) {
+          list.push(
+            {
+              key: 'addSubtask',
+              icon: 'solar:add-circle-broken',
+              variant: 'soft-secondary',
+              title: 'Add subtask',
+              visible: true,
+              visibleWhen: (t) => t.task_type !== 'milestone',
+              onClick: (t) => {
+                setEditingTask(null)
+                setParentForNew(t)
+                taskModal.show()
+              },
+            },
+            {
+              key: 'edit',
+              icon: 'solar:pen-2-broken',
+              variant: 'soft-info',
+              title: 'Edit',
+              visible: true,
+              onClick: (t) => {
+                setEditingTask(t)
+                setParentForNew(null)
+                taskModal.show()
+              },
+            },
+            {
+              key: 'logProgress',
+              icon: 'solar:chart-square-broken',
+              variant: 'soft-primary',
+              title: 'Log progress',
+              visible: true,
+              onClick: (t) => {
+                setProgressTask(t)
+                progressModal.show()
+              },
+            },
+            {
+              key: 'delete',
+              icon: 'solar:trash-bin-trash-broken',
+              variant: 'soft-danger',
+              title: 'Delete',
+              visible: true,
+              onClick: (t) => deleteTask(t),
+            }
+          )
+        }
+      }
+      if (canAuditView) {
+        list.push({
+          key: 'history',
+          icon: 'solar:history-broken',
           variant: 'soft-secondary',
-          title: 'Add subtask',
-          visible: canUpdate,
-          visibleWhen: (t) => t.task_type !== 'milestone',
-          onClick: (t) => {
-            setEditingTask(null)
-            setParentForNew(t)
-            taskModal.show()
-          },
-        },
-        {
-          key: 'edit',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-info',
-          title: 'Edit',
-          visible: canUpdate,
-          onClick: (t) => {
-            setEditingTask(t)
-            setParentForNew(null)
-            taskModal.show()
-          },
-        },
-        {
-          key: 'logProgress',
-          icon: 'solar:chart-square-broken',
-          variant: 'soft-primary',
-          title: 'Log progress',
-          visible: canUpdate,
-          onClick: (t) => {
-            setProgressTask(t)
-            progressModal.show()
-          },
-        },
-        {
-          key: 'delete',
-          icon: 'solar:trash-bin-trash-broken',
-          variant: 'soft-danger',
-          title: 'Delete',
-          visible: canUpdate,
-          onClick: (t) => deleteTask(t),
-        },
-      ]
+          title: 'View History',
+          visible: true,
+          onClick: (t) => onHistory(t),
+        })
+      }
+      return list
     },
-    [isLocked, canUpdate, setEditingTask, setParentForNew, taskModal, setProgressTask, progressModal, deleteTask]
+    [isLocked, canUpdate, canAuditView, setEditingTask, setParentForNew, taskModal, setProgressTask, progressModal, deleteTask, onHistory]
   )
 
   return { columns, actions }

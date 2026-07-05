@@ -13,19 +13,35 @@ const MilestonesTab = ({
   formatDate,
   signOffMilestone,
   deleteMilestone,
+  canAuditView,
+  onHistory,
+  canAuditViewModel,
+  onModelHistory,
 }) => {
   const { columns, actions } = useMilestonesTableConfig({
     canUpdate: can.update,
+    canAuditView,
     formatDate,
     setEditingMilestone,
     milestoneModal,
     signOffMilestone,
     deleteMilestone,
+    onHistory,
   })
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
+        {canAuditViewModel && (
+          <AppButton
+            variant="soft-secondary"
+            size="sm"
+            icon="solar:history-broken"
+            onClick={onModelHistory}
+          >
+            Audit Trail
+          </AppButton>
+        )}
         {can.update && (
           <AppButton
             variant="primary"

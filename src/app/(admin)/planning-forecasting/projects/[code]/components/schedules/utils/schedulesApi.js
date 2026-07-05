@@ -35,6 +35,7 @@ export const schedulesApi = {
   gantt: (id) => GET(`${SCHEDULES}/${id}/gantt/`),
   variance: (id, { as_of, persist } = {}) => GET(`${SCHEDULES}/${id}/get-variance/${qs({ as_of, persist })}`),
   history: (id) => GET(`${SCHEDULES}/${id}/get-schedule-history/`),
+  modelHistory: () => GET(`${SCHEDULES}/get-schedule-model-history/`),
 }
 
 export const taskApi = {
@@ -45,11 +46,14 @@ export const taskApi = {
   reorder: (payload) => POST(`${WBS}/reorder/`, payload),
   logProgress: (id, data) => POST(`${WBS}/${id}/log-progress/`, data),
   history: (id) => GET(`${WBS}/${id}/get-task-history/`),
+  modelHistory: () => GET(`${WBS}/get-task-model-history/`),
 }
 
 export const dependencyApi = {
   create: (data) => POST(`${DEPS}/create-dependency/`, data),
   remove: (id) => DELETE(`${DEPS}/${id}/delete-dependency/`),
+  history: (id) => GET(`${DEPS}/${id}/get-task-dependency-history/`),
+  modelHistory: () => GET(`${DEPS}/get-task-dependency-model-history/`),
 }
 
 export const milestoneApi = {
@@ -57,4 +61,6 @@ export const milestoneApi = {
   update: (id, data) => PATCH(`${MILESTONES}/${id}/update-milestone/`, data),
   remove: (id) => DELETE(`${MILESTONES}/${id}/delete-milestone/`),
   signOff: (id) => POST(`${MILESTONES}/${id}/sign-off/`, {}),
+  history: (id) => GET(`${MILESTONES}/${id}/get-milestone-history/`),
+  modelHistory: () => GET(`${MILESTONES}/get-milestone-model-history/`),
 }
