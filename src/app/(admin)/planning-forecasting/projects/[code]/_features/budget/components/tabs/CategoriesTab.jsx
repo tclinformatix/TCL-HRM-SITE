@@ -23,7 +23,6 @@ export default function CategoriesView({ companyId, can, openHistory }) {
   
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [searchText, setSearchText] = useState('')
   const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
   
   const [selected, setSelected] = useState(null)
@@ -55,7 +54,6 @@ export default function CategoriesView({ companyId, can, openHistory }) {
       const d = await budgetCategoryApi.list(companyId, {
         page,
         page_size: pageSize,
-        search: searchText.trim() || undefined,
       })
       setCategories(d?.results || [])
       setPagination({
@@ -69,7 +67,7 @@ export default function CategoriesView({ companyId, can, openHistory }) {
     } finally {
       setLoading(false)
     }
-  }, [companyId, page, pageSize, searchText])
+  }, [companyId, page, pageSize])
 
   useEffect(() => {
     loadCategories()
@@ -214,9 +212,6 @@ export default function CategoriesView({ companyId, can, openHistory }) {
         actions={actions}
         pagination={pagination}
         tableLoading={loading || utilsLoading}
-        searchText={searchText}
-        onSearchChange={(v) => { setSearchText(v); setPage(1) }}
-        searchPlaceholder="Search categories…"
         pageSize={pageSize}
         onPageSizeChange={(sz) => { setPageSize(sz); setPage(1) }}
         onPageChange={setPage}
