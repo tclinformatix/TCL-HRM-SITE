@@ -8,6 +8,7 @@ import { useModal } from '@/hooks/useModalView'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import useFetchList from '@/hooks/useFetchList'
+import useModuleFilters from '@/hooks/useModuleFilters'
 import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { budgetCategoryApi } from '../../utils/budgetApi'
@@ -21,8 +22,15 @@ export default function CategoriesView({ companyId, can, openHistory }) {
   const [seeding, setSeeding] = useState(false)
   const [deleting, setDeleting] = useState(false)
   
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
+    defaultPageSize: 20,
+  })
   
   const [selected, setSelected] = useState(null)
 
@@ -170,8 +178,8 @@ export default function CategoriesView({ companyId, can, openHistory }) {
         pagination={pagination}
         tableLoading={loading || utilsLoading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => { setPageSize(sz); setPage(1) }}
-        onPageChange={setPage}
+        onPageSizeChange={(sz) => patchUrl({ page_size: sz, page: '1' })}
+        onPageChange={(p) => patchUrl({ page: p })}
         company={companyId}
         emptyText="No budget categories found."
         headerActions={headerActions}
