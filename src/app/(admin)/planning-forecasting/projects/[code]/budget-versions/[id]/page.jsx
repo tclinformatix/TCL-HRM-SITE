@@ -55,9 +55,9 @@ export default function BudgetVersionDetailPage() {
   } = useModuleUtils(
     versionApi.utils,
     {
-      version_type: { default: {} },
+      version_type: { default: {}, deps: [companyId] },
     },
-    { companyId }
+    { companyId, skipMount: true }
   )
 
   const versionTypeOptions = useOpt(version_type)
