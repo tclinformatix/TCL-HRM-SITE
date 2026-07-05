@@ -18,6 +18,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
 import ScheduleModal from './components/ScheduleModal'
@@ -411,28 +412,22 @@ const ScheduleTab = ({ projectCode, companyId }) => {
             />
           </div>
         )}
-        {can.auditViewModel && (
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            icon="solar:history-broken"
-            className={can.create ? 'ms-auto me-1' : 'ms-auto'}
-            onClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History')}
-          >
-            Audit Trail
-          </AppButton>
-        )}
         {can.create && (
           <AppButton
             variant="soft-primary"
             size="sm"
             icon="solar:calendar-add-broken"
-            className={can.auditViewModel ? '' : 'ms-auto'}
+            className="ms-auto me-1"
             onClick={scheduleModal.show}
           >
             New Schedule
           </AppButton>
         )}
+        <ModelHistoryButton
+          show={can.auditViewModel}
+          className={can.create ? '' : 'ms-auto'}
+          onClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History')}
+        />
       </div>
 
       {ganttLoading ? (

@@ -2,6 +2,7 @@
 
 import React from 'react'
 import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import TableView from '@/components/table/TableView'
 import { useMilestonesTableConfig } from '../hooks/useMilestonesTableConfig'
 
@@ -32,16 +33,6 @@ const MilestonesTab = ({
   return (
     <>
       <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {canAuditViewModel && (
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            icon="solar:history-broken"
-            onClick={onModelHistory}
-          >
-            Audit Trail
-          </AppButton>
-        )}
         {can.update && (
           <AppButton
             variant="primary"
@@ -55,6 +46,10 @@ const MilestonesTab = ({
             Add Milestone
           </AppButton>
         )}
+        <ModelHistoryButton
+          show={canAuditViewModel}
+          onClick={onModelHistory}
+        />
       </div>
       <TableView
         data={milestones}

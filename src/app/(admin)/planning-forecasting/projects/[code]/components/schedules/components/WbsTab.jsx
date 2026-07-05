@@ -2,6 +2,7 @@
 
 import React from 'react'
 import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import TableView from '@/components/table/TableView'
 import { useWbsTableConfig } from '../hooks/useWbsTableConfig'
@@ -40,16 +41,6 @@ const WbsTab = ({
   return (
     <>
       <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {canAuditViewModel && (
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            icon="solar:history-broken"
-            onClick={onModelHistory}
-          >
-            Audit Trail
-          </AppButton>
-        )}
         {!isLocked && can.update && (
           <AppButton
             variant="primary"
@@ -64,6 +55,10 @@ const WbsTab = ({
             Add Task
           </AppButton>
         )}
+        <ModelHistoryButton
+          show={canAuditViewModel}
+          onClick={onModelHistory}
+        />
       </div>
       {taskTree.length === 0 ? (
         <InfoAlert variant="info" className="mb-0">

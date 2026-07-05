@@ -2,6 +2,7 @@
 
 import React from 'react'
 import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import DependencyNetwork from '@/components/planning/DependencyNetwork'
 import TableView from '@/components/table/TableView'
 import { useDependenciesTableConfig } from '../hooks/useDependenciesTableConfig'
@@ -29,16 +30,6 @@ const DependenciesTab = ({
   return (
     <>
       <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {canAuditViewModel && (
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            icon="solar:history-broken"
-            onClick={onModelHistory}
-          >
-            Audit Trail
-          </AppButton>
-        )}
         {!isLocked && can.update && (
           <AppButton
             variant="primary"
@@ -49,6 +40,10 @@ const DependenciesTab = ({
             Add Dependency
           </AppButton>
         )}
+        <ModelHistoryButton
+          show={canAuditViewModel}
+          onClick={onModelHistory}
+        />
       </div>
       <DependencyNetwork tasks={tasks} dependencies={dependencies} />
       {dependencies.length > 0 && (
