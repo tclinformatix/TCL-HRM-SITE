@@ -10,8 +10,6 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import StatusBadge from '@/components/planning/StatusBadge'
-import GanttChart from '@/components/planning/GanttChart'
-import DependencyNetwork from '@/components/planning/DependencyNetwork'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -23,6 +21,13 @@ import TaskModal from './components/TaskModal'
 import ProgressModal from './components/ProgressModal'
 import DependencyModal from './components/DependencyModal'
 import MilestoneModal from './components/MilestoneModal'
+
+// Tabs
+import WbsTab from './components/WbsTab'
+import GanttTab from './components/GanttTab'
+import DependenciesTab from './components/DependenciesTab'
+import MilestonesTab from './components/MilestonesTab'
+import VarianceTab from './components/VarianceTab'
 
 const SUB_TABS = [
   { eventKey: 'wbs', label: 'WBS Tree', icon: 'solar:sidebar-broken' },
@@ -192,6 +197,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const deleteMilestone = (m) => act(() => milestoneApi.remove(m.id), 'Milestone removed.')
   const signOffMilestone = (m) => act(() => milestoneApi.signOff(m.id), 'Milestone signed off.')
 
+
   if (!companyId) {
     return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the schedule loads here.</InfoAlert>
   }
@@ -301,317 +307,63 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
             <CardBody>
               {/* WBS TREE */}
               {activeTab === 'wbs' && (
-                <>
-                  <div className="d-flex justify-content-end mb-2">
-                    {!isLocked && can.update && (
-                      <AppButton
-                        variant="primary"
-                        size="sm"
-                        icon="solar:add-circle-broken"
-                        onClick={() => {
-                          setEditingTask(null)
-                          setParentForNew(null)
-                          taskModal.show()
-                        }}
-                      >
-                        Add Task
-                      </AppButton>
-                    )}
-                  </div>
-                  {taskTree.length === 0 ? (
-                    <InfoAlert variant="info" className="mb-0">No tasks yet. Add the first task or instantiate a template.</InfoAlert>
-                  ) : (
-                    <Table responsive hover className="align-middle mb-0">
-                      <thead className="bg-light-subtle">
-                        <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                          <th>WBS</th>
-                          <th>Task</th>
-                          <th>Start</th>
-                          <th>End</th>
-                          <th>Dur</th>
-                          <th>Progress</th>
-                          <th>Status</th>
-                          {!isLocked && <th className="text-end">Actions</th>}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {taskTree.map((t) => (
-                          <tr key={t.id} className={t.is_critical_path ? 'border-start border-3 border-danger' : ''}>
-                            <td className="font-monospace small">{t.wbs_code}</td>
-                            <td style={{ paddingLeft: 8 + t._depth * 18 }}>
-                              <IconifyIcon
-                                icon={t.task_type === 'summary' ? 'solar:folder-broken' : t.is_milestone ? 'solar:flag-broken' : 'solar:document-broken'}
-                                className="text-muted me-1"
-                              />
-                              <span className={t.task_type === 'summary' ? 'fw-semibold' : ''}>{t.task_name}</span>
-                            </td>
-                            <td className="small">{t.planned_start ? formatDate(t.planned_start) : '—'}</td>
-                            <td className="small">{t.planned_end ? formatDate(t.planned_end) : '—'}</td>
-                            <td className="small">{t.planned_duration_days ?? '—'}</td>
-                            <td style={{ minWidth: 90 }}>
-                              <div className="progress" style={{ height: 6 }}>
-                                <div className="progress-bar bg-info" style={{ width: `${Number(t.progress_percentage) || 0}%` }} />
-                              </div>
-                              <small className="text-muted">{Number(t.progress_percentage) || 0}%</small>
-                            </td>
-                            <td><StatusBadge value={t.status} /></td>
-                            {!isLocked && (
-                              <td className="text-end text-nowrap">
-                                {can.update && t.task_type !== 'milestone' && (
-                                  <AppButton
-                                    variant="soft-secondary"
-                                    size="sm"
-                                    icon="solar:add-circle-broken"
-                                    title="Add subtask"
-                                    onClick={() => {
-                                      setEditingTask(null)
-                                      setParentForNew(t)
-                                      taskModal.show()
-                                    }}
-                                  />
-                                )}
-                                {can.update && (
-                                  <AppButton
-                                    variant="soft-info"
-                                    size="sm"
-                                    icon="solar:pen-2-broken"
-                                    title="Edit"
-                                    className="ms-1"
-                                    onClick={() => {
-                                      setEditingTask(t)
-                                      setParentForNew(null)
-                                      taskModal.show()
-                                    }}
-                                  />
-                                )}
-                                {can.update && (
-                                  <AppButton
-                                    variant="soft-primary"
-                                    size="sm"
-                                    icon="solar:chart-square-broken"
-                                    title="Log progress"
-                                    className="ms-1"
-                                    onClick={() => {
-                                      setProgressTask(t)
-                                      progressModal.show()
-                                    }}
-                                  />
-                                )}
-                                {can.update && (
-                                  <AppButton
-                                    variant="soft-danger"
-                                    size="sm"
-                                    icon="solar:trash-bin-trash-broken"
-                                    title="Delete"
-                                    className="ms-1"
-                                    onClick={() => deleteTask(t)}
-                                  />
-                                )}
-                              </td>
-                            )}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </>
+                <WbsTab
+                  isLocked={isLocked}
+                  can={can}
+                  taskTree={taskTree}
+                  ganttLoading={ganttLoading}
+                  formatDate={formatDate}
+                  setEditingTask={setEditingTask}
+                  setParentForNew={setParentForNew}
+                  taskModal={taskModal}
+                  setProgressTask={setProgressTask}
+                  progressModal={progressModal}
+                  deleteTask={deleteTask}
+                />
               )}
 
               {/* GANTT */}
-              {activeTab === 'gantt' && <GanttChart tasks={tasks} dependencies={dependencies} />}
+              {activeTab === 'gantt' && (
+                <GanttTab tasks={tasks} dependencies={dependencies} />
+              )}
 
               {/* DEPENDENCIES */}
               {activeTab === 'deps' && (
-                <>
-                  <div className="d-flex justify-content-end mb-2">
-                    {!isLocked && can.update && (
-                      <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={depModal.show}>
-                        Add Dependency
-                      </AppButton>
-                    )}
-                  </div>
-                  <DependencyNetwork tasks={tasks} dependencies={dependencies} />
-                  {dependencies.length > 0 && (
-                    <Table responsive bordered className="align-middle mt-3 mb-0">
-                      <thead className="bg-light-subtle">
-                        <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                          <th>Predecessor</th>
-                          <th>Type</th>
-                          <th>Successor</th>
-                          <th>Lag</th>
-                          {!isLocked && <th className="text-end">Actions</th>}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dependencies.map((d) => (
-                          <tr key={d.id}>
-                            <td>{d.predecessor_name}</td>
-                            <td><Badge bg="light" className="text-dark border">{d.dependency_type}</Badge></td>
-                            <td>{d.successor_name}</td>
-                            <td>{d.lag_days || 0}d</td>
-                            {!isLocked && (
-                              <td className="text-end">
-                                {can.update && (
-                                  <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => deleteDependency(d)} />
-                                )}
-                              </td>
-                            )}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </>
+                <DependenciesTab
+                  isLocked={isLocked}
+                  can={can}
+                  depModal={depModal}
+                  tasks={tasks}
+                  dependencies={dependencies}
+                  deleteDependency={deleteDependency}
+                />
               )}
 
               {/* MILESTONES */}
               {activeTab === 'milestones' && (
-                <>
-                  <div className="d-flex justify-content-end mb-2">
-                    {can.update && (
-                      <AppButton
-                        variant="primary"
-                        size="sm"
-                        icon="solar:add-circle-broken"
-                        onClick={() => {
-                          setEditingMilestone(null)
-                          milestoneModal.show()
-                        }}
-                      >
-                        Add Milestone
-                      </AppButton>
-                    )}
-                  </div>
-                  {milestones.length === 0 ? (
-                    <InfoAlert variant="info" className="mb-0">No milestones yet.</InfoAlert>
-                  ) : (
-                    <Table responsive bordered hover className="align-middle mb-0">
-                      <thead className="bg-light-subtle">
-                        <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                          <th>Name</th>
-                          <th>Type</th>
-                          <th>Target</th>
-                          <th>Status</th>
-                          <th>Flags</th>
-                          <th className="text-end">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {milestones.map((m) => (
-                          <tr key={m.id}>
-                            <td className="fw-medium">{m.name}</td>
-                            <td className="text-capitalize">{m.milestone_type}</td>
-                            <td>{m.target_date ? formatDate(m.target_date) : '—'}</td>
-                            <td><StatusBadge value={m.status} /></td>
-                            <td>
-                              {m.is_contractual && <Badge bg="info" className="me-1">Contractual</Badge>}
-                              {m.requires_sign_off && <Badge bg="warning">Sign-off</Badge>}
-                            </td>
-                            <td className="text-end text-nowrap">
-                              {m.requires_sign_off && m.status !== 'achieved' && can.update && (
-                                <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Sign off" onClick={() => signOffMilestone(m)} />
-                              )}
-                              {can.update && (
-                                <AppButton
-                                  variant="soft-info"
-                                  size="sm"
-                                  icon="solar:pen-2-broken"
-                                  title="Edit"
-                                  className="ms-1"
-                                  onClick={() => {
-                                    setEditingMilestone(m)
-                                    milestoneModal.show()
-                                  }}
-                                />
-                              )}
-                              {can.update && (
-                                <AppButton
-                                  variant="soft-danger"
-                                  size="sm"
-                                  icon="solar:trash-bin-trash-broken"
-                                  title="Delete"
-                                  className="ms-1"
-                                  onClick={() => deleteMilestone(m)}
-                                />
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </>
+                <MilestonesTab
+                  can={can}
+                  setEditingMilestone={setEditingMilestone}
+                  milestoneModal={milestoneModal}
+                  milestones={milestones}
+                  formatDate={formatDate}
+                  signOffMilestone={signOffMilestone}
+                  deleteMilestone={deleteMilestone}
+                />
               )}
 
               {/* VARIANCE */}
               {activeTab === 'variance' && (
-                <>
-                  {schedule.status === 'draft' ? (
-                    <InfoAlert variant="info" className="mb-0">Baseline the schedule to enable variance tracking.</InfoAlert>
-                  ) : (
-                    <>
-                      <Row className="g-2 align-items-end mb-3">
-                        <Col xs="auto">
-                          <Form.Label className="mb-1 small">As of</Form.Label>
-                          <Form.Control size="sm" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
-                        </Col>
-                        <Col xs="auto">
-                          <AppButton variant="soft-primary" size="sm" icon="solar:play-broken" loading={varLoading} onClick={() => runVariance(false)}>
-                            Compute
-                          </AppButton>
-                        </Col>
-                        <Col xs="auto">
-                          <AppButton
-                            variant="soft-success"
-                            size="sm"
-                            icon="solar:diskette-broken"
-                            loading={varLoading}
-                            disabled={!variance}
-                            onClick={() => runVariance(true)}
-                          >
-                            Persist
-                          </AppButton>
-                        </Col>
-                        {variance && <Col xs="auto"><Badge bg={variance.worst_finish_slip_days > 0 ? 'danger' : 'success'}>Worst slip: {variance.worst_finish_slip_days ?? 0}d</Badge></Col>}
-                      </Row>
-                      {variance ? (
-                        (variance.variances || []).length === 0 ? (
-                          <span className="text-muted small">No variance rows.</span>
-                        ) : (
-                          <Table responsive bordered hover className="align-middle mb-0">
-                            <thead className="bg-light-subtle">
-                              <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                                <th>Task</th>
-                                <th>Finish Var (d)</th>
-                                <th>Start Var (d)</th>
-                                <th>Dur Var (d)</th>
-                                <th>Progress Var</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {variance.variances.map((v) => (
-                                <tr key={v.id || v.task}>
-                                  <td>{v.task_name}</td>
-                                  <td>
-                                    <span className={`fw-semibold ${v.finish_variance_days > 0 ? 'text-danger' : v.finish_variance_days < 0 ? 'text-success' : ''}`}>
-                                      {v.finish_variance_days ?? 0}
-                                    </span>
-                                  </td>
-                                  <td>{v.start_variance_days ?? 0}</td>
-                                  <td>{v.duration_variance_days ?? 0}</td>
-                                  <td>{v.progress_variance ?? 0}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </Table>
-                        )
-                      ) : (
-                        <span className="text-muted small">Pick an as-of date and Compute to see plan-vs-baseline variance.</span>
-                      )}
-                    </>
-                  )}
-                </>
+                <VarianceTab
+                  schedule={schedule}
+                  asOf={asOf}
+                  setAsOf={setAsOf}
+                  varLoading={varLoading}
+                  runVariance={runVariance}
+                  variance={variance}
+                />
               )}
+
             </CardBody>
           </Card>
         </>
