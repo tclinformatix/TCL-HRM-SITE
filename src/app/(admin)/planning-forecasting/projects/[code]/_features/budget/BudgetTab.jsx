@@ -49,6 +49,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
     'update',
     'delete',
     'freeze',
+    'revise',
+    'sync-actuals',
     'audit-view',
     'audit-view-model',
   ])

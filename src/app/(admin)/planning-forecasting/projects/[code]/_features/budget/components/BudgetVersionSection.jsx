@@ -112,7 +112,7 @@ export default function BudgetVersionSection({
                     Freeze
                   </AppButton>
                 )}
-                {['frozen', 'approved'].includes(version.status) && can.update && (
+                 {['frozen', 'approved'].includes(version.status) && can.syncActuals && (
                   <AppButton
                     variant="soft-secondary"
                     size="sm"
@@ -123,7 +123,7 @@ export default function BudgetVersionSection({
                     Sync Actuals
                   </AppButton>
                 )}
-                {version.is_baseline && can.update && (
+                {version.is_baseline && can.revise && (
                   <AppButton
                     variant="soft-warning"
                     size="sm"
