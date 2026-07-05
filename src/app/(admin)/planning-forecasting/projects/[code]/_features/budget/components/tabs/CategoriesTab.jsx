@@ -1,29 +1,28 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
+import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { budgetCategoryApi } from '../../utils/budgetApi'
 import BudgetCategoryModal from '../modals/BudgetCategoryModal'
+import useCategoryTableConfig from '../../hooks/useCategoryTableConfig'
 
 export default function CategoriesView({ companyId, can, openHistory }) {
   const createEditModal = useModal()
   const deleteModal = useModal()
 
-  const [categories, setCategories] = useState([])
-  const [loading, setLoading] = useState(false)
   const [seeding, setSeeding] = useState(false)
   const [deleting, setDeleting] = useState(false)
   
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
   
   const [selected, setSelected] = useState(null)
 
@@ -39,35 +38,28 @@ export default function CategoriesView({ companyId, can, openHistory }) {
     { companyId, skipMount: true }
   )
 
-  const accountMap = useMemo(() => {
-    const map = {}
-    accounts.forEach((a) => {
-      map[String(a.id)] = a.code ? `${a.code} - ${a.name}` : a.name
-    })
-    return map
-  }, [accounts])
+  const accountOptions = useOpt(accounts, 'id', (item) =>
+    item.code ? `${item.code} - ${item.name}` : item.name
+  )
 
-  const loadCategories = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const d = await budgetCategoryApi.list(companyId, {
-        page,
-        page_size: pageSize,
-      })
-      setCategories(d?.results || [])
-      setPagination({
-        currentPage: d?.current_page ?? 1,
-        totalPage: d?.total_pages ?? 1,
-        totalRecords: d?.count ?? 0,
-        pageSize: d?.page_size ?? 20,
-      })
-    } catch (err) {
-      showToast(err.message || 'Failed to load categories', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId, page, pageSize])
+  // Define API listing wrapper for useFetchList
+  const fetchCategoriesApi = useCallback((cId, size, pageNum) => {
+    return budgetCategoryApi.list(cId, {
+      page: pageNum,
+      page_size: size,
+    })
+  }, [])
+
+  const {
+    dataList: categories,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchCategoriesApi)
+
+  const loadCategories = useCallback(() => {
+    fetchList(companyId, page, pageSize)
+  }, [fetchList, companyId, page, pageSize])
 
   useEffect(() => {
     loadCategories()
@@ -87,6 +79,24 @@ export default function CategoriesView({ companyId, can, openHistory }) {
     setSelected(row)
     deleteModal.show()
   }
+
+  const onHistory = useCallback(
+    (row) => {
+      openHistory(() => budgetCategoryApi.history(row.id), `Category: ${row.name}`)
+    },
+    [openHistory]
+  )
+
+  // Get table columns and actions configuration using the custom hook
+  const { columns, actions } = useCategoryTableConfig({
+    canUpdate: can.update,
+    canDelete: can.delete,
+    canAuditView: can.auditView,
+    accountOptions,
+    onEdit,
+    onDelete,
+    onHistory,
+  })
 
   const handleConfirmDelete = async () => {
     if (!selected) return
@@ -116,59 +126,6 @@ export default function CategoriesView({ companyId, can, openHistory }) {
       setSeeding(false)
     }
   }
-
-  const columns = useMemo(() => [
-    { key: 'name', label: 'Name', render: (val) => <span className="fw-medium text-dark">{val}</span> },
-    { key: 'code', label: 'Code', render: (val) => (val ? <span className="font-monospace small">{val}</span> : '—') },
-    { key: 'cost_nature', label: 'Cost Nature', render: (val) => <span className="text-uppercase small">{val}</span> },
-    { key: 'parent_name', label: 'Parent' },
-    {
-      key: 'default_gl_account',
-      label: 'Default GL Account',
-      render: (val, row) => {
-        if (row.default_gl_account_name) return row.default_gl_account_name
-        if (!val) return '—'
-        return accountMap[String(val)] || val || '—'
-      }
-    },
-    {
-      key: 'is_active',
-      label: 'Status',
-      align: 'center',
-      render: (val) => (
-        <Badge bg={val ? 'success' : 'secondary'}>
-          {val ? 'Active' : 'Inactive'}
-        </Badge>
-      ),
-    },
-  ], [accountMap])
-
-  const actions = useMemo(() => [
-    {
-      key: 'edit',
-      label: 'Edit',
-      icon: 'solar:pen-2-broken',
-      variant: 'soft-primary',
-      visible: can.update,
-      onClick: onEdit,
-    },
-    {
-      key: 'delete',
-      label: 'Delete',
-      icon: 'solar:trash-bin-trash-broken',
-      variant: 'soft-danger',
-      visible: can.delete,
-      onClick: onDelete,
-    },
-    {
-      key: 'history',
-      label: 'History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
-      visible: can.auditView,
-      onClick: (row) => openHistory(() => budgetCategoryApi.history(row.id), `Category: ${row.name}`),
-    }
-  ], [can.update, can.delete, can.auditView, openHistory])
 
   const headerActions = useMemo(() => (
     <div className="d-flex align-items-center gap-2">
