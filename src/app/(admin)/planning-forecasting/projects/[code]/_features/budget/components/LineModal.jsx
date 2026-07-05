@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react'
 import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
-import { lineApi } from '../utils/budgetApi'
+import { lineApi, versionApi } from '../utils/budgetApi'
 
 const COST_NATURE = [{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }]
 const COST_TYPE = [
@@ -13,10 +15,26 @@ const COST_TYPE = [
   { value: 'subcontract', label: 'Subcontract' }, { value: 'operational', label: 'Operational' }, { value: 'overhead', label: 'Overhead' }, { value: 'other', label: 'Other' },
 ]
 
-export default function LineModal({ show, onHide, versionId, record, categoryOptions, onSuccess }) {
+export default function LineModal({ show, onHide, versionId, record, categoryOptions, companyId, onSuccess }) {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  const {
+    cost_center = [],
+    departments = [],
+  } = useModuleUtils(
+    versionApi.utils,
+    {
+      companies: { default: [], deps: [companyId] },
+      cost_center: { default: [], deps: [companyId] },
+      departments: { default: [], deps: [companyId] },
+    },
+    { companyId, skipMount: true }
+  )
+
+  const costCenterOptions = useOpt(cost_center, 'id', 'cost_center_name')
+  const departmentOptions = useOpt(departments, 'employee_department_id', 'employee_department_name')
 
   useEffect(() => {
     if (!show) return
@@ -25,6 +43,8 @@ export default function LineModal({ show, onHide, versionId, record, categoryOpt
       category: record?.category ? String(record.category) : '',
       cost_nature: record?.cost_nature || 'opex',
       cost_type: record?.cost_type || 'other',
+      cost_center: record?.cost_center || '',
+      department_ref: record?.department_ref || '',
       quantity: record?.quantity ?? '',
       unit: record?.unit || '',
       unit_rate: record?.unit_rate ?? '',
@@ -43,6 +63,8 @@ export default function LineModal({ show, onHide, versionId, record, categoryOpt
         category: form.category || null,
         cost_nature: form.cost_nature,
         cost_type: form.cost_type,
+        cost_center: form.cost_center || null,
+        department_ref: form.department_ref || null,
         quantity: form.quantity === '' ? null : ceilTo3Decimals(form.quantity),
         unit: form.unit || null,
         unit_rate: form.unit_rate === '' ? null : ceilTo3Decimals(form.unit_rate),
@@ -82,6 +104,12 @@ export default function LineModal({ show, onHide, versionId, record, categoryOpt
             </Col>
             <Col md={3}>
               <UniversalSearchableDropdown options={COST_TYPE} value={form.cost_type} label="Cost Type" onChange={(e) => set('cost_type', e.target.value)} showIcon={false} hidePlaceholderOption />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown options={costCenterOptions} value={form.cost_center} label="Cost Center" onChange={(e) => set('cost_center', e.target.value)} placeholder="Optional" showIcon={false} />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown options={departmentOptions} value={form.department_ref} label="Department" onChange={(e) => set('department_ref', e.target.value)} placeholder="Optional" showIcon={false} />
             </Col>
             <Col md={4}>
               <Form.Label>Quantity</Form.Label>

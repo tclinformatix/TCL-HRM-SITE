@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Col, Row, Spinner, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
@@ -38,6 +39,10 @@ const SUB_TABS = [
 ]
 
 const BudgetTab = ({ projectCode, companyId }) => {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const urlVersionId = searchParams.get('versionId')
+
   const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
     'view',
     'create',
@@ -131,9 +136,36 @@ const BudgetTab = ({ projectCode, companyId }) => {
       const data = await versionApi.list(budgetId)
       const rows = data?.results || data?.data || data || []
       setVersions(rows)
-      setVersionId(pickVersionId || rows.find((v) => v.is_current)?.id || rows[0]?.id || null)
-    } catch (err) { showToast(err.message || 'Failed to load versions.', 'danger') }
-  }, [])
+
+      const currentUrlParam = new URLSearchParams(window.location.search).get('versionId')
+
+      let targetId = pickVersionId
+      if (!targetId && currentUrlParam && rows.some((v) => String(v.id) === String(currentUrlParam))) {
+        targetId = currentUrlParam
+      }
+      if (!targetId || !rows.some((v) => String(v.id) === String(targetId))) {
+        const sorted = [...rows].sort((a, b) => (b.version_no || 0) - (a.version_no || 0))
+        targetId = rows.find((v) => v.is_current)?.id || sorted[0]?.id || null
+      }
+
+      setVersionId(targetId)
+
+      if (targetId && targetId !== currentUrlParam) {
+        const params = new URLSearchParams(window.location.search)
+        params.set('versionId', targetId)
+        router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load versions.', 'danger')
+    }
+  }, [router])
+
+  const handleSelectVersion = useCallback((id) => {
+    setVersionId(id)
+    const params = new URLSearchParams(window.location.search)
+    params.set('versionId', id)
+    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+  }, [router])
 
   const loadVersionDetail = useCallback(async (id) => {
     if (!id) { setVersion(null); return }
@@ -161,6 +193,16 @@ const BudgetTab = ({ projectCode, companyId }) => {
   useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
   useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
   useEffect(() => { if (budget) loadVersions(budget.id) }, [budget, loadVersions])
+
+  useEffect(() => {
+    if (urlVersionId && urlVersionId !== versionId) {
+      const exists = versions.some((v) => String(v.id) === String(urlVersionId))
+      if (exists) {
+        setVersionId(urlVersionId)
+      }
+    }
+  }, [urlVersionId, versionId, versions])
+
   useEffect(() => { loadVersionDetail(versionId); loadLines(versionId) }, [versionId, loadVersionDetail, loadLines])
   useEffect(() => { if (companyId) budgetCategoryApi.list(companyId).then((d) => setCategories(d?.results || d || [])).catch(() => {}) }, [companyId])
 
@@ -237,7 +279,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
       <BudgetVersionSection
         versions={versions}
         versionId={versionId}
-        setVersionId={setVersionId}
+        setVersionId={handleSelectVersion}
         version={version}
         can={can}
         acting={acting}
@@ -255,13 +297,27 @@ const BudgetTab = ({ projectCode, companyId }) => {
               <div className="d-flex justify-content-end mb-2">{isDraft && can.update && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={() => { setEditingLine(null); lineModal.show() }}>Add Line</AppButton>}</div>
               {lines.length === 0 ? <InfoAlert variant="info" className="mb-0">No budget lines. Add lines, or load from BOQ / resource costs.</InfoAlert> : (
                 <Table responsive bordered hover className="align-middle mb-0">
-                  <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>Description</th><th>Category</th><th>Cost Type</th><th className="text-end">Qty</th><th className="text-end">Rate</th><th className="text-end">Planned</th>{isDraft && <th className="text-end">Actions</th>}</tr></thead>
+                  <thead className="bg-light-subtle">
+                    <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
+                      <th>Description</th>
+                      <th>Category</th>
+                      <th>Cost Type</th>
+                      <th>Cost Center</th>
+                      <th>Dept</th>
+                      <th className="text-end">Qty</th>
+                      <th className="text-end">Rate</th>
+                      <th className="text-end">Planned</th>
+                      {isDraft && <th className="text-end">Actions</th>}
+                    </tr>
+                  </thead>
                   <tbody>
                     {lines.map((l) => (
                       <tr key={l.id}>
                         <td>{l.description || '—'}</td>
                         <td>{l.category_name || '—'}</td>
                         <td className="text-capitalize">{l.cost_type}</td>
+                        <td>{l.cost_center_name || '—'}</td>
+                        <td>{l.department_ref || '—'}</td>
                         <td className="text-end">{l.quantity != null ? formatCeil3Decimals(l.quantity) : '—'} {l.unit || ''}</td>
                         <td className="text-end">{l.unit_rate != null ? formatCeil3Decimals(l.unit_rate) : '—'}</td>
                         <td className="text-end fw-semibold">{formatAmount(l.planned_amount_base ?? l.planned_amount ?? 0)}</td>
@@ -339,7 +395,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
       <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
-      <LineModal show={lineModal.open} onHide={lineModal.hide} versionId={versionId} record={editingLine} categoryOptions={categoryOptions} onSuccess={() => { loadLines(versionId); loadVersionDetail(versionId) }} />
+      <LineModal show={lineModal.open} onHide={lineModal.hide} versionId={versionId} record={editingLine} categoryOptions={categoryOptions} companyId={companyId} onSuccess={() => { loadLines(versionId); loadVersionDetail(versionId) }} />
       <ActionConfirmModal {...confirmModalProps} />
       <RecordHistoryModal
         show={historyModalState.open}

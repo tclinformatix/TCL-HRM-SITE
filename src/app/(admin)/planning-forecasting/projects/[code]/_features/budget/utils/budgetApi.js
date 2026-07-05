@@ -41,6 +41,7 @@ export const budgetApi = {
 export const versionApi = {
   list: (budgetId) => GET(`${VERSIONS}/fetch-versions/${qs({ budget: budgetId })}`),
   get: (id) => GET(`${VERSIONS}/${id}/get-version/`),
+  utils: (companyId) => GET(`${VERSIONS}/utils/${qs({ company_id: companyId })}`),
   create: (data) => POST(`${VERSIONS}/create-version/`, data),
   update: (id, data) => PATCH(`${VERSIONS}/${id}/update-version/`, data),
   remove: (id) => DELETE(`${VERSIONS}/${id}/delete-version/`),

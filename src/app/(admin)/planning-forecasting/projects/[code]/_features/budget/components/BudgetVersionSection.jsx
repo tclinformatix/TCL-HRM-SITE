@@ -1,9 +1,11 @@
 'use client'
 
+import { useMemo } from 'react'
 import { Badge, Card, CardBody } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { formatAmount } from '@/utils/numberFormatter'
 import { versionApi } from '../utils/budgetApi'
 
@@ -20,21 +22,28 @@ export default function BudgetVersionSection({
 }) {
   const isDraft = version?.status === 'draft'
 
+  const versionOptions = useMemo(() => {
+    return versions.map((v) => ({
+      value: v.id,
+      label: `v${v.version_no}${v.is_current ? ' (Current)' : ''}${v.status ? ` — ${v.status.toUpperCase()}` : ''}`,
+    }))
+  }, [versions])
+
   return (
     <>
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         <span className="text-muted small me-1">Versions:</span>
-        {versions.map((v) => (
-          <button
-            key={v.id}
-            type="button"
-            className={`btn btn-sm ${versionId === v.id ? 'btn-primary' : 'btn-outline-secondary'} d-inline-flex align-items-center gap-1`}
-            onClick={() => setVersionId(v.id)}
-          >
-            v{v.version_no}
-            {v.is_current && <IconifyIcon icon="solar:check-circle-bold" className="text-warning" />}
-          </button>
-        ))}
+        <div style={{ width: '220px' }}>
+          <UniversalSearchableDropdown
+            options={versionOptions}
+            value={versionId || ''}
+            onChange={(e) => setVersionId(e.target.value)}
+            placeholder="Select version"
+            showIcon={false}
+            compact={true}
+            hidePlaceholderOption
+          />
+        </div>
         {can.create && (
           <AppButton
             variant="soft-primary"
