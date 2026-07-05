@@ -28,6 +28,7 @@ import CreateBudgetModal from './components/modals/CreateBudgetModal'
 import EditBudgetModal from './components/modals/EditBudgetModal'
 import VersionModal from './components/modals/VersionModal'
 import LineModal from './components/modals/LineModal'
+import SyncActualsModal from './components/modals/SyncActualsModal'
 import LinesTab from './components/tabs/LinesTab'
 import VarianceTab from './components/tabs/VarianceTab'
 import ForecastTab from './components/tabs/ForecastTab'
@@ -95,6 +96,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const editBudgetModal = useModal()
   const versionModal = useModal()
   const lineModal = useModal()
+  const syncActualsModal = useModal()
   const [editingLine, setEditingLine] = useState(null)
 
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
@@ -319,6 +321,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
         projectCode={projectCode}
         companyId={companyId}
         openHistory={openHistory}
+        onSyncActualsClick={syncActualsModal.show}
       />
 
       <Card className="border">
@@ -379,6 +382,15 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
       <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
+      <SyncActualsModal
+        show={syncActualsModal.open}
+        onHide={syncActualsModal.hide}
+        loading={acting}
+        onConfirm={(payload) => {
+          syncActualsModal.hide()
+          act(() => versionApi.syncActuals(versionId, payload), 'Actuals synced.')
+        }}
+      />
       {lineModal.open && (
         <LineModal
           show={lineModal.open}
