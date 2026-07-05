@@ -358,7 +358,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
           {/* CASHFLOW */}
           {activeTab === 'cashflow' && (
-            <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} />
+            <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} openHistory={openHistory} />
           )}
 
           {/* FORECAST */}
@@ -370,6 +370,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
               latestForecast={latestForecast}
               reloadForecasts={loadForecasts}
               can={can}
+              openHistory={openHistory}
             />
           )}
 

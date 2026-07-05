@@ -73,9 +73,15 @@ export const budgetCategoryApi = {
 export const cashflowApi = {
   fetch: (budgetId) => GET(`${CASHFLOW}/fetch-cashflow/${qs({ budget: budgetId })}`),
   generate: (data) => POST(`${CASHFLOW}/generate/`, data),
+  history: (id) => GET(`${CASHFLOW}/${id}/get-cash-flow-plan-history/`),
+  modelHistory: () => GET(`${CASHFLOW}/get-cash-flow-plan-model-history/`),
+  bucketHistory: (id) => GET(`${CASHFLOW}/${id}/get-cash-flow-bucket-history`),
+  bucketModelHistory: () => GET(`${CASHFLOW}/get-cash-flow-bucket-model-history/`),
 }
 
 export const forecastApi = {
   fetch: (budgetId) => GET(`${FORECAST}/fetch-forecasts/${qs({ budget: budgetId })}`),
   recompute: (data) => POST(`${FORECAST}/recompute/`, data),
+  history: (id) => GET(`${FORECAST}/${id}/get-rolling-forecast-history/`),
+  modelHistory: () => GET(`${FORECAST}/get-rolling-forecast-model-history/`),
 }
