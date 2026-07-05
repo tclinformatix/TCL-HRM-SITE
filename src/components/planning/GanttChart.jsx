@@ -46,7 +46,7 @@ const CustomTaskListTable = ({
   rowHeight,
   tasks,
   selectedTaskId,
-  setSelectedTask,
+  setSelectedTaskId,
   onExpanderClick,
 }) => {
   return (
@@ -54,13 +54,14 @@ const CustomTaskListTable = ({
       {tasks.map((t) => {
         const hasChildren = t.hideChildren !== undefined
         const isExpanded = t.hideChildren === false
+        const isSelected = t.id === selectedTaskId
 
         return (
           <div
             key={t.id}
-            className={`gantt-task-list-row ${t.id === selectedTaskId ? 'table-active' : ''}`}
+            className={`gantt-task-list-row ${isSelected ? 'table-active' : ''}`}
             style={{ height: rowHeight }}
-            onClick={() => setSelectedTask(t.id)}
+            onClick={() => setSelectedTaskId(t.id)}
           >
             {/* Name Column */}
             <div className="gantt-task-list-cell gantt-task-list-cell-name">
@@ -79,11 +80,24 @@ const CustomTaskListTable = ({
                     />
                   </span>
                 ) : (
-                  <span style={{ width: '1.25rem' }} /> // spacer
+                  <span className="gantt-task-list-spacer" />
                 )}
                 <IconifyIcon
-                  icon={t.task_type === 'summary' ? 'solar:folder-broken' : t.is_milestone ? 'solar:flag-broken' : 'solar:document-broken'}
-                  className="text-muted me-1 fs-16"
+                  icon={
+                    t.task_type === 'summary' 
+                      ? 'solar:folder-bold-duotone' 
+                      : t.is_milestone 
+                        ? 'solar:flag-bold-duotone' 
+                        : 'solar:document-text-bold-duotone'
+                  }
+                  className="me-1 fs-16"
+                  style={{
+                    color: t.task_type === 'summary'
+                      ? '#ffc107' // amber
+                      : t.is_milestone
+                        ? '#dc3545' // red
+                        : '#604ae3' // purple
+                  }}
                 />
                 <span className={`gantt-task-list-name text-truncate ${t.task_type === 'summary' ? 'fw-semibold text-dark' : 'text-body'}`}>
                   {t.wbs_code && (
@@ -115,6 +129,7 @@ const CustomTaskListTable = ({
  */
 const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
   const [view, setView] = useState('Month')
+  const [selectedTaskId, setSelectedTaskId] = useState(null)
 
   // predecessor map: successorId → [predecessorId]
   const predMap = useMemo(() => {
@@ -151,6 +166,40 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
         if (!start || !end) return null
         const type = t.task_type === 'summary' ? 'project' : t.is_milestone || t.task_type === 'milestone' ? 'milestone' : 'task'
         const critical = t.is_critical_path
+
+        const getStyles = () => {
+          if (type === 'project') {
+            return {
+              backgroundColor: '#fb923c', // medium orange summary
+              backgroundSelectedColor: '#f97316',
+              progressColor: '#ea580c', // rich orange progress
+              progressSelectedColor: '#c2410c',
+            }
+          }
+          if (type === 'milestone') {
+            return {
+              backgroundColor: '#dc2626', // rich milestone red
+              backgroundSelectedColor: '#b91c1c',
+              progressColor: '#dc2626',
+              progressSelectedColor: '#b91c1c',
+            }
+          }
+          if (critical) {
+            return {
+              backgroundColor: '#f87171', // medium critical red
+              backgroundSelectedColor: '#ef4444',
+              progressColor: '#dc2626', // rich critical red progress
+              progressSelectedColor: '#b91c1c',
+            }
+          }
+          return {
+            backgroundColor: '#7d6dfa', // medium primary purple
+            backgroundSelectedColor: '#6c5cf2',
+            progressColor: '#5037eb', // rich primary purple progress
+            progressSelectedColor: '#4228df',
+          }
+        }
+
         return {
           id: String(t.id),
           name: `${t.wbs_code ? t.wbs_code + ' ' : ''}${t.task_name}`,
@@ -166,39 +215,51 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
           project: t.parent_task ? String(t.parent_task) : undefined,
           dependencies: predMap[t.id] ? predMap[t.id].map(String) : undefined,
           isDisabled: true,
-          styles: critical
-            ? { backgroundColor: '#e96767', backgroundSelectedColor: '#e96767', progressColor: '#c0392b', progressSelectedColor: '#c0392b' }
-            : { backgroundColor: '#604ae3', backgroundSelectedColor: '#604ae3', progressColor: '#45c5cd', progressSelectedColor: '#45c5cd' },
+          styles: getStyles(),
         }
       })
       .filter(Boolean)
   }, [tasks, predMap])
+
+  const BoundTaskListTable = useMemo(() => {
+    const Table = (props) => (
+      <CustomTaskListTable
+        {...props}
+        selectedTaskId={selectedTaskId}
+        setSelectedTaskId={setSelectedTaskId}
+      />
+    )
+    Table.displayName = 'BoundTaskListTable'
+    return Table
+  }, [selectedTaskId])
 
   if (ganttTasks.length === 0) {
     return <InfoAlert variant="info" className="mb-0">No datable tasks to chart yet. Add tasks with a planned start and duration to see the Gantt.</InfoAlert>
   }
 
   return (
-    <div>
+    <div className="gantt-chart-container">
       <style>{`
         .gantt-task-list-header {
           background-color: var(--bs-light-bg-subtle);
-          border-bottom: 1px solid var(--bs-border-color);
           border-top: 1px solid var(--bs-border-color);
+          border-bottom: 1px solid var(--bs-border-color);
           border-left: 1px solid var(--bs-border-color);
           font-family: inherit;
-          font-size: 0.78rem;
+          font-size: 0.75rem;
           font-weight: 600;
           color: #8a929d;
           letter-spacing: 0.05em;
+          text-transform: uppercase;
           display: flex;
-          align-items: center;
+          align-items: stretch;
         }
         .gantt-task-list-header-item {
-          padding: 0.75rem;
+          padding: 0 0.75rem;
           height: 100%;
           display: flex;
-          align-items: center;
+          align-items: flex-end;
+          padding-bottom: 10px;
           border-right: 1px solid var(--bs-border-color);
         }
         .gantt-task-list-table {
@@ -211,11 +272,24 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
           align-items: center;
           border-bottom: 1px solid var(--bs-border-color);
           background-color: var(--bs-card-bg, #fff);
-          transition: background-color 0.15s ease;
+          transition: background-color 0.15s ease, border-left-color 0.15s ease;
           cursor: pointer;
+          border-left: 0px solid transparent;
         }
         .gantt-task-list-row:hover {
           background-color: var(--bs-table-hover-bg, rgba(0, 0, 0, 0.025));
+        }
+        .gantt-task-list-row.table-active {
+          background-color: rgba(96, 74, 227, 0.05) !important;
+          border-left: 4px solid var(--bs-primary, #604ae3) !important;
+        }
+        .gantt-task-list-row.table-active .gantt-task-list-cell-name {
+          padding-left: calc(0.75rem - 4px) !important;
+        }
+        .gantt-task-list-row.table-active .gantt-task-list-name,
+        .gantt-task-list-row.table-active .gantt-task-list-cell-date {
+          color: var(--bs-primary, #604ae3) !important;
+          font-weight: 600 !important;
         }
         .gantt-task-list-row:hover .gantt-task-list-name {
           text-decoration: underline;
@@ -240,12 +314,22 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
         }
         .gantt-task-list-expander {
           cursor: pointer;
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
           width: 1.25rem;
           height: 1.25rem;
+          border-radius: 4px;
           color: var(--bs-secondary, #6c757d);
+          transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .gantt-task-list-expander:hover {
+          background-color: var(--bs-light-bg-subtle, rgba(0, 0, 0, 0.05));
+          color: var(--bs-primary, #604ae3);
+        }
+        .gantt-task-list-spacer {
+          width: 1.25rem;
+          flex-shrink: 0;
         }
         .gantt-task-list-cell-name {
           flex: 0 0 240px;
@@ -256,6 +340,69 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
           flex: 0 0 100px;
           width: 100px;
           max-width: 100px;
+        }
+
+        /* Scoped scrollbars for Gantt container */
+        .gantt-chart-container ::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .gantt-chart-container ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .gantt-chart-container ::-webkit-scrollbar-thumb {
+          background: rgba(0, 0, 0, 0.12);
+          border-radius: 4px;
+        }
+        .gantt-chart-container ::-webkit-scrollbar-thumb:hover {
+          background: rgba(0, 0, 0, 0.25);
+        }
+
+        /* Unified Timeline Header Overrides */
+        svg rect._35nLX {
+          fill: var(--bs-light-bg-subtle) !important;
+          stroke: var(--bs-border-color) !important;
+          stroke-width: 1px !important;
+        }
+        svg text._2q1Kt {
+          font-family: var(--bs-font-sans-serif) !important;
+          font-size: 0.65rem !important;
+          font-weight: 700 !important;
+          fill: var(--bs-primary, #604ae3) !important;
+          letter-spacing: 0.08em !important;
+        }
+        svg text._9w8d5 {
+          font-family: var(--bs-font-sans-serif) !important;
+          font-size: 0.75rem !important;
+          font-weight: 600 !important;
+          fill: #8a929d !important;
+          letter-spacing: 0.02em !important;
+        }
+        svg line._1rLuZ {
+          stroke: var(--bs-border-color) !important;
+        }
+
+        /* Gantt Grid Gridlines Overrides */
+        svg line._3rUKi {
+          stroke: var(--bs-border-color) !important;
+          opacity: 0.6;
+        }
+        svg line._RuwuK {
+          stroke: var(--bs-border-color) !important;
+          opacity: 0.6;
+        }
+
+        /* High-Contrast Gantt Text Labels Styling */
+        svg text._3zRJQ {
+          font-family: var(--bs-font-sans-serif) !important;
+          fill: #ffffff !important;
+          font-weight: 600 !important;
+          font-size: 0.72rem !important;
+          letter-spacing: 0.02em !important;
+        }
+        svg text._3zRJQ._3KcaM {
+          fill: #475569 !important;
+          font-weight: 500 !important;
         }
       `}</style>
 
@@ -271,10 +418,16 @@ const GanttChart = ({ tasks = [], dependencies = [], onTaskClick }) => {
           tasks={ganttTasks}
           viewMode={view}
           listCellWidth="440px"
+          rowHeight={50}
+          headerHeight={50}
+          barCornerRadius={6}
           columnWidth={view === 'Month' ? 220 : view === 'Week' ? 150 : 60}
-          onClick={(task) => onTaskClick?.(task.id)}
+          onClick={(task) => {
+            setSelectedTaskId(task.id)
+            onTaskClick?.(task.id)
+          }}
           TaskListHeader={CustomTaskListHeader}
-          TaskListTable={CustomTaskListTable}
+          TaskListTable={BoundTaskListTable}
         />
       </div>
     </div>
