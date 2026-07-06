@@ -75,7 +75,7 @@ export default function RiskTab({ projectCode, companyId }) {
   const riskStatusOptions = useOpt(risk_status)
   const probabilityLevelOptions = useOpt(probability_levels)
   const impactLevelOptions = useOpt(impact_levels)
-  const riskCategoryOptions = useOpt(risk_categories, 'id', 'name')
+  const riskCategoryOptions = useOpt(risk_categories, 'id', (c) => `${c.name} (${c.code})`)
   const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const projectScheduleOptions = useOpt(project_schedules, 'id', 'title')
   const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
