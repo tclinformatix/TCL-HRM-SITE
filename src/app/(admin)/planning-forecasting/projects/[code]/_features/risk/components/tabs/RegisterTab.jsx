@@ -1,11 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import FilterContainer from '@/components/ui/FilterContainer'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
@@ -15,21 +11,8 @@ import AssessModal from '../modals/AssessModal'
 import ResponsesModal from '../modals/ResponsesModal'
 import useRiskTableConfig from '../../hooks/useRiskTableConfig'
 import { useModal } from '@/hooks/useModalView'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-
-const LEVEL_OPTIONS = [
-  { value: 'project', label: 'Project' },
-  { value: 'company', label: 'Company' },
-  { value: 'portfolio', label: 'Portfolio' },
-]
-
-const PRIORITY_OPTIONS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
-]
+import RiskFilters from '../sections/RiskFilters'
 
 export default function RegisterTab({
   projectCode,
@@ -175,111 +158,28 @@ export default function RegisterTab({
     handleFilterChange(key, '')
   }
 
-  const headerActions = useMemo(
-    () => (
-      <div className="d-flex align-items-center gap-2">
-        {can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={() => {
-              setSelected(null)
-              editModal.show()
-            }}
-          >
-            New Risk
-          </AppButton>
-        )}
-        <ModelHistoryButton
-          show={can.auditViewModel}
-          onClick={() => openHistory(() => riskApi.getModelHistory(), 'Risk Model History')}
-        />
-      </div>
-    ),
-    [can.create, can.auditViewModel, editModal, openHistory]
-  )
+
 
   return (
     <>
-      <FilterContainer
+      <RiskFilters
+        activeFilters={activeFilters}
         activeFilterCount={activeFilterCount}
         appliedFilters={appliedFilters}
-        onRemoveFilter={handleRemoveFilter}
-      >
-        <Row className="g-2">
-          <Col xs={12} sm={6} md={4} lg={2}>
-            <UniversalSearchableDropdown
-              options={LEVEL_OPTIONS}
-              value={activeFilters.level || ''}
-              label="Level"
-              onChange={(e) => handleFilterChange('level', e.target.value)}
-              placeholder="All"
-              showIcon={false}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg={2}>
-            <UniversalSearchableDropdown
-              options={threatTypeOptions}
-              value={activeFilters.risk_type || ''}
-              label="Type"
-              onChange={(e) => handleFilterChange('risk_type', e.target.value)}
-              placeholder="All"
-              showIcon={false}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg={2}>
-            <UniversalSearchableDropdown
-              options={riskStatusOptions}
-              value={activeFilters.status || ''}
-              label="Status"
-              onChange={(e) => handleFilterChange('status', e.target.value)}
-              placeholder="All"
-              showIcon={false}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg={2}>
-            <UniversalSearchableDropdown
-              options={PRIORITY_OPTIONS}
-              value={activeFilters.priority || ''}
-              label="Priority"
-              onChange={(e) => handleFilterChange('priority', e.target.value)}
-              placeholder="All"
-              showIcon={false}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg={2}>
-            <UniversalSearchableDropdown
-              options={riskCategoryOptions}
-              value={activeFilters.category || ''}
-              label="Category"
-              onChange={(e) => handleFilterChange('category', e.target.value)}
-              placeholder="All"
-              showIcon={false}
-            />
-          </Col>
-          <Col xs={12} sm={6} md={4} lg={2}>
-            <UniversalSearchableDropdown
-              options={employeeOptions}
-              value={activeFilters.owner || ''}
-              label="Owner"
-              onChange={(e) => handleFilterChange('owner', e.target.value)}
-              placeholder="All"
-              showIcon={false}
-            />
-          </Col>
-        </Row>
-        <div className="d-flex justify-content-end gap-2 mt-2">
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            onClick={handleClearFilters}
-            disabled={activeFilterCount === 0}
-          >
-            Clear Filters
-          </AppButton>
-        </div>
-      </FilterContainer>
+        handleFilterChange={handleFilterChange}
+        handleRemoveFilter={handleRemoveFilter}
+        handleClearFilters={handleClearFilters}
+        can={can}
+        threatTypeOptions={threatTypeOptions}
+        riskStatusOptions={riskStatusOptions}
+        riskCategoryOptions={riskCategoryOptions}
+        employeeOptions={employeeOptions}
+        onNewRiskClick={() => {
+          setSelected(null)
+          editModal.show()
+        }}
+        onAuditHistoryClick={() => openHistory(() => riskApi.getModelHistory(), 'Risk Model History')}
+      />
 
       <SmartTableSection
         data={rows}
@@ -292,7 +192,6 @@ export default function RegisterTab({
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         emptyText="No risks logged."
-        headerActions={headerActions}
         title="Risks"
         titleIcon="solar:danger-triangle-broken"
         titleBadge={pagination.totalRecords || 0}
