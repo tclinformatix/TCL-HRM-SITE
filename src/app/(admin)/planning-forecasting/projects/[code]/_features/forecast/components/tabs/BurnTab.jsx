@@ -6,6 +6,7 @@ import { Line } from 'react-chartjs-2'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler } from 'chart.js'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { forecastScheduleApi } from '../../utils/forecastApi'
@@ -225,21 +226,27 @@ export default function BurnTab({ scheduleId, seriesOptions, periodOptions }) {
   return (
     <>
       <Row className="g-2 align-items-end mb-3">
-        <Col xs="auto">
+        <Col xs="auto" style={{ width: '180px' }}>
           <Form.Label className="mb-1 small">Series</Form.Label>
-          <Form.Select size="sm" value={type} onChange={(e) => setType(e.target.value)}>
-            {seriesOptions?.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </Form.Select>
+          <UniversalSearchableDropdown
+            options={seriesOptions}
+            value={type}
+            onChange={(e) => setType(e.target.value)}
+            showIcon={false}
+            compact={true}
+            hidePlaceholderOption
+          />
         </Col>
-        <Col xs="auto">
+        <Col xs="auto" style={{ width: '180px' }}>
           <Form.Label className="mb-1 small">Period</Form.Label>
-          <Form.Select size="sm" value={period} onChange={(e) => setPeriod(e.target.value)}>
-            {periodOptions?.map((opt) => (
-              <option key={opt.value} value={opt.value}>{opt.label}</option>
-            ))}
-          </Form.Select>
+          <UniversalSearchableDropdown
+            options={periodOptions}
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+            showIcon={false}
+            compact={true}
+            hidePlaceholderOption
+          />
         </Col>
         <Col xs="auto">
           <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={loading} onClick={run}>Run</AppButton>
