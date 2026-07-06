@@ -109,10 +109,14 @@ export default function RiskModal({
         residual_impact_level: form.residual_impact_level ? Number(form.residual_impact_level) : null,
         acceptance_justification: form.acceptance_justification || null,
       }
-      if (isEdit) await riskApi.update(record.id, body)
-      else await riskApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      let saved = null
+      if (isEdit) {
+        saved = await riskApi.update(record.id, body)
+      } else {
+        saved = await riskApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      }
       showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
+      onSuccess(saved)
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to save risk.', 'danger')
