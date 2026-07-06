@@ -58,15 +58,15 @@ export default function RiskDetailPage() {
   } = useModuleUtils(
     riskApi.utils,
     {
-      threat_type: { default: {}, deps: [projectCode] },
-      response_strategy: { default: {}, deps: [projectCode] },
-      risk_status: { default: {}, deps: [projectCode] },
-      probability_levels: { default: {}, deps: [projectCode] },
-      impact_levels: { default: {}, deps: [projectCode] },
-      risk_categories: { default: [], deps: [projectCode] },
-      employee: { default: [], deps: [projectCode] },
-      project_schedules: { default: [], deps: [projectCode] },
-      schedule_task: { default: [], deps: [projectCode, scheduleId] },
+      threat_type: { default: {}, deps: [projectCode, null, companyId] },
+      response_strategy: { default: {}, deps: [projectCode, null, companyId] },
+      risk_status: { default: {}, deps: [projectCode, null, companyId] },
+      probability_levels: { default: {}, deps: [projectCode, null, companyId] },
+      impact_levels: { default: {}, deps: [projectCode, null, companyId] },
+      risk_categories: { default: [], deps: [projectCode, null, companyId] },
+      employee: { default: [], deps: [projectCode, null, companyId] },
+      project_schedules: { default: [], deps: [projectCode, null, companyId] },
+      schedule_task: { default: [], deps: [projectCode, scheduleId, companyId] },
     },
     { companyId }
   )

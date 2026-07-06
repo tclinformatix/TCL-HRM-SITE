@@ -27,10 +27,11 @@ const LESSONS = `${RK}/lessons`
 export const riskApi = {
   list: (projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${REG}/${id}/get-risk/`),
-  utils: (projectCode, scheduleId) => {
+  utils: (projectCode, scheduleId, companyId) => {
     const p = new URLSearchParams()
     if (projectCode) p.set('project_code', projectCode)
     if (scheduleId) p.set('project_schedule_id', scheduleId)
+    if (companyId) p.set('company_id', companyId)
     const s = p.toString()
     return GET(`${REG}/utils/${s ? `?${s}` : ''}`)
   },

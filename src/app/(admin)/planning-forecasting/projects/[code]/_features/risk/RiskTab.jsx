@@ -52,20 +52,21 @@ export default function RiskTab({ projectCode, companyId }) {
   } = useModuleUtils(
     riskApi.utils,
     {
-      threat_type: { default: {}, deps: [projectCode] },
-      response_strategy: { default: {}, deps: [projectCode] },
-      risk_status: { default: {}, deps: [projectCode] },
-      probability_levels: { default: {}, deps: [projectCode] },
-      impact_levels: { default: {}, deps: [projectCode] },
-      companies: { default: [], deps: [projectCode] },
-      portfolio: { default: [], deps: [projectCode] },
-      risk_categories: { default: [], deps: [projectCode] },
-      employee: { default: [], deps: [projectCode] },
-      project_schedules: { default: [], deps: [projectCode] },
-      schedule_task: { default: [], deps: [projectCode, scheduleId] },
+      threat_type: { default: {}, deps: [projectCode, null, companyId] },
+      response_strategy: { default: {}, deps: [projectCode, null, companyId] },
+      risk_status: { default: {}, deps: [projectCode, null, companyId] },
+      probability_levels: { default: {}, deps: [projectCode, null, companyId] },
+      impact_levels: { default: {}, deps: [projectCode, null, companyId] },
+      companies: { default: [], deps: [projectCode, null, companyId] },
+      portfolio: { default: [], deps: [projectCode, null, companyId] },
+      risk_categories: { default: [], deps: [projectCode, null, companyId] },
+      employee: { default: [], deps: [projectCode, null, companyId] },
+      project_schedules: { default: [], deps: [projectCode, null, companyId] },
+      schedule_task: { default: [], deps: [projectCode, scheduleId, companyId] },
     },
     {
       skipMount: true,
+      companyId,
     }
   )
 
@@ -78,6 +79,13 @@ export default function RiskTab({ projectCode, companyId }) {
   const employeeOptions = useOpt(employee, 'employee_id', 'employee_full_name')
   const projectScheduleOptions = useOpt(project_schedules, 'id', 'title')
   const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
+
+  console.log('RiskTab employee options debug:', {
+    employee,
+    employeeOptions,
+    projectCode,
+    companyId
+  })
 
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
   if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
