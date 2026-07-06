@@ -26,6 +26,7 @@ export default function BudgetVersionSection({
   companyId,
   openHistory,
   onSyncActualsClick,
+  onLoadBoqClick,
 }) {
   const isDraft = version?.status === 'draft'
 
@@ -106,11 +107,12 @@ export default function BudgetVersionSection({
                     size="sm"
                     icon="solar:import-broken"
                     loading={acting}
-                    onClick={() => act(() => versionApi.loadFromBoq(versionId), 'Loaded from BOQ.')}
+                    onClick={onLoadBoqClick}
                   >
                     Load BOQ
                   </AppButton>
                 )}
+
                 {isDraft && can.update && (
                   <AppButton
                     variant="soft-info"
