@@ -60,10 +60,13 @@ export const riskAnalyticsApi = {
 }
 
 export const issueApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${ISSUES}/create-issue/`, data),
   update: (id, data) => PATCH(`${ISSUES}/${id}/update-issue/`, data),
   remove: (id) => DELETE(`${ISSUES}/${id}/delete-issue/`),
+  getHistory: (id, params = {}) => GET(`${ISSUES}/${id}/get-issue-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${ISSUES}/get-issue-model-history/${qs(params)}`),
+  utils: () => GET(`${ISSUES}/utils/`),
 }
 
 // Assumptions / Constraints / Dependencies share the generic scoped-log ViewSet (fetch-items/...).

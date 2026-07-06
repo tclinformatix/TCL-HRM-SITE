@@ -5,9 +5,8 @@ import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
+import useOpt from '@/hooks/useOpt'
 import { issueApi } from '../../utils/riskApi'
-
-const SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
 
 export default function IssueModal({
   show,
@@ -20,34 +19,59 @@ export default function IssueModal({
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [utilsData, setUtilsData] = useState(null)
+
+  const severityOptions = useOpt(utilsData?.issue_levels)
+  const statusOptions = useOpt(utilsData?.status)
 
   useEffect(() => {
     if (!show) return
     setForm({
       title: record?.title || '',
       description: record?.description || '',
-      severity: record?.severity || 'medium',
+      severity: record?.severity || 'low',
       status: record?.status || 'open',
       due_date: record?.due_date || '',
     })
   }, [show, record])
+
+  useEffect(() => {
+    if (!show) return
+    const loadUtils = async () => {
+      try {
+        const u = await issueApi.utils()
+        setUtilsData(u)
+      } catch (err) {
+        console.error('Failed to load issue utils', err)
+      }
+    }
+    loadUtils()
+  }, [show])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
+
     setSubmitting(true)
     try {
       const body = {
         title: form.title.trim(),
-        description: form.description,
-        severity: form.severity,
-        status: form.status,
+        description: form.description || '',
+        severity: form.severity || 'low',
+        status: form.status || 'open',
         due_date: form.due_date || null,
       }
-      if (isEdit) await issueApi.update(record.id, body)
-      else await issueApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      if (isEdit) {
+        await issueApi.update(record.id, body)
+      } else {
+        await issueApi.create({
+          level: 'project',
+          project: projectCode,
+          ...body,
+        })
+      }
       showToast(`Issue ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()
       onHide()
@@ -74,10 +98,20 @@ export default function IssueModal({
           <Row className="g-3">
             <Col md={6}>
               <UniversalSearchableDropdown
-                options={SEVERITY}
+                options={severityOptions}
                 value={form.severity || ''}
                 label="Severity"
                 onChange={(e) => set('severity', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={statusOptions}
+                value={form.status || ''}
+                label="Status"
+                onChange={(e) => set('status', e.target.value)}
                 showIcon={false}
                 hidePlaceholderOption
               />
@@ -102,3 +136,5 @@ export default function IssueModal({
     </Modal>
   )
 }
+
+

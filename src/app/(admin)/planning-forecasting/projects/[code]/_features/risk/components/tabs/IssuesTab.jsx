@@ -1,140 +1,161 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
+import { useCallback, useEffect, useState, useMemo } from 'react'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import StatusBadge from '@/components/planning/StatusBadge'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useModal } from '@/hooks/useModalView'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import { showToast } from '@/utils/toast'
 import { issueApi } from '../../utils/riskApi'
 import IssueModal from '../modals/IssueModal'
+import useIssueTableConfig from '../../hooks/useIssueTableConfig'
 
 export default function IssuesTab({ projectCode, companyId, can }) {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const modal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await issueApi.list(companyId, projectCode)
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load issues.', 'danger')
-    } finally {
-      setLoading(false)
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
+
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
+    filterKeys: [],
+    defaultPageSize: 20,
+  })
+
+  const fetchIssues = useCallback(
+    (cId, size, pageNum) => {
+      return issueApi.list(projectCode, {
+        page: pageNum,
+        page_size: size,
+      })
+    },
+    [projectCode]
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchIssues)
+
+  const loadIssues = useCallback(() => {
+    if (projectCode) {
+      fetchList(companyId, page, pageSize)
     }
-  }, [companyId, projectCode])
+  }, [fetchList, companyId, projectCode, page, pageSize])
 
   useEffect(() => {
-    load()
-  }, [load])
+    loadIssues()
+  }, [loadIssues])
 
-  const remove = async (r) => {
-    try {
-      await issueApi.remove(r.id)
-      showToast('Issue deleted.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete issue.', 'danger')
-    }
-  }
+  const { columns, actions } = useIssueTableConfig({
+    can,
+    onEdit: (r) => {
+      setSelected(r)
+      modal.show()
+    },
+    onDelete: (r) => {
+      triggerConfirm({
+        actionName: 'Delete',
+        message: `Are you sure you want to permanently delete issue "${r.title || r.risk_ref}"?`,
+        variant: 'danger',
+        onConfirm: async () => {
+          try {
+            await issueApi.remove(r.id)
+            showToast('Issue deleted.', 'success')
+            loadIssues()
+          } catch (err) {
+            showToast(err.message || 'Failed to delete issue.', 'danger')
+          }
+        },
+      })
+    },
+    onHistory: (r) => openHistory(() => issueApi.getHistory(r.id), `Issue: ${r.title}`),
+  })
+
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null)
+            modal.show()
+          }}
+        >
+          New Issue
+        </AppButton>
+      )}
+      <ModelHistoryButton
+        show={can.auditViewModel}
+        onClick={() => openHistory(() => issueApi.getModelHistory(), 'Issue Model History')}
+      />
+    </div>
+  ), [can.create, can.auditViewModel, modal, openHistory])
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
-        {can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={() => {
-              setSelected(null)
-              modal.show()
-            }}
-          >
-            New Issue
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">No issues.</InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Ref</th>
-              <th>Title</th>
-              <th>Severity</th>
-              <th>Priority</th>
-              <th>Status</th>
-              <th>Due</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="font-monospace small">{r.issue_ref}</td>
-                <td className="fw-medium">{r.title}</td>
-                <td>
-                  <Badge
-                    bg={
-                      r.severity === 'critical' || r.severity === 'high'
-                        ? 'danger'
-                        : r.severity === 'medium'
-                        ? 'warning'
-                        : 'secondary'
-                    }
-                    className="text-capitalize"
-                  >
-                    {r.severity}
-                  </Badge>
-                </td>
-                <td className="text-capitalize">{r.priority || '—'}</td>
-                <td><StatusBadge value={r.status} /></td>
-                <td className="small">{r.due_date || '—'}</td>
-                <td className="text-end text-nowrap">
-                  {can.update && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      icon="solar:pen-2-broken"
-                      onClick={() => {
-                        setSelected(r)
-                        modal.show()
-                      }}
-                    />
-                  )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      className="ms-1"
-                      onClick={() => remove(r)}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+      <SmartTableSection
+        title="Issues List"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
+        data={rows}
+        columns={columns}
+        actions={actions}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={companyId}
+        emptyText="No issues logged."
+      />
+
       <IssueModal
         show={modal.open}
         onHide={modal.hide}
         projectCode={projectCode}
         companyId={companyId}
         record={selected}
-        onSuccess={load}
+        onSuccess={loadIssues}
       />
+
+      <RecordHistoryModal
+        show={historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }
+

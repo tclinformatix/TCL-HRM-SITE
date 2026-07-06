@@ -245,7 +245,7 @@ const IssuesView = ({ projectCode, companyId, can }) => {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const modal = useModal()
-  const load = useCallback(async () => { setLoading(true); try { const d = await issueApi.list(companyId, projectCode); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, projectCode])
+  const load = useCallback(async () => { setLoading(true); try { const d = await issueApi.list(projectCode); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [projectCode])
   useEffect(() => { load() }, [load])
   const remove = async (r) => { try { await issueApi.remove(r.id); showToast('Issue deleted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
   return (
