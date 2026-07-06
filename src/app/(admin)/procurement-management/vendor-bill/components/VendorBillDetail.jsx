@@ -78,6 +78,7 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
   const acts = uiPermissions.canUpdate ? allowedActions(bill) : []
   const lines = bill.line_items || []
   const taxSummary = bill.tax_summary
+  const matchSummary = match?.summary || {}
 
   return (
     <div className="p-3">
@@ -133,9 +134,28 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
 
       {match && (
         <Card className="mb-3 border-info">
-          <CardHeader className="py-2 border-bottom"><span className="fw-medium">Three-way match result</span></CardHeader>
+          <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between">
+            <span className="fw-medium">Three-way match result</span>
+            <span className="d-flex align-items-center gap-2">
+              <Badge bg={MATCH_COLORS[match.match_status] || 'secondary'}>{match.match_status || '—'}</Badge>
+              {match.tolerance_percentage != null && (
+                <span className="small text-muted">tolerance {match.tolerance_percentage}%</span>
+              )}
+            </span>
+          </CardHeader>
           <CardBody>
-            <pre className="mb-0 small" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(match, null, 2)}</pre>
+            <Row>
+              <Field label="PO Value">{fmt(matchSummary.po_value)}</Field>
+              <Field label="Received Value">{fmt(matchSummary.received_value)}</Field>
+              <Field label="Invoice Value">{fmt(matchSummary.invoice_value)}</Field>
+              <Field label="Price Variance">{fmt(matchSummary.price_variance_amount)}</Field>
+            </Row>
+            <div className="d-flex gap-2 flex-wrap">
+              <Badge bg="success">Matched: {matchSummary.matched_lines ?? 0}</Badge>
+              <Badge bg="warning" className="text-dark">Variance: {matchSummary.variance_lines ?? 0}</Badge>
+              <Badge bg="danger">Exception: {matchSummary.exception_lines ?? 0}</Badge>
+              <Badge bg="light" className="text-dark">Total lines: {matchSummary.total_lines ?? 0}</Badge>
+            </div>
           </CardBody>
         </Card>
       )}
@@ -191,9 +211,36 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
             <Field label="Total Payable">{fmt(bill.total_payable)}</Field>
             <Field label="Settled">{fmt(bill.settled_amount)}</Field>
           </Row>
-          {taxSummary && (
-            <div className="mt-2 small text-muted">
-              <pre className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(taxSummary, null, 2)}</pre>
+          {taxSummary?.lines?.length > 0 && (
+            <div className="mt-3">
+              <div className="text-muted small mb-1">Tax breakdown</div>
+              <div className="table-responsive">
+                <Table size="sm" className="align-middle mb-0">
+                  <thead className="bg-light-subtle">
+                    <tr>
+                      <th>Tax</th><th>Code</th>
+                      <th className="text-end">Rate %</th><th className="text-end">Base</th><th className="text-end">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {taxSummary.lines.map((t, i) => (
+                      <tr key={i}>
+                        <td>{t.tax_type}{t.is_withholding ? ' (withheld)' : ''}</td>
+                        <td>{t.tax_code || '—'}</td>
+                        <td className="text-end">{t.rate ?? '—'}</td>
+                        <td className="text-end">{fmt(t.base)}</td>
+                        <td className="text-end">{fmt(t.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="fw-semibold">
+                      <td colSpan={4} className="text-end">VAT added / AIT withheld</td>
+                      <td className="text-end">{fmt(taxSummary.total_tax_added)} / {fmt(taxSummary.total_tax_withheld)}</td>
+                    </tr>
+                  </tfoot>
+                </Table>
+              </div>
             </div>
           )}
         </CardBody>
