@@ -14,6 +14,8 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import formatDate from '@/utils/formatDate'
 import { riskApi } from '../../_features/risk/utils/riskApi'
 import RiskModal from '../../_features/risk/components/modals/RiskModal'
@@ -34,6 +36,7 @@ export default function RiskDetailPage() {
   const [scheduleId, setScheduleId] = useState('')
 
   const editModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
     'view',
@@ -103,16 +106,23 @@ export default function RiskDetailPage() {
     loadDetail()
   }, [loadDetail])
 
-  const handleAssess = useCallback(async () => {
-    if (!id) return
-    try {
-      await riskApi.assess(id)
-      showToast('Risk assessed successfully.', 'success')
-      loadDetail()
-    } catch (err) {
-      showToast(err.message || 'Failed to assess.', 'danger')
-    }
-  }, [id, loadDetail])
+  const handleAssess = useCallback(() => {
+    if (!id || !detail) return
+    triggerConfirm({
+      actionName: 'Assess',
+      message: `Are you sure you want to assess risk "${detail.title || detail.risk_ref}"?`,
+      variant: 'info',
+      onConfirm: async () => {
+        try {
+          await riskApi.assess(id)
+          showToast('Risk assessed successfully.', 'success')
+          loadDetail()
+        } catch (err) {
+          showToast(err.message || 'Failed to assess.', 'danger')
+        }
+      },
+    })
+  }, [id, detail, loadDetail, triggerConfirm])
 
   const handleBack = () => {
     router.push(`/planning-forecasting/projects/${projectCode}?tab=risk&company_id=${companyId}`)
@@ -367,6 +377,7 @@ export default function RiskDetailPage() {
           scheduleTaskOptions={scheduleTaskOptions}
           setScheduleId={setScheduleId}
         />
+        <ActionConfirmModal {...confirmModalProps} />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

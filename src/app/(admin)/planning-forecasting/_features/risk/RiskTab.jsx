@@ -12,6 +12,8 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { riskApi, riskResponseApi, riskAnalyticsApi, issueApi, assumptionApi, constraintApi, lessonApi } from './riskApi'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -54,6 +56,7 @@ const RegisterView = ({ projectCode, companyId, can }) => {
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
   const respModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -81,11 +84,11 @@ const RegisterView = ({ projectCode, companyId, can }) => {
                 <td className="text-capitalize">{r.response_strategy || '—'}</td>
                 <td><StatusBadge value={r.status} /></td>
                 <td className="text-end text-nowrap">
-                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => act(() => riskApi.assess(r.id), 'Risk assessed successfully.')} />}
+                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => triggerConfirm({ actionName: 'Assess', message: `Are you sure you want to assess risk "${r.title || r.risk_ref}"?`, variant: 'info', onConfirm: () => act(() => riskApi.assess(r.id), 'Risk assessed successfully.') })} />}
                   {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:shield-check-broken" title="Responses" className="ms-1" onClick={() => { setSelected(r); respModal.show() }} />}
                   {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" className="ms-1" onClick={() => { setSelected(r); editModal.show() }} />}
-                  {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.')} />}
-                  {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" className="ms-1" onClick={() => act(() => riskApi.remove(r.id), 'Risk deleted.')} />}
+                  {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => triggerConfirm({ actionName: 'Close', message: `Are you sure you want to close risk "${r.title || r.risk_ref}"?`, variant: 'success', onConfirm: () => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.') })} />}
+                  {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" className="ms-1" onClick={() => triggerConfirm({ actionName: 'Delete', message: `Are you sure you want to permanently delete risk "${r.title || r.risk_ref}"?`, variant: 'danger', onConfirm: () => act(() => riskApi.remove(r.id), 'Risk deleted.') })} />}
                 </td>
               </tr>
             ))}
@@ -94,6 +97,7 @@ const RegisterView = ({ projectCode, companyId, can }) => {
       )}
       <RiskModal show={editModal.open} onHide={editModal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
       <ResponsesModal show={respModal.open} onHide={respModal.hide} risk={selected} can={can} />
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }

@@ -14,6 +14,8 @@ import { useModal } from '@/hooks/useModalView'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 export default function RegisterTab({
   projectCode,
@@ -34,6 +36,7 @@ export default function RegisterTab({
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
   const respModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const [historyModalState, setHistoryModalState] = useState({
     open: false,
@@ -107,7 +110,14 @@ export default function RegisterTab({
   const { columns, actions } = useRiskTableConfig({
     can,
     onView: handleView,
-    onAssess: (r) => act(() => riskApi.assess(r.id), 'Risk assessed successfully.'),
+    onAssess: (r) => {
+      triggerConfirm({
+        actionName: 'Assess',
+        message: `Are you sure you want to assess risk "${r.title || r.risk_ref}"?`,
+        variant: 'info',
+        onConfirm: () => act(() => riskApi.assess(r.id), 'Risk assessed successfully.'),
+      })
+    },
     onResponses: (r) => {
       setSelected(r)
       respModal.show()
@@ -117,12 +127,25 @@ export default function RegisterTab({
       editModal.show()
     },
     onClose: (r) => {
-      act(
-        () => riskApi.close(r.id, { closure_reason: 'Closed from register' }),
-        'Risk closed.'
-      )
+      triggerConfirm({
+        actionName: 'Close',
+        message: `Are you sure you want to close risk "${r.title || r.risk_ref}"?`,
+        variant: 'success',
+        onConfirm: () =>
+          act(
+            () => riskApi.close(r.id, { closure_reason: 'Closed from register' }),
+            'Risk closed.'
+          ),
+      })
     },
-    onDelete: (r) => act(() => riskApi.remove(r.id), 'Risk deleted.'),
+    onDelete: (r) => {
+      triggerConfirm({
+        actionName: 'Delete',
+        message: `Are you sure you want to permanently delete risk "${r.title || r.risk_ref}"?`,
+        variant: 'danger',
+        onConfirm: () => act(() => riskApi.remove(r.id), 'Risk deleted.'),
+      })
+    },
     onHistory: (r) => openHistory(() => riskApi.getHistory(r.id), `Risk: ${r.title}`),
   })
 
@@ -205,6 +228,7 @@ export default function RegisterTab({
         fetchData={historyModalState.fetchData}
         modelName={historyModalState.modelName}
       />
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }
