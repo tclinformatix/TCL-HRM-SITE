@@ -56,8 +56,14 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
     })
   }
 
-  const spi = evm?.schedule_performance_index
-  const cpi = evm?.cost_performance_index
+  const spi = evm?.spi
+  const cpi = evm?.cpi
+  const eac = evm?.eac
+  const progress = evm?.snapshot?.overall_progress_percentage
+  const forecastedEndDate = evm?.forecasted_end_date
+  const pv = evm?.pv
+  const ev = evm?.ev
+  const svDays = evm?.schedule_variance_days
 
   return (
     <>
@@ -70,13 +76,13 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
           <Row className="g-3 mb-3">
             <Col xs={6} md={3}><KpiStat label="SPI" value={spi != null ? Number(spi).toFixed(2) : '—'} icon="solar:speedometer-low-broken" variant={spi >= 1 ? 'success' : spi != null ? 'danger' : 'secondary'} /></Col>
             <Col xs={6} md={3}><KpiStat label="CPI" value={cpi != null ? Number(cpi).toFixed(2) : '—'} icon="solar:speedometer-middle-broken" variant={cpi >= 1 ? 'success' : cpi != null ? 'danger' : 'secondary'} /></Col>
-            <Col xs={6} md={3}><KpiStat label="EAC" value={evm?.estimate_at_completion != null ? formatAmount(evm.estimate_at_completion) : '—'} icon="solar:wallet-money-broken" variant="warning" /></Col>
-            <Col xs={6} md={3}><KpiStat label="Progress" value={evm?.overall_progress_percentage != null ? `${evm.overall_progress_percentage}%` : '—'} icon="solar:chart-broken" variant="info" /></Col>
+            <Col xs={6} md={3}><KpiStat label="EAC" value={eac != null ? formatAmount(eac) : '—'} icon="solar:wallet-money-broken" variant="warning" /></Col>
+            <Col xs={6} md={3}><KpiStat label="Progress" value={progress != null ? `${Number(progress).toFixed(1)}%` : '—'} icon="solar:chart-broken" variant="info" /></Col>
           </Row>
           <Row className="g-2 mb-3">
-            <Col md={4}><div className="text-muted small">Forecasted end</div><div className="fw-semibold">{evm?.forecasted_end_date ? formatDate(evm.forecasted_end_date) : '—'}</div></Col>
-            <Col md={4}><div className="text-muted small">Planned / Earned value</div><div className="fw-semibold">{formatAmount(evm?.planned_value || 0)} / {formatAmount(evm?.earned_value || 0)}</div></Col>
-            <Col md={4}><div className="text-muted small">Schedule variance (days)</div><div className="fw-semibold">{evm?.schedule_variance_days ?? '—'}</div></Col>
+            <Col md={4}><div className="text-muted small">Forecasted end</div><div className="fw-semibold">{forecastedEndDate ? formatDate(forecastedEndDate) : '—'}</div></Col>
+            <Col md={4}><div className="text-muted small">Planned / Earned value</div><div className="fw-semibold">{formatAmount(pv || 0)} / {formatAmount(ev || 0)}</div></Col>
+            <Col md={4}><div className="text-muted small">Schedule variance (days)</div><div className="fw-semibold">{svDays != null ? `${svDays} days` : '—'}</div></Col>
           </Row>
           <h6 className="fw-semibold mt-3 d-flex align-items-center gap-2"><IconifyIcon icon="solar:routing-2-broken" className="text-danger" />Critical Path {cp?.critical_task_count != null && <Badge bg="danger">{cp.critical_task_count}</Badge>}</h6>
           {!cp?.tasks?.length ? <span className="text-muted small">No critical path yet — recalculate CPM.</span> : (
