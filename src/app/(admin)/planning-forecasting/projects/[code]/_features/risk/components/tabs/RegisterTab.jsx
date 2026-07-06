@@ -60,6 +60,8 @@ export default function RegisterTab({
     handleFilterChange,
     handleClearFilters,
   } = useModuleFilters({
+    selectedCompany: companyId,
+    setSelectedCompany: () => {},
     filterKeys: ['level', 'status', 'priority', 'risk_type', 'category', 'owner'],
     defaultPageSize: 20,
   })
