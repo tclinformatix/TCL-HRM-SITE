@@ -12,7 +12,8 @@ import ResponsesModal from '../modals/ResponsesModal'
 import useRiskTableConfig from '../../hooks/useRiskTableConfig'
 import { useModal } from '@/hooks/useModalView'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import RiskFilters from '../sections/RiskFilters'
+import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 export default function RegisterTab({
   projectCode,
@@ -51,26 +52,19 @@ export default function RegisterTab({
   const {
     pageNo: page,
     pageSize,
-    searchText,
-    setSearchText,
     patchUrl,
-    activeFilters,
-    activeFilterCount,
-    handleFilterChange,
-    handleClearFilters,
   } = useModuleFilters({
     selectedCompany: companyId,
     setSelectedCompany: () => {},
-    filterKeys: ['level', 'status', 'priority', 'risk_type', 'category', 'owner'],
+    filterKeys: [],
     defaultPageSize: 20,
   })
 
   const fetchRisks = useCallback(
-    (cId, size, pageNum, filters) => {
+    (cId, size, pageNum) => {
       return riskApi.list(projectCode, {
         page: pageNum,
         page_size: size,
-        ...filters,
       })
     },
     [projectCode]
@@ -85,9 +79,9 @@ export default function RegisterTab({
 
   const loadRisks = useCallback(() => {
     if (projectCode) {
-      fetchList(companyId, page, pageSize, activeFilters)
+      fetchList(companyId, page, pageSize)
     }
-  }, [fetchList, companyId, projectCode, page, pageSize, activeFilters])
+  }, [fetchList, companyId, projectCode, page, pageSize])
 
   useEffect(() => {
     loadRisks()
@@ -127,62 +121,35 @@ export default function RegisterTab({
     onHistory: (r) => openHistory(() => riskApi.getHistory(r.id), `Risk: ${r.title}`),
   })
 
-  const appliedFilters = useMemo(() => {
-    const list = []
-    if (activeFilters.level) {
-      list.push({ key: 'level', label: 'Level', value: activeFilters.level })
-    }
-    if (activeFilters.status) {
-      const opt = riskStatusOptions.find((o) => o.value === activeFilters.status)
-      list.push({ key: 'status', label: 'Status', value: opt ? opt.label : activeFilters.status })
-    }
-    if (activeFilters.priority) {
-      list.push({ key: 'priority', label: 'Priority', value: activeFilters.priority })
-    }
-    if (activeFilters.risk_type) {
-      const opt = threatTypeOptions.find((o) => o.value === activeFilters.risk_type)
-      list.push({ key: 'risk_type', label: 'Type', value: opt ? opt.label : activeFilters.risk_type })
-    }
-    if (activeFilters.category) {
-      const opt = riskCategoryOptions.find((o) => o.value === activeFilters.category)
-      list.push({ key: 'category', label: 'Category', value: opt ? opt.label : activeFilters.category })
-    }
-    if (activeFilters.owner) {
-      const opt = employeeOptions.find((o) => o.value === activeFilters.owner)
-      list.push({ key: 'owner', label: 'Owner', value: opt ? opt.label : activeFilters.owner })
-    }
-    return list
-  }, [activeFilters, riskStatusOptions, threatTypeOptions, riskCategoryOptions, employeeOptions])
-
-  const handleRemoveFilter = (key) => {
-    handleFilterChange(key, '')
-  }
-
-
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null)
+            editModal.show()
+          }}
+        >
+          New Risk
+        </AppButton>
+      )}
+      <ModelHistoryButton
+        show={can.auditViewModel}
+        onClick={() => openHistory(() => riskApi.getModelHistory(), 'Risk Model History')}
+      />
+    </div>
+  ), [can.create, can.auditViewModel, editModal, openHistory])
 
   return (
     <>
-      <RiskFilters
-        filters={activeFilters}
-        activeFilterCount={activeFilterCount}
-        appliedFilters={appliedFilters}
-        onFilterChange={handleFilterChange}
-        onRemoveFilter={handleRemoveFilter}
-        onClearFilters={handleClearFilters}
-        can={can}
-        threatTypeOptions={threatTypeOptions}
-        riskStatusOptions={riskStatusOptions}
-        riskCategoryOptions={riskCategoryOptions}
-        employeeOptions={employeeOptions}
-        onNewRiskClick={() => {
-          setSelected(null)
-          editModal.show()
-        }}
-        onAuditHistoryClick={() => openHistory(() => riskApi.getModelHistory(), 'Risk Model History')}
-      />
-
       <SmartTableSection
-        label='Risks List'
+        title="Risks List"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
         data={rows}
         columns={columns}
         actions={actions}
@@ -193,9 +160,6 @@ export default function RegisterTab({
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         emptyText="No risks logged."
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        searchPlaceholder="search by title, risk ref, description"
       />
 
       <RiskModal

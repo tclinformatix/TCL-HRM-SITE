@@ -65,7 +65,7 @@ export const useRiskTableConfig = ({ can, onAssess, onResponses, onEdit, onClose
       {
         key: 'assess',
         label: 'Assess',
-        icon: 'solar:scale-broken',
+        icon: 'solar:tuning-square-broken',
         variant: 'soft-info',
         visible: can?.update,
         onClick: onAssess,
@@ -95,20 +95,20 @@ export const useRiskTableConfig = ({ can, onAssess, onResponses, onEdit, onClose
         onClick: onClose,
       },
       {
-        key: 'history',
-        label: 'History',
-        icon: 'solar:clipboard-check-broken',
-        variant: 'soft-secondary',
-        visible: can?.auditView,
-        onClick: onHistory,
-      },
-      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-trash-broken',
         variant: 'soft-danger',
         visible: can?.delete,
         onClick: onDelete,
+      },
+      {
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can?.auditView,
+        onClick: onHistory,
       },
     ],
     [can?.update, can?.delete, can?.auditView, onAssess, onResponses, onEdit, onClose, onDelete, onHistory]
