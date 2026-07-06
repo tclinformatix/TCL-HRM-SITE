@@ -6,7 +6,7 @@ import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
-export const useDelaysTableConfig = ({ can, edit, remove }) => {
+export const useDelaysTableConfig = ({ can, edit, remove, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -50,7 +50,7 @@ export const useDelaysTableConfig = ({ can, edit, remove }) => {
         align: 'center',
         render: (val) => <StatusBadge value={val} />,
       },
-      ...(can?.update
+      ...((can?.update || can?.auditView)
         ? [
             {
               key: 'actions',
@@ -58,25 +58,37 @@ export const useDelaysTableConfig = ({ can, edit, remove }) => {
               align: 'right',
               render: (_, row) => (
                 <div className="d-flex justify-content-end gap-1">
-                  <AppButton
-                    variant="soft-primary"
-                    size="sm"
-                    icon="solar:pen-broken"
-                    onClick={() => edit(row)}
-                  />
-                  <AppButton
-                    variant="soft-danger"
-                    size="sm"
-                    icon="solar:trash-bin-trash-broken"
-                    onClick={() => remove(row)}
-                  />
+                  {can?.auditView && (
+                    <AppButton
+                      variant="soft-secondary"
+                      size="sm"
+                      icon="solar:clipboard-check-broken"
+                      onClick={() => onHistory(row)}
+                    />
+                  )}
+                  {can?.update && (
+                    <>
+                      <AppButton
+                        variant="soft-primary"
+                        size="sm"
+                        icon="solar:pen-broken"
+                        onClick={() => edit(row)}
+                      />
+                      <AppButton
+                        variant="soft-danger"
+                        size="sm"
+                        icon="solar:trash-bin-trash-broken"
+                        onClick={() => remove(row)}
+                      />
+                    </>
+                  )}
                 </div>
               ),
             },
           ]
         : []),
     ],
-    [can?.update, edit, remove]
+    [can?.update, can?.auditView, edit, remove, onHistory]
   )
 
   return { columns }

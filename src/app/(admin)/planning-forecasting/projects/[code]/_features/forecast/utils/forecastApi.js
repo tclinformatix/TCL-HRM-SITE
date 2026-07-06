@@ -54,6 +54,8 @@ export const delayEventApi = {
   create: (data) => POST(`${DELAYS}/create-delay-event/`, data),
   update: (id, data) => PATCH(`${DELAYS}/${id}/update-delay-event/`, data),
   remove: (id) => DELETE(`${DELAYS}/${id}/delete-delay-event/`),
+  history: (id) => GET(`${DELAYS}/${id}/get-delay-event-history/`),
+  modelHistory: () => GET(`${DELAYS}/get-delay-event-model-history/`),
 }
 
 export const simulationApi = {

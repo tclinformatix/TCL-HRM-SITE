@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Spinner, Modal, Row, Col, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import TableView from '@/components/table/TableView'
 import { useModal } from '@/hooks/useModalView'
@@ -84,11 +86,34 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     modal.hide()
   }
 
-  const { columns } = useDelaysTableConfig({ can, edit, remove })
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
+
+  const { columns } = useDelaysTableConfig({
+    can,
+    edit,
+    remove,
+    onHistory: (r) => openHistory(() => delayEventApi.history(r.id), `Delay Event: ${r.task_name || 'General'}`),
+  })
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
+        <ModelHistoryButton
+          show={can.auditViewModel}
+          onClick={() => openHistory(() => delayEventApi.modelHistory(), 'Delay Event Model History')}
+        />
         {can.update && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={handleLogDelayClick}>Log Delay</AppButton>}
       </div>
       {loading ? <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div> : (
@@ -101,6 +126,12 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
         />
       )}
       <DelayModal show={modal.open} onHide={handleHideModal} editingRow={editingRow} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} taskOptions={taskOptions} />
+      <RecordHistoryModal
+        show={historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
+      />
     </>
   )
 }
@@ -118,7 +149,6 @@ const DelayModal = ({ show, onHide, editingRow, scheduleId, onSuccess, delayType
           start_date: editingRow.start_date || '',
           expected_days: editingRow.expected_days ?? '',
           actual_days: editingRow.actual_days ?? '',
-          impact_on_critical: !!editingRow.impact_on_critical,
           description: editingRow.description || '',
         })
       } else {
@@ -128,7 +158,6 @@ const DelayModal = ({ show, onHide, editingRow, scheduleId, onSuccess, delayType
           start_date: '',
           expected_days: '',
           actual_days: '',
-          impact_on_critical: false,
           description: '',
         })
       }
@@ -148,7 +177,6 @@ const DelayModal = ({ show, onHide, editingRow, scheduleId, onSuccess, delayType
         start_date: form.start_date || null,
         expected_days: form.expected_days === '' ? null : Number(form.expected_days),
         actual_days: form.actual_days === '' ? null : Number(form.actual_days),
-        impact_on_critical: form.impact_on_critical || false,
         description: form.description,
       }
 
@@ -212,16 +240,6 @@ const DelayModal = ({ show, onHide, editingRow, scheduleId, onSuccess, delayType
             <Col md={6}>
               <Form.Label>Actual Days</Form.Label>
               <Form.Control type="number" value={form.actual_days || ''} onChange={(e) => set('actual_days', e.target.value)} placeholder="e.g. 5" />
-            </Col>
-            <Col md={6} className="d-flex align-items-end pb-1">
-              <Form.Check
-                type="switch"
-                id="impact-on-critical-switch"
-                label="Impact on Critical Path"
-                checked={!!form.impact_on_critical}
-                onChange={(e) => set('impact_on_critical', e.target.checked)}
-                className="fw-medium text-dark"
-              />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
