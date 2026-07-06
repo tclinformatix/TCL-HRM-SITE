@@ -51,6 +51,7 @@ export const riskResponseApi = {
   update: (id, data) => PATCH(`${RESP}/${id}/update-response/`, data),
   remove: (id) => DELETE(`${RESP}/${id}/delete-response/`),
   submit: (id) => POST(`${RESP}/${id}/submit/`, {}),
+  utils: (projectCode) => GET(`${RESP}/utils/${qs({ project_code: projectCode })}`),
 }
 
 export const riskAnalyticsApi = {
