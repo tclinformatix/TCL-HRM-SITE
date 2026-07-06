@@ -77,7 +77,7 @@ export default function RiskDetailPage() {
   const probabilityLevelOptions = useOpt(probability_levels)
   const impactLevelOptions = useOpt(impact_levels)
   const riskCategoryOptions = useOpt(risk_categories, 'id', 'name')
-  const employeeOptions = useOpt(employee, 'employee_id', 'employee_full_name')
+  const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const projectScheduleOptions = useOpt(project_schedules, 'id', 'title')
   const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
 

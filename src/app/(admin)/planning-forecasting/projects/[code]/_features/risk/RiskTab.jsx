@@ -76,16 +76,10 @@ export default function RiskTab({ projectCode, companyId }) {
   const probabilityLevelOptions = useOpt(probability_levels)
   const impactLevelOptions = useOpt(impact_levels)
   const riskCategoryOptions = useOpt(risk_categories, 'id', 'name')
-  const employeeOptions = useOpt(employee, 'employee_id', 'employee_full_name')
+  const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const projectScheduleOptions = useOpt(project_schedules, 'id', 'title')
   const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
 
-  console.log('RiskTab employee options debug:', {
-    employee,
-    employeeOptions,
-    projectCode,
-    companyId
-  })
 
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
   if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
