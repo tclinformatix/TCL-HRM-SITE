@@ -19,10 +19,12 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
 
   const {
     delay_type = {},
+    schedule_task = [],
   } = useModuleUtils(
     delayEventApi.utils,
     {
       delay_type: { default: {} },
+      schedule_task: { default: [], deps: [companyId, scheduleId] },
     },
     {
       companyId: companyId,
@@ -30,6 +32,7 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
   )
 
   const delayTypeOptions = useOpt(delay_type)
+  const taskOptions = useOpt(schedule_task, 'id', 'task_name')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -80,12 +83,12 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
           emptyText="No delay events."
         />
       )}
-      <DelayModal show={modal.open} onHide={modal.hide} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} />
+      <DelayModal show={modal.open} onHide={modal.hide} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} taskOptions={taskOptions} />
     </>
   )
 }
 
-const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions }) => {
+const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions, taskOptions }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -93,8 +96,11 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions }) =
     if (show) {
       setForm({
         delay_type: delayTypeOptions?.[0]?.value || 'weather',
+        task: '',
         start_date: '',
         expected_days: '',
+        actual_days: '',
+        impact_on_critical: false,
         description: '',
       })
     }
@@ -108,9 +114,12 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions }) =
     try {
       await delayEventApi.create({
         schedule: scheduleId,
+        task: form.task || null,
         delay_type: form.delay_type,
         start_date: form.start_date || null,
         expected_days: form.expected_days === '' ? null : Number(form.expected_days),
+        actual_days: form.actual_days === '' ? null : Number(form.actual_days),
+        impact_on_critical: form.impact_on_critical || false,
         description: form.description,
       })
       showToast('Delay logged.', 'success')
@@ -142,12 +151,37 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions }) =
               />
             </Col>
             <Col md={6}>
+              <Form.Label>Task</Form.Label>
+              <UniversalSearchableDropdown
+                options={taskOptions}
+                value={form.task || ''}
+                onChange={(e) => set('task', e.target.value)}
+                placeholder="Select task"
+                showIcon={false}
+                compact={true}
+              />
+            </Col>
+            <Col md={6}>
               <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
               <Form.Control type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required />
             </Col>
             <Col md={6}>
               <Form.Label>Expected Days</Form.Label>
               <Form.Control type="number" value={form.expected_days} onChange={(e) => set('expected_days', e.target.value)} />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Actual Days</Form.Label>
+              <Form.Control type="number" value={form.actual_days || ''} onChange={(e) => set('actual_days', e.target.value)} placeholder="e.g. 5" />
+            </Col>
+            <Col md={6} className="d-flex align-items-end pb-1">
+              <Form.Check
+                type="switch"
+                id="impact-on-critical-switch"
+                label="Impact on Critical Path"
+                checked={!!form.impact_on_critical}
+                onChange={(e) => set('impact_on_critical', e.target.checked)}
+                className="fw-medium text-dark"
+              />
             </Col>
             <Col md={12}>
               <Form.Label>Description</Form.Label>
