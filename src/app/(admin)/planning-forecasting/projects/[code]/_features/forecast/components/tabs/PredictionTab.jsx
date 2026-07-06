@@ -38,7 +38,7 @@ export default function PredictionTab({ scheduleId }) {
       {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : (
         <>
           <Row className="g-3 mb-3">
-            <Col md={4}><KpiStat label="Forecasted End" value={pred?.forecasted_end_date ? formatDate(pred.forecasted_end_date) : '—'} icon="solar:calendar-broken" variant="primary" /></Col>
+            <Col md={4}><KpiStat label="Forecasted End" value={pred?.predicted_finish ? formatDate(pred.predicted_finish) : '—'} icon="solar:calendar-broken" variant="primary" /></Col>
             <Col md={4}><KpiStat label="SPI Method" value={pred?.method || '—'} icon="solar:test-tube-broken" variant="info" /></Col>
             <Col md={4}><KpiStat label="Confidence" value={pred?.confidence != null ? pred.confidence : '—'} icon="solar:shield-check-broken" variant="success" /></Col>
           </Row>
