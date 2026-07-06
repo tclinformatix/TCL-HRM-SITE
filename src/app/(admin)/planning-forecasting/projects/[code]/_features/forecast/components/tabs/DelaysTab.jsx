@@ -1,17 +1,16 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import { Spinner, Table, Badge, Modal, Row, Col, Form } from 'react-bootstrap'
+import { Spinner, Modal, Row, Col, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import StatusBadge from '@/components/planning/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import TableView from '@/components/table/TableView'
 import { useModal } from '@/hooks/useModalView'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { delayEventApi } from '../../utils/forecastApi'
+import useDelaysTableConfig from '../../hooks/useDelaysTableConfig'
 
 export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }) {
   const [rows, setRows] = useState([])
@@ -65,44 +64,21 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     })
   }
 
+  const { columns } = useDelaysTableConfig({ can, remove })
+
   return (
     <>
       <div className="d-flex justify-content-end mb-2">
         {can.update && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>Log Delay</AppButton>}
       </div>
-      {loading ? <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No delay events.</InfoAlert> : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Task</th>
-              <th>Type</th>
-              <th className="text-center">Start Date</th>
-              <th className="text-center">Expected Days</th>
-              <th className="text-center">Actual Days</th>
-              <th className="text-center">Critical</th>
-              <th className="text-center">Status</th>
-              {can.update && <th className="text-end">Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>{r.task_name || '—'}</td>
-                <td className="text-capitalize">{(r.delay_type || '').replace(/_/g, ' ')}</td>
-                <td className="small text-center">{r.start_date ? formatDate(r.start_date) : '—'}</td>
-                <td className="text-center">{r.expected_days ?? '—'}</td>
-                <td className="text-center">{r.actual_days ?? '—'}</td>
-                <td className="text-center">{r.impact_on_critical ? <Badge bg="danger">Yes</Badge> : '—'}</td>
-                <td className="text-center"><StatusBadge value={r.status} /></td>
-                {can.update && (
-                  <td className="text-end">
-                    <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(r)} />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
+      {loading ? <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div> : (
+        <TableView
+          data={rows}
+          columns={columns}
+          bordered
+          showSerial={false}
+          emptyText="No delay events."
+        />
       )}
       <DelayModal show={modal.open} onHide={modal.hide} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} />
     </>
