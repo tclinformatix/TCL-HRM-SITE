@@ -168,11 +168,13 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
         actions={actions}
         tableLoading={loading}
         emptyText="No delay events."
-        headerActions={headerActions}
-        title="Delay Events"
-        titleIcon="solar:hourglass-broken"
         showSerial={false}
         company={companyId || 'all'}
+        title="Delay Events"
+        titleIcon="solar:hourglass-broken"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
         pagination={pagination}
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
