@@ -19,7 +19,7 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
     setLoading(true)
     try {
       const d = await delayEventApi.list(scheduleId)
-      setRows(d?.results || d || [])
+      setRows(Array.isArray(d) ? d : Array.isArray(d?.results) ? d.results : [])
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
