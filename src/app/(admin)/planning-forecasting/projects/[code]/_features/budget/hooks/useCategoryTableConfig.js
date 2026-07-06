@@ -15,6 +15,7 @@ export const useCategoryTableConfig = ({
       {
         key: 'name',
         label: 'Name',
+        underlineOnHover:true,
         render: (val) => <span className="fw-medium text-dark">{val}</span>,
       },
       {

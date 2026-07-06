@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
@@ -353,10 +354,10 @@ export default function LineModal({
           </Form.Text>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Add'}
-          </Button>
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save' : 'Add'}
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

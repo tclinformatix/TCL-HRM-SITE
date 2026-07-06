@@ -6,23 +6,175 @@ import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import InfoAlert from '@/components/ui/InfoAlert'
+import TableView from '@/components/table/TableView'
 import { showToast } from '@/utils/toast'
 import { cashflowApi } from '../../utils/budgetApi'
+import { useCashflowTableConfig } from '../../hooks/useCashflowTableConfig'
+import { formatAmount } from '@/utils/numberFormatter'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
 export default function CashflowView({ budget, versionId, cashflow, reload, can, openHistory }) {
   const [generating, setGenerating] = useState(false)
   const plan = cashflow[0]
+
+  const { columns, actions } = useCashflowTableConfig({
+    can,
+    openHistory,
+    cashflowApi,
+  })
   const buckets = useMemo(() => (plan?.buckets || []).slice().sort((a, b) => (a.bucket_date || '').localeCompare(b.bucket_date || '')), [plan])
   
   const data = useMemo(() => ({
     labels: buckets.map((b) => b.bucket_date),
     datasets: [
-      { label: 'Outflow', data: buckets.map((b) => Number(b.outflow_amount) || 0), borderColor: '#e96767', backgroundColor: 'rgba(233,103,103,0.1)', fill: true, tension: 0.3 },
-      { label: 'Cumulative', data: buckets.map((b) => Number(b.cumulative_amount) || 0), borderColor: '#604ae3', backgroundColor: 'rgba(96,74,227,0.08)', fill: true, tension: 0.3 },
+      {
+        label: 'Monthly Outflow',
+        data: buckets.map((b) => Number(b.outflow_amount) || 0),
+        borderColor: '#f43f5e',
+        backgroundColor: 'rgba(244, 63, 94, 0.05)',
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#f43f5e',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#f43f5e',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        tension: 0.35,
+      },
+      {
+        label: 'Cumulative Outflow',
+        data: buckets.map((b) => Number(b.cumulative_amount) || 0),
+        borderColor: '#6366f1',
+        backgroundColor: 'rgba(99, 102, 241, 0.05)',
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#6366f1',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#6366f1',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        tension: 0.35,
+      },
     ],
   }), [buckets])
+
+  const options = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index',
+      intersect: false,
+    },
+    plugins: {
+      legend: {
+        position: 'top',
+        align: 'end',
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'circle',
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 24,
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 12,
+            weight: '500',
+          },
+          color: '#475569',
+        },
+      },
+      tooltip: {
+        enabled: true,
+        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+        titleColor: '#ffffff',
+        titleFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 13,
+          weight: '600',
+        },
+        bodyColor: '#e2e8f0',
+        bodyFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 12,
+        },
+        padding: 12,
+        cornerRadius: 8,
+        borderColor: 'rgba(255, 255, 255, 0.1)',
+        borderWidth: 1,
+        usePointStyle: true,
+        boxWidth: 8,
+        boxHeight: 8,
+        boxPadding: 4,
+        callbacks: {
+          label: function (context) {
+            let label = context.dataset.label || ''
+            if (label) {
+              label += ': '
+            }
+            if (context.parsed.y !== null) {
+              label += formatAmount(context.parsed.y)
+            }
+            return label
+          },
+        },
+      },
+    },
+    scales: {
+      y: {
+        grid: {
+          color: (context) => {
+            if (context.tick && context.tick.value === 0) {
+              return '#cbd5e1'
+            }
+            return '#f1f5f9'
+          },
+          lineWidth: (context) => {
+            if (context.tick && context.tick.value === 0) {
+              return 1.5
+            }
+            return 1
+          },
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          callback: function (value) {
+            return formatAmount(value)
+          },
+          padding: 8,
+        },
+      },
+      x: {
+        grid: {
+          display: false,
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          padding: 8,
+        },
+      },
+    },
+  }), [])
 
   const generate = async () => {
     setGenerating(true)
@@ -86,42 +238,16 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
       ) : (
         <>
           <div style={{ minHeight: 320 }} className="mb-4">
-            <Line data={data} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }} height={320} />
+            <Line data={data} options={options} height={320} />
           </div>
           <div>
             <h6 className="fw-semibold mb-2 text-dark">Monthly Outflows</h6>
-            <div className="table-responsive">
-              <table className="table table-bordered table-hover align-middle small">
-                <thead className="table-light text-muted">
-                  <tr>
-                    <th>Date</th>
-                    <th className="text-end">Outflow Amount</th>
-                    <th className="text-end">Cumulative Amount</th>
-                    {can.auditView && <th className="text-end" style={{ width: 100 }}>Actions</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {buckets.map((b) => (
-                    <tr key={b.id}>
-                      <td>{b.bucket_date}</td>
-                      <td className="text-end">{b.outflow_amount != null ? Number(b.outflow_amount).toFixed(3) : '0.000'}</td>
-                      <td className="text-end">{b.cumulative_amount != null ? Number(b.cumulative_amount).toFixed(3) : '0.000'}</td>
-                      {can.auditView && (
-                        <td className="text-end">
-                          <AppButton
-                            variant="soft-secondary"
-                            size="xs"
-                            icon="solar:history-broken"
-                            onClick={() => openHistory(() => cashflowApi.bucketHistory(b.id), `Bucket History: ${b.bucket_date}`)}
-                            title="View Bucket Audit History"
-                          />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableView
+              data={buckets}
+              columns={columns}
+              actions={actions}
+              showSerial={false}
+            />
           </div>
         </>
       )}

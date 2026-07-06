@@ -201,14 +201,14 @@ const ReportView = ({ project }) => {
     if (!project) { setReport(null); return }
     setLoading(true)
     try { const d = await wipApi.report({ project_code: project }); setReport(d?.data || d) }
-    catch (err) { showToast(err.message || 'WIP report needs an active contract on this project.', 'danger'); setReport(null) }
+    catch (err) { showToast(err.message || 'Failed to load WIP report.', 'danger'); setReport(null) }
     finally { setLoading(false) }
   }, [project])
   useEffect(() => { load() }, [load])
 
   if (!project) return <InfoAlert variant="info" className="mb-0">Select a project to generate its WIP report.</InfoAlert>
   if (loading) return <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div>
-  if (!report) return <InfoAlert variant="warning" className="mb-0">No WIP report — the project needs an active contract.</InfoAlert>
+  if (!report) return <InfoAlert variant="info" className="mb-0">No WIP data for this project yet.</InfoAlert>
 
   const net = n(report.over_under_billed)
   const gl = report.gl_reconciliation || {}
@@ -218,7 +218,7 @@ const ReportView = ({ project }) => {
     <Row>
       <Col lg={7}>
         <Card className="border mb-3"><CardBody>
-          <h6 className="fw-semibold mb-2">{report.contract_no} · {report.project_code}</h6>
+          <h6 className="fw-semibold mb-2">{report.contract_no ? `${report.contract_no} · ` : ''}{report.project_code}</h6>
           <ReportRow label="Total Contract Value" value={report.total_contract_value} strong />
           <ReportRow label="Original Estimated Cost" value={report.original_estimated_cost} />
           <ReportRow label="Revised Estimated Cost" value={report.revised_estimated_cost} />

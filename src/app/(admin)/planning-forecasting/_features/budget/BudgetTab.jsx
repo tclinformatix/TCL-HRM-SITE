@@ -16,6 +16,8 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import KpiStat from '@/components/planning/KpiStat'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './budgetApi'
+import LoadBoqModal from '../../projects/[code]/_features/budget/components/modals/LoadBoqModal'
+import LoadResourceCostsModal from '../../projects/[code]/_features/budget/components/modals/LoadResourceCostsModal'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
@@ -53,6 +55,8 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const createBudgetModal = useModal()
   const versionModal = useModal()
   const lineModal = useModal()
+  const loadBoqModal = useModal()
+  const loadResourceCostsModal = useModal()
   const [editingLine, setEditingLine] = useState(null)
 
   const loadBudgets = useCallback(async (pickBudgetId) => {
@@ -154,8 +158,8 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
                 <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
               </div>
               <div className="d-flex gap-1 flex-wrap">
-                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:import-broken" loading={acting} onClick={() => act(() => versionApi.loadFromBoq(versionId), 'Loaded from BOQ.')}>Load BOQ</AppButton>}
-                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:users-group-rounded-broken" loading={acting} onClick={() => act(() => versionApi.loadResourceCosts(versionId), 'Loaded resource costs.')}>Resource Costs</AppButton>}
+                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:import-broken" loading={acting} onClick={loadBoqModal.show}>Load BOQ</AppButton>}
+                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:users-group-rounded-broken" loading={acting} onClick={loadResourceCostsModal.show}>Resource Costs</AppButton>}
                 {isDraft && can.update && <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" loading={acting} onClick={() => act(() => versionApi.submit(versionId), 'Submitted for approval.')}>Submit</AppButton>}
                 {version.status === 'approved' && can.freeze && <AppButton variant="soft-success" size="sm" icon="solar:lock-broken" loading={acting} onClick={() => act(() => versionApi.freeze(versionId), 'Version frozen.')}>Freeze</AppButton>}
                 {['frozen', 'approved'].includes(version.status) && can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:refresh-broken" loading={acting} onClick={() => act(() => versionApi.syncActuals(versionId), 'Actuals synced.')}>Sync Actuals</AppButton>}
@@ -268,6 +272,27 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
       <LineModal show={lineModal.open} onHide={lineModal.hide} versionId={versionId} record={editingLine} categoryOptions={categoryOptions} onSuccess={() => { loadLines(versionId); loadVersionDetail(versionId) }} />
       <CreateBudgetModal show={createBudgetModal.open} onHide={createBudgetModal.hide} projectCode={projectCode} companyId={companyId} onSuccess={(b) => loadBudgets(b?.id)} />
+      <LoadBoqModal
+        show={loadBoqModal.open}
+        onHide={loadBoqModal.hide}
+        companyId={companyId}
+        loading={acting}
+        onConfirm={(payload) => {
+          loadBoqModal.hide()
+          act(() => versionApi.loadFromBoq(versionId, payload), 'Loaded from BOQ.')
+        }}
+      />
+      <LoadResourceCostsModal
+        show={loadResourceCostsModal.open}
+        onHide={loadResourceCostsModal.hide}
+        companyId={companyId}
+        projectCode={projectCode}
+        loading={acting}
+        onConfirm={(payload) => {
+          loadResourceCostsModal.hide()
+          act(() => versionApi.loadResourceCosts(versionId, payload), 'Loaded resource costs.')
+        }}
+      />
     </>
   )
 }
@@ -277,19 +302,164 @@ const CashflowView = ({ budget, versionId, cashflow, reload, can }) => {
   const [generating, setGenerating] = useState(false)
   const plan = cashflow[0]
   const buckets = useMemo(() => (plan?.buckets || []).slice().sort((a, b) => (a.bucket_date || '').localeCompare(b.bucket_date || '')), [plan])
+  
   const data = useMemo(() => ({
     labels: buckets.map((b) => b.bucket_date),
     datasets: [
-      { label: 'Outflow', data: buckets.map((b) => Number(b.outflow_amount) || 0), borderColor: '#e96767', backgroundColor: 'rgba(233,103,103,0.1)', fill: true, tension: 0.3 },
-      { label: 'Cumulative', data: buckets.map((b) => Number(b.cumulative_amount) || 0), borderColor: '#604ae3', backgroundColor: 'rgba(96,74,227,0.08)', fill: true, tension: 0.3 },
+      {
+        label: 'Monthly Outflow',
+        data: buckets.map((b) => Number(b.outflow_amount) || 0),
+        borderColor: '#f43f5e',
+        backgroundColor: 'rgba(244, 63, 94, 0.05)',
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#f43f5e',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#f43f5e',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        tension: 0.35,
+      },
+      {
+        label: 'Cumulative Outflow',
+        data: buckets.map((b) => Number(b.cumulative_amount) || 0),
+        borderColor: '#6366f1',
+        backgroundColor: 'rgba(99, 102, 241, 0.05)',
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#6366f1',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#6366f1',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        tension: 0.35,
+      },
     ],
   }), [buckets])
+
+  const options = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index',
+      intersect: false,
+    },
+    plugins: {
+      legend: {
+        position: 'top',
+        align: 'end',
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'circle',
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 24,
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 12,
+            weight: '500',
+          },
+          color: '#475569',
+        },
+      },
+      tooltip: {
+        enabled: true,
+        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+        titleColor: '#ffffff',
+        titleFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 13,
+          weight: '600',
+        },
+        bodyColor: '#e2e8f0',
+        bodyFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 12,
+        },
+        padding: 12,
+        cornerRadius: 8,
+        borderColor: 'rgba(255, 255, 255, 0.1)',
+        borderWidth: 1,
+        usePointStyle: true,
+        boxWidth: 8,
+        boxHeight: 8,
+        boxPadding: 4,
+        callbacks: {
+          label: function (context) {
+            let label = context.dataset.label || ''
+            if (label) {
+              label += ': '
+            }
+            if (context.parsed.y !== null) {
+              label += formatAmount(context.parsed.y)
+            }
+            return label
+          },
+        },
+      },
+    },
+    scales: {
+      y: {
+        grid: {
+          color: (context) => {
+            if (context.tick && context.tick.value === 0) {
+              return '#cbd5e1'
+            }
+            return '#f1f5f9'
+          },
+          lineWidth: (context) => {
+            if (context.tick && context.tick.value === 0) {
+              return 1.5
+            }
+            return 1
+          },
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          callback: function (value) {
+            return formatAmount(value)
+          },
+          padding: 8,
+        },
+      },
+      x: {
+        grid: {
+          display: false,
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          padding: 8,
+        },
+      },
+    },
+  }), [])
+
   const generate = async () => { setGenerating(true); try { await cashflowApi.generate({ budget: budget.id, version: versionId }); showToast('Cashflow generated.', 'success'); reload() } catch (err) { showToast(err.message, 'danger') } finally { setGenerating(false) } }
   return (
     <>
       <div className="d-flex justify-content-end mb-3">{can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={generating} onClick={generate}>Generate Cashflow</AppButton>}</div>
       {buckets.length === 0 ? <InfoAlert variant="info" className="mb-0">No cashflow plan yet. Generate to time-phase outflows across the schedule.</InfoAlert> : (
-        <div style={{ minHeight: 320 }}><Line data={data} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }} height={320} /></div>
+        <div style={{ minHeight: 320 }}><Line data={data} options={options} height={320} /></div>
       )}
     </>
   )
@@ -343,7 +513,10 @@ const CreateBudgetModal = ({ show, onHide, projectCode, companyId, onSuccess }) 
           <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }, { value: 'mixed', label: 'Mixed' }]} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
           <div><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )
@@ -371,7 +544,10 @@ const VersionModal = ({ show, onHide, budgetId, onSuccess }) => {
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )
@@ -409,7 +585,12 @@ const LineModal = ({ show, onHide, versionId, record, categoryOptions, onSuccess
           </Row>
           <Form.Text muted>Planned amount is computed from quantity × unit rate (+ tax) by the backend.</Form.Text>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Add'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save' : 'Add'}
+          </AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )
@@ -440,7 +621,10 @@ const BudgetCategoryModal = ({ show, onHide, companyId, categories, onSuccess })
             <Col md={6}><UniversalSearchableDropdown options={parentOptions} value={form.parent} label="Parent" onChange={(e) => set('parent', e.target.value)} placeholder="None" showIcon={false} /></Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )

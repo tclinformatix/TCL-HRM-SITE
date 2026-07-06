@@ -12,6 +12,7 @@ import useActionConfirm from '@/hooks/useActionConfirm'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -29,6 +30,8 @@ import EditBudgetModal from './components/modals/EditBudgetModal'
 import VersionModal from './components/modals/VersionModal'
 import LineModal from './components/modals/LineModal'
 import SyncActualsModal from './components/modals/SyncActualsModal'
+import LoadBoqModal from './components/modals/LoadBoqModal'
+import LoadResourceCostsModal from './components/modals/LoadResourceCostsModal'
 import LinesTab from './components/tabs/LinesTab'
 import VarianceTab from './components/tabs/VarianceTab'
 import ForecastTab from './components/tabs/ForecastTab'
@@ -44,7 +47,11 @@ const SUB_TABS = [
 const BudgetTab = ({ projectCode, companyId }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
   const urlVersionId = searchParams.get('versionId')
+  const page = Number(searchParams.get('page')) || 1
+  const pageSize = Number(searchParams.get('page_size')) || 20
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
     'view',
@@ -85,8 +92,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const [taskStatus, setTaskStatus] = useState(null)
 
   const [lines, setLines] = useState({ results: [], count: 0 })
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
 
   const [variance, setVariance] = useState([])
   const [cashflow, setCashflow] = useState([])
@@ -97,6 +102,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const versionModal = useModal()
   const lineModal = useModal()
   const syncActualsModal = useModal()
+  const loadBoqModal = useModal()
+  const loadResourceCostsModal = useModal()
   const [editingLine, setEditingLine] = useState(null)
 
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
@@ -120,14 +127,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
     setLoading(true)
     try {
       const res = await budgetApi.fetchByProject(projectCode)
-      let b = res
-      if (b && typeof b === 'object' && 'data' in b) b = b.data
-      if (Array.isArray(b)) b = b[0]
-      if (b && typeof b === 'object' && (b.id || b.title || b.code)) {
-        setBudget(b)
-      } else {
-        setBudget(null)
-      }
+      setBudget(res || null)
     } catch (err) {
       if (err.status === 404 || /not found/i.test(err.message || '')) {
         setBudget(null)
@@ -160,21 +160,17 @@ const BudgetTab = ({ projectCode, companyId }) => {
       setVersionId(targetId)
 
       if (targetId && targetId !== currentUrlParam) {
-        const params = new URLSearchParams(window.location.search)
-        params.set('versionId', targetId)
-        router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+        patchUrl({ versionId: targetId })
       }
     } catch (err) {
       showToast(err.message || 'Failed to load versions.', 'danger')
     }
-  }, [router])
+  }, [patchUrl])
 
   const handleSelectVersion = useCallback((id) => {
     setVersionId(id)
-    const params = new URLSearchParams(window.location.search)
-    params.set('versionId', id)
-    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
-  }, [router])
+    patchUrl({ versionId: id })
+  }, [patchUrl])
 
   const loadVersionDetail = useCallback(async (id) => {
     if (!id) { setVersion(null); return }
@@ -322,6 +318,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
         companyId={companyId}
         openHistory={openHistory}
         onSyncActualsClick={syncActualsModal.show}
+        onLoadBoqClick={loadBoqModal.show}
+        onLoadResourceCostsClick={loadResourceCostsModal.show}
       />
 
       <Card className="border">
@@ -343,11 +341,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
                 lineModal.show()
               }}
               onDeleteLine={handleDeleteLine}
-              onPageChange={(p) => setPage(p)}
-              onPageSizeChange={(sz) => {
-                setPageSize(sz)
-                setPage(1)
-              }}
+              onPageChange={(p) => patchUrl({ page: p })}
+              onPageSizeChange={(sz) => patchUrl({ page_size: sz, page: 1 })}
             />
           )}
 
@@ -390,6 +385,27 @@ const BudgetTab = ({ projectCode, companyId }) => {
         onConfirm={(payload) => {
           syncActualsModal.hide()
           act(() => versionApi.syncActuals(versionId, payload), 'Actuals synced.')
+        }}
+      />
+      <LoadBoqModal
+        show={loadBoqModal.open}
+        onHide={loadBoqModal.hide}
+        companyId={companyId}
+        loading={acting}
+        onConfirm={(payload) => {
+          loadBoqModal.hide()
+          act(() => versionApi.loadFromBoq(versionId, payload), 'Loaded from BOQ.')
+        }}
+      />
+      <LoadResourceCostsModal
+        show={loadResourceCostsModal.open}
+        onHide={loadResourceCostsModal.hide}
+        companyId={companyId}
+        projectCode={projectCode}
+        loading={acting}
+        onConfirm={(payload) => {
+          loadResourceCostsModal.hide()
+          act(() => versionApi.loadResourceCosts(versionId, payload), 'Loaded resource costs.')
         }}
       />
       {lineModal.open && (
