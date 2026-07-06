@@ -36,6 +36,7 @@ export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL })
   const searchParams = useSearchParams()
 
   const urlSubTab = searchParams.get('subTab')
+  const urlScheduleId = searchParams.get('scheduleId')
   const initialTab = ['evm', 'burn', 'prediction', 'delays', 'montecarlo'].includes(urlSubTab) ? urlSubTab : 'evm'
   const [activeTab, setActiveTab] = useState(initialTab)
 
@@ -90,8 +91,6 @@ export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL })
   useEffect(() => {
     if (!schedules.length) return
 
-    const currentUrlParam = new URLSearchParams(window.location.search).get('scheduleId')
-
     const sortedSchedules = [...schedules].sort((a, b) => {
       const verA = parseFloat(a.version) || 0
       const verB = parseFloat(b.version) || 0
@@ -99,18 +98,20 @@ export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL })
     })
     const latestId = sortedSchedules[0]?.id || null
 
-    let targetId = currentUrlParam
+    let targetId = urlScheduleId
     if (!targetId || !schedules.some((s) => String(s.id) === String(targetId))) {
       targetId = latestId
     }
 
-    if (targetId && String(scheduleId) !== String(targetId)) {
-      setScheduleId(targetId)
+    setScheduleId(targetId)
+
+    // Ensure URL parameter matches current targetId
+    if (targetId && urlScheduleId !== String(targetId)) {
       const params = new URLSearchParams(window.location.search)
       params.set('scheduleId', targetId)
       router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
     }
-  }, [schedules, scheduleId, router])
+  }, [schedules, urlScheduleId, router])
 
   const handleScheduleChange = (e) => {
     const newId = e.target.value
