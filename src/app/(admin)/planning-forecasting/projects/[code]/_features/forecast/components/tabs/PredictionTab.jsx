@@ -24,8 +24,8 @@ export default function PredictionTab({ scheduleId }) {
         forecastScheduleApi.completionPrediction(scheduleId).catch(() => null),
         forecastScheduleApi.milestonePredictions(scheduleId).catch(() => null),
       ])
-      setPred(p?.data || p)
-      setMilestones((m?.data || m)?.predictions || (m?.data || m)?.milestones || (Array.isArray(m) ? m : []))
+      setPred(p)
+      setMilestones(m?.predictions || [])
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
