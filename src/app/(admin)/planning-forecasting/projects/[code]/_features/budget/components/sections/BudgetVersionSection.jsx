@@ -27,6 +27,7 @@ export default function BudgetVersionSection({
   openHistory,
   onSyncActualsClick,
   onLoadBoqClick,
+  onLoadResourceCostsClick,
 }) {
   const isDraft = version?.status === 'draft'
 
@@ -119,7 +120,7 @@ export default function BudgetVersionSection({
                     size="sm"
                     icon="solar:users-group-rounded-broken"
                     loading={acting}
-                    onClick={() => act(() => versionApi.loadResourceCosts(versionId), 'Loaded resource costs.')}
+                    onClick={onLoadResourceCostsClick}
                   >
                     Resource Costs
                   </AppButton>

@@ -30,6 +30,7 @@ import VersionModal from './components/modals/VersionModal'
 import LineModal from './components/modals/LineModal'
 import SyncActualsModal from './components/modals/SyncActualsModal'
 import LoadBoqModal from './components/modals/LoadBoqModal'
+import LoadResourceCostsModal from './components/modals/LoadResourceCostsModal'
 import LinesTab from './components/tabs/LinesTab'
 import VarianceTab from './components/tabs/VarianceTab'
 import ForecastTab from './components/tabs/ForecastTab'
@@ -99,6 +100,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const lineModal = useModal()
   const syncActualsModal = useModal()
   const loadBoqModal = useModal()
+  const loadResourceCostsModal = useModal()
   const [editingLine, setEditingLine] = useState(null)
 
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
@@ -325,6 +327,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
         openHistory={openHistory}
         onSyncActualsClick={syncActualsModal.show}
         onLoadBoqClick={loadBoqModal.show}
+        onLoadResourceCostsClick={loadResourceCostsModal.show}
       />
 
       <Card className="border">
@@ -403,6 +406,17 @@ const BudgetTab = ({ projectCode, companyId }) => {
         onConfirm={(payload) => {
           loadBoqModal.hide()
           act(() => versionApi.loadFromBoq(versionId, payload), 'Loaded from BOQ.')
+        }}
+      />
+      <LoadResourceCostsModal
+        show={loadResourceCostsModal.open}
+        onHide={loadResourceCostsModal.hide}
+        companyId={companyId}
+        projectCode={projectCode}
+        loading={acting}
+        onConfirm={(payload) => {
+          loadResourceCostsModal.hide()
+          act(() => versionApi.loadResourceCosts(versionId, payload), 'Loaded resource costs.')
         }}
       />
       {lineModal.open && (

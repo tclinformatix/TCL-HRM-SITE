@@ -17,6 +17,7 @@ import KpiStat from '@/components/planning/KpiStat'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import { budgetApi, versionApi, lineApi, budgetCategoryApi, cashflowApi, forecastApi } from './budgetApi'
 import LoadBoqModal from '../../projects/[code]/_features/budget/components/modals/LoadBoqModal'
+import LoadResourceCostsModal from '../../projects/[code]/_features/budget/components/modals/LoadResourceCostsModal'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
@@ -55,6 +56,7 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const versionModal = useModal()
   const lineModal = useModal()
   const loadBoqModal = useModal()
+  const loadResourceCostsModal = useModal()
   const [editingLine, setEditingLine] = useState(null)
 
   const loadBudgets = useCallback(async (pickBudgetId) => {
@@ -157,7 +159,7 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
               </div>
               <div className="d-flex gap-1 flex-wrap">
                 {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:import-broken" loading={acting} onClick={loadBoqModal.show}>Load BOQ</AppButton>}
-                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:users-group-rounded-broken" loading={acting} onClick={() => act(() => versionApi.loadResourceCosts(versionId), 'Loaded resource costs.')}>Resource Costs</AppButton>}
+                {isDraft && can.update && <AppButton variant="soft-info" size="sm" icon="solar:users-group-rounded-broken" loading={acting} onClick={loadResourceCostsModal.show}>Resource Costs</AppButton>}
                 {isDraft && can.update && <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" loading={acting} onClick={() => act(() => versionApi.submit(versionId), 'Submitted for approval.')}>Submit</AppButton>}
                 {version.status === 'approved' && can.freeze && <AppButton variant="soft-success" size="sm" icon="solar:lock-broken" loading={acting} onClick={() => act(() => versionApi.freeze(versionId), 'Version frozen.')}>Freeze</AppButton>}
                 {['frozen', 'approved'].includes(version.status) && can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:refresh-broken" loading={acting} onClick={() => act(() => versionApi.syncActuals(versionId), 'Actuals synced.')}>Sync Actuals</AppButton>}
@@ -278,6 +280,17 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
         onConfirm={(payload) => {
           loadBoqModal.hide()
           act(() => versionApi.loadFromBoq(versionId, payload), 'Loaded from BOQ.')
+        }}
+      />
+      <LoadResourceCostsModal
+        show={loadResourceCostsModal.open}
+        onHide={loadResourceCostsModal.hide}
+        companyId={companyId}
+        projectCode={projectCode}
+        loading={acting}
+        onConfirm={(payload) => {
+          loadResourceCostsModal.hide()
+          act(() => versionApi.loadResourceCosts(versionId, payload), 'Loaded resource costs.')
         }}
       />
     </>
