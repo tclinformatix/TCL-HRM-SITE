@@ -10,7 +10,6 @@ export default function LessonModal({
   show,
   onHide,
   projectCode,
-  companyId,
   onSuccess,
 }) {
   const [form, setForm] = useState({})
@@ -28,7 +27,6 @@ export default function LessonModal({
     setSubmitting(true)
     try {
       await lessonApi.create({
-        company: companyId,
         project: projectCode,
         title: form.title.trim(),
         what_happened: form.what_happened,

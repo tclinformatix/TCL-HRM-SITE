@@ -7,7 +7,7 @@ import { useModal } from '@/hooks/useModalView'
 import { assumptionApi, constraintApi } from '../../utils/riskApi'
 import ScopedLogModal from '../modals/ScopedLogModal'
 
-export default function LogsTab({ projectCode, companyId, can }) {
+export default function LogsTab({ projectCode, can }) {
   const [assumptions, setAssumptions] = useState([])
   const [constraints, setConstraints] = useState([])
   const aModal = useModal()
@@ -15,21 +15,21 @@ export default function LogsTab({ projectCode, companyId, can }) {
 
   const loadA = useCallback(async () => {
     try {
-      const d = await assumptionApi.list(companyId, projectCode)
+      const d = await assumptionApi.list(projectCode)
       setAssumptions(d?.results || d || [])
     } catch {
       /* ignore */
     }
-  }, [companyId, projectCode])
+  }, [projectCode])
 
   const loadC = useCallback(async () => {
     try {
-      const d = await constraintApi.list(companyId, projectCode)
+      const d = await constraintApi.list(projectCode)
       setConstraints(d?.results || d || [])
     } catch {
       /* ignore */
     }
-  }, [companyId, projectCode])
+  }, [projectCode])
 
   useEffect(() => {
     loadA()
@@ -87,7 +87,6 @@ export default function LogsTab({ projectCode, companyId, can }) {
         onHide={aModal.hide}
         kind="assumption"
         projectCode={projectCode}
-        companyId={companyId}
         onSuccess={loadA}
       />
       <ScopedLogModal
@@ -95,7 +94,6 @@ export default function LogsTab({ projectCode, companyId, can }) {
         onHide={cModal.hide}
         kind="constraint"
         projectCode={projectCode}
-        companyId={companyId}
         onSuccess={loadC}
       />
     </Row>

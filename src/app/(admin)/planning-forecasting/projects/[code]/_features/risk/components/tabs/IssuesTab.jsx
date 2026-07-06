@@ -15,7 +15,7 @@ import { issueApi } from '../../utils/riskApi'
 import IssueModal from '../modals/IssueModal'
 import useIssueTableConfig from '../../hooks/useIssueTableConfig'
 
-export default function IssuesTab({ projectCode, companyId, can }) {
+export default function IssuesTab({ projectCode, can }) {
   const [selected, setSelected] = useState(null)
   const modal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
@@ -39,8 +39,6 @@ export default function IssuesTab({ projectCode, companyId, can }) {
     pageSize,
     patchUrl,
   } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
     filterKeys: [],
     defaultPageSize: 20,
   })
@@ -64,9 +62,9 @@ export default function IssuesTab({ projectCode, companyId, can }) {
 
   const loadIssues = useCallback(() => {
     if (projectCode) {
-      fetchList(companyId, page, pageSize)
+      fetchList(projectCode, page, pageSize)
     }
-  }, [fetchList, companyId, projectCode, page, pageSize])
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
     loadIssues()
@@ -134,7 +132,7 @@ export default function IssuesTab({ projectCode, companyId, can }) {
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
-        company={companyId}
+        company={projectCode}
         emptyText="No issues logged."
       />
 
@@ -142,7 +140,6 @@ export default function IssuesTab({ projectCode, companyId, can }) {
         show={modal.open}
         onHide={modal.hide}
         projectCode={projectCode}
-        companyId={companyId}
         record={selected}
         onSuccess={loadIssues}
       />

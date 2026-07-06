@@ -11,7 +11,6 @@ export default function RiskModal({
   show,
   onHide,
   projectCode,
-  companyId,
   record,
   onSuccess,
   threatTypeOptions,
@@ -113,7 +112,7 @@ export default function RiskModal({
       if (isEdit) {
         saved = await riskApi.update(record.id, body)
       } else {
-        saved = await riskApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+        saved = await riskApi.create({ level: 'project', project: projectCode, ...body })
       }
       showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(saved)

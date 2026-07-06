@@ -25,7 +25,7 @@ const SUB_TABS = [
   { eventKey: 'lessons', label: 'Lessons', icon: 'solar:lightbulb-broken' },
 ]
 
-export default function RiskTab({ projectCode, companyId }) {
+export default function RiskTab({ projectCode }) {
   const [activeTab, setActiveTab] = useState('register')
   const [scheduleId, setScheduleId] = useState('')
 
@@ -52,21 +52,20 @@ export default function RiskTab({ projectCode, companyId }) {
   } = useModuleUtils(
     riskApi.utils,
     {
-      threat_type: { default: {}, deps: [projectCode, null, companyId] },
-      response_strategy: { default: {}, deps: [projectCode, null, companyId] },
-      risk_status: { default: {}, deps: [projectCode, null, companyId] },
-      probability_levels: { default: {}, deps: [projectCode, null, companyId] },
-      impact_levels: { default: {}, deps: [projectCode, null, companyId] },
-      companies: { default: [], deps: [projectCode, null, companyId] },
-      portfolio: { default: [], deps: [projectCode, null, companyId] },
-      risk_categories: { default: [], deps: [projectCode, null, companyId] },
-      employee: { default: [], deps: [projectCode, null, companyId] },
-      project_schedules: { default: [], deps: [projectCode, null, companyId] },
-      schedule_task: { default: [], deps: [projectCode, scheduleId, companyId] },
+      threat_type: { default: {}, deps: [projectCode, null] },
+      response_strategy: { default: {}, deps: [projectCode, null] },
+      risk_status: { default: {}, deps: [projectCode, null] },
+      probability_levels: { default: {}, deps: [projectCode, null] },
+      impact_levels: { default: {}, deps: [projectCode, null] },
+      companies: { default: [], deps: [projectCode, null] },
+      portfolio: { default: [], deps: [projectCode, null] },
+      risk_categories: { default: [], deps: [projectCode, null] },
+      employee: { default: [], deps: [projectCode, null] },
+      project_schedules: { default: [], deps: [projectCode, null] },
+      schedule_task: { default: [], deps: [projectCode, scheduleId] },
     },
     {
       skipMount: true,
-      companyId,
     }
   )
 
@@ -81,7 +80,6 @@ export default function RiskTab({ projectCode, companyId }) {
   const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
 
 
-  if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
   if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
   if (!can.view) return <AccessDeniedView tabName="Risk" />
 
@@ -92,7 +90,6 @@ export default function RiskTab({ projectCode, companyId }) {
         {activeTab === 'register' && (
           <RegisterTab
             projectCode={projectCode}
-            companyId={companyId}
             can={can}
             threatTypeOptions={threatTypeOptions}
             responseStrategyOptions={responseStrategyOptions}
@@ -106,10 +103,10 @@ export default function RiskTab({ projectCode, companyId }) {
             setScheduleId={setScheduleId}
           />
         )}
-        {activeTab === 'matrix' && <MatrixTab projectCode={projectCode} companyId={companyId} />}
-        {activeTab === 'issues' && <IssuesTab projectCode={projectCode} companyId={companyId} can={can} />}
-        {activeTab === 'logs' && <LogsTab projectCode={projectCode} companyId={companyId} can={can} />}
-        {activeTab === 'lessons' && <LessonsTab projectCode={projectCode} companyId={companyId} can={can} />}
+        {activeTab === 'matrix' && <MatrixTab projectCode={projectCode} />}
+        {activeTab === 'issues' && <IssuesTab projectCode={projectCode} can={can} />}
+        {activeTab === 'logs' && <LogsTab projectCode={projectCode} can={can} />}
+        {activeTab === 'lessons' && <LessonsTab projectCode={projectCode} can={can} />}
       </CardBody>
     </Card>
   )

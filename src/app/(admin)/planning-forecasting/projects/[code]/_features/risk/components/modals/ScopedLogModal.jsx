@@ -14,7 +14,6 @@ export default function ScopedLogModal({
   onHide,
   kind,
   projectCode,
-  companyId,
   onSuccess,
 }) {
   const isAssumption = kind === 'assumption'
@@ -38,7 +37,7 @@ export default function ScopedLogModal({
     setSubmitting(true)
     try {
       const api = isAssumption ? assumptionApi : constraintApi
-      await api.create({ company: companyId, level: 'project', project: projectCode, ...form })
+      await api.create({ level: 'project', project: projectCode, ...form })
       showToast(`${isAssumption ? 'Assumption' : 'Constraint'} added.`, 'success')
       onSuccess()
       onHide()

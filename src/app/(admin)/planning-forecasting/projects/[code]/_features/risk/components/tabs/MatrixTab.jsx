@@ -12,7 +12,7 @@ const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
-export default function MatrixTab({ projectCode, companyId }) {
+export default function MatrixTab({ projectCode }) {
   const [risks, setRisks] = useState([])
   const [exposure, setExposure] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -21,14 +21,14 @@ export default function MatrixTab({ projectCode, companyId }) {
     setLoading(true)
     Promise.all([
       riskApi.list(projectCode).then((d) => d?.results || []).catch(() => []),
-      riskAnalyticsApi.exposure(companyId, projectCode).then((d) => d?.data || d).catch(() => null),
+      riskAnalyticsApi.exposure(projectCode).then((d) => d?.data || d).catch(() => null),
     ])
       .then(([r, e]) => {
         setRisks(r)
         setExposure(e)
       })
       .finally(() => setLoading(false))
-  }, [companyId, projectCode])
+  }, [projectCode])
 
   const series = useMemo(() => {
     const grid = {}

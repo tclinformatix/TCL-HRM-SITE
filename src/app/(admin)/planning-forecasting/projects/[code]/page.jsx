@@ -180,7 +180,7 @@ const ProjectWorkspacePage = () => {
             ) : activeTab === 'forecast' ? (
               <ForecastTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'risk' ? (
-              <RiskTab projectCode={projectCode} companyId={companyId} />
+              <RiskTab projectCode={projectCode} />
             ) : activeTab === 'stakeholders' ? (
               <StakeholdersTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'quality' ? (

@@ -29,7 +29,6 @@ export default function RiskDetailPage() {
 
   const projectCode = decodeURIComponent(params.code)
   const id = params.id
-  const companyId = searchParams.get('company_id') || ''
 
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(true)
@@ -62,17 +61,17 @@ export default function RiskDetailPage() {
   } = useModuleUtils(
     riskApi.utils,
     {
-      threat_type: { default: {}, deps: [projectCode, null, companyId] },
-      response_strategy: { default: {}, deps: [projectCode, null, companyId] },
-      risk_status: { default: {}, deps: [projectCode, null, companyId] },
-      probability_levels: { default: {}, deps: [projectCode, null, companyId] },
-      impact_levels: { default: {}, deps: [projectCode, null, companyId] },
-      risk_categories: { default: [], deps: [projectCode, null, companyId] },
-      employee: { default: [], deps: [projectCode, null, companyId] },
-      project_schedules: { default: [], deps: [projectCode, null, companyId] },
-      schedule_task: { default: [], deps: [projectCode, scheduleId, companyId] },
+      threat_type: { default: {}, deps: [projectCode, null] },
+      response_strategy: { default: {}, deps: [projectCode, null] },
+      risk_status: { default: {}, deps: [projectCode, null] },
+      probability_levels: { default: {}, deps: [projectCode, null] },
+      impact_levels: { default: {}, deps: [projectCode, null] },
+      risk_categories: { default: [], deps: [projectCode, null] },
+      employee: { default: [], deps: [projectCode, null] },
+      project_schedules: { default: [], deps: [projectCode, null] },
+      schedule_task: { default: [], deps: [projectCode, scheduleId] },
     },
-    { companyId }
+    { skipMount: true }
   )
 
   const threatTypeOptions = useOpt(threat_type)
@@ -125,7 +124,7 @@ export default function RiskDetailPage() {
   }, [id, detail, loadDetail, triggerConfirm])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=risk&company_id=${companyId}`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=risk`)
   }
 
   // Lookup human-readable values
@@ -363,7 +362,6 @@ export default function RiskDetailPage() {
           show={editModal.open}
           onHide={editModal.hide}
           projectCode={projectCode}
-          companyId={companyId}
           record={detail}
           onSuccess={loadDetail}
           threatTypeOptions={threatTypeOptions}

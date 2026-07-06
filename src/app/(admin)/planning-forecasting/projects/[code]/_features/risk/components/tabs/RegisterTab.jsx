@@ -19,7 +19,6 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 export default function RegisterTab({
   projectCode,
-  companyId,
   can,
   threatTypeOptions,
   responseStrategyOptions,
@@ -57,8 +56,6 @@ export default function RegisterTab({
     pageSize,
     patchUrl,
   } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
     filterKeys: [],
     defaultPageSize: 20,
   })
@@ -82,9 +79,9 @@ export default function RegisterTab({
 
   const loadRisks = useCallback(() => {
     if (projectCode) {
-      fetchList(companyId, page, pageSize)
+      fetchList(projectCode, page, pageSize)
     }
-  }, [fetchList, companyId, projectCode, page, pageSize])
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
     loadRisks()
@@ -102,9 +99,9 @@ export default function RegisterTab({
 
   const handleView = useCallback(
     (row) => {
-      router.push(`/planning-forecasting/projects/${projectCode}/risks/${row.id}?company_id=${companyId}`)
+      router.push(`/planning-forecasting/projects/${projectCode}/risks/${row.id}`)
     },
-    [router, projectCode, companyId]
+    [router, projectCode]
   )
 
   const { columns, actions } = useRiskTableConfig({
@@ -187,7 +184,7 @@ export default function RegisterTab({
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         onRowClick={handleView}
-        company={companyId}
+        company={projectCode}
         emptyText="No risks logged."
       />
 
@@ -195,13 +192,12 @@ export default function RegisterTab({
         show={editModal.open}
         onHide={editModal.hide}
         projectCode={projectCode}
-        companyId={companyId}
         record={selected}
         onSuccess={(saved) => {
           loadRisks()
           const id = saved?.data?.id || saved?.id
           if (!selected && id) {
-            router.push(`/planning-forecasting/projects/${projectCode}/risks/${id}?company_id=${companyId}`)
+            router.push(`/planning-forecasting/projects/${projectCode}/risks/${id}`)
           }
         }}
         threatTypeOptions={threatTypeOptions}

@@ -12,7 +12,6 @@ export default function IssueModal({
   show,
   onHide,
   projectCode,
-  companyId,
   record,
   onSuccess,
 }) {

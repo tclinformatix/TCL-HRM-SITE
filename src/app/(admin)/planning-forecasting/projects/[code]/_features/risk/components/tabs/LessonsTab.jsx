@@ -9,7 +9,7 @@ import { showToast } from '@/utils/toast'
 import { lessonApi } from '../../utils/riskApi'
 import LessonModal from '../modals/LessonModal'
 
-export default function LessonsTab({ projectCode, companyId, can }) {
+export default function LessonsTab({ projectCode, can }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
@@ -17,14 +17,14 @@ export default function LessonsTab({ projectCode, companyId, can }) {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const d = await lessonApi.list(companyId, projectCode)
+      const d = await lessonApi.list(projectCode)
       setRows(d?.results || d || [])
     } catch (err) {
       showToast(err.message || 'Failed to load lessons.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId, projectCode])
+  }, [projectCode])
 
   useEffect(() => {
     load()
@@ -90,7 +90,6 @@ export default function LessonsTab({ projectCode, companyId, can }) {
         show={modal.open}
         onHide={modal.hide}
         projectCode={projectCode}
-        companyId={companyId}
         onSuccess={load}
       />
     </>
