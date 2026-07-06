@@ -513,7 +513,10 @@ const CreateBudgetModal = ({ show, onHide, projectCode, companyId, onSuccess }) 
           <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }, { value: 'mixed', label: 'Mixed' }]} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
           <div><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )
@@ -541,7 +544,10 @@ const VersionModal = ({ show, onHide, budgetId, onSuccess }) => {
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )
@@ -579,7 +585,12 @@ const LineModal = ({ show, onHide, versionId, record, categoryOptions, onSuccess
           </Row>
           <Form.Text muted>Planned amount is computed from quantity × unit rate (+ tax) by the backend.</Form.Text>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Add'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save' : 'Add'}
+          </AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )
@@ -610,7 +621,10 @@ const BudgetCategoryModal = ({ show, onHide, companyId, categories, onSuccess })
             <Col md={6}><UniversalSearchableDropdown options={parentOptions} value={form.parent} label="Parent" onChange={(e) => set('parent', e.target.value)} placeholder="None" showIcon={false} /></Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )

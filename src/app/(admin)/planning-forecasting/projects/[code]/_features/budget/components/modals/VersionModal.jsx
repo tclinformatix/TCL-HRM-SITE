@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 import { versionApi } from '../../utils/budgetApi'
+import AppButton from '@/components/ui/AppButton'
 
 export default function VersionModal({ show, onHide, budgetId, versionTypeOptions, onSuccess }) {
   const [form, setForm] = useState({})
@@ -65,10 +66,8 @@ export default function VersionModal({ show, onHide, budgetId, versionTypeOption
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Creating…</>) : 'Create'}
-          </Button>
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

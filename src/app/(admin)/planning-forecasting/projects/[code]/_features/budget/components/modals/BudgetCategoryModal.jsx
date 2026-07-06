@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
@@ -184,14 +185,10 @@ export default function BudgetCategoryModal({ show, onHide, companyId, record, o
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (
-              <><Spinner size="sm" className="me-2" />{isEdit ? 'Saving…' : 'Creating…'}</>
-            ) : (
-              isEdit ? 'Save Changes' : 'Create'
-            )}
-          </Button>
+          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save Changes' : 'Create'}
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
