@@ -884,6 +884,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction',
         parentKey: 'planning-forecasting',
       },
+      {
+        // slug: planning-wip (deep-links straight to the WIP tab of Construction & WIP)
+        key: 'planning-wip',
+        label: 'Work in Progress (WIP)',
+        url: '/planning-forecasting/construction?tab=wip',
+        parentKey: 'planning-forecasting',
+      },
     ],
   },
   {
