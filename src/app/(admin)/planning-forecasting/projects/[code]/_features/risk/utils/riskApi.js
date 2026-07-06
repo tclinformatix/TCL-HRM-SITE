@@ -27,6 +27,13 @@ const LESSONS = `${RK}/lessons`
 export const riskApi = {
   list: (companyId, projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
   get: (id) => GET(`${REG}/${id}/get-risk/`),
+  utils: (projectCode, scheduleId) => {
+    const p = new URLSearchParams()
+    if (projectCode) p.set('project_code', projectCode)
+    if (scheduleId) p.set('project_schedule_id', scheduleId)
+    const s = p.toString()
+    return GET(`${REG}/utils/${s ? `?${s}` : ''}`)
+  },
   create: (data) => POST(`${REG}/create-risk/`, data),
   update: (id, data) => PATCH(`${REG}/${id}/update-risk/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-risk/`),

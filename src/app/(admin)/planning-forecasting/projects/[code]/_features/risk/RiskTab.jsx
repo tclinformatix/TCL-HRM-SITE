@@ -14,14 +14,12 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { riskApi, riskResponseApi, riskAnalyticsApi, issueApi, assumptionApi, constraintApi, lessonApi } from './utils/riskApi'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
-const RISK_TYPE = [{ value: 'threat', label: 'Threat' }, { value: 'opportunity', label: 'Opportunity' }]
-const RISK_STATUS = ['identified', 'assessed', 'planned', 'in_treatment', 'mitigated', 'occurred', 'closed'].map((v) => ({ value: v, label: v.replace(/_/g, ' ') }))
-const STRATEGY = ['avoid', 'transfer', 'mitigate', 'accept', 'exploit', 'enhance', 'share'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const LEVELS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))
 const SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
 const SUB_TABS = [
   { eventKey: 'register', label: 'Register', icon: 'solar:danger-triangle-broken' },
@@ -35,6 +33,7 @@ const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? '
 
 const RiskTab = ({ projectCode, companyId }) => {
   const [activeTab, setActiveTab] = useState('register')
+  const [scheduleId, setScheduleId] = useState('')
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
     'view',
@@ -42,6 +41,47 @@ const RiskTab = ({ projectCode, companyId }) => {
     'update',
     'delete',
   ])
+
+  // Fetch dropdown data using the useModuleUtils hook with skipMount: true
+  const {
+    threat_type = {},
+    response_strategy = {},
+    risk_status = {},
+    probability_levels = {},
+    impact_levels = {},
+    risk_categories = [],
+    employee = [],
+    project_schedules = [],
+    schedule_task = [],
+  } = useModuleUtils(
+    riskApi.utils,
+    {
+      threat_type: { default: {}, deps: [projectCode] },
+      response_strategy: { default: {}, deps: [projectCode] },
+      risk_status: { default: {}, deps: [projectCode] },
+      probability_levels: { default: {}, deps: [projectCode] },
+      impact_levels: { default: {}, deps: [projectCode] },
+      companies: { default: [], deps: [projectCode] },
+      portfolio: { default: [], deps: [projectCode] },
+      risk_categories: { default: [], deps: [projectCode] },
+      employee: { default: [], deps: [projectCode] },
+      project_schedules: { default: [], deps: [projectCode] },
+      schedule_task: { default: [], deps: [projectCode, scheduleId] },
+    },
+    {
+      skipMount: true,
+    }
+  )
+
+  const threatTypeOptions = useOpt(threat_type)
+  const responseStrategyOptions = useOpt(response_strategy)
+  const riskStatusOptions = useOpt(risk_status)
+  const probabilityLevelOptions = useOpt(probability_levels)
+  const impactLevelOptions = useOpt(impact_levels)
+  const riskCategoryOptions = useOpt(risk_categories, 'id', 'name')
+  const employeeOptions = useOpt(employee, 'employee_id', 'employee_full_name')
+  const projectScheduleOptions = useOpt(project_schedules, 'id', 'title')
+  const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
 
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
   if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
@@ -51,7 +91,23 @@ const RiskTab = ({ projectCode, companyId }) => {
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
       <CardBody>
-        {activeTab === 'register' && <RegisterView projectCode={projectCode} companyId={companyId} can={can} />}
+        {activeTab === 'register' && (
+          <RegisterView
+            projectCode={projectCode}
+            companyId={companyId}
+            can={can}
+            threatTypeOptions={threatTypeOptions}
+            responseStrategyOptions={responseStrategyOptions}
+            riskStatusOptions={riskStatusOptions}
+            probabilityLevelOptions={probabilityLevelOptions}
+            impactLevelOptions={impactLevelOptions}
+            riskCategoryOptions={riskCategoryOptions}
+            employeeOptions={employeeOptions}
+            projectScheduleOptions={projectScheduleOptions}
+            scheduleTaskOptions={scheduleTaskOptions}
+            setScheduleId={setScheduleId}
+          />
+        )}
         {activeTab === 'matrix' && <MatrixView projectCode={projectCode} companyId={companyId} />}
         {activeTab === 'issues' && <IssuesView projectCode={projectCode} companyId={companyId} can={can} />}
         {activeTab === 'logs' && <LogsView projectCode={projectCode} companyId={companyId} can={can} />}
@@ -62,7 +118,21 @@ const RiskTab = ({ projectCode, companyId }) => {
 }
 
 // ── Register ──
-const RegisterView = ({ projectCode, companyId, can }) => {
+const RegisterView = ({
+  projectCode,
+  companyId,
+  can,
+  threatTypeOptions,
+  responseStrategyOptions,
+  riskStatusOptions,
+  probabilityLevelOptions,
+  impactLevelOptions,
+  riskCategoryOptions,
+  employeeOptions,
+  projectScheduleOptions,
+  scheduleTaskOptions,
+  setScheduleId,
+}) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
@@ -107,30 +177,124 @@ const RegisterView = ({ projectCode, companyId, can }) => {
           </tbody>
         </Table>
       )}
-      <RiskModal show={editModal.open} onHide={editModal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
-      <AssessModal show={assessModal.open} onHide={assessModal.hide} risk={selected} onSuccess={load} />
-      <ResponsesModal show={respModal.open} onHide={respModal.hide} risk={selected} can={can} />
+      <RiskModal
+        show={editModal.open}
+        onHide={editModal.hide}
+        projectCode={projectCode}
+        companyId={companyId}
+        record={selected}
+        onSuccess={load}
+        threatTypeOptions={threatTypeOptions}
+        responseStrategyOptions={responseStrategyOptions}
+        riskStatusOptions={riskStatusOptions}
+        probabilityLevelOptions={probabilityLevelOptions}
+        impactLevelOptions={impactLevelOptions}
+        riskCategoryOptions={riskCategoryOptions}
+        employeeOptions={employeeOptions}
+        projectScheduleOptions={projectScheduleOptions}
+        scheduleTaskOptions={scheduleTaskOptions}
+        setScheduleId={setScheduleId}
+      />
+      <AssessModal
+        show={assessModal.open}
+        onHide={assessModal.hide}
+        risk={selected}
+        onSuccess={load}
+        probabilityLevelOptions={probabilityLevelOptions}
+        impactLevelOptions={impactLevelOptions}
+      />
+      <ResponsesModal
+        show={respModal.open}
+        onHide={respModal.hide}
+        risk={selected}
+        can={can}
+        responseStrategyOptions={responseStrategyOptions}
+      />
     </>
   )
 }
 
-const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) => {
+const RiskModal = ({
+  show,
+  onHide,
+  projectCode,
+  companyId,
+  record,
+  onSuccess,
+  threatTypeOptions,
+  responseStrategyOptions,
+  riskStatusOptions,
+  probabilityLevelOptions,
+  impactLevelOptions,
+  riskCategoryOptions,
+  employeeOptions,
+  projectScheduleOptions,
+  scheduleTaskOptions,
+  setScheduleId,
+}) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ title: record?.title || '', risk_type: record?.risk_type || 'threat', description: record?.description || '', probability_level: String(record?.probability_level || 3), impact_level: String(record?.impact_level || 3), status: record?.status || 'identified', response_strategy: record?.response_strategy || '', schedule_impact_days: record?.schedule_impact_days ?? '', cost_impact_amount: record?.cost_impact_amount ?? '' }) }, [show, record])
+
+  useEffect(() => {
+    if (!show) return
+    const scheduleVal = record?.project_schedule ? String(record.project_schedule) : ''
+    setScheduleId(scheduleVal)
+    setForm({
+      title: record?.title || '',
+      risk_type: record?.risk_type || 'threat',
+      description: record?.description || '',
+      probability_level: String(record?.probability_level || 3),
+      impact_level: String(record?.impact_level || 3),
+      status: record?.status || 'identified',
+      response_strategy: record?.response_strategy || '',
+      schedule_impact_days: record?.schedule_impact_days ?? '',
+      cost_impact_amount: record?.cost_impact_amount ?? '',
+      category: record?.category ? String(record.category) : '',
+      owner: record?.owner ? String(record.owner) : '',
+      project_schedule: scheduleVal,
+      schedule_task: record?.schedule_task ? String(record.schedule_task) : '',
+    })
+  }, [show, record, setScheduleId])
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+
+  const handleScheduleChange = (e) => {
+    const val = e.target.value
+    setScheduleId(val)
+    setForm((f) => ({
+      ...f,
+      project_schedule: val,
+      schedule_task: '',
+    }))
+  }
+
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { title: form.title.trim(), risk_type: form.risk_type, description: form.description, probability_level: Number(form.probability_level), impact_level: Number(form.impact_level), status: form.status, response_strategy: form.response_strategy || null, schedule_impact_days: form.schedule_impact_days === '' ? null : Number(form.schedule_impact_days), cost_impact_amount: form.cost_impact_amount === '' ? null : Number(form.cost_impact_amount) }
+      const body = {
+        title: form.title.trim(),
+        risk_type: form.risk_type,
+        description: form.description,
+        probability_level: Number(form.probability_level),
+        impact_level: Number(form.impact_level),
+        status: form.status,
+        response_strategy: form.response_strategy || null,
+        schedule_impact_days: form.schedule_impact_days === '' ? null : Number(form.schedule_impact_days),
+        cost_impact_amount: form.cost_impact_amount === '' ? null : Number(form.cost_impact_amount),
+        category: form.category || null,
+        owner: form.owner || null,
+        project_schedule: form.project_schedule || null,
+        schedule_task: form.schedule_task || null,
+      }
       if (isEdit) await riskApi.update(record.id, body)
       else await riskApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
       showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save risk.', 'danger') } finally { setSubmitting(false) }
   }
+
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">{isEdit ? 'Edit Risk' : 'New Risk'}</Modal.Title></Modal.Header>
@@ -138,14 +302,56 @@ const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) 
         <Modal.Body>
           <Row className="g-3">
             <Col md={8}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></Col>
-            <Col md={4}><UniversalSearchableDropdown options={RISK_TYPE} value={form.risk_type} label="Type" onChange={(e) => set('risk_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={4}><UniversalSearchableDropdown options={threatTypeOptions} value={form.risk_type} label="Type" onChange={(e) => set('risk_type', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
-            <Col md={3}><UniversalSearchableDropdown options={LEVELS} value={form.probability_level} label="Probability" onChange={(e) => set('probability_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={3}><UniversalSearchableDropdown options={LEVELS} value={form.impact_level} label="Impact" onChange={(e) => set('impact_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={STRATEGY} value={form.response_strategy} label="Response Strategy" onChange={(e) => set('response_strategy', e.target.value)} placeholder="None" showIcon={false} /></Col>
-            <Col md={4}><UniversalSearchableDropdown options={RISK_STATUS} value={form.status} label="Status" onChange={(e) => set('status', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={3}><UniversalSearchableDropdown options={probabilityLevelOptions} value={form.probability_level} label="Probability" onChange={(e) => set('probability_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={3}><UniversalSearchableDropdown options={impactLevelOptions} value={form.impact_level} label="Impact" onChange={(e) => set('impact_level', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={responseStrategyOptions} value={form.response_strategy} label="Response Strategy" onChange={(e) => set('response_strategy', e.target.value)} placeholder="None" showIcon={false} /></Col>
+            <Col md={4}><UniversalSearchableDropdown options={riskStatusOptions} value={form.status} label="Status" onChange={(e) => set('status', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
             <Col md={4}><Form.Label>Schedule Impact (d)</Form.Label><Form.Control type="number" value={form.schedule_impact_days} onChange={(e) => set('schedule_impact_days', e.target.value)} /></Col>
             <Col md={4}><Form.Label>Cost Impact</Form.Label><Form.Control type="number" value={form.cost_impact_amount} onChange={(e) => set('cost_impact_amount', e.target.value)} /></Col>
+            
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={riskCategoryOptions}
+                value={form.category || ''}
+                label="Category"
+                onChange={(e) => set('category', e.target.value)}
+                placeholder="Optional"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={employeeOptions}
+                value={form.owner || ''}
+                label="Owner"
+                onChange={(e) => set('owner', e.target.value)}
+                placeholder="Optional"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={projectScheduleOptions}
+                value={form.project_schedule || ''}
+                label="Linked Schedule"
+                onChange={handleScheduleChange}
+                placeholder="Optional"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={scheduleTaskOptions}
+                value={form.schedule_task || ''}
+                label="Linked Task"
+                onChange={(e) => set('schedule_task', e.target.value)}
+                placeholder="Optional"
+                showIcon={false}
+                disabled={!form.project_schedule}
+              />
+            </Col>
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Create'}</Button></Modal.Footer>
@@ -154,7 +360,7 @@ const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) 
   )
 }
 
-const AssessModal = ({ show, onHide, risk, onSuccess }) => {
+const AssessModal = ({ show, onHide, risk, onSuccess, probabilityLevelOptions, impactLevelOptions }) => {
   const [p, setP] = useState('3')
   const [i, setI] = useState('3')
   const [submitting, setSubmitting] = useState(false)
@@ -171,8 +377,8 @@ const AssessModal = ({ show, onHide, risk, onSuccess }) => {
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={6}><UniversalSearchableDropdown options={LEVELS} value={p} label="Probability" onChange={(e) => setP(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={LEVELS} value={i} label="Impact" onChange={(e) => setI(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={probabilityLevelOptions} value={p} label="Probability" onChange={(e) => setP(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
+            <Col md={6}><UniversalSearchableDropdown options={impactLevelOptions} value={i} label="Impact" onChange={(e) => setI(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
           </Row>
           <div className="mt-2 text-muted small">Score: <Badge bg={scoreVariant(Number(p) * Number(i))}>{Number(p) * Number(i)}</Badge></div>
         </Modal.Body>
@@ -182,7 +388,7 @@ const AssessModal = ({ show, onHide, risk, onSuccess }) => {
   )
 }
 
-const ResponsesModal = ({ show, onHide, risk, can }) => {
+const ResponsesModal = ({ show, onHide, risk, can, responseStrategyOptions }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -209,7 +415,7 @@ const ResponsesModal = ({ show, onHide, risk, can }) => {
         {can.create && (
           <Form onSubmit={add} className="border-top pt-3">
             <Row className="g-2 align-items-end">
-              <Col md={3}><UniversalSearchableDropdown options={STRATEGY} value={form.response_kind} label="Kind" onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))} showIcon={false} hidePlaceholderOption /></Col>
+              <Col md={3}><UniversalSearchableDropdown options={responseStrategyOptions} value={form.response_kind} label="Kind" onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))} showIcon={false} hidePlaceholderOption /></Col>
               <Col md={5}><Form.Label>Action</Form.Label><Form.Control value={form.action_description} onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))} /></Col>
               <Col md={2}><Form.Label>Due</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))} /></Col>
               <Col md={2}><AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>Add</AppButton></Col>
