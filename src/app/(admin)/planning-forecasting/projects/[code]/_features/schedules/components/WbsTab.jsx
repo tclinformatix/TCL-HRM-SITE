@@ -73,7 +73,6 @@ const WbsTab = ({
           actions={wbsActions}
           loading={ganttLoading}
           showSerial={false}
-          rowClassName={(t) => (t.is_critical_path ? 'border-start border-3 border-danger' : '')}
         />
       )}
     </>
