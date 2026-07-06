@@ -15,6 +15,7 @@ import useDelaysTableConfig from '../../hooks/useDelaysTableConfig'
 export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
+  const [editingRow, setEditingRow] = useState(null)
   const modal = useModal()
 
   const {
@@ -51,6 +52,11 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     load()
   }, [load])
 
+  const edit = (r) => {
+    setEditingRow(r)
+    modal.show()
+  }
+
   const remove = (r) => {
     triggerConfirm({
       actionName: 'Delete Delay Event',
@@ -68,12 +74,22 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     })
   }
 
-  const { columns } = useDelaysTableConfig({ can, remove })
+  const handleLogDelayClick = () => {
+    setEditingRow(null)
+    modal.show()
+  }
+
+  const handleHideModal = () => {
+    setEditingRow(null)
+    modal.hide()
+  }
+
+  const { columns } = useDelaysTableConfig({ can, edit, remove })
 
   return (
     <>
       <div className="d-flex justify-content-end mb-2">
-        {can.update && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>Log Delay</AppButton>}
+        {can.update && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={handleLogDelayClick}>Log Delay</AppButton>}
       </div>
       {loading ? <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div> : (
         <TableView
@@ -84,28 +100,40 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
           emptyText="No delay events."
         />
       )}
-      <DelayModal show={modal.open} onHide={modal.hide} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} taskOptions={taskOptions} />
+      <DelayModal show={modal.open} onHide={handleHideModal} editingRow={editingRow} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} taskOptions={taskOptions} />
     </>
   )
 }
 
-const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions, taskOptions }) => {
+const DelayModal = ({ show, onHide, editingRow, scheduleId, onSuccess, delayTypeOptions, taskOptions }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     if (show) {
-      setForm({
-        delay_type: delayTypeOptions?.[0]?.value || 'weather',
-        task: '',
-        start_date: '',
-        expected_days: '',
-        actual_days: '',
-        impact_on_critical: false,
-        description: '',
-      })
+      if (editingRow) {
+        setForm({
+          delay_type: editingRow.delay_type || 'weather',
+          task: editingRow.task || '',
+          start_date: editingRow.start_date || '',
+          expected_days: editingRow.expected_days ?? '',
+          actual_days: editingRow.actual_days ?? '',
+          impact_on_critical: !!editingRow.impact_on_critical,
+          description: editingRow.description || '',
+        })
+      } else {
+        setForm({
+          delay_type: delayTypeOptions?.[0]?.value || 'weather',
+          task: '',
+          start_date: '',
+          expected_days: '',
+          actual_days: '',
+          impact_on_critical: false,
+          description: '',
+        })
+      }
     }
-  }, [show, delayTypeOptions])
+  }, [show, editingRow, delayTypeOptions])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -113,7 +141,7 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions, tas
     e.preventDefault()
     setSubmitting(true)
     try {
-      await delayEventApi.create({
+      const payload = {
         schedule: scheduleId,
         task: form.task || null,
         delay_type: form.delay_type,
@@ -122,12 +150,19 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions, tas
         actual_days: form.actual_days === '' ? null : Number(form.actual_days),
         impact_on_critical: form.impact_on_critical || false,
         description: form.description,
-      })
-      showToast('Delay logged.', 'success')
+      }
+
+      if (editingRow) {
+        await delayEventApi.update(editingRow.id, payload)
+        showToast('Delay updated.', 'success')
+      } else {
+        await delayEventApi.create(payload)
+        showToast('Delay logged.', 'success')
+      }
       onSuccess()
       onHide()
     } catch (err) {
-      showToast(err.message || 'Failed to log delay.', 'danger')
+      showToast(err.message || `Failed to ${editingRow ? 'update' : 'log'} delay.`, 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -135,7 +170,11 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions, tas
 
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">Log Delay Event</Modal.Title></Modal.Header>
+      <Modal.Header closeButton>
+        <Modal.Title className="fs-16 fw-semibold text-primary">
+          {editingRow ? 'Edit Delay Event' : 'Log Delay Event'}
+        </Modal.Title>
+      </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">

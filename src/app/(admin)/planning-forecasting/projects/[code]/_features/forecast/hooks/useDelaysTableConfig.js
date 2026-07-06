@@ -6,7 +6,7 @@ import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
-export const useDelaysTableConfig = ({ can, remove }) => {
+export const useDelaysTableConfig = ({ can, edit, remove }) => {
   const columns = useMemo(
     () => [
       {
@@ -57,18 +57,26 @@ export const useDelaysTableConfig = ({ can, remove }) => {
               label: 'Actions',
               align: 'right',
               render: (_, row) => (
-                <AppButton
-                  variant="soft-danger"
-                  size="sm"
-                  icon="solar:trash-bin-trash-broken"
-                  onClick={() => remove(row)}
-                />
+                <div className="d-flex justify-content-end gap-1">
+                  <AppButton
+                    variant="soft-primary"
+                    size="sm"
+                    icon="solar:pen-broken"
+                    onClick={() => edit(row)}
+                  />
+                  <AppButton
+                    variant="soft-danger"
+                    size="sm"
+                    icon="solar:trash-bin-trash-broken"
+                    onClick={() => remove(row)}
+                  />
+                </div>
               ),
             },
           ]
         : []),
     ],
-    [can?.update, remove]
+    [can?.update, edit, remove]
   )
 
   return { columns }
