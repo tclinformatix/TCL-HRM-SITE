@@ -166,8 +166,8 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions }) =
               />
             </Col>
             <Col md={6}>
-              <Form.Label>Start Date</Form.Label>
-              <Form.Control type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} />
+              <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
+              <Form.Control type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} required />
             </Col>
             <Col md={6}>
               <Form.Label>Expected Days</Form.Label>
