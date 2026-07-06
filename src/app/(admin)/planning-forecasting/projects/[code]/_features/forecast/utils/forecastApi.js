@@ -40,6 +40,8 @@ export const forecastScheduleApi = {
   autoReschedule: (id, { mode, apply } = {}) => POST(`${SCH}/${id}/auto-reschedule/${qs({ mode, apply })}`, {}),
   simulate: (id, data) => POST(`${SCH}/${id}/simulate/`, data),
   simulations: (id) => GET(`${SCH}/${id}/simulations/`),
+  history: (id) => GET(`${SCH}/${id}/get-analysis-history/`),
+  modelHistory: () => GET(`${SCH}/get-analysis-model-history/`),
 }
 
 export const delayEventApi = {

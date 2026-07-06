@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { Row, Col, Spinner, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import KpiStat from '@/components/planning/KpiStat'
 import TableView from '@/components/table/TableView'
 import { showToast } from '@/utils/toast'
@@ -17,6 +19,19 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
   const [cp, setCp] = useState(null)
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
 
   const { columns } = useEvmTableConfig()
 
@@ -73,7 +88,26 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
         <span className="text-muted small">Earned-value metrics + critical path (run CPM first if empty).</span>
-        {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={acting} onClick={recalc}>Recalculate CPM</AppButton>}
+        <div className="d-flex align-items-center gap-2">
+          {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={acting} onClick={recalc}>Recalculate CPM</AppButton>}
+          {can.auditView && (
+            <AppButton
+              variant="soft-secondary"
+              size="sm"
+              icon="solar:history-broken"
+              onClick={() => openHistory(() => forecastScheduleApi.history(scheduleId), 'Schedule Analysis History')}
+              title="View Schedule Analysis Audit History"
+            >
+              Analysis History
+            </AppButton>
+          )}
+          <ModelHistoryButton
+            show={can.auditViewModel}
+            size="sm"
+            onClick={() => openHistory(() => forecastScheduleApi.modelHistory(), 'Schedule Analysis Model History')}
+            title="View Schedule Analysis Model Audit History"
+          />
+        </div>
       </div>
       {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : (
         <>
@@ -100,6 +134,12 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
           )}
         </>
       )}
+      <RecordHistoryModal
+        show={historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
+      />
     </>
   )
 }
