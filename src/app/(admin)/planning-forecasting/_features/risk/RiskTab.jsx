@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -14,6 +15,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import TableView from '@/components/table/TableView'
+import { useResponsesTableConfig } from '@/app/(admin)/planning-forecasting/projects/[code]/_features/risk/hooks/useResponsesTableConfig'
 import { riskApi, riskResponseApi, riskAnalyticsApi, issueApi, assumptionApi, constraintApi, lessonApi } from './riskApi'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -156,16 +159,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
   })
   const [utilsLoading, setUtilsLoading] = useState(false)
 
-  const [form, setForm] = useState({
-    response_kind: 'mitigation',
-    action_description: '',
-    owner: '',
-    due_date: '',
-    status: 'planned',
-    cost_estimate: '',
-    effectiveness: 'medium',
-    trigger_condition: '',
-  })
+  const router = useRouter()
 
   // Load responses list
   const load = useCallback(async () => {
@@ -180,6 +174,52 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
       setLoading(false)
     }
   }, [risk])
+
+  // Delete response
+  const remove = useCallback(async (r) => {
+    try {
+      await riskResponseApi.remove(r.id)
+      showToast('Response removed.', 'success')
+      load()
+    } catch (err) {
+      showToast(err.message || 'Failed to remove response.', 'danger')
+    }
+  }, [load])
+
+  const handleView = useCallback(
+    (row) => {
+      router.push(`/planning-forecasting/projects/${projectCode}/risks/${risk?.id}/responses/${row.id}`)
+    },
+    [router, projectCode, risk?.id]
+  )
+
+  // Lookup helper for owner
+  const getOwnerLabel = useCallback((ownerId) => {
+    if (!ownerId) return '—'
+    const emp = (utilsData.employee || []).find((e) => e.employee_id === ownerId)
+    return emp ? `${emp.employee_full_name} (${emp.employee_id})` : ownerId
+  }, [utilsData.employee])
+
+  const { columns, actions } = useResponsesTableConfig({
+    can,
+    utilsData,
+    getOwnerLabel,
+    onView: handleView,
+    onDelete: remove,
+  })
+
+  const [form, setForm] = useState({
+    response_kind: 'mitigation',
+    action_description: '',
+    owner: '',
+    due_date: '',
+    status: 'planned',
+    cost_estimate: '',
+    effectiveness: 'medium',
+    trigger_condition: '',
+  })
+
+
 
   // Fetch response utilities / dropdowns
   useEffect(() => {
@@ -250,12 +290,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
     }))
   }, [utilsData.status])
 
-  // Lookup helper for owner
-  const getOwnerLabel = (ownerId) => {
-    if (!ownerId) return '—'
-    const emp = (utilsData.employee || []).find((e) => e.employee_id === ownerId)
-    return emp ? `${emp.employee_full_name} (${emp.employee_id})` : ownerId
-  }
+
 
   // Create response
   const add = async (e) => {
@@ -268,6 +303,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
       return showToast('Trigger condition is required for contingency/fallback responses.', 'danger')
     }
 
+    if (form.cost_estimate === '' || form.cost_estimate == null || isNaN(Number(form.cost_estimate))) {
+      return showToast('Cost estimate is required.', 'danger')
+    }
+
     setAdding(true)
     try {
       const payload = {
@@ -277,7 +316,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
         owner: form.owner || null,
         due_date: form.due_date || null,
         status: form.status,
-        cost_estimate: form.cost_estimate !== '' ? Number(form.cost_estimate) : null,
+        cost_estimate: Number(form.cost_estimate),
         effectiveness: form.effectiveness,
       }
       
@@ -314,16 +353,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
     }
   }
 
-  // Delete response
-  const remove = async (r) => {
-    try {
-      await riskResponseApi.remove(r.id)
-      showToast('Response removed.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to remove response.', 'danger')
-    }
-  }
+
 
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="xl">
@@ -344,70 +374,15 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
               No responses registered for this risk.
             </div>
           ) : (
-            <div className="table-responsive border rounded">
-              <Table bordered hover className="align-middle mb-0" style={{ minWidth: '800px' }}>
-                <thead className="bg-light">
-                  <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                    <th className="text-start" style={{ width: '120px' }}>Kind</th>
-                    <th className="text-start">Action Description</th>
-                    <th className="text-start" style={{ width: '180px' }}>Owner</th>
-                    <th className="text-start" style={{ width: '100px' }}>Effectiveness</th>
-                    <th className="text-start" style={{ width: '110px' }}>Due Date</th>
-                    <th className="text-end" style={{ width: '130px' }}>Cost Estimate</th>
-                    <th className="text-center" style={{ width: '110px' }}>Status</th>
-                    {can.update && <th className="text-end" style={{ width: '60px' }}></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id}>
-                      <td className="text-capitalize text-start">
-                        <span className={`badge ${
-                          r.response_kind === 'mitigation' ? 'bg-soft-success text-success' :
-                          r.response_kind === 'contingency' ? 'bg-soft-warning text-warning' :
-                          'bg-soft-info text-info'
-                        } border text-capitalize px-2 py-1`}>
-                          {utilsData.response_kinds?.[r.response_kind] || r.response_kind}
-                        </span>
-                      </td>
-                      <td className="text-start">
-                        <div className="fw-medium">{r.action_description}</div>
-                        {r.trigger_condition && (
-                          <div className="text-muted small mt-1 font-monospace" style={{ fontSize: '0.75rem' }}>
-                            <span className="text-info fw-semibold">Trigger:</span> {r.trigger_condition}
-                          </div>
-                        )}
-                      </td>
-                      <td className="text-start small">{getOwnerLabel(r.owner)}</td>
-                      <td className="text-capitalize text-start small">
-                        {utilsData.effectiveness?.[r.effectiveness] || r.effectiveness || '—'}
-                      </td>
-                      <td className="small text-start">{r.due_date || '—'}</td>
-                      <td className="text-end font-monospace">
-                        {r.cost_estimate != null
-                          ? Number(r.cost_estimate).toLocaleString(undefined, {
-                              minimumFractionDigits: 3,
-                              maximumFractionDigits: 3,
-                            })
-                          : '—'}
-                      </td>
-                      <td className="text-center">
-                        <StatusBadge value={r.status} />
-                      </td>
-                      {can.update && (
-                        <td className="text-end">
-                          <AppButton
-                            variant="soft-danger"
-                            size="sm"
-                            icon="solar:trash-bin-trash-broken"
-                            onClick={() => remove(r)}
-                          />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+            <div className="border rounded" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+              <TableView
+                data={rows}
+                columns={columns}
+                actions={actions}
+                emptyText="No responses registered for this risk."
+                bordered
+                showSerial={false}
+              />
             </div>
           )}
         </div>
@@ -429,6 +404,8 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
               <Col md={6}>
                 <Form.Label>Action Description <span className="text-danger">*</span></Form.Label>
                 <Form.Control
+                  as="textarea"
+                  rows={2}
                   value={form.action_description || ''}
                   onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))}
                   placeholder="Describe the action to be taken..."
@@ -464,7 +441,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                 />
               </Col>
               <Col md={3}>
-                <Form.Label>Cost Estimate</Form.Label>
+                <Form.Label>Cost Estimate <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   type="number"
                   step="0.001"
