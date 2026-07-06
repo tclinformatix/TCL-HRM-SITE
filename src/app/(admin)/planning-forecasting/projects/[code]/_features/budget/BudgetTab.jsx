@@ -12,6 +12,7 @@ import useActionConfirm from '@/hooks/useActionConfirm'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -46,7 +47,11 @@ const SUB_TABS = [
 const BudgetTab = ({ projectCode, companyId }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+
   const urlVersionId = searchParams.get('versionId')
+  const page = Number(searchParams.get('page')) || 1
+  const pageSize = Number(searchParams.get('page_size')) || 20
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
     'view',
@@ -87,8 +92,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const [taskStatus, setTaskStatus] = useState(null)
 
   const [lines, setLines] = useState({ results: [], count: 0 })
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(20)
 
   const [variance, setVariance] = useState([])
   const [cashflow, setCashflow] = useState([])
@@ -157,21 +160,17 @@ const BudgetTab = ({ projectCode, companyId }) => {
       setVersionId(targetId)
 
       if (targetId && targetId !== currentUrlParam) {
-        const params = new URLSearchParams(window.location.search)
-        params.set('versionId', targetId)
-        router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+        patchUrl({ versionId: targetId })
       }
     } catch (err) {
       showToast(err.message || 'Failed to load versions.', 'danger')
     }
-  }, [router])
+  }, [patchUrl])
 
   const handleSelectVersion = useCallback((id) => {
     setVersionId(id)
-    const params = new URLSearchParams(window.location.search)
-    params.set('versionId', id)
-    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
-  }, [router])
+    patchUrl({ versionId: id })
+  }, [patchUrl])
 
   const loadVersionDetail = useCallback(async (id) => {
     if (!id) { setVersion(null); return }
@@ -342,11 +341,8 @@ const BudgetTab = ({ projectCode, companyId }) => {
                 lineModal.show()
               }}
               onDeleteLine={handleDeleteLine}
-              onPageChange={(p) => setPage(p)}
-              onPageSizeChange={(sz) => {
-                setPageSize(sz)
-                setPage(1)
-              }}
+              onPageChange={(p) => patchUrl({ page: p })}
+              onPageSizeChange={(sz) => patchUrl({ page_size: sz, page: 1 })}
             />
           )}
 
