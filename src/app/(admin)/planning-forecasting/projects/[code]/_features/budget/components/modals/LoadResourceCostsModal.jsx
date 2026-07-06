@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { Modal, Form, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import AppButton from '@/components/ui/AppButton'
 import { lineApi } from '../../utils/budgetApi'
 
 export default function LoadResourceCostsModal({
@@ -70,20 +71,13 @@ export default function LoadResourceCostsModal({
             </Form.Text>
           </div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={loading}>
+        <Modal.Footer className="py-1">
+          <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={loading}>
             Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={loading}>
-            {loading ? (
-              <>
-                <Spinner size="sm" className="me-2" />
-                Loading…
-              </>
-            ) : (
-              'Load'
-            )}
-          </Button>
+          </AppButton>
+          <AppButton variant="primary" size="sm" type="submit" loading={loading}>
+            Load
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
