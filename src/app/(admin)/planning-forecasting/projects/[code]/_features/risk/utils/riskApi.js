@@ -25,7 +25,7 @@ const ISSUES = `${RK}/issues`
 const LESSONS = `${RK}/lessons`
 
 export const riskApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${REG}/${id}/get-risk/`),
   utils: (projectCode, scheduleId) => {
     const p = new URLSearchParams()

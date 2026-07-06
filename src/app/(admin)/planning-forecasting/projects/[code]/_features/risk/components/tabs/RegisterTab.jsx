@@ -1,18 +1,33 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
+import { useCallback, useEffect, useState, useMemo } from 'react'
+import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import StatusBadge from '@/components/planning/StatusBadge'
-import { useModal } from '@/hooks/useModalView'
+import FilterContainer from '@/components/ui/FilterContainer'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
 import { riskApi } from '../../utils/riskApi'
 import RiskModal from '../modals/RiskModal'
 import AssessModal from '../modals/AssessModal'
 import ResponsesModal from '../modals/ResponsesModal'
+import useRiskTableConfig from '../../hooks/useRiskTableConfig'
+import { useModal } from '@/hooks/useModalView'
 
-const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
+const LEVEL_OPTIONS = [
+  { value: 'project', label: 'Project' },
+  { value: 'company', label: 'Company' },
+  { value: 'portfolio', label: 'Portfolio' },
+]
+
+const PRIORITY_OPTIONS = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'critical', label: 'Critical' },
+]
 
 export default function RegisterTab({
   projectCode,
@@ -29,42 +44,121 @@ export default function RegisterTab({
   scheduleTaskOptions,
   setScheduleId,
 }) {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
   const assessModal = useModal()
   const respModal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await riskApi.list(companyId, projectCode)
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load risks.', 'danger')
-    } finally {
-      setLoading(false)
+  const {
+    pageNo: page,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+    activeFilterCount,
+    handleFilterChange,
+    handleClearFilters,
+  } = useModuleFilters({
+    filterKeys: ['level', 'status', 'priority', 'risk_type', 'category', 'owner'],
+    defaultPageSize: 20,
+  })
+
+  const fetchRisks = useCallback(
+    (cId, size, pageNum, filters) => {
+      return riskApi.list(projectCode, {
+        page: pageNum,
+        page_size: size,
+        ...filters,
+      })
+    },
+    [projectCode]
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchRisks)
+
+  const loadRisks = useCallback(() => {
+    if (projectCode) {
+      fetchList(companyId, page, pageSize, activeFilters)
     }
-  }, [companyId, projectCode])
+  }, [fetchList, companyId, projectCode, page, pageSize, activeFilters])
 
   useEffect(() => {
-    load()
-  }, [load])
+    loadRisks()
+  }, [loadRisks])
 
   const act = async (fn, msg) => {
     try {
       await fn()
       showToast(msg, 'success')
-      load()
+      loadRisks()
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
     }
   }
 
-  return (
-    <>
-      <div className="d-flex justify-content-end mb-2">
+  const { columns, actions } = useRiskTableConfig({
+    can,
+    onAssess: (r) => {
+      setSelected(r)
+      assessModal.show()
+    },
+    onResponses: (r) => {
+      setSelected(r)
+      respModal.show()
+    },
+    onEdit: (r) => {
+      setSelected(r)
+      editModal.show()
+    },
+    onClose: (r) => {
+      act(
+        () => riskApi.close(r.id, { closure_reason: 'Closed from register' }),
+        'Risk closed.'
+      )
+    },
+    onDelete: (r) => act(() => riskApi.remove(r.id), 'Risk deleted.'),
+  })
+
+  const appliedFilters = useMemo(() => {
+    const list = []
+    if (activeFilters.level) {
+      list.push({ key: 'level', label: 'Level', value: activeFilters.level })
+    }
+    if (activeFilters.status) {
+      const opt = riskStatusOptions.find((o) => o.value === activeFilters.status)
+      list.push({ key: 'status', label: 'Status', value: opt ? opt.label : activeFilters.status })
+    }
+    if (activeFilters.priority) {
+      list.push({ key: 'priority', label: 'Priority', value: activeFilters.priority })
+    }
+    if (activeFilters.risk_type) {
+      const opt = threatTypeOptions.find((o) => o.value === activeFilters.risk_type)
+      list.push({ key: 'risk_type', label: 'Type', value: opt ? opt.label : activeFilters.risk_type })
+    }
+    if (activeFilters.category) {
+      const opt = riskCategoryOptions.find((o) => o.value === activeFilters.category)
+      list.push({ key: 'category', label: 'Category', value: opt ? opt.label : activeFilters.category })
+    }
+    if (activeFilters.owner) {
+      const opt = employeeOptions.find((o) => o.value === activeFilters.owner)
+      list.push({ key: 'owner', label: 'Owner', value: opt ? opt.label : activeFilters.owner })
+    }
+    return list
+  }, [activeFilters, riskStatusOptions, threatTypeOptions, riskCategoryOptions, employeeOptions])
+
+  const handleRemoveFilter = (key) => {
+    handleFilterChange(key, '')
+  }
+
+  const headerActions = useMemo(
+    () => (
+      <div className="d-flex align-items-center gap-2">
         {can.create && (
           <AppButton
             variant="primary"
@@ -79,121 +173,118 @@ export default function RegisterTab({
           </AppButton>
         )}
       </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
+    ),
+    [can.create, editModal]
+  )
+
+  return (
+    <>
+      <FilterContainer
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        onRemoveFilter={handleRemoveFilter}
+      >
+        <Row className="g-2">
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              options={LEVEL_OPTIONS}
+              value={activeFilters.level || ''}
+              label="Level"
+              onChange={(e) => handleFilterChange('level', e.target.value)}
+              placeholder="All"
+              showIcon={false}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              options={threatTypeOptions}
+              value={activeFilters.risk_type || ''}
+              label="Type"
+              onChange={(e) => handleFilterChange('risk_type', e.target.value)}
+              placeholder="All"
+              showIcon={false}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              options={riskStatusOptions}
+              value={activeFilters.status || ''}
+              label="Status"
+              onChange={(e) => handleFilterChange('status', e.target.value)}
+              placeholder="All"
+              showIcon={false}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              options={PRIORITY_OPTIONS}
+              value={activeFilters.priority || ''}
+              label="Priority"
+              onChange={(e) => handleFilterChange('priority', e.target.value)}
+              placeholder="All"
+              showIcon={false}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              options={riskCategoryOptions}
+              value={activeFilters.category || ''}
+              label="Category"
+              onChange={(e) => handleFilterChange('category', e.target.value)}
+              placeholder="All"
+              showIcon={false}
+            />
+          </Col>
+          <Col xs={12} sm={6} md={4} lg={2}>
+            <UniversalSearchableDropdown
+              options={employeeOptions}
+              value={activeFilters.owner || ''}
+              label="Owner"
+              onChange={(e) => handleFilterChange('owner', e.target.value)}
+              placeholder="All"
+              showIcon={false}
+            />
+          </Col>
+        </Row>
+        <div className="d-flex justify-content-end gap-2 mt-2">
+          <AppButton
+            variant="soft-secondary"
+            size="sm"
+            onClick={handleClearFilters}
+            disabled={activeFilterCount === 0}
+          >
+            Clear Filters
+          </AppButton>
         </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">No risks logged.</InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Ref</th>
-              <th>Title</th>
-              <th>Type</th>
-              <th>P×I</th>
-              <th>Score</th>
-              <th>Strategy</th>
-              <th>Status</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="font-monospace small">{r.risk_ref}</td>
-                <td className="fw-medium">{r.title}</td>
-                <td>
-                  <Badge bg={r.risk_type === 'opportunity' ? 'success' : 'danger'} className="text-capitalize">
-                    {r.risk_type}
-                  </Badge>
-                </td>
-                <td>{r.probability_level}×{r.impact_level}</td>
-                <td>
-                  <Badge bg={scoreVariant(Number(r.inherent_score) || (r.probability_level * r.impact_level))}>
-                    {r.inherent_score ?? r.probability_level * r.impact_level}
-                  </Badge>
-                </td>
-                <td className="text-capitalize">{r.response_strategy || '—'}</td>
-                <td><StatusBadge value={r.status} /></td>
-                <td className="text-end text-nowrap">
-                  {can.update && (
-                    <AppButton
-                      variant="soft-info"
-                      size="sm"
-                      icon="solar:scale-broken"
-                      title="Assess"
-                      onClick={() => {
-                        setSelected(r)
-                        assessModal.show()
-                      }}
-                    />
-                  )}
-                  {can.update && (
-                    <AppButton
-                      variant="soft-primary"
-                      size="sm"
-                      icon="solar:shield-check-broken"
-                      title="Responses"
-                      className="ms-1"
-                      onClick={() => {
-                        setSelected(r)
-                        respModal.show()
-                      }}
-                    />
-                  )}
-                  {can.update && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      icon="solar:pen-2-broken"
-                      title="Edit"
-                      className="ms-1"
-                      onClick={() => {
-                        setSelected(r)
-                        editModal.show()
-                      }}
-                    />
-                  )}
-                  {can.update && r.status !== 'closed' && (
-                    <AppButton
-                      variant="soft-success"
-                      size="sm"
-                      icon="solar:check-circle-broken"
-                      title="Close"
-                      className="ms-1"
-                      onClick={() =>
-                        act(
-                          () => riskApi.close(r.id, { closure_reason: 'Closed from register' }),
-                          'Risk closed.'
-                        )
-                      }
-                    />
-                  )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      title="Delete"
-                      className="ms-1"
-                      onClick={() => act(() => riskApi.remove(r.id), 'Risk deleted.')}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+      </FilterContainer>
+
+      <SmartTableSection
+        data={rows}
+        columns={columns}
+        actions={actions}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={companyId}
+        emptyText="No risks logged."
+        headerActions={headerActions}
+        title="Risks"
+        titleIcon="solar:danger-triangle-broken"
+        titleBadge={pagination.totalRecords || 0}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="search by title, risk ref, description"
+      />
+
       <RiskModal
         show={editModal.open}
         onHide={editModal.hide}
         projectCode={projectCode}
         companyId={companyId}
         record={selected}
-        onSuccess={load}
+        onSuccess={loadRisks}
         threatTypeOptions={threatTypeOptions}
         responseStrategyOptions={responseStrategyOptions}
         riskStatusOptions={riskStatusOptions}
@@ -209,7 +300,7 @@ export default function RegisterTab({
         show={assessModal.open}
         onHide={assessModal.hide}
         risk={selected}
-        onSuccess={load}
+        onSuccess={loadRisks}
         probabilityLevelOptions={probabilityLevelOptions}
         impactLevelOptions={impactLevelOptions}
       />

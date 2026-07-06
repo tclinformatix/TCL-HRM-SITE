@@ -20,7 +20,7 @@ export default function MatrixTab({ projectCode, companyId }) {
   useEffect(() => {
     setLoading(true)
     Promise.all([
-      riskApi.list(companyId, projectCode).then((d) => d?.results || []).catch(() => []),
+      riskApi.list(projectCode).then((d) => d?.results || []).catch(() => []),
       riskAnalyticsApi.exposure(companyId, projectCode).then((d) => d?.data || d).catch(() => null),
     ])
       .then(([r, e]) => {
