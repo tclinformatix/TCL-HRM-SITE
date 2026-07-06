@@ -41,6 +41,8 @@ export const riskApi = {
   submitAcceptance: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
   escalate: (id, data) => POST(`${REG}/${id}/escalate/`, data ?? {}),
   close: (id, data) => POST(`${REG}/${id}/close/`, data ?? {}),
+  getHistory: (id, params = {}) => GET(`${REG}/${id}/get-risk-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${REG}/get-risk-model-history/${qs(params)}`),
 }
 
 export const riskResponseApi = {

@@ -15,6 +15,8 @@ import AssessModal from '../modals/AssessModal'
 import ResponsesModal from '../modals/ResponsesModal'
 import useRiskTableConfig from '../../hooks/useRiskTableConfig'
 import { useModal } from '@/hooks/useModalView'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 const LEVEL_OPTIONS = [
   { value: 'project', label: 'Project' },
@@ -48,6 +50,20 @@ export default function RegisterTab({
   const editModal = useModal()
   const assessModal = useModal()
   const respModal = useModal()
+
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
 
   const {
     pageNo: page,
@@ -125,6 +141,7 @@ export default function RegisterTab({
       )
     },
     onDelete: (r) => act(() => riskApi.remove(r.id), 'Risk deleted.'),
+    onHistory: (r) => openHistory(() => riskApi.getHistory(r.id), `Risk: ${r.title}`),
   })
 
   const appliedFilters = useMemo(() => {
@@ -174,9 +191,13 @@ export default function RegisterTab({
             New Risk
           </AppButton>
         )}
+        <ModelHistoryButton
+          show={can.auditViewModel}
+          onClick={() => openHistory(() => riskApi.getModelHistory(), 'Risk Model History')}
+        />
       </div>
     ),
-    [can.create, editModal]
+    [can.create, can.auditViewModel, editModal, openHistory]
   )
 
   return (
@@ -312,6 +333,12 @@ export default function RegisterTab({
         risk={selected}
         can={can}
         responseStrategyOptions={responseStrategyOptions}
+      />
+      <RecordHistoryModal
+        show={historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
       />
     </>
   )

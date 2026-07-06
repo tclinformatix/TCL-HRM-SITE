@@ -34,6 +34,8 @@ export default function RiskTab({ projectCode, companyId }) {
     'create',
     'update',
     'delete',
+    'audit-view',
+    'audit-view-model',
   ])
 
   // Fetch dropdown data using the useModuleUtils hook with skipMount: true

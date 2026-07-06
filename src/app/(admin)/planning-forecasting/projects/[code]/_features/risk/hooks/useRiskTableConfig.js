@@ -6,7 +6,7 @@ import StatusBadge from '@/components/planning/StatusBadge'
 
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
-export const useRiskTableConfig = ({ can, onAssess, onResponses, onEdit, onClose, onDelete }) => {
+export const useRiskTableConfig = ({ can, onAssess, onResponses, onEdit, onClose, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -95,6 +95,14 @@ export const useRiskTableConfig = ({ can, onAssess, onResponses, onEdit, onClose
         onClick: onClose,
       },
       {
+        key: 'history',
+        label: 'History',
+        icon: 'solar:clipboard-check-broken',
+        variant: 'soft-secondary',
+        visible: can?.auditView,
+        onClick: onHistory,
+      },
+      {
         key: 'delete',
         label: 'Delete',
         icon: 'solar:trash-bin-trash-broken',
@@ -103,7 +111,7 @@ export const useRiskTableConfig = ({ can, onAssess, onResponses, onEdit, onClose
         onClick: onDelete,
       },
     ],
-    [can?.update, can?.delete, onAssess, onResponses, onEdit, onClose, onDelete]
+    [can?.update, can?.delete, can?.auditView, onAssess, onResponses, onEdit, onClose, onDelete, onHistory]
   )
 
   return { columns, actions }

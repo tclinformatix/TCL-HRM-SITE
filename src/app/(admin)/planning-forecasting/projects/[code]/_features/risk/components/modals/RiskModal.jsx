@@ -46,6 +46,20 @@ export default function RiskModal({
       owner: record?.owner ? String(record.owner) : '',
       project_schedule: scheduleVal,
       schedule_task: record?.schedule_task ? String(record.schedule_task) : '',
+      cause: record?.cause || '',
+      effect: record?.effect || '',
+      impact_areas: Array.isArray(record?.impact_areas)
+        ? record.impact_areas
+        : typeof record?.impact_areas === 'object' && record?.impact_areas !== null
+        ? Object.keys(record.impact_areas)
+        : [],
+      identified_by: record?.identified_by ? String(record.identified_by) : '',
+      identified_date: record?.identified_date || '',
+      review_date: record?.review_date || '',
+      next_review_date: record?.next_review_date || '',
+      residual_probability_level: record?.residual_probability_level ? String(record.residual_probability_level) : '',
+      residual_impact_level: record?.residual_impact_level ? String(record.residual_impact_level) : '',
+      acceptance_justification: record?.acceptance_justification || '',
     })
   }, [show, record, setScheduleId])
 
@@ -64,6 +78,9 @@ export default function RiskModal({
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
+    if (form.response_strategy === 'accept' && !form.acceptance_justification?.trim()) {
+      return showToast('Acceptance justification is required when response strategy is Accept.', 'danger')
+    }
     setSubmitting(true)
     try {
       const body = {
@@ -80,6 +97,16 @@ export default function RiskModal({
         owner: form.owner || null,
         project_schedule: form.project_schedule || null,
         schedule_task: form.schedule_task || null,
+        cause: form.cause || null,
+        effect: form.effect || null,
+        impact_areas: form.impact_areas || [],
+        identified_by: form.identified_by || null,
+        identified_date: form.identified_date || null,
+        review_date: form.review_date || null,
+        next_review_date: form.next_review_date || null,
+        residual_probability_level: form.residual_probability_level ? Number(form.residual_probability_level) : null,
+        residual_impact_level: form.residual_impact_level ? Number(form.residual_impact_level) : null,
+        acceptance_justification: form.acceptance_justification || null,
       }
       if (isEdit) await riskApi.update(record.id, body)
       else await riskApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
@@ -121,6 +148,14 @@ export default function RiskModal({
               <Form.Label>Description</Form.Label>
               <Form.Control as="textarea" rows={2} value={form.description || ''} onChange={(e) => set('description', e.target.value)} />
             </Col>
+            <Col md={6}>
+              <Form.Label>Cause</Form.Label>
+              <Form.Control value={form.cause || ''} onChange={(e) => set('cause', e.target.value)} placeholder="e.g. Port congestion" />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Effect</Form.Label>
+              <Form.Control value={form.effect || ''} onChange={(e) => set('effect', e.target.value)} placeholder="e.g. Schedule slip on milestone" />
+            </Col>
             <Col md={3}>
               <UniversalSearchableDropdown
                 options={probabilityLevelOptions}
@@ -141,7 +176,27 @@ export default function RiskModal({
                 hidePlaceholderOption
               />
             </Col>
-            <Col md={6}>
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                options={probabilityLevelOptions}
+                value={form.residual_probability_level || ''}
+                label="Residual Probability"
+                onChange={(e) => set('residual_probability_level', e.target.value)}
+                showIcon={false}
+                placeholder="Optional"
+              />
+            </Col>
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                options={impactLevelOptions}
+                value={form.residual_impact_level || ''}
+                label="Residual Impact"
+                onChange={(e) => set('residual_impact_level', e.target.value)}
+                showIcon={false}
+                placeholder="Optional"
+              />
+            </Col>
+            <Col md={4}>
               <UniversalSearchableDropdown
                 options={responseStrategyOptions}
                 value={form.response_strategy || ''}
@@ -162,15 +217,6 @@ export default function RiskModal({
               />
             </Col>
             <Col md={4}>
-              <Form.Label>Schedule Impact (d)</Form.Label>
-              <Form.Control type="number" value={form.schedule_impact_days ?? ''} onChange={(e) => set('schedule_impact_days', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Cost Impact</Form.Label>
-              <Form.Control type="number" value={form.cost_impact_amount ?? ''} onChange={(e) => set('cost_impact_amount', e.target.value)} />
-            </Col>
-            
-            <Col md={6}>
               <UniversalSearchableDropdown
                 options={riskCategoryOptions}
                 value={form.category || ''}
@@ -180,7 +226,15 @@ export default function RiskModal({
                 showIcon={false}
               />
             </Col>
-            <Col md={6}>
+            <Col md={4}>
+              <Form.Label>Schedule Impact (d)</Form.Label>
+              <Form.Control type="number" value={form.schedule_impact_days ?? ''} onChange={(e) => set('schedule_impact_days', e.target.value)} />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Cost Impact</Form.Label>
+              <Form.Control type="number" value={form.cost_impact_amount ?? ''} onChange={(e) => set('cost_impact_amount', e.target.value)} />
+            </Col>
+            <Col md={4}>
               <UniversalSearchableDropdown
                 options={employeeOptions}
                 value={form.owner || ''}
@@ -190,7 +244,29 @@ export default function RiskModal({
                 showIcon={false}
               />
             </Col>
-            <Col md={6}>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={employeeOptions}
+                value={form.identified_by || ''}
+                label="Identified By"
+                onChange={(e) => set('identified_by', e.target.value)}
+                placeholder="Optional"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Identified Date</Form.Label>
+              <Form.Control type="date" value={form.identified_date || ''} onChange={(e) => set('identified_date', e.target.value)} />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Review Date</Form.Label>
+              <Form.Control type="date" value={form.review_date || ''} onChange={(e) => set('review_date', e.target.value)} />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Next Review Date</Form.Label>
+              <Form.Control type="date" value={form.next_review_date || ''} onChange={(e) => set('next_review_date', e.target.value)} />
+            </Col>
+            <Col md={4}>
               <UniversalSearchableDropdown
                 options={projectScheduleOptions}
                 value={form.project_schedule || ''}
@@ -200,7 +276,7 @@ export default function RiskModal({
                 showIcon={false}
               />
             </Col>
-            <Col md={6}>
+            <Col md={4}>
               <UniversalSearchableDropdown
                 options={scheduleTaskOptions}
                 value={form.schedule_task || ''}
@@ -211,6 +287,37 @@ export default function RiskModal({
                 disabled={!form.project_schedule}
               />
             </Col>
+            <Col md={12}>
+              <Form.Label className="d-block mb-1">Impact Areas</Form.Label>
+              {['schedule', 'cost', 'quality', 'safety', 'reputation'].map((area) => (
+                <Form.Check
+                  inline
+                  key={area}
+                  type="checkbox"
+                  label={area.charAt(0).toUpperCase() + area.slice(1)}
+                  checked={form.impact_areas?.includes(area) || false}
+                  onChange={(e) => {
+                    const checked = e.target.checked
+                    set('impact_areas', checked
+                      ? [...(form.impact_areas || []), area]
+                      : (form.impact_areas || []).filter((a) => a !== area)
+                    )
+                  }}
+                />
+              ))}
+            </Col>
+            {form.response_strategy === 'accept' && (
+              <Col md={12}>
+                <Form.Label>Acceptance Justification <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  value={form.acceptance_justification || ''}
+                  onChange={(e) => set('acceptance_justification', e.target.value)}
+                  placeholder="Why is this risk accepted? (e.g. Cost of mitigation exceeds impact)"
+                />
+              </Col>
+            )}
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
