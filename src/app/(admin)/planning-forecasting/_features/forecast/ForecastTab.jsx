@@ -153,11 +153,175 @@ const BurnView = ({ scheduleId }) => {
   const data = useMemo(() => ({
     labels: points.map((p) => p.as_of_date),
     datasets: [
-      { label: 'Planned', data: points.map((p) => Number(p.planned_value) || 0), borderColor: '#604ae3', backgroundColor: 'rgba(96,74,227,0.08)', fill: true, tension: 0.3 },
-      { label: 'Actual', data: points.map((p) => Number(p.actual_value) || 0), borderColor: '#5cc184', backgroundColor: 'rgba(92,193,132,0.1)', fill: true, tension: 0.3 },
-      { label: 'Remaining', data: points.map((p) => Number(p.remaining) || 0), borderColor: '#f0934e', borderDash: [5, 4], fill: false, tension: 0.3 },
+      {
+        label: 'Planned Value',
+        data: points.map((p) => Number(p.planned_value) || 0),
+        borderColor: '#6366f1',
+        backgroundColor: 'rgba(99, 102, 241, 0.04)',
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#6366f1',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#6366f1',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        tension: 0.35,
+      },
+      {
+        label: 'Actual Cost',
+        data: points.map((p) => Number(p.actual_value) || 0),
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.04)',
+        borderWidth: 3,
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#10b981',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#10b981',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: true,
+        tension: 0.35,
+      },
+      {
+        label: 'Remaining Value',
+        data: points.map((p) => Number(p.remaining) || 0),
+        borderColor: '#f59e0b',
+        borderWidth: 3,
+        borderDash: [5, 4],
+        pointRadius: 4,
+        pointHoverRadius: 7,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#f59e0b',
+        pointBorderWidth: 2,
+        pointHoverBackgroundColor: '#f59e0b',
+        pointHoverBorderColor: '#ffffff',
+        pointHoverBorderWidth: 2,
+        fill: false,
+        tension: 0.35,
+      },
     ],
   }), [points])
+
+  const options = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'index',
+      intersect: false,
+    },
+    plugins: {
+      legend: {
+        position: 'top',
+        align: 'end',
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'circle',
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 24,
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 12,
+            weight: '500',
+          },
+          color: '#475569',
+        },
+      },
+      tooltip: {
+        enabled: true,
+        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+        titleColor: '#ffffff',
+        titleFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 13,
+          weight: '600',
+        },
+        bodyColor: '#e2e8f0',
+        bodyFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 12,
+        },
+        padding: 12,
+        cornerRadius: 8,
+        borderColor: 'rgba(255, 255, 255, 0.1)',
+        borderWidth: 1,
+        usePointStyle: true,
+        boxWidth: 8,
+        boxHeight: 8,
+        boxPadding: 4,
+        callbacks: {
+          label: function (context) {
+            let label = context.dataset.label || ''
+            if (label) {
+              label += ': '
+            }
+            if (context.parsed.y !== null) {
+              const val = context.parsed.y
+              label += type === 'cost'
+                ? formatAmount(val)
+                : new Intl.NumberFormat('en-US').format(val)
+            }
+            return label
+          },
+        },
+      },
+    },
+    scales: {
+      y: {
+        grid: {
+          color: (context) => {
+            if (context.tick && context.tick.value === 0) {
+              return '#cbd5e1'
+            }
+            return '#f1f5f9'
+          },
+          lineWidth: (context) => {
+            if (context.tick && context.tick.value === 0) {
+              return 1.5
+            }
+            return 1
+          },
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          callback: function (value) {
+            return type === 'cost'
+              ? formatAmount(value)
+              : new Intl.NumberFormat('en-US').format(value)
+          },
+          padding: 8,
+        },
+      },
+      x: {
+        grid: {
+          display: false,
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          padding: 8,
+        },
+      },
+    },
+  }), [type])
 
   return (
     <>
@@ -168,7 +332,7 @@ const BurnView = ({ scheduleId }) => {
         {burn?.velocity != null && <Col xs="auto"><Badge bg="info">Velocity: {burn.velocity}</Badge></Col>}
       </Row>
       {points.length === 0 ? <InfoAlert variant="info" className="mb-0">No burn data. Run after logging progress on a baselined schedule.</InfoAlert> : (
-        <div style={{ minHeight: 340 }}><Line data={data} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }} height={340} /></div>
+        <div style={{ minHeight: 340 }}><Line data={data} options={options} height={340} /></div>
       )}
     </>
   )
@@ -328,8 +492,104 @@ const MonteCarloView = ({ scheduleId, can }) => {
   const base = sim?.p10_finish
   const chartData = useMemo(() => ({
     labels: ['P10', 'P50', 'P80', 'P90'],
-    datasets: [{ label: 'Days from P10', data: [0, daysBetween(base, sim?.p50_finish), daysBetween(base, sim?.p80_finish), daysBetween(base, sim?.p90_finish)], backgroundColor: ['#5cc184', '#604ae3', '#f0934e', '#e96767'] }],
+    datasets: [{
+      label: 'Days from P10',
+      data: [0, daysBetween(base, sim?.p50_finish), daysBetween(base, sim?.p80_finish), daysBetween(base, sim?.p90_finish)],
+      backgroundColor: ['#34d399', '#6366f1', '#f59e0b', '#f43f5e'],
+      borderRadius: 6,
+      borderWidth: 0,
+      barPercentage: 0.5,
+    }],
   }), [sim, base])
+
+  const options = useMemo(() => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false,
+      },
+      tooltip: {
+        enabled: true,
+        backgroundColor: 'rgba(15, 23, 42, 0.95)',
+        titleColor: '#ffffff',
+        titleFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 13,
+          weight: '600',
+        },
+        bodyColor: '#e2e8f0',
+        bodyFont: {
+          family: 'Inter, system-ui, -apple-system, sans-serif',
+          size: 12,
+        },
+        padding: 12,
+        cornerRadius: 8,
+        borderColor: 'rgba(255, 255, 255, 0.1)',
+        borderWidth: 1,
+        callbacks: {
+          label: function (context) {
+            let label = context.dataset.label || ''
+            if (label) {
+              label += ': '
+            }
+            if (context.parsed.y !== null) {
+              label += context.parsed.y + ' days'
+            }
+            return label
+          },
+        },
+      },
+    },
+    scales: {
+      y: {
+        title: {
+          display: true,
+          text: 'days later than P10',
+          color: '#475569',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+            weight: '500',
+          },
+        },
+        grid: {
+          color: '#f1f5f9',
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 11,
+          },
+          callback: function (value) {
+            return value + ' d'
+          },
+          padding: 8,
+        },
+      },
+      x: {
+        grid: {
+          display: false,
+        },
+        border: {
+          display: false,
+        },
+        ticks: {
+          color: '#64748b',
+          font: {
+            family: 'Inter, system-ui, -apple-system, sans-serif',
+            size: 12,
+            weight: '500',
+          },
+          padding: 8,
+        },
+      },
+    },
+  }), [])
 
   return (
     <>
@@ -350,7 +610,7 @@ const MonteCarloView = ({ scheduleId, can }) => {
             <Col xs={6} md={3}><KpiStat label="P90 finish" value={sim.p90_finish ? formatDate(sim.p90_finish) : '—'} icon="solar:calendar-broken" variant="danger" /></Col>
           </Row>
           <div className="text-muted small mb-2">Mean: {sim.mean_finish ? formatDate(sim.mean_finish) : '—'} · Std dev: {sim.std_dev_days ?? '—'} days · {sim.iterations} iterations</div>
-          <div style={{ minHeight: 280 }}><Bar data={chartData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { title: { display: true, text: 'days later than P10' } } } }} height={280} /></div>
+          <div style={{ minHeight: 280 }}><Bar data={chartData} options={options} height={280} /></div>
         </>
       )}
     </>
