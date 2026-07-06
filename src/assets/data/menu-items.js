@@ -683,6 +683,12 @@ export const MENU_ITEMS = [
         parentKey: 'accounting',
       },
       {
+        key: 'receipt-management',
+        label: 'Receipts (AR)',
+        url: '/accounting/receipt-management',
+        parentKey: 'accounting',
+      },
+      {
         key: 'accounting-reports',
         label: 'Financial Reports',
         url: '/accounting/accounting-reports',
@@ -1064,6 +1070,12 @@ export const MENU_ITEMS = [
         key: 'purchase-order',
         label: 'Purchase Order',
         url: '/procurement-management/purchase-order',
+        parentKey: 'procurement-management',
+      },
+      {
+        key: 'vendor-bill',
+        label: 'Vendor Bills',
+        url: '/procurement-management/vendor-bill',
         parentKey: 'procurement-management',
       },
     ],
