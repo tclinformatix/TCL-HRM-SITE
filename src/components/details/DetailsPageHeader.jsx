@@ -66,6 +66,7 @@ const DetailsPageHeader = ({
   resubmitIcon = 'solar:check-circle-broken',
   size = 'sm',
   className = '',
+  actions,
 }) => {
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
@@ -144,6 +145,7 @@ const DetailsPageHeader = ({
                     api={api}
                     id={record?.id}
                     modelName={modelName}
+                    actions={actions}
                     onWorkflowSuccess={onWorkflowSuccess}
                     enableWorkflow={resolvedEnableWorkflow}
                     requireReversalReason={requireReversalReason}

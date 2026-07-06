@@ -51,7 +51,7 @@ export const versionApi = {
   rollup: (id) => GET(`${VERSIONS}/${id}/rollup/`),
   loadFromBoq: (id) => POST(`${VERSIONS}/${id}/load-from-boq/`, {}),
   loadResourceCosts: (id) => POST(`${VERSIONS}/${id}/load-resource-costs/`, {}),
-  syncActuals: (id) => POST(`${VERSIONS}/${id}/sync-actuals/`, {}),
+  syncActuals: (id, data) => POST(`${VERSIONS}/${id}/sync-actuals/`, data),
   variance: (id, asOf) => GET(`${VERSIONS}/${id}/variance/${qs({ as_of: asOf })}`),
   history: (id) => GET(`${VERSIONS}/${id}/get-version-history/`),
   modelHistory: () => GET(`${VERSIONS}/get-version-model-history/`),
@@ -71,14 +71,23 @@ export const budgetCategoryApi = {
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),
   seedDefaults: (companyId) => POST(`${CATS}/seed-defaults/`, { company_id: companyId }),
+  utils: (companyId) => GET(`${CATS}/utils/${qs({ company_id: companyId })}`),
+  history: (id) => GET(`${CATS}/${id}/get-budget-category-history/`),
+  modelHistory: () => GET(`${CATS}/get-budget-category-model-history/`),
 }
 
 export const cashflowApi = {
   fetch: (budgetId) => GET(`${CASHFLOW}/fetch-cashflow/${qs({ budget: budgetId })}`),
   generate: (data) => POST(`${CASHFLOW}/generate/`, data),
+  history: (id) => GET(`${CASHFLOW}/${id}/get-cash-flow-plan-history/`),
+  modelHistory: () => GET(`${CASHFLOW}/get-cash-flow-plan-model-history/`),
+  bucketHistory: (id) => GET(`${CASHFLOW}/${id}/get-cash-flow-bucket-history`),
+  bucketModelHistory: () => GET(`${CASHFLOW}/get-cash-flow-bucket-model-history/`),
 }
 
 export const forecastApi = {
   fetch: (budgetId) => GET(`${FORECAST}/fetch-forecasts/${qs({ budget: budgetId })}`),
   recompute: (data) => POST(`${FORECAST}/recompute/`, data),
+  history: (id) => GET(`${FORECAST}/${id}/get-rolling-forecast-history/`),
+  modelHistory: () => GET(`${FORECAST}/get-rolling-forecast-model-history/`),
 }

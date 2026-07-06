@@ -28,6 +28,7 @@ import CreateBudgetModal from './components/modals/CreateBudgetModal'
 import EditBudgetModal from './components/modals/EditBudgetModal'
 import VersionModal from './components/modals/VersionModal'
 import LineModal from './components/modals/LineModal'
+import SyncActualsModal from './components/modals/SyncActualsModal'
 import LinesTab from './components/tabs/LinesTab'
 import VarianceTab from './components/tabs/VarianceTab'
 import ForecastTab from './components/tabs/ForecastTab'
@@ -95,6 +96,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
   const editBudgetModal = useModal()
   const versionModal = useModal()
   const lineModal = useModal()
+  const syncActualsModal = useModal()
   const [editingLine, setEditingLine] = useState(null)
 
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
@@ -233,15 +235,24 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
 
 
-  const act = async (fn, msg) => {
-    setActing(true)
-    try { await fn(); showToast(msg, 'success'); await loadVersions(budget.id, versionId); await loadVersionDetail(versionId); await loadLines(versionId) }
-    catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
-  }
-
   const loadVariance = useCallback(async () => { if (!versionId) return; try { const d = await versionApi.variance(versionId); setVariance(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [versionId])
   const loadCashflow = useCallback(async () => { if (!budget) return; try { const d = await cashflowApi.fetch(budget.id); setCashflow(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
   const loadForecasts = useCallback(async () => { if (!budget) return; try { const d = await forecastApi.fetch(budget.id); setForecasts(d?.data || d || []) } catch (err) { showToast(err.message, 'danger') } }, [budget])
+
+  const act = async (fn, msg) => {
+    setActing(true)
+    try {
+      await fn()
+      showToast(msg, 'success')
+      await loadVersions(budget.id, versionId)
+      await loadVersionDetail(versionId)
+      await loadLines(versionId)
+      if (activeTab === 'variance') await loadVariance()
+      if (activeTab === 'cashflow') await loadCashflow()
+      if (activeTab === 'forecast') await loadForecasts()
+    }
+    catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
+  }
 
   useEffect(() => {
     if (activeTab === 'variance') loadVariance()
@@ -310,6 +321,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
         projectCode={projectCode}
         companyId={companyId}
         openHistory={openHistory}
+        onSyncActualsClick={syncActualsModal.show}
       />
 
       <Card className="border">
@@ -346,7 +358,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
           {/* CASHFLOW */}
           {activeTab === 'cashflow' && (
-            <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} />
+            <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} openHistory={openHistory} />
           )}
 
           {/* FORECAST */}
@@ -358,18 +370,28 @@ const BudgetTab = ({ projectCode, companyId }) => {
               latestForecast={latestForecast}
               reloadForecasts={loadForecasts}
               can={can}
+              openHistory={openHistory}
             />
           )}
 
           {/* CATEGORIES */}
           {activeTab === 'categories' && (
-            <CategoriesView companyId={companyId} can={can} />
+            <CategoriesView companyId={companyId} can={can} openHistory={openHistory} />
           )}
         </CardBody>
       </Card>
 
       <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
+      <SyncActualsModal
+        show={syncActualsModal.open}
+        onHide={syncActualsModal.hide}
+        loading={acting}
+        onConfirm={(payload) => {
+          syncActualsModal.hide()
+          act(() => versionApi.syncActuals(versionId, payload), 'Actuals synced.')
+        }}
+      />
       {lineModal.open && (
         <LineModal
           show={lineModal.open}

@@ -25,6 +25,7 @@ export default function BudgetVersionSection({
   projectCode,
   companyId,
   openHistory,
+  onSyncActualsClick,
 }) {
   const isDraft = version?.status === 'draft'
 
@@ -145,7 +146,7 @@ export default function BudgetVersionSection({
                     size="sm"
                     icon="solar:refresh-broken"
                     loading={acting}
-                    onClick={() => act(() => versionApi.syncActuals(versionId), 'Actuals synced.')}
+                    onClick={onSyncActualsClick}
                   >
                     Sync Actuals
                   </AppButton>

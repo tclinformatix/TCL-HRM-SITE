@@ -21,6 +21,7 @@ import { formatAmount, formatCeil3Decimals, ceilTo3Decimals } from '@/utils/numb
 import { versionApi, lineApi, budgetCategoryApi, budgetApi } from '../../_features/budget/utils/budgetApi'
 import LineModal from '../../_features/budget/components/modals/LineModal'
 import BudgetLinesTable from '../../_features/budget/components/tables/BudgetLinesTable'
+import SyncActualsModal from '../../_features/budget/components/modals/SyncActualsModal'
 
 
 
@@ -77,6 +78,7 @@ export default function BudgetVersionDetailPage() {
   const [budget, setBudget] = useState(null)
 
   const lineModal = useModal()
+  const syncActualsModal = useModal()
 
   // Confirm dialog state
   const [confirmConfig, setConfirmConfig] = useState({
@@ -200,9 +202,6 @@ export default function BudgetVersionDetailPage() {
       if (action === 'freeze') {
         await versionApi.freeze(detail.id)
         showToast('Version frozen successfully.', 'success')
-      } else if (action === 'syncActuals') {
-        await versionApi.syncActuals(detail.id)
-        showToast('Actuals synchronized successfully.', 'success')
       } else if (action === 'revise') {
         const r = await versionApi.createRevision(detail.id)
         showToast('Revision created successfully.', 'success')
@@ -257,6 +256,7 @@ export default function BudgetVersionDetailPage() {
           }}
           can={can}
           enableWorkflow={true}
+          actions={['submit', 'edit', 'delete', 'history']}
           onWorkflowSuccess={loadDetail}
           canUpdate={isDraft && can.update}
           setIsEditing={setIsEditing}
@@ -299,15 +299,7 @@ export default function BudgetVersionDetailPage() {
                     size="sm"
                     icon="solar:refresh-broken"
                     loading={acting}
-                    onClick={() =>
-                      triggerConfirm(
-                        'syncActuals',
-                        'Sync Actuals',
-                        'Are you sure you want to synchronize actuals for this version?',
-                        'secondary',
-                        'solar:refresh-broken'
-                      )
-                    }
+                    onClick={syncActualsModal.show}
                   >
                     Sync Actuals
                   </AppButton>
@@ -441,7 +433,7 @@ export default function BudgetVersionDetailPage() {
                   signatory_details={detail.signatory_details}
                   signatory_history={detail.signatory_history}
                   objectId={detail.id}
-                  modelName="BudgetVersion"
+                  modelName="budgetversion"
                   status={detail.status}
                   uiPermissions={can}
                   onActionSuccess={loadDetail}
@@ -470,6 +462,28 @@ export default function BudgetVersionDetailPage() {
 
 
         {/* Action Confirmation Modal */}
+        {syncActualsModal.open && (
+          <SyncActualsModal
+            show={syncActualsModal.open}
+            onHide={syncActualsModal.hide}
+            loading={acting}
+            onConfirm={async (payload) => {
+              syncActualsModal.hide()
+              setActing(true)
+              try {
+                await versionApi.syncActuals(id, payload)
+                showToast('Actuals synchronized successfully.', 'success')
+                await loadDetail()
+                await loadLines()
+              } catch (err) {
+                showToast(err.message || 'Failed to synchronize actuals.', 'danger')
+              } finally {
+                setActing(false)
+              }
+            }}
+          />
+        )}
+
         <ActionConfirmModal
           show={confirmConfig.show}
           onHide={() => setConfirmConfig((prev) => ({ ...prev, show: false }))}
