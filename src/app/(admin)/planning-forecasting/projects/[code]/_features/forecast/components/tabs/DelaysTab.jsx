@@ -23,11 +23,12 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
   } = useModuleUtils(
     delayEventApi.utils,
     {
-      delay_type: { default: {} },
+      delay_type: { default: {}, deps: [companyId, scheduleId] },
       schedule_task: { default: [], deps: [companyId, scheduleId] },
     },
     {
       companyId: companyId,
+      skipMount: true,
     }
   )
 
