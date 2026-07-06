@@ -19,12 +19,12 @@ const PRIORITY_OPTIONS = [
 ]
 
 export default function RiskFilters({
-  activeFilters,
+  filters,
   activeFilterCount,
   appliedFilters,
-  handleFilterChange,
-  handleRemoveFilter,
-  handleClearFilters,
+  onFilterChange,
+  onRemoveFilter,
+  onClearFilters,
   can,
   threatTypeOptions = [],
   riskStatusOptions = [],
@@ -37,15 +37,15 @@ export default function RiskFilters({
     <FilterContainer
       activeFilterCount={activeFilterCount}
       appliedFilters={appliedFilters}
-      onRemoveFilter={handleRemoveFilter}
+      onRemoveFilter={onRemoveFilter}
     >
       <Row className="g-2">
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             options={LEVEL_OPTIONS}
-            value={activeFilters.level || ''}
+            value={filters.level || ''}
             label="Level"
-            onChange={(e) => handleFilterChange('level', e.target.value)}
+            onChange={(e) => onFilterChange('level', e.target.value)}
             placeholder="All"
             showIcon={false}
           />
@@ -53,9 +53,9 @@ export default function RiskFilters({
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             options={threatTypeOptions}
-            value={activeFilters.risk_type || ''}
+            value={filters.risk_type || ''}
             label="Type"
-            onChange={(e) => handleFilterChange('risk_type', e.target.value)}
+            onChange={(e) => onFilterChange('risk_type', e.target.value)}
             placeholder="All"
             showIcon={false}
           />
@@ -63,9 +63,9 @@ export default function RiskFilters({
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             options={riskStatusOptions}
-            value={activeFilters.status || ''}
+            value={filters.status || ''}
             label="Status"
-            onChange={(e) => handleFilterChange('status', e.target.value)}
+            onChange={(e) => onFilterChange('status', e.target.value)}
             placeholder="All"
             showIcon={false}
           />
@@ -73,9 +73,9 @@ export default function RiskFilters({
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             options={PRIORITY_OPTIONS}
-            value={activeFilters.priority || ''}
+            value={filters.priority || ''}
             label="Priority"
-            onChange={(e) => handleFilterChange('priority', e.target.value)}
+            onChange={(e) => onFilterChange('priority', e.target.value)}
             placeholder="All"
             showIcon={false}
           />
@@ -83,9 +83,9 @@ export default function RiskFilters({
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             options={riskCategoryOptions}
-            value={activeFilters.category || ''}
+            value={filters.category || ''}
             label="Category"
-            onChange={(e) => handleFilterChange('category', e.target.value)}
+            onChange={(e) => onFilterChange('category', e.target.value)}
             placeholder="All"
             showIcon={false}
           />
@@ -93,9 +93,9 @@ export default function RiskFilters({
         <Col xs={12} sm={6} md={4} lg={2}>
           <UniversalSearchableDropdown
             options={employeeOptions}
-            value={activeFilters.owner || ''}
+            value={filters.owner || ''}
             label="Owner"
-            onChange={(e) => handleFilterChange('owner', e.target.value)}
+            onChange={(e) => onFilterChange('owner', e.target.value)}
             placeholder="All"
             showIcon={false}
           />
@@ -116,7 +116,7 @@ export default function RiskFilters({
           variant="outline-primary"
           size="sm"
           icon="solar:restart-broken"
-          onClick={handleClearFilters}
+          onClick={onClearFilters}
           disabled={activeFilterCount === 0}
         >
           Reset

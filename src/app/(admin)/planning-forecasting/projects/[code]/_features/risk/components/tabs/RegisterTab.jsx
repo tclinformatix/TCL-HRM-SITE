@@ -163,12 +163,12 @@ export default function RegisterTab({
   return (
     <>
       <RiskFilters
-        activeFilters={activeFilters}
+        filters={activeFilters}
         activeFilterCount={activeFilterCount}
         appliedFilters={appliedFilters}
-        handleFilterChange={handleFilterChange}
-        handleRemoveFilter={handleRemoveFilter}
-        handleClearFilters={handleClearFilters}
+        onFilterChange={handleFilterChange}
+        onRemoveFilter={handleRemoveFilter}
+        onClearFilters={handleClearFilters}
         can={can}
         threatTypeOptions={threatTypeOptions}
         riskStatusOptions={riskStatusOptions}
@@ -182,6 +182,7 @@ export default function RegisterTab({
       />
 
       <SmartTableSection
+        label='Risks List'
         data={rows}
         columns={columns}
         actions={actions}
@@ -192,9 +193,6 @@ export default function RegisterTab({
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         emptyText="No risks logged."
-        title="Risks"
-        titleIcon="solar:danger-triangle-broken"
-        titleBadge={pagination.totalRecords || 0}
         searchText={searchText}
         onSearchChange={setSearchText}
         searchPlaceholder="search by title, risk ref, description"
