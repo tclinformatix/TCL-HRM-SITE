@@ -181,8 +181,9 @@ export default function RegisterTab({
         record={selected}
         onSuccess={(saved) => {
           loadRisks()
-          if (!selected && saved?.id) {
-            router.push(`/planning-forecasting/projects/${projectCode}/risks/${saved.id}?company_id=${companyId}`)
+          const id = saved?.data?.id || saved?.id
+          if (!selected && id) {
+            router.push(`/planning-forecasting/projects/${projectCode}/risks/${id}?company_id=${companyId}`)
           }
         }}
         threatTypeOptions={threatTypeOptions}
