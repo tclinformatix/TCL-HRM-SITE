@@ -5,21 +5,38 @@ import { Spinner, Table, Badge, Modal, Row, Col, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import StatusBadge from '@/components/planning/StatusBadge'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { delayEventApi } from '../../utils/forecastApi'
 
-export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
+export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
+
+  const {
+    delay_type = {},
+  } = useModuleUtils(
+    delayEventApi.utils,
+    {
+      delay_type: { default: {} },
+    },
+    {
+      companyId: companyId,
+    }
+  )
+
+  const delayTypeOptions = useOpt(delay_type)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const d = await delayEventApi.list(scheduleId)
-      setRows(Array.isArray(d) ? d : Array.isArray(d?.results) ? d.results : [])
+      setRows(d?.delay_events || [])
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
@@ -87,18 +104,25 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
           </tbody>
         </Table>
       )}
-      <DelayModal show={modal.open} onHide={modal.hide} scheduleId={scheduleId} onSuccess={load} />
+      <DelayModal show={modal.open} onHide={modal.hide} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} />
     </>
   )
 }
 
-const DelayModal = ({ show, onHide, scheduleId, onSuccess }) => {
+const DelayModal = ({ show, onHide, scheduleId, onSuccess, delayTypeOptions }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (show) setForm({ delay_type: 'external', start_date: '', expected_days: '', description: '' })
-  }, [show])
+    if (show) {
+      setForm({
+        delay_type: delayTypeOptions?.[0]?.value || 'weather',
+        start_date: '',
+        expected_days: '',
+        description: '',
+      })
+    }
+  }, [show, delayTypeOptions])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -131,7 +155,15 @@ const DelayModal = ({ show, onHide, scheduleId, onSuccess }) => {
           <Row className="g-3">
             <Col md={6}>
               <Form.Label>Delay Type</Form.Label>
-              <Form.Control value={form.delay_type} onChange={(e) => set('delay_type', e.target.value)} placeholder="e.g. weather, resource, external" />
+              <UniversalSearchableDropdown
+                options={delayTypeOptions}
+                value={form.delay_type || ''}
+                onChange={(e) => set('delay_type', e.target.value)}
+                placeholder="Select delay type"
+                showIcon={false}
+                compact={true}
+                hidePlaceholderOption
+              />
             </Col>
             <Col md={6}>
               <Form.Label>Start Date</Form.Label>

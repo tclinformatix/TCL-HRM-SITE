@@ -168,7 +168,7 @@ export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL })
           {activeTab === 'evm' && <EvmTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
           {activeTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} />}
           {activeTab === 'prediction' && <PredictionTab scheduleId={scheduleId} />}
-          {activeTab === 'delays' && <DelaysTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
+          {activeTab === 'delays' && <DelaysTab scheduleId={scheduleId} companyId={companyId} can={can} triggerConfirm={triggerConfirm} />}
           {activeTab === 'montecarlo' && <MonteCarloTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
         </CardBody>
       </Card>
