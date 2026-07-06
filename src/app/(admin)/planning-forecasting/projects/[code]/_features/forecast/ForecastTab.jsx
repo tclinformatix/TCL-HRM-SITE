@@ -10,6 +10,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 import { schedulesApi } from '../schedules/utils/schedulesApi'
@@ -29,11 +31,20 @@ const SUB_TABS = [
   { eventKey: 'montecarlo', label: 'Monte-Carlo', icon: 'solar:dice-broken' },
 ]
 
-const ALLOW_ALL = { update: true, reschedule: true, simulate: true }
-
-export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL }) {
+export default function ForecastTab({ projectCode, companyId }) {
   const router = useRouter()
   const searchParams = useSearchParams()
+
+  const { loading: permissionsLoading, can } = useModulePermissions('project-forecast', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'reschedule',
+    'simulate',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const urlSubTab = searchParams.get('subTab')
   const urlScheduleId = searchParams.get('scheduleId')
@@ -133,6 +144,8 @@ export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL })
   }, [schedules])
 
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can.view) return <AccessDeniedView tabName="Forecast" />
   if (loadingSched || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading forecast data…</div>
   if (!scheduleId) return <InfoAlert variant="info">Build a schedule (Schedule tab) before running forecasts.</InfoAlert>
 
