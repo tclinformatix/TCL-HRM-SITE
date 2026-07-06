@@ -62,7 +62,7 @@ ActionButton.displayName = 'ActionButton'
 const TableHead = ({ hasActions, categoryName, categoryCount }) => (
   <thead>
     <tr className="bg-primary bg-opacity-10" style={{ padding: 1 }}>
-      <th colSpan={12}>
+      <th colSpan={13}>
         <span className="fw-semibold text-dark me-2" style={{ fontSize: 12 }}>
           {categoryName}
         </span>
@@ -81,6 +81,7 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Consumption</th>
+      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Available</th>
       {hasActions && (
         <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 80 }}>Actions</th>
       )}
@@ -159,6 +160,9 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_rate)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_cost)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.consumption)}</td>
+                      <td className="text-end fw-semibold" style={{ whiteSpace: 'nowrap' }}>
+                        {formatQty(item.available ?? (Number(item.planned_quantity || 0) - Number(item.consumption || 0)))}
+                      </td>
                       {hasActions && (
                         <td className="text-center" onClick={(e) => e.stopPropagation?.()}>
                           <div className="d-flex gap-1 align-items-center justify-content-end">
@@ -185,7 +189,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
               Total Cost
             </td>
             <td className="text-end text-primary">{formatCost(typeTotalCost)}</td>
-            <td colSpan={hasActions ? 2 : 1} />
+            <td colSpan={hasActions ? 3 : 2} />
           </tr>
         </tbody>
       </table>

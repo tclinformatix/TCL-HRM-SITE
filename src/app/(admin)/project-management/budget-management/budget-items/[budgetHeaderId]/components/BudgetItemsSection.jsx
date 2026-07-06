@@ -13,6 +13,7 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import DeleteConfirmModal  from '@/components/modals/DeleteConfirmModal';
 import ActionConfirmModal  from '@/components/modals/ActionConfirmModal';
 import BudgetItemModal     from './BudgetItemModal';
+import RecordConsumptionModal from './RecordConsumptionModal';
 import { useModal }       from '@/hooks/useModalView';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
@@ -108,6 +109,11 @@ const BudgetItemsSection = ({
     const deleteModal   = useModal();
     const historyModal  = useModal();
     const recordHistory = useModal();
+    const consumptionModal = useModal();
+
+    // ── Record-consumption modal state ─────────────────────────────────────────
+    const [consumptionError, setConsumptionError] = useState('');
+    const [recordingConsumption, setRecordingConsumption] = useState(false);
 
     // ── Load utils on mount ───────────────────────────────────────────────────
     useEffect(() => {
@@ -283,6 +289,14 @@ const BudgetItemsSection = ({
         setSelected(row); recordHistory.show();
     };
 
+    const openRecordConsumption = (row) => {
+        setSelected(row); setConsumptionError(''); consumptionModal.show();
+    };
+
+    const closeConsumptionModal = () => {
+        consumptionModal.hide(); setSelected(null); setConsumptionError('');
+    };
+
     const closeItemModal = () => {
         itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null);
     };
@@ -332,6 +346,27 @@ const BudgetItemsSection = ({
         }
     }, [selected, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // ── Record consumption ────────────────────────────────────────────────────
+    const handleRecordConsumption = useCallback(async (payload) => {
+        if (!selected) return;
+        setRecordingConsumption(true); setConsumptionError('');
+        try {
+            const res = await boqBudgetingLineApi.recordConsumption(selected.id, payload);
+            showToast(
+                res?.over_budget
+                    ? 'Consumption recorded (over budget).'
+                    : 'Consumption recorded successfully.',
+                res?.over_budget ? 'warning' : 'success',
+            );
+            closeConsumptionModal();
+            fetchItems(pagination.currentPage);
+        } catch (err) {
+            setConsumptionError(err.message || 'Failed to record consumption.');
+        } finally {
+            setRecordingConsumption(false);
+        }
+    }, [selected, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const isDraft = headerStatus === 'Draft';
 
     const totalItemCount = Object.values(sections).reduce((acc, t) =>
@@ -341,6 +376,7 @@ const BudgetItemsSection = ({
     const tableActions = useMemo(() => [
         { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate && isDraft,    onClick: r => openEditModal(r),    disabled: itemLoading, loading: r => loadingItemId === r.id },
         { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete && isDraft,    onClick: r => openDeleteModal(r) },
+        { key: 'record-consumption', label: 'Record Consumption', icon: 'solar:cart-large-minimalistic-broken', variant: 'soft-primary', visible: uiPermissions.canUpdate, onClick: r => openRecordConsumption(r) },
         { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
     ], [uiPermissions, itemLoading, loadingItemId, isDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -527,6 +563,15 @@ const BudgetItemsSection = ({
                 units={units}
                 companyId={companyId}
                 remainingAmount={remainingAmount}
+            />
+
+            <RecordConsumptionModal
+                show={consumptionModal.open}
+                item={selected}
+                onHide={closeConsumptionModal}
+                onSave={handleRecordConsumption}
+                submitting={recordingConsumption}
+                error={consumptionError}
             />
 
             <DeleteConfirmModal

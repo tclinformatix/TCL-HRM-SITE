@@ -313,6 +313,19 @@ export const budgetLineApi = {
     },
 
     /**
+     * Record consumption directly against a budgeting line (manual budget adjustment,
+     * independent of the requisition / material-issue flow). `data`: { quantity, note }.
+     * Positive quantity consumes, negative releases.
+     */
+    recordConsumption: async (id, data) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/record-consumption/`,
+            { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
+        );
+        return handleApiError(response);
+    },
+
+    /**
      * Check if the current user can update a budgeting line item.
      */
     canUpdate: async (id) => {
