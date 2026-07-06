@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
@@ -30,6 +31,7 @@ export default function RegisterTab({
   scheduleTaskOptions,
   setScheduleId,
 }) {
+  const router = useRouter()
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
   const assessModal = useModal()
@@ -97,8 +99,16 @@ export default function RegisterTab({
     }
   }
 
+  const handleView = useCallback(
+    (row) => {
+      router.push(`/planning-forecasting/projects/${projectCode}/risks/${row.id}?company_id=${companyId}`)
+    },
+    [router, projectCode, companyId]
+  )
+
   const { columns, actions } = useRiskTableConfig({
     can,
+    onView: handleView,
     onAssess: (r) => {
       setSelected(r)
       assessModal.show()
@@ -158,6 +168,7 @@ export default function RegisterTab({
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={handleView}
         company={companyId}
         emptyText="No risks logged."
       />
