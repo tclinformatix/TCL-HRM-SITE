@@ -976,6 +976,13 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
+      {
+        key: 'project-forecast',
+        label: 'Project Forecast',
+        url: '/planning-forecasting/projects/:code/forecast',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      }
     ],
   },
   {
