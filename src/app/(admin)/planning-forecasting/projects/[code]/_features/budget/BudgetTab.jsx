@@ -124,14 +124,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
     setLoading(true)
     try {
       const res = await budgetApi.fetchByProject(projectCode)
-      let b = res
-      if (b && typeof b === 'object' && 'data' in b) b = b.data
-      if (Array.isArray(b)) b = b[0]
-      if (b && typeof b === 'object' && (b.id || b.title || b.code)) {
-        setBudget(b)
-      } else {
-        setBudget(null)
-      }
+      setBudget(res || null)
     } catch (err) {
       if (err.status === 404 || /not found/i.test(err.message || '')) {
         setBudget(null)
