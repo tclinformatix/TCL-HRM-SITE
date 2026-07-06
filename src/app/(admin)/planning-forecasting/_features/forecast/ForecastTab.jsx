@@ -225,7 +225,7 @@ const DelaysView = ({ scheduleId, can }) => {
   const modal = useModal()
   const load = useCallback(async () => {
     setLoading(true)
-    try { const d = await delayEventApi.list(scheduleId); setRows(d?.results || d || []) }
+    try { const d = await delayEventApi.list(scheduleId); setRows(d?.delay_events || d?.results || (Array.isArray(d) ? d : [])) }
     catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) }
   }, [scheduleId])
   useEffect(() => { load() }, [load])
