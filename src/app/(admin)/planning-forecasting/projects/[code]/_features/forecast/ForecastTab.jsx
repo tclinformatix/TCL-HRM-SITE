@@ -34,9 +34,19 @@ const ALLOW_ALL = { update: true, reschedule: true, simulate: true }
 export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL }) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const urlScheduleId = searchParams.get('scheduleId')
 
-  const [activeTab, setActiveTab] = useState('evm')
+  const urlSubTab = searchParams.get('subTab')
+  const initialTab = ['evm', 'burn', 'prediction', 'delays', 'montecarlo'].includes(urlSubTab) ? urlSubTab : 'evm'
+  const [activeTab, setActiveTab] = useState(initialTab)
+
+  useEffect(() => {
+    const currentSubTab = searchParams.get('subTab')
+    const validTab = ['evm', 'burn', 'prediction', 'delays', 'montecarlo'].includes(currentSubTab) ? currentSubTab : 'evm'
+    if (validTab !== activeTab) {
+      setActiveTab(validTab)
+    }
+  }, [searchParams, activeTab])
+
   const [schedules, setSchedules] = useState([])
   const [scheduleId, setScheduleId] = useState(null)
   const [loadingSched, setLoadingSched] = useState(false)
@@ -144,7 +154,16 @@ export default function ForecastTab({ projectCode, companyId, can = ALLOW_ALL })
         </div>
       )}
       <Card className="border">
-        <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+        <CardTabs
+          tabs={SUB_TABS}
+          activeKey={activeTab}
+          onSelect={(tabKey) => {
+            setActiveTab(tabKey)
+            const params = new URLSearchParams(window.location.search)
+            params.set('subTab', tabKey)
+            router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
+          }}
+        />
         <CardBody>
           {activeTab === 'evm' && <EvmTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
           {activeTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} />}
