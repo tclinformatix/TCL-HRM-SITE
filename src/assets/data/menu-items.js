@@ -1108,13 +1108,14 @@ export const MENU_ITEMS = [
         label: 'Serial',
         url: '/inventory-management/serial',
         parentKey: 'inventory-management',
-        // hideInMenu: true,
+        hideInMenu: true,
       },
       {
         key: 'batch',
         label: 'Batch',
         url: '/inventory-management/batch',
         parentKey: 'inventory-management',
+        hideInMenu: true,
       },
       {
         key: 'warehouse-management',
