@@ -43,9 +43,10 @@ export const forecastScheduleApi = {
 }
 
 export const delayEventApi = {
-  utils: (companyId) => {
+  utils: (companyId, scheduleId) => {
     const p = new URLSearchParams()
     if (companyId) p.set('company_id', companyId)
+    if (scheduleId) p.set('schedule_id', scheduleId)
     const s = p.toString()
     return GET(`${DELAYS}/utils/${s ? `?${s}` : ''}`)
   },
