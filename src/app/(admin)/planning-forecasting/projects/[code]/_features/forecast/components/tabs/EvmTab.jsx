@@ -1,20 +1,24 @@
 'use client'
 
 import React, { useState, useEffect, useCallback } from 'react'
-import { Row, Col, Spinner, Table, Badge } from 'react-bootstrap'
+import { Row, Col, Spinner, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import KpiStat from '@/components/planning/KpiStat'
+import TableView from '@/components/table/TableView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import { forecastScheduleApi } from '../../utils/forecastApi'
+import useEvmTableConfig from '../../hooks/useEvmTableConfig'
 
 export default function EvmTab({ scheduleId, can, triggerConfirm }) {
   const [evm, setEvm] = useState(null)
   const [cp, setCp] = useState(null)
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
+
+  const { columns } = useEvmTableConfig()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -86,26 +90,13 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
           </Row>
           <h6 className="fw-semibold mt-3 d-flex align-items-center gap-2"><IconifyIcon icon="solar:routing-2-broken" className="text-danger" />Critical Path {cp?.critical_task_count != null && <Badge bg="danger">{cp.critical_task_count}</Badge>}</h6>
           {!cp?.tasks?.length ? <span className="text-muted small">No critical path yet — recalculate CPM.</span> : (
-            <Table responsive bordered hover className="align-middle mb-0">
-              <thead className="bg-light-subtle">
-                <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  <th>Task</th>
-                  <th className="text-center">Early Start</th>
-                  <th className="text-center">Early Finish</th>
-                  <th className="text-center">Total Float</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cp.tasks.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.task_name || t.task}</td>
-                    <td className="small text-center">{t.early_start ? formatDate(t.early_start) : '—'}</td>
-                    <td className="small text-center">{t.early_finish ? formatDate(t.early_finish) : '—'}</td>
-                    <td className="text-center">{t.total_float_days ?? 0}d</td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+            <TableView
+              data={cp.tasks}
+              columns={columns}
+              bordered
+              showSerial={false}
+              emptyText="No critical path tasks."
+            />
           )}
         </>
       )}
