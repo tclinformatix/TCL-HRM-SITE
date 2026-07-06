@@ -11,6 +11,7 @@ export const useForecastTableConfig = ({
       {
         key: 'as_of_date',
         label: 'As of',
+        underlineOnHover:true
       },
       {
         key: 'method',

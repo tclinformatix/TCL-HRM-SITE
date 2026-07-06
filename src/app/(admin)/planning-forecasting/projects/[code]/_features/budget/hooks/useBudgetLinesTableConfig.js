@@ -9,7 +9,7 @@ export const useBudgetLinesTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      { key: 'description', label: 'Description' },
+      { key: 'description', label: 'Description', underlineOnHover:true },
       { key: 'category_name', label: 'Category' },
       { key: 'cost_type', label: 'Cost Type', render: (val) => <span className="text-capitalize">{val}</span> },
       { key: 'cost_center_name', label: 'Cost Center' },

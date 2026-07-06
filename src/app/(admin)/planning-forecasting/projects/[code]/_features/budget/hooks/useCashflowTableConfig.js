@@ -11,6 +11,8 @@ export const useCashflowTableConfig = ({
       {
         key: 'bucket_date',
         label: 'Date',
+        underlineOnHover:true,
+        
       },
       {
         key: 'outflow_amount',
