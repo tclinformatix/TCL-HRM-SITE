@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
@@ -159,7 +159,7 @@ export default function ResponsesModal({
         )}
       </Modal.Body>
       <Modal.Footer className="bg-light py-2">
-        <Button variant="light" onClick={onHide}>Close</Button>
+        <AppButton variant="light" onClick={onHide}>Close</AppButton>
       </Modal.Footer>
     </Modal>
   )

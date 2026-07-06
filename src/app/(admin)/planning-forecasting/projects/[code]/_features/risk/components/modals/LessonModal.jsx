@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Form, Modal, Spinner } from 'react-bootstrap'
+import { Form, Modal } from 'react-bootstrap'
 import { showToast } from '@/utils/toast'
+import AppButton from '@/components/ui/AppButton'
 import { lessonApi } from '../../utils/riskApi'
 
 export default function LessonModal({
@@ -69,10 +70,10 @@ export default function LessonModal({
           </div>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner size="sm" className="me-2" />Saving…</> : 'Save'}
-          </Button>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            Save
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

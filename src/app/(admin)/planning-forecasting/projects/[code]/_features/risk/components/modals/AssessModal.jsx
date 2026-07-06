@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner, Badge } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Badge } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
+import AppButton from '@/components/ui/AppButton'
 import { riskApi } from '../../utils/riskApi'
 
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
@@ -76,10 +77,10 @@ export default function AssessModal({
           </div>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner size="sm" className="me-2" />Saving…</> : 'Assess'}
-          </Button>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            Assess
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
