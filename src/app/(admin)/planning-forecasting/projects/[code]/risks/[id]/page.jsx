@@ -13,6 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
+import AppButton from '@/components/ui/AppButton'
 import formatDate from '@/utils/formatDate'
 import { riskApi } from '../../_features/risk/utils/riskApi'
 import RiskModal from '../../_features/risk/components/modals/RiskModal'
@@ -102,6 +103,17 @@ export default function RiskDetailPage() {
     loadDetail()
   }, [loadDetail])
 
+  const handleAssess = useCallback(async () => {
+    if (!id) return
+    try {
+      await riskApi.assess(id)
+      showToast('Risk assessed successfully.', 'success')
+      loadDetail()
+    } catch (err) {
+      showToast(err.message || 'Failed to assess.', 'danger')
+    }
+  }, [id, loadDetail])
+
   const handleBack = () => {
     router.push(`/planning-forecasting/projects/${projectCode}?tab=risk&company_id=${companyId}`)
   }
@@ -180,6 +192,18 @@ export default function RiskDetailPage() {
           api={riskApi}
           can={can}
           enableWorkflow={false}
+          extraActions={
+            can.update && detail?.status === 'identified' && (
+              <AppButton
+                variant="soft-info"
+                size="sm"
+                icon="solar:tuning-square-broken"
+                onClick={handleAssess}
+              >
+                Assess
+              </AppButton>
+            )
+          }
           canUpdate={can.update}
           setIsEditing={() => {
             editModal.show()

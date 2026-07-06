@@ -8,7 +8,6 @@ import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
 import { riskApi } from '../../utils/riskApi'
 import RiskModal from '../modals/RiskModal'
-import AssessModal from '../modals/AssessModal'
 import ResponsesModal from '../modals/ResponsesModal'
 import useRiskTableConfig from '../../hooks/useRiskTableConfig'
 import { useModal } from '@/hooks/useModalView'
@@ -34,7 +33,6 @@ export default function RegisterTab({
   const router = useRouter()
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
-  const assessModal = useModal()
   const respModal = useModal()
 
   const [historyModalState, setHistoryModalState] = useState({
@@ -109,10 +107,7 @@ export default function RegisterTab({
   const { columns, actions } = useRiskTableConfig({
     can,
     onView: handleView,
-    onAssess: (r) => {
-      setSelected(r)
-      assessModal.show()
-    },
+    onAssess: (r) => act(() => riskApi.assess(r.id), 'Risk assessed successfully.'),
     onResponses: (r) => {
       setSelected(r)
       respModal.show()
@@ -196,14 +191,6 @@ export default function RegisterTab({
         projectScheduleOptions={projectScheduleOptions}
         scheduleTaskOptions={scheduleTaskOptions}
         setScheduleId={setScheduleId}
-      />
-      <AssessModal
-        show={assessModal.open}
-        onHide={assessModal.hide}
-        risk={selected}
-        onSuccess={loadRisks}
-        probabilityLevelOptions={probabilityLevelOptions}
-        impactLevelOptions={impactLevelOptions}
       />
       <ResponsesModal
         show={respModal.open}

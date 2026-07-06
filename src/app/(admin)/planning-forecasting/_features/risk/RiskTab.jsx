@@ -53,7 +53,6 @@ const RegisterView = ({ projectCode, companyId, can }) => {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
-  const assessModal = useModal()
   const respModal = useModal()
 
   const load = useCallback(async () => {
@@ -82,7 +81,7 @@ const RegisterView = ({ projectCode, companyId, can }) => {
                 <td className="text-capitalize">{r.response_strategy || '—'}</td>
                 <td><StatusBadge value={r.status} /></td>
                 <td className="text-end text-nowrap">
-                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => { setSelected(r); assessModal.show() }} />}
+                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => act(() => riskApi.assess(r.id), 'Risk assessed successfully.')} />}
                   {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:shield-check-broken" title="Responses" className="ms-1" onClick={() => { setSelected(r); respModal.show() }} />}
                   {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" className="ms-1" onClick={() => { setSelected(r); editModal.show() }} />}
                   {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.')} />}
@@ -94,7 +93,6 @@ const RegisterView = ({ projectCode, companyId, can }) => {
         </Table>
       )}
       <RiskModal show={editModal.open} onHide={editModal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
-      <AssessModal show={assessModal.open} onHide={assessModal.hide} risk={selected} onSuccess={load} />
       <ResponsesModal show={respModal.open} onHide={respModal.hide} risk={selected} can={can} />
     </>
   )
@@ -135,34 +133,6 @@ const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) 
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Create'}</Button></Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
-
-const AssessModal = ({ show, onHide, risk, onSuccess }) => {
-  const [p, setP] = useState('3')
-  const [i, setI] = useState('3')
-  const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show && risk) { setP(String(risk.probability_level || 3)); setI(String(risk.impact_level || 3)) } }, [show, risk])
-  const submit = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
-    try { await riskApi.assess(risk.id, { probability_level: Number(p), impact_level: Number(i) }); showToast('Risk assessed.', 'success'); onSuccess(); onHide() }
-    catch (err) { showToast(err.message || 'Failed to assess.', 'danger') } finally { setSubmitting(false) }
-  }
-  return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">Assess Risk</Modal.Title></Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={6}><UniversalSearchableDropdown options={LEVELS} value={p} label="Probability" onChange={(e) => setP(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={LEVELS} value={i} label="Impact" onChange={(e) => setI(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-          </Row>
-          <div className="mt-2 text-muted small">Score: <Badge bg={scoreVariant(Number(p) * Number(i))}>{Number(p) * Number(i)}</Badge></div>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Assess'}</Button></Modal.Footer>
       </Form>
     </Modal>
   )

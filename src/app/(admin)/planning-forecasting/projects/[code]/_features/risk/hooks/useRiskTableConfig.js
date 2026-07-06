@@ -41,6 +41,7 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
       {
         key: 'inherent_score',
         label: 'Score',
+        align: 'center',
         render: (val, row) => {
           const score = val != null ? Number(val) : (row.probability_level * row.impact_level)
           return <Badge bg={scoreVariant(score)}>{score}</Badge>
