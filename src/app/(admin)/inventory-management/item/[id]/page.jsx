@@ -538,6 +538,21 @@ const ItemDetailsPage = () => {
     deleteSupplierConfirm,
   })
 
+  const renderAccountDetails = (account) => {
+    if (!account?.account_name && !account?.account_code) return '—'
+
+    return (
+      <span className="text-dark fs-13 fw-semibold">
+        {account?.account_name || '—'}
+        {account?.account_code && (
+          <small className="d-block text-muted fw-normal font-monospace">
+            {account.account_code}
+          </small>
+        )}
+      </span>
+    )
+  }
+
   return (
     <PageAccessGuard featureName="item" requiredAction="view">
       <ModuleStateGuard
@@ -969,16 +984,16 @@ const ItemDetailsPage = () => {
           fontMonospace
         />
         <DetailsField
-          label="Inherited Inventory Account"
-          value={details?.category?.inventory_account_name || '—'}
+          label="Inventory Account"
+          value={renderAccountDetails(details?.inventory_account)}
         />
         <DetailsField
-          label="Inherited COGS Account"
-          value={details?.category?.cogs_account_name || '—'}
+          label="COGS Account"
+          value={renderAccountDetails(details?.cogs_account)}
         />
         <DetailsField
-          label="Inherited Adjustment Account"
-          value={details?.category?.adjustment_account_name || '—'}
+          label="Adjustment Account"
+          value={renderAccountDetails(details?.adjustment_account)}
         />
         <DetailsField label="Barcode" value={details?.barcode} fontMonospace />
         <DetailsField label="Brand" value={details?.brand} />

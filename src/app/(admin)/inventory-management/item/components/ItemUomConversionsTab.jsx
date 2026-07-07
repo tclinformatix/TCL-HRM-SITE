@@ -159,38 +159,37 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
     return <AccessDeniedView tabName="UOM Conversion" onBack={() => {}} />
   }
 
+  const tableSearchActions = (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="soft-primary"
+          size="sm"
+          onClick={createModal.show}
+          className="d-inline-flex align-items-center gap-1"
+          style={{ height: 32 }}
+          disabled={!companyId}>
+          <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+          Create UOM Conversion
+        </AppButton>
+      )}
+      {can.auditViewModel && (
+        <AppButton
+          variant="soft-secondary"
+          size="sm"
+          onClick={modelHistoryModal.show}
+          className="d-inline-flex align-items-center gap-1"
+          style={{ height: 32 }}
+          disabled={!companyId}>
+          <IconifyIcon icon="solar:history-broken" className="fs-16" />
+          History
+        </AppButton>
+      )}
+    </div>
+  )
+
   return (
     <>
-      <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between bg-light-subtle">
-        <h6 className="mb-0 text-muted fs-13">UOM Conversion</h6>
-        <div className="d-flex align-items-center gap-2">
-          {can.create && (
-            <AppButton
-              variant="soft-primary"
-              size="sm"
-              onClick={createModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId}>
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create UOM Conversion
-            </AppButton>
-          )}
-          {can.auditViewModel && (
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              onClick={modelHistoryModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId}>
-              <IconifyIcon icon="solar:history-broken" className="fs-16" />
-              History
-            </AppButton>
-          )}
-        </div>
-      </CardHeader>
-
       <SmartTableSection
         data={conversions}
         columns={columns}
@@ -204,6 +203,8 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
         onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${companyId}`)}
         emptyText="No UOM Conversions Found."
         selectCompanyText="No Company Selected."
+        searchActions={tableSearchActions}
+        label="UOM Conversion"
       />
 
       <CreateUomConversionModal

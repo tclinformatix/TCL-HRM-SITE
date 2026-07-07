@@ -22,6 +22,7 @@ const BatchManager = ({
   itemOptions = [],
   hideItemColumn = false,
   isActive = true,
+  renderSearchActions = null,
   children,
 }) => {
   const [submitting, setSubmitting] = useState(false)
@@ -175,6 +176,8 @@ const BatchManager = ({
         company={companyId}
         emptyText="No Batch Records Found."
         selectCompanyText="Select A Company To Load Batch Records."
+        searchActions={renderSearchActions?.({ createModal, modelHistoryModal })}
+        label="Batch List"
       />
 
       <CreateBatchModal

@@ -38,15 +38,11 @@ const ItemSuppliersTab = ({
 
   return (
     <>
-      <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between bg-light-subtle">
-        <h6 className="mb-0 text-muted fs-13">Linked Suppliers List</h6>
-      </CardHeader>
-
       <SmartTableSection
         data={suppliers}
         columns={supplierColumns}
         actions={supplierActions}
-        searchPlaceholder="Search by supplier name or SKU..."
+        searchPlaceholder="Search by Supplier name, Item name, SKU..."
         pagination={suppliersPagination}
         tableLoading={suppliersLoading}
         searchText={supplierSearchText}
@@ -58,7 +54,7 @@ const ItemSuppliersTab = ({
         emptyText="No suppliers linked to this item."
         selectCompanyText="No item selected."
         searchActions={linkSupplierButton}
-        label="Linked Suppliers"
+        label="Linked Suppliers List"
         bordered
       />
     </>
