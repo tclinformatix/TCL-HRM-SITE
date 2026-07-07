@@ -121,17 +121,32 @@ export const useAttendanceRecordTableConfig = ({
             width: '90px',
             align: 'center',
             render: (value, record) => (
-                <div className="d-flex align-items-center justify-content-center gap-1">
-                    <Badge className={`badge-soft-${getStatusColor(value)} fs-12 py-1 px-2`}>
-                        {capitalizeStatus(value) || 'No Status'}
-                    </Badge>
-                    {record.is_locked && (
-                        <IconifyIcon
-                            icon="solar:lock-broken"
-                            className="text-warning fs-16"
-                            title="Record is locked"
-                        />
+                <div className="d-flex flex-column align-items-center gap-1">
+                    {record.leave_details?.applied_for_leave && record.leave_details?.link && (
+                        <a
+                            href={record.leave_details.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary fw-medium small"
+                            style={{ textDecoration: 'none' }}
+                            onMouseEnter={e => e.target.style.textDecoration = 'underline'}
+                            onMouseLeave={e => e.target.style.textDecoration = 'none'}
+                        >
+                            *Applied for leave
+                        </a>
                     )}
+                    <div className="d-flex align-items-center justify-content-center gap-1">
+                        <Badge className={`badge-soft-${getStatusColor(value)} fs-12 py-1 px-2`}>
+                            {capitalizeStatus(value) || 'No Status'}
+                        </Badge>
+                        {record.is_locked && (
+                            <IconifyIcon
+                                icon="solar:lock-broken"
+                                className="text-warning fs-16"
+                                title="Record is locked"
+                            />
+                        )}
+                    </div>
                 </div>
             )
         },
