@@ -161,6 +161,7 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 mode={modalMode}
                 costCenter={selected}
                 types={types}
+                companyId={companyId}
                 onHide={() => setShowModal(false)}
                 onSave={handleSave}
                 submitting={submitting}
