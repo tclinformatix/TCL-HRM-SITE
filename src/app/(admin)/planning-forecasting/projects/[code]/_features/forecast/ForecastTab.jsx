@@ -75,10 +75,6 @@ export default function ForecastTab({ projectCode, companyId }) {
     {
       series: { default: {} },
       period: { default: {} },
-    },
-    {
-      companyId: companyId,
-      urlKey: 'company_id',
     }
   )
 
@@ -87,16 +83,15 @@ export default function ForecastTab({ projectCode, companyId }) {
 
   // Fetch list of schedules
   useEffect(() => {
-    if (!companyId) return
     setLoadingSched(true)
-    schedulesApi.list(companyId, projectCode)
+    schedulesApi.list(null, projectCode)
       .then((d) => {
         const rows = d?.results || []
         setSchedules(rows)
       })
       .catch((err) => showToast(err.message || 'Failed to load schedules.', 'danger'))
       .finally(() => setLoadingSched(false))
-  }, [companyId, projectCode])
+  }, [projectCode])
 
   // Sync and auto-select latest schedule version
   useEffect(() => {
@@ -143,7 +138,6 @@ export default function ForecastTab({ projectCode, companyId }) {
     }))
   }, [schedules])
 
-  if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
   if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
   if (!can.view) return <AccessDeniedView tabName="Forecast" />
   if (loadingSched || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading forecast data…</div>

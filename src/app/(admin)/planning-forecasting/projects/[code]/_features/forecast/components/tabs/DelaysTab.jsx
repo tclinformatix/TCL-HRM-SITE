@@ -57,10 +57,10 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
   )
 
   const load = useCallback(() => {
-    if (scheduleId && companyId) {
-      fetchList(companyId, page, pageSize)
+    if (scheduleId) {
+      fetchList(null, page, pageSize)
     }
-  }, [fetchList, companyId, scheduleId, page, pageSize])
+  }, [fetchList, scheduleId, page, pageSize])
 
   useEffect(() => {
     load()
@@ -72,11 +72,10 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
   } = useModuleUtils(
     delayEventApi.utils,
     {
-      delay_type: { default: {}, deps: [companyId, scheduleId] },
-      schedule_task: { default: [], deps: [companyId, scheduleId] },
+      delay_type: { default: {}, deps: [scheduleId] },
+      schedule_task: { default: [], deps: [scheduleId] },
     },
     {
-      companyId: companyId,
       skipMount: true,
     }
   )

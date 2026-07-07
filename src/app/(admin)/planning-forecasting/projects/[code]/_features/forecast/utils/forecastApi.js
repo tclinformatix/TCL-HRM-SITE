@@ -22,12 +22,7 @@ const DELAYS = `${FC}/delay-events`
 const SIMS = `${FC}/simulations`
 
 export const forecastScheduleApi = {
-  utils: (companyId) => {
-    const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
-    const s = p.toString()
-    return GET(`${SCH}/utils/${s ? `?${s}` : ''}`)
-  },
+  utils: () => GET(`${SCH}/utils/`),
   recalculate: (id) => POST(`${SCH}/${id}/recalculate/`, {}),
   criticalPath: (id) => GET(`${SCH}/${id}/critical-path/`),
   analysis: (id, asOf) => GET(`${SCH}/${id}/analysis/${qs({ as_of: asOf })}`),
@@ -45,9 +40,8 @@ export const forecastScheduleApi = {
 }
 
 export const delayEventApi = {
-  utils: (companyId, scheduleId) => {
+  utils: (scheduleId) => {
     const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
     if (scheduleId) p.set('schedule_id', scheduleId)
     const s = p.toString()
     return GET(`${DELAYS}/utils/${s ? `?${s}` : ''}`)

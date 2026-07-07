@@ -19,6 +19,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import formatDate from '@/utils/formatDate'
 import TableView from '@/components/table/TableView'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { riskApi, riskResponseApi } from '../../_features/risk/utils/riskApi'
 import { useResponsesTableConfig } from '../../_features/risk/hooks/useResponsesTableConfig'
@@ -56,6 +57,7 @@ export default function RiskDetailPage() {
     open: false,
     fetchData: null,
     modelName: '',
+    isModel: false,
   })
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
@@ -187,6 +189,7 @@ export default function RiskDetailPage() {
         open: true,
         fetchData: () => riskResponseApi.getHistory(r.id),
         modelName: `Risk Response: ${r.action_description}`,
+        isModel: false,
       })
     },
   })
@@ -450,6 +453,7 @@ export default function RiskDetailPage() {
                             open: true,
                             fetchData: () => riskResponseApi.getModelHistory(),
                             modelName: 'Risk Response Model History',
+                            isModel: true,
                           })
                         }}
                       />
@@ -521,12 +525,21 @@ export default function RiskDetailPage() {
           projectCode={projectCode}
           onSuccess={loadResponses}
         />
-        <RecordHistoryModal
-          show={respHistoryModal.open}
-          onHide={() => setRespHistoryModal({ open: false, fetchData: null, modelName: '' })}
-          fetchData={respHistoryModal.fetchData}
-          modelName={respHistoryModal.modelName}
-        />
+        {respHistoryModal.isModel ? (
+          <HistoryViewModal
+            show={respHistoryModal.open}
+            onHide={() => setRespHistoryModal({ open: false, fetchData: null, modelName: '', isModel: false })}
+            fetchData={respHistoryModal.fetchData}
+            modelName={respHistoryModal.modelName}
+          />
+        ) : (
+          <RecordHistoryModal
+            show={respHistoryModal.open}
+            onHide={() => setRespHistoryModal({ open: false, fetchData: null, modelName: '', isModel: false })}
+            fetchData={respHistoryModal.fetchData}
+            modelName={respHistoryModal.modelName}
+          />
+        )}
       </ModuleStateGuard>
     </PageAccessGuard>
   )

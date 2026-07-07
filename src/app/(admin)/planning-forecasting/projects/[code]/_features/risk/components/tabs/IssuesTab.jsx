@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useMemo } from 'react'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useModal } from '@/hooks/useModalView'
@@ -24,13 +25,15 @@ export default function IssuesTab({ projectCode, can }) {
     open: false,
     fetchData: null,
     modelName: '',
+    isModel: false,
   })
 
-  const openHistory = useCallback((fetchData, modelName) => {
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
     setHistoryModalState({
       open: true,
       fetchData,
       modelName,
+      isModel,
     })
   }, [])
 
@@ -92,7 +95,7 @@ export default function IssuesTab({ projectCode, can }) {
         },
       })
     },
-    onHistory: (r) => openHistory(() => issueApi.getHistory(r.id), `Issue: ${r.title}`),
+    onHistory: (r) => openHistory(() => issueApi.getHistory(r.id), `Issue: ${r.title}`, false),
   })
 
   const headerActions = useMemo(() => (
@@ -112,7 +115,7 @@ export default function IssuesTab({ projectCode, can }) {
       )}
       <ModelHistoryButton
         show={can.auditViewModel}
-        onClick={() => openHistory(() => issueApi.getModelHistory(), 'Issue Model History')}
+        onClick={() => openHistory(() => issueApi.getModelHistory(), 'Issue Model History', true)}
       />
     </div>
   ), [can.create, can.auditViewModel, modal, openHistory])
@@ -144,12 +147,21 @@ export default function IssuesTab({ projectCode, can }) {
         onSuccess={loadIssues}
       />
 
-      <RecordHistoryModal
-        show={historyModalState.open}
-        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
-        fetchData={historyModalState.fetchData}
-        modelName={historyModalState.modelName}
-      />
+      {historyModalState.isModel ? (
+        <HistoryViewModal
+          show={historyModalState.open}
+          onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '', isModel: false })}
+          fetchData={historyModalState.fetchData}
+          modelName={historyModalState.modelName}
+        />
+      ) : (
+        <RecordHistoryModal
+          show={historyModalState.open}
+          onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '', isModel: false })}
+          fetchData={historyModalState.fetchData}
+          modelName={historyModalState.modelName}
+        />
+      )}
 
       <ActionConfirmModal {...confirmModalProps} />
     </>
