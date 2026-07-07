@@ -1,96 +1,225 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import StatusBadge from '@/components/planning/StatusBadge'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { escalationApi } from '../../../utils/stakeholderApi'
 import EscalationModal from '../../modals/EscalationModal'
+import useEscalationTableConfig from '../../../hooks/useEscalationTableConfig'
 
 const EscalationsTab = ({ projectCode, companyId, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [selected, setSelected] = useState(null)
   const modal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await escalationApi.list(companyId, projectCode)
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+  // Fetch lookups from utils
+  const {
+    risk_level = {},
+    escalation_severity_choice = {},
+    employee = [],
+    meeting = [],
+    portfolio = [],
+    program = []
+  } = useModuleUtils(
+    escalationApi.utils,
+    {
+      risk_level: { default: {}, deps: [projectCode] },
+      escalation_severity_choice: { default: {}, deps: [projectCode] },
+      employee: { default: [], deps: [projectCode] },
+      meeting: { default: [], deps: [projectCode] },
+      portfolio: { default: [], deps: [projectCode] },
+      program: { default: [], deps: [projectCode] }
+    },
+    { skipMount: true }
+  )
+
+  const levelOptions = useOpt(risk_level)
+  const severityOptions = useOpt(escalation_severity_choice)
+  const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const meetingOptions = useOpt(meeting, 'id', 'title')
+  const portfolioOptions = useOpt(portfolio, 'id', (p) => `${p.name} (${p.code})`)
+  const programOptions = useOpt(program, 'id', (p) => `${p.name} (${p.code})`)
+
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
+
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
     }
-  }, [companyId, projectCode])
+  }, [modelHistoryModal, recordHistoryModal])
+
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20
+  })
+
+  const fetchEscalations = useCallback(
+    (_, size, pageNum) => {
+      return escalationApi.list(projectCode, {
+        page: pageNum,
+        page_size: size
+      })
+    },
+    [projectCode]
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList
+  } = useFetchList(fetchEscalations)
+
+  const loadEscalations = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize)
+    }
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
-    load()
-  }, [load])
+    loadEscalations()
+  }, [loadEscalations])
 
-  const act = async (fn, msg) => {
+  const handleAction = async (apiCall, successMessage) => {
     try {
-      await fn()
-      showToast(msg, 'success')
-      load()
+      await apiCall()
+      showToast(successMessage, 'success')
+      loadEscalations()
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
     }
   }
 
+  const { columns, actions } = useEscalationTableConfig({
+    can,
+    employeeOptions,
+    meetingOptions,
+    portfolioOptions,
+    programOptions,
+    onAcknowledge: (r) => {
+      triggerConfirm({
+        actionName: 'Acknowledge',
+        message: 'Are you sure you want to acknowledge this escalation?',
+        variant: 'info',
+        onConfirm: () => handleAction(() => escalationApi.acknowledge(r.id), 'Escalation acknowledged.')
+      })
+    },
+    onResolve: (r) => {
+      triggerConfirm({
+        actionName: 'Resolve',
+        message: 'Are you sure you want to resolve this escalation?',
+        variant: 'success',
+        onConfirm: () => handleAction(() => escalationApi.resolve(r.id, { resolution: 'Resolved' }), 'Escalation resolved.')
+      })
+    },
+    onEdit: (r) => {
+      setSelected(r)
+      modal.show()
+    },
+    onDelete: (r) => {
+      triggerConfirm({
+        actionName: 'Delete',
+        message: 'Are you sure you want to permanently delete this escalation?',
+        variant: 'danger',
+        onConfirm: () => handleAction(() => escalationApi.remove(r.id), 'Escalation deleted.')
+      })
+    },
+    onHistory: (r) => openHistory(() => escalationApi.getHistory(r.id), `Escalation History`, false)
+  })
+
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null)
+            modal.show()
+          }}
+        >
+          New Escalation
+        </AppButton>
+      )}
+      <ModelHistoryButton
+        show={can.auditViewModel}
+        onClick={() => openHistory(() => escalationApi.getModelHistory(projectCode), 'Escalation Model History', true)}
+      />
+    </div>
+  ), [can.create, can.auditViewModel, projectCode, modal, openHistory])
+
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
-            New Escalation
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">No escalations.</InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Reason</th>
-              <th>Severity</th>
-              <th>To</th>
-              <th>Status</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((e) => (
-              <tr key={e.id}>
-                <td>{e.reason}</td>
-                <td>
-                  <Badge bg={e.severity === 'critical' || e.severity === 'high' ? 'danger' : e.severity === 'medium' ? 'warning' : 'secondary'} className="text-capitalize">
-                    {e.severity}
-                  </Badge>
-                </td>
-                <td>{e.escalated_to_name || '—'}</td>
-                <td><StatusBadge value={e.status} /></td>
-                <td className="text-end text-nowrap">
-                  {can.update && e.status !== 'resolved' && (
-                    <>
-                      <AppButton variant="soft-info" size="sm" icon="solar:check-read-broken" title="Acknowledge" onClick={() => act(() => escalationApi.acknowledge(e.id), 'Acknowledged.')} />
-                      <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Resolve" className="ms-1" onClick={() => act(() => escalationApi.resolve(e.id, { resolution: 'Resolved' }), 'Resolved.')} />
-                    </>
-                  )}
-                  {can.delete && (
-                    <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => act(() => escalationApi.remove(e.id), 'Deleted.')} />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <EscalationModal show={modal.open} onHide={modal.hide} projectCode={projectCode} companyId={companyId} onSuccess={load} />
+      <SmartTableSection
+        title="Escalations"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
+        data={rows}
+        columns={columns}
+        actions={actions}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={projectCode}
+        emptyText="No escalations logged."
+      />
+
+      <EscalationModal
+        show={modal.open}
+        onHide={modal.hide}
+        projectCode={projectCode}
+        record={selected}
+        onSuccess={loadEscalations}
+        levelOptions={levelOptions}
+        severityOptions={severityOptions}
+        employeeOptions={employeeOptions}
+        meetingOptions={meetingOptions}
+        portfolioOptions={portfolioOptions}
+        programOptions={programOptions}
+      />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }

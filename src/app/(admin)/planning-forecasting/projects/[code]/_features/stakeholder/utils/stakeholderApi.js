@@ -71,9 +71,13 @@ export const decisionApi = {
 }
 
 export const escalationApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({ project: projectCode, ...filters })}`),
+  utils: (projectCode, meetingId) => GET(`${ESC}/utils/${qs({ project: projectCode, ...(meetingId ? { meeting_id: meetingId } : {}) })}`),
   create: (data) => POST(`${ESC}/create-escalation/`, data),
+  update: (id, data) => PATCH(`${ESC}/${id}/update-escalation/`, data),
   remove: (id) => DELETE(`${ESC}/${id}/delete-escalation/`),
   acknowledge: (id) => POST(`${ESC}/${id}/acknowledge/`, {}),
   resolve: (id, data) => POST(`${ESC}/${id}/resolve/`, data ?? {}),
+  getHistory: (id) => GET(`${ESC}/${id}/get-escalation-history/`),
+  getModelHistory: (projectCode) => GET(`${ESC}/get-escalation-model-history/${qs({ project: projectCode })}`),
 }
