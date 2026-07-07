@@ -1,39 +1,71 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Form, Modal } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
 import { lessonApi } from '../../utils/riskApi'
+
+const SEVERITY_OPTIONS = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'critical', label: 'Critical' },
+]
+
+const STATUS_OPTIONS = [
+  { value: 'open', label: 'Open' },
+  { value: 'in-progress', label: 'In Progress' },
+  { value: 'closed', label: 'Closed' },
+]
 
 export default function LessonModal({
   show,
   onHide,
   projectCode,
+  record,
   onSuccess,
 }) {
+  const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (show) setForm({ title: '', what_happened: '', what_to_improve: '', recommendation: '' })
-  }, [show])
+    if (!show) return
+    setForm({
+      title: record?.title || '',
+      description: record?.description || '',
+      severity: record?.severity || 'low',
+      status: record?.status || 'open',
+      due_date: record?.due_date || '',
+    })
+  }, [show, record])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
+
     setSubmitting(true)
     try {
-      await lessonApi.create({
-        project: projectCode,
+      const body = {
         title: form.title.trim(),
-        what_happened: form.what_happened,
-        what_to_improve: form.what_to_improve,
-        recommendation: form.recommendation,
-      })
-      showToast('Lesson captured.', 'success')
+        description: form.description || '',
+        severity: form.severity || 'low',
+        status: form.status || 'open',
+        due_date: form.due_date || null,
+      }
+      if (isEdit) {
+        await lessonApi.update(record.id, body)
+      } else {
+        await lessonApi.create({
+          project: projectCode,
+          ...body,
+        })
+      }
+      showToast(`Lesson ${isEdit ? 'updated' : 'captured'}.`, 'success')
       onSuccess()
       onHide()
     } catch (err) {
@@ -46,7 +78,9 @@ export default function LessonModal({
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Capture Lesson</Modal.Title>
+        <Modal.Title className="fs-16 fw-semibold text-primary">
+          {isEdit ? 'Edit Lesson' : 'Capture Lesson'}
+        </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
@@ -54,23 +88,41 @@ export default function LessonModal({
             <Form.Label>Title <span className="text-danger">*</span></Form.Label>
             <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} autoFocus />
           </div>
-          <div className="mb-3">
-            <Form.Label>What happened</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.what_happened || ''} onChange={(e) => set('what_happened', e.target.value)} />
-          </div>
-          <div className="mb-3">
-            <Form.Label>What to improve</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.what_to_improve || ''} onChange={(e) => set('what_to_improve', e.target.value)} />
-          </div>
-          <div>
-            <Form.Label>Recommendation</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.recommendation || ''} onChange={(e) => set('recommendation', e.target.value)} />
-          </div>
+          <Row className="g-3">
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={SEVERITY_OPTIONS}
+                value={form.severity || ''}
+                label="Severity"
+                onChange={(e) => set('severity', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={STATUS_OPTIONS}
+                value={form.status || ''}
+                label="Status"
+                onChange={(e) => set('status', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Due Date</Form.Label>
+              <Form.Control type="date" value={form.due_date || ''} onChange={(e) => set('due_date', e.target.value)} />
+            </Col>
+            <Col md={12}>
+              <Form.Label>Description</Form.Label>
+              <Form.Control as="textarea" rows={3} value={form.description || ''} onChange={(e) => set('description', e.target.value)} />
+            </Col>
+          </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
           <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" loading={submitting}>
-            Save
+            {isEdit ? 'Save' : 'Save'}
           </AppButton>
         </Modal.Footer>
       </Form>

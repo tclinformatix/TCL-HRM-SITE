@@ -1,97 +1,165 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Card, CardBody, Spinner } from 'react-bootstrap'
+import { useCallback, useEffect, useState, useMemo } from 'react'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useModal } from '@/hooks/useModalView'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import { showToast } from '@/utils/toast'
 import { lessonApi } from '../../utils/riskApi'
 import LessonModal from '../modals/LessonModal'
+import useLessonTableConfig from '../../hooks/useLessonTableConfig'
 
 export default function LessonsTab({ projectCode, can }) {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [selected, setSelected] = useState(null)
   const modal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await lessonApi.list(projectCode)
-      setRows(d?.results || d || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load lessons.', 'danger')
-    } finally {
-      setLoading(false)
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
+
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
     }
-  }, [projectCode])
+  }, [modelHistoryModal, recordHistoryModal])
+
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl,
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20,
+  })
+
+  const fetchLessons = useCallback(
+    (cId, size, pageNum) => {
+      return lessonApi.list(projectCode, {
+        page: pageNum,
+        page_size: size,
+      })
+    },
+    [projectCode]
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchLessons)
+
+  const loadLessons = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize)
+    }
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
-    load()
-  }, [load])
+    loadLessons()
+  }, [loadLessons])
 
-  const remove = async (r) => {
-    try {
-      await lessonApi.remove(r.id)
-      showToast('Lesson removed.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete lesson.', 'danger')
-    }
-  }
+  const { columns, actions } = useLessonTableConfig({
+    can,
+    onEdit: (r) => {
+      setSelected(r)
+      modal.show()
+    },
+    onDelete: (r) => {
+      triggerConfirm({
+        actionName: 'Delete',
+        message: `Are you sure you want to permanently delete lesson "${r.title}"?`,
+        variant: 'danger',
+        onConfirm: async () => {
+          try {
+            await lessonApi.remove(r.id)
+            showToast('Lesson deleted.', 'success')
+            loadLessons()
+          } catch (err) {
+            showToast(err.message || 'Failed to delete lesson.', 'danger')
+          }
+        },
+      })
+    },
+    onHistory: (r) => openHistory(() => lessonApi.getHistory(r.id), `Lesson: ${r.title}`, false),
+  })
+
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null)
+            modal.show()
+          }}
+        >
+          New Lesson
+        </AppButton>
+      )}
+      <ModelHistoryButton
+        show={can.auditViewModel}
+        onClick={() => openHistory(() => lessonApi.getModelHistory(), 'Lesson Model History', true)}
+      />
+    </div>
+  ), [can.create, can.auditViewModel, modal, openHistory])
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
-            New Lesson
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">No lessons captured.</InfoAlert>
-      ) : (
-        <div className="d-flex flex-column gap-2">
-          {rows.map((l) => (
-            <Card key={l.id} className="border">
-              <CardBody className="py-2">
-                <div className="d-flex justify-content-between">
-                  <span className="fw-semibold">{l.title}</span>
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      onClick={() => remove(l)}
-                    />
-                  )}
-                </div>
-                {l.what_happened && (
-                  <div className="text-muted small mt-1">
-                    <strong>What happened:</strong> {l.what_happened}
-                  </div>
-                )}
-                {l.recommendation && (
-                  <div className="text-muted small">
-                    <strong>Recommendation:</strong> {l.recommendation}
-                  </div>
-                )}
-              </CardBody>
-            </Card>
-          ))}
-        </div>
-      )}
+      <SmartTableSection
+        title="Lessons List"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
+        data={rows}
+        columns={columns}
+        actions={actions}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={projectCode}
+        emptyText="No lessons logged."
+      />
+
       <LessonModal
         show={modal.open}
         onHide={modal.hide}
         projectCode={projectCode}
-        onSuccess={load}
+        record={selected}
+        onSuccess={loadLessons}
       />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }
