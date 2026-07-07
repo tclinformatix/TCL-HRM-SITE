@@ -88,6 +88,13 @@ export const useResponsesTableConfig = ({
         ),
       },
       {
+        key: 'approval_status',
+        label: 'Approval Status',
+        width: '130px',
+        align: 'center',
+        render: (val) => <StatusBadge value={val} />,
+      },
+      {
         key: 'status',
         label: 'Status',
         width: '110px',
