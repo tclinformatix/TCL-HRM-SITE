@@ -79,14 +79,6 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
         visible: can?.update,
         onClick: onAssess,
       },
-      {
-        key: 'responses',
-        label: 'Responses',
-        icon: 'solar:shield-check-broken',
-        variant: 'soft-primary',
-        visible: can?.update,
-        onClick: onResponses,
-      },
       // {
       //   key: 'edit',
       //   label: 'Edit',
@@ -120,7 +112,7 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
         onClick: onHistory,
       },
     ],
-    [can?.view, can?.update, can?.delete, can?.auditView, onView, onAssess, onResponses, onEdit, onClose, onDelete, onHistory]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onAssess, onEdit, onClose, onDelete, onHistory]
   )
 
   return { columns, actions }
