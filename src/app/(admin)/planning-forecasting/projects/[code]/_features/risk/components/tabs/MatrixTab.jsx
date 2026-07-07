@@ -49,22 +49,57 @@ export default function MatrixTab({ projectCode }) {
 
   const options = useMemo(
     () => ({
-      chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit' },
-      dataLabels: { enabled: true },
+      chart: {
+        type: 'heatmap',
+        toolbar: { show: false },
+        fontFamily: 'inherit',
+      },
+      dataLabels: {
+        enabled: true,
+        style: {
+          fontSize: '13px',
+          fontWeight: '600',
+        },
+        formatter: function (val) {
+          return val > 0 ? val : ''
+        },
+      },
       plotOptions: {
         heatmap: {
-          radius: 4,
+          radius: 6,
+          enableShades: false,
           colorScale: {
             ranges: [
-              { from: 0, to: 0, color: '#eef0f3' },
-              { from: 1, to: 1, color: '#5cc184' },
-              { from: 2, to: 3, color: '#f0934e' },
-              { from: 4, to: 999, color: '#e96767' },
+              { from: 0, to: 0, color: '#f8f9fa', foreColor: '#a1a8b3' },
+              { from: 1, to: 1, color: '#d1e7dd', foreColor: '#0f5132' },
+              { from: 2, to: 3, color: '#fff3cd', foreColor: '#664d03' },
+              { from: 4, to: 999, color: '#f8d7da', foreColor: '#842029' },
             ],
           },
         },
       },
       legend: { show: false },
+      stroke: {
+        width: 3,
+        colors: ['#ffffff'],
+      },
+      xaxis: {
+        type: 'category',
+        labels: {
+          style: {
+            fontSize: '11px',
+            fontWeight: 600,
+          },
+        },
+      },
+      yaxis: {
+        labels: {
+          style: {
+            fontSize: '11px',
+            fontWeight: 600,
+          },
+        },
+      },
     }),
     []
   )
@@ -72,65 +107,123 @@ export default function MatrixTab({ projectCode }) {
   return (
     <>
       {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
+        <div className="text-center py-5 text-muted">
+          <Spinner animation="border" size="sm" className="me-2" /> Loading matrix data...
         </div>
       ) : (
-        <Row className="g-3">
+        <Row className="g-4">
           <Col lg={7}>
-            <h6 className="fw-semibold d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:fire-broken" className="text-danger" />
-              Probability × Impact
-            </h6>
+            <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+              <h6 className="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:fire-broken" className="text-danger fs-18" />
+                Probability × Impact Heatmap
+              </h6>
+            </div>
             {risks.length === 0 ? (
-              <InfoAlert variant="info" className="mb-0">No risks to plot.</InfoAlert>
+              <InfoAlert variant="info" className="mb-0">No risks logged to plot.</InfoAlert>
             ) : (
-              <ReactApexChart options={options} series={series} type="heatmap" height={320} />
+              <div className="bg-light-subtle rounded border p-3">
+                <ReactApexChart options={options} series={series} type="heatmap" height={340} />
+              </div>
             )}
           </Col>
           <Col lg={5}>
-            <h6 className="fw-semibold d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:bolt-broken" className="text-warning" />
-              Exposure
-            </h6>
-            <Card className="border">
-              <CardBody className="py-2">
-                <div className="d-flex justify-content-between">
-                  <span className="text-muted small">Total schedule exposure</span>
-                  <span className="fw-semibold">
-                    {exposure?.total_schedule_days ?? exposure?.total_exposure_days ?? '—'} d
-                  </span>
-                </div>
-                <div className="d-flex justify-content-between">
-                  <span className="text-muted small">Total cost exposure</span>
-                  <span className="fw-semibold">
-                    {exposure?.total_cost != null
-                      ? formatAmount(exposure.total_cost)
-                      : exposure?.total_cost_exposure != null
-                      ? formatAmount(exposure.total_cost_exposure)
-                      : '—'}
-                  </span>
-                </div>
-                <div className="d-flex justify-content-between">
-                  <span className="text-muted small">Open risks</span>
-                  <span className="fw-semibold">
-                    {exposure?.open_count ?? risks.filter((r) => r.status !== 'closed').length}
-                  </span>
-                </div>
-              </CardBody>
-            </Card>
+            <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+              <h6 className="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:bolt-broken" className="text-warning fs-18" />
+                Exposure Summary
+              </h6>
+            </div>
+
+            <Row className="g-3 mb-3">
+              <Col xs={12} sm={6}>
+                <Card className="border shadow-none h-100 bg-light bg-opacity-25">
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold small">Schedule Exposure</span>
+                      <div className="bg-soft-primary p-1.5 rounded">
+                        <IconifyIcon icon="solar:calendar-broken" className="text-primary fs-16" />
+                      </div>
+                    </div>
+                    <h5 className="fw-bold mb-1 text-dark">
+                      {exposure?.total_schedule_days ?? exposure?.total_exposure_days ?? '—'} <span className="fs-12 fw-normal text-muted">Days</span>
+                    </h5>
+                    <span className="text-muted fs-11">Total schedule delay impact</span>
+                  </CardBody>
+                </Card>
+              </Col>
+              
+              <Col xs={12} sm={6}>
+                <Card className="border shadow-none h-100 bg-light bg-opacity-25">
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold small">Cost Exposure</span>
+                      <div className="bg-soft-success p-1.5 rounded">
+                        <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-success fs-16" />
+                      </div>
+                    </div>
+                    <h5 className="fw-bold mb-1 text-dark">
+                      {exposure?.total_cost != null
+                        ? formatAmount(exposure.total_cost)
+                        : exposure?.total_cost_exposure != null
+                        ? formatAmount(exposure.total_cost_exposure)
+                        : '—'}
+                    </h5>
+                    <span className="text-muted fs-11">Estimated cost exposure</span>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              <Col xs={12}>
+                <Card className="border shadow-none bg-light bg-opacity-25">
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold small">Active Threat Count</span>
+                      <div className="bg-soft-warning p-1.5 rounded">
+                        <IconifyIcon icon="solar:shield-warning-broken" className="text-warning fs-16" />
+                      </div>
+                    </div>
+                    <h5 className="fw-bold mb-1 text-dark">
+                      {exposure?.open_count ?? risks.filter((r) => r.status !== 'closed').length} <span className="fs-12 fw-normal text-muted">Open Risks</span>
+                    </h5>
+                    <span className="text-muted fs-11">Active threat counts logged in workspace</span>
+                  </CardBody>
+                </Card>
+              </Col>
+            </Row>
+
             {Array.isArray(exposure?.top_risks) && exposure.top_risks.length > 0 && (
-              <div className="mt-2">
-                <div className="text-muted small mb-1">Top risks</div>
-                {exposure.top_risks.slice(0, 5).map((t, idx) => (
-                  <div key={t.id || idx} className="d-flex justify-content-between border rounded px-2 py-1 mb-1">
-                    <span className="fs-13">{t.title || t.risk_ref}</span>
-                    <Badge bg={scoreVariant(Number(t.inherent_score) || 0)}>
-                      {t.inherent_score ?? '—'}
-                    </Badge>
+              <Card className="border">
+                <CardBody className="p-3">
+                  <h6 className="fw-semibold text-dark mb-3 d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:ranking-broken" className="text-danger fs-16" />
+                    Top Critical Threats
+                  </h6>
+                  <div className="d-flex flex-column gap-2">
+                    {exposure.top_risks.slice(0, 5).map((t, idx) => {
+                      const score = Number(t.inherent_score) || 0
+                      return (
+                        <div
+                          key={t.id || idx}
+                          className="d-flex align-items-center justify-content-between p-2 rounded border bg-light bg-opacity-10"
+                        >
+                          <div className="d-flex align-items-center gap-2">
+                            <Badge bg="light" className="text-muted border font-monospace">
+                              {t.risk_ref}
+                            </Badge>
+                            <span className="fs-13 fw-semibold text-dark text-truncate" style={{ maxWidth: '200px' }}>
+                              {t.title}
+                            </span>
+                          </div>
+                          <Badge bg={scoreVariant(score)} className="px-2 py-1 fs-11 font-monospace">
+                            Score: {score}
+                          </Badge>
+                        </div>
+                      )
+                    })}
                   </div>
-                ))}
-              </div>
+                </CardBody>
+              </Card>
             )}
           </Col>
         </Row>
