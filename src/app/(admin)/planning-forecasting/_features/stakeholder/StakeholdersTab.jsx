@@ -261,7 +261,7 @@ const DecisionsView = ({ projectCode, companyId, can }) => {
           {rows.map((d) => (<tr key={d.id}><td className="font-monospace small">{d.decision_ref}</td><td className="fw-medium">{d.title}</td><td className="text-capitalize">{d.decision_type}</td><td className="small">{d.decision_date ? formatDate(d.decision_date) : '—'}</td><td><StatusBadge value={d.status} /></td><td className="text-end text-nowrap">{can.update && d.status === 'proposed' && <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" title="Submit" onClick={() => act(() => decisionApi.submit(d.id), 'Submitted for approval.')} />}{can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" className="ms-1" onClick={() => { setSelected(d); modal.show() }} />}{can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => act(() => decisionApi.remove(d.id), 'Deleted.')} />}</td></tr>))}
         </tbody></Table>
       )}
-      <DecisionModal show={modal.open} onHide={modal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
+      <DecisionModal show={modal.open} onHide={modal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={(saved) => load()} />
     </>
   )
 }
@@ -278,8 +278,9 @@ const DecisionModal = ({ show, onHide, projectCode, companyId, record, onSuccess
     setSubmitting(true)
     try {
       const body = { title: form.title.trim(), decision_type: form.decision_type, description: form.description, rationale: form.rationale, decision_date: form.decision_date || null, impact: form.impact }
-      if (isEdit) await decisionApi.update(record.id, body); else await decisionApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
-      showToast(`Decision ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
+      let res
+      if (isEdit) res = await decisionApi.update(record.id, body); else res = await decisionApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      showToast(`Decision ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(res); onHide()
     } catch (err) { showToast(err.message || 'Failed to save decision.', 'danger') } finally { setSubmitting(false) }
   }
   return (
