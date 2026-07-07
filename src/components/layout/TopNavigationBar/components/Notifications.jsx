@@ -10,6 +10,7 @@ import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
 import { useNotificationContext } from '@/context/useNotificationContext';
 import { useAppNotifications } from '@/context/AppNotificationContext';
+import { usePathname } from 'next/navigation';
 import { getAbsoluteUrl } from '@/utils/url';
 
 const getToken = () => {
