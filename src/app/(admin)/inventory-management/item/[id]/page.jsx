@@ -24,6 +24,7 @@ import ItemUomConversionsTab from '../components/ItemUomConversionsTab'
 import ItemSerialsTab from '../components/ItemSerialsTab'
 import ItemBatchesTab from '../components/ItemBatchesTab'
 import CardTabs from '@/components/ui/CardTabs'
+import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -44,8 +45,13 @@ const ItemDetailsPage = () => {
 
   const [details, setDetails] = useState(null)
   const [suppliers, setSuppliers] = useState([])
+  const [suppliersPagination, setSuppliersPagination] = useState(EMPTY_PAGINATION)
   const [pageLoading, setPageLoading] = useState(true)
   const [suppliersLoading, setSuppliersLoading] = useState(false)
+  const [supplierPageNo, setSupplierPageNo] = useState(1)
+  const [supplierPageSize, setSupplierPageSize] = useState(10)
+  const [supplierSearchText, setSupplierSearchText] = useState('')
+  const [debouncedSupplierSearchText, setDebouncedSupplierSearchText] = useState('')
   const [isEditing, setIsEditing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [apiError, setApiError] = useState(null)
@@ -88,7 +94,7 @@ const ItemDetailsPage = () => {
       eventKey: 'suppliers',
       label: 'Linked Suppliers',
       icon: 'solar:users-group-two-rounded-broken',
-      badge: suppliers.length,
+      badge: suppliersPagination.totalRecords,
       visible: uiPermissions.suppliers.canView,
     },
     {
@@ -115,7 +121,7 @@ const ItemDetailsPage = () => {
       icon: 'solar:box-broken',
       visible: uiPermissions.batch.canView,
     },
-  ], [suppliers.length, uiPermissions])
+  ], [suppliersPagination.totalRecords, uiPermissions])
 
   // Options states
   const [categoryOptionsList, setCategoryOptionsList] = useState([])
@@ -195,12 +201,24 @@ const ItemDetailsPage = () => {
     }
   }, [])
 
-  const fetchSuppliers = useCallback(async () => {
+  const fetchSuppliers = useCallback(async ({
+    page = 1,
+    pageSize = 10,
+    search = '',
+  } = {}) => {
     if (!itemId) return
     setSuppliersLoading(true)
     try {
-      const data = await itemApi.listSuppliers(itemId)
+      const filters = search ? { search } : {}
+      const data = await itemApi.listSuppliers(itemId, pageSize, page, filters)
       setSuppliers(data.results || [])
+      setSuppliersPagination({
+        currentPage: data.current_page ?? data.pagination?.current_page ?? page,
+        totalPage: data.total_pages ?? data.pagination?.total_pages ?? 1,
+        previousPage: data.previous ?? (data.pagination?.has_previous ? page - 1 : null),
+        nextPage: data.next ?? (data.pagination?.has_next ? page + 1 : null),
+        totalRecords: data.count ?? data.pagination?.total_count ?? 0,
+      })
       setApiError(null)
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -272,10 +290,44 @@ const ItemDetailsPage = () => {
     }
   }, [itemId, loadOptions])
 
+  const refreshItemDetails = useCallback(async () => {
+    await Promise.all([
+      loadDetails(),
+      fetchSuppliers({
+        page: supplierPageNo,
+        pageSize: supplierPageSize,
+        search: debouncedSupplierSearchText,
+      }),
+    ])
+  }, [loadDetails, fetchSuppliers, supplierPageNo, supplierPageSize, debouncedSupplierSearchText])
+
   useEffect(() => {
     loadDetails()
-    fetchSuppliers()
+    fetchSuppliers({
+      page: 1,
+      pageSize: 10,
+      search: '',
+    })
   }, [loadDetails, fetchSuppliers])
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setSupplierPageNo(1)
+      setDebouncedSupplierSearchText(supplierSearchText.trim())
+    }, 450)
+
+    return () => clearTimeout(timeout)
+  }, [supplierSearchText])
+
+  useEffect(() => {
+    if (activeTab === 'suppliers') {
+      fetchSuppliers({
+        page: supplierPageNo,
+        pageSize: supplierPageSize,
+        search: debouncedSupplierSearchText,
+      })
+    }
+  }, [activeTab, fetchSuppliers, supplierPageNo, supplierPageSize, debouncedSupplierSearchText])
 
   useEffect(() => {
     if (isEditing && details?.company && formData.category) {
@@ -428,7 +480,7 @@ const ItemDetailsPage = () => {
       }
       supplierModal.hide()
       setSelectedSupplierLink(null)
-      fetchSuppliers()
+      await refreshItemDetails()
     } catch (err) {
       showToast(err.message || 'Failed to save supplier link.', 'danger')
     } finally {
@@ -444,7 +496,7 @@ const ItemDetailsPage = () => {
       showToast('Supplier unlinked successfully.', 'success')
       deleteSupplierConfirm.hide()
       setSelectedSupplierLink(null)
-      fetchSuppliers()
+      await refreshItemDetails()
     } catch (err) {
       showToast(err.message || 'Failed to remove supplier link.', 'danger')
     } finally {
@@ -457,8 +509,7 @@ const ItemDetailsPage = () => {
     try {
       await itemApi.setPreferredSupplier(itemId, supplierRecord.id)
       showToast(`Set ${supplierRecord.supplier_name} as preferred supplier.`, 'success')
-      fetchSuppliers()
-      loadDetails() // Preferred supplier is also displayed in details overview
+      await refreshItemDetails()
     } catch (err) {
       showToast(err.message || 'Failed to update preferred supplier.', 'danger')
     }
@@ -505,6 +556,14 @@ const ItemDetailsPage = () => {
         can={can}
         api={itemApi}
         modelName="Item"
+        title={
+          <div className="d-flex align-items-center gap-2">
+            <span>{details?.name}</span>
+            <Badge bg={details?.is_active ? 'success' : 'danger'} className="fw-semibold">
+              {details?.is_active ? 'Active' : 'Inactive'}
+            </Badge>
+          </div>
+        }
         subTitle={details?.sku ? `SKU: ${details.sku}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -960,7 +1019,7 @@ const ItemDetailsPage = () => {
           fontMonospace
         />
         <DetailsField label="Status" xl={3} lg={4} sm={6}>
-          <Badge bg={details?.is_active ? 'soft-success' : 'soft-danger'} className={details?.is_active ? 'text-success' : 'text-danger'}>
+          <Badge bg={details?.is_active ? 'success' : 'danger'} className="fw-semibold">
             {details?.is_active ? 'Active' : 'Inactive'}
           </Badge>
         </DetailsField>
@@ -1025,36 +1084,46 @@ const ItemDetailsPage = () => {
                       <ItemSuppliersTab
                         can={can}
                         suppliers={suppliers}
+                        suppliersPagination={suppliersPagination}
                         suppliersLoading={suppliersLoading}
                         supplierColumns={supplierColumns}
                         supplierActions={supplierActions}
+                        supplierPageSize={supplierPageSize}
+                        supplierSearchText={supplierSearchText}
+                        onSupplierSearchChange={setSupplierSearchText}
+                        onSupplierPageChange={setSupplierPageNo}
+                        onSupplierPageSizeChange={(size) => {
+                          setSupplierPageSize(size)
+                          setSupplierPageNo(1)
+                        }}
                         setSelectedSupplierLink={setSelectedSupplierLink}
                         supplierModal={supplierModal}
+                        itemId={itemId}
                       />
                     </Tab.Pane>
                   )}
 
                   {uiPermissions.uom.canView && (
                     <Tab.Pane eventKey="uom" mountOnEnter unmountOnExit>
-                      <ItemUomsTab companyId={details?.company} />
+                      <ItemUomsTab companyId={details?.company} isActive={activeTab === 'uom'} />
                     </Tab.Pane>
                   )}
 
                   {uiPermissions.uomConversion.canView && (
                     <Tab.Pane eventKey="uomConversion" mountOnEnter unmountOnExit>
-                      <ItemUomConversionsTab companyId={details?.company} />
+                      <ItemUomConversionsTab companyId={details?.company} isActive={activeTab === 'uomConversion'} />
                     </Tab.Pane>
                   )}
 
                   {uiPermissions.serial.canView && (
                     <Tab.Pane eventKey="serial" mountOnEnter unmountOnExit>
-                      <ItemSerialsTab companyId={details?.company} itemId={itemId} />
+                      <ItemSerialsTab companyId={details?.company} itemId={itemId} isActive={activeTab === 'serial'} />
                     </Tab.Pane>
                   )}
 
                   {uiPermissions.batch.canView && (
                     <Tab.Pane eventKey="batch" mountOnEnter unmountOnExit>
-                      <ItemBatchesTab companyId={details?.company} itemId={itemId} />
+                      <ItemBatchesTab companyId={details?.company} itemId={itemId} isActive={activeTab === 'batch'} />
                     </Tab.Pane>
                   )}
                 </Tab.Content>

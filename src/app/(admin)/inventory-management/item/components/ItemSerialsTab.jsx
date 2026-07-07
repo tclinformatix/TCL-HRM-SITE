@@ -20,7 +20,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const ItemSerialsTab = ({ companyId, itemId }) => {
+const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
@@ -86,10 +86,10 @@ const ItemSerialsTab = ({ companyId, itemId }) => {
 
   // Fetch list whenever company, item, pagination or active filter parameters change
   useEffect(() => {
-    if (companyId && itemId) {
+    if (isActive && companyId && itemId) {
       fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
     }
-  }, [companyId, itemId, pageNo, pageSize, activeFilters, fetchSerials])
+  }, [isActive, companyId, itemId, pageNo, pageSize, activeFilters, fetchSerials])
 
   // Form Submission for Create Serial
   const handleCreateSerial = async (payload) => {

@@ -21,6 +21,7 @@ const BatchManager = ({
   can,
   itemOptions = [],
   hideItemColumn = false,
+  isActive = true,
   children,
 }) => {
   const [submitting, setSubmitting] = useState(false)
@@ -62,14 +63,14 @@ const BatchManager = ({
 
   // Fetch list whenever company, item, pagination or active filter parameters change
   useEffect(() => {
-    if (companyId) {
+    if (isActive && companyId) {
       const filters = { ...activeFilters }
       if (itemId) {
         filters.item_id = itemId
       }
       fetchBatches(companyId, pageNo, pageSize, filters)
     }
-  }, [companyId, itemId, pageNo, pageSize, activeFilters, fetchBatches])
+  }, [isActive, companyId, itemId, pageNo, pageSize, activeFilters, fetchBatches])
 
   // Form Submission for Create Batch
   const handleCreateBatch = async (data) => {

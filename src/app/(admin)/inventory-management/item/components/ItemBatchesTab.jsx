@@ -7,7 +7,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import BatchManager from '@/app/(admin)/inventory-management/batch/components/BatchManager'
 
-const ItemBatchesTab = ({ companyId, itemId }) => {
+const ItemBatchesTab = ({ companyId, itemId, isActive = true }) => {
   // 1. Permission checks
   const { loading: permissionsLoading, can } = useModulePermissions('batch', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
@@ -32,6 +32,7 @@ const ItemBatchesTab = ({ companyId, itemId }) => {
       itemId={itemId}
       can={can}
       hideItemColumn={true}
+      isActive={isActive}
     >
       {({ createModal, modelHistoryModal }) => (
         <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between bg-light-subtle">

@@ -19,7 +19,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const ItemUomsTab = ({ companyId }) => {
+const ItemUomsTab = ({ companyId, isActive = true }) => {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
 
@@ -60,10 +60,10 @@ const ItemUomsTab = ({ companyId }) => {
 
   // Fetch list whenever company, pagination or active filter parameters change
   useEffect(() => {
-    if (companyId) {
+    if (isActive && companyId) {
       fetchUoms(companyId, pageNo, pageSize, activeFilters)
     }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchUoms])
+  }, [isActive, companyId, pageNo, pageSize, activeFilters, fetchUoms])
 
   // Form Submission for Create UOM
   const handleCreateUom = async (data) => {
