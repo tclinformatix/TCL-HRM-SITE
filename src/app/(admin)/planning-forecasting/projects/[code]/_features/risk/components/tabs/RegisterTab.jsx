@@ -17,23 +17,58 @@ import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 
 export default function RegisterTab({
   projectCode,
   can,
-  threatTypeOptions,
-  responseStrategyOptions,
-  riskStatusOptions,
-  probabilityLevelOptions,
-  impactLevelOptions,
-  riskCategoryOptions,
-  employeeOptions,
-  projectScheduleOptions,
-  scheduleTaskOptions,
-  setScheduleId,
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState(null)
+  const [scheduleId, setScheduleId] = useState('')
+
+  // Fetch dropdown data using the useModuleUtils hook with skipMount: true
+  const {
+    threat_type = {},
+    response_strategy = {},
+    risk_status = {},
+    probability_levels = {},
+    impact_levels = {},
+    risk_categories = [],
+    employee = [],
+    project_schedules = [],
+    schedule_task = [],
+  } = useModuleUtils(
+    riskApi.utils,
+    {
+      threat_type: { default: {}, deps: [projectCode, null] },
+      response_strategy: { default: {}, deps: [projectCode, null] },
+      risk_status: { default: {}, deps: [projectCode, null] },
+      probability_levels: { default: {}, deps: [projectCode, null] },
+      impact_levels: { default: {}, deps: [projectCode, null] },
+      companies: { default: [], deps: [projectCode, null] },
+      portfolio: { default: [], deps: [projectCode, null] },
+      risk_categories: { default: [], deps: [projectCode, null] },
+      employee: { default: [], deps: [projectCode, null] },
+      project_schedules: { default: [], deps: [projectCode, null] },
+      schedule_task: { default: [], deps: scheduleId ? [projectCode, scheduleId] : [null, null] },
+    },
+    {
+      skipMount: true,
+    }
+  )
+
+  const threatTypeOptions = useOpt(threat_type)
+  const responseStrategyOptions = useOpt(response_strategy)
+  const riskStatusOptions = useOpt(risk_status)
+  const probabilityLevelOptions = useOpt(probability_levels)
+  const impactLevelOptions = useOpt(impact_levels)
+  const riskCategoryOptions = useOpt(risk_categories, 'id', (c) => `${c.name} (${c.code})`)
+  const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const projectScheduleOptions = useOpt(project_schedules, 'id', 'title')
+  const scheduleTaskOptions = useOpt(schedule_task, 'id', 'task_name')
+
   const editModal = useModal()
   const respModal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
