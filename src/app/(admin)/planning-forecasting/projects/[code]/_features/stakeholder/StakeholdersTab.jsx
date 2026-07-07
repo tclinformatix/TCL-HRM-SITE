@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
-import { Card, CardBody } from 'react-bootstrap'
+import { Card, CardBody, Spinner } from 'react-bootstrap'
 import CardTabs from '@/components/ui/CardTabs'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import useTabState from '@/hooks/useTabState'
 
 import RegisterTab from './components/tabs/register/RegisterTab'
 import MeetingsTab from './components/tabs/meetings/MeetingsTab'
@@ -16,10 +18,31 @@ const SUB_TABS = [
   { eventKey: 'escalations', label: 'Escalations', icon: 'solar:siren-broken' },
 ]
 
-const ALLOW_ALL = { create: true, update: true, delete: true, auditView: true, auditViewModel: true }
+const StakeholdersTab = ({ projectCode, companyId }) => {
+  const [activeTab, setActiveTab] = useTabState('subTab', 'register')
 
-const StakeholdersTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
-  const [activeTab, setActiveTab] = useState('register')
+  const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
+
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />
+        Checking permissions…
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Stakeholder" />
+  }
+
   return (
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />

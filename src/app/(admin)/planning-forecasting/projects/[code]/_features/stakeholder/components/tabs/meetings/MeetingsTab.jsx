@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -20,6 +21,7 @@ import ActionItemsModal from '../../modals/ActionItemsModal'
 import useMeetingTableConfig from '../../../hooks/useMeetingTableConfig'
 
 const MeetingsTab = ({ projectCode, companyId, can }) => {
+  const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()
   const aiModal = useModal()
@@ -125,6 +127,7 @@ const MeetingsTab = ({ projectCode, companyId, can }) => {
 
   const { columns, actions } = useMeetingTableConfig({
     can,
+    onView: (r) => router.push(`/planning-forecasting/projects/${projectCode}/meetings/${r.id}`),
     onEdit: (r) => {
       setSelected(r)
       modal.show()
@@ -182,6 +185,7 @@ const MeetingsTab = ({ projectCode, companyId, can }) => {
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={projectCode}
+        onRowClick={(r) => router.push(`/planning-forecasting/projects/${projectCode}/meetings/${r.id}`)}
         emptyText="No meetings."
       />
 

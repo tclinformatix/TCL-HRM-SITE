@@ -5,15 +5,15 @@ import { Badge } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
-export const useMeetingTableConfig = ({ can, onEdit, onDelete, onHistory, onActionItems }) => {
+export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory, onActionItems }) => {
   const columns = useMemo(
     () => [
       {
         key: 'title',
         label: 'Title',
         underlineOnHover: true,
-        render: (val) => (
-          <span className="fw-medium text-dark">
+        render: (val, row) => (
+          <span className="fw-medium text-dark cursor-pointer" onClick={() => onView?.(row)}>
             {val || '—'}
           </span>
         )
@@ -43,11 +43,19 @@ export const useMeetingTableConfig = ({ can, onEdit, onDelete, onHistory, onActi
         render: (val) => <StatusBadge value={val} />
       }
     ],
-    []
+    [onView]
   )
 
   const actions = useMemo(
     () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        visible: can?.view,
+        onClick: onView
+      },
       {
         key: 'actionItems',
         label: 'Action items',
@@ -81,7 +89,7 @@ export const useMeetingTableConfig = ({ can, onEdit, onDelete, onHistory, onActi
         onClick: onHistory
       }
     ],
-    [can?.update, can?.delete, can?.auditView, onEdit, onDelete, onHistory, onActionItems]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onEdit, onDelete, onHistory, onActionItems]
   )
 
   return { columns, actions }
