@@ -31,6 +31,7 @@ export const stakeholderApi = {
   remove: (id) => DELETE(`${REG}/${id}/delete-stakeholder/`),
   interestMatrix: (companyId, projectCode) => GET(`${REG}/interest-matrix/${qs({ company_id: companyId, project: projectCode })}`),
   utils: (projectCode) => GET(`${REG}/utils/${qs({ project: projectCode })}`),
+  fetchMetrics: (projectCode) => GET(`${REG}/fetch-stakeholders-metrics/${qs({ project: projectCode })}`),
   getHistory: (id) => GET(`${REG}/${id}/get-stakeholder-history/`),
   getModelHistory: (projectCode) => GET(`${REG}/get-stakeholder-model-history/${qs({ project: projectCode })}`),
 }
