@@ -27,7 +27,9 @@ export function useUrlParamSync(state, setState, patchUrl, paramName) {
   useEffect(() => {
     const urlValue = searchParams.get(paramName)
     if (urlValue && urlValue !== 'undefined' && urlValue !== String(stateRef.current)) {
-      setStateRef.current(urlValue)
+      if (typeof setStateRef.current === 'function') {
+        setStateRef.current(urlValue)
+      }
     }
   }, [searchParams, paramName])
 
@@ -38,9 +40,13 @@ export function useUrlParamSync(state, setState, patchUrl, paramName) {
     
     if (urlValue !== stateStr) {
       if (stateStr !== '') {
-        patchUrlRef.current(paramName, state)
+        if (typeof patchUrlRef.current === 'function') {
+          patchUrlRef.current(paramName, state)
+        }
       } else {
-        patchUrlRef.current({}, [paramName])
+        if (typeof patchUrlRef.current === 'function') {
+          patchUrlRef.current({}, [paramName])
+        }
       }
     }
   }, [state, searchParams, paramName])

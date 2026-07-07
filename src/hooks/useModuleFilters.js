@@ -20,7 +20,7 @@ import useUrlParamSync from './useUrlParamSync'
 export function useModuleFilters(options = {}) {
   const {
     selectedCompany,
-    setSelectedCompany,
+    setSelectedCompany = () => {},
     filterKeys = [],
     urlCompanyKey = 'company',
     defaultPageSize = 10,

@@ -6,6 +6,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 const REQUIREMENT_LEVELS = {
   OPTIONAL: { label: 'Optional', color: 'secondary' },
@@ -100,6 +101,37 @@ const AssetCategoryFieldRequirementsModal = ({
     },
     [fieldValueByLabel, requirementValueByLabel],
   )
+
+  const historyList = useMemo(() => {
+    if (!historyData) return []
+    if (Array.isArray(historyData)) return historyData
+    if (Array.isArray(historyData.history)) return historyData.history
+    if (historyData.history && typeof historyData.history === 'object') {
+      const flatRecords = []
+      Object.keys(historyData.history).forEach((year) => {
+        const months = historyData.history[year]
+        if (months && typeof months === 'object' && !Array.isArray(months)) {
+          Object.keys(months).forEach((month) => {
+            const days = months[month]
+            if (days && typeof days === 'object' && !Array.isArray(days)) {
+              Object.keys(days).forEach((day) => {
+                const dayRecords = days[day]
+                if (Array.isArray(dayRecords)) {
+                  flatRecords.push(...dayRecords)
+                }
+              })
+            }
+          })
+        }
+      })
+      return flatRecords.sort((a, b) => {
+        const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0
+        const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0
+        return timeB - timeA
+      })
+    }
+    return []
+  }, [historyData])
 
   // ── Initialize rows when modal opens ──────────────────────────────────────
   useEffect(() => {
@@ -473,61 +505,12 @@ const AssetCategoryFieldRequirementsModal = ({
         </Modal.Footer>
       </Modal>
 
-      <Modal show={historyModalOpen} onHide={() => setHistoryModalOpen(false)} size="lg" centered>
-        <Modal.Header closeButton>
-          <Modal.Title>
-            <IconifyIcon icon="solar:history-broken" className="me-2" />
-            Field Requirement History
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {!historyData ? (
-            <div className="text-center py-4 text-muted">No history data available.</div>
-          ) : (
-            <>
-              <div className="d-flex flex-wrap gap-2 mb-3">
-                <Badge bg="secondary">Field: {historyData.field_name || '—'}</Badge>
-                <Badge bg="info">Requirement: {historyData.requirement || '—'}</Badge>
-                <Badge bg="primary">Total Changes: {historyData.total_changes ?? 0}</Badge>
-              </div>
-
-              {Array.isArray(historyData.history) && historyData.history.length > 0 ? (
-                <div className="d-flex flex-column gap-2">
-                  {historyData.history.map((item) => (
-                    <div key={item.id} className="border rounded p-3">
-                      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
-                        <strong>{item.action_type || item.action || 'Change'}</strong>
-                        <small className="text-muted">{formatTimestamp(item.timestamp)}</small>
-                      </div>
-                      <div className="small text-muted mb-2">
-                        By: {item.performed_by || 'Unknown'}
-                        {item.user_type ? ` (${item.user_type})` : ''}
-                      </div>
-                      <div className="mb-1">{item.summary || item.description || '—'}</div>
-                      {Array.isArray(item.changes_made) && item.changes_made.length > 0 && (
-                        <ul className="mb-0 ps-3">
-                          {item.changes_made.map((change, idx) => (
-                            <li key={`${item.id}-${idx}`}>
-                              {change.display || `${change.field_name || change.field}: ${change.old_value} -> ${change.new_value}`}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-4 text-muted">No history entries found.</div>
-              )}
-            </>
-          )}
-        </Modal.Body>
-        <Modal.Footer>
-          <AppButton variant="secondary" onClick={() => setHistoryModalOpen(false)}>
-            Close
-          </AppButton>
-        </Modal.Footer>
-      </Modal>
+      <RecordHistoryModal
+        show={historyModalOpen}
+        onHide={() => setHistoryModalOpen(false)}
+        fetchData={async () => historyData}
+        modelName={`Field Requirement: ${historyData?.field_name || 'Field'}`}
+      />
     </>
   )
 }

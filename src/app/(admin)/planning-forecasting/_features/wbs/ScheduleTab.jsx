@@ -207,7 +207,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
                       <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>WBS</th><th>Task</th><th>Start</th><th>End</th><th>Dur</th><th>Progress</th><th>Status</th>{!isLocked && <th className="text-end">Actions</th>}</tr></thead>
                       <tbody>
                         {taskTree.map((t) => (
-                          <tr key={t.id} className={t.is_critical_path ? 'border-start border-3 border-danger' : ''}>
+                          <tr key={t.id}>
                             <td className="font-monospace small">{t.wbs_code}</td>
                             <td style={{ paddingLeft: 8 + t._depth * 18 }}>
                               <IconifyIcon icon={t.task_type === 'summary' ? 'solar:folder-broken' : t.is_milestone ? 'solar:flag-broken' : 'solar:document-broken'} className="text-muted me-1" />

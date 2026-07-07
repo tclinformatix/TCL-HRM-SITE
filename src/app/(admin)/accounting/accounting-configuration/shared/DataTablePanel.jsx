@@ -52,9 +52,19 @@ const DataTablePanel = ({
 
     return (
         <>
-            <div className="p-3 border-bottom">
-                <Row className="g-2 align-items-center">
-                    <Col md={8}>
+            <div className="py-3 border-bottom">
+                <Row className="g-2 align-items-center justify-content-end">
+                    <Col md={4} className="d-flex justify-content-end gap-2">
+                        {rightActions}
+                        {canCreate && onCreate && (
+                            <AppButton variant="primary" onClick={onCreate}>
+                                <IconifyIcon icon="solar:plus-broken" className="" />
+                                {createLabel}
+                            </AppButton>
+                        )}
+                    </Col>
+
+                    <Col md={8} lg={6} xl={4}>
                         {onSearch && (
                             <InputGroup>
                                 <InputGroup.Text>
@@ -67,15 +77,6 @@ const DataTablePanel = ({
                                     onChange={(e) => onSearch(e.target.value)}
                                 />
                             </InputGroup>
-                        )}
-                    </Col>
-                    <Col md={4} className="d-flex justify-content-end gap-2">
-                        {rightActions}
-                        {canCreate && onCreate && (
-                            <AppButton variant="primary" onClick={onCreate}>
-                                <IconifyIcon icon="solar:plus-broken" className="" />
-                                {createLabel}
-                            </AppButton>
                         )}
                     </Col>
                 </Row>

@@ -71,6 +71,7 @@ const SmartTableSection = ({
   bulkActionsSection = null,
   collapsible = false,
   defaultCollapsed = true,
+  hideSubHeader = false,
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -159,32 +160,34 @@ const SmartTableSection = ({
 
       <Collapse in={!isCollapsed}>
         <div>
-          <CardHeader className="py-2 border-bottom bg-transparent">
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <div className="d-flex align-items-center gap-3 flex-wrap">
-                {company && (
-                  <span className="fw-semibold text-dark fs-14">
-                    {displayLabel} ({pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''})
-                  </span>
-                )}
-                {bulkActionsSection}
-              </div>
-
-              {onSearchChange && (
-                <div className="d-flex align-items-center gap-2">
-                  {searchActions}
-
-                  <TableSearch
-                    value={searchText}
-                    onChange={onSearchChange}
-                    placeholder={searchPlaceholder}
-                    disabled={!company}
-                    width={searchWidth}
-                  />
+          {!hideSubHeader && (
+            <CardHeader className="py-2 border-bottom bg-transparent">
+              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                <div className="d-flex align-items-center gap-3 flex-wrap">
+                  {company && (
+                    <span className="fw-semibold text-dark fs-14">
+                      {displayLabel} ({pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''})
+                    </span>
+                  )}
+                  {bulkActionsSection}
                 </div>
-              )}
-            </div>
-          </CardHeader>
+
+                {onSearchChange && (
+                  <div className="d-flex align-items-center gap-2">
+                    {searchActions}
+
+                    <TableSearch
+                      value={searchText}
+                      onChange={onSearchChange}
+                      placeholder={searchPlaceholder}
+                      disabled={!company}
+                      width={searchWidth}
+                    />
+                  </div>
+                )}
+              </div>
+            </CardHeader>
+          )}
 
           <CardBody className="p-3">
             <div className="w-100 overflow-hidden">

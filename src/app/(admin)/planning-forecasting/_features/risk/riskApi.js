@@ -30,10 +30,13 @@ export const riskApi = {
   create: (data) => POST(`${REG}/create-risk/`, data),
   update: (id, data) => PATCH(`${REG}/${id}/update-risk/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-risk/`),
-  assess: (id, data) => POST(`${REG}/${id}/assess/`, data),
+  assess: (id) => POST(`${REG}/${id}/assess/`, {}),
   submitAcceptance: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
+  submit: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
   escalate: (id, data) => POST(`${REG}/${id}/escalate/`, data ?? {}),
   close: (id, data) => POST(`${REG}/${id}/close/`, data ?? {}),
+  getHistory: (id, params = {}) => GET(`${REG}/${id}/get-risk-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${REG}/get-risk-model-history/${qs(params)}`),
 }
 
 export const riskResponseApi = {
@@ -42,6 +45,7 @@ export const riskResponseApi = {
   update: (id, data) => PATCH(`${RESP}/${id}/update-response/`, data),
   remove: (id) => DELETE(`${RESP}/${id}/delete-response/`),
   submit: (id) => POST(`${RESP}/${id}/submit/`, {}),
+  utils: (projectCode) => GET(`${RESP}/utils/${qs({ project_code: projectCode })}`),
 }
 
 export const riskAnalyticsApi = {
@@ -50,10 +54,13 @@ export const riskAnalyticsApi = {
 }
 
 export const issueApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${ISSUES}/create-issue/`, data),
   update: (id, data) => PATCH(`${ISSUES}/${id}/update-issue/`, data),
   remove: (id) => DELETE(`${ISSUES}/${id}/delete-issue/`),
+  getHistory: (id, params = {}) => GET(`${ISSUES}/${id}/get-issue-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${ISSUES}/get-issue-model-history/${qs(params)}`),
+  utils: () => GET(`${ISSUES}/utils/`),
 }
 
 // Assumptions / Constraints / Dependencies share the generic scoped-log ViewSet (fetch-items/...).
@@ -62,6 +69,9 @@ const scopedLog = (path) => ({
   create: (data) => POST(`${RK}/${path}/create-item/`, data),
   update: (id, data) => PATCH(`${RK}/${path}/${id}/update-item/`, data),
   remove: (id) => DELETE(`${RK}/${path}/${id}/delete-item/`),
+  utils: () => GET(`${RK}/${path}/utils/`),
+  getHistory: (id, params = {}) => GET(`${RK}/${path}/${id}/get-item-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${RK}/${path}/get-item-model-history/${qs(params)}`),
 })
 export const assumptionApi = scopedLog('assumptions')
 export const constraintApi = scopedLog('constraints')

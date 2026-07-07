@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Badge, Button, Card, CardBody, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -12,6 +13,10 @@ import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import TableView from '@/components/table/TableView'
+import { useResponsesTableConfig } from '@/app/(admin)/planning-forecasting/projects/[code]/_features/risk/hooks/useResponsesTableConfig'
 import { riskApi, riskResponseApi, riskAnalyticsApi, issueApi, assumptionApi, constraintApi, lessonApi } from './riskApi'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -53,8 +58,8 @@ const RegisterView = ({ projectCode, companyId, can }) => {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
-  const assessModal = useModal()
   const respModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -82,11 +87,11 @@ const RegisterView = ({ projectCode, companyId, can }) => {
                 <td className="text-capitalize">{r.response_strategy || '—'}</td>
                 <td><StatusBadge value={r.status} /></td>
                 <td className="text-end text-nowrap">
-                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => { setSelected(r); assessModal.show() }} />}
+                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => triggerConfirm({ actionName: 'Assess', message: `Are you sure you want to assess risk "${r.title || r.risk_ref}"?`, variant: 'info', onConfirm: () => act(() => riskApi.assess(r.id), 'Risk assessed successfully.') })} />}
                   {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:shield-check-broken" title="Responses" className="ms-1" onClick={() => { setSelected(r); respModal.show() }} />}
                   {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" className="ms-1" onClick={() => { setSelected(r); editModal.show() }} />}
-                  {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.')} />}
-                  {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" className="ms-1" onClick={() => act(() => riskApi.remove(r.id), 'Risk deleted.')} />}
+                  {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => triggerConfirm({ actionName: 'Close', message: `Are you sure you want to close risk "${r.title || r.risk_ref}"?`, variant: 'success', onConfirm: () => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.') })} />}
+                  {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" className="ms-1" onClick={() => triggerConfirm({ actionName: 'Delete', message: `Are you sure you want to permanently delete risk "${r.title || r.risk_ref}"?`, variant: 'danger', onConfirm: () => act(() => riskApi.remove(r.id), 'Risk deleted.') })} />}
                 </td>
               </tr>
             ))}
@@ -94,8 +99,8 @@ const RegisterView = ({ projectCode, companyId, can }) => {
         </Table>
       )}
       <RiskModal show={editModal.open} onHide={editModal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
-      <AssessModal show={assessModal.open} onHide={assessModal.hide} risk={selected} onSuccess={load} />
-      <ResponsesModal show={respModal.open} onHide={respModal.hide} risk={selected} can={can} />
+      <ResponsesModal show={respModal.open} onHide={respModal.hide} risk={selected} can={can} projectCode={projectCode} />
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }
@@ -140,70 +145,352 @@ const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) 
   )
 }
 
-const AssessModal = ({ show, onHide, risk, onSuccess }) => {
-  const [p, setP] = useState('3')
-  const [i, setI] = useState('3')
-  const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show && risk) { setP(String(risk.probability_level || 3)); setI(String(risk.impact_level || 3)) } }, [show, risk])
-  const submit = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
-    try { await riskApi.assess(risk.id, { probability_level: Number(p), impact_level: Number(i) }); showToast('Risk assessed.', 'success'); onSuccess(); onHide() }
-    catch (err) { showToast(err.message || 'Failed to assess.', 'danger') } finally { setSubmitting(false) }
-  }
-  return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">Assess Risk</Modal.Title></Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
-            <Col md={6}><UniversalSearchableDropdown options={LEVELS} value={p} label="Probability" onChange={(e) => setP(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><UniversalSearchableDropdown options={LEVELS} value={i} label="Impact" onChange={(e) => setI(e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-          </Row>
-          <div className="mt-2 text-muted small">Score: <Badge bg={scoreVariant(Number(p) * Number(i))}>{Number(p) * Number(i)}</Badge></div>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Assess'}</Button></Modal.Footer>
-      </Form>
-    </Modal>
-  )
-}
-
-const ResponsesModal = ({ show, onHide, risk, can }) => {
+const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [form, setForm] = useState({ response_kind: 'mitigate', action_description: '', due_date: '' })
-  const load = useCallback(async () => { if (!risk) return; setLoading(true); try { const d = await riskResponseApi.list(risk.id); setRows(d?.results || d || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [risk])
-  useEffect(() => { if (show) load() }, [show, load])
+  
+  const [utilsData, setUtilsData] = useState({
+    response_kinds: {},
+    effectiveness: {},
+    status: {},
+    companies: [],
+    employee: [],
+  })
+  const [utilsLoading, setUtilsLoading] = useState(false)
+
+  const router = useRouter()
+
+  // Load responses list
+  const load = useCallback(async () => {
+    if (!risk?.id) return
+    setLoading(true)
+    try {
+      const d = await riskResponseApi.list(risk.id)
+      setRows(d?.results || d || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load responses.', 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [risk])
+
+  // Delete response
+  const remove = useCallback(async (r) => {
+    try {
+      await riskResponseApi.remove(r.id)
+      showToast('Response removed.', 'success')
+      load()
+    } catch (err) {
+      showToast(err.message || 'Failed to remove response.', 'danger')
+    }
+  }, [load])
+
+  const handleView = useCallback(
+    (row) => {
+      router.push(`/planning-forecasting/projects/${projectCode}/risks/${risk?.id}/responses/${row.id}`)
+    },
+    [router, projectCode, risk?.id]
+  )
+
+  // Lookup helper for owner
+  const getOwnerLabel = useCallback((ownerId) => {
+    if (!ownerId) return '—'
+    const emp = (utilsData.employee || []).find((e) => e.employee_id === ownerId)
+    return emp ? `${emp.employee_full_name} (${emp.employee_id})` : ownerId
+  }, [utilsData.employee])
+
+  const { columns, actions } = useResponsesTableConfig({
+    can,
+    utilsData,
+    getOwnerLabel,
+    onView: handleView,
+    onDelete: remove,
+  })
+
+  const [form, setForm] = useState({
+    response_kind: 'mitigation',
+    action_description: '',
+    owner: '',
+    due_date: '',
+    status: 'planned',
+    cost_estimate: '',
+    effectiveness: 'medium',
+    trigger_condition: '',
+  })
+
+
+
+  // Fetch response utilities / dropdowns
+  useEffect(() => {
+    if (show && projectCode) {
+      setUtilsLoading(true)
+      riskResponseApi
+        .utils(projectCode)
+        .then((res) => {
+          if (res) {
+            setUtilsData(res)
+            // Apply defaults if available
+            const kinds = Object.keys(res.response_kinds || {})
+            const defaultKind = kinds.includes('mitigation') ? 'mitigation' : kinds[0] || 'mitigation'
+            
+            const effs = Object.keys(res.effectiveness || {})
+            const defaultEff = effs.includes('medium') ? 'medium' : effs[0] || 'medium'
+            
+            const statuses = Object.keys(res.status || {})
+            const defaultStatus = statuses.includes('planned') ? 'planned' : statuses[0] || 'planned'
+            
+            setForm((f) => ({
+              ...f,
+              response_kind: defaultKind,
+              effectiveness: defaultEff,
+              status: defaultStatus,
+            }))
+          }
+        })
+        .catch((err) => {
+          showToast(err.message || 'Failed to load response options.', 'danger')
+        })
+        .finally(() => {
+          setUtilsLoading(false)
+        })
+    }
+  }, [show, projectCode])
+
+  useEffect(() => {
+    if (show) load()
+  }, [show, load])
+
+  // Map options for dropdown select
+  const kindOptions = useMemo(() => {
+    return Object.entries(utilsData.response_kinds || {}).map(([k, v]) => ({
+      value: k,
+      label: v,
+    }))
+  }, [utilsData.response_kinds])
+
+  const effectivenessOptions = useMemo(() => {
+    return Object.entries(utilsData.effectiveness || {}).map(([k, v]) => ({
+      value: k,
+      label: v,
+    }))
+  }, [utilsData.effectiveness])
+
+  const employeeOptions = useMemo(() => {
+    return (utilsData.employee || []).map((e) => ({
+      value: e.employee_id,
+      label: `${e.employee_full_name} (${e.employee_id})`,
+    }))
+  }, [utilsData.employee])
+
+  const statusOptions = useMemo(() => {
+    return Object.entries(utilsData.status || {}).map(([k, v]) => ({
+      value: k,
+      label: v,
+    }))
+  }, [utilsData.status])
+
+
+
+  // Create response
   const add = async (e) => {
     e.preventDefault()
-    if (!form.action_description.trim()) return showToast('Describe the action.', 'danger')
+    if (!form.action_description.trim()) {
+      return showToast('Describe the action.', 'danger')
+    }
+    const isContingencyOrFallback = ['contingency', 'fallback'].includes(form.response_kind)
+    if (isContingencyOrFallback && !form.trigger_condition.trim()) {
+      return showToast('Trigger condition is required for contingency/fallback responses.', 'danger')
+    }
+
+    if (form.cost_estimate === '' || form.cost_estimate == null || isNaN(Number(form.cost_estimate))) {
+      return showToast('Cost estimate is required.', 'danger')
+    }
+
     setAdding(true)
-    try { await riskResponseApi.create({ risk: risk.id, response_kind: form.response_kind, action_description: form.action_description.trim(), due_date: form.due_date || null }); showToast('Response added.', 'success'); setForm({ response_kind: 'mitigate', action_description: '', due_date: '' }); load() }
-    catch (err) { showToast(err.message || 'Failed to add response.', 'danger') } finally { setAdding(false) }
+    try {
+      const payload = {
+        risk: risk.id,
+        response_kind: form.response_kind,
+        action_description: form.action_description.trim(),
+        owner: form.owner || null,
+        due_date: form.due_date || null,
+        status: form.status,
+        cost_estimate: Number(form.cost_estimate),
+        effectiveness: form.effectiveness,
+      }
+      
+      if (isContingencyOrFallback) {
+        payload.trigger_condition = form.trigger_condition.trim()
+      }
+
+      await riskResponseApi.create(payload)
+      showToast('Response added.', 'success')
+      
+      // Reset form keeping the defaults
+      const kinds = Object.keys(utilsData.response_kinds || {})
+      const defaultKind = kinds.includes('mitigation') ? 'mitigation' : kinds[0] || 'mitigation'
+      const effs = Object.keys(utilsData.effectiveness || {})
+      const defaultEff = effs.includes('medium') ? 'medium' : effs[0] || 'medium'
+      const statuses = Object.keys(utilsData.status || {})
+      const defaultStatus = statuses.includes('planned') ? 'planned' : statuses[0] || 'planned'
+
+      setForm({
+        response_kind: defaultKind,
+        action_description: '',
+        owner: '',
+        due_date: '',
+        status: defaultStatus,
+        cost_estimate: '',
+        effectiveness: defaultEff,
+        trigger_condition: '',
+      })
+      load()
+    } catch (err) {
+      showToast(err.message || 'Failed to add response.', 'danger')
+    } finally {
+      setAdding(false)
+    }
   }
-  const remove = async (r) => { try { await riskResponseApi.remove(r.id); showToast('Removed.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
+
+
+
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">Responses · {risk?.risk_ref}</Modal.Title></Modal.Header>
+    <Modal show={show} onHide={onHide} centered backdrop="static" size="xl">
+      <Modal.Header closeButton>
+        <Modal.Title className="fs-16 fw-semibold text-primary">
+          Responses · {risk?.risk_ref} ({risk?.title})
+        </Modal.Title>
+      </Modal.Header>
       <Modal.Body>
-        {loading ? <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div> : rows.length === 0 ? <span className="text-muted small">No responses yet.</span> : (
-          <Table responsive bordered className="align-middle mb-3"><thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.78rem' }}><th>Kind</th><th>Action</th><th>Due</th><th>Status</th>{can.update && <th></th>}</tr></thead><tbody>
-            {rows.map((r) => (<tr key={r.id}><td className="text-capitalize">{r.response_kind}</td><td>{r.action_description}</td><td className="small">{r.due_date || '—'}</td><td><StatusBadge value={r.status} /></td>{can.update && <td className="text-end"><AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(r)} /></td>}</tr>))}
-          </tbody></Table>
-        )}
+        <div className="mb-4">
+          <h6 className="fw-semibold text-secondary mb-3">Planned Responses</h6>
+          {loading || utilsLoading ? (
+            <div className="text-muted small py-3">
+              <Spinner size="sm" animation="border" className="me-2" />Loading responses…
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="text-muted small py-3 border rounded text-center bg-light-subtle">
+              No responses registered for this risk.
+            </div>
+          ) : (
+            <div className="border rounded" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+              <TableView
+                data={rows}
+                columns={columns}
+                actions={actions}
+                emptyText="No responses registered for this risk."
+                bordered
+                showSerial={false}
+              />
+            </div>
+          )}
+        </div>
+
         {can.create && (
-          <Form onSubmit={add} className="border-top pt-3">
-            <Row className="g-2 align-items-end">
-              <Col md={3}><UniversalSearchableDropdown options={STRATEGY} value={form.response_kind} label="Kind" onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))} showIcon={false} hidePlaceholderOption /></Col>
-              <Col md={5}><Form.Label>Action</Form.Label><Form.Control value={form.action_description} onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))} /></Col>
-              <Col md={2}><Form.Label>Due</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))} /></Col>
-              <Col md={2}><AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>Add</AppButton></Col>
+          <Form onSubmit={add} className="border-top pt-4">
+            <h6 className="fw-semibold text-secondary mb-3">Add Response Action</h6>
+            <Row className="g-3">
+              <Col md={3}>
+                <UniversalSearchableDropdown
+                  options={kindOptions}
+                  value={form.response_kind || ''}
+                  label="Kind"
+                  onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
+              <Col md={6}>
+                <Form.Label>Action Description <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  value={form.action_description || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))}
+                  placeholder="Describe the action to be taken..."
+                />
+              </Col>
+              <Col md={3}>
+                <UniversalSearchableDropdown
+                  options={employeeOptions}
+                  value={form.owner || ''}
+                  label="Owner"
+                  onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+                  placeholder="Select Owner"
+                  showIcon={false}
+                />
+              </Col>
+
+              <Col md={3}>
+                <Form.Label>Due Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={form.due_date || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
+                />
+              </Col>
+              <Col md={3}>
+                <UniversalSearchableDropdown
+                  options={statusOptions}
+                  value={form.status || ''}
+                  label="Status"
+                  onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
+              <Col md={3}>
+                <Form.Label>Cost Estimate <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  type="number"
+                  step="0.001"
+                  value={form.cost_estimate || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, cost_estimate: e.target.value }))}
+                  placeholder="0.000"
+                />
+              </Col>
+              <Col md={3}>
+                <UniversalSearchableDropdown
+                  options={effectivenessOptions}
+                  value={form.effectiveness || ''}
+                  label="Effectiveness"
+                  onChange={(e) => setForm((f) => ({ ...f, effectiveness: e.target.value }))}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
+
+              {['contingency', 'fallback'].includes(form.response_kind) && (
+                <Col md={12}>
+                  <Form.Label>Trigger Condition <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={2}
+                    value={form.trigger_condition || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, trigger_condition: e.target.value }))}
+                    placeholder="e.g. Vendor delay confirmed > 7 days"
+                  />
+                </Col>
+              )}
+
+              <Col md={12} className="text-end mt-4">
+                <AppButton
+                  variant="primary"
+                  type="submit"
+                  icon="solar:add-circle-broken"
+                  loading={adding}
+                >
+                  Add Response
+                </AppButton>
+              </Col>
             </Row>
           </Form>
         )}
       </Modal.Body>
-      <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide}>Close</Button></Modal.Footer>
+      <Modal.Footer className="bg-light py-2">
+        <Button variant="light" onClick={onHide}>Close</Button>
+      </Modal.Footer>
     </Modal>
   )
 }
@@ -271,7 +558,7 @@ const IssuesView = ({ projectCode, companyId, can }) => {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const modal = useModal()
-  const load = useCallback(async () => { setLoading(true); try { const d = await issueApi.list(companyId, projectCode); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, projectCode])
+  const load = useCallback(async () => { setLoading(true); try { const d = await issueApi.list(projectCode); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [projectCode])
   useEffect(() => { load() }, [load])
   const remove = async (r) => { try { await issueApi.remove(r.id); showToast('Issue deleted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
   return (

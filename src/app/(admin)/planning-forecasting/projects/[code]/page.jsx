@@ -22,8 +22,8 @@ import ScopeTab from './_features/scope/ScopeTab'
 import ScheduleTab from './_features/schedules/ScheduleTab'
 import BudgetTab from './_features/budget/BudgetTab'
 import AllocationTab from '../../resources/components/AllocationTab'
-import ForecastTab from '../../_features/forecast/ForecastTab'
-import RiskTab from '../../_features/risk/RiskTab'
+import ForecastTab from './_features/forecast/ForecastTab'
+import RiskTab from './_features/risk/RiskTab'
 import StakeholdersTab from '../../_features/stakeholder/StakeholdersTab'
 import QualityTab from '../../_features/quality/QualityTab'
 import AiInsightsTab from '../../_features/ai/AiInsightsTab'
@@ -180,7 +180,7 @@ const ProjectWorkspacePage = () => {
             ) : activeTab === 'forecast' ? (
               <ForecastTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'risk' ? (
-              <RiskTab projectCode={projectCode} companyId={companyId} />
+              <RiskTab projectCode={projectCode} />
             ) : activeTab === 'stakeholders' ? (
               <StakeholdersTab projectCode={projectCode} companyId={companyId} />
             ) : activeTab === 'quality' ? (
