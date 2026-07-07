@@ -319,7 +319,7 @@ export default function RiskDetailPage() {
                 <DetailsCard title="Impact & Response Details" className="border shadow-sm">
                   <DetailsField label="Response Strategy" value={strategyLabel} className="text-capitalize" xl={3} lg={4} sm={6} />
                   <DetailsField label="Schedule Impact" value={detail.schedule_impact_days != null ? `${detail.schedule_impact_days} Days` : '—'} xl={3} lg={4} sm={6} />
-                  <DetailsField label="Cost Impact" xl={3} lg={4} sm={6} className="text-end">
+                  <DetailsField label="Cost Impact" xl={3} lg={4} sm={6}>
                     {detail.cost_impact_amount != null
                       ? Number(detail.cost_impact_amount).toLocaleString(undefined, {
                           minimumFractionDigits: 3,

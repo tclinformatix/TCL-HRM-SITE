@@ -47,6 +47,7 @@ export const riskApi = {
 
 export const riskResponseApi = {
   list: (riskId) => GET(`${RESP}/fetch-responses/${qs({ risk: riskId })}`),
+  get: (id) => GET(`${RESP}/${id}/get-response/`),
   create: (data) => POST(`${RESP}/create-response/`, data),
   update: (id, data) => PATCH(`${RESP}/${id}/update-response/`, data),
   remove: (id) => DELETE(`${RESP}/${id}/delete-response/`),
