@@ -8,6 +8,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
+import useTabState from '@/hooks/useTabState'
 import { riskApi } from './utils/riskApi'
 
 // Import Tab Components
@@ -26,7 +27,7 @@ const SUB_TABS = [
 ]
 
 export default function RiskTab({ projectCode }) {
-  const [activeTab, setActiveTab] = useState('register')
+  const [activeTab, setActiveTab] = useTabState('subTab', 'register')
   const [scheduleId, setScheduleId] = useState('')
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [

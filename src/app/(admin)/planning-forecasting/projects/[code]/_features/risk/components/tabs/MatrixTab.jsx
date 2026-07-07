@@ -140,15 +140,20 @@ export default function MatrixTab({ projectCode }) {
                 <Card className="border shadow-none h-100 bg-light bg-opacity-25">
                   <CardBody className="p-3">
                     <div className="d-flex align-items-center justify-content-between mb-2">
-                      <span className="text-muted fw-semibold small">Schedule Exposure</span>
+                      <span className="text-muted fw-semibold small">Score Exposure</span>
                       <div className="bg-soft-primary p-1.5 rounded">
-                        <IconifyIcon icon="solar:calendar-broken" className="text-primary fs-16" />
+                        <IconifyIcon icon="solar:chart-2-broken" className="text-primary fs-16" />
                       </div>
                     </div>
                     <h5 className="fw-bold mb-1 text-dark">
-                      {exposure?.total_schedule_days ?? exposure?.total_exposure_days ?? '—'} <span className="fs-12 fw-normal text-muted">Days</span>
+                      {exposure?.score_exposure != null
+                        ? Number(exposure.score_exposure).toLocaleString(undefined, {
+                            minimumFractionDigits: 3,
+                            maximumFractionDigits: 3,
+                          })
+                        : '—'}
                     </h5>
-                    <span className="text-muted fs-11">Total schedule delay impact</span>
+                    <span className="text-muted fs-11">Total accumulated risk score</span>
                   </CardBody>
                 </Card>
               </Col>
@@ -163,13 +168,13 @@ export default function MatrixTab({ projectCode }) {
                       </div>
                     </div>
                     <h5 className="fw-bold mb-1 text-dark">
-                      {exposure?.total_cost != null
+                      {exposure?.cost_impact_total != null
+                        ? formatAmount(exposure.cost_impact_total)
+                        : exposure?.total_cost != null
                         ? formatAmount(exposure.total_cost)
-                        : exposure?.total_cost_exposure != null
-                        ? formatAmount(exposure.total_cost_exposure)
                         : '—'}
                     </h5>
-                    <span className="text-muted fs-11">Estimated cost exposure</span>
+                    <span className="text-muted fs-11">Estimated cost impact exposure</span>
                   </CardBody>
                 </Card>
               </Col>
@@ -178,15 +183,15 @@ export default function MatrixTab({ projectCode }) {
                 <Card className="border shadow-none bg-light bg-opacity-25">
                   <CardBody className="p-3">
                     <div className="d-flex align-items-center justify-content-between mb-2">
-                      <span className="text-muted fw-semibold small">Active Threat Count</span>
+                      <span className="text-muted fw-semibold small">Risk Count</span>
                       <div className="bg-soft-warning p-1.5 rounded">
                         <IconifyIcon icon="solar:shield-warning-broken" className="text-warning fs-16" />
                       </div>
                     </div>
                     <h5 className="fw-bold mb-1 text-dark">
-                      {exposure?.open_count ?? risks.filter((r) => r.status !== 'closed').length} <span className="fs-12 fw-normal text-muted">Open Risks</span>
+                      {exposure?.risk_count ?? risks.length} <span className="fs-12 fw-normal text-muted">Risks Plotted</span>
                     </h5>
-                    <span className="text-muted fs-11">Active threat counts logged in workspace</span>
+                    <span className="text-muted fs-11">Total threat count logged in project</span>
                   </CardBody>
                 </Card>
               </Col>
@@ -201,7 +206,7 @@ export default function MatrixTab({ projectCode }) {
                   </h6>
                   <div className="d-flex flex-column gap-2">
                     {exposure.top_risks.slice(0, 5).map((t, idx) => {
-                      const score = Number(t.inherent_score) || 0
+                      const score = Number(t.residual_score || t.inherent_score) || 0
                       return (
                         <div
                           key={t.id || idx}
@@ -211,13 +216,20 @@ export default function MatrixTab({ projectCode }) {
                             <Badge bg="light" className="text-muted border font-monospace">
                               {t.risk_ref}
                             </Badge>
-                            <span className="fs-13 fw-semibold text-dark text-truncate" style={{ maxWidth: '200px' }}>
+                            <span className="fs-13 fw-semibold text-dark text-truncate" style={{ maxWidth: '160px' }}>
                               {t.title}
                             </span>
                           </div>
-                          <Badge bg={scoreVariant(score)} className="px-2 py-1 fs-11 font-monospace">
-                            Score: {score}
-                          </Badge>
+                          <div className="d-flex align-items-center gap-2">
+                            {t.exposure != null && (
+                              <span className="fs-11 text-muted font-monospace me-1">
+                                Exp: {Number(t.exposure).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                              </span>
+                            )}
+                            <Badge bg={scoreVariant(score)} className="px-2 py-1 fs-11 font-monospace">
+                              Score: {score}
+                            </Badge>
+                          </div>
                         </div>
                       )
                     })}
