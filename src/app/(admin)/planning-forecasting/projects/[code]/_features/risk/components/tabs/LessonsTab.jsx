@@ -164,6 +164,7 @@ export default function LessonsTab({ projectCode, can }) {
         projectCode={projectCode}
         record={selectedRecord}
         onSuccess={loadLessons}
+        utilsData={utilsData}
       />
 
       <HistoryViewModal

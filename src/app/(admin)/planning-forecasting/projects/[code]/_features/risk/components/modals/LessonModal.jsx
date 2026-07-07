@@ -14,6 +14,7 @@ export default function LessonModal({
   projectCode,
   record,
   onSuccess,
+  utilsData: propUtilsData,
 }) {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
@@ -52,35 +53,50 @@ export default function LessonModal({
         })
       }
 
-      setUtilsLoading(true)
-      lessonApi
-        .utils(projectCode)
-        .then((res) => {
-          setUtilsData(res)
-          if (res) {
-            // Set defaults if not present
-            const sourceDefault = res.source_type ? Object.keys(res.source_type)[0] : 'risk'
-            const visibilityDefault = res.visibility ? Object.keys(res.visibility)[0] : 'company'
-            const categoryDefault = Array.isArray(res.risk_categories) && res.risk_categories.length > 0 ? res.risk_categories[0].id : ''
+      if (propUtilsData) {
+        setUtilsData(propUtilsData)
+        // Set defaults if not present
+        const sourceDefault = propUtilsData.source_type ? Object.keys(propUtilsData.source_type)[0] : 'risk'
+        const visibilityDefault = propUtilsData.visibility ? Object.keys(propUtilsData.visibility)[0] : 'company'
+        const categoryDefault = Array.isArray(propUtilsData.risk_categories) && propUtilsData.risk_categories.length > 0 ? propUtilsData.risk_categories[0].id : ''
 
-            setForm((prev) => ({
-              ...prev,
-              source_type: prev.source_type || sourceDefault,
-              visibility: prev.visibility || visibilityDefault,
-              category: prev.category || categoryDefault,
-            }))
-          }
-        })
-        .catch(() => {
-          /* Fallback */
-        })
-        .finally(() => {
-          setUtilsLoading(false)
-        })
+        setForm((prev) => ({
+          ...prev,
+          source_type: prev.source_type || sourceDefault,
+          visibility: prev.visibility || visibilityDefault,
+          category: prev.category || categoryDefault,
+        }))
+      } else {
+        setUtilsLoading(true)
+        lessonApi
+          .utils(projectCode)
+          .then((res) => {
+            setUtilsData(res)
+            if (res) {
+              // Set defaults if not present
+              const sourceDefault = res.source_type ? Object.keys(res.source_type)[0] : 'risk'
+              const visibilityDefault = res.visibility ? Object.keys(res.visibility)[0] : 'company'
+              const categoryDefault = Array.isArray(res.risk_categories) && res.risk_categories.length > 0 ? res.risk_categories[0].id : ''
+
+              setForm((prev) => ({
+                ...prev,
+                source_type: prev.source_type || sourceDefault,
+                visibility: prev.visibility || visibilityDefault,
+                category: prev.category || categoryDefault,
+              }))
+            }
+          })
+          .catch(() => {
+            /* Fallback */
+          })
+          .finally(() => {
+            setUtilsLoading(false)
+          })
+      }
     } else {
       setUtilsData(null)
     }
-  }, [show, isEdit, record, projectCode])
+  }, [show, isEdit, record, projectCode, propUtilsData])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
