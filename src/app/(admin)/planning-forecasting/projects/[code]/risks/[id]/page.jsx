@@ -42,6 +42,7 @@ export default function RiskDetailPage() {
     'create',
     'update',
     'delete',
+    'submit',
     'audit-view',
     'audit-view-model',
   ])
@@ -200,7 +201,9 @@ export default function RiskDetailPage() {
           onBack={handleBack}
           api={riskApi}
           can={can}
-          enableWorkflow={false}
+          enableWorkflow={true}
+          actions={['submit', 'edit', 'delete', 'history']}
+          onWorkflowSuccess={loadDetail}
           extraActions={
             can.update && detail?.status === 'identified' && (
               <AppButton
