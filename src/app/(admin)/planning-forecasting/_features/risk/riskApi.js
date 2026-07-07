@@ -69,6 +69,7 @@ const scopedLog = (path) => ({
   create: (data) => POST(`${RK}/${path}/create-item/`, data),
   update: (id, data) => PATCH(`${RK}/${path}/${id}/update-item/`, data),
   remove: (id) => DELETE(`${RK}/${path}/${id}/delete-item/`),
+  utils: () => GET(`${RK}/${path}/utils/`),
 })
 export const assumptionApi = scopedLog('assumptions')
 export const constraintApi = scopedLog('constraints')
