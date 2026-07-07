@@ -238,7 +238,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
     });
 
     return (
-        <div className="mb-4">
+        <div>
             {/* Header section with Title and Download Button */}
             <div className="d-flex align-items-center justify-content-between mb-3 mt-2">
                 <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-16">
@@ -278,7 +278,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
             </Row>
 
             {/* Versioned Comparison Table */}
-            <Card className="analytics-table-card mt-4 border-0">
+            <Card className="analytics-table-card mt-4 mb-0 border-0">
                 <style>{`
                     .analytics-table-card {
                         border-radius: 12px;

@@ -7,6 +7,7 @@ import TableView from '@/components/table/TableView';
 import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTableConfig';
 import formatDateText from '@/utils/formatDateText';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import BudgetAnalysisSection from './BudgetAnalysisSection';
 
 const STATUS_BADGE = {
     Draft: { bg: 'secondary', label: 'Draft' },
@@ -16,9 +17,31 @@ const STATUS_BADGE = {
     Deleted: { bg: 'dark', label: 'Deleted' },
 };
 
-const BudgetInfoSection = ({ data, isEditing, formData, onChange }) => {
+const BudgetInfoSection = ({
+    data,
+    isEditing,
+    formData,
+    onChange,
+    budgetHeaderId,
+    estimatedCost,
+    grandTotal,
+    remainingAmount,
+    canExport,
+    canAnalysis,
+}) => {
     const { columns } = useBudgetVersionTableConfig();
     const [versionsOpen, setVersionsOpen] = useState(false);
+    const [analysisOpen, setAnalysisOpen] = useState(false);
+
+    const toggleVersions = () => {
+        setVersionsOpen((o) => !o);
+        setAnalysisOpen(false);
+    };
+
+    const toggleAnalysis = () => {
+        setAnalysisOpen((o) => !o);
+        setVersionsOpen(false);
+    };
 
     const statusCfg = STATUS_BADGE[data?.status_display] ?? { bg: 'secondary', label: data?.status_display ?? '—' };
 
@@ -134,27 +157,43 @@ const BudgetInfoSection = ({ data, isEditing, formData, onChange }) => {
                 )}
             </DetailsField>
 
-            {/* Versions — collapsible table */}
-            {data?.boq_budget_versions?.length > 0 && (
+            {/* Versions & Analytics toggles */}
+            {(data?.boq_budget_versions?.length > 0 || canAnalysis) && (
                 <Col xs={12} className="mt-3">
-                    <button
-                        type="button"
-                        className="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1"
-                        style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
-                        onClick={() => setVersionsOpen(o => !o)}
-                        aria-expanded={versionsOpen}
-                    >
-                        <IconifyIcon
-                            icon={versionsOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
-                            className="fs-14 text-muted"
-                        />
-                        <span className="text-uppercase text-muted fw-semibold">
-                            Budget Versions
-                        </span>
-                        <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal ms-1" style={{ fontSize: '0.65rem' }}>
-                            {data.boq_budget_versions.length}
-                        </Badge>
-                    </button>
+                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        {data?.boq_budget_versions?.length > 0 ? (
+                            <button
+                                type="button"
+                                className="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1"
+                                style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
+                                onClick={toggleVersions}
+                                aria-expanded={versionsOpen}
+                            >
+                                <IconifyIcon
+                                    icon={versionsOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
+                                    className="fs-14 text-muted"
+                                />
+                                <span className="text-uppercase text-muted fw-semibold">
+                                    Budget Versions
+                                </span>
+                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal ms-1" style={{ fontSize: '0.65rem' }}>
+                                    {data.boq_budget_versions.length}
+                                </Badge>
+                            </button>
+                        ) : <span />}
+
+                        {canAnalysis && (
+                            <button
+                                type="button"
+                                className="btn btn-link p-0 d-inline-flex align-items-center gap-1 text-decoration-none fs-13 fw-semibold text-secondary shadow-none border-0"
+                                onClick={toggleAnalysis}
+                                aria-expanded={analysisOpen}
+                            >
+                                <IconifyIcon icon={analysisOpen ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+                                {analysisOpen ? 'Hide Analytics' : 'Show Analytics'}
+                            </button>
+                        )}
+                    </div>
 
                     <Collapse in={versionsOpen}>
                         <div className="mt-2 w-100">
@@ -163,6 +202,18 @@ const BudgetInfoSection = ({ data, isEditing, formData, onChange }) => {
                                 columns={columns}
                                 showSerial={false}
                                 bordered
+                            />
+                        </div>
+                    </Collapse>
+
+                    <Collapse in={analysisOpen} mountOnEnter unmountOnExit>
+                        <div className="mt-2 w-100">
+                            <BudgetAnalysisSection
+                                budgetHeaderId={budgetHeaderId}
+                                estimatedCost={estimatedCost}
+                                grandTotal={grandTotal}
+                                remainingAmount={remainingAmount}
+                                canExport={canExport}
                             />
                         </div>
                     </Collapse>
