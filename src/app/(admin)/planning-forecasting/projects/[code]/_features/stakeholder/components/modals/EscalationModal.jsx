@@ -42,11 +42,17 @@ const EscalationModal = ({
   // Fetch decision logs dynamically when linked_meeting changes
   useEffect(() => {
     if (!show || !projectCode) return
+
+    if (!form.linked_meeting) {
+      setDecisionLogs([])
+      return
+    }
+
     let active = true
 
     const fetchDecisions = async () => {
       try {
-        const res = await escalationApi.utils(projectCode, form.linked_meeting || undefined)
+        const res = await escalationApi.utils(projectCode, form.linked_meeting)
         if (active) {
           setDecisionLogs(res?.decision_logs || [])
         }
