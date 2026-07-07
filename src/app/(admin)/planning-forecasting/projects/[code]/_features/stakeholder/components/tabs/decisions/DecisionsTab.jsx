@@ -1,96 +1,265 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Spinner, Table } from 'react-bootstrap'
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import StatusBadge from '@/components/planning/StatusBadge'
-import { decisionApi } from '../../../utils/stakeholderApi'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import { decisionApi, meetingApi, stakeholderApi } from '../../../utils/stakeholderApi'
 import DecisionModal from '../../modals/DecisionModal'
+import DecisionDetailModal from '../../modals/DecisionDetailModal'
+import useDecisionTableConfig from '../../../hooks/useDecisionTableConfig'
 
 const DecisionsTab = ({ projectCode, companyId, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const modal = useModal()
+  const detailModal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await decisionApi.list(companyId, projectCode)
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+  // Fetch lookups from utils
+  const {
+    decision_type_choice = {},
+    decision_status_choice = {},
+    risk_level = {},
+    meetings = []
+  } = useModuleUtils(
+    decisionApi.utils,
+    {
+      decision_type_choice: { default: {}, deps: [projectCode] },
+      decision_status_choice: { default: {}, deps: [projectCode] },
+      risk_level: { default: {}, deps: [projectCode] },
+      meetings: { default: [], deps: [projectCode] }
+    },
+    { skipMount: true }
+  )
+
+  const {
+    portfolio = [],
+    program = []
+  } = useModuleUtils(
+    meetingApi.utils,
+    {
+      portfolio: { default: [], deps: [projectCode] },
+      program: { default: [], deps: [projectCode] }
+    },
+    { skipMount: true }
+  )
+
+  const {
+    employee = []
+  } = useModuleUtils(
+    stakeholderApi.utils,
+    {
+      employee: { default: [], deps: [projectCode] }
+    },
+    { skipMount: true }
+  )
+
+  const decisionTypeOptions = useOpt(decision_type_choice)
+  const decisionStatusOptions = useOpt(decision_status_choice)
+  const levelOptions = useOpt(risk_level)
+  const meetingsOptions = useOpt(meetings, 'id', 'title')
+  const portfolioOptions = useOpt(portfolio, 'id', (p) => `${p.name} (${p.code})`)
+  const programOptions = useOpt(program, 'id', (p) => `${p.name} (${p.code})`)
+  const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
+
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
     }
-  }, [companyId, projectCode])
+  }, [modelHistoryModal, recordHistoryModal])
+
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20
+  })
+
+  const fetchDecisions = useCallback(
+    (_, size, pageNum) => {
+      return decisionApi.list(projectCode, {
+        page: pageNum,
+        page_size: size
+      })
+    },
+    [projectCode]
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList
+  } = useFetchList(fetchDecisions)
+
+  const loadDecisions = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize)
+    }
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
-    load()
-  }, [load])
+    loadDecisions()
+  }, [loadDecisions])
 
-  const act = async (fn, msg) => {
+  const remove = async (r) => {
     try {
-      await fn()
-      showToast(msg, 'success')
-      load()
+      await decisionApi.remove(r.id)
+      showToast('Decision removed.', 'success')
+      loadDecisions()
     } catch (err) {
-      showToast(err.message || 'Action failed.', 'danger')
+      showToast(err.message, 'danger')
     }
   }
 
+  const submitDecision = async (r) => {
+    try {
+      await decisionApi.submit(r.id)
+      showToast('Decision submitted for approval.', 'success')
+      loadDecisions()
+    } catch (err) {
+      showToast(err.message, 'danger')
+    }
+  }
+
+  const { columns, actions } = useDecisionTableConfig({
+    can,
+    employeeOptions,
+    onView: (r) => {
+      setSelected(r)
+      detailModal.show()
+    },
+    onEdit: (r) => {
+      setSelected(r)
+      modal.show()
+    },
+    onDelete: (r) => {
+      triggerConfirm({
+        actionName: 'Delete',
+        message: `Are you sure you want to permanently delete decision "${r.title}"?`,
+        variant: 'danger',
+        onConfirm: () => remove(r)
+      })
+    },
+    onSubmit: (r) => {
+      triggerConfirm({
+        actionName: 'Submit',
+        message: `Are you sure you want to submit decision "${r.title}" for approval?`,
+        variant: 'warning',
+        onConfirm: () => submitDecision(r)
+      })
+    },
+    onHistory: (r) => openHistory(() => decisionApi.getHistory(r.id), `Decision: ${r.title}`, false)
+  })
+
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null)
+            modal.show()
+          }}
+        >
+          New Decision
+        </AppButton>
+      )}
+      <ModelHistoryButton
+        show={can.auditViewModel}
+        onClick={() => openHistory(() => decisionApi.getModelHistory(projectCode), 'Decision Model History', true)}
+      />
+    </div>
+  ), [can.create, can.auditViewModel, projectCode, modal, openHistory])
+
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={() => { setSelected(null); modal.show() }}>
-            New Decision
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">No decisions logged.</InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Ref</th>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((d) => (
-              <tr key={d.id}>
-                <td className="font-monospace small">{d.decision_ref}</td>
-                <td className="fw-medium">{d.title}</td>
-                <td className="text-capitalize">{d.decision_type}</td>
-                <td className="small">{d.decision_date ? formatDate(d.decision_date) : '—'}</td>
-                <td><StatusBadge value={d.status} /></td>
-                <td className="text-end text-nowrap">
-                  {can.update && d.status === 'proposed' && (
-                    <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" title="Submit" onClick={() => act(() => decisionApi.submit(d.id), 'Submitted for approval.')} />
-                  )}
-                  {can.update && (
-                    <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" className="ms-1" onClick={() => { setSelected(d); modal.show() }} />
-                  )}
-                  {can.delete && (
-                    <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => act(() => decisionApi.remove(d.id), 'Deleted.')} />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <DecisionModal show={modal.open} onHide={modal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
+      <SmartTableSection
+        title="Decisions"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
+        data={rows}
+        columns={columns}
+        actions={actions}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={projectCode}
+        onRowClick={(r) => {
+          setSelected(r)
+          detailModal.show()
+        }}
+        emptyText="No decisions logged."
+      />
+
+      <DecisionModal
+        show={modal.open}
+        onHide={modal.hide}
+        projectCode={projectCode}
+        companyId={companyId}
+        record={selected}
+        onSuccess={loadDecisions}
+        levelOptions={levelOptions}
+        portfolioOptions={portfolioOptions}
+        programOptions={programOptions}
+        employeeOptions={employeeOptions}
+        meetingsOptions={meetingsOptions}
+        decisionTypeOptions={decisionTypeOptions}
+        decisionStatusOptions={decisionStatusOptions}
+      />
+
+      <DecisionDetailModal
+        show={detailModal.open}
+        onHide={detailModal.hide}
+        record={selected}
+        employeeOptions={employeeOptions}
+        portfolioOptions={portfolioOptions}
+        programOptions={programOptions}
+        meetingsOptions={meetingsOptions}
+      />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }

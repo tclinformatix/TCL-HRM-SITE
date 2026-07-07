@@ -58,12 +58,15 @@ export const actionItemApi = {
 }
 
 export const decisionApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({ project: projectCode, ...filters })}`),
+  utils: (projectCode) => GET(`${DEC}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${DEC}/create-decision/`, data),
   update: (id, data) => PATCH(`${DEC}/${id}/update-decision/`, data),
   remove: (id) => DELETE(`${DEC}/${id}/delete-decision/`),
   submit: (id) => POST(`${DEC}/${id}/submit/`, {}),
   supersede: (id, data) => POST(`${DEC}/${id}/supersede/`, data ?? {}),
+  getHistory: (id) => GET(`${DEC}/${id}/get-decision-history/`),
+  getModelHistory: (projectCode) => GET(`${DEC}/get-decision-model-history/${qs({ project: projectCode })}`),
 }
 
 export const escalationApi = {

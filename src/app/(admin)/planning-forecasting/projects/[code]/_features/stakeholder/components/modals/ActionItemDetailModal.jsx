@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Col, Modal, Row, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 import { actionItemApi } from '../../utils/stakeholderApi'
@@ -91,9 +90,6 @@ export default function ActionItemDetailModal({ show, onHide, actionItemId, stak
           </Row>
         )}
       </Modal.Body>
-      <Modal.Footer className="bg-light py-2">
-        <AppButton variant="light" onClick={onHide}>Close</AppButton>
-      </Modal.Footer>
     </Modal>
   )
 }
