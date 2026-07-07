@@ -37,6 +37,15 @@ const BASE = `${API_BASE_URL}/api/accounting`;
 // fetch returns { data: [...] } (unpaginated); create/update return { data }.
 // =====================================================================
 export const costCenterApi = {
+    // ---- Utils (employees / projects / locations for the create/edit modal dropdowns) ----
+    getUtils: async (companyId) => {
+        const url = companyId
+            ? `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/cost-center/utils/?company_id=${companyId}`
+            : `${API_BASE_URL}/api/accounting/accounting-utils/accounting-configuration/cost-center/utils/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
     // ---- Cost center master ----
     getAll: async (companyId, { type, isActive, search } = {}) => {
         const q = buildQuery({ company: companyId, cost_center_type: type, is_active: isActive, search });
