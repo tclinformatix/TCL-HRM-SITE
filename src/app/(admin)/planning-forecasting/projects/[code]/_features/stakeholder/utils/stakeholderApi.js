@@ -48,18 +48,26 @@ export const meetingApi = {
 
 export const actionItemApi = {
   list: (meetingId) => GET(`${AITEMS}/fetch-action-items/${qs({ meeting: meetingId })}`),
+  get: (id) => GET(`${AITEMS}/${id}/get-action-item/`),
+  utils: (projectCode) => GET(`${AITEMS}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${AITEMS}/create-action-item/`, data),
   update: (id, data) => PATCH(`${AITEMS}/${id}/update-action-item/`, data),
   remove: (id) => DELETE(`${AITEMS}/${id}/delete-action-item/`),
+  getHistory: (id) => GET(`${AITEMS}/${id}/get-action-item-history/`),
+  getModelHistory: (projectCode) => GET(`${AITEMS}/get-action-item-model-history/${qs({ project: projectCode })}`),
 }
 
 export const decisionApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${DEC}/${id}/get-decision/`),
+  utils: (projectCode) => GET(`${DEC}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${DEC}/create-decision/`, data),
   update: (id, data) => PATCH(`${DEC}/${id}/update-decision/`, data),
   remove: (id) => DELETE(`${DEC}/${id}/delete-decision/`),
   submit: (id) => POST(`${DEC}/${id}/submit/`, {}),
   supersede: (id, data) => POST(`${DEC}/${id}/supersede/`, data ?? {}),
+  getHistory: (id) => GET(`${DEC}/${id}/get-decision-history/`),
+  getModelHistory: (projectCode) => GET(`${DEC}/get-decision-model-history/${qs({ project: projectCode })}`),
 }
 
 export const escalationApi = {

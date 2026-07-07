@@ -53,7 +53,6 @@ const EscalationModal = ({ show, onHide, projectCode, companyId, onSuccess }) =>
           <UniversalSearchableDropdown options={SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption />
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" loading={submitting}>
             Raise
           </AppButton>

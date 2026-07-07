@@ -1,61 +1,102 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import StatusBadge from '@/components/planning/StatusBadge'
+import useOpt from '@/hooks/useOpt'
 import { actionItemApi } from '../../utils/stakeholderApi'
+import { riskApi, issueApi } from '../../../risk/utils/riskApi'
 
-const ActionItemsModal = ({ show, onHide, meeting, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({ description: '', due_date: '' })
-  const [adding, setAdding] = useState(false)
-
-  const load = useCallback(async () => {
-    if (!meeting) return
-    setLoading(true)
-    try {
-      const d = await actionItemApi.list(meeting.id)
-      setRows(d?.results || d || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [meeting])
+const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSuccess }) => {
+  const [utilsData, setUtilsData] = useState(null)
+  const [risks, setRisks] = useState([])
+  const [issues, setIssues] = useState([])
+  const [form, setForm] = useState({
+    description: '',
+    owner: '',
+    due_date: '',
+    status: 'open',
+    linked_risk: '',
+    linked_issue: ''
+  })
+  const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (show) load()
-  }, [show, load])
+    if (show && projectCode) {
+      actionItemApi.utils(projectCode)
+        .then(res => setUtilsData(res))
+        .catch(() => {})
 
-  const add = async (e) => {
-    e.preventDefault()
-    if (!form.description.trim()) return showToast('Describe the action.', 'danger')
-    setAdding(true)
-    try {
-      await actionItemApi.create({
-        meeting: meeting.id,
-        description: form.description.trim(),
-        due_date: form.due_date || null,
-        status: 'open'
-      })
-      showToast('Action item added.', 'success')
-      setForm({ description: '', due_date: '' })
-      load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setAdding(false)
+      riskApi.list(projectCode)
+        .then(res => setRisks(res?.results || res || []))
+        .catch(() => {})
+
+      issueApi.list(projectCode)
+        .then(res => setIssues(res?.results || res || []))
+        .catch(() => {})
     }
-  }
+  }, [show, projectCode])
 
-  const remove = async (r) => {
+  useEffect(() => {
+    if (show) {
+      if (record) {
+        setForm({
+          description: record.description || '',
+          owner: record.owner || '',
+          due_date: record.due_date || '',
+          status: record.status || 'open',
+          linked_risk: record.linked_risk || '',
+          linked_issue: record.linked_issue || ''
+        })
+      } else {
+        setForm({
+          description: '',
+          owner: '',
+          due_date: '',
+          status: 'open',
+          linked_risk: '',
+          linked_issue: ''
+        })
+      }
+    }
+  }, [show, record])
+
+  const employeeOptions = useOpt(utilsData?.employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const statusOptions = useOpt(utilsData?.action_item_status)
+  const riskOptions = useOpt(risks, 'id', 'title')
+  const issueOptions = useOpt(issues, 'id', 'title')
+
+  const submitForm = async (e) => {
+    e.preventDefault()
+    if (!form.description.trim()) return showToast('Description is required.', 'danger')
+
+    setSubmitting(true)
     try {
-      await actionItemApi.remove(r.id)
-      showToast('Removed.', 'success')
-      load()
+      const body = {
+        description: form.description.trim(),
+        owner: form.owner || null,
+        due_date: form.due_date || null,
+        status: form.status || 'open',
+        linked_risk: form.linked_risk || null,
+        linked_issue: form.linked_issue || null
+      }
+
+      if (record?.id) {
+        await actionItemApi.update(record.id, body)
+        showToast('Action item updated.', 'success')
+      } else {
+        await actionItemApi.create({
+          meeting: meeting.id,
+          ...body
+        })
+        showToast('Action item added.', 'success')
+      }
+      if (onSuccess) onSuccess()
+      onHide()
     } catch (err) {
-      showToast(err.message, 'danger')
+      showToast(err.message || 'Failed to save action item.', 'danger')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -63,63 +104,80 @@ const ActionItemsModal = ({ show, onHide, meeting, can }) => {
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
         <Modal.Title className="fs-16 fw-semibold text-primary">
-          Action Items · {meeting?.title}
+          {record ? 'Edit Action Item' : 'Add Action Item'} · {meeting?.title}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        {loading ? (
-          <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading…</div>
-        ) : rows.length === 0 ? (
-          <span className="text-muted small">No action items.</span>
-        ) : (
-          <Table responsive bordered className="align-middle mb-3">
-            <thead className="bg-light-subtle">
-              <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                <th>Description</th>
-                <th>Due</th>
-                <th>Status</th>
-                {can.update && <th></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.description}</td>
-                  <td className="small">{r.due_date || '—'}</td>
-                  <td><StatusBadge value={r.status} /></td>
-                  {can.update && (
-                    <td className="text-end">
-                      <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(r)} />
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-        {can.create && (
-          <Form onSubmit={add} className="border-top pt-3">
-            <Row className="g-2 align-items-end">
-              <Col md={7}>
-                <Form.Label>Action</Form.Label>
-                <Form.Control value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
-              </Col>
-              <Col md={3}>
-                <Form.Label>Due</Form.Label>
-                <Form.Control type="date" value={form.due_date} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))} />
-              </Col>
-              <Col md={2}>
-                <AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>
-                  Add
-                </AppButton>
-              </Col>
-            </Row>
-          </Form>
-        )}
-      </Modal.Body>
-      <Modal.Footer className="bg-light py-2">
-        <AppButton variant="light" onClick={onHide}>Close</AppButton>
-      </Modal.Footer>
+      <Form onSubmit={submitForm}>
+        <Modal.Body>
+          <Row className="g-3">
+            <Col md={12}>
+              <Form.Label>Description <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                value={form.description}
+                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                placeholder="Describe action..."
+              />
+            </Col>
+            
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={employeeOptions}
+                value={form.owner}
+                label="Owner"
+                placeholder="Select Owner"
+                onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+                showIcon={false}
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Due Date</Form.Label>
+              <Form.Control
+                type="date"
+                value={form.due_date}
+                onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
+              />
+            </Col>
+
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={statusOptions}
+                value={form.status}
+                label="Status"
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={riskOptions}
+                value={form.linked_risk}
+                label="Linked Risk"
+                placeholder="None"
+                onChange={(e) => setForm((f) => ({ ...f, linked_risk: e.target.value }))}
+                showIcon={false}
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={issueOptions}
+                value={form.linked_issue}
+                label="Linked Issue"
+                placeholder="None"
+                onChange={(e) => setForm((f) => ({ ...f, linked_issue: e.target.value }))}
+                showIcon={false}
+              />
+            </Col>
+          </Row>
+        </Modal.Body>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="primary" type="submit" icon="solar:check-circle-broken" loading={submitting}>
+            {record ? 'Save' : 'Add'}
+          </AppButton>
+        </Modal.Footer>
+      </Form>
     </Modal>
   )
 }
