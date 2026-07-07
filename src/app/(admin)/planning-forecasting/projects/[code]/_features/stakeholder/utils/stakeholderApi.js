@@ -59,6 +59,7 @@ export const actionItemApi = {
 
 export const decisionApi = {
   list: (projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${DEC}/${id}/get-decision/`),
   utils: (projectCode) => GET(`${DEC}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${DEC}/create-decision/`, data),
   update: (id, data) => PATCH(`${DEC}/${id}/update-decision/`, data),

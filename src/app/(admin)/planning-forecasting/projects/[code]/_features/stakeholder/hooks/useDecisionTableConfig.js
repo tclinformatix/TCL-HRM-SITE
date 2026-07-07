@@ -66,13 +66,12 @@ export const useDecisionTableConfig = ({
   const actions = useMemo(
     () => [
       {
-        key: 'submit',
-        label: 'Submit',
-        icon: 'solar:plain-broken',
-        variant: 'soft-warning',
-        visible: can?.update,
-        visibleWhen: (row) => row.status === 'proposed',
-        onClick: onSubmit
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        visible: can?.view,
+        onClick: onView
       },
       {
         key: 'edit',
@@ -99,7 +98,7 @@ export const useDecisionTableConfig = ({
         onClick: onHistory
       }
     ],
-    [can?.update, can?.delete, can?.auditView, onSubmit, onEdit, onDelete, onHistory]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

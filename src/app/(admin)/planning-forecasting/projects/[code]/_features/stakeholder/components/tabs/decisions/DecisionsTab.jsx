@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -16,13 +17,12 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { decisionApi, meetingApi, stakeholderApi } from '../../../utils/stakeholderApi'
 import DecisionModal from '../../modals/DecisionModal'
-import DecisionDetailModal from '../../modals/DecisionDetailModal'
 import useDecisionTableConfig from '../../../hooks/useDecisionTableConfig'
 
 const DecisionsTab = ({ projectCode, companyId, can }) => {
+  const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()
-  const detailModal = useModal()
 
   // Fetch lookups from utils
   const {
@@ -148,8 +148,7 @@ const DecisionsTab = ({ projectCode, companyId, can }) => {
     can,
     employeeOptions,
     onView: (r) => {
-      setSelected(r)
-      detailModal.show()
+      router.push(`/planning-forecasting/projects/${projectCode}/decisions/${r.id}`)
     },
     onEdit: (r) => {
       setSelected(r)
@@ -213,8 +212,7 @@ const DecisionsTab = ({ projectCode, companyId, can }) => {
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={projectCode}
         onRowClick={(r) => {
-          setSelected(r)
-          detailModal.show()
+          router.push(`/planning-forecasting/projects/${projectCode}/decisions/${r.id}`)
         }}
         emptyText="No decisions logged."
       />
@@ -233,16 +231,6 @@ const DecisionsTab = ({ projectCode, companyId, can }) => {
         meetingsOptions={meetingsOptions}
         decisionTypeOptions={decisionTypeOptions}
         decisionStatusOptions={decisionStatusOptions}
-      />
-
-      <DecisionDetailModal
-        show={detailModal.open}
-        onHide={detailModal.hide}
-        record={selected}
-        employeeOptions={employeeOptions}
-        portfolioOptions={portfolioOptions}
-        programOptions={programOptions}
-        meetingsOptions={meetingsOptions}
       />
 
       <HistoryViewModal
