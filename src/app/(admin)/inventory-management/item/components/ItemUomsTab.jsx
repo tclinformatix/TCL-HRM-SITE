@@ -19,7 +19,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const ItemUomsTab = ({ companyId }) => {
+const ItemUomsTab = ({ companyId, isActive = true }) => {
   const router = useRouter()
   const [submitting, setSubmitting] = useState(false)
 
@@ -60,10 +60,10 @@ const ItemUomsTab = ({ companyId }) => {
 
   // Fetch list whenever company, pagination or active filter parameters change
   useEffect(() => {
-    if (companyId) {
+    if (isActive && companyId) {
       fetchUoms(companyId, pageNo, pageSize, activeFilters)
     }
-  }, [companyId, pageNo, pageSize, activeFilters, fetchUoms])
+  }, [isActive, companyId, pageNo, pageSize, activeFilters, fetchUoms])
 
   // Form Submission for Create UOM
   const handleCreateUom = async (data) => {
@@ -129,38 +129,37 @@ const ItemUomsTab = ({ companyId }) => {
     return <AccessDeniedView tabName="Unit of Measurement" onBack={() => {}} />
   }
 
+  const tableSearchActions = (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="soft-primary"
+          size="sm"
+          onClick={createModal.show}
+          className="d-inline-flex align-items-center gap-1"
+          style={{ height: 32 }}
+          disabled={!companyId}>
+          <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+          Create UOM
+        </AppButton>
+      )}
+      {can.auditViewModel && (
+        <AppButton
+          variant="soft-secondary"
+          size="sm"
+          onClick={modelHistoryModal.show}
+          className="d-inline-flex align-items-center gap-1"
+          style={{ height: 32 }}
+          disabled={!companyId}>
+          <IconifyIcon icon="solar:history-broken" className="fs-16" />
+          History
+        </AppButton>
+      )}
+    </div>
+  )
+
   return (
     <>
-      <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between bg-light-subtle">
-        <h6 className="mb-0 text-muted fs-13">Unit of Measurement</h6>
-        <div className="d-flex align-items-center gap-2">
-          {can.create && (
-            <AppButton
-              variant="soft-primary"
-              size="sm"
-              onClick={createModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId}>
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create UOM
-            </AppButton>
-          )}
-          {can.auditViewModel && (
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              onClick={modelHistoryModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId}>
-              <IconifyIcon icon="solar:history-broken" className="fs-16" />
-              History
-            </AppButton>
-          )}
-        </div>
-      </CardHeader>
-
       <SmartTableSection
         data={uoms}
         columns={columns}
@@ -177,6 +176,8 @@ const ItemUomsTab = ({ companyId }) => {
         onRowClick={(row) => router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${companyId}`)}
         emptyText="No UOMs Found."
         selectCompanyText="No Company Selected."
+        searchActions={tableSearchActions}
+        label="Unit of Measurement"
       />
 
       <CreateUomModal

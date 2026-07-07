@@ -20,7 +20,7 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const ItemSerialsTab = ({ companyId, itemId }) => {
+const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
@@ -86,10 +86,10 @@ const ItemSerialsTab = ({ companyId, itemId }) => {
 
   // Fetch list whenever company, item, pagination or active filter parameters change
   useEffect(() => {
-    if (companyId && itemId) {
+    if (isActive && companyId && itemId) {
       fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
     }
-  }, [companyId, itemId, pageNo, pageSize, activeFilters, fetchSerials])
+  }, [isActive, companyId, itemId, pageNo, pageSize, activeFilters, fetchSerials])
 
   // Form Submission for Create Serial
   const handleCreateSerial = async (payload) => {
@@ -204,38 +204,37 @@ const ItemSerialsTab = ({ companyId, itemId }) => {
     return <AccessDeniedView tabName="Serial Number" onBack={() => {}} />
   }
 
+  const tableSearchActions = (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="soft-primary"
+          size="sm"
+          onClick={createModal.show}
+          className="d-inline-flex align-items-center gap-1"
+          style={{ height: 32 }}
+          disabled={!companyId || !itemId}>
+          <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+          Create Serial
+        </AppButton>
+      )}
+      {can.auditViewModel && (
+        <AppButton
+          variant="soft-secondary"
+          size="sm"
+          onClick={modelHistoryModal.show}
+          className="d-inline-flex align-items-center gap-1"
+          style={{ height: 32 }}
+          disabled={!companyId}>
+          <IconifyIcon icon="solar:history-broken" className="fs-16" />
+          History
+        </AppButton>
+      )}
+    </div>
+  )
+
   return (
     <>
-      <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between bg-light-subtle">
-        <h6 className="mb-0 text-muted fs-13">Serial Numbers</h6>
-        <div className="d-flex align-items-center gap-2">
-          {can.create && (
-            <AppButton
-              variant="soft-primary"
-              size="sm"
-              onClick={createModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId || !itemId}>
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create Serial
-            </AppButton>
-          )}
-          {can.auditViewModel && (
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              onClick={modelHistoryModal.show}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 32 }}
-              disabled={!companyId}>
-              <IconifyIcon icon="solar:history-broken" className="fs-16" />
-              History
-            </AppButton>
-          )}
-        </div>
-      </CardHeader>
-
       <SmartTableSection
         data={serials}
         columns={columns}
@@ -251,6 +250,8 @@ const ItemSerialsTab = ({ companyId, itemId }) => {
         company={companyId}
         emptyText="No Serial Numbers Found."
         selectCompanyText="No Company Selected."
+        searchActions={tableSearchActions}
+        label="Serial Numbers"
       />
 
       <CreateSerialModal

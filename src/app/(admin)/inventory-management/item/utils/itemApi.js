@@ -139,8 +139,18 @@ export const itemApi = {
   },
 
   // Supplier relations
-  listSuppliers: async (itemId) => {
-    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item/${itemId}/suppliers/`, {
+  listSuppliers: async (itemId, pageSize = 10, page = 1, filters = {}) => {
+    const params = new URLSearchParams({
+      page_size: String(pageSize),
+      page: String(page),
+    })
+
+    Object.entries(filters || {}).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') return
+      params.set(key, String(value))
+    })
+
+    const response = await fetch(`${API_BASE_URL}/api/inventory-management/item/${itemId}/suppliers/?${params.toString()}`, {
       headers: getHeaders(),
     })
     return handleApiError(response)
