@@ -48,6 +48,7 @@ export const meetingApi = {
 
 export const actionItemApi = {
   list: (meetingId) => GET(`${AITEMS}/fetch-action-items/${qs({ meeting: meetingId })}`),
+  get: (id) => GET(`${AITEMS}/${id}/get-action-item/`),
   utils: (projectCode) => GET(`${AITEMS}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${AITEMS}/create-action-item/`, data),
   update: (id, data) => PATCH(`${AITEMS}/${id}/update-action-item/`, data),

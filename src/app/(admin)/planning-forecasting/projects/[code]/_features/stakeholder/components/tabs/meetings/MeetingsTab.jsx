@@ -17,14 +17,12 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { meetingApi, stakeholderApi } from '../../../utils/stakeholderApi'
 import MeetingModal from '../../modals/MeetingModal'
-import ActionItemsModal from '../../modals/ActionItemsModal'
 import useMeetingTableConfig from '../../../hooks/useMeetingTableConfig'
 
 const MeetingsTab = ({ projectCode, companyId, can }) => {
   const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()
-  const aiModal = useModal()
 
   // Fetch lookups from utils
   const {
@@ -140,10 +138,6 @@ const MeetingsTab = ({ projectCode, companyId, can }) => {
         onConfirm: () => remove(r)
       })
     },
-    onActionItems: (r) => {
-      setSelected(r)
-      aiModal.show()
-    },
     onHistory: (r) => openHistory(() => meetingApi.getHistory(r.id), `Meeting: ${r.title}`, false)
   })
 
@@ -204,13 +198,7 @@ const MeetingsTab = ({ projectCode, companyId, can }) => {
         employeeOptions={employeeOptions}
       />
 
-      <ActionItemsModal
-        show={aiModal.open}
-        onHide={aiModal.hide}
-        meeting={selected}
-        projectCode={projectCode}
-        can={can}
-      />
+
 
       <HistoryViewModal
         show={modelHistoryModal.open}

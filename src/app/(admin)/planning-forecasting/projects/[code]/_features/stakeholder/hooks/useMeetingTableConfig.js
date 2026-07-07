@@ -5,7 +5,7 @@ import { Badge } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
-export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory, onActionItems }) => {
+export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -57,14 +57,6 @@ export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory
         onClick: onView
       },
       {
-        key: 'actionItems',
-        label: 'Action items',
-        icon: 'solar:checklist-broken',
-        variant: 'soft-primary',
-        visible: true,
-        onClick: onActionItems
-      },
-      {
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
@@ -89,7 +81,7 @@ export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory
         onClick: onHistory
       }
     ],
-    [can?.view, can?.update, can?.delete, can?.auditView, onView, onEdit, onDelete, onHistory, onActionItems]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }
