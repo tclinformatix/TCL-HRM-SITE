@@ -155,7 +155,7 @@ const ProjectTypeDetailsPage = () => {
 
                                     <Col xl={3} lg={4} sm={6}>
                                         <span className="text-muted fs-12 mb-1 d-block">Ref. ID</span>
-                                        <span className="text-dark fw-semibold fs-13 font-monospace">{details?.company_reference_id || '—'}</span>
+                                        <span className="text-dark fw-semibold fs-13 font-monospace">{details?.company?.reference_id || '—'}</span>
                                     </Col>
 
                                     <Col xl={3} lg={4} sm={6}>
