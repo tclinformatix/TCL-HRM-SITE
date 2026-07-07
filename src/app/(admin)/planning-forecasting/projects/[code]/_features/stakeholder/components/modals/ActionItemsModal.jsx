@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 import StatusBadge from '@/components/planning/StatusBadge'
@@ -118,7 +118,7 @@ const ActionItemsModal = ({ show, onHide, meeting, can }) => {
         )}
       </Modal.Body>
       <Modal.Footer className="bg-light py-2">
-        <Button variant="light" onClick={onHide}>Close</Button>
+        <AppButton variant="light" onClick={onHide}>Close</AppButton>
       </Modal.Footer>
     </Modal>
   )

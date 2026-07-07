@@ -1,99 +1,227 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import StatusBadge from '@/components/planning/StatusBadge'
-import { meetingApi } from '../../../utils/stakeholderApi'
+import useActionConfirm from '@/hooks/useActionConfirm'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import { meetingApi, stakeholderApi } from '../../../utils/stakeholderApi'
 import MeetingModal from '../../modals/MeetingModal'
 import ActionItemsModal from '../../modals/ActionItemsModal'
+import useMeetingTableConfig from '../../../hooks/useMeetingTableConfig'
 
 const MeetingsTab = ({ projectCode, companyId, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const modal = useModal()
   const aiModal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await meetingApi.list(companyId, projectCode)
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+  // Fetch lookups from utils
+  const {
+    meeting_type = {},
+    meeting_status = {},
+    risk_level = {},
+    portfolio = [],
+    program = []
+  } = useModuleUtils(
+    meetingApi.utils,
+    {
+      meeting_type: { default: {}, deps: [projectCode] },
+      meeting_status: { default: {}, deps: [projectCode] },
+      risk_level: { default: {}, deps: [projectCode] },
+      portfolio: { default: [], deps: [projectCode] },
+      program: { default: [], deps: [projectCode] }
+    },
+    { skipMount: true }
+  )
+
+  const {
+    employee = []
+  } = useModuleUtils(
+    stakeholderApi.utils,
+    {
+      employee: { default: [], deps: [projectCode] }
+    },
+    { skipMount: true }
+  )
+
+  const meetingTypeOptions = useOpt(meeting_type)
+  const meetingStatusOptions = useOpt(meeting_status)
+  const levelOptions = useOpt(risk_level)
+  const portfolioOptions = useOpt(portfolio, 'id', (p) => `${p.name} (${p.code})`)
+  const programOptions = useOpt(program, 'id', (p) => `${p.name} (${p.code})`)
+  const employeeOptions = useOpt(employee, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
+
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
     }
-  }, [companyId, projectCode])
+  }, [modelHistoryModal, recordHistoryModal])
+
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20
+  })
+
+  const fetchMeetings = useCallback(
+    (_, size, pageNum) => {
+      return meetingApi.list(projectCode, {
+        page: pageNum,
+        page_size: size
+      })
+    },
+    [projectCode]
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList
+  } = useFetchList(fetchMeetings)
+
+  const loadMeetings = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize)
+    }
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
-    load()
-  }, [load])
+    loadMeetings()
+  }, [loadMeetings])
 
   const remove = async (r) => {
     try {
       await meetingApi.remove(r.id)
       showToast('Meeting removed.', 'success')
-      load()
+      loadMeetings()
     } catch (err) {
       showToast(err.message, 'danger')
     }
   }
 
+  const { columns, actions } = useMeetingTableConfig({
+    can,
+    onEdit: (r) => {
+      setSelected(r)
+      modal.show()
+    },
+    onDelete: (r) => {
+      triggerConfirm({
+        actionName: 'Delete',
+        message: `Are you sure you want to permanently delete meeting "${r.title}"?`,
+        variant: 'danger',
+        onConfirm: () => remove(r)
+      })
+    },
+    onActionItems: (r) => {
+      setSelected(r)
+      aiModal.show()
+    },
+    onHistory: (r) => openHistory(() => meetingApi.getHistory(r.id), `Meeting: ${r.title}`, false)
+  })
+
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={() => {
+            setSelected(null)
+            modal.show()
+          }}
+        >
+          New Meeting
+        </AppButton>
+      )}
+      <ModelHistoryButton
+        show={can.auditViewModel}
+        onClick={() => openHistory(() => meetingApi.getModelHistory(projectCode), 'Meeting Model History', true)}
+      />
+    </div>
+  ), [can.create, can.auditViewModel, projectCode, modal, openHistory])
+
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={() => { setSelected(null); modal.show() }}>
-            New Meeting
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">No meetings.</InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Title</th>
-              <th>Type</th>
-              <th>When</th>
-              <th>Status</th>
-              <th>Actions</th>
-              <th className="text-end"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((m) => (
-              <tr key={m.id}>
-                <td className="fw-medium">{m.title}</td>
-                <td className="text-capitalize">{m.meeting_type}</td>
-                <td className="small">{m.scheduled_at ? formatDate(m.scheduled_at) : '—'}</td>
-                <td><StatusBadge value={m.status} /></td>
-                <td>
-                  <Badge bg="light" className="text-dark border">{m.action_item_count ?? 0} items</Badge>
-                </td>
-                <td className="text-end text-nowrap">
-                  <AppButton variant="soft-primary" size="sm" icon="solar:checklist-broken" title="Action items" onClick={() => { setSelected(m); aiModal.show() }} />
-                  {can.update && (
-                    <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" className="ms-1" onClick={() => { setSelected(m); modal.show() }} />
-                  )}
-                  {can.delete && (
-                    <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" className="ms-1" onClick={() => remove(m)} />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <MeetingModal show={modal.open} onHide={modal.hide} projectCode={projectCode} companyId={companyId} record={selected} onSuccess={load} />
-      <ActionItemsModal show={aiModal.open} onHide={aiModal.hide} meeting={selected} can={can} />
+      <SmartTableSection
+        title="Meetings"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={true}
+        data={rows}
+        columns={columns}
+        actions={actions}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={projectCode}
+        emptyText="No meetings."
+      />
+
+      <MeetingModal
+        show={modal.open}
+        onHide={modal.hide}
+        projectCode={projectCode}
+        companyId={companyId}
+        record={selected}
+        onSuccess={loadMeetings}
+        meetingTypeOptions={meetingTypeOptions}
+        meetingStatusOptions={meetingStatusOptions}
+        levelOptions={levelOptions}
+        portfolioOptions={portfolioOptions}
+        programOptions={programOptions}
+        employeeOptions={employeeOptions}
+      />
+
+      <ActionItemsModal
+        show={aiModal.open}
+        onHide={aiModal.hide}
+        meeting={selected}
+        can={can}
+      />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
     </>
   )
 }

@@ -36,11 +36,14 @@ export const stakeholderApi = {
 }
 
 export const meetingApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${MEET}/fetch-meetings/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${MEET}/fetch-meetings/${qs({ project: projectCode, ...filters })}`),
+  utils: (projectCode) => GET(`${MEET}/utils/${qs({ project: projectCode })}`),
   get: (id) => GET(`${MEET}/${id}/get-meeting/`),
   create: (data) => POST(`${MEET}/create-meeting/`, data),
   update: (id, data) => PATCH(`${MEET}/${id}/update-meeting/`, data),
   remove: (id) => DELETE(`${MEET}/${id}/delete-meeting/`),
+  getHistory: (id) => GET(`${MEET}/${id}/get-meeting-history/`),
+  getModelHistory: (projectCode) => GET(`${MEET}/get-meeting-model-history/${qs({ project: projectCode })}`),
 }
 
 export const actionItemApi = {

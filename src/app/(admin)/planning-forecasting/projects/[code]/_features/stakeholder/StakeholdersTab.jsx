@@ -16,7 +16,7 @@ const SUB_TABS = [
   { eventKey: 'escalations', label: 'Escalations', icon: 'solar:siren-broken' },
 ]
 
-const ALLOW_ALL = { create: true, update: true, delete: true }
+const ALLOW_ALL = { create: true, update: true, delete: true, auditView: true, auditViewModel: true }
 
 const StakeholdersTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const [activeTab, setActiveTab] = useState('register')

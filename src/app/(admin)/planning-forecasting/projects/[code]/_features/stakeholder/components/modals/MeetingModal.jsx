@@ -1,13 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { meetingApi } from '../../utils/stakeholderApi'
 
-const MEETING_TYPE = ['kickoff', 'status', 'review', 'steering', 'retrospective', 'adhoc'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const MEETING_STATUS = ['scheduled', 'held', 'cancelled'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-
-const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) => {
+const MeetingModal = ({
+  show,
+  onHide,
+  projectCode,
+  record,
+  onSuccess,
+  meetingTypeOptions = [],
+  meetingStatusOptions = [],
+  levelOptions = [],
+  portfolioOptions = [],
+  programOptions = [],
+  employeeOptions = []
+}) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -15,13 +25,19 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
   useEffect(() => {
     if (!show) return
     setForm({
+      level: record?.level || 'project',
+      portfolio: record?.portfolio || '',
+      program: record?.program || '',
       title: record?.title || '',
       meeting_type: record?.meeting_type || 'status',
       scheduled_at: record?.scheduled_at ? record.scheduled_at.slice(0, 16) : '',
       duration_min: record?.duration_min ?? 60,
-      status: record?.status || 'scheduled',
+      location: record?.location || '',
+      link: record?.link || '',
+      organizer: record?.organizer || '',
       agenda: record?.agenda || '',
-      minutes: record?.minutes || ''
+      minutes: record?.minutes || '',
+      status: record?.status || 'scheduled'
     })
   }, [show, record])
 
@@ -30,21 +46,36 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
+    if (form.level === 'portfolio' && !form.portfolio) {
+      return showToast('Portfolio is required when level is Portfolio.', 'danger')
+    }
+    if (form.level === 'program' && !form.program) {
+      return showToast('Program is required when level is Program.', 'danger')
+    }
+
     setSubmitting(true)
     try {
       const body = {
+        level: form.level || 'project',
+        portfolio: (form.level === 'portfolio' ? form.portfolio : null) || null,
+        program: (form.level === 'program' ? form.program : null) || null,
+        project: projectCode,
         title: form.title.trim(),
         meeting_type: form.meeting_type,
         scheduled_at: form.scheduled_at || null,
         duration_min: form.duration_min === '' ? null : Number(form.duration_min),
-        status: form.status,
-        agenda: form.agenda,
-        minutes: form.minutes
+        location: form.location || '',
+        link: form.link || '',
+        organizer: form.organizer || null,
+        agenda: form.agenda || '',
+        minutes: form.minutes || '',
+        status: form.status
       }
+
       if (isEdit) {
         await meetingApi.update(record.id, body)
       } else {
-        await meetingApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+        await meetingApi.create(body)
       }
       showToast(`Meeting ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()
@@ -71,19 +102,92 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
               <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
             </Col>
             <Col md={4}>
-              <UniversalSearchableDropdown options={MEETING_TYPE} value={form.meeting_type} label="Type" onChange={(e) => set('meeting_type', e.target.value)} showIcon={false} hidePlaceholderOption />
+              <UniversalSearchableDropdown
+                options={levelOptions}
+                value={form.level}
+                label="Level"
+                onChange={(e) => set('level', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
             </Col>
-            <Col md={5}>
-              <Form.Label>Scheduled at</Form.Label>
-              <Form.Control type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} />
+
+            {form.level === 'portfolio' && (
+              <Col md={6}>
+                <UniversalSearchableDropdown
+                  options={portfolioOptions}
+                  value={form.portfolio}
+                  label="Portfolio *"
+                  placeholder="Select Portfolio"
+                  onChange={(e) => set('portfolio', e.target.value)}
+                  showIcon={false}
+                />
+              </Col>
+            )}
+
+            {form.level === 'program' && (
+              <Col md={6}>
+                <UniversalSearchableDropdown
+                  options={programOptions}
+                  value={form.program}
+                  label="Program *"
+                  placeholder="Select Program"
+                  onChange={(e) => set('program', e.target.value)}
+                  showIcon={false}
+                />
+              </Col>
+            )}
+
+            <Col md={(form.level === 'portfolio' || form.level === 'program') ? 6 : 12}>
+              <UniversalSearchableDropdown
+                options={employeeOptions}
+                value={form.organizer}
+                label="Organizer"
+                placeholder="Select Organizer"
+                onChange={(e) => set('organizer', e.target.value)}
+                showIcon={false}
+              />
             </Col>
-            <Col md={3}>
+
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={meetingTypeOptions}
+                value={form.meeting_type}
+                label="Type"
+                onChange={(e) => set('meeting_type', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={meetingStatusOptions}
+                value={form.status}
+                label="Status"
+                onChange={(e) => set('status', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={4}>
               <Form.Label>Duration (min)</Form.Label>
               <Form.Control type="number" value={form.duration_min} onChange={(e) => set('duration_min', e.target.value)} />
             </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown options={MEETING_STATUS} value={form.status} label="Status" onChange={(e) => set('status', e.target.value)} showIcon={false} hidePlaceholderOption />
+
+            <Col md={6}>
+              <Form.Label>Scheduled at</Form.Label>
+              <Form.Control type="datetime-local" value={form.scheduled_at} onChange={(e) => set('scheduled_at', e.target.value)} />
             </Col>
+            <Col md={6}>
+              <Form.Label>Location</Form.Label>
+              <Form.Control value={form.location} onChange={(e) => set('location', e.target.value)} />
+            </Col>
+
+            <Col md={12}>
+              <Form.Label>Link</Form.Label>
+              <Form.Control value={form.link} onChange={(e) => set('link', e.target.value)} placeholder="https://" />
+            </Col>
+
             <Col md={12}>
               <Form.Label>Agenda</Form.Label>
               <Form.Control as="textarea" rows={2} value={form.agenda} onChange={(e) => set('agenda', e.target.value)} />
@@ -95,10 +199,10 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Create'}
-          </Button>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save' : 'Create'}
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
