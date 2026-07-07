@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Modal, Form, Spinner } from 'react-bootstrap'
+import { Modal, Form, Spinner, Alert } from 'react-bootstrap'
 import { showToast } from '@/utils/toast'
 import Button from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -14,6 +14,7 @@ const RaiseRequisitionModal = ({
   companyId = '',
   requisitionOptions = [],
   submitting = false,
+  error = '',
 }) => {
   const [requisitionId, setRequisitionId] = useState('')
   const [raiseEntire, setRaiseEntire] = useState(true)
@@ -147,7 +148,11 @@ const RaiseRequisitionModal = ({
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
         <Modal.Body>
-
+          {error && (
+            <Alert variant="danger" className="mb-3">
+              {error}
+            </Alert>
+          )}
 
           {/* Raise Type selection first */}
           <Form.Group className="mb-3">

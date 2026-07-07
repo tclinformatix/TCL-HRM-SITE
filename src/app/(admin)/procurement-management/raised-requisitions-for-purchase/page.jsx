@@ -270,7 +270,10 @@ const RaisedRequisitionsPage = () => {
 
         <RaiseRequisitionModal
           show={raiseModal.open}
-          onHide={raiseModal.hide}
+          onHide={() => {
+            raiseModal.hide()
+            setRaiseError('')
+          }}
           onSave={handleRaiseRequisition}
           companyId={company}
           requisitionOptions={requisitionOptions}
