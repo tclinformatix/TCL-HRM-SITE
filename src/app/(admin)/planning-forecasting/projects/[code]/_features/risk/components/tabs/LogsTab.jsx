@@ -129,7 +129,7 @@ export default function LogsTab({ projectCode, can }) {
   return (
     <>
       <Row className="g-3">
-        <Col lg={6}>
+        <Col xs={12} className="mb-4">
           <div className="d-flex justify-content-between align-items-center mb-2">
             <h6 className="mb-0 fw-semibold">Assumptions</h6>
             <div className="d-flex gap-2">
@@ -164,7 +164,7 @@ export default function LogsTab({ projectCode, can }) {
           />
         </Col>
 
-        <Col lg={6}>
+        <Col xs={12}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             <h6 className="mb-0 fw-semibold">Constraints</h6>
             <div className="d-flex gap-2">
