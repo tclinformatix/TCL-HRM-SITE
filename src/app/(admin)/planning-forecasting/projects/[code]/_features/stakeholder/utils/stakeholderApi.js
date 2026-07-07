@@ -30,6 +30,9 @@ export const stakeholderApi = {
   update: (id, data) => PATCH(`${REG}/${id}/update-stakeholder/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-stakeholder/`),
   interestMatrix: (companyId, projectCode) => GET(`${REG}/interest-matrix/${qs({ company_id: companyId, project: projectCode })}`),
+  utils: (projectCode) => GET(`${REG}/utils/${qs({ project: projectCode })}`),
+  getHistory: (id) => GET(`${REG}/${id}/get-stakeholder-history/`),
+  getModelHistory: (projectCode) => GET(`${REG}/get-stakeholder-model-history/${qs({ project: projectCode })}`),
 }
 
 export const meetingApi = {
