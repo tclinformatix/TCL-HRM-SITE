@@ -335,9 +335,7 @@ const SignatoryLayersPage = () => {
                 )}
 
                 <SmartTableSection
-                    title="Signatory Layers"
-                    titleIcon="solar:shield-keyhole-broken"
-                    titleBadge={pagination.totalRecords}
+                    label="Signatory Layers"
                     company={company}
                     data={itemsList}
                     columns={columns}
