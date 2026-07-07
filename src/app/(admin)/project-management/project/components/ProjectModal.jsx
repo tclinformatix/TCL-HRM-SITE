@@ -208,6 +208,7 @@ const ProjectModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const companyOptions     = useOpt(companies,    'id', 'company_name');
     const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
     const locationOptions    = useOpt(locations,    'id', 'location_name');
     const managerOptions     = useOpt(managers,     'employee_id', e => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name);
@@ -235,18 +236,20 @@ const ProjectModal = ({
                         {/* Company */}
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={companyOptions}
                                     value={formData.company}
                                     onChange={e => handleCompanyChange(e.target.value)}
+                                    placeholder="Select Company"
+                                    label={
+                                        <span>
+                                            Company <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                    disabled={true}
-                                >
-                                    <option value="">Select Company</option>
-                                    {companies.map(c => (
-                                        <option key={c.id} value={c.id}>{c.company_name}</option>
-                                    ))}
-                                </Form.Select>
+                                    disabled={isEdit}
+                                    showIcon={false}
+                                />
                                 {isEdit && (
                                     <Form.Text className="text-muted">Company cannot be changed after creation.</Form.Text>
                                 )}
