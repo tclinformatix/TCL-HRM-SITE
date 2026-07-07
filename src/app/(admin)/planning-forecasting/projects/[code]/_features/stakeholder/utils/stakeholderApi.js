@@ -72,6 +72,7 @@ export const decisionApi = {
 
 export const escalationApi = {
   list: (projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${ESC}/${id}/get-escalation/`),
   utils: (projectCode, meetingId) => GET(`${ESC}/utils/${qs({ project: projectCode, ...(meetingId ? { meeting_id: meetingId } : {}) })}`),
   create: (data) => POST(`${ESC}/create-escalation/`, data),
   update: (id, data) => PATCH(`${ESC}/${id}/update-escalation/`, data),

@@ -10,6 +10,7 @@ export const useEscalationTableConfig = ({
   meetingOptions = [],
   portfolioOptions = [],
   programOptions = [],
+  onView,
   onAcknowledge,
   onResolve,
   onEdit,
@@ -22,7 +23,7 @@ export const useEscalationTableConfig = ({
         key: 'escalation_ref',
         label: 'Ref',
         render: (val, row) => (
-          <span className="font-monospace small text-dark fw-semibold">
+          <span className="font-monospace small text-dark cursor-pointer fw-semibold" onClick={() => onView?.(row)}>
             {val || `ESC-${row.id?.substring(0, 4) || '—'}`}
           </span>
         )
@@ -54,8 +55,8 @@ export const useEscalationTableConfig = ({
       {
         key: 'reason',
         label: 'Reason',
-        render: (val) => (
-          <div className="text-wrap" style={{ minWidth: '180px', maxWidth: '300px', wordBreak: 'break-word' }}>
+        render: (val, row) => (
+          <div className="text-wrap cursor-pointer" style={{ minWidth: '180px', maxWidth: '300px', wordBreak: 'break-word' }} onClick={() => onView?.(row)}>
             {val || '—'}
           </div>
         )
@@ -126,11 +127,19 @@ export const useEscalationTableConfig = ({
         render: (val) => <StatusBadge value={val} />
       }
     ],
-    [employeeOptions, meetingOptions, portfolioOptions, programOptions]
+    [employeeOptions, meetingOptions, portfolioOptions, programOptions, onView]
   )
 
   const actions = useMemo(
     () => [
+      {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        visible: can?.view,
+        onClick: onView
+      },
       {
         key: 'acknowledge',
         label: 'Acknowledge',
@@ -172,7 +181,7 @@ export const useEscalationTableConfig = ({
         onClick: onHistory
       }
     ],
-    [can?.update, can?.delete, can?.auditView, onAcknowledge, onResolve, onEdit, onDelete, onHistory]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onAcknowledge, onResolve, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -19,6 +20,7 @@ import EscalationModal from '../../modals/EscalationModal'
 import useEscalationTableConfig from '../../../hooks/useEscalationTableConfig'
 
 const EscalationsTab = ({ projectCode, companyId, can }) => {
+  const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()
 
@@ -119,6 +121,9 @@ const EscalationsTab = ({ projectCode, companyId, can }) => {
     meetingOptions,
     portfolioOptions,
     programOptions,
+    onView: (r) => {
+      router.push(`/planning-forecasting/projects/${projectCode}/escalations/${r.id}`)
+    },
     onAcknowledge: (r) => {
       triggerConfirm({
         actionName: 'Acknowledge',
@@ -196,7 +201,13 @@ const EscalationsTab = ({ projectCode, companyId, can }) => {
         onHide={modal.hide}
         projectCode={projectCode}
         record={selected}
-        onSuccess={loadEscalations}
+        onSuccess={(saved) => {
+          loadEscalations()
+          const id = saved?.data?.id || saved?.id
+          if (!selected && id) {
+            router.push(`/planning-forecasting/projects/${projectCode}/escalations/${id}`)
+          }
+        }}
         levelOptions={levelOptions}
         severityOptions={severityOptions}
         employeeOptions={employeeOptions}
