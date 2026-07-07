@@ -53,12 +53,20 @@ export default function RiskDetailPage() {
     companies: [],
     employee: [],
   })
-  const [respHistoryModal, setRespHistoryModal] = useState({
-    open: false,
-    fetchData: null,
-    modelName: '',
-    isModel: false,
-  })
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
+
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
+    }
+  }, [modelHistoryModal, recordHistoryModal])
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
     'view',
@@ -185,12 +193,7 @@ export default function RiskDetailPage() {
     onView: handleViewResponse,
     onDelete: handleRemoveResponse,
     onHistory: (r) => {
-      setRespHistoryModal({
-        open: true,
-        fetchData: () => riskResponseApi.getHistory(r.id),
-        modelName: `Risk Response: ${r.action_description}`,
-        isModel: false,
-      })
+      openHistory(() => riskResponseApi.getHistory(r.id), `Risk Response: ${r.action_description}`, false)
     },
   })
 
@@ -449,12 +452,7 @@ export default function RiskDetailPage() {
                       <ModelHistoryButton
                         show={can?.auditViewModel}
                         onClick={() => {
-                          setRespHistoryModal({
-                            open: true,
-                            fetchData: () => riskResponseApi.getModelHistory(),
-                            modelName: 'Risk Response Model History',
-                            isModel: true,
-                          })
+                          openHistory(() => riskResponseApi.getModelHistory(), 'Risk Response Model History', true)
                         }}
                       />
                     </div>
@@ -525,21 +523,18 @@ export default function RiskDetailPage() {
           projectCode={projectCode}
           onSuccess={loadResponses}
         />
-        {respHistoryModal.isModel ? (
-          <HistoryViewModal
-            show={respHistoryModal.open}
-            onHide={() => setRespHistoryModal({ open: false, fetchData: null, modelName: '', isModel: false })}
-            fetchData={respHistoryModal.fetchData}
-            modelName={respHistoryModal.modelName}
-          />
-        ) : (
-          <RecordHistoryModal
-            show={respHistoryModal.open}
-            onHide={() => setRespHistoryModal({ open: false, fetchData: null, modelName: '', isModel: false })}
-            fetchData={respHistoryModal.fetchData}
-            modelName={respHistoryModal.modelName}
-          />
-        )}
+        <HistoryViewModal
+          show={modelHistoryModal.open}
+          onHide={modelHistoryModal.hide}
+          fetchData={historyFetchData}
+          modelName={historyModelName}
+        />
+        <RecordHistoryModal
+          show={recordHistoryModal.open}
+          onHide={recordHistoryModal.hide}
+          fetchData={historyFetchData}
+          modelName={historyModelName}
+        />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

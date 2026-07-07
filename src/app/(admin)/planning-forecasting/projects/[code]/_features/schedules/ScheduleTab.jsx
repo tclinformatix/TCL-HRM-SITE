@@ -16,6 +16,7 @@ import useOpt from '@/hooks/useOpt'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 import { schedulesApi, taskApi, dependencyApi, milestoneApi } from './utils/schedulesApi'
 import ScheduleHeader from './components/ScheduleHeader'
@@ -93,19 +94,20 @@ const ScheduleTab = ({ projectCode, companyId }) => {
   const milestoneModal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
-  const [historyModalState, setHistoryModalState] = useState({
-    open: false,
-    fetchData: null,
-    modelName: '',
-  })
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
 
-  const openHistory = useCallback((fetchData, modelName) => {
-    setHistoryModalState({
-      open: true,
-      fetchData,
-      modelName,
-    })
-  }, [])
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
+    }
+  }, [modelHistoryModal, recordHistoryModal])
 
   const [editingTask, setEditingTask] = useState(null)
   const [parentForNew, setParentForNew] = useState(null)
@@ -382,8 +384,8 @@ const ScheduleTab = ({ projectCode, companyId }) => {
         schedule={schedule}
         isLocked={isLocked}
         onNewScheduleClick={scheduleModal.show}
-        onModelHistoryClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History')}
-        onScheduleHistoryClick={() => openHistory(() => schedulesApi.history(schedule.id), `Schedule: ${schedule.title} v${schedule.version}`)}
+        onModelHistoryClick={() => openHistory(() => schedulesApi.modelHistory(), 'Schedule Model History', true)}
+        onScheduleHistoryClick={() => openHistory(() => schedulesApi.history(schedule.id), `Schedule: ${schedule.title} v${schedule.version}`, false)}
         onInstantiateTemplateClick={templateModal.show}
         onBaselineClick={() =>
           triggerConfirm({
@@ -443,7 +445,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   canAuditView={can.auditView}
                   onHistory={(t) => openHistory(() => taskApi.history(t.id), `Task: ${t.task_name}`)}
                   canAuditViewModel={can.auditViewModel}
-                  onModelHistory={() => openHistory(() => taskApi.modelHistory(), 'Task Model History')}
+                  onModelHistory={() => openHistory(() => taskApi.modelHistory(), 'Task Model History', true)}
                 />
               )}
 
@@ -464,7 +466,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   canAuditView={can.auditView}
                   onHistory={(d) => openHistory(() => dependencyApi.history(d.id), `Dependency: ${d.predecessor_name} → ${d.successor_name}`)}
                   canAuditViewModel={can.auditViewModel}
-                  onModelHistory={() => openHistory(() => dependencyApi.modelHistory(), 'Dependency Model History')}
+                  onModelHistory={() => openHistory(() => dependencyApi.modelHistory(), 'Dependency Model History', true)}
                 />
               )}
 
@@ -481,7 +483,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
                   canAuditView={can.auditView}
                   onHistory={(m) => openHistory(() => milestoneApi.history(m.id), `Milestone: ${m.name}`)}
                   canAuditViewModel={can.auditViewModel}
-                  onModelHistory={() => openHistory(() => milestoneApi.modelHistory(), 'Milestone Model History')}
+                  onModelHistory={() => openHistory(() => milestoneApi.modelHistory(), 'Milestone Model History', true)}
                 />
               )}
 
@@ -551,11 +553,17 @@ const ScheduleTab = ({ projectCode, companyId }) => {
         onSuccess={refresh}
       />
       <ActionConfirmModal {...confirmModalProps} />
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
       <RecordHistoryModal
-        show={historyModalState.open}
-        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
-        fetchData={historyModalState.fetchData}
-        modelName={historyModalState.modelName}
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
       />
     </>
   )

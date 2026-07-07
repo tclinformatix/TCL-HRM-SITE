@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react'
 import AppButton from '@/components/ui/AppButton'
 import TableView from '@/components/table/TableView'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
@@ -34,19 +35,20 @@ export default function RatesTab({ resourceId, companyId, can }) {
     }
   )
 
-  const [historyModalState, setHistoryModalState] = useState({
-    open: false,
-    fetchData: null,
-    modelName: '',
-  })
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
 
-  const openHistory = (fetchData, modelName) => {
-    setHistoryModalState({
-      open: true,
-      fetchData,
-      modelName,
-    })
-  }
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
+    }
+  }, [modelHistoryModal, recordHistoryModal])
 
   const loadRates = useCallback(async () => {
     try {
@@ -116,7 +118,7 @@ export default function RatesTab({ resourceId, companyId, can }) {
         {(can.auditViewModel) && (
           <ModelHistoryButton
             size="sm"
-            onClick={() => openHistory(() => resourceApi.rateModelHistory(), 'Rate Mapping History')}
+            onClick={() => openHistory(() => resourceApi.rateModelHistory(), 'Rate Mapping History', true)}
           />
         )}
       </div>
@@ -153,14 +155,18 @@ export default function RatesTab({ resourceId, companyId, can }) {
         itemName={deletingRecord ? `${deletingRecord.rate_type || 'Standard'} Rate` : ''}
       />
 
-      {historyModalState.open && (
-        <RecordHistoryModal
-          show={historyModalState.open}
-          onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
-          fetchData={historyModalState.fetchData}
-          modelName={historyModalState.modelName}
-        />
-      )}
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
     </>
   )
 }

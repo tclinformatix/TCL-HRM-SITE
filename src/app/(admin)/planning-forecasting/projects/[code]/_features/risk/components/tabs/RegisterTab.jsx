@@ -38,21 +38,20 @@ export default function RegisterTab({
   const respModal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
-  const [historyModalState, setHistoryModalState] = useState({
-    open: false,
-    fetchData: null,
-    modelName: '',
-    isModel: false,
-  })
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
 
   const openHistory = useCallback((fetchData, modelName, isModel = false) => {
-    setHistoryModalState({
-      open: true,
-      fetchData,
-      modelName,
-      isModel,
-    })
-  }, [])
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
+    }
+  }, [modelHistoryModal, recordHistoryModal])
 
   const {
     pageNo: page,
@@ -221,21 +220,18 @@ export default function RegisterTab({
         can={can}
         responseStrategyOptions={responseStrategyOptions}
       />
-      {historyModalState.isModel ? (
-        <HistoryViewModal
-          show={historyModalState.open}
-          onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '', isModel: false })}
-          fetchData={historyModalState.fetchData}
-          modelName={historyModalState.modelName}
-        />
-      ) : (
-        <RecordHistoryModal
-          show={historyModalState.open}
-          onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '', isModel: false })}
-          fetchData={historyModalState.fetchData}
-          modelName={historyModalState.modelName}
-        />
-      )}
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
       <ActionConfirmModal {...confirmModalProps} />
     </>
   )

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useModal } from '@/hooks/useModalView'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -115,19 +116,20 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     modal.hide()
   }
 
-  const [historyModalState, setHistoryModalState] = useState({
-    open: false,
-    fetchData: null,
-    modelName: '',
-  })
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
 
-  const openHistory = useCallback((fetchData, modelName) => {
-    setHistoryModalState({
-      open: true,
-      fetchData,
-      modelName,
-    })
-  }, [])
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
+    }
+  }, [modelHistoryModal, recordHistoryModal])
 
   const { columns, actions } = useDelaysTableConfig({
     can,
@@ -152,7 +154,7 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
       <ModelHistoryButton
         show={can.auditViewModel}
         size="sm"
-        onClick={() => openHistory(() => delayEventApi.modelHistory(), 'Delay Event Model History')}
+        onClick={() => openHistory(() => delayEventApi.modelHistory(), 'Delay Event Model History', true)}
         title="View Delay Event Audit History"
       />
     </div>
@@ -179,11 +181,17 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
         onPageChange={(p) => patchUrl({ page: String(p) })}
       />
       <DelayModal show={modal.open} onHide={handleHideModal} editingRow={editingRow} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} taskOptions={taskOptions} />
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
       <RecordHistoryModal
-        show={historyModalState.open}
-        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
-        fetchData={historyModalState.fetchData}
-        modelName={historyModalState.modelName}
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
       />
     </>
   )
