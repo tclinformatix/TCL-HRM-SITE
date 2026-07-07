@@ -6,9 +6,11 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
 import useOpt from '@/hooks/useOpt'
 import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi'
 import { workTypeApi } from '@/app/(admin)/project-management/work-type/utils/workTypeApi'
+import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi'
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BoqItemModal = ({
@@ -27,6 +29,7 @@ const BoqItemModal = ({
   projectWork,
   canCreateWorkBreakdown = false,
   canCreateWorkType = false,
+  canCreateUnit = false,
   onRefreshUtils,
 }) => {
   const EMPTY = {
@@ -97,7 +100,7 @@ const BoqItemModal = ({
   const handleSubmit = (e) => {
     e.preventDefault()
     onSave({
-      work_breakdown: Number(formData.work_breakdown),
+      work_breakdown: formData.work_breakdown ? Number(formData.work_breakdown) : null,
       item_name: formData.item_name.trim(),
       description: formData.description.trim(),
       unit: formData.unit,
@@ -136,6 +139,14 @@ const BoqItemModal = ({
     } finally {
       setWbCreating(false)
     }
+  }
+
+  // Inline unit create: parent creates + refreshes utils, returns the pk to select
+  const handleUnitCreate = async ({ name, symbol }) => {
+    const created = await uomApi.create({ company: companyId, name, symbol })
+    await onRefreshUtils()
+    const rec = created?.data ?? created
+    return String(rec.pk ?? rec.id)
   }
 
   useEffect(() => {
@@ -196,7 +207,7 @@ const BoqItemModal = ({
             <Col md={12}>
               <Form.Group>
                 <Form.Label>
-                  Work Breakdown <span className="text-danger">*</span>
+                  Work Breakdown
                 </Form.Label>
                 <div className="d-flex gap-2 align-items-start">
                   <div className="flex-grow-1">
@@ -205,7 +216,6 @@ const BoqItemModal = ({
                       value={formData.work_breakdown}
                       onChange={(e) => set('work_breakdown', e.target.value)}
                       placeholder="Select Work Breakdown"
-                      required
                       showIcon={false}
                       disabled={mainFormDisabled}
                     />
@@ -359,10 +369,11 @@ const BoqItemModal = ({
             {/* Unit */}
             <Col lg={3} md={6}>
               <Form.Group>
-                <UniversalSearchableDropdown
+                <CreatableSearchSelect
                   options={unitOptions}
                   value={formData.unit}
                   onChange={(e) => set('unit', e.target.value)}
+                  name="unit"
                   placeholder="Select Unit"
                   label={
                     <span style={{ marginBottom: 6, display: 'inline-block' }}>
@@ -372,6 +383,15 @@ const BoqItemModal = ({
                   required
                   showIcon={false}
                   disabled={mainFormDisabled}
+                  canCreate={canCreateUnit}
+                  createTitle="New Unit"
+                  addButtonTitle="Add unit"
+                  entityLabel="unit"
+                  fields={[
+                    { name: 'name', label: 'Name', placeholder: 'e.g. Kilogram' },
+                    { name: 'symbol', label: 'Symbol', placeholder: 'e.g. KG' },
+                  ]}
+                  onCreate={handleUnitCreate}
                 />
               </Form.Group>
             </Col>
