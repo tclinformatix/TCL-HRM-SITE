@@ -156,14 +156,14 @@ export const useEscalationTableConfig = ({
         visible: (row) => can?.update && row?.status !== 'resolved',
         onClick: onResolve
       },
-      {
-        key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-secondary',
-        visible: (row) => can?.update && row?.status !== 'resolved',
-        onClick: onEdit
-      },
+      // {
+      //   key: 'edit',
+      //   label: 'Edit',
+      //   icon: 'solar:pen-2-broken',
+      //   variant: 'soft-secondary',
+      //   visible: (row) => can?.update && row?.status !== 'resolved',
+      //   onClick: onEdit
+      // },
       {
         key: 'delete',
         label: 'Delete',
