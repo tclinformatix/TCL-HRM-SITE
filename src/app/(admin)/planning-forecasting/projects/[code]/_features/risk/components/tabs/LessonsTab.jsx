@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
@@ -17,6 +18,7 @@ import LessonModal from '../modals/LessonModal'
 import useLessonTableConfig from '../../hooks/useLessonTableConfig'
 
 export default function LessonsTab({ projectCode, can }) {
+  const router = useRouter()
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [utilsData, setUtilsData] = useState(null)
   
@@ -89,8 +91,13 @@ export default function LessonsTab({ projectCode, can }) {
     }
   }, [projectCode])
 
+  const handleView = useCallback((r) => {
+    router.push(`/planning-forecasting/projects/${projectCode}/lessons/${r.id}`)
+  }, [router, projectCode])
+
   const { columns, actions } = useLessonTableConfig({
     can,
+    onView: handleView,
     onEdit: (r) => {
       setSelectedRecord(r)
       lessonModal.show()
@@ -154,6 +161,7 @@ export default function LessonsTab({ projectCode, can }) {
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={handleView}
         company={projectCode}
         emptyText="No lessons learned logged."
       />

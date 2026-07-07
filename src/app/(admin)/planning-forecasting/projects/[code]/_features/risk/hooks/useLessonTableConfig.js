@@ -4,6 +4,7 @@ import React, { useMemo } from 'react'
 
 export const useLessonTableConfig = ({
   can,
+  onView,
   onEdit,
   onDelete,
   onHistory,
@@ -29,6 +30,7 @@ export const useLessonTableConfig = ({
         key: 'title',
         label: 'Title',
         whiteSpace: 'normal',
+        underlineOnHover: true,
         render: (val) => <span className="fw-medium text-dark text-wrap text-break">{val || '—'}</span>,
       },
       {
@@ -70,6 +72,14 @@ export const useLessonTableConfig = ({
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        visible: can?.view,
+        onClick: onView,
+      },
+      {
         key: 'edit',
         label: 'Edit',
         icon: 'solar:pen-2-broken',
@@ -94,7 +104,7 @@ export const useLessonTableConfig = ({
         onClick: onHistory,
       },
     ],
-    [can?.update, can?.delete, can?.auditView, onEdit, onDelete, onHistory]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }
