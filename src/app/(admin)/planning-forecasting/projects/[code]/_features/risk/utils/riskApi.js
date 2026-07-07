@@ -91,6 +91,4 @@ export const lessonApi = {
   create: (data) => POST(`${LESSONS}/create-lesson/`, data),
   update: (id, data) => PATCH(`${LESSONS}/${id}/update-lesson/`, data),
   remove: (id) => DELETE(`${LESSONS}/${id}/delete-lesson/`),
-  getHistory: (id, params = {}) => GET(`${LESSONS}/${id}/get-lesson-history/${qs(params)}`),
-  getModelHistory: (params = {}) => GET(`${LESSONS}/get-lesson-model-history/${qs(params)}`),
 }
