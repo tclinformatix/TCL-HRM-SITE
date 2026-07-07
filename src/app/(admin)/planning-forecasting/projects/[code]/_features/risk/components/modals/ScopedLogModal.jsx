@@ -13,9 +13,11 @@ export default function ScopedLogModal({
   onHide,
   kind,
   projectCode,
+  record,
   onSuccess,
 }) {
   const isAssumption = kind === 'assumption'
+  const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [utilsData, setUtilsData] = useState(null)
@@ -23,11 +25,23 @@ export default function ScopedLogModal({
 
   useEffect(() => {
     if (show) {
-      setForm(
-        isAssumption
-          ? { statement: '', validity: '', impact_if_false: '', status: '', level: '' }
-          : { constraint_type: '', description: '', severity: '', status: '' }
-      )
+      if (isEdit) {
+        setForm({
+          ...record,
+          // Ensure strings for dropdowns match type
+          validity: record.validity || '',
+          status: record.status || '',
+          level: record.level || '',
+          constraint_type: record.constraint_type || '',
+          severity: record.severity || '',
+        })
+      } else {
+        setForm(
+          isAssumption
+            ? { statement: '', validity: '', impact_if_false: '', status: '', level: '' }
+            : { constraint_type: '', description: '', severity: '', status: '' }
+        )
+      }
 
       setUtilsLoading(true)
       const api = isAssumption ? assumptionApi : constraintApi
@@ -54,7 +68,7 @@ export default function ScopedLogModal({
           }
         })
         .catch(() => {
-          /* Fall back to standard defaults if utils fail or are not implemented */
+          /* Fallback */
         })
         .finally(() => {
           setUtilsLoading(false)
@@ -62,7 +76,7 @@ export default function ScopedLogModal({
     } else {
       setUtilsData(null)
     }
-  }, [show, isAssumption])
+  }, [show, isAssumption, isEdit, record])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -103,8 +117,13 @@ export default function ScopedLogModal({
             status: form.status || '',
           }
 
-      await api.create(payload)
-      showToast(`${isAssumption ? 'Assumption' : 'Constraint'} added.`, 'success')
+      if (isEdit) {
+        await api.update(record.id, payload)
+        showToast(`${isAssumption ? 'Assumption' : 'Constraint'} updated.`, 'success')
+      } else {
+        await api.create(payload)
+        showToast(`${isAssumption ? 'Assumption' : 'Constraint'} added.`, 'success')
+      }
       onSuccess()
       onHide()
     } catch (err) {
@@ -118,7 +137,7 @@ export default function ScopedLogModal({
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
         <Modal.Title className="fs-16 fw-semibold text-primary">
-          Add {isAssumption ? 'Assumption' : 'Constraint'}
+          {isEdit ? 'Edit' : 'Add'} {isAssumption ? 'Assumption' : 'Constraint'}
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
@@ -225,7 +244,7 @@ export default function ScopedLogModal({
             Cancel
           </AppButton>
           <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            Add
+            {isEdit ? 'Save' : 'Add'}
           </AppButton>
         </Modal.Footer>
       </Form>
