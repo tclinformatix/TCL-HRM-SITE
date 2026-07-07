@@ -101,6 +101,37 @@ const AssetCategoryFieldRequirementsModal = ({
     [fieldValueByLabel, requirementValueByLabel],
   )
 
+  const historyList = useMemo(() => {
+    if (!historyData) return []
+    if (Array.isArray(historyData)) return historyData
+    if (Array.isArray(historyData.history)) return historyData.history
+    if (historyData.history && typeof historyData.history === 'object') {
+      const flatRecords = []
+      Object.keys(historyData.history).forEach((year) => {
+        const months = historyData.history[year]
+        if (months && typeof months === 'object' && !Array.isArray(months)) {
+          Object.keys(months).forEach((month) => {
+            const days = months[month]
+            if (days && typeof days === 'object' && !Array.isArray(days)) {
+              Object.keys(days).forEach((day) => {
+                const dayRecords = days[day]
+                if (Array.isArray(dayRecords)) {
+                  flatRecords.push(...dayRecords)
+                }
+              })
+            }
+          })
+        }
+      })
+      return flatRecords.sort((a, b) => {
+        const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0
+        const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0
+        return timeB - timeA
+      })
+    }
+    return []
+  }, [historyData])
+
   // ── Initialize rows when modal opens ──────────────────────────────────────
   useEffect(() => {
     if (!show || !category?.id) {
@@ -488,12 +519,12 @@ const AssetCategoryFieldRequirementsModal = ({
               <div className="d-flex flex-wrap gap-2 mb-3">
                 <Badge bg="secondary">Field: {historyData.field_name || '—'}</Badge>
                 <Badge bg="info">Requirement: {historyData.requirement || '—'}</Badge>
-                <Badge bg="primary">Total Changes: {historyData.total_changes ?? 0}</Badge>
+                <Badge bg="primary">Total Changes: {historyData.total_changes ?? historyList.length}</Badge>
               </div>
 
-              {Array.isArray(historyData.history) && historyData.history.length > 0 ? (
+              {historyList.length > 0 ? (
                 <div className="d-flex flex-column gap-2">
-                  {historyData.history.map((item) => (
+                  {historyList.map((item) => (
                     <div key={item.id} className="border rounded p-3">
                       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
                         <strong>{item.action_type || item.action || 'Change'}</strong>

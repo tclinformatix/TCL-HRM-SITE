@@ -38,7 +38,8 @@ export const riskApi = {
   update: (id, data) => PATCH(`${REG}/${id}/update-risk/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-risk/`),
   assess: (id) => POST(`${REG}/${id}/assess/`, {}),
-  submitAcceptance: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
+  // submitAcceptance: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
+  submit: (id) => POST(`${REG}/${id}/submit-acceptance/`, {}),
   escalate: (id, data) => POST(`${REG}/${id}/escalate/`, data ?? {}),
   close: (id, data) => POST(`${REG}/${id}/close/`, data ?? {}),
   getHistory: (id, params = {}) => GET(`${REG}/${id}/get-risk-history/${qs(params)}`),
@@ -47,11 +48,14 @@ export const riskApi = {
 
 export const riskResponseApi = {
   list: (riskId) => GET(`${RESP}/fetch-responses/${qs({ risk: riskId })}`),
+  get: (id) => GET(`${RESP}/${id}/get-response/`),
   create: (data) => POST(`${RESP}/create-response/`, data),
   update: (id, data) => PATCH(`${RESP}/${id}/update-response/`, data),
   remove: (id) => DELETE(`${RESP}/${id}/delete-response/`),
   submit: (id) => POST(`${RESP}/${id}/submit/`, {}),
   utils: (projectCode) => GET(`${RESP}/utils/${qs({ project_code: projectCode })}`),
+  getHistory: (id, params = {}) => GET(`${RESP}/${id}/get-response-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${RESP}/get-response-model-history/${qs(params)}`),
 }
 
 export const riskAnalyticsApi = {

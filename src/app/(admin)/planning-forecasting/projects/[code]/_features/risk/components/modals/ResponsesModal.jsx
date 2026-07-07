@@ -1,14 +1,12 @@
 'use client'
 
-import { useEffect, useState, useCallback, useMemo } from 'react'
-import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
-import { useParams, useRouter } from 'next/navigation'
+import { useEffect, useState, useMemo } from 'react'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import { useParams } from 'next/navigation'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 import { riskResponseApi } from '../../utils/riskApi'
-import TableView from '@/components/table/TableView'
-import { useResponsesTableConfig } from '../../hooks/useResponsesTableConfig'
 
 export default function ResponsesModal({
   show,
@@ -16,14 +14,12 @@ export default function ResponsesModal({
   risk,
   can,
   projectCode: propProjectCode,
+  onSuccess,
 }) {
   const params = useParams()
   const projectCode = propProjectCode || (params?.code ? decodeURIComponent(params.code) : '')
 
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [adding, setAdding] = useState(false)
-  
   const [utilsData, setUtilsData] = useState({
     response_kinds: {},
     effectiveness: {},
@@ -32,55 +28,6 @@ export default function ResponsesModal({
     employee: [],
   })
   const [utilsLoading, setUtilsLoading] = useState(false)
-
-  const router = useRouter()
-
-  // Load responses list
-  const load = useCallback(async () => {
-    if (!risk?.id) return
-    setLoading(true)
-    try {
-      const d = await riskResponseApi.list(risk.id)
-      setRows(d?.results || d || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load responses.', 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [risk])
-
-  // Delete response
-  const remove = useCallback(async (r) => {
-    try {
-      await riskResponseApi.remove(r.id)
-      showToast('Response removed.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to remove response.', 'danger')
-    }
-  }, [load])
-
-  const handleView = useCallback(
-    (row) => {
-      router.push(`/planning-forecasting/projects/${projectCode}/risks/${risk?.id}/responses/${row.id}`)
-    },
-    [router, projectCode, risk?.id]
-  )
-
-  // Lookup helper for owner
-  const getOwnerLabel = useCallback((ownerId) => {
-    if (!ownerId) return '—'
-    const emp = (utilsData.employee || []).find((e) => e.employee_id === ownerId)
-    return emp ? `${emp.employee_full_name} (${emp.employee_id})` : ownerId
-  }, [utilsData.employee])
-
-  const { columns, actions } = useResponsesTableConfig({
-    can,
-    utilsData,
-    getOwnerLabel,
-    onView: handleView,
-    onDelete: remove,
-  })
 
   const [form, setForm] = useState({
     response_kind: 'mitigation',
@@ -92,8 +39,6 @@ export default function ResponsesModal({
     effectiveness: 'medium',
     trigger_condition: '',
   })
-
-
 
   // Fetch response utilities / dropdowns
   useEffect(() => {
@@ -110,7 +55,7 @@ export default function ResponsesModal({
             
             const effs = Object.keys(res.effectiveness || {})
             const defaultEff = effs.includes('medium') ? 'medium' : effs[0] || 'medium'
-
+            
             const statuses = Object.keys(res.status || {})
             const defaultStatus = statuses.includes('planned') ? 'planned' : statuses[0] || 'planned'
             
@@ -130,10 +75,6 @@ export default function ResponsesModal({
         })
     }
   }, [show, projectCode])
-
-  useEffect(() => {
-    if (show) load()
-  }, [show, load])
 
   // Map options for dropdown select
   const kindOptions = useMemo(() => {
@@ -163,8 +104,6 @@ export default function ResponsesModal({
       label: v,
     }))
   }, [utilsData.status])
-
-
 
   // Create response
   const add = async (e) => {
@@ -219,7 +158,9 @@ export default function ResponsesModal({
         effectiveness: defaultEff,
         trigger_condition: '',
       })
-      load()
+
+      if (onSuccess) onSuccess()
+      onHide()
     } catch (err) {
       showToast(err.message || 'Failed to add response.', 'danger')
     } finally {
@@ -227,43 +168,16 @@ export default function ResponsesModal({
     }
   }
 
-
-
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="xl">
+    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
         <Modal.Title className="fs-16 fw-semibold text-primary">
-          Responses · {risk?.risk_ref} ({risk?.title})
+          Add Response · {risk?.risk_ref} ({risk?.title})
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <div className="mb-4">
-          <h6 className="fw-semibold text-secondary mb-3">Planned Responses</h6>
-          {loading || utilsLoading ? (
-            <div className="text-muted small py-3">
-              <Spinner size="sm" animation="border" className="me-2" />Loading responses…
-            </div>
-          ) : rows.length === 0 ? (
-            <div className="text-muted small py-3 border rounded text-center bg-light-subtle">
-              No responses registered for this risk.
-            </div>
-          ) : (
-            <div className="border rounded" style={{ maxHeight: '350px', overflowY: 'auto' }}>
-              <TableView
-                data={rows}
-                columns={columns}
-                actions={actions}
-                emptyText="No responses registered for this risk."
-                bordered
-                showSerial={false}
-              />
-            </div>
-          )}
-        </div>
-
         {can.create && (
-          <Form onSubmit={add} className="border-top pt-4">
-            <h6 className="fw-semibold text-secondary mb-3">Add Response Action</h6>
+          <Form onSubmit={add}>
             <Row className="g-3">
               <Col md={3}>
                 <UniversalSearchableDropdown

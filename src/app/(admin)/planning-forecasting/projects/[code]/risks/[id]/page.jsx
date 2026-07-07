@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Badge, Col, Row, Spinner } from 'react-bootstrap'
+import { Badge, Col, Row, Spinner, Card } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -17,7 +17,12 @@ import AppButton from '@/components/ui/AppButton'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import formatDate from '@/utils/formatDate'
-import { riskApi } from '../../_features/risk/utils/riskApi'
+import TableView from '@/components/table/TableView'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { riskApi, riskResponseApi } from '../../_features/risk/utils/riskApi'
+import { useResponsesTableConfig } from '../../_features/risk/hooks/useResponsesTableConfig'
+import ResponsesModal from '../../_features/risk/components/modals/ResponsesModal'
 import RiskModal from '../../_features/risk/components/modals/RiskModal'
 
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
@@ -37,11 +42,28 @@ export default function RiskDetailPage() {
   const editModal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
+  const respModal = useModal()
+  const [responses, setResponses] = useState([])
+  const [responsesLoading, setResponsesLoading] = useState(false)
+  const [responseUtils, setResponseUtils] = useState({
+    response_kinds: {},
+    effectiveness: {},
+    status: {},
+    companies: [],
+    employee: [],
+  })
+  const [respHistoryModal, setRespHistoryModal] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
     'view',
     'create',
     'update',
     'delete',
+    'submit',
     'audit-view',
     'audit-view-model',
   ])
@@ -104,6 +126,70 @@ export default function RiskDetailPage() {
   useEffect(() => {
     loadDetail()
   }, [loadDetail])
+
+  const loadResponses = useCallback(async () => {
+    if (!id) return
+    setResponsesLoading(true)
+    try {
+      const res = await riskResponseApi.list(id)
+      setResponses(res?.results || res || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load risk responses.', 'danger')
+    } finally {
+      setResponsesLoading(false)
+    }
+  }, [id])
+
+  useEffect(() => {
+    loadResponses()
+  }, [loadResponses])
+
+  useEffect(() => {
+    if (projectCode) {
+      riskResponseApi.utils(projectCode)
+        .then((res) => {
+          if (res) setResponseUtils(res)
+        })
+        .catch(() => {})
+    }
+  }, [projectCode])
+
+  const getOwnerLabel = useCallback((ownerId) => {
+    if (!ownerId) return '—'
+    return employeeOptions.find((o) => String(o.value) === String(ownerId))?.label || ownerId
+  }, [employeeOptions])
+
+  const handleRemoveResponse = useCallback(async (r) => {
+    try {
+      await riskResponseApi.remove(r.id)
+      showToast('Response removed.', 'success')
+      loadResponses()
+    } catch (err) {
+      showToast(err.message || 'Failed to remove response.', 'danger')
+    }
+  }, [loadResponses])
+
+  const handleViewResponse = useCallback(
+    (row) => {
+      router.push(`/planning-forecasting/projects/${projectCode}/risks/${id}/responses/${row.id}`)
+    },
+    [router, projectCode, id]
+  )
+
+  const { columns: responseColumns, actions: responseActions } = useResponsesTableConfig({
+    can,
+    utilsData: responseUtils,
+    getOwnerLabel,
+    onView: handleViewResponse,
+    onDelete: handleRemoveResponse,
+    onHistory: (r) => {
+      setRespHistoryModal({
+        open: true,
+        fetchData: () => riskResponseApi.getHistory(r.id),
+        modelName: `Risk Response: ${r.action_description}`,
+      })
+    },
+  })
 
   const handleAssess = useCallback(() => {
     if (!id || !detail) return
@@ -200,7 +286,9 @@ export default function RiskDetailPage() {
           onBack={handleBack}
           api={riskApi}
           can={can}
-          enableWorkflow={false}
+          enableWorkflow={true}
+          actions={['submit', 'edit', 'delete', 'history']}
+          onWorkflowSuccess={loadDetail}
           extraActions={
             can.update && detail?.status === 'identified' && (
               <AppButton
@@ -319,7 +407,7 @@ export default function RiskDetailPage() {
                 <DetailsCard title="Impact & Response Details" className="border shadow-sm">
                   <DetailsField label="Response Strategy" value={strategyLabel} className="text-capitalize" xl={3} lg={4} sm={6} />
                   <DetailsField label="Schedule Impact" value={detail.schedule_impact_days != null ? `${detail.schedule_impact_days} Days` : '—'} xl={3} lg={4} sm={6} />
-                  <DetailsField label="Cost Impact" xl={3} lg={4} sm={6} className="text-end">
+                  <DetailsField label="Cost Impact" xl={3} lg={4} sm={6}>
                     {detail.cost_impact_amount != null
                       ? Number(detail.cost_impact_amount).toLocaleString(undefined, {
                           minimumFractionDigits: 3,
@@ -339,6 +427,55 @@ export default function RiskDetailPage() {
                     <DetailsField label="Acceptance Justification" value={detail.acceptance_justification} xl={12} lg={12} md={12} />
                   )}
                 </DetailsCard>
+
+                {/* Planned Responses Table Card */}
+                <Card className="border shadow-sm">
+                  <Card.Header className="bg-light-subtle d-flex align-items-center justify-content-between py-2 border-bottom">
+                    <h6 className="mb-0 fw-semibold text-primary">Planned Responses ({responses.length})</h6>
+                    <div className="d-flex align-items-center gap-2">
+                      {can.create && (
+                        <AppButton
+                          variant="primary"
+                          size="sm"
+                          icon="solar:add-circle-broken"
+                          onClick={respModal.show}
+                        >
+                          Add Response
+                        </AppButton>
+                      )}
+                      <ModelHistoryButton
+                        show={can?.auditViewModel}
+                        onClick={() => {
+                          setRespHistoryModal({
+                            open: true,
+                            fetchData: () => riskResponseApi.getModelHistory(),
+                            modelName: 'Risk Response Model History',
+                          })
+                        }}
+                      />
+                    </div>
+                  </Card.Header>
+                  <Card.Body className="p-0">
+                    {responsesLoading ? (
+                      <div className="text-muted small p-3">
+                        <Spinner size="sm" animation="border" className="me-2" />Loading responses…
+                      </div>
+                    ) : responses.length === 0 ? (
+                      <div className="text-muted small p-3 text-center bg-light-subtle">
+                        No responses registered for this risk.
+                      </div>
+                    ) : (
+                      <TableView
+                        data={responses}
+                        columns={responseColumns}
+                        actions={responseActions}
+                        emptyText="No responses registered for this risk."
+                        bordered
+                        showSerial={false}
+                      />
+                    )}
+                  </Card.Body>
+                </Card>
               </div>
             </Col>
 
@@ -376,6 +513,20 @@ export default function RiskDetailPage() {
           setScheduleId={setScheduleId}
         />
         <ActionConfirmModal {...confirmModalProps} />
+        <ResponsesModal
+          show={respModal.open}
+          onHide={respModal.hide}
+          risk={detail}
+          can={can}
+          projectCode={projectCode}
+          onSuccess={loadResponses}
+        />
+        <RecordHistoryModal
+          show={respHistoryModal.open}
+          onHide={() => setRespHistoryModal({ open: false, fetchData: null, modelName: '' })}
+          fetchData={respHistoryModal.fetchData}
+          modelName={respHistoryModal.modelName}
+        />
       </ModuleStateGuard>
     </PageAccessGuard>
   )
