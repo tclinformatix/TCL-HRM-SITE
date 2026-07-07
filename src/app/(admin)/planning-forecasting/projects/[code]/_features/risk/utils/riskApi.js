@@ -53,6 +53,8 @@ export const riskResponseApi = {
   remove: (id) => DELETE(`${RESP}/${id}/delete-response/`),
   submit: (id) => POST(`${RESP}/${id}/submit/`, {}),
   utils: (projectCode) => GET(`${RESP}/utils/${qs({ project_code: projectCode })}`),
+  getHistory: (id, params = {}) => GET(`${RESP}/${id}/get-response-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${RESP}/get-response-model-history/${qs(params)}`),
 }
 
 export const riskAnalyticsApi = {

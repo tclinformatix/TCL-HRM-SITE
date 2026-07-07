@@ -7,6 +7,7 @@ export const useResponsesTableConfig = ({
   getOwnerLabel,
   onView,
   onDelete,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -118,9 +119,17 @@ export const useResponsesTableConfig = ({
           onClick: onDelete,
         })
       }
+      list.push({
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can?.auditView,
+        onClick: onHistory,
+      })
       return list
     },
-    [can?.delete, onView, onDelete]
+    [can?.delete, can?.auditView, onView, onDelete, onHistory]
   )
 
   return { columns, actions }

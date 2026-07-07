@@ -237,7 +237,10 @@ export default function RiskResponseDetailPage() {
           canDelete={can.delete && editableOrDeletable}
           onDelete={() => riskResponseApi.remove(responseId)}
           onDeleteSuccess={handleDeleteSuccess}
-          showHistory={false}
+          showHistory={true}
+          canHistory={can.auditView}
+          historyFetchData={() => riskResponseApi.getHistory(responseId)}
+          historyModelName={`Risk Response: ${detail?.action_description || ''}`}
         />
 
         {detail && (

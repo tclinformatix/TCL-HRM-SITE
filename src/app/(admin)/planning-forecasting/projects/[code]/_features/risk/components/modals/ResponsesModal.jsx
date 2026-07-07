@@ -9,6 +9,10 @@ import { showToast } from '@/utils/toast'
 import { riskResponseApi } from '../../utils/riskApi'
 import TableView from '@/components/table/TableView'
 import { useResponsesTableConfig } from '../../hooks/useResponsesTableConfig'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+
+
 
 export default function ResponsesModal({
   show,
@@ -74,13 +78,29 @@ export default function ResponsesModal({
     return emp ? `${emp.employee_full_name} (${emp.employee_id})` : ownerId
   }, [utilsData.employee])
 
+  const [historyModalState, setHistoryModalState] = useState({
+    open: false,
+    fetchData: null,
+    modelName: '',
+  })
+
+  const openHistory = useCallback((fetchData, modelName) => {
+    setHistoryModalState({
+      open: true,
+      fetchData,
+      modelName,
+    })
+  }, [])
+
   const { columns, actions } = useResponsesTableConfig({
     can,
     utilsData,
     getOwnerLabel,
     onView: handleView,
     onDelete: remove,
+    onHistory: (r) => openHistory(() => riskResponseApi.getHistory(r.id), `Risk Response: ${r.action_description}`),
   })
+
 
   const [form, setForm] = useState({
     response_kind: 'mitigation',
@@ -230,141 +250,157 @@ export default function ResponsesModal({
 
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static" size="xl">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          Responses · {risk?.risk_ref} ({risk?.title})
-        </Modal.Title>
-      </Modal.Header>
-      <Modal.Body>
-        <div className="mb-4">
-          <h6 className="fw-semibold text-secondary mb-3">Planned Responses</h6>
-          {loading || utilsLoading ? (
-            <div className="text-muted small py-3">
-              <Spinner size="sm" animation="border" className="me-2" />Loading responses…
-            </div>
-          ) : rows.length === 0 ? (
-            <div className="text-muted small py-3 border rounded text-center bg-light-subtle">
-              No responses registered for this risk.
-            </div>
-          ) : (
-            <div className="border rounded" style={{ maxHeight: '350px', overflowY: 'auto' }}>
-              <TableView
-                data={rows}
-                columns={columns}
-                actions={actions}
-                emptyText="No responses registered for this risk."
-                bordered
-                showSerial={false}
+    <>
+      <Modal show={show && !historyModalState.open} onHide={onHide} centered backdrop="static" size="xl">
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-16 fw-semibold text-primary">
+            Responses · {risk?.risk_ref} ({risk?.title})
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <div className="mb-4">
+            <div className="d-flex align-items-center justify-content-between mb-3">
+              <h6 className="fw-semibold text-secondary mb-0">Planned Responses</h6>
+              <ModelHistoryButton
+                show={can?.auditViewModel}
+                onClick={() => openHistory(() => riskResponseApi.getModelHistory(), 'Risk Response Model History')}
               />
             </div>
-          )}
-        </div>
+            {loading || utilsLoading ? (
+              <div className="text-muted small py-3">
+                <Spinner size="sm" animation="border" className="me-2" />Loading responses…
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="text-muted small py-3 border rounded text-center bg-light-subtle">
+                No responses registered for this risk.
+              </div>
+            ) : (
+              <div className="border rounded" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                <TableView
+                  data={rows}
+                  columns={columns}
+                  actions={actions}
+                  emptyText="No responses registered for this risk."
+                  bordered
+                  showSerial={false}
+                />
+              </div>
+            )}
+          </div>
 
-        {can.create && (
-          <Form onSubmit={add} className="border-top pt-4">
-            <h6 className="fw-semibold text-secondary mb-3">Add Response Action</h6>
-            <Row className="g-3">
-              <Col md={3}>
-                <UniversalSearchableDropdown
-                  options={kindOptions}
-                  value={form.response_kind || ''}
-                  label="Kind"
-                  onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))}
-                  showIcon={false}
-                  hidePlaceholderOption
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Action Description <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={2}
-                  value={form.action_description || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))}
-                  placeholder="Describe the action to be taken..."
-                />
-              </Col>
-              <Col md={3}>
-                <UniversalSearchableDropdown
-                  options={employeeOptions}
-                  value={form.owner || ''}
-                  label="Owner"
-                  onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
-                  placeholder="Select Owner"
-                  showIcon={false}
-                />
-              </Col>
-
-              <Col md={3}>
-                <Form.Label>Due Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={form.due_date || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
-                />
-              </Col>
-              <Col md={3}>
-                <UniversalSearchableDropdown
-                  options={statusOptions}
-                  value={form.status || ''}
-                  label="Status"
-                  onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-                  showIcon={false}
-                  hidePlaceholderOption
-                />
-              </Col>
-              <Col md={3}>
-                <Form.Label>Cost Estimate <span className="text-danger">*</span></Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={form.cost_estimate || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, cost_estimate: e.target.value }))}
-                  placeholder="0.000"
-                />
-              </Col>
-              <Col md={3}>
-                <UniversalSearchableDropdown
-                  options={effectivenessOptions}
-                  value={form.effectiveness || ''}
-                  label="Effectiveness"
-                  onChange={(e) => setForm((f) => ({ ...f, effectiveness: e.target.value }))}
-                  showIcon={false}
-                  hidePlaceholderOption
-                />
-              </Col>
-
-              {['contingency', 'fallback'].includes(form.response_kind) && (
-                <Col md={12}>
-                  <Form.Label>Trigger Condition <span className="text-danger">*</span></Form.Label>
+          {can.create && (
+            <Form onSubmit={add} className="border-top pt-4">
+              <h6 className="fw-semibold text-secondary mb-3">Add Response Action</h6>
+              <Row className="g-3">
+                <Col md={3}>
+                  <UniversalSearchableDropdown
+                    options={kindOptions}
+                    value={form.response_kind || ''}
+                    label="Kind"
+                    onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))}
+                    showIcon={false}
+                    hidePlaceholderOption
+                  />
+                </Col>
+                <Col md={6}>
+                  <Form.Label>Action Description <span className="text-danger">*</span></Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={2}
-                    value={form.trigger_condition || ''}
-                    onChange={(e) => setForm((f) => ({ ...f, trigger_condition: e.target.value }))}
-                    placeholder="e.g. Vendor delay confirmed > 7 days"
+                    value={form.action_description || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))}
+                    placeholder="Describe the action to be taken..."
                   />
                 </Col>
-              )}
+                <Col md={3}>
+                  <UniversalSearchableDropdown
+                    options={employeeOptions}
+                    value={form.owner || ''}
+                    label="Owner"
+                    onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+                    placeholder="Select Owner"
+                    showIcon={false}
+                  />
+                </Col>
 
-              <Col md={12} className="text-end mt-4">
-                <AppButton
-                  variant="primary"
-                  type="submit"
-                  icon="solar:add-circle-broken"
-                  loading={adding}
-                >
-                  Add Response
-                </AppButton>
-              </Col>
-            </Row>
-          </Form>
-        )}
-      </Modal.Body>
-      <Modal.Footer className="bg-light py-2">
-        <AppButton variant="light" onClick={onHide}>Close</AppButton>
-      </Modal.Footer>
-    </Modal>
+                <Col md={3}>
+                  <Form.Label>Due Date</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={form.due_date || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
+                  />
+                </Col>
+                <Col md={3}>
+                  <UniversalSearchableDropdown
+                    options={statusOptions}
+                    value={form.status || ''}
+                    label="Status"
+                    onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                    showIcon={false}
+                    hidePlaceholderOption
+                  />
+                </Col>
+                <Col md={3}>
+                  <Form.Label>Cost Estimate <span className="text-danger">*</span></Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    value={form.cost_estimate || ''}
+                    onChange={(e) => setForm((f) => ({ ...f, cost_estimate: e.target.value }))}
+                    placeholder="0.000"
+                  />
+                </Col>
+                <Col md={3}>
+                  <UniversalSearchableDropdown
+                    options={effectivenessOptions}
+                    value={form.effectiveness || ''}
+                    label="Effectiveness"
+                    onChange={(e) => setForm((f) => ({ ...f, effectiveness: e.target.value }))}
+                    showIcon={false}
+                    hidePlaceholderOption
+                  />
+                </Col>
+
+                {['contingency', 'fallback'].includes(form.response_kind) && (
+                  <Col md={12}>
+                    <Form.Label>Trigger Condition <span className="text-danger">*</span></Form.Label>
+                    <Form.Control
+                      as="textarea"
+                      rows={2}
+                      value={form.trigger_condition || ''}
+                      onChange={(e) => setForm((f) => ({ ...f, trigger_condition: e.target.value }))}
+                      placeholder="e.g. Vendor delay confirmed > 7 days"
+                    />
+                  </Col>
+                )}
+
+                <Col md={12} className="text-end mt-4">
+                  <AppButton
+                    variant="primary"
+                    type="submit"
+                    icon="solar:add-circle-broken"
+                    loading={adding}
+                  >
+                    Add Response
+                  </AppButton>
+                </Col>
+              </Row>
+            </Form>
+          )}
+        </Modal.Body>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="light" onClick={onHide}>Close</AppButton>
+        </Modal.Footer>
+      </Modal>
+
+      <RecordHistoryModal
+        show={show && historyModalState.open}
+        onHide={() => setHistoryModalState({ open: false, fetchData: null, modelName: '' })}
+        fetchData={historyModalState.fetchData}
+        modelName={historyModalState.modelName}
+      />
+    </>
   )
 }
+
