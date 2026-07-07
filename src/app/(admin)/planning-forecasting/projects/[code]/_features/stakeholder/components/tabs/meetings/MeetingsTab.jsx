@@ -208,6 +208,7 @@ const MeetingsTab = ({ projectCode, companyId, can }) => {
         show={aiModal.open}
         onHide={aiModal.hide}
         meeting={selected}
+        projectCode={projectCode}
         can={can}
       />
 

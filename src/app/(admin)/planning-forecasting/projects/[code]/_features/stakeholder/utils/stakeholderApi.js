@@ -48,9 +48,12 @@ export const meetingApi = {
 
 export const actionItemApi = {
   list: (meetingId) => GET(`${AITEMS}/fetch-action-items/${qs({ meeting: meetingId })}`),
+  utils: (projectCode) => GET(`${AITEMS}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${AITEMS}/create-action-item/`, data),
   update: (id, data) => PATCH(`${AITEMS}/${id}/update-action-item/`, data),
   remove: (id) => DELETE(`${AITEMS}/${id}/delete-action-item/`),
+  getHistory: (id) => GET(`${AITEMS}/${id}/get-action-item-history/`),
+  getModelHistory: (projectCode) => GET(`${AITEMS}/get-action-item-model-history/${qs({ project: projectCode })}`),
 }
 
 export const decisionApi = {
