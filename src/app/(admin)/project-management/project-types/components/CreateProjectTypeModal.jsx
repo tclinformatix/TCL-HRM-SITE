@@ -59,6 +59,7 @@ const CreateProjectTypeModal = ({
                                 value={formData.company}
                                 onChange={(e) => handleChange('company', e.target.value)}
                                 placeholder="Select Company"
+                                disabled={companies.length <= 1}
                                 showIcon={false}
                             />
                         </Col>

@@ -247,7 +247,7 @@ const ProjectModal = ({
                                         </span>
                                     }
                                     required
-                                    disabled={isEdit}
+                                    disabled={isEdit || companies.length <= 1}
                                     showIcon={false}
                                 />
                                 {isEdit && (

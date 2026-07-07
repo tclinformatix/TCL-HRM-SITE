@@ -5,6 +5,17 @@ export const useBinLocationTableConfig = ({ can, onView, onDelete, onHistory }) 
   const columns = useMemo(
     () => [
       {
+        key: 'code',
+        label: 'Code',
+        width: 120,
+        copyable: true,
+        render: (value, record) => (
+          <div className="text-wrap fw-semibold font-monospace text-secondary fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {record.code || '—'}
+          </div>
+        ),
+      },
+      {
         key: 'name',
         label: 'Bin Location Name',
         underlineOnHover: true,
@@ -16,17 +27,6 @@ export const useBinLocationTableConfig = ({ can, onView, onDelete, onHistory }) 
         ),
       },
       {
-        key: 'code',
-        label: 'Code',
-        width: 120,
-        render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
-            {record.code || '—'}
-          </div>
-        ),
-      },
-
-      {
         key: 'warehouse_name',
         label: 'Warehouse',
         width: 180,
@@ -34,8 +34,8 @@ export const useBinLocationTableConfig = ({ can, onView, onDelete, onHistory }) 
           <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value ? (
               <>
-                <span className="fw-semibold text-dark d-block">{record.warehouse_code || ''}</span>
-                <span>{value}</span>
+                <span className="fw-semibold text-dark d-block">{value}</span>
+                <span>{record.warehouse_code || ''}</span>
               </>
             ) : (
               '—'

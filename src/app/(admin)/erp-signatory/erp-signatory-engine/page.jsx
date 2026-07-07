@@ -206,9 +206,7 @@ const SignatoryEngine = () => {
                 />
 
                 <SmartTableSection
-                    title="Signatory Engine Configuration"
-                    titleIcon="solar:shield-keyhole-broken"
-                    titleBadge={pagination.totalRecords}
+                    label="Signatory Engine Configuration"
                     company={company}
                     data={itemsList}
                     columns={columns}
