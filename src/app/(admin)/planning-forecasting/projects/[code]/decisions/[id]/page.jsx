@@ -15,6 +15,7 @@ import useOpt from '@/hooks/useOpt'
 import formatDate from '@/utils/formatDate'
 import { decisionApi, meetingApi, stakeholderApi } from '../../_features/stakeholder/utils/stakeholderApi'
 import DecisionModal from '../../_features/stakeholder/components/modals/DecisionModal'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
 
 export default function DecisionDetailPage() {
   const params = useParams()
@@ -194,6 +195,20 @@ export default function DecisionDetailPage() {
                 </DetailsCard>
               </div>
             </Col>
+
+            {detail?.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
+              <Col xs={12}>
+                <SignatoryCard
+                  signatory_details={detail.signatory_details}
+                  signatory_history={detail.signatory_history}
+                  objectId={detail.id}
+                  modelName="Decision"
+                  status={detail.status}
+                  uiPermissions={can}
+                  onActionSuccess={loadDetail}
+                />
+              </Col>
+            )}
           </Row>
         )}
 
