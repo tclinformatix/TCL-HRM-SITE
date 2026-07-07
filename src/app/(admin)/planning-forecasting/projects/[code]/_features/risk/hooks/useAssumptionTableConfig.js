@@ -3,13 +3,14 @@
 import React, { useMemo } from 'react'
 import StatusBadge from '@/components/planning/StatusBadge'
 
-export const useAssumptionTableConfig = ({ can, onEdit, onDelete }) => {
+export const useAssumptionTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
         key: 'statement',
         label: 'Statement',
-        render: (val) => <span className="fw-medium text-dark text-wrap">{val || '—'}</span>,
+        whiteSpace: 'normal',
+        render: (val) => <span className="fw-medium text-dark text-wrap text-break">{val || '—'}</span>,
       },
       {
         key: 'validity',
@@ -43,8 +44,16 @@ export const useAssumptionTableConfig = ({ can, onEdit, onDelete }) => {
         visible: can?.delete,
         onClick: onDelete,
       },
+      {
+        key: 'history',
+        label: 'History',
+        icon: 'solar:history-broken',
+        variant: 'soft-secondary',
+        visible: can?.auditView,
+        onClick: onHistory,
+      },
     ],
-    [can?.update, can?.delete, onEdit, onDelete]
+    [can?.update, can?.delete, can?.auditView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

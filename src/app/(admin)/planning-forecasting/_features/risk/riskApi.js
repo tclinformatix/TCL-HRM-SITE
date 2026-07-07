@@ -70,6 +70,8 @@ const scopedLog = (path) => ({
   update: (id, data) => PATCH(`${RK}/${path}/${id}/update-item/`, data),
   remove: (id) => DELETE(`${RK}/${path}/${id}/delete-item/`),
   utils: () => GET(`${RK}/${path}/utils/`),
+  getHistory: (id, params = {}) => GET(`${RK}/${path}/${id}/get-item-history/${qs(params)}`),
+  getModelHistory: (params = {}) => GET(`${RK}/${path}/get-item-model-history/${qs(params)}`),
 })
 export const assumptionApi = scopedLog('assumptions')
 export const constraintApi = scopedLog('constraints')

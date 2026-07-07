@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import TableView from '@/components/table/TableView'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useModal } from '@/hooks/useModalView'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -23,6 +26,22 @@ export default function LogsTab({ projectCode, can }) {
 
   const logModal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
+  // History Modals State
+  const modelHistoryModal = useModal()
+  const recordHistoryModal = useModal()
+  const [historyFetchData, setHistoryFetchData] = useState(null)
+  const [historyModelName, setHistoryModelName] = useState('')
+
+  const openHistory = useCallback((fetchData, modelName, isModel = false) => {
+    setHistoryFetchData(() => fetchData)
+    setHistoryModelName(modelName)
+    if (isModel) {
+      modelHistoryModal.show()
+    } else {
+      recordHistoryModal.show()
+    }
+  }, [modelHistoryModal, recordHistoryModal])
 
   const loadA = useCallback(async () => {
     setLoadingA(true)
@@ -77,6 +96,7 @@ export default function LogsTab({ projectCode, can }) {
         },
       })
     },
+    onHistory: (r) => openHistory(() => assumptionApi.getHistory(r.id), `Assumption: ${r.statement}`, false),
   })
 
   // Constraints Config Hooks
@@ -103,6 +123,7 @@ export default function LogsTab({ projectCode, can }) {
         },
       })
     },
+    onHistory: (r) => openHistory(() => constraintApi.getHistory(r.id), `Constraint: ${r.description}`, false),
   })
 
   return (
@@ -111,20 +132,26 @@ export default function LogsTab({ projectCode, can }) {
         <Col lg={6}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             <h6 className="mb-0 fw-semibold">Assumptions</h6>
-            {can.create && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:add-circle-broken"
-                onClick={() => {
-                  setSelectedRecord(null)
-                  setModalKind('assumption')
-                  logModal.show()
-                }}
-              >
-                Add
-              </AppButton>
-            )}
+            <div className="d-flex gap-2">
+              {can.create && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:add-circle-broken"
+                  onClick={() => {
+                    setSelectedRecord(null)
+                    setModalKind('assumption')
+                    logModal.show()
+                  }}
+                >
+                  Add
+                </AppButton>
+              )}
+              <ModelHistoryButton
+                show={can.auditViewModel}
+                onClick={() => openHistory(() => assumptionApi.getModelHistory(), 'Assumption Model History', true)}
+              />
+            </div>
           </div>
           <TableView
             data={assumptions}
@@ -140,20 +167,26 @@ export default function LogsTab({ projectCode, can }) {
         <Col lg={6}>
           <div className="d-flex justify-content-between align-items-center mb-2">
             <h6 className="mb-0 fw-semibold">Constraints</h6>
-            {can.create && (
-              <AppButton
-                variant="soft-primary"
-                size="sm"
-                icon="solar:add-circle-broken"
-                onClick={() => {
-                  setSelectedRecord(null)
-                  setModalKind('constraint')
-                  logModal.show()
-                }}
-              >
-                Add
-              </AppButton>
-            )}
+            <div className="d-flex gap-2">
+              {can.create && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:add-circle-broken"
+                  onClick={() => {
+                    setSelectedRecord(null)
+                    setModalKind('constraint')
+                    logModal.show()
+                  }}
+                >
+                  Add
+                </AppButton>
+              )}
+              <ModelHistoryButton
+                show={can.auditViewModel}
+                onClick={() => openHistory(() => constraintApi.getModelHistory(), 'Constraint Model History', true)}
+              />
+            </div>
           </div>
           <TableView
             data={constraints}
@@ -177,6 +210,19 @@ export default function LogsTab({ projectCode, can }) {
       />
 
       <ActionConfirmModal {...confirmModalProps} />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={recordHistoryModal.hide}
+        fetchData={historyFetchData}
+        modelName={historyModelName}
+      />
     </>
   )
 }
