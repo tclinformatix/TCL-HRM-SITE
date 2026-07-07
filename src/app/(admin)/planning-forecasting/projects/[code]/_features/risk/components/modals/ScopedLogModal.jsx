@@ -26,7 +26,7 @@ export default function ScopedLogModal({
       setForm(
         isAssumption
           ? { statement: '', validity: '', impact_if_false: '', status: '', level: '' }
-          : { constraint_type: '', description: '', severity: '', status: '', level: '' }
+          : { constraint_type: '', description: '', severity: '', status: '' }
       )
 
       setUtilsLoading(true)
@@ -36,9 +36,6 @@ export default function ScopedLogModal({
         .then((res) => {
           setUtilsData(res)
           if (res) {
-            const companies = res.companies || []
-            const firstCompanyId = companies[0]?.id || ''
-            
             // Map keys dynamically if API returned options exist
             const validityDefault = res.validity ? Object.keys(res.validity)[0] : ''
             const statusDefault = res.status ? Object.keys(res.status)[0] : ''
@@ -48,7 +45,6 @@ export default function ScopedLogModal({
 
             setForm((prev) => ({
               ...prev,
-              company: prev.company || firstCompanyId,
               validity: prev.validity || validityDefault,
               status: prev.status || statusDefault,
               level: prev.level || levelDefault,
@@ -71,7 +67,6 @@ export default function ScopedLogModal({
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   // Convert options with useOpt
-  const companyOptions = useOpt(utilsData?.companies, 'id', 'company_name')
   const levelOptions = useOpt(utilsData?.level)
   const validityOptions = useOpt(utilsData?.validity)
   const statusOptions = useOpt(utilsData?.status)
@@ -80,19 +75,33 @@ export default function ScopedLogModal({
 
   const submit = async (e) => {
     e.preventDefault()
+    if (isAssumption && !form.statement?.trim()) {
+      return showToast('Statement is required.', 'danger')
+    }
+    if (!isAssumption && !form.description?.trim()) {
+      return showToast('Description is required.', 'danger')
+    }
     setSubmitting(true)
     try {
       const api = isAssumption ? assumptionApi : constraintApi
       
-      const payload = {
-        level: form.level || 'project',
-        project: projectCode,
-        ...form,
-      }
-      
-      if (!payload.company) {
-        delete payload.company
-      }
+      const payload = isAssumption
+        ? {
+            level: form.level || 'project',
+            project: projectCode,
+            statement: form.statement?.trim() || '',
+            validity: form.validity || '',
+            impact_if_false: form.impact_if_false?.trim() || '',
+            status: form.status || '',
+          }
+        : {
+            level: 'project',
+            project: projectCode,
+            constraint_type: form.constraint_type || '',
+            description: form.description?.trim() || '',
+            severity: form.severity || '',
+            status: form.status || '',
+          }
 
       await api.create(payload)
       showToast(`${isAssumption ? 'Assumption' : 'Constraint'} added.`, 'success')
@@ -117,7 +126,7 @@ export default function ScopedLogModal({
           {isAssumption ? (
             <Row className="g-3">
               <Col md={12}>
-                <Form.Label>Statement</Form.Label>
+                <Form.Label>Statement <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={2}
@@ -126,19 +135,7 @@ export default function ScopedLogModal({
                   autoFocus
                 />
               </Col>
-              {companyOptions.length > 0 && (
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    options={companyOptions}
-                    value={form.company || ''}
-                    label="Company"
-                    onChange={(e) => set('company', e.target.value)}
-                    showIcon={false}
-                    hidePlaceholderOption
-                  />
-                </Col>
-              )}
-              <Col md={companyOptions.length > 0 ? 6 : 12}>
+              <Col md={4}>
                 <UniversalSearchableDropdown
                   options={levelOptions}
                   value={form.level || 'project'}
@@ -148,20 +145,20 @@ export default function ScopedLogModal({
                   hidePlaceholderOption
                 />
               </Col>
-              <Col md={6}>
+              <Col md={4}>
                 <UniversalSearchableDropdown
                   options={validityOptions}
-                  value={form.validity || 'pending'}
+                  value={form.validity || ''}
                   label="Validity"
                   onChange={(e) => set('validity', e.target.value)}
                   showIcon={false}
                   hidePlaceholderOption
                 />
               </Col>
-              <Col md={6}>
+              <Col md={4}>
                 <UniversalSearchableDropdown
                   options={statusOptions}
-                  value={form.status || 'open'}
+                  value={form.status || ''}
                   label="Status"
                   onChange={(e) => set('status', e.target.value)}
                   showIcon={false}
@@ -180,52 +177,38 @@ export default function ScopedLogModal({
             </Row>
           ) : (
             <Row className="g-3">
-              <Col md={6}>
+              <Col md={4}>
                 <UniversalSearchableDropdown
                   options={constraintTypeOptions}
-                  value={form.constraint_type || 'time'}
+                  value={form.constraint_type || ''}
                   label="Type"
                   onChange={(e) => set('constraint_type', e.target.value)}
                   showIcon={false}
                   hidePlaceholderOption
                 />
               </Col>
-              <Col md={6}>
+              <Col md={4}>
                 <UniversalSearchableDropdown
                   options={severityOptions}
-                  value={form.severity || 'medium'}
+                  value={form.severity || ''}
                   label="Severity"
                   onChange={(e) => set('severity', e.target.value)}
                   showIcon={false}
                   hidePlaceholderOption
                 />
               </Col>
-              {companyOptions.length > 0 && (
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    options={companyOptions}
-                    value={form.company || ''}
-                    label="Company"
-                    onChange={(e) => set('company', e.target.value)}
-                    showIcon={false}
-                    hidePlaceholderOption
-                  />
-                </Col>
-              )}
-              {companyOptions.length > 0 && (
-                <Col md={6}>
-                  <UniversalSearchableDropdown
-                    options={statusOptions}
-                    value={form.status || 'active'}
-                    label="Status"
-                    onChange={(e) => set('status', e.target.value)}
-                    showIcon={false}
-                    hidePlaceholderOption
-                  />
-                </Col>
-              )}
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  options={statusOptions}
+                  value={form.status || ''}
+                  label="Status"
+                  onChange={(e) => set('status', e.target.value)}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
               <Col md={12}>
-                <Form.Label>Description</Form.Label>
+                <Form.Label>Description <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={2}
