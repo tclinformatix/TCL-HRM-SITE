@@ -146,20 +146,45 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   }
 
   const expandAll = () => {
-    const list = Array.isArray(historyData) ? historyData : historyData?.history || []
-    setExpandedIds(new Set(list.map((r) => r.id)))
+    setExpandedIds(new Set(records.map((r) => r.id)))
   }
   const collapseAll = () => setExpandedIds(new Set())
 
-  // Robustly determine records list - handles both direct array and { history: [] } object
+  // Robustly determine records list - handles direct array, { history: [] } array, and nested { history: { year: { month: { day: [] } } } } object
   const records = useMemo(() => {
+    if (!historyData) return []
     if (Array.isArray(historyData)) return historyData
-    if (Array.isArray(historyData?.history)) return historyData.history
+    if (Array.isArray(historyData.history)) return historyData.history
+    if (historyData.history && typeof historyData.history === 'object') {
+      const flatRecords = []
+      Object.keys(historyData.history).forEach((year) => {
+        const months = historyData.history[year]
+        if (months && typeof months === 'object' && !Array.isArray(months)) {
+          Object.keys(months).forEach((month) => {
+            const days = months[month]
+            if (days && typeof days === 'object' && !Array.isArray(days)) {
+              Object.keys(days).forEach((day) => {
+                const dayRecords = days[day]
+                if (Array.isArray(dayRecords)) {
+                  flatRecords.push(...dayRecords)
+                }
+              })
+            }
+          })
+        }
+      })
+      // Sort by timestamp descending so the most recent changes are shown first
+      return flatRecords.sort((a, b) => {
+        const timeA = a.timestamp ? new Date(a.timestamp).getTime() : 0
+        const timeB = b.timestamp ? new Date(b.timestamp).getTime() : 0
+        return timeB - timeA
+      })
+    }
     return []
   }, [historyData])
 
   // Determine total changes count
-  const totalChanges = historyData?.total_changes ?? (Array.isArray(historyData) ? historyData.length : 0)
+  const totalChanges = historyData?.total_changes ?? records.length
 
   return (
     <Modal show={show} onHide={onHide} size="xl" centered scrollable>
