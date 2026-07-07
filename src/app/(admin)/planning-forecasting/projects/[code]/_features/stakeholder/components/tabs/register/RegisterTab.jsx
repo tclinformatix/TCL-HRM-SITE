@@ -99,11 +99,28 @@ const RegisterTab = ({ projectCode, companyId, can }) => {
     fetchList
   } = useFetchList(fetchStakeholders)
 
+  const [metrics, setMetrics] = useState([])
+  const [metricsLoading, setMetricsLoading] = useState(false)
+
+  const fetchMetricsData = useCallback(async () => {
+    if (!projectCode) return
+    setMetricsLoading(true)
+    try {
+      const data = await stakeholderApi.fetchMetrics(projectCode)
+      setMetrics(data || [])
+    } catch (err) {
+      console.error('Failed to fetch stakeholder metrics:', err)
+    } finally {
+      setMetricsLoading(false)
+    }
+  }, [projectCode])
+
   const loadStakeholders = useCallback(() => {
     if (projectCode) {
       fetchList(projectCode, page, pageSize)
+      fetchMetricsData()
     }
-  }, [fetchList, projectCode, page, pageSize])
+  }, [fetchList, projectCode, page, pageSize, fetchMetricsData])
 
   useEffect(() => {
     loadStakeholders()
@@ -181,7 +198,7 @@ const RegisterTab = ({ projectCode, companyId, can }) => {
           />
         </Col>
         <Col lg={4}>
-          <PowerInterestGrid rows={rows} />
+          <PowerInterestGrid rows={metrics} />
         </Col>
       </Row>
 

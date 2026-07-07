@@ -223,7 +223,13 @@ const DecisionsTab = ({ projectCode, companyId, can }) => {
         projectCode={projectCode}
         companyId={companyId}
         record={selected}
-        onSuccess={loadDecisions}
+        onSuccess={(saved) => {
+          loadDecisions()
+          const id = saved?.data?.id || saved?.id
+          if (!selected && id) {
+            router.push(`/planning-forecasting/projects/${projectCode}/decisions/${id}`)
+          }
+        }}
         levelOptions={levelOptions}
         portfolioOptions={portfolioOptions}
         programOptions={programOptions}

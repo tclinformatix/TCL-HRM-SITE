@@ -73,13 +73,14 @@ const DecisionModal = ({
         impact: form.impact || ''
       }
 
+      let res
       if (isEdit) {
-        await decisionApi.update(record.id, body)
+        res = await decisionApi.update(record.id, body)
       } else {
-        await decisionApi.create({ company: companyId, ...body })
+        res = await decisionApi.create({ company: companyId, ...body })
       }
       showToast(`Decision ${isEdit ? 'updated' : 'created'}.`, 'success')
-      onSuccess()
+      onSuccess(res)
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to save decision.', 'danger')

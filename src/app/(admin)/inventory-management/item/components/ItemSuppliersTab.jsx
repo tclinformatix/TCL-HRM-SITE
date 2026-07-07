@@ -21,7 +21,7 @@ const ItemSuppliersTab = ({
   supplierModal,
   itemId,
 }) => {
-  const linkSupplierButton = (can.create || can.update) ? (
+  const linkSupplierButton = ( can.update) ? (
     <AppButton
       variant="soft-primary"
       size="sm"
