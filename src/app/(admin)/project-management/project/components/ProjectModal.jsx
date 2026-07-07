@@ -3,6 +3,7 @@ import { Modal, Form, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectApi } from '../utils/projectApi';
+import { projectTypeApi } from '../../project-types/utils/projectTypeApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 import { showToast } from '@/utils/toast';
@@ -18,6 +19,7 @@ const ProjectModal = ({
     companies        = [],
     preselectedCompany = '',
     utilsLoading     = false,
+    canCreateProjectType = false,
 }) => {
     const [formData,      setFormData]      = useState({ company: '', project_type: '', project_name: '', short_name: '', project_value: '', project_location: '', manager: '' });
     const [projectTypes,  setProjectTypes]  = useState([]);
@@ -29,6 +31,11 @@ const ProjectModal = ({
     const [locationsLoading,  setLocationsLoading]  = useState(false);
     const [managersLoading,   setManagersLoading]   = useState(false);
     const [detailLoading,     setDetailLoading]     = useState(false);
+
+    // ── Inline "create project type" (create mode only) ─────────────────────────
+    const [showTypeCreate,    setShowTypeCreate]    = useState(false);
+    const [newTypeName,       setNewTypeName]       = useState('');
+    const [creatingType,      setCreatingType]      = useState(false);
 
     // ── Toast Errors ──────────────────────────────────────────────────────────
     useEffect(() => {
@@ -78,6 +85,8 @@ const ProjectModal = ({
     useEffect(() => {
         if (!show) return;
         setLocalError('');
+        setShowTypeCreate(false);
+        setNewTypeName('');
 
         if (mode === 'create') {
             const co = preselectedCompany || '';
@@ -164,7 +173,30 @@ const ProjectModal = ({
         setLocations([]);
         setManagers([]);
         setLocalError('');
+        setShowTypeCreate(false);
+        setNewTypeName('');
         if (val) loadCompanyData(val);
+    };
+
+    // ── Inline create a new project type for the selected company ────────────────
+    const handleCreateType = async () => {
+        const name = newTypeName.trim();
+        if (!formData.company || name.length < 2) return;
+        setCreatingType(true);
+        try {
+            const res = await projectTypeApi.create({ company: formData.company, type_name: name });
+            const created = res?.data ?? res;
+            const option = { id: created.id, type_name: created.type_name || name };
+            setProjectTypes(prev => [...prev, option]);
+            set('project_type', option.id);
+            setShowTypeCreate(false);
+            setNewTypeName('');
+            showToast('Project type created', 'success');
+        } catch (err) {
+            showToast(err.message || 'Failed to create project type.', 'danger');
+        } finally {
+            setCreatingType(false);
+        }
     };
 
     const handleLocationChange = (val) => {
@@ -307,7 +339,61 @@ const ProjectModal = ({
                                     <Form.Text className="text-muted">Project type cannot be changed after creation.</Form.Text>
                                 )}
                                 {!isEdit && formData.company && !typesLoading && projectTypes.length === 0 && (
-                                    <Form.Text className="text-warning">No project types found for this company.</Form.Text>
+                                    <Form.Text className="text-warning d-block">No project types found for this company.</Form.Text>
+                                )}
+
+                                {/* Inline "create project type" (permission-gated) */}
+                                {!isEdit && canCreateProjectType && formData.company && !showTypeCreate && (
+                                    <AppButton
+                                        variant="link"
+                                        size="sm"
+                                        className="p-0 mt-1 text-decoration-none"
+                                        type="button"
+                                        onClick={() => setShowTypeCreate(true)}
+                                    >
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Add new project type
+                                    </AppButton>
+                                )}
+                                {!isEdit && canCreateProjectType && showTypeCreate && (
+                                    <div className="d-flex align-items-start gap-2 mt-2">
+                                        <Form.Control
+                                            size="sm"
+                                            autoFocus
+                                            value={newTypeName}
+                                            onChange={e => setNewTypeName(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleCreateType();
+                                                }
+                                            }}
+                                            placeholder="New type name (e.g. Residential)"
+                                            disabled={creatingType}
+                                        />
+                                        <AppButton
+                                            variant="primary"
+                                            size="sm"
+                                            type="button"
+                                            className="flex-shrink-0"
+                                            onClick={handleCreateType}
+                                            disabled={creatingType || newTypeName.trim().length < 2}
+                                        >
+                                            {creatingType
+                                                ? <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm border-0" />
+                                                : 'Create'}
+                                        </AppButton>
+                                        <AppButton
+                                            variant="secondary"
+                                            size="sm"
+                                            type="button"
+                                            className="flex-shrink-0"
+                                            onClick={() => { setShowTypeCreate(false); setNewTypeName(''); }}
+                                            disabled={creatingType}
+                                        >
+                                            Cancel
+                                        </AppButton>
+                                    </div>
                                 )}
                             </Form.Group>
                         </Col>
