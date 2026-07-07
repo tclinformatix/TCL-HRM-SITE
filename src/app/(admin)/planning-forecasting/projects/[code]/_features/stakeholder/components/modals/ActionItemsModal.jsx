@@ -107,8 +107,8 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
           {record ? 'Edit Action Item' : 'Add Action Item'} · {meeting?.title}
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        <Form onSubmit={submitForm}>
+      <Form onSubmit={submitForm}>
+        <Modal.Body>
           <Row className="g-3">
             <Col md={12}>
               <Form.Label>Description <span className="text-danger">*</span></Form.Label>
@@ -170,15 +170,14 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
                 showIcon={false}
               />
             </Col>
-
-            <Col md={12} className="text-end mt-4">
-              <AppButton variant="primary" type="submit" icon="solar:check-circle-broken" loading={submitting}>
-                {record ? 'Save' : 'Add'}
-              </AppButton>
-            </Col>
           </Row>
-        </Form>
-      </Modal.Body>
+        </Modal.Body>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="primary" type="submit" icon="solar:check-circle-broken" loading={submitting}>
+            {record ? 'Save' : 'Add'}
+          </AppButton>
+        </Modal.Footer>
+      </Form>
     </Modal>
   )
 }

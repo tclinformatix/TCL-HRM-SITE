@@ -203,15 +203,13 @@ const DecisionModal = ({
               <Form.Control as="textarea" rows={2} value={form.rationale} onChange={(e) => set('rationale', e.target.value)} />
             </Col>
 
-
-            {/* Submit button */}
-            <Col xs={12} className="d-flex justify-content-end mt-4">
-              <AppButton variant="primary" type="submit" loading={submitting}>
-                {isEdit ? 'Save' : 'Create'}
-              </AppButton>
-            </Col>
           </Row>
         </Modal.Body>
+        <Modal.Footer className="bg-light py-2">
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save' : 'Create'}
+          </AppButton>
+        </Modal.Footer>
       </Form>
     </Modal>
   )

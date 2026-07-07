@@ -199,7 +199,6 @@ const MeetingModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" loading={submitting}>
             {isEdit ? 'Save' : 'Create'}
           </AppButton>
