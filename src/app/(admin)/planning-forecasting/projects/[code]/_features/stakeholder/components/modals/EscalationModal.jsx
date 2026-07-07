@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button, Form, Modal, Spinner } from 'react-bootstrap'
+import { Form, Modal } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { escalationApi } from '../../utils/stakeholderApi'
@@ -52,10 +53,10 @@ const EscalationModal = ({ show, onHide, projectCode, companyId, onSuccess }) =>
           <UniversalSearchableDropdown options={SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption />
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Raise'}
-          </Button>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            Raise
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

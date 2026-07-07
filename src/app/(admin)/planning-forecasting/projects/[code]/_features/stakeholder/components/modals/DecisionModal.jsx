@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { decisionApi } from '../../utils/stakeholderApi'
@@ -85,10 +86,10 @@ const DecisionModal = ({ show, onHide, projectCode, companyId, record, onSuccess
           </Row>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save' : 'Create'}
-          </Button>
+          <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting}>
+            {isEdit ? 'Save' : 'Create'}
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
