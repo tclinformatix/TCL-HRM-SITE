@@ -1,31 +1,21 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import StatusBadge from '@/components/planning/StatusBadge'
+import { useCallback, useEffect, useState, useMemo } from 'react'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import AppButton from '@/components/ui/AppButton'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useModal } from '@/hooks/useModalView'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
 import { ncrApi } from '../../qualityApi'
 import NcrModal from '../modals/NcrModal'
 import DispositionModal from '../modals/DispositionModal'
-
-const sevColor = (s) => {
-  const low = s?.toLowerCase()
-  if (['critical', 'blocker', 'high'].includes(low)) return 'danger'
-  if (['major', 'medium'].includes(low)) return 'warning'
-  if (['minor', 'cosmetic'].includes(low)) return 'primary'
-  return 'secondary'
-}
+import useNcrTableConfig from '../../hooks/useNcrTableConfig'
 
 const NcrsTab = ({ companyId, projectCode, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -39,17 +29,41 @@ const NcrsTab = ({ companyId, projectCode, can }) => {
   const deleteModal = useModal()
   const closeConfirmModal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await ncrApi.list(projectCode)
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+  const {
+    pageNo: page,
+    pageSize,
+    searchText,
+    setSearchText,
+    patchUrl,
+    activeFilters,
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20,
+  })
+
+  const fetchNcrs = useCallback(
+    (projCode, size, pageNum, filters = {}) => {
+      return ncrApi.list(projCode, {
+        page: pageNum,
+        page_size: size,
+        ...filters,
+      })
+    },
+    []
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchNcrs)
+
+  const load = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize, activeFilters)
     }
-  }, [projectCode])
+  }, [fetchList, projectCode, page, pageSize, activeFilters])
 
   useEffect(() => {
     load()
@@ -124,109 +138,64 @@ const NcrsTab = ({ companyId, projectCode, can }) => {
     }
   }
 
+  const { columns, actions } = useNcrTableConfig({
+    can,
+    utilsData,
+    onHistory: (n) => {
+      setSelected(n)
+      historyModal.show()
+    },
+    onDisposition: (n) => {
+      setSelected(n)
+      dispoModal.show()
+    },
+    onClose: (n) => promptClose(n),
+    onDelete: (n) => remove(n),
+  })
+
+  const headerActions = useMemo(() => (
+    <div className="d-flex align-items-center gap-2">
+      {can.create && (
+        <AppButton
+          variant="primary"
+          size="sm"
+          icon="solar:add-circle-broken"
+          onClick={createModal.show}
+        >
+          New NCR
+        </AppButton>
+      )}
+      {can.auditViewModel && (
+        <ModelHistoryButton
+          onClick={modelHistoryModal.show}
+          title="View NCR Model Audit History"
+        />
+      )}
+    </div>
+  ), [can.create, can.auditViewModel, createModal.show, modelHistoryModal.show])
+
   return (
     <>
-      <div className="d-flex justify-content-end gap-2 mb-2">
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>
-            New NCR
-          </AppButton>
-        )}
-        {can.auditViewModel && (
-          <ModelHistoryButton
-            onClick={modelHistoryModal.show}
-            title="View NCR Model Audit History"
-          />
-        )}
-      </div>
-      {loading || utilsLoading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No non-conformance reports.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-              <th>Ref</th>
-              <th>Severity</th>
-              <th>Disposition</th>
-              <th>Status</th>
-              <th className="text-end">CoNC</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((n) => (
-              <tr key={n.id}>
-                <td className="font-monospace small">{n.ncr_ref}</td>
-                <td>
-                  <Badge bg={sevColor(n.severity)} className="text-capitalize">
-                    {utilsData?.severity?.[n.severity] || n.severity}
-                  </Badge>
-                </td>
-                <td className="text-capitalize">
-                  {utilsData?.disposition_choice?.[n.disposition] || (n.disposition || '').replace(/_/g, ' ') || '—'}
-                </td>
-                <td>
-                  <StatusBadge value={n.status} />
-                </td>
-                <td className="text-end">{n.cost_of_nonconformance != null ? formatAmount(n.cost_of_nonconformance) : '—'}</td>
-                <td className="text-end text-nowrap">
-                  {can.auditView && (
-                    <AppButton
-                      variant="soft-secondary"
-                      size="sm"
-                      icon="solar:history-broken"
-                      title="View History"
-                      onClick={() => {
-                        setSelected(n)
-                        historyModal.show()
-                      }}
-                    />
-                  )}
-                  {can.update && n.status !== 'closed' && (
-                    <AppButton
-                      variant="soft-info"
-                      size="sm"
-                      icon="solar:clipboard-check-broken"
-                      title="Disposition"
-                      className="ms-1"
-                      onClick={() => {
-                        setSelected(n)
-                        dispoModal.show()
-                      }}
-                    />
-                  )}
-                  {can.update && n.status !== 'closed' && (
-                    <AppButton
-                      variant="soft-success"
-                      size="sm"
-                      icon="solar:check-circle-broken"
-                      title="Close"
-                      className="ms-1"
-                      onClick={() => promptClose(n)}
-                    />
-                  )}
-                  {can.delete && (
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      title="Delete"
-                      className="ms-1"
-                      onClick={() => remove(n)}
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+      <SmartTableSection
+        title="NCR / CAPA List"
+        titleBadge={pagination.totalRecords || 0}
+        headerActions={headerActions}
+        hideSubHeader={false}
+        data={rows}
+        columns={columns}
+        actions={actions}
+        searchPlaceholder="Search NCRs..."
+        pagination={pagination}
+        tableLoading={loading || utilsLoading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        pageSize={pageSize}
+        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageChange={(p) => patchUrl({ page: String(p) })}
+        company={projectCode}
+        emptyText="No non-conformance reports found."
+      />
+
       <NcrModal
         show={createModal.open}
         onHide={createModal.hide}
@@ -288,3 +257,4 @@ const NcrsTab = ({ companyId, projectCode, can }) => {
 }
 
 export default NcrsTab
+
