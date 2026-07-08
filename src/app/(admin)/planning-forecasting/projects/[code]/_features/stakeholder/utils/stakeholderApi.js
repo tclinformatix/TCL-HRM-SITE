@@ -31,6 +31,7 @@ export const stakeholderApi = {
   remove: (id) => DELETE(`${REG}/${id}/delete-stakeholder/`),
   interestMatrix: (companyId, projectCode) => GET(`${REG}/interest-matrix/${qs({ company_id: companyId, project: projectCode })}`),
   utils: (projectCode) => GET(`${REG}/utils/${qs({ project: projectCode })}`),
+  fetchMetrics: (projectCode) => GET(`${REG}/fetch-stakeholders-metrics/${qs({ project: projectCode })}`),
   getHistory: (id) => GET(`${REG}/${id}/get-stakeholder-history/`),
   getModelHistory: (projectCode) => GET(`${REG}/get-stakeholder-model-history/${qs({ project: projectCode })}`),
 }
@@ -71,9 +72,14 @@ export const decisionApi = {
 }
 
 export const escalationApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${ESC}/${id}/get-escalation/`),
+  utils: (projectCode, meetingId) => GET(`${ESC}/utils/${qs({ project: projectCode, ...(meetingId ? { meeting_id: meetingId } : {}) })}`),
   create: (data) => POST(`${ESC}/create-escalation/`, data),
+  update: (id, data) => PATCH(`${ESC}/${id}/update-escalation/`, data),
   remove: (id) => DELETE(`${ESC}/${id}/delete-escalation/`),
   acknowledge: (id) => POST(`${ESC}/${id}/acknowledge/`, {}),
   resolve: (id, data) => POST(`${ESC}/${id}/resolve/`, data ?? {}),
+  getHistory: (id) => GET(`${ESC}/${id}/get-escalation-history/`),
+  getModelHistory: (projectCode) => GET(`${ESC}/get-escalation-model-history/${qs({ project: projectCode })}`),
 }

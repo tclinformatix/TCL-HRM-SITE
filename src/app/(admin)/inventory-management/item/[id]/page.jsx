@@ -538,14 +538,34 @@ const ItemDetailsPage = () => {
     deleteSupplierConfirm,
   })
 
+  const openAccountReport = useCallback((account) => {
+    if (!account?.account_id) return
+    const qs = new URLSearchParams({
+      company: String(details?.company || ''),
+      account: String(account.account_id),
+      path: String(account.account_id),
+    })
+    window.open(`/accounting/accounting-reports?${qs.toString()}`, '_blank', 'noopener,noreferrer')
+  }, [details?.company])
+
   const renderAccountDetails = (account) => {
     if (!account?.account_name && !account?.account_code) return '—'
 
+    const clickable = !!account?.account_id
+
     return (
-      <span className="text-dark fs-13 fw-semibold">
+      <span
+        className={`text-dark fs-13 fw-semibold${clickable ? ' text-primary' : ''}`}
+        style={clickable ? { cursor: 'pointer' } : undefined}
+        role={clickable ? 'button' : undefined}
+        tabIndex={clickable ? 0 : undefined}
+        onClick={clickable ? () => openAccountReport(account) : undefined}
+        onKeyDown={clickable ? (e) => (e.key === 'Enter' || e.key === ' ') && openAccountReport(account) : undefined}
+        title={clickable ? 'Open in Financial Reports' : undefined}
+      >
         {account?.account_name || '—'}
         {account?.account_code && (
-          <small className="d-block text-muted fw-normal font-monospace">
+          <small className="d-block text-primary fw-normal font-monospace">
             {account.account_code}
           </small>
         )}

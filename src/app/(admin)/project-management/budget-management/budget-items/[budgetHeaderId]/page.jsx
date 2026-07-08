@@ -12,11 +12,9 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi } from '../../../project/utils/projectApi';
 import { boqBudgetingApi } from '../../utils/budgetApi';
 import { showToast } from '@/utils/toast';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import BudgetInfoSection from './components/BudgetInfoSection';
 import BudgetSummarySection from './components/BudgetSummarySection';
-import BudgetAnalysisSection from './components/BudgetAnalysisSection';
 import BudgetItemsSection from './components/BudgetItemsSection';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 
@@ -79,7 +77,6 @@ const BudgetItemsPage = () => {
     const [submitting, setSubmitting] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState({ title: '', vat: '' });
-    const [showAnalysis, setShowAnalysis] = useState(false);
 
     useEffect(() => {
         if (data) {
@@ -270,30 +267,13 @@ const BudgetItemsPage = () => {
                                     isEditing={isEditing}
                                     formData={formData}
                                     onChange={handleFormChange}
+                                    budgetHeaderId={budgetHeaderId}
+                                    estimatedCost={boqHeaderLineEstimatedCost}
+                                    grandTotal={grandTotal}
+                                    remainingAmount={remainingAmount}
+                                    canExport={uiPermissions.canExport}
+                                    canAnalysis={uiPermissions.canAnalysis}
                                 />
-
-                                <div className="d-flex justify-content-end mb-2">
-                                    {uiPermissions.canAnalysis && (
-                                        <button
-                                            type="button"
-                                            className="btn btn-link p-0 d-inline-flex align-items-center gap-1 text-decoration-none fs-13 fw-semibold text-secondary shadow-none border-0"
-                                            onClick={() => setShowAnalysis(prev => !prev)}
-                                        >
-                                            <IconifyIcon icon={showAnalysis ? "solar:eye-closed-broken" : "solar:eye-broken"} className="fs-16" />
-                                            {showAnalysis ? 'Hide Analytics' : 'Show Analytics'}
-                                        </button>
-                                    )}
-                                </div>
-
-                                {showAnalysis && uiPermissions.canAnalysis && (
-                                    <BudgetAnalysisSection
-                                        budgetHeaderId={budgetHeaderId}
-                                        estimatedCost={boqHeaderLineEstimatedCost}
-                                        grandTotal={grandTotal}
-                                        remainingAmount={remainingAmount}
-                                        canExport={uiPermissions.canExport}
-                                    />
-                                )}
 
                                 <BudgetSummarySection
                                     estimatedCost={boqHeaderLineEstimatedCost}
