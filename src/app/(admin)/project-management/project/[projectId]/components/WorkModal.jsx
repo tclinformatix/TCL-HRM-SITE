@@ -3,7 +3,7 @@ import { Modal, Form, Row, Col, Badge, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import { projectWorkApi } from '../../utils/projectWorkApi';
+import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
 
 const getTodayString = () => {
     const today = new Date();

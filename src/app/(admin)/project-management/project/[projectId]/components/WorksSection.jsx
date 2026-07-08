@@ -19,7 +19,7 @@ import WorkModal from './WorkModal';
 import BoqModal from '@/app/(admin)/project-management/boq-management/components/BoqModal';
 import { useModal } from '@/hooks/useModalView';
 import { usePagePermissions } from '@/hooks/usePermissions';
-import { projectWorkApi } from '../../utils/projectWorkApi';
+import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
 import { boqApi } from '../../../boq-management/utils/boqApi';
 import formatDateText from '@/utils/formatDateText';
 
