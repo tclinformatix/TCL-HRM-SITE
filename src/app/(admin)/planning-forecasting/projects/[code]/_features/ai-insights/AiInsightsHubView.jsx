@@ -12,6 +12,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import {
   predictionApi, insightApi, formatPredictedValue, AI_TARGETS
 } from '../../../../_features/ai/aiApi'
@@ -137,20 +138,12 @@ export default function AiInsightsHubView() {
       title="Project AI Insights Hub"
       message="Loading AI insights..."
     >
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <div className="d-flex align-items-center gap-2">
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            icon="solar:alt-arrow-left-broken"
-            onClick={handleBack}
-          >
-            Back to Project
-          </AppButton>
-          <h4 className="mb-0 fw-semibold">AI Insights Hub</h4>
-        </div>
-        <span className="text-muted font-monospace">{projectCode}</span>
-      </div>
+      <DetailsPageHeader
+        title="AI Insights Hub"
+        subTitle={projectCode}
+        onBack={handleBack}
+        actions={[]}
+      />
 
       <InfoAlert variant="secondary" className="d-flex align-items-center gap-2 mb-3">
         <IconifyIcon icon="solar:magic-stick-3-broken" className="text-info fs-18" />

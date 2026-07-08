@@ -11,6 +11,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import {
   predictionApi, insightApi, formatPredictedValue
 } from '../../../../../_features/ai/aiApi'
@@ -81,7 +82,7 @@ export default function BudgetInsightsView() {
     setLoading(true)
     try {
       const [s] = await Promise.all([
-        insightApi.executiveSummary(SCOPE_LEVEL, projectCode).catch(() => null),
+         insightApi.executiveSummary(SCOPE_LEVEL, projectCode).catch(() => null),
         loadPredictions(),
         loadInsights(),
       ])
@@ -152,20 +153,12 @@ export default function BudgetInsightsView() {
       title="Budget AI Insights"
       message="Loading AI insights..."
     >
-      <div className="d-flex align-items-center justify-content-between mb-3">
-        <div className="d-flex align-items-center gap-2">
-          <AppButton
-            variant="soft-secondary"
-            size="sm"
-            icon="solar:alt-arrow-left-broken"
-            onClick={handleBack}
-          >
-            Back to Project
-          </AppButton>
-          <h4 className="mb-0 fw-semibold">Budget AI Insights</h4>
-        </div>
-        <span className="text-muted font-monospace">{projectCode}</span>
-      </div>
+      <DetailsPageHeader
+        title="Budget AI Insights"
+        subTitle={projectCode}
+        onBack={handleBack}
+        actions={[]}
+      />
 
       <InfoAlert variant="secondary" className="d-flex align-items-center gap-2 mb-3">
         <IconifyIcon icon="solar:magic-stick-3-broken" className="text-info fs-18" />
