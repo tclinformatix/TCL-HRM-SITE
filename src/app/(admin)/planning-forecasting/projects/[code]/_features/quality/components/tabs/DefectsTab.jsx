@@ -54,6 +54,7 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   const [activeDefect, setActiveDefect] = useState(null)
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [selectedDefect, setSelectedDefect] = useState(null)
 
   const fetchActiveHistory = useCallback(() => {
     if (!activeDefect?.id) return Promise.resolve([])
@@ -120,7 +121,15 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
         {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
+          <AppButton
+            variant="primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            onClick={() => {
+              setSelectedDefect(null)
+              modal.show()
+            }}
+          >
             New Defect
           </AppButton>
         )}
@@ -149,6 +158,18 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           allowedTransitions={ALLOWED_TRANSITIONS}
           renderActions={(d) => (
             <>
+              {can.update && (
+                <AppButton
+                  variant="soft-primary"
+                  size="sm"
+                  icon="solar:pen-broken"
+                  onClick={() => {
+                    setSelectedDefect(d)
+                    modal.show()
+                  }}
+                  title="Edit Defect"
+                />
+              )}
               {can.delete && (
                 <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
               )}
@@ -168,7 +189,17 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           )}
         />
       )}
-      <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} projectCode={projectCode} onSuccess={load} />
+      <DefectModal
+        show={modal.open}
+        onHide={() => {
+          modal.hide()
+          setSelectedDefect(null)
+        }}
+        companyId={companyId}
+        projectCode={projectCode}
+        onSuccess={load}
+        defect={selectedDefect}
+      />
       <RecordHistoryModal
         show={historyModal.open}
         onHide={historyModal.hide}
