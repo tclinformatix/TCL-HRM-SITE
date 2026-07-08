@@ -54,7 +54,7 @@ export const ncrApi = {
 }
 
 export const qualityKpiApi = {
-  fetch: (projectCode) => GET(`${KPIS}/fetch-kpis/${qs({ project: projectCode })}`),
+  fetch: (projectCode, filters = {}) => GET(`${KPIS}/fetch-kpis/${qs({ project: projectCode, ...filters })}`),
   compute: (data) => POST(`${KPIS}/compute/`, data),
   costOfNonconformance: (companyId, projectCode) => GET(`${KPIS}/cost-of-nonconformance/${qs({ company_id: companyId, project: projectCode })}`),
 }

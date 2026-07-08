@@ -1,29 +1,52 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Col, Row, Spinner, Table, Badge } from 'react-bootstrap'
+import { Col, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import { qualityKpiApi } from '../../qualityApi'
+import useKpisTableConfig from '../../hooks/useKpisTableConfig'
 
 const KpisTab = ({ projectCode, can }) => {
-  const [kpis, setKpis] = useState(null)
-  const [loading, setLoading] = useState(false)
   const [computing, setComputing] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const k = await qualityKpiApi.fetch(projectCode).then((d) => d?.data || d).catch(() => null)
-      setKpis(k)
-    } catch (err) {
-      showToast(err.message || 'Failed to fetch KPIs.', 'danger')
-    } finally {
-      setLoading(false)
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl,
+    activeFilters,
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20,
+  })
+
+  const fetchKpisList = useCallback(
+    (projCode, size, pageNum, filters = {}) => {
+      return qualityKpiApi.fetch(projCode, {
+        page: pageNum,
+        page_size: size,
+        ...filters,
+      })
+    },
+    []
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchKpisList)
+
+  const load = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize, activeFilters)
     }
-  }, [projectCode])
+  }, [fetchList, projectCode, page, pageSize, activeFilters])
 
   useEffect(() => {
     load()
@@ -42,8 +65,8 @@ const KpisTab = ({ projectCode, can }) => {
     }
   }
 
-  const rows = Array.isArray(kpis?.results) ? kpis.results : []
   const latest = rows[0] || null
+  const { columns, actions } = useKpisTableConfig()
 
   return (
     <>
@@ -55,7 +78,7 @@ const KpisTab = ({ projectCode, can }) => {
           </AppButton>
         )}
       </div>
-      {loading ? (
+      {loading && rows.length === 0 ? (
         <div className="text-center py-4 text-muted">
           <Spinner animation="border" size="sm" />
         </div>
@@ -122,68 +145,21 @@ const KpisTab = ({ projectCode, can }) => {
                 </Row>
               )}
 
-              <h5 className="mt-4 mb-3 text-dark fw-bold">KPI Snapshots History</h5>
-              
-              <Table responsive bordered hover className="align-middle mb-0">
-                <thead className="bg-light-subtle">
-                  <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                    <th className="text-center">As of Date</th>
-                    <th className="text-center">Defect Density</th>
-                    <th className="text-center">First Pass Yield</th>
-                    <th className="text-center">Rework Rate</th>
-                    <th className="text-center">Inspection Pass Rate</th>
-                    <th className="text-center">NCR Closure Rate</th>
-                    <th className="text-center">CAPA Closure Rate</th>
-                    <th className="text-center">Defects (Critical)</th>
-                    <th className="text-center">NCR Count</th>
-                    <th className="text-end">Cost of Non-conformance</th>
-                    <th className="text-center">Computed At</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((k, i) => (
-                    <tr key={k.id || i}>
-                      <td className="text-center font-monospace small">
-                        {k.as_of_date ? formatDate(k.as_of_date) : '—'}
-                      </td>
-                      <td className="text-center font-monospace">
-                        {k.defect_density ? `${k.defect_density} / KLOC` : '—'}
-                      </td>
-                      <td className="text-center font-monospace">
-                        {k.first_pass_yield ? `${k.first_pass_yield}%` : '—'}
-                      </td>
-                      <td className="text-center font-monospace">
-                        {k.rework_pct ? `${k.rework_pct}%` : '—'}
-                      </td>
-                      <td className="text-center font-monospace">
-                        {k.inspection_pass_rate ? `${k.inspection_pass_rate}%` : '—'}
-                      </td>
-                      <td className="text-center font-monospace">
-                        {k.ncr_closure_rate ? `${k.ncr_closure_rate}%` : '—'}
-                      </td>
-                      <td className="text-center font-monospace">
-                        {k.capa_closure_rate ? `${k.capa_closure_rate}%` : '—'}
-                      </td>
-                      <td className="text-center">
-                        <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace">
-                          {k.open_defects ?? 0} ({k.critical_defects ?? 0})
-                        </Badge>
-                      </td>
-                      <td className="text-center">
-                        <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace">
-                          {k.ncr_count ?? 0}
-                        </Badge>
-                      </td>
-                      <td className="text-end font-monospace text-danger fw-semibold">
-                        {k.cost_of_nonconformance != null ? formatAmount(k.cost_of_nonconformance) : '—'}
-                      </td>
-                      <td className="text-center text-muted small">
-                        {k.computed_at ? new Date(k.computed_at).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
+              <SmartTableSection
+                title="KPI Snapshots History"
+                titleBadge={pagination.totalRecords || 0}
+                hideSubHeader={true}
+                data={rows}
+                columns={columns}
+                actions={actions}
+                pagination={pagination}
+                tableLoading={loading}
+                pageSize={pageSize}
+                onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                onPageChange={(p) => patchUrl({ page: String(p) })}
+                company={projectCode}
+                emptyText="No KPI snapshots found."
+              />
             </>
           )}
         </>
