@@ -44,6 +44,7 @@ export const ncrApi = {
   list: (projectCode, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${NCRS}/${id}/get-ncr/`),
   create: (data) => POST(`${NCRS}/create-ncr/`, data),
+  update: (id, data) => PATCH(`${NCRS}/${id}/update-ncr/`, data),
   submitDisposition: (id, data) => POST(`${NCRS}/${id}/submit-disposition/`, data),
   close: (id) => POST(`${NCRS}/${id}/close/`),
   utils: (projectCode) => GET(`${NCRS}/utils/${qs({ project_code: projectCode })}`),

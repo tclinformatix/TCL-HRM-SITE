@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import ModalFooter from '@/components/ui/ModalFooter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
+import { ceilTo3Decimals } from '@/utils/numberFormatter'
 import { ncrApi } from '../../qualityApi'
 
 const ENTITY_TYPES = [
@@ -13,7 +14,7 @@ const ENTITY_TYPES = [
   { value: 'milestone', label: 'Milestone' },
 ]
 
-const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSuccess }) => {
+const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSuccess, ncr = null }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -27,19 +28,33 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
     if (show) {
       const defaultSeverity =
         utilsData?.severity && 'major' in utilsData.severity ? 'major' : utilsData?.severity ? Object.keys(utilsData.severity)[0] : 'major'
-      setForm({
-        severity: defaultSeverity,
-        standard: '',
-        entity_type: '',
-        entity_id: '',
-        rca: '',
-        linked_defect: '',
-        cost_of_nonconformance: '',
-        description: '',
-        nonconformity_detail: '',
-      })
+      if (ncr) {
+        setForm({
+          severity: ncr.severity || defaultSeverity,
+          standard: ncr.standard || '',
+          entity_type: ncr.entity_type || '',
+          entity_id: ncr.object_id || '',
+          rca: ncr.rca || '',
+          linked_defect: ncr.linked_defect || '',
+          cost_of_nonconformance: ncr.cost_of_nonconformance || '',
+          description: ncr.description || '',
+          nonconformity_detail: ncr.nonconformity_detail || '',
+        })
+      } else {
+        setForm({
+          severity: defaultSeverity,
+          standard: '',
+          entity_type: '',
+          entity_id: '',
+          rca: '',
+          linked_defect: '',
+          cost_of_nonconformance: '',
+          description: '',
+          nonconformity_detail: '',
+        })
+      }
     }
-  }, [show, utilsData])
+  }, [show, utilsData, ncr])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -54,26 +69,32 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
         project: projectCode,
         severity: form.severity || 'major',
         description: form.description.trim(),
-        nonconformity_detail: form.nonconformity_detail ? form.nonconformity_detail.trim() : '',
+        nonconformity_detail: form.nonconformity_detail ? form.nonconformity_detail.trim() : null,
         standard: form.standard || null,
         rca: form.rca || null,
         linked_defect: form.linked_defect || null,
-        cost_of_nonconformance: form.cost_of_nonconformance !== '' ? Number(form.cost_of_nonconformance) : null,
+        cost_of_nonconformance: (form.cost_of_nonconformance !== '' && form.cost_of_nonconformance !== null && form.cost_of_nonconformance !== undefined)
+          ? ceilTo3Decimals(form.cost_of_nonconformance)
+          : null,
+        entity_type: form.entity_type || null,
+        entity_id: form.entity_type ? form.entity_id.toString().trim() : null,
       }
 
-      if (form.entity_type) {
-        payload.entity_type = form.entity_type
-        payload.entity_id = form.entity_id.toString().trim()
+      let res
+      if (ncr) {
+        res = await ncrApi.update(ncr.id, payload)
+        showToast('NCR updated.', 'success')
+      } else {
+        res = await ncrApi.create(payload)
+        showToast('NCR raised.', 'success')
       }
 
-      const res = await ncrApi.create(payload)
-      showToast('NCR raised.', 'success')
       if (typeof onSuccess === 'function') {
         onSuccess(res?.data || res)
       }
       onHide()
     } catch (err) {
-      showToast(err.message || 'Failed to raise NCR.', 'danger')
+      showToast(err.message || (ncr ? 'Failed to update NCR.' : 'Failed to raise NCR.'), 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -82,7 +103,7 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New NCR</Modal.Title>
+        <Modal.Title className="fs-16 fw-semibold text-primary">{ncr ? 'Edit NCR' : 'New NCR'}</Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
@@ -201,7 +222,7 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
         <ModalFooter
           onCancel={onHide}
           cancelLabel="Cancel"
-          submitLabel="Raise"
+          submitLabel={ncr ? 'Save Changes' : 'Raise'}
           submitting={submitting}
           submitVariant="primary"
           submitDisabled={utilsLoading}
