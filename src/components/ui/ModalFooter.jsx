@@ -1,0 +1,51 @@
+import React from 'react'
+import { Modal } from 'react-bootstrap'
+import AppButton from './AppButton'
+
+const ModalFooter = ({
+  onCancel,
+  onSubmit,
+  cancelLabel = 'Cancel',
+  submitLabel = 'Submit',
+  submitting = false,
+  submitVariant = 'primary',
+  cancelVariant = 'outline-secondary',
+  submitIcon = null,
+  cancelIcon = null,
+  submitDisabled = false,
+  cancelDisabled = false,
+  className = '',
+  align = 'end',
+  children,
+}) => {
+  return (
+    <Modal.Footer className={`gap-2 ${className}`}>
+      <div className={`d-flex align-items-center gap-2 w-100 justify-content-${align === 'between' ? 'between' : align === 'start' ? 'start' : 'end'}`}>
+        {children && <div className="me-auto">{children}</div>}
+        {onCancel && (
+          <AppButton
+            variant={cancelVariant}
+            onClick={onCancel}
+            disabled={submitting || cancelDisabled}
+            icon={cancelIcon}
+            type="button"
+          >
+            {cancelLabel}
+          </AppButton>
+        )}
+        <AppButton
+          variant={submitVariant}
+          onClick={onSubmit}
+          disabled={submitting || submitDisabled}
+          loading={submitting}
+          icon={submitIcon}
+          type={onSubmit ? 'button' : 'submit'}
+        >
+          {submitLabel}
+        </AppButton>
+      </div>
+    </Modal.Footer>
+  )
+}
+
+export default ModalFooter

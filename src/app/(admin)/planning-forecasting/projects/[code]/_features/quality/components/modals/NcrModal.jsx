@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Button, Form, Modal, Spinner, Row, Col } from 'react-bootstrap'
+import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { ncrApi } from '../../qualityApi'
@@ -9,7 +10,7 @@ const ENTITY_TYPES = [
   { value: 'deliverable', label: 'Deliverable' },
   { value: 'scopeitem', label: 'Scope Item' },
   { value: 'scheduletask', label: 'Schedule Task' },
-  { value: 'milestone', label: 'Milestone' }
+  { value: 'milestone', label: 'Milestone' },
 ]
 
 const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSuccess }) => {
@@ -17,14 +18,15 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
   const [submitting, setSubmitting] = useState(false)
 
   const severityOptions = useOpt(utilsData?.severity)
-  const qualityStandardOptions = useOpt(utilsData?.quality_standard, 'id', (q) => q.code ? `${q.code} · ${q.name}` : q.name)
+  const qualityStandardOptions = useOpt(utilsData?.quality_standard, 'id', (q) => (q.code ? `${q.code} · ${q.name}` : q.name))
   const rcaOptions = useOpt(utilsData?.rca, 'id', (r) => r.root_cause || `RCA (${r.id.slice(0, 8)})`)
   const defectOptions = useOpt(utilsData?.defects, 'id', 'title')
   const entityIdOptions = useOpt(utilsData?.contents, 'id', 'display_name')
 
   useEffect(() => {
     if (show) {
-      const defaultSeverity = utilsData?.severity && 'major' in utilsData.severity ? 'major' : (utilsData?.severity ? Object.keys(utilsData.severity)[0] : 'major')
+      const defaultSeverity =
+        utilsData?.severity && 'major' in utilsData.severity ? 'major' : utilsData?.severity ? Object.keys(utilsData.severity)[0] : 'major'
       setForm({
         severity: defaultSeverity,
         standard: '',
@@ -170,7 +172,9 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
               </Col>
 
               <Col md={12}>
-                <Form.Label>Description <span className="text-danger">*</span></Form.Label>
+                <Form.Label>
+                  Description <span className="text-danger">*</span>
+                </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={2}
@@ -194,12 +198,16 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
             </Row>
           )}
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting || utilsLoading}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting || utilsLoading}>
-            {submitting ? <><Spinner size="sm" className="me-2" />Saving…</> : 'Raise'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Cancel"
+          submitLabel="Raise"
+          submitting={submitting}
+          submitVariant="primary"
+          submitDisabled={utilsLoading}
+          cancelDisabled={utilsLoading}
+          className="bg-light py-2"
+        />
       </Form>
     </Modal>
   )
