@@ -3,6 +3,8 @@ import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { boqApi } from '../utils/boqApi';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import useOpt from '@/hooks/useOpt';
 
 // ── ───────────────────────────────────────────────────────────────────────────
 const BoqModal = ({
@@ -125,6 +127,9 @@ const BoqModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const projectOptions     = useOpt(projects, 'project_code', 'project_name');
+    const projectWorkOptions = useOpt(projectWorks, 'project_work_id', 'project_work_name');
+
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
@@ -147,32 +152,32 @@ const BoqModal = ({
                         {/* Project */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project <span className="text-danger">*</span></Form.Label>
                                 {isEdit ? (
-                                    <Form.Control
-                                        value={item?.project_name || '—'}
-                                        disabled
-                                    />
+                                    <>
+                                        <Form.Label>Project <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control value={item?.project_name || '—'} disabled />
+                                        <Form.Text className="text-muted">Project cannot be changed after creation.</Form.Text>
+                                    </>
                                 ) : (
-                                    <Form.Select
-                                        value={formData.project}
-                                        onChange={e => handleProjectChange(e.target.value)}
-                                        required
-                                        disabled={projectsLoading}
-                                    >
-                                        <option value="">
-                                            {projectsLoading ? 'Loading projects…' : 'Select Project'}
-                                        </option>
-                                        {projects.map(p => (
-                                            <option key={p.project_code} value={p.project_code}>{p.project_name}</option>
-                                        ))}
-                                    </Form.Select>
-                                )}
-                                {isEdit && (
-                                    <Form.Text className="text-muted">Project cannot be changed after creation.</Form.Text>
-                                )}
-                                {!isEdit && !projectsLoading && projects.length === 0 && preselectedCompany && (
-                                    <Form.Text className="text-warning">No projects found for this company.</Form.Text>
+                                    <>
+                                        <UniversalSearchableDropdown
+                                            options={projectOptions}
+                                            value={formData.project}
+                                            onChange={e => handleProjectChange(e.target.value)}
+                                            placeholder={projectsLoading ? 'Loading projects…' : 'Select Project'}
+                                            label={
+                                                <span>
+                                                    Project <span className="text-danger">*</span>
+                                                </span>
+                                            }
+                                            required
+                                            disabled={projectsLoading}
+                                            showIcon={false}
+                                        />
+                                        {!projectsLoading && projects.length === 0 && preselectedCompany && (
+                                            <Form.Text className="text-warning">No projects found for this company.</Form.Text>
+                                        )}
+                                    </>
                                 )}
                             </Form.Group>
                         </Col>
@@ -180,34 +185,36 @@ const BoqModal = ({
                         {/* Project Work */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project Work <span className="text-danger">*</span></Form.Label>
                                 {isEdit ? (
-                                    <Form.Control
-                                        value={item?.project_work_name || '—'}
-                                        disabled
-                                    />
+                                    <>
+                                        <Form.Label>Project Work <span className="text-danger">*</span></Form.Label>
+                                        <Form.Control value={item?.project_work_name || '—'} disabled />
+                                        <Form.Text className="text-muted">Project work cannot be changed after creation.</Form.Text>
+                                    </>
                                 ) : (
-                                    <Form.Select
-                                        value={formData.projectWork}
-                                        onChange={e => handleWorkChange(e.target.value)}
-                                        required
-                                        disabled={!formData.project || worksLoading}
-                                    >
-                                        <option value="">
-                                            {!formData.project ? 'Select project first'
-                                                : worksLoading  ? 'Loading works…'
-                                                :                 'Select Project Work'}
-                                        </option>
-                                        {projectWorks.map(w => (
-                                            <option key={w.project_work_id} value={w.project_work_id}>{w.project_work_name}</option>
-                                        ))}
-                                    </Form.Select>
-                                )}
-                                {isEdit && (
-                                    <Form.Text className="text-muted">Project work cannot be changed after creation.</Form.Text>
-                                )}
-                                {!isEdit && formData.project && !worksLoading && projectWorks.length === 0 && (
-                                    <Form.Text className="text-warning">No project works found for this project.</Form.Text>
+                                    <>
+                                        <UniversalSearchableDropdown
+                                            options={projectWorkOptions}
+                                            value={formData.projectWork}
+                                            onChange={e => handleWorkChange(e.target.value)}
+                                            placeholder={
+                                                !formData.project ? 'Select project first'
+                                                    : worksLoading  ? 'Loading works…'
+                                                    :                 'Select Project Work'
+                                            }
+                                            label={
+                                                <span>
+                                                    Project Work <span className="text-danger">*</span>
+                                                </span>
+                                            }
+                                            required
+                                            disabled={!formData.project || worksLoading}
+                                            showIcon={false}
+                                        />
+                                        {formData.project && !worksLoading && projectWorks.length === 0 && (
+                                            <Form.Text className="text-warning">No project works found for this project.</Form.Text>
+                                        )}
+                                    </>
                                 )}
                             </Form.Group>
                         </Col>
