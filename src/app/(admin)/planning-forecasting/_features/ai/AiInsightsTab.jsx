@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Card, CardBody, Col, Modal, ProgressBar, Row, Spinner } from 'react-bootstrap'
+import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -128,6 +129,22 @@ const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
         <IconifyIcon icon="solar:magic-stick-3-broken" className="text-info" />
         <span><strong>Advisory forecasts.</strong> The AI engine reads planning facts and predicts — it never changes your plan. Acting on a recommendation is always your call.</span>
       </InfoAlert>
+
+      {/* Specialized AI Dashboards */}
+      <div className="d-flex gap-2 mb-3">
+        <Link
+          href={`/planning-forecasting/projects/${projectCode}/ai-insights/budget`}
+          className="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:wallet-money-broken" /> Budget AI Insights
+        </Link>
+        <Link
+          href={`/planning-forecasting/projects/${projectCode}/ai-insights/risk`}
+          className="btn btn-sm btn-soft-danger d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:danger-triangle-broken" /> Risk AI Insights
+        </Link>
+      </div>
 
       {/* Executive summary */}
       <Card className="border mb-3">
