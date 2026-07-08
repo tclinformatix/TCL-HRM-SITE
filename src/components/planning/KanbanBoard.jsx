@@ -34,7 +34,6 @@ const KanbanBoard = ({
   const scrollSpeedRef = useRef(0)
   const scrollIntervalRef = useRef(null)
   const lastDragOverTimeRef = useRef(0)
-  const lastClientYRef = useRef(0)
 
   const grouped = useMemo(() => {
     const g = {}
@@ -72,7 +71,6 @@ const KanbanBoard = ({
   const handleDragStart = (e, item) => {
     setDraggingItem(item)
     draggingItemRef.current = item
-    lastClientYRef.current = e.clientY
 
     // Measure the actual height of the dragged card
     const cardEl = e.currentTarget
@@ -89,8 +87,11 @@ const KanbanBoard = ({
     e.dataTransfer.setData('text/plain', item.id)
     e.dataTransfer.effectAllowed = 'move'
 
-    // Visually fade the dragging card
-    cardEl.classList.add('opacity-25', 'border-dashed', 'border-primary')
+    // Visually fade the dragging card in the next tick to ensure
+    // the browser captures a clean drag image first
+    setTimeout(() => {
+      cardEl.classList.add('opacity-25', 'border-dashed', 'border-primary')
+    }, 0)
   }
 
   const handleDragEnd = (e) => {
@@ -133,58 +134,41 @@ const KanbanBoard = ({
 
     e.preventDefault()
 
-    const body = e.currentTarget
-    body.classList.add('bg-primary-subtle', 'border-primary', 'border-dashed')
-    body.classList.remove('bg-light', 'bg-opacity-50')
-
-    const placeholder = placeholderRef.current
-    if (placeholder) {
-      if ((e.target === body || e.target.classList.contains('empty-indicator')) && body.lastChild !== placeholder) {
-        body.appendChild(placeholder)
-        const emptyInd = body.querySelector('.empty-indicator')
-        if (emptyInd) emptyInd.style.display = 'none'
-      }
-    }
-  }
-
-  const handleDragOverCard = (e, colKey, cardItem) => {
-    if (!draggingItemRef.current) return
-    if (draggingItemRef.current.id === cardItem.id) return // Ignore dragging over itself
-    const currentStatus = getColumn(draggingItemRef.current)
-    const isAllowed = colKey === currentStatus || (!allowedTransitions || allowedTransitions[currentStatus]?.includes(colKey))
-    if (!isAllowed) return
-
-    e.preventDefault()
-    e.stopPropagation() // Prevent event bubbling and fighting with Column event
-
     const now = performance.now()
     if (now - lastDragOverTimeRef.current < 16) {
       return
     }
     lastDragOverTimeRef.current = now
 
-    const currentClientY = e.clientY
-    if (currentClientY === lastClientYRef.current) {
-      return
-    }
-    const isDraggingDown = currentClientY > lastClientYRef.current
-    lastClientYRef.current = currentClientY
+    const body = e.currentTarget
+    body.classList.add('bg-primary-subtle', 'border-primary', 'border-dashed')
+    body.classList.remove('bg-light', 'bg-opacity-50')
 
     const placeholder = placeholderRef.current
-    const cardEl = e.currentTarget
-    const parent = cardEl.parentNode
+    if (!placeholder) return
 
-    if (parent && placeholder) {
-      const targetSibling = isDraggingDown ? cardEl.nextSibling : cardEl
-      if (placeholder.nextSibling === targetSibling || placeholder === targetSibling) {
-        return
+    // Find all cards in this column except the one that is currently being dragged
+    const cards = Array.from(body.querySelectorAll('.kanban-card:not(.opacity-25)'))
+
+    // Find the first card whose vertical midpoint is below the cursor
+    const targetCard = cards.find((cardEl) => {
+      const rect = cardEl.getBoundingClientRect()
+      const centerY = rect.top + rect.height / 2
+      return e.clientY < centerY
+    })
+
+    if (targetCard) {
+      if (placeholder.nextSibling !== targetCard) {
+        body.insertBefore(placeholder, targetCard)
       }
-
-      parent.insertBefore(placeholder, targetSibling)
-
-      const emptyInd = parent.querySelector('.empty-indicator')
-      if (emptyInd) emptyInd.style.display = 'none'
+    } else {
+      if (body.lastChild !== placeholder) {
+        body.appendChild(placeholder)
+      }
     }
+
+    const emptyInd = body.querySelector('.empty-indicator')
+    if (emptyInd) emptyInd.style.display = 'none'
   }
 
   const handleDragLeaveColumn = (e) => {
@@ -237,7 +221,7 @@ const KanbanBoard = ({
     <>
       <style>{`
         .kanban-card {
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease;
           border: 1px solid #e2e8f0;
           background-color: #ffffff;
         }
@@ -245,6 +229,20 @@ const KanbanBoard = ({
           transform: translateY(-2px);
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
           border-color: #cbd5e1;
+        }
+        #kanban-drag-placeholder {
+          animation: kanban-fade-in 0.15s ease-out forwards;
+          border-width: 2px !important;
+        }
+        @keyframes kanban-fade-in {
+          from {
+            opacity: 0;
+            transform: scale(0.95);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
         }
         .text-truncate-2 {
           display: -webkit-box;
@@ -310,10 +308,8 @@ const KanbanBoard = ({
                       draggable={onMove ? true : false}
                       onDragStart={(e) => handleDragStart(e, it)}
                       onDragEnd={handleDragEnd}
-                      onDragOver={(e) => handleDragOverCard(e, col.key, it)}
                       style={{
                         cursor: onMove ? 'grab' : 'default',
-                        transition: 'opacity 0.15s ease',
                       }}
                     >
                       <div className="card-body p-2">
