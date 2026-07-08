@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -27,6 +27,10 @@ const BudgetingModal = ({
     const [boqHdrLoading, setBoqHdrLoading] = useState(false);
     const [boqItemLoading, setBoqItemLoading] = useState(false);
 
+    // Tracks the last title value we auto-filled from a selected BOQ item,
+    // so we only keep overwriting the title while the user hasn't typed their own.
+    const autoFilledTitleRef = useRef('');
+
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
@@ -35,6 +39,7 @@ const BudgetingModal = ({
             setFormData({ project: '', boqHeader: '', boqItem: '', title: '', vat: '' });
             setBoqHeaders([]);
             setBoqItems([]);
+            autoFilledTitleRef.current = '';
             if (preselectedCompany) loadProjects(preselectedCompany);
         } else if (mode === 'edit' && item) {
             setFormData({
@@ -95,21 +100,36 @@ const BudgetingModal = ({
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
 
     const handleProjectChange = (val) => {
-        set('project', val);
-        set('boqHeader', '');
-        set('boqItem', '');
+        setFormData(f => {
+            const shouldClearTitle = !f.title || f.title === autoFilledTitleRef.current;
+            return { ...f, project: val, boqHeader: '', boqItem: '', title: shouldClearTitle ? '' : f.title };
+        });
+        autoFilledTitleRef.current = '';
         setBoqHeaders([]);
         setBoqItems([]);
         if (val) loadBoqHeaders(preselectedCompany, val);
     };
 
     const handleBoqHeaderChange = (val) => {
-        set('boqHeader', val);
-        set('boqItem', '');
+        setFormData(f => {
+            const shouldClearTitle = !f.title || f.title === autoFilledTitleRef.current;
+            return { ...f, boqHeader: val, boqItem: '', title: shouldClearTitle ? '' : f.title };
+        });
+        autoFilledTitleRef.current = '';
         setBoqItems([]);
         if (val) {
             loadBoqItems(preselectedCompany, formData.project, val);
         }
+    };
+
+    const handleBoqItemChange = (val) => {
+        const boqItem = boqItems.find(bi => String(bi.id) === String(val));
+        const itemTitle = boqItem?.item_name || boqItem?.code || '';
+        setFormData(f => {
+            const shouldAutoFill = !f.title || f.title === autoFilledTitleRef.current;
+            return { ...f, boqItem: val, title: shouldAutoFill ? itemTitle : f.title };
+        });
+        autoFilledTitleRef.current = itemTitle;
     };
 
     const handleSubmit = (e) => {
@@ -242,7 +262,7 @@ const BudgetingModal = ({
                                     <UniversalSearchableDropdown
                                         options={boqItemOptions}
                                         value={formData.boqItem}
-                                        onChange={e => set('boqItem', e.target.value)}
+                                        onChange={e => handleBoqItemChange(e.target.value)}
                                         placeholder={
                                             !formData.boqHeader
                                                 ? 'Select BOQ header first'

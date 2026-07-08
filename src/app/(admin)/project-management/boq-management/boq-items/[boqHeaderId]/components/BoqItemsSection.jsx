@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Modal, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
@@ -87,48 +86,26 @@ const BoqItemsSection = ({
     const historyModal = useModal();
     const recordHistory = useModal();
 
-    // ── Create Budgeting Header (from BOQ item row) ───────────────────────────
-    const [budgetTarget, setBudgetTarget] = useState(null);  // row that triggered create
-    const [budgetCreateTitle, setBudgetCreateTitle] = useState('');
-    const [budgetCreateVat, setBudgetCreateVat] = useState('');
-    const [budgetCreateError, setBudgetCreateError] = useState('');
-    const [budgetCreating, setBudgetCreating] = useState(false);
-    const budgetCreateModal = useModal();
+    // ── Auto-create Budgeting Header (from BOQ item row) ─────────────────────
+    const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null);
 
-    const openBudgetCreateModal = (row) => {
-        setBudgetTarget(row);
-        setBudgetCreateTitle('');
-        setBudgetCreateVat('');
-        setBudgetCreateError('');
-        budgetCreateModal.show();
-    };
-
-    const closeBudgetCreateModal = () => {
-        budgetCreateModal.hide();
-        setBudgetTarget(null);
-        setBudgetCreateTitle('');
-        setBudgetCreateVat('');
-        setBudgetCreateError('');
-    };
-
-    const handleBudgetCreate = async (e) => {
-        e.preventDefault();
-        setBudgetCreating(true); setBudgetCreateError('');
+    const handleAutoCreateBudget = useCallback(async (row) => {
+        if (creatingBudgetRowId) return;
+        setCreatingBudgetRowId(row.id);
         try {
             const created = await boqBudgetingApi.create({
-                boq_header_line: String(budgetTarget.id),
-                title: budgetCreateTitle.trim(),
-                vat: budgetCreateVat !== '' ? Number(budgetCreateVat) : 0,
+                boq_header_line: String(row.id),
+                title: row.item_name || row.code || '',
+                vat: 0,
             });
             showToast('Budgeting header created successfully.', 'success');
-            closeBudgetCreateModal();
             router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
         } catch (err) {
-            setBudgetCreateError(err.message || 'Failed to create budgeting header.');
+            showToast(err.message || 'Failed to create budgeting header.', 'danger');
         } finally {
-            setBudgetCreating(false);
+            setCreatingBudgetRowId(null);
         }
-    };
+    }, [companyId, boqHeaderId, router, creatingBudgetRowId]);
 
     // ── Load utils (callable on demand to refresh after inline creates) ───────
     const refreshUtils = useCallback(async () => {
@@ -276,7 +253,7 @@ const BoqItemsSection = ({
         companyId,
         boqHeaderId,
         openEditModal,
-        openBudgetCreateModal,
+        onCreateBudget: handleAutoCreateBudget,
         openDeleteModal,
         openRecordHistory,
         router,
@@ -286,9 +263,9 @@ const BoqItemsSection = ({
         if (row.boq_budgeting_header_pk) {
             router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${companyId}&from=boq-items&boq_header_id=${boqHeaderId}`);
         } else {
-            openBudgetCreateModal(row);
+            handleAutoCreateBudget(row);
         }
-    }, [companyId, boqHeaderId, router]);
+    }, [companyId, boqHeaderId, router, handleAutoCreateBudget]);
 
     const headerActions = useMemo(() => (
         <>
@@ -367,55 +344,6 @@ const BoqItemsSection = ({
                 onHide={closeRecordHistory}
                 modelName="BOQ Item"
             />
-
-            {/* ── Create Budgeting Header modal ─────────────── */}
-            <Modal show={budgetCreateModal.open} onHide={closeBudgetCreateModal} centered backdrop="static">
-                <Modal.Header closeButton>
-                    <Modal.Title>
-                        <IconifyIcon icon="solar:add-circle-broken" className="me-2" />Create Budgeting Header
-                    </Modal.Title>
-                </Modal.Header>
-                <Form onSubmit={handleBudgetCreate}>
-                    <Modal.Body>
-                        {budgetCreateError && (
-                            <Alert variant="danger" className="mb-3">
-                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{budgetCreateError}
-                            </Alert>
-                        )}
-                        <Form.Group>
-                            <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-                            <Form.Control
-                                value={budgetCreateTitle}
-                                onChange={e => setBudgetCreateTitle(e.target.value)}
-                                placeholder="e.g. Phase 1 Budget"
-                                required
-                                autoFocus
-                            />
-                        </Form.Group>
-                        <Form.Group className="mt-3">
-                            <Form.Label>VAT (%)</Form.Label>
-                            <Form.Control
-                                type="number"
-                                min="0"
-                                max="100"
-                                step="any"
-                                value={budgetCreateVat}
-                                onChange={e => setBudgetCreateVat(e.target.value)}
-                                placeholder="e.g. 15"
-                            />
-                        </Form.Group>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton variant="secondary" onClick={closeBudgetCreateModal} disabled={budgetCreating}>Cancel</AppButton>
-                        <AppButton variant="primary" type="submit" disabled={budgetCreating}>
-                            {budgetCreating
-                                ? <><IconifyIcon icon="solar:refresh-broken" className="" />Creating…</>
-                                : <><IconifyIcon icon="solar:diskette-broken" className="" />Create</>
-                            }
-                        </AppButton>
-                    </Modal.Footer>
-                </Form>
-            </Modal>
         </>
     );
 };
