@@ -11,6 +11,8 @@ import WipPositionSection from './components/sections/WipPositionSection'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
 import { contractApi } from '../../../../construction/utils/constructionApi'
 import { wipApi } from '../../../../construction/utils/wipApi'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 /**
  * ConstructionTab — the project's contract snapshot inside the Project Workspace
@@ -18,11 +20,19 @@ import { wipApi } from '../../../../construction/utils/wipApi'
  * to the full Construction & WIP page for the heavy workflows.
  */
 const ConstructionTab = ({ projectCode, companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-construction', [
+    'view',
+    'create',
+    'update',
+    'delete',
+  ])
+
   const [contracts, setContracts] = useState([])
   const [wip, setWip] = useState(null)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
+    if (!can.view) return
     setLoading(true)
     try {
       const [c, w] = await Promise.all([
@@ -36,11 +46,26 @@ const ConstructionTab = ({ projectCode, companyId }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, projectCode])
+  }, [companyId, projectCode, can.view])
 
   useEffect(() => {
-    load()
-  }, [load])
+    if (can.view) {
+      load()
+    }
+  }, [load, can.view])
+
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />
+        Checking permissions…
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Construction" />
+  }
 
   if (loading) {
     return (

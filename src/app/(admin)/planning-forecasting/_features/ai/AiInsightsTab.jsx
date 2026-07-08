@@ -9,6 +9,8 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import {
   predictionApi, insightApi, AI_TARGETS, formatPredictedValue,
 } from './aiApi'
@@ -28,7 +30,17 @@ const confidenceVariant = (c) => {
   return 'danger'
 }
 
-const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
+const AiInsightsTab = ({ projectCode, can: parentCan }) => {
+  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('project-ai-insights', [
+    'view',
+    'run',
+    'update',
+  ])
+
+  const can = useMemo(() => ({
+    run: !!(moduleCan.run || moduleCan.update || parentCan?.run),
+  }), [moduleCan, parentCan])
+
   const SCOPE_LEVEL = 'project'
   const [summary, setSummary] = useState(null)
   const [predictions, setPredictions] = useState([]) // latest active row per target
@@ -118,6 +130,9 @@ const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
       setDetailLoading(false)
     }
   }, [])
+
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!moduleCan.view) return <AccessDeniedView tabName="AI Insights" />
 
   if (loading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading AI insights…</div>
 
