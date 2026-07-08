@@ -1005,6 +1005,13 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'project-construction',
+        label: 'Project Construction',
+        url: '/planning-forecasting/projects/:code/construction',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
         key: 'project-ai-insights',
         label: 'Project AI Insights',
         url: '/planning-forecasting/projects/:code/ai-insights',

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
-import { useParams, useSearchParams } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
@@ -12,6 +12,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 
 import RagChip from '@/components/planning/RagChip'
 import KpiStat from '@/components/planning/KpiStat'
@@ -27,7 +28,7 @@ import RiskTab from './_features/risk/RiskTab'
 import StakeholdersTab from './_features/stakeholder/StakeholdersTab'
 import QualityTab from './_features/quality/QualityTab'
 import AiInsightsTab from '../../_features/ai/AiInsightsTab'
-import WorkspaceConstructionTab from '../../construction/components/WorkspaceConstructionTab'
+import ConstructionTab from './_features/construction/ConstructionTab'
 import { insightApi, toPanelInsight } from '../../_features/ai/aiApi'
 
 const TABS = [
@@ -47,6 +48,7 @@ const TABS = [
 const ProjectWorkspacePage = () => {
   const params = useParams()
   const searchParams = useSearchParams()
+  const router = useRouter()
   const projectCode = decodeURIComponent(params.code)
   const companyId = searchParams.get('company_id') || ''
 
@@ -120,18 +122,17 @@ const ProjectWorkspacePage = () => {
         {/* Persistent header */}
         <Card className="border mb-3">
           <CardBody className="py-3">
-            <div className="d-flex flex-wrap justify-content-between align-items-start gap-2">
-              <div>
-                <div className="d-flex align-items-center gap-2">
-                  <h4 className="mb-0 fw-semibold">{projectName}</h4>
+            <DetailsPageHeader
+              title={
+                <span className="d-flex align-items-center gap-2">
+                  <span className="fw-semibold">{projectName}</span>
                   <RagChip level={health} size="md" />
-                </div>
-                <div className="text-muted font-monospace">{projectCode}</div>
-              </div>
-              <a href="/planning-forecasting/projects" className="btn btn-sm btn-soft-secondary d-inline-flex align-items-center gap-1">
-                <IconifyIcon icon="solar:alt-arrow-left-broken" /> Projects
-              </a>
-            </div>
+                </span>
+              }
+              subTitle={projectCode}
+              onBack={() => router.push('/planning-forecasting/projects')}
+              actions={[]}
+            />
 
             <Row className="g-2 mt-1">
               <Col xs={6} md={2}><KpiStat label="SPI" value="—" icon="solar:speedometer-low-broken" variant="primary" to={{ type: 'schedule', projectCode }} /></Col>
@@ -188,7 +189,7 @@ const ProjectWorkspacePage = () => {
             ) : activeTab === 'ai' ? (
               <AiInsightsTab projectCode={projectCode} can={{ run: canUpdate }} />
             ) : activeTab === 'construction' ? (
-              <WorkspaceConstructionTab projectCode={projectCode} companyId={companyId} />
+              <ConstructionTab projectCode={projectCode} companyId={companyId} />
             ) : (
               <InfoAlert variant="info" alignStart>
                 <strong>{activeTabCfg.label}</strong> is not available yet — ships in <strong>{activeTabCfg.tier}</strong>.
