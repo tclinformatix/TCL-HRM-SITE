@@ -9,6 +9,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import { showToast } from '@/utils/toast'
+import { formatNumber } from '@/utils/numberFormatter'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -53,7 +54,7 @@ const CreatePurchaseOrderModal = ({
   const [supplierId, setSupplierId] = useState('')
   const [purchaseCurrencyId, setPurchaseCurrencyId] = useState('')
   const [exchangeCurrencyId, setExchangeCurrencyId] = useState('')
-  const [exchangeRate, setExchangeRate] = useState('1.000000')
+  const [exchangeRate, setExchangeRate] = useState('1.000')
   const [defaultVatPercent, setDefaultVatPercent] = useState('15.000')
   const [defaultAitPercent, setDefaultAitPercent] = useState('5.000')
   const [discountAmount, setDiscountAmount] = useState('0.000')
@@ -331,7 +332,7 @@ const CreatePurchaseOrderModal = ({
       setSupplierId('')
       setPurchaseCurrencyId('')
       setExchangeCurrencyId('')
-      setExchangeRate('1.000000')
+      setExchangeRate('1.000')
       setDefaultVatPercent('15.000')
       setDefaultAitPercent('5.000')
       setDiscountAmount('0.000')
@@ -584,7 +585,7 @@ const CreatePurchaseOrderModal = ({
         supplier_id: supplierId || null,
         purchase_currency_id: Number(purchaseCurrencyId),
         exchange_currency_id: Number(exchangeCurrencyId),
-        exchange_rate: Number(exchangeRate).toFixed(6),
+        exchange_rate: Number(exchangeRate).toFixed(3),
         value_added_tax_percentage: Number(defaultVatPercent).toFixed(3),
         advance_income_tax_percentage: Number(defaultAitPercent).toFixed(3),
         discount_amount: Number(discountAmount).toFixed(3),
@@ -627,10 +628,7 @@ const CreatePurchaseOrderModal = ({
   }
 
   const formatCurrency = (val) => {
-    return Number(val).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
+    return formatNumber(val)
   }
 
   return (
@@ -856,8 +854,8 @@ const CreatePurchaseOrderModal = ({
                         <Form.Label className="fw-semibold">Exchange Rate <span className="text-danger">*</span></Form.Label>
                         <Form.Control
                           type="number"
-                          step="0.000001"
-                          min="0.000001"
+                          step="0.001"
+                          min="0.001"
                           value={exchangeRate}
                           onChange={(e) => setExchangeRate(e.target.value)}
                           required

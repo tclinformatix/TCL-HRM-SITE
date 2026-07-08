@@ -25,7 +25,7 @@ export const usePurchaseOrderOverviewForm = () => {
     setEditExpectedDeliveryDate(record.expected_delivery_date || '')
     setEditDeliveryAddress(record.delivery_address || '')
     setEditRemarks(record.remarks || '')
-    setEditExchangeRate(record.exchange_rate || '1.000000')
+    setEditExchangeRate(record.exchange_rate || '1.000')
     setEditPurchaseCurrencyId(record.purchase_currency ? String(record.purchase_currency) : '')
     setEditExchangeCurrencyId(record.exchange_currency ? String(record.exchange_currency) : '')
     setEditOthersParticulars(record.others_additional_particulars || '')

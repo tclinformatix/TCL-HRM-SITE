@@ -235,7 +235,7 @@ const ProjectTypeDetailsPage = () => {
                                                 {projects.map((p, i) => (
                                                     <tr
                                                         key={p.project_code ?? i}
-                                                        onClick={() => router.push(`/project-management/project-works/${p.project_code}`)}
+                                                        onClick={() => router.push(`/project-management/project/${p.project_code}`)}
                                                         style={{ cursor: 'pointer' }}
                                                     >
                                                         <td className="text-muted ps-3 py-2">{i + 1}</td>

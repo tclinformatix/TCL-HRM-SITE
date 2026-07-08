@@ -9,7 +9,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
-import { projectApi } from '../../project/utils/projectApi';
+import { projectApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
@@ -64,7 +64,7 @@ const ProjectWorksPage = () => {
     // ── Tab title ─────────────────────────────────────────────────────────────
     useEffect(() => {
         const name = data?.project_name ?? projectId;
-        document.title = `Works - ${name} - NEXORA`;
+        document.title = `Project Details - ${name} - NEXORA`;
         return () => { document.title = 'NEXORA'; };
     }, [data?.project_name, projectId]);
 
