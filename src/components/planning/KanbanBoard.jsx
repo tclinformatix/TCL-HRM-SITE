@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, useRef } from 'react'
+import { Icon } from '@iconify/react'
 import { showToast } from '@/utils/toast'
 
 const themeColors = {
@@ -351,6 +352,7 @@ const KanbanBoard = ({
           const colItems = grouped[col.key] || []
           const currentStatus = draggingItem ? getColumn(draggingItem) : null
           const isValidTarget = draggingItem && col.key !== currentStatus && (!allowedTransitions || allowedTransitions[currentStatus]?.includes(col.key))
+          const isRestricted = draggingItem && col.key !== currentStatus && !isValidTarget
           const themeColor = themeColors[col.variant] || themeColors.secondary
 
           let bodyClass = "d-flex flex-column gap-2 kanban-column-body"
@@ -369,9 +371,17 @@ const KanbanBoard = ({
               bodyStyle.borderRadius = '0 0 12px 12px'
             } else if (col.key !== currentStatus) {
               wrapperStyle.opacity = 0.45
-              wrapperStyle.filter = 'grayscale(25%)'
+              wrapperStyle.filter = 'grayscale(40%)'
+              wrapperStyle.cursor = 'not-allowed'
+              bodyStyle.backgroundColor = 'rgba(218, 30, 40, 0.04)'
+              bodyStyle.border = '1px dashed rgba(218, 30, 40, 0.3)'
+              bodyStyle.borderRadius = '0 0 12px 12px'
+              bodyStyle.cursor = 'not-allowed'
             }
           }
+
+          const headerBorderColor = isRestricted ? '#da1e28' : themeColor
+          const headerBgColor = isRestricted ? 'rgba(218, 30, 40, 0.06)' : `${themeColor}09`
 
           return (
             <div
@@ -382,11 +392,21 @@ const KanbanBoard = ({
               <div 
                 className="d-flex align-items-center justify-content-between rounded-top kanban-column-header"
                 style={{ 
-                  borderTop: `3px solid ${themeColor}`,
-                  backgroundColor: `${themeColor}09`
+                  borderTop: `3px solid ${headerBorderColor}`,
+                  backgroundColor: headerBgColor
                 }}
               >
-                <span className="fw-semibold fs-13 text-capitalize text-dark">{col.label}</span>
+                <span className="fw-semibold fs-13 text-capitalize text-dark d-flex align-items-center gap-1.5">
+                  {col.label}
+                  {isRestricted && (
+                    <Icon 
+                      icon="solar:forbidden-circle-bold" 
+                      className="text-danger" 
+                      width="15" 
+                      title="Transition restricted"
+                    />
+                  )}
+                </span>
                 <span 
                   className="badge rounded-pill fw-semibold"
                   style={{
