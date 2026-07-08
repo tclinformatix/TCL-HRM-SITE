@@ -179,7 +179,7 @@ const RegisterTab = ({ projectCode, can }) => {
   return (
     <>
       <Row className="g-3">
-        <Col lg={8}>
+        <Col xs={12}>
           <SmartTableSection
             title="Register & Matrix List"
             titleBadge={pagination.totalRecords || 0}
@@ -197,7 +197,7 @@ const RegisterTab = ({ projectCode, can }) => {
             emptyText="No stakeholders registered."
           />
         </Col>
-        <Col lg={4}>
+        <Col xs={12}>
           <PowerInterestGrid rows={metrics} />
         </Col>
       </Row>
