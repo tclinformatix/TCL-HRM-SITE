@@ -33,6 +33,7 @@ const KanbanBoard = ({
   const containerRef = useRef(null)
   const scrollSpeedRef = useRef(0)
   const scrollIntervalRef = useRef(null)
+  const lastDragOverTimeRef = useRef(0)
 
   const grouped = useMemo(() => {
     const g = {}
@@ -110,6 +111,7 @@ const KanbanBoard = ({
       scrollSpeedRef.current = -Math.min(maxSpeed, Math.ceil(ratio * maxSpeed))
     } else {
       scrollSpeedRef.current = 0
+      stopScrollLoop()
     }
 
     if (scrollSpeedRef.current !== 0) {
@@ -125,13 +127,6 @@ const KanbanBoard = ({
 
     e.preventDefault()
 
-    // Zoom column wrapper slightly on hover
-    const columnWrapper = e.currentTarget.closest('.kanban-column-wrapper')
-    if (columnWrapper) {
-      columnWrapper.style.transform = 'scale(1.02)'
-    }
-
-    // Dynamic clean highlight classes
     const body = e.currentTarget
     body.classList.add('bg-primary-subtle', 'border-primary', 'border-dashed')
     body.classList.remove('bg-light', 'bg-opacity-50')
@@ -153,6 +148,13 @@ const KanbanBoard = ({
     if (!isAllowed) return
 
     e.preventDefault()
+    e.stopPropagation() // Prevent event bubbling and fighting with Column event
+
+    const now = performance.now()
+    if (now - lastDragOverTimeRef.current < 16) {
+      return
+    }
+    lastDragOverTimeRef.current = now
 
     const placeholder = placeholderRef.current
     const cardEl = e.currentTarget
@@ -163,7 +165,12 @@ const KanbanBoard = ({
       const relativeY = e.clientY - rect.top
       const isBottomHalf = relativeY > rect.height / 2
 
-      parent.insertBefore(placeholder, isBottomHalf ? cardEl.nextSibling : cardEl)
+      const targetSibling = isBottomHalf ? cardEl.nextSibling : cardEl
+      if (placeholder.nextSibling === targetSibling || placeholder === targetSibling) {
+        return
+      }
+
+      parent.insertBefore(placeholder, targetSibling)
 
       const emptyInd = parent.querySelector('.empty-indicator')
       if (emptyInd) emptyInd.style.display = 'none'
@@ -171,12 +178,12 @@ const KanbanBoard = ({
   }
 
   const handleDragLeaveColumn = (e) => {
-    const columnWrapper = e.currentTarget.closest('.kanban-column-wrapper')
-    if (columnWrapper) {
-      columnWrapper.style.transform = 'none'
+    const body = e.currentTarget
+    const related = e.relatedTarget
+    if (related && body.contains(related)) {
+      return
     }
 
-    const body = e.currentTarget
     body.classList.remove('bg-primary-subtle', 'border-primary', 'border-dashed')
     body.classList.add('bg-light', 'bg-opacity-50')
   }
@@ -209,10 +216,6 @@ const KanbanBoard = ({
       placeholderRef.current.remove()
       placeholderRef.current = null
     }
-
-    document.querySelectorAll('.kanban-column-wrapper').forEach((el) => {
-      el.style.transform = 'none'
-    })
 
     document.querySelectorAll('.kanban-column-body').forEach((el) => {
       el.classList.remove('bg-primary-subtle', 'border-primary', 'border-dashed')
