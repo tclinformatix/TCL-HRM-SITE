@@ -10,7 +10,7 @@ export const useBoqDetailTableConfig = ({
     companyId,
     boqHeaderId,
     openEditModal,
-    openBudgetCreateModal,
+    onCreateBudget,
     openDeleteModal,
     openRecordHistory,
     router,
@@ -151,7 +151,7 @@ export const useBoqDetailTableConfig = ({
             variant: 'soft-success',
             visible: true,
             visibleWhen: (row) => !row.boq_budgeting_header_pk,
-            onClick: openBudgetCreateModal,
+            onClick: onCreateBudget,
         },
         {
             key: 'delete',
@@ -169,7 +169,7 @@ export const useBoqDetailTableConfig = ({
             visible: uiPermissions.canAuditView,
             onClick: openRecordHistory,
         },
-    ].filter(action => action.visible !== false), [uiPermissions, companyId, boqHeaderId, router, openEditModal, openBudgetCreateModal, openDeleteModal, openRecordHistory]);
+    ].filter(action => action.visible !== false), [uiPermissions, companyId, boqHeaderId, router, openEditModal, onCreateBudget, openDeleteModal, openRecordHistory]);
 
     return { columns, actions };
 };

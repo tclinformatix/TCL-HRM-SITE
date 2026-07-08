@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -15,10 +15,6 @@ const BoqModal = ({
     error,
     preselectedCompany = '',
     statuses           = [],
-    // When provided in create mode, project + project work fields are locked
-    // to these values (shown as disabled text, not selectors).
-    // Shape: { project_code, project_name, project_work_id, project_work_name }
-    prefilledWork      = null,
 }) => {
     const [formData,       setFormData]       = useState({ project: '', projectWork: '', title: '', status: 'draft' });
     const [projects,       setProjects]       = useState([]);
@@ -26,25 +22,20 @@ const BoqModal = ({
     const [projectsLoading, setProjectsLoading] = useState(false);
     const [worksLoading,   setWorksLoading]   = useState(false);
 
+    // Tracks the last title value we auto-filled from a selected project work,
+    // so we only keep overwriting the title while the user hasn't typed their own.
+    const autoFilledTitleRef = useRef('');
+
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
 
         if (mode === 'create') {
-            if (prefilledWork) {
-                setFormData({
-                    project:     prefilledWork.project_code     || '',
-                    projectWork: prefilledWork.project_work_id  || '',
-                    title: '', status: 'draft',
-                });
-                setProjects([]);
-                setProjectWorks([]);
-            } else {
-                setFormData({ project: '', projectWork: '', title: '', status: 'draft' });
-                setProjects([]);
-                setProjectWorks([]);
-                if (preselectedCompany) loadProjects(preselectedCompany);
-            }
+            setFormData({ project: '', projectWork: '', title: '', status: 'draft' });
+            setProjects([]);
+            setProjectWorks([]);
+            autoFilledTitleRef.current = '';
+            if (preselectedCompany) loadProjects(preselectedCompany);
         } else if (mode === 'edit' && item) {
             setFormData({
                 project:     item.project_code     || '',
@@ -53,7 +44,7 @@ const BoqModal = ({
                 status:      item.status           || 'draft',
             });
         }
-    }, [show, mode, item, preselectedCompany, prefilledWork]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [show, mode, item, preselectedCompany]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Load projects for a company ───────────────────────────────────────────
     const loadProjects = async (companyId) => {
@@ -87,10 +78,23 @@ const BoqModal = ({
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
 
     const handleProjectChange = (val) => {
-        set('project', val);
-        set('projectWork', '');
+        setFormData(f => {
+            const shouldClearTitle = !f.title || f.title === autoFilledTitleRef.current;
+            return { ...f, project: val, projectWork: '', title: shouldClearTitle ? '' : f.title };
+        });
+        autoFilledTitleRef.current = '';
         setProjectWorks([]);
         if (val) loadProjectWorks(preselectedCompany, val);
+    };
+
+    const handleWorkChange = (val) => {
+        const work = projectWorks.find(w => String(w.project_work_id) === String(val));
+        const workName = work?.project_work_name || '';
+        setFormData(f => {
+            const shouldAutoFill = !f.title || f.title === autoFilledTitleRef.current;
+            return { ...f, projectWork: val, title: shouldAutoFill ? workName : f.title };
+        });
+        autoFilledTitleRef.current = workName;
     };
 
     const handleSubmit = (e) => {
@@ -113,8 +117,7 @@ const BoqModal = ({
         if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [error]);
 
-    const isEdit         = mode === 'edit';
-    const isLockedCreate = mode === 'create' && !!prefilledWork;
+    const isEdit = mode === 'edit';
 
     const TITLE = {
         create: { icon: 'solar:add-circle-broken', label: 'Create BOQ Header' },
@@ -145,9 +148,9 @@ const BoqModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <Form.Label>Project <span className="text-danger">*</span></Form.Label>
-                                {(isEdit || isLockedCreate) ? (
+                                {isEdit ? (
                                     <Form.Control
-                                        value={isLockedCreate ? (prefilledWork.project_name || '—') : (item?.project_name || '—')}
+                                        value={item?.project_name || '—'}
                                         disabled
                                     />
                                 ) : (
@@ -168,10 +171,7 @@ const BoqModal = ({
                                 {isEdit && (
                                     <Form.Text className="text-muted">Project cannot be changed after creation.</Form.Text>
                                 )}
-                                {isLockedCreate && (
-                                    <Form.Text className="text-muted">Pre-selected from the project work.</Form.Text>
-                                )}
-                                {!isEdit && !isLockedCreate && !projectsLoading && projects.length === 0 && preselectedCompany && (
+                                {!isEdit && !projectsLoading && projects.length === 0 && preselectedCompany && (
                                     <Form.Text className="text-warning">No projects found for this company.</Form.Text>
                                 )}
                             </Form.Group>
@@ -181,15 +181,15 @@ const BoqModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <Form.Label>Project Work <span className="text-danger">*</span></Form.Label>
-                                {(isEdit || isLockedCreate) ? (
+                                {isEdit ? (
                                     <Form.Control
-                                        value={isLockedCreate ? (prefilledWork.project_work_name || '—') : (item?.project_work_name || '—')}
+                                        value={item?.project_work_name || '—'}
                                         disabled
                                     />
                                 ) : (
                                     <Form.Select
                                         value={formData.projectWork}
-                                        onChange={e => set('projectWork', e.target.value)}
+                                        onChange={e => handleWorkChange(e.target.value)}
                                         required
                                         disabled={!formData.project || worksLoading}
                                     >
@@ -206,10 +206,7 @@ const BoqModal = ({
                                 {isEdit && (
                                     <Form.Text className="text-muted">Project work cannot be changed after creation.</Form.Text>
                                 )}
-                                {isLockedCreate && (
-                                    <Form.Text className="text-muted">Pre-selected from the project work.</Form.Text>
-                                )}
-                                {!isEdit && !isLockedCreate && formData.project && !worksLoading && projectWorks.length === 0 && (
+                                {!isEdit && formData.project && !worksLoading && projectWorks.length === 0 && (
                                     <Form.Text className="text-warning">No project works found for this project.</Form.Text>
                                 )}
                             </Form.Group>
@@ -263,7 +260,7 @@ const BoqModal = ({
 
                 <Modal.Footer>
                     <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                    <AppButton variant="primary" type="submit" disabled={submitting || (!isLockedCreate && (projectsLoading || worksLoading))}>
+                    <AppButton variant="primary" type="submit" disabled={submitting || projectsLoading || worksLoading}>
                         {submitting
                             ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
                             : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create BOQ Header'}</>

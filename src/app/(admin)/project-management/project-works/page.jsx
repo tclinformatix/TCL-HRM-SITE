@@ -20,7 +20,6 @@ import { showToast } from '@/utils/toast'
 import { projectWorkApi } from './utils/projectWorkApi'
 import { boqApi } from '../boq-management/utils/boqApi'
 import WorkModal from '../project/[projectId]/components/WorkModal'
-import BoqModal from '../boq-management/components/BoqModal'
 import ProjectWorksFilters from './components/ProjectWorksFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useProjectWorksTableConfig } from './hooks/useProjectWorksTableConfig'
@@ -127,13 +126,11 @@ export default function ProjectWorksPage() {
 
     // Modals setup
     const workModal = useModal()
-    const boqCreateModal = useModal()
     const [selectedRecord, setSelectedRecord] = useState(null)
     const [modalMode, setModalMode] = useState('create')
     const [submitting, setSubmitting] = useState(false)
 
-    const [boqCreateWork, setBoqCreateWork] = useState(null)
-    const [boqSubmitting, setBoqSubmitting] = useState(false)
+    const [creatingBoqRowId, setCreatingBoqRowId] = useState(null)
 
     // Row actions setup
     const recordActions = useRecordActions({
@@ -188,41 +185,38 @@ export default function ProjectWorksPage() {
     }, [modalMode, selectedRecord, company, pageSize, pageNo, activeFilters, fetchWorks, refetchUtils])
 
     // BOQ Handlers
-    const handleRowClick = useCallback((row) => {
-        if (row.boq_header_pk != null) {
-            router.push(`/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${company}`)
-        } else {
-            if (can.createBoq) {
-                setBoqCreateWork(row)
-                boqCreateModal.show()
-            }
-        }
-    }, [company, router, boqCreateModal, can.createBoq])
-
-    const handleCreateBoq = useCallback(async (data) => {
-        setBoqSubmitting(true)
+    const handleAutoCreateBoq = useCallback(async (row) => {
+        if (creatingBoqRowId) return
+        setCreatingBoqRowId(row.project_work_id)
         try {
-            const created = await boqApi.create(data)
+            const created = await boqApi.create({
+                project: row.project_code,
+                project_work: row.project_work_id,
+                title: row.project_work_name,
+            })
             showToast('BOQ Header created successfully.', 'success')
-            boqCreateModal.hide()
-            setBoqCreateWork(null)
             router.push(`/project-management/boq-management/boq-items/${created.id}?company_id=${company}`)
         } catch (err) {
             showToast(err.message || 'Failed to create BOQ Header.', 'danger')
         } finally {
-            setBoqSubmitting(false)
+            setCreatingBoqRowId(null)
         }
-    }, [company, boqCreateModal, router])
+    }, [company, router, creatingBoqRowId])
+
+    const handleRowClick = useCallback((row) => {
+        if (row.boq_header_pk != null) {
+            router.push(`/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${company}`)
+        } else if (can.createBoq) {
+            handleAutoCreateBoq(row)
+        }
+    }, [company, router, can.createBoq, handleAutoCreateBoq])
 
     // Table columns & actions hook
     const { columns, actions } = useProjectWorksTableConfig({
         can,
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
-        onCreateBoq: (row) => {
-            setBoqCreateWork(row)
-            boqCreateModal.show()
-        },
+        onCreateBoq: handleAutoCreateBoq,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
         patchUrl,
@@ -313,28 +307,6 @@ export default function ProjectWorksPage() {
                     onHide={closeWorkModal}
                     onSave={handleSaveWork}
                     submitting={submitting}
-                />
-
-                <BoqModal
-                    show={boqCreateModal.open}
-                    mode="create"
-                    item={null}
-                    onHide={() => {
-                        boqCreateModal.hide()
-                        setBoqCreateWork(null)
-                    }}
-                    onSave={handleCreateBoq}
-                    submitting={boqSubmitting}
-                    prefilledWork={
-                        boqCreateWork
-                            ? {
-                                  project_code: boqCreateWork.project_code,
-                                  project_name: boqCreateWork.project_name,
-                                  project_work_id: boqCreateWork.project_work_id,
-                                  project_work_name: boqCreateWork.project_work_name,
-                              }
-                            : null
-                    }
                 />
 
                 {/* Global Action Modals (Delete / History / Model History) */}

@@ -21,7 +21,6 @@ import { showToast } from '@/utils/toast'
 import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi'
 import BoqItemAllModal from './components/BoqItemAllModal'
 import BoqItemFilters from './components/BoqItemFilters'
-import CreateBudgetModal from './components/CreateBudgetModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig'
 
@@ -151,38 +150,26 @@ export default function BoqItemsAllPage() {
         },
     })
 
-    // Create Budgeting Header modal state
-    const [budgetTarget, setBudgetTarget] = useState(null)
-    const [budgetCreating, setBudgetCreating] = useState(false)
-    const budgetCreateModal = useModal()
+    // Auto-create Budgeting Header from a BOQ item
+    const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null)
 
-    const openBudgetCreateModal = (row) => {
-        setBudgetTarget(row)
-        budgetCreateModal.show()
-    }
-
-    const closeBudgetCreateModal = () => {
-        budgetCreateModal.hide()
-        setBudgetTarget(null)
-    }
-
-    const handleBudgetCreate = async (data) => {
-        setBudgetCreating(true)
+    const handleAutoCreateBudget = useCallback(async (row) => {
+        if (creatingBudgetRowId) return
+        setCreatingBudgetRowId(row.id)
         try {
             const created = await boqBudgetingApi.create({
-                boq_header_line: String(budgetTarget.id),
-                title: data.title,
-                vat: data.vat,
+                boq_header_line: String(row.id),
+                title: row.item_name || row.code || '',
+                vat: 0,
             })
             showToast('Budgeting header created successfully.', 'success')
-            closeBudgetCreateModal()
             router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${company}&from=boq-items`)
         } catch (err) {
             showToast(err.message || 'Failed to create budgeting header.', 'danger')
         } finally {
-            setBudgetCreating(false)
+            setCreatingBudgetRowId(null)
         }
-    }
+    }, [company, router, creatingBudgetRowId])
 
     const openCreateModal = () => {
         setSelectedRecord(null)
@@ -232,9 +219,9 @@ export default function BoqItemsAllPage() {
         if (row.boq_budgeting_header_pk) {
             router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${company}&from=boq-items`)
         } else {
-            openBudgetCreateModal(row)
+            handleAutoCreateBudget(row)
         }
-    }, [company, router])
+    }, [company, router, handleAutoCreateBudget])
 
     // Table columns & actions hook
     const { columns, actions } = useBoqItemTableConfig({
@@ -242,7 +229,7 @@ export default function BoqItemsAllPage() {
         selectedCompanyId: company,
         onEdit: openEditModal,
         onBudget: (row) => router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${company}&from=boq-items`),
-        onCreateBudget: openBudgetCreateModal,
+        onCreateBudget: handleAutoCreateBudget,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
         router,
@@ -347,14 +334,6 @@ export default function BoqItemsAllPage() {
                     canCreateWorkBreakdown={canCreateWorkBreakdown}
                     canCreateWorkType={canCreateWorkType}
                     onRefreshUtils={refreshItemUtils}
-                />
-
-                {/* Create Budgeting Header modal */}
-                <CreateBudgetModal
-                    show={budgetCreateModal.open}
-                    onHide={closeBudgetCreateModal}
-                    onSave={handleBudgetCreate}
-                    submitting={budgetCreating}
                 />
 
                 {/* Global Action Modals (Delete / History / Model History) */}
