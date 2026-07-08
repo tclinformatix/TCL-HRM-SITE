@@ -1,11 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
 import InfoAlert from '@/components/ui/InfoAlert'
 import CardTabs from '@/components/ui/CardTabs'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import useTabState from '@/hooks/useTabState'
 import DefectsTab from './components/tabs/DefectsTab'
 import NcrsTab from './components/tabs/NcrsTab'
 import KpisTab from './components/tabs/KpisTab'
@@ -17,7 +17,7 @@ const SUB_TABS = [
 ]
 
 const QualityTab = ({ projectCode, companyId }) => {
-  const [activeTab, setActiveTab] = useState('defects')
+  const [activeTab, setActiveTab] = useTabState('subTab', 'defects')
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
     'view',
