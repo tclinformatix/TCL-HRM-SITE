@@ -258,11 +258,11 @@ export default function NcrDetailPage() {
 
                 {/* Non-conformity & Investigation details */}
                 <DetailsCard title="Investigation & Root Cause" className="border shadow-sm">
-                  <DetailsField label="Description" value={detail.description} xl={12} lg={12} md={12} />
-                  <DetailsField label="Non-conformity Detail" value={detail.nonconformity_detail} xl={12} lg={12} md={12} />
-                  <DetailsField label="Root Cause Analysis (RCA)" value={rcaLabel} xl={6} lg={6} sm={12} />
-                  <DetailsField label="Linked Defect" value={defectLabel} xl={6} lg={6} sm={12} />
-                  <DetailsField label="Disposition" value={dispositionLabel} xl={6} lg={6} sm={12} />
+                  <DetailsField label="Description" value={detail.description} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Non-conformity Detail" value={detail.nonconformity_detail} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Root Cause Analysis (RCA)" value={rcaLabel} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Linked Defect" value={defectLabel} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Disposition" value={dispositionLabel} xl={3} lg={4} sm={6} />
                 </DetailsCard>
               </div>
             </Col>
