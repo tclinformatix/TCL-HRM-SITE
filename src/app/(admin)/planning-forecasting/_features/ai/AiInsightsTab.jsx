@@ -11,8 +11,6 @@ import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import useOpt from '@/hooks/useOpt'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import {
   predictionApi, insightApi, AI_TARGETS, formatPredictedValue,
 } from './aiApi'
@@ -54,14 +52,6 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
   const [detailLoading, setDetailLoading] = useState(false)
   const pollRef = useRef(null)
 
-  const [utilsData, setUtilsData] = useState(null)
-  const [utilsLoading, setUtilsLoading] = useState(false)
-  const [companyId, setCompanyId] = useState('')
-  const [selectedTarget, setSelectedTarget] = useState('')
-
-  const companyOptions = useOpt(utilsData?.companies || [], 'id', 'company_name')
-  const targetOptions = useOpt(utilsData?.target_choices)
-
   const loadPredictions = useCallback(async () => {
     const d = await predictionApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL, status: 'active' }).catch(() => null)
     const rows = d?.results || []
@@ -81,21 +71,6 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
     }
   }, [projectCode])
 
-  const loadUtils = useCallback(async () => {
-    setUtilsLoading(true)
-    try {
-      const res = await predictionApi.utils().catch(() => null)
-      setUtilsData(res || null)
-      if (res?.companies?.length > 0) {
-        setCompanyId(res.companies[0].id)
-      }
-    } catch (err) {
-      console.error('Failed to load AI utils:', err)
-    } finally {
-      setUtilsLoading(false)
-    }
-  }, [])
-
   const loadAll = useCallback(async () => {
     setLoading(true)
     try {
@@ -103,7 +78,6 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
         insightApi.executiveSummary(SCOPE_LEVEL, projectCode).catch(() => null),
         loadPredictions(),
         loadInsights(),
-        loadUtils(),
       ])
       setSummary(s?.data || s)
     } catch (err) {
@@ -111,7 +85,7 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
     } finally {
       setLoading(false)
     }
-  }, [projectCode, loadPredictions, loadInsights, loadUtils])
+  }, [projectCode, loadPredictions, loadInsights])
 
   useEffect(() => { loadAll(); return () => clearTimeout(pollRef.current) }, [loadAll])
 
@@ -124,15 +98,7 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
   const runPrediction = useCallback(async (target) => {
     setRunning(target)
     try {
-      const payload = {
-        target,
-        scope_ref: projectCode,
-        scope_level: SCOPE_LEVEL,
-      }
-      if (companyId) {
-        payload.company_id = companyId
-      }
-      await predictionApi.predict(payload)
+      await predictionApi.predict({ target, scope_ref: projectCode, scope_level: SCOPE_LEVEL })
       showToast('Prediction queued — refreshing shortly…', 'info')
       // No task id is returned (async worker creates the new active row) → poll the list a few times.
       let tries = 0
@@ -149,13 +115,7 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
       showToast(err.message || 'Failed to queue prediction.', 'danger')
       setRunning(null)
     }
-  }, [projectCode, loadPredictions, companyId])
-
-  const handleRunPredictionFromDropdown = () => {
-    if (selectedTarget) {
-      runPrediction(selectedTarget)
-    }
-  }
+  }, [projectCode, loadPredictions])
 
   const openDetail = useCallback(async (id) => {
     setDetailLoading(true)
@@ -200,48 +160,6 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
           <IconifyIcon icon="solar:danger-triangle-broken" /> Risk AI Insights
         </Link>
       </div>
-
-      {/* Filters/Actions section */}
-      <Card className="border mb-3 shadow-sm bg-light-subtle">
-        <CardBody className="p-3">
-          <Row className="align-items-end g-2">
-            <Col xs={12} md={5}>
-              <UniversalSearchableDropdown
-                label="Company"
-                required
-                options={companyOptions}
-                value={companyId}
-                onChange={(e) => setCompanyId(e.target.value)}
-                placeholder={utilsLoading ? 'Loading companies...' : 'Select company...'}
-                showIcon={false}
-              />
-            </Col>
-            <Col xs={12} md={5}>
-              <UniversalSearchableDropdown
-                label="Forecast Target"
-                required
-                options={targetOptions}
-                value={selectedTarget}
-                onChange={(e) => setSelectedTarget(e.target.value)}
-                placeholder={utilsLoading ? 'Loading targets...' : 'Select target...'}
-                showIcon={false}
-              />
-            </Col>
-            <Col xs={12} md={2} className="d-grid">
-              <AppButton
-                variant="primary"
-                loading={running === selectedTarget && running !== null}
-                onClick={handleRunPredictionFromDropdown}
-                disabled={!companyId || !selectedTarget || running !== null}
-                icon="solar:play-broken"
-                style={{ height: 38 }}
-              >
-                Run Forecast
-              </AppButton>
-            </Col>
-          </Row>
-        </CardBody>
-      </Card>
 
       {/* Executive summary */}
       <Card className="border mb-3">
