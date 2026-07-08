@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Form, Alert } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -14,9 +14,13 @@ import { showToast } from '@/utils/toast'
  * `onCreate(values)` and returns the value to auto-select. This component then
  * emits `onChange({ target: { name, value } })` so it behaves like the dropdown.
  *
- * `fields` describes the inline create inputs, e.g.
- *   [{ name: 'name', label: 'Name', placeholder: 'e.g. Kilogram' },
- *    { name: 'symbol', label: 'Symbol', placeholder: 'e.g. KG' }]
+ * Two create modes:
+ *  1. Inline (default): supply `fields` + `onCreate(values) => value`. A small
+ *     inline form is revealed below the dropdown, e.g.
+ *       [{ name: 'name', label: 'Name', placeholder: 'e.g. Kilogram' }]
+ *  2. Modal: supply `renderCreateModal({ show, onClose, onCreated }) => node`.
+ *     The "+" opens a caller-provided modal (for heavy create forms). The caller
+ *     runs the API + refresh, then calls `onCreated(value)` to auto-select.
  */
 const CreatableSearchSelect = ({
   // ── dropdown passthrough ──
@@ -34,10 +38,12 @@ const CreatableSearchSelect = ({
   canCreate = false,
   fields = [],
   onCreate,
+  renderCreateModal,
   createTitle = 'New Item',
   addButtonTitle = 'Create new',
   entityLabel = 'item',
 }) => {
+  const isModalMode = typeof renderCreateModal === 'function'
   const [showCreate, setShowCreate] = useState(false)
   const [values, setValues] = useState({})
   const [creating, setCreating] = useState(false)
@@ -54,6 +60,21 @@ const CreatableSearchSelect = ({
   const closeCreate = () => {
     setShowCreate(false)
     setError('')
+  }
+
+  // Keep the cascade tidy: if a parent selection is cleared (dropdown disabled),
+  // close any open create UI so we never create against a stale parent.
+  useEffect(() => {
+    if (disabled && showCreate) closeCreate()
+  }, [disabled, showCreate])
+
+  // Modal mode: caller ran the API + refresh and hands us the value to select.
+  const handleModalCreated = (selectedValue) => {
+    if (selectedValue !== undefined && selectedValue !== null) {
+      onChange?.({ target: { name, value: selectedValue } })
+    }
+    showToast(`${createTitle} created`, 'success')
+    closeCreate()
   }
 
   const setField = (key, val) => setValues((prev) => ({ ...prev, [key]: val }))
@@ -85,7 +106,8 @@ const CreatableSearchSelect = ({
     }
   }
 
-  const controlsDisabled = disabled || showCreate
+  // In modal mode the overlay handles input, so keep the dropdown enabled.
+  const controlsDisabled = disabled || (showCreate && !isModalMode)
 
   return (
     <>
@@ -117,7 +139,15 @@ const CreatableSearchSelect = ({
         </AppButton>
       )}
 
-      {showCreate && (
+      {/* Stop the modal's own <form> submit from bubbling (via React portal
+          event propagation) to any outer <form> this dropdown lives inside. */}
+      {showCreate && isModalMode && (
+        <div onSubmit={(e) => e.stopPropagation()}>
+          {renderCreateModal({ show: showCreate, onClose: closeCreate, onCreated: handleModalCreated })}
+        </div>
+      )}
+
+      {showCreate && !isModalMode && (
         <div className="border rounded p-3 mt-2 bg-light">
           <div className="fw-semibold small mb-2 text-primary">
             <IconifyIcon icon="solar:add-circle-broken" className="me-1" />{createTitle}

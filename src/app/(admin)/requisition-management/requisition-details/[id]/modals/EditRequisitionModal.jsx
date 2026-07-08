@@ -1,12 +1,21 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import { detailsApi } from '../utils/detailsApi'
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
 import { requisitionApi } from '../../../requisition-list/utils/requisitionApi'
 import { PRIORITY_OPTIONS } from '../../../requisition-list/utils/helper'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import { costCenterApi } from '../../../../accounting/accounting-configuration/utils/costCenterApi'
+import { warehouseApi } from '../../../../inventory-management/warehouse-management/utils/warehouseApi'
+
+const toWarehouseOpt = (w) => ({ value: w.id, label: `${w.name} (${w.code})` })
+const toCostCenterOpt = (c) => ({
+  value: c.id,
+  label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
+})
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, error }) => {
@@ -21,9 +30,17 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     expected_delivery_date: '',
   })
 
-  const [warehouses, setWarehouses] = useState([])
+  const [fromWarehouses, setFromWarehouses] = useState([])
+  const [toWarehouses, setToWarehouses] = useState([])
   const [costCenters, setCostCenters] = useState([])
   const [loadingOptions, setLoadingOptions] = useState(false)
+  const projectIdRef = useRef(null)
+
+  const companyId = requisition?.company_id
+
+  // Inline-create permissions
+  const { can: ccPerms } = useModulePermissions('accounting-configuration', ['create'])
+  const { can: whPerms } = useModulePermissions('warehouse-management', ['create'])
 
   // ── Initialise form from current requisition values ──────────────
   useEffect(() => {
@@ -49,25 +66,19 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     const load = async () => {
       setLoadingOptions(true)
       try {
-        const companyId = requisition?.company_id
         const utilsData = await requisitionApi.getManagementUtils(companyId, null, requisition?.project_code)
         if (cancelled) return
 
-        const whs = utilsData.warehouse || []
+        const companyWhs = (utilsData.company_warehouse || []).map(toWarehouseOpt)
+        const toWhs = (utilsData.warehouse || []).map(toWarehouseOpt)
         const ccs = utilsData.cost_center || []
 
-        setWarehouses(
-          whs.map((w) => ({
-            value: w.id,
-            label: `${w.name} (${w.code})`,
-          })),
-        )
-        setCostCenters(
-          ccs.map((c) => ({
-            value: c.id,
-            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
-          })),
-        )
+        const proj = (utilsData.projects || []).find((p) => p.project_code === requisition?.project_code)
+        projectIdRef.current = proj?.project_id ?? null
+
+        setFromWarehouses(companyWhs)
+        setToWarehouses(toWhs.length ? toWhs : companyWhs)
+        setCostCenters(ccs.map(toCostCenterOpt))
       } catch {
         // silent — form remains usable with whatever loaded
       } finally {
@@ -78,10 +89,36 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
     return () => {
       cancelled = true
     }
-  }, [show, requisition])
+  }, [show, requisition, companyId])
 
   // ── Helpers ──────────────────────────────────────────────────────
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
+
+  const handleCreateCostCenter = async (values) => {
+    const payload = {
+      cost_center_name: values.cost_center_name,
+      short_name: values.short_name || undefined,
+    }
+    if (projectIdRef.current) payload.cost_center_project = projectIdRef.current
+
+    const res = await costCenterApi.create(payload, companyId)
+    const created = res?.data || res
+    const opt = toCostCenterOpt(created)
+    setCostCenters((prev) => [opt, ...prev.filter((o) => o.value !== opt.value)])
+    return created.id
+  }
+
+  const handleCreateWarehouse = async (values) => {
+    const created = await warehouseApi.create({
+      name: values.name,
+      project: projectIdRef.current,
+      warehouse_type: 'SITE',
+    })
+    const opt = toWarehouseOpt(created)
+    setFromWarehouses((prev) => [opt, ...prev.filter((o) => o.value !== opt.value)])
+    setToWarehouses((prev) => [opt, ...prev.filter((o) => o.value !== opt.value)])
+    return created.id
+  }
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -141,45 +178,66 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
 
             {/* Cost Center */}
             <div className="col-md-6">
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="Cost Center"
+                name="cost_center"
                 value={form.cost_center}
                 onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}
                 loading={loadingOptions}
                 placeholder="Select cost center…"
                 disabled={submitting || loadingOptions}
-                showIcon={false}
+                canCreate={ccPerms.create}
+                createTitle="New Cost Center"
+                addButtonTitle="Create cost center"
+                entityLabel="cost center"
+                fields={[
+                  { name: 'cost_center_name', label: 'Name', placeholder: 'e.g. Site Office', required: true },
+                  { name: 'short_name', label: 'Short Name', placeholder: 'e.g. SO', required: false },
+                ]}
+                onCreate={handleCreateCostCenter}
               />
             </div>
 
-            {/* From Store */}
+            {/* From Store (all company warehouses) */}
             <div className="col-md-6">
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="From Store"
                 required
+                name="from_store"
                 value={form.from_store}
                 onChange={(e) => set('from_store', e.target.value)}
-                options={warehouses}
+                options={fromWarehouses}
                 loading={loadingOptions}
                 placeholder="Select store…"
                 disabled={submitting || loadingOptions}
-                showIcon={false}
+                canCreate={whPerms.create && !!projectIdRef.current}
+                createTitle="New Warehouse"
+                addButtonTitle="Create warehouse"
+                entityLabel="warehouse"
+                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                onCreate={handleCreateWarehouse}
               />
             </div>
 
-            {/* To Store */}
+            {/* To Store (project warehouses, company fallback) */}
             <div className="col-md-6">
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="To Store"
                 required
+                name="to_store"
                 value={form.to_store}
                 onChange={(e) => set('to_store', e.target.value)}
-                options={warehouses}
+                options={toWarehouses}
                 loading={loadingOptions}
                 placeholder="Select store…"
                 disabled={submitting || loadingOptions}
-                showIcon={false}
+                canCreate={whPerms.create && !!projectIdRef.current}
+                createTitle="New Warehouse"
+                addButtonTitle="Create warehouse"
+                entityLabel="warehouse"
+                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                onCreate={handleCreateWarehouse}
               />
             </div>
 

@@ -15,6 +15,7 @@ import ActionConfirmModal  from '@/components/modals/ActionConfirmModal';
 import BudgetItemModal     from './BudgetItemModal';
 import RecordConsumptionModal from './RecordConsumptionModal';
 import { useModal }       from '@/hooks/useModalView';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
 import { showToast }       from '@/utils/toast';
@@ -60,6 +61,23 @@ const BudgetItemsSection = ({
     const [itemCategories, setItemCategories] = useState([]);
     const [units,          setUnits]          = useState([]);
     const [labelMap,       setLabelMap]       = useState({});  // { raw_material: "Raw Material", ... }
+
+    // ── Inline-create permissions for the cascade dropdowns ───────────────────
+    const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
+        'item-category': ['create'],
+        'item-sub-category': ['create'],
+        'item': ['create'],
+    });
+    const canCreateCategory = hasFeaturePermission('item-category', 'create');
+    const canCreateSubCategory = hasFeaturePermission('item-sub-category', 'create');
+    const canCreateItem = hasFeaturePermission('item', 'create');
+
+    // Reload categories after an inline category create.
+    const refreshCategories = useCallback(async () => {
+        if (!companyId) return;
+        const data = await boqBudgetingLineApi.getUtils({ companyId });
+        setItemCategories(data.item_category || []);
+    }, [companyId]);
 
     // ── Table data ────────────────────────────────────────────────────────────
     const [sections,   setSections]   = useState({});  // { raw_material: { categories: [...], total_cost, total_quantity } }
@@ -563,6 +581,10 @@ const BudgetItemsSection = ({
                 units={units}
                 companyId={companyId}
                 remainingAmount={remainingAmount}
+                canCreateCategory={canCreateCategory}
+                canCreateSubCategory={canCreateSubCategory}
+                canCreateItem={canCreateItem}
+                refreshCategories={refreshCategories}
             />
 
             <RecordConsumptionModal

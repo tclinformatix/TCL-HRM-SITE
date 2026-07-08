@@ -1,14 +1,21 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { boqBudgetingLineApi } from '../../../utils/budgetApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import useOpt from '@/hooks/useOpt';
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
 import { formatNumber } from '@/utils/numberFormatter';
+import { itemCategoryApi } from '@/app/(admin)/inventory-management/item-category/utils/itemCategoryApi';
+import { itemSubcategoryApi } from '@/app/(admin)/inventory-management/item-sub-category/utils/itemSubcategoryApi';
+import { itemApi } from '@/app/(admin)/inventory-management/item/utils/itemApi';
+import CreateCategoryModal from '@/app/(admin)/inventory-management/item-category/modals/CreateCategoryModal';
+import CreateItemModal from '@/app/(admin)/inventory-management/item/modals/CreateItemModal';
+import { showToast } from '@/utils/toast';
 
 
 const EMPTY_FORM = {
@@ -34,6 +41,10 @@ const BudgetItemModal = ({
     units,              // units from initial utils call
     companyId,          // needed for cascading utils fetches
     remainingAmount,
+    canCreateCategory = false,
+    canCreateSubCategory = false,
+    canCreateItem = false,
+    refreshCategories,  // reloads section-level itemCategories after a category create
 }) => {
     const [formData, setFormData] = useState(EMPTY_FORM);
     const [showExceedConfirm, setShowExceedConfirm] = useState(false);
@@ -45,6 +56,40 @@ const BudgetItemModal = ({
     const [modalItems, setModalItems] = useState([]);
     const [subCatLoading, setSubCatLoading] = useState(false);
     const [itemsLoading, setItemsLoading] = useState(false);
+
+    // ── Inline/modal create support (category / sub-category / item) ──────────
+    const [createUtils, setCreateUtils] = useState(null);   // option lists for the Category/Item create modals
+    const [creatingCategory, setCreatingCategory] = useState(false);
+    const [creatingItem, setCreatingItem] = useState(false);
+
+    // Lazily load (once) the option lists the heavy Category/Item create modals need.
+    const ensureCreateUtils = useCallback(async () => {
+        if (!companyId) return null;
+        const [catU, itemU] = await Promise.all([
+            itemCategoryApi.getUtils(companyId),
+            itemApi.getUtils(companyId),
+        ]);
+        const u = {
+            // Category modal
+            valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
+            accountOptions: (catU?.accounts || []).map(a => ({ value: String(a.id), label: a.code ? `${a.name} (${a.code})` : a.name })),
+            // Item modal
+            itemCategoryOptions: (itemU?.categories || []).map(c => ({ value: String(c.id), label: c.name })),
+            uomOptions: (itemU?.uom || []).map(x => ({ value: String(x.id), label: `${x.name} (${x.symbol})` })),
+            warehouseOptions: (itemU?.warehouses || []).map(x => ({ value: String(x.id), label: x.name })),
+            taxCodeOptions: (itemU?.tax_codes || []).map(x => ({ value: String(x.id), label: x.name })),
+            itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
+        };
+        setCreateUtils(u);
+        return u;
+    }, [companyId]);
+
+    // Prefetch the create-modal option lists when the modal opens (only if allowed).
+    useEffect(() => {
+        if (show && companyId && !createUtils && (canCreateCategory || canCreateItem)) {
+            ensureCreateUtils().catch(() => {});
+        }
+    }, [show, companyId, createUtils, canCreateCategory, canCreateItem, ensureCreateUtils]);
 
     // ── Derived: planned cost = qty × rate ───────────────────────────────────
     const plannedCost = useMemo(() => {
@@ -179,6 +224,47 @@ const BudgetItemModal = ({
         setFormData(f => ({ ...f, boq_item: '' }));
     };
 
+    // ── Inline create: sub-category (parent = selected category) ──────────────
+    const handleCreateSubCategory = async ({ name }) => {
+        const created = await itemSubcategoryApi.create({ category: selectedCategory, name });
+        const data = await boqBudgetingLineApi.getUtils({ companyId, itemCategoryPk: selectedCategory });
+        setSubCategories(data.item_sub_category || []);
+        return String(created.id ?? created.pk);   // component emits onChange → handleSubCategoryChange
+    };
+
+    // ── Modal create: category (reuses CreateCategoryModal) ───────────────────
+    const handleCreateCategory = async (payload, onCreated) => {
+        setCreatingCategory(true);
+        try {
+            const created = await itemCategoryApi.create(payload);
+            if (refreshCategories) await refreshCategories();   // reload section-level itemCategories
+            onCreated(String(created.id ?? created.pk));        // component selects → handleCategoryChange
+        } catch (err) {
+            showToast(err.message || 'Failed to create category.', 'danger');
+        } finally {
+            setCreatingCategory(false);
+        }
+    };
+
+    // ── Modal create: item (reuses CreateItemModal) ───────────────────────────
+    const handleCreateItem = async (payload, onCreated) => {
+        setCreatingItem(true);
+        try {
+            const created = await itemApi.create(payload);
+            const data = await boqBudgetingLineApi.getUtils({
+                companyId,
+                itemCategoryPk: selectedCategory,
+                itemSubcategoryPk: selectedSubCategory,
+            });
+            setModalItems(data.items || []);
+            onCreated(String(created.id ?? created.pk));        // component selects → set('boq_item')
+        } catch (err) {
+            showToast(err.message || 'Failed to create item.', 'danger');
+        } finally {
+            setCreatingItem(false);
+        }
+    };
+
     const handleConfirmSave = () => {
         onSave({
             boq_item: formData.boq_item,
@@ -257,10 +343,11 @@ const BudgetItemModal = ({
                                 {/* Item Category */}
                                 <Col md={6} lg={4}>
                                     <Form.Group>
-                                        <UniversalSearchableDropdown
+                                        <CreatableSearchSelect
                                             options={categoryOptions}
                                             value={selectedCategory}
                                             onChange={e => handleCategoryChange(e.target.value)}
+                                            name="item_category"
                                             placeholder="Select Category"
                                             label={
                                                 <span>
@@ -269,6 +356,22 @@ const BudgetItemModal = ({
                                             }
                                             required
                                             showIcon={false}
+                                            canCreate={canCreateCategory}
+                                            createTitle="Category"
+                                            addButtonTitle="Add new category"
+                                            entityLabel="category"
+                                            renderCreateModal={({ show: showCat, onClose, onCreated }) => (
+                                                <CreateCategoryModal
+                                                    show={showCat}
+                                                    onHide={onClose}
+                                                    company={companyId}
+                                                    parentCategoryOptions={categoryOptions}
+                                                    valuationMethodOptions={createUtils?.valuationMethodOptions || []}
+                                                    accountOptions={createUtils?.accountOptions || []}
+                                                    submitting={creatingCategory}
+                                                    onSubmit={payload => handleCreateCategory(payload, onCreated)}
+                                                />
+                                            )}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -276,10 +379,11 @@ const BudgetItemModal = ({
                                 {/* Item Sub-Category */}
                                 <Col md={6} lg={4}>
                                     <Form.Group>
-                                        <UniversalSearchableDropdown
+                                        <CreatableSearchSelect
                                             options={subCategoryOptions}
                                             value={selectedSubCategory}
                                             onChange={e => handleSubCategoryChange(e.target.value)}
+                                            name="item_sub_category"
                                             placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
                                             label={
                                                 <span>
@@ -289,6 +393,12 @@ const BudgetItemModal = ({
                                             required
                                             disabled={!selectedCategory || subCatLoading}
                                             showIcon={false}
+                                            canCreate={canCreateSubCategory}
+                                            createTitle="Sub-category"
+                                            addButtonTitle="Add new sub-category"
+                                            entityLabel="sub-category"
+                                            fields={[{ name: 'name', label: 'Name', placeholder: 'e.g. Cement' }]}
+                                            onCreate={handleCreateSubCategory}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -296,10 +406,11 @@ const BudgetItemModal = ({
                                 {/* BOQ Item */}
                                 <Col md={6} lg={4}>
                                     <Form.Group>
-                                        <UniversalSearchableDropdown
+                                        <CreatableSearchSelect
                                             options={itemOptions}
                                             value={formData.boq_item}
                                             onChange={e => set('boq_item', e.target.value)}
+                                            name="boq_item"
                                             placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
                                             label={
                                                 <span>
@@ -309,6 +420,25 @@ const BudgetItemModal = ({
                                             required
                                             disabled={!selectedSubCategory || itemsLoading}
                                             showIcon={false}
+                                            canCreate={canCreateItem}
+                                            createTitle="Item"
+                                            addButtonTitle="Add new item"
+                                            entityLabel="item"
+                                            renderCreateModal={({ show: showItem, onClose, onCreated }) => (
+                                                <CreateItemModal
+                                                    show={showItem}
+                                                    onHide={onClose}
+                                                    company={companyId}
+                                                    categoryOptions={createUtils?.itemCategoryOptions || categoryOptions}
+                                                    uomOptions={createUtils?.uomOptions || unitOptions}
+                                                    warehouseOptions={createUtils?.warehouseOptions || []}
+                                                    taxCodeOptions={createUtils?.taxCodeOptions || []}
+                                                    valuationMethodOptions={createUtils?.itemValuationMethodOptions || []}
+                                                    submitting={creatingItem}
+                                                    initialFilters={{ category_id: selectedCategory, sub_category_id: selectedSubCategory }}
+                                                    onSubmit={payload => handleCreateItem(payload, onCreated)}
+                                                />
+                                            )}
                                         />
                                     </Form.Group>
                                 </Col>
