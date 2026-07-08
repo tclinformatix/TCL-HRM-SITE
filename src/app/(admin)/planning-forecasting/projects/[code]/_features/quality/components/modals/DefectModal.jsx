@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
+import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { defectApi } from '../../qualityApi'
 
@@ -52,40 +53,12 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
-  const severityOptions = useMemo(() => {
-    return Object.entries(utilsData?.severity || {}).map(([k, v]) => ({
-      value: k,
-      label: v,
-    }))
-  }, [utilsData?.severity])
-
-  const defectTypeOptions = useMemo(() => {
-    return Object.entries(utilsData?.defect_type || {}).map(([k, v]) => ({
-      value: k,
-      label: v,
-    }))
-  }, [utilsData?.defect_type])
-
-  const foundInOptions = useMemo(() => {
-    return Object.entries(utilsData?.defect_found_in || {}).map(([k, v]) => ({
-      value: k,
-      label: v,
-    }))
-  }, [utilsData?.defect_found_in])
-
-  const employeeOptions = useMemo(() => {
-    return (utilsData?.employees || []).map((e) => ({
-      value: e.employee_id,
-      label: `${e.employee_full_name} (${e.employee_id})`,
-    }))
-  }, [utilsData?.employees])
-
-  const entityIdOptions = useMemo(() => {
-    return (utilsData?.contents || []).map((c) => ({
-      value: c.id,
-      label: c.display_name,
-    }))
-  }, [utilsData?.contents])
+  const severityOptions = useOpt(utilsData?.severity)
+  const defectTypeOptions = useOpt(utilsData?.defect_type)
+  const foundInOptions = useOpt(utilsData?.defect_found_in)
+  const employeeOptions = useOpt(utilsData?.employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
+  const entityIdOptions = useOpt(utilsData?.contents, 'id', 'display_name')
+  const rcaOptions = useOpt(utilsData?.rca, 'id', 'content_type')
 
   const submit = async (e) => {
     e.preventDefault()
@@ -104,7 +77,7 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
         assigned_to: form.assigned_to || null,
         found_date: form.found_date || null,
         due_date: form.due_date || null,
-        rca: form.rca?.trim() || null,
+        rca: form.rca || null,
         entity_id: form.entity_id ? Number(form.entity_id) : null,
       }
 
@@ -217,11 +190,13 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
               </Col>
 
               <Col md={12}>
-                <Form.Label>RCA (Root Cause Analysis UUID)</Form.Label>
-                <Form.Control
+                <UniversalSearchableDropdown
+                  options={rcaOptions}
                   value={form.rca || ''}
+                  label="Root Cause Analysis (RCA)"
                   onChange={(e) => set('rca', e.target.value)}
-                  placeholder="e.g. rca-uuid-1234"
+                  placeholder="Select RCA"
+                  showIcon={false}
                 />
               </Col>
 
@@ -250,11 +225,11 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
           )}
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting || utilsLoading}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting || utilsLoading}>
             Cancel
           </AppButton>
           <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            Create
+            Create Item
           </AppButton>
         </Modal.Footer>
       </Form>
