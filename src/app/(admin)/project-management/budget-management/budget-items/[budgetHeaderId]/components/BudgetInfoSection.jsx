@@ -128,7 +128,7 @@ const BudgetInfoSection = ({
             <DetailsField label="Project Code" xl={3} lg={4} sm={6}>
                 {data?.boq_header_project_code ? (
                     <a
-                        href={`/project-management/project-works/${data?.boq_header_project_code}?from=budget-lines`}
+                        href={`/project-management/project/${data?.boq_header_project_code}?from=budget-lines`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-primary fw-semibold cursor-pointer font-monospace fs-13 text-decoration-none"

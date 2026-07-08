@@ -113,7 +113,7 @@ export default function ProjectPage() {
 
   const recordActions = useRecordActions({
     modelName: 'Project',
-    basePath: '/project-management/project-works',
+    basePath: '/project-management/project',
     selectedCompany: company,
     deleteApiFn: projectApi.delete,
     historyApiFn: projectApi.getHistory,
@@ -134,7 +134,7 @@ export default function ProjectPage() {
         showToast('Project created successfully.', 'success')
         projectModal.hide()
         if (res && res.project_code) {
-          router.push(`project-works/${res.project_code}`)
+          router.push(`/project-management/project/${res.project_code}`)
         } else {
           refetchUtils()
           fetchProjects(company, pageNo, pageSize, activeFilters)

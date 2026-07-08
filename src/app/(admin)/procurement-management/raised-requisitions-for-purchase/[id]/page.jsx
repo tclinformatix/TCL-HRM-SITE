@@ -299,7 +299,7 @@ const RaisedRequisitionDetailsPage = () => {
                     <DetailsFormField label="Project Code" xl={3} lg={4} sm={6}>
                       <div className="pt-1.5">
                         <DetailCodeLink
-                          href={projectId ? `/project-management/project-works/${projectId}` : ''}
+                          href={projectId ? `/project-management/project/${projectId}` : ''}
                           title="Click to view Project Details"
                         >
                           {record.requisition_info?.project_code || '—'}
@@ -350,7 +350,7 @@ const RaisedRequisitionDetailsPage = () => {
                 </DetailsField>
                 <DetailsField label="Project Code">
                   <DetailCodeLink
-                    href={projectId ? `/project-management/project-works/${projectId}` : ''}
+                    href={projectId ? `/project-management/project/${projectId}` : ''}
                     title="Click to view Project Details"
                   >
                     {record.requisition_info?.project_code || '—'}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import { formatNumber } from '@/utils/numberFormatter'
 
 export const usePurchaseOrderTableConfig = ({
   can,
@@ -71,7 +72,7 @@ export const usePurchaseOrderTableConfig = ({
         align: 'end',
         width: 130,
         render: (value, row) => {
-          const grand = value ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'
+          const grand = value ? formatNumber(value) : '0.000'
           const curr = row.purchase_currency_code || 'BDT'
           return <span className="fw-bold text-dark font-monospace">{curr} {grand}</span>
         },
@@ -82,7 +83,7 @@ export const usePurchaseOrderTableConfig = ({
         align: 'end',
         width: 130,
         render: (value, row) => {
-          const sub = value ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'
+          const sub = value ? formatNumber(value) : '0.000'
           const curr = row.purchase_currency_code || 'BDT'
           return <span className="text-dark font-monospace">{curr} {sub}</span>
         },
