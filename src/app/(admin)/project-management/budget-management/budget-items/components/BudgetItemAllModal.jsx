@@ -275,6 +275,11 @@ const BudgetItemAllModal = ({
         setFormData(f => ({ ...f, boq_item: '' }));
     };
 
+    const handleItemChange = (itemId) => {
+        const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
+        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
         onSave(
@@ -356,11 +361,7 @@ const BudgetItemAllModal = ({
                                                 value={selectedProjectCode}
                                                 onChange={e => handleProjectChange(e.target.value)}
                                                 placeholder={projLoading ? 'Loading…' : 'Select Project'}
-                                                label={
-                                                    <span>
-                                                        Project <span className="text-danger">*</span>
-                                                    </span>
-                                                }
+                                                label="Project"
                                                 required
                                                 disabled={projLoading}
                                                 showIcon={false}
@@ -376,11 +377,7 @@ const BudgetItemAllModal = ({
                                                 value={selectedBoqHeaderPk}
                                                 onChange={e => handleBoqHeaderChange(e.target.value)}
                                                 placeholder={boqHLoading ? 'Loading…' : 'Select BOQ Header'}
-                                                label={
-                                                    <span>
-                                                        BOQ Header <span className="text-danger">*</span>
-                                                    </span>
-                                                }
+                                                label="BOQ Header"
                                                 required
                                                 disabled={!selectedProjectCode || boqHLoading}
                                                 showIcon={false}
@@ -396,11 +393,7 @@ const BudgetItemAllModal = ({
                                                 value={selectedBoqItemPk}
                                                 onChange={e => handleBoqItemChange(e.target.value)}
                                                 placeholder={boqILoading ? 'Loading…' : 'Select BOQ Item'}
-                                                label={
-                                                    <span>
-                                                        BOQ Item <span className="text-danger">*</span>
-                                                    </span>
-                                                }
+                                                label="BOQ Item"
                                                 required
                                                 disabled={!selectedBoqHeaderPk || boqILoading}
                                                 showIcon={false}
@@ -416,11 +409,7 @@ const BudgetItemAllModal = ({
                                                 value={selectedBudgetHeaderPk}
                                                 onChange={e => handleBudgetHeaderChange(e.target.value)}
                                                 placeholder={budgHLoading ? 'Loading…' : 'Select Budget Header'}
-                                                label={
-                                                    <span>
-                                                        Budget Header <span className="text-danger">*</span>
-                                                    </span>
-                                                }
+                                                label="Budget Header"
                                                 required
                                                 disabled={!selectedBoqItemPk || budgHLoading}
                                                 showIcon={false}
@@ -437,7 +426,7 @@ const BudgetItemAllModal = ({
                                                     value={selectedVersionPk}
                                                     onChange={e => setSelectedVersionPk(e.target.value)}
                                                     placeholder={verLoading ? 'Loading…' : 'Latest version'}
-                                                    label={<span>Version</span>}
+                                                    label="Version"
                                                     disabled={verLoading}
                                                     showIcon={false}
                                                 />
@@ -463,11 +452,7 @@ const BudgetItemAllModal = ({
                                         value={selectedCategory}
                                         onChange={e => handleCategoryChange(e.target.value)}
                                         placeholder="Select Category"
-                                        label={
-                                            <span>
-                                                Item Category <span className="text-danger">*</span>
-                                            </span>
-                                        }
+                                        label="Item Category"
                                         required
                                         showIcon={false}
                                     />
@@ -482,11 +467,7 @@ const BudgetItemAllModal = ({
                                         value={selectedSubCategory}
                                         onChange={e => handleSubCategoryChange(e.target.value)}
                                         placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
-                                        label={
-                                            <span>
-                                                Item Sub-Category <span className="text-danger">*</span>
-                                            </span>
-                                        }
+                                        label="Item Sub-Category"
                                         required
                                         disabled={!selectedCategory || subCatLoading}
                                         showIcon={false}
@@ -500,13 +481,9 @@ const BudgetItemAllModal = ({
                                     <UniversalSearchableDropdown
                                         options={itemOptions}
                                         value={formData.boq_item}
-                                        onChange={e => set('boq_item', e.target.value)}
+                                        onChange={e => handleItemChange(e.target.value)}
                                         placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
-                                        label={
-                                            <span>
-                                                Item <span className="text-danger">*</span>
-                                            </span>
-                                        }
+                                        label="Item"
                                         required
                                         disabled={!selectedSubCategory || itemsLoading}
                                         showIcon={false}
@@ -522,11 +499,7 @@ const BudgetItemAllModal = ({
                                         value={formData.boq_item_type}
                                         onChange={e => set('boq_item_type', e.target.value)}
                                         placeholder="Select BOQ Item Type"
-                                        label={
-                                            <span>
-                                                BOQ Item Type <span className="text-danger">*</span>
-                                            </span>
-                                        }
+                                        label="BOQ Item Type"
                                         required
                                         showIcon={false}
                                     />
@@ -541,11 +514,7 @@ const BudgetItemAllModal = ({
                                         value={formData.unit}
                                         onChange={e => set('unit', e.target.value)}
                                         placeholder="Select Unit"
-                                        label={
-                                            <span>
-                                                Unit <span className="text-danger">*</span>
-                                            </span>
-                                        }
+                                        label="Unit"
                                         required
                                         showIcon={false}
                                     />
