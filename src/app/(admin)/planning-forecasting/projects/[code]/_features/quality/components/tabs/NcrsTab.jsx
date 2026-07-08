@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
@@ -16,6 +17,7 @@ import DispositionModal from '../modals/DispositionModal'
 import useNcrTableConfig from '../../hooks/useNcrTableConfig'
 
 const NcrsTab = ({ companyId, projectCode, can }) => {
+  const router = useRouter()
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -138,9 +140,17 @@ const NcrsTab = ({ companyId, projectCode, can }) => {
     }
   }
 
+  const handleView = useCallback(
+    (row) => {
+      router.push(`/planning-forecasting/projects/${projectCode}/ncrs/${row.id}`)
+    },
+    [router, projectCode]
+  )
+
   const { columns, actions } = useNcrTableConfig({
     can,
     utilsData,
+    onView: handleView,
     onHistory: (n) => {
       setSelected(n)
       historyModal.show()
@@ -180,18 +190,16 @@ const NcrsTab = ({ companyId, projectCode, can }) => {
         title="NCR / CAPA List"
         titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
-        hideSubHeader={false}
+        hideSubHeader={true}
         data={rows}
         columns={columns}
         actions={actions}
-        searchPlaceholder="Search NCRs..."
         pagination={pagination}
         tableLoading={loading || utilsLoading}
-        searchText={searchText}
-        onSearchChange={setSearchText}
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
         onPageChange={(p) => patchUrl({ page: String(p) })}
+        onRowClick={handleView}
         company={projectCode}
         emptyText="No non-conformance reports found."
       />

@@ -13,7 +13,7 @@ const sevColor = (s) => {
   return 'secondary'
 }
 
-export const useNcrTableConfig = ({ can, utilsData, onHistory, onDisposition, onClose, onDelete }) => {
+export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposition, onClose, onDelete }) => {
   const columns = useMemo(
     () => [
       {
@@ -58,6 +58,15 @@ export const useNcrTableConfig = ({ can, utilsData, onHistory, onDisposition, on
   const actions = useMemo(
     () => [
       {
+        key: 'view',
+        label: 'View',
+        icon: 'solar:eye-broken',
+        variant: 'soft-primary',
+        title: 'View Details',
+        visible: can?.view,
+        onClick: onView,
+      },
+      {
         key: 'disposition',
         label: 'Disposition',
         icon: 'solar:clipboard-check-broken',
@@ -94,7 +103,7 @@ export const useNcrTableConfig = ({ can, utilsData, onHistory, onDisposition, on
         onClick: onHistory,
       },
     ],
-    [can?.update, can?.delete, can?.auditView, onHistory, onDisposition, onClose, onDelete]
+    [can?.view, can?.update, can?.delete, can?.auditView, onView, onHistory, onDisposition, onClose, onDelete]
   )
 
   return { columns, actions }
