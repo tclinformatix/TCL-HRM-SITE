@@ -415,7 +415,7 @@ const BudgetItemsSection = ({
                                     </InputGroup.Text>
                                     <Form.Control
                                         className="border-start-0 bg-light"
-                                        placeholder="Search items…"
+                                        placeholder="Search BOQ item type, item/category/sub-category name…"
                                         value={searchText}
                                         onChange={e => setSearchText(e.target.value)}
                                     />

@@ -342,6 +342,7 @@ const SignatoryLayersPage = () => {
                     actions={actions}
                     pagination={pagination}
                     tableLoading={tableLoading}
+                    searchPlaceholder="Search by Name…"
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}

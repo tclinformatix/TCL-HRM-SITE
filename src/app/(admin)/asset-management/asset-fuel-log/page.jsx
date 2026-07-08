@@ -221,6 +221,7 @@ const AssetFuelLogPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by asset name, fuel type, slip no…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

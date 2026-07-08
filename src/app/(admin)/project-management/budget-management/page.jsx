@@ -227,6 +227,7 @@ const BudgetingPage = () => {
                             actions={actions}
                             pagination={pagination}
                             tableLoading={tableLoading}
+                            searchPlaceholder="Search by BOQ Header Code, Title, Project Code..."
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}

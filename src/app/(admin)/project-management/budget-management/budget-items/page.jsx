@@ -435,6 +435,7 @@ const BudgetItemsAllPage = () => {
                             labelMap={itemTypes}
                             pagination={pagination}
                             tableLoading={tableLoading || itemLoading}
+                            searchPlaceholder="Search by BOQ item type, item/category/sub-category name..."
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             pageSize={pageSize}

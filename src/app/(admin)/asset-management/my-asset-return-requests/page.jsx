@@ -271,6 +271,7 @@ const MyAssetReturnRequestsPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by asset name, asset code, category name, sub category name, status…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

@@ -12,6 +12,7 @@ const GroupedSmartTableSection = ({
   labelMap = {},
   pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
   tableLoading = false,
+  searchPlaceholder = 'Search...',
   searchText = '',
   onSearchChange,
   pageSize = 20,
@@ -55,7 +56,7 @@ const GroupedSmartTableSection = ({
             <TableSearch
               value={searchText}
               onChange={onSearchChange}
-              placeholder="Search..."
+              placeholder={searchPlaceholder}
               disabled={!company}
               width={searchWidth}
             />

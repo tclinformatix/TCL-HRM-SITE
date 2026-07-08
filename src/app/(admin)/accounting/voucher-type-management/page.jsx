@@ -213,6 +213,7 @@ const JournalTypeManagementPage = () => {
                             actions={actions}
                             pagination={pagination}
                             tableLoading={tableLoading}
+                            searchPlaceholder="Search by Code, Name, Category…"
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}

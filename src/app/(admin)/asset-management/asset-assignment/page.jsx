@@ -234,6 +234,7 @@ const AssetAssignmentPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by requester id, requester name, asset code, asset name, location name, project code, project code, operator id, operator name…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
