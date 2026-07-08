@@ -24,6 +24,7 @@ import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quo
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import SubmitResubmitReverseButtons from '@/components/legacy/SubmitResubmitReverseButtons'
+import { formatNumber } from '@/utils/numberFormatter'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -240,7 +241,7 @@ const PurchaseOrderDetailsPage = () => {
         expected_delivery_date: editExpectedDeliveryDate,
         delivery_address: editDeliveryAddress || null,
         remarks: editRemarks || null,
-        exchange_rate: Number(editExchangeRate).toFixed(6),
+        exchange_rate: Number(editExchangeRate).toFixed(3),
         purchase_currency_id: Number(editPurchaseCurrencyId),
         exchange_currency_id: Number(editExchangeCurrencyId),
         others_additional_particulars: Number(editOthersAmount) > 0 ? (editOthersParticulars || null) : null,
@@ -284,10 +285,7 @@ const PurchaseOrderDetailsPage = () => {
   // Helpers
   const formatCurrency = (value) => {
     if (value == null || isNaN(Number(value))) return '—'
-    return Number(value).toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })
+    return formatNumber(value)
   }
 
   const getStatusBadge = (statusValue) => {
@@ -499,10 +497,10 @@ const PurchaseOrderDetailsPage = () => {
                     <DetailsFormField
                       label="Exchange Rate"
                       type="number"
-                      step="0.000001"
+                      step="0.001"
                       value={editExchangeRate}
                       onChange={(e) => setEditExchangeRate(e.target.value)}
-                      placeholder="1.000000"
+                      placeholder="1.000"
                     />
 
                     <DetailsFormField
@@ -619,7 +617,7 @@ const PurchaseOrderDetailsPage = () => {
                   value={record.created_at ? new Date(record.created_at).toLocaleString('en-GB') : '—'}
                   fontMonospace
                 />
-                <DetailsField label="Exchange Rate" value={record.exchange_rate || '1.000000'} fontMonospace />
+                <DetailsField label="Exchange Rate" value={record.exchange_rate ? formatNumber(record.exchange_rate) : '1.000'} fontMonospace />
                 <DetailsField label="Purchase Currency" value={record.purchase_currency_code} />
                 <DetailsField label="Exchange Currency" value={record.exchange_currency_code} />
                 <DetailsField
@@ -634,12 +632,12 @@ const PurchaseOrderDetailsPage = () => {
                 />
                 <DetailsField
                   label="Discount Amount"
-                  value={record.discount_amount ? formatCurrency(record.discount_amount) : '0.00'}
+                  value={record.discount_amount ? formatCurrency(record.discount_amount) : '0.000'}
                   fontMonospace
                 />
                 <DetailsField
                   label={`Others (${record.others_additional_particulars || 'Additional Charges'})`}
-                  value={record.others_additional_particulars_amount ? formatCurrency(record.others_additional_particulars_amount) : '0.00'}
+                  value={record.others_additional_particulars_amount ? formatCurrency(record.others_additional_particulars_amount) : '0.000'}
                   fontMonospace
                 />
                 <DetailsField label="Delivery Address" xl={12} lg={12} sm={12}>
