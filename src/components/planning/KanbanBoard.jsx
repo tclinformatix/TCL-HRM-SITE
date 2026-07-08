@@ -10,6 +10,7 @@ const themeColors = {
   warning: '#f59e0b',
   info: '#06b6d4',
   secondary: '#64748b',
+  dark: '#0f172a',
 }
 
 /**
@@ -266,7 +267,6 @@ const KanbanBoard = ({
         }
         
         .kanban-column-header {
-          background: #ffffff !important;
           border-bottom: 1px solid #f1f5f9 !important;
           padding: 0.75rem 1rem !important;
         }
@@ -378,7 +378,10 @@ const KanbanBoard = ({
             >
               <div 
                 className="d-flex align-items-center justify-content-between rounded-top kanban-column-header"
-                style={{ borderTop: `3px solid ${themeColor}` }}
+                style={{ 
+                  borderTop: `3px solid ${themeColor}`,
+                  backgroundColor: `${themeColor}09`
+                }}
               >
                 <span className="fw-semibold fs-13 text-capitalize text-dark">{col.label}</span>
                 <span 

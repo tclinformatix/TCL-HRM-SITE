@@ -1,5 +1,4 @@
 import React from 'react'
-import { Badge } from 'react-bootstrap'
 import { Icon } from '@iconify/react'
 import formatDate from '@/utils/formatDate'
 import AppButton from '@/components/ui/AppButton'
@@ -7,13 +6,13 @@ import AppButton from '@/components/ui/AppButton'
 const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
   // Determine severity accent border and text colors
   const sev = defect.severity?.toLowerCase() || 'minor'
-  let accentColor = '#6c757d' // cosmetic / default
+  let accentColor = '#94a3b8' // Slate 400 default
   if (['critical', 'blocker'].includes(sev)) {
-    accentColor = '#dc3545' // critical / blocker (danger red)
+    accentColor = '#ef4444' // red
   } else if (['major', 'high'].includes(sev)) {
-    accentColor = '#fd7e14' // major / high (orange)
+    accentColor = '#f59e0b' // orange
   } else if (['minor'].includes(sev)) {
-    accentColor = '#0d6efd' // minor (blue)
+    accentColor = '#0f62fe' // blue
   }
 
   // Detect if the defect is past due
@@ -23,74 +22,105 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
   const assigneeName = defect.assigned_to_details?.employee_full_name || defect.assigned_to
   const initials = getInitials(assigneeName)
 
+  // Modern severity style badge
+  const severityStyles = {
+    critical: { bg: 'rgba(239, 68, 68, 0.08)', text: '#dc3545', border: '1px solid rgba(239, 68, 68, 0.2)' },
+    blocker: { bg: 'rgba(239, 68, 68, 0.08)', text: '#dc3545', border: '1px solid rgba(239, 68, 68, 0.2)' },
+    major: { bg: 'rgba(245, 158, 11, 0.08)', text: '#d97706', border: '1px solid rgba(245, 158, 11, 0.2)' },
+    high: { bg: 'rgba(245, 158, 11, 0.08)', text: '#d97706', border: '1px solid rgba(245, 158, 11, 0.2)' },
+    minor: { bg: 'rgba(15, 98, 254, 0.08)', text: '#0f62fe', border: '1px solid rgba(15, 98, 254, 0.2)' },
+    low: { bg: 'rgba(100, 116, 139, 0.08)', text: '#64748b', border: '1px solid rgba(100, 116, 139, 0.2)' },
+  }
+  const sevStyle = severityStyles[sev] || severityStyles.low
+
+  const buttonStyle = {
+    padding: '5px 8px',
+    fontSize: '11px',
+    borderRadius: '6px',
+    border: 'none',
+    boxShadow: 'none',
+    transition: 'all 0.15s ease-in-out',
+  }
+
   return (
     <div
       className="d-flex flex-column h-100 py-1"
       style={{
         borderLeft: `4px solid ${accentColor}`,
-        paddingLeft: '12px',
-        paddingRight: '4px',
+        paddingLeft: '14px',
+        paddingRight: '2px',
       }}
     >
       {/* Top Header line: Bug reference ID and Severity Badge */}
       <div className="d-flex align-items-center justify-content-between mb-2">
-        <span className="text-primary font-monospace fw-semibold fs-11">
+        <span className="text-secondary font-monospace fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
           {defect.defect_ref}
         </span>
-        <Badge
-          bg="light"
-          text="dark"
-          className="border text-capitalize px-2 py-0.5"
-          style={{ fontSize: '9px', fontWeight: '500' }}
+        <span
+          className="text-capitalize px-2 py-0.5 rounded fw-semibold"
+          style={{ 
+            fontSize: '10px',
+            backgroundColor: sevStyle.bg,
+            color: sevStyle.text,
+            border: sevStyle.border
+          }}
         >
           {defect.severity}
-        </Badge>
+        </span>
       </div>
 
       {/* Defect Title */}
-      <div className="fw-semibold fs-13 text-dark mb-1 text-wrap text-break" style={{ lineHeight: '1.3' }}>
+      <div className="fw-semibold fs-13 text-dark mb-1 text-wrap text-break" style={{ lineHeight: '1.4', letterSpacing: '-0.1px' }}>
         {defect.title}
       </div>
 
       {/* Truncated Description Preview */}
       {defect.description && (
-        <div className="text-muted fs-11 mb-2 text-truncate-2" style={{ lineHeight: '1.3' }}>
+        <div className="text-muted fs-11 mb-2 text-truncate-2" style={{ lineHeight: '1.4' }}>
           {defect.description}
         </div>
       )}
 
       {/* Middle section: Metadata Badges (Due Date & Type) */}
-      <div className="d-flex flex-wrap gap-1.5 align-items-center mt-1 mb-2">
+      <div className="d-flex flex-wrap gap-2 align-items-center mt-1 mb-2">
         {defect.due_date && (
-          <Badge
-            bg={isOverdue ? 'danger-subtle' : 'light'}
-            text={isOverdue ? 'danger' : 'dark'}
-            className="border d-flex align-items-center gap-1 py-1 px-2"
-            style={{ fontSize: '10px', fontWeight: 'normal' }}
+          <span
+            className="d-inline-flex align-items-center gap-1 py-1 px-2 rounded"
+            style={{ 
+              fontSize: '10px', 
+              fontWeight: '500',
+              backgroundColor: isOverdue ? 'rgba(239, 68, 68, 0.08)' : '#f1f5f9',
+              color: isOverdue ? '#ef4444' : '#475569',
+              border: isOverdue ? '1px solid rgba(239, 68, 68, 0.15)' : '1px solid #e2e8f0'
+            }}
           >
-            <Icon icon={isOverdue ? "solar:alarm-play-broken" : "solar:calendar-date-broken"} width="12" />
+            <Icon icon={isOverdue ? "solar:alarm-play-broken" : "solar:calendar-date-broken"} width="12" className={isOverdue ? "text-danger" : "text-secondary"} />
             <span>{formatDate(defect.due_date)}</span>
-          </Badge>
+          </span>
         )}
         {defect.defect_type && (
-          <Badge
-            bg="secondary-subtle"
-            text="secondary"
-            className="border-0 text-capitalize py-1 px-2"
-            style={{ fontSize: '10px', fontWeight: 'normal' }}
+          <span
+            className="text-capitalize py-1 px-2 rounded"
+            style={{ 
+              fontSize: '10px', 
+              fontWeight: '500',
+              backgroundColor: '#f1f5f9',
+              color: '#475569',
+              border: '1px solid #e2e8f0'
+            }}
           >
             {defect.defect_type.replace(/_/g, ' ')}
-          </Badge>
+          </span>
         )}
       </div>
 
       {/* Divider line */}
-      <div className="border-top my-1.5 opacity-50" />
+      <div style={{ borderTop: '1px solid #f1f5f9', margin: '8px 0' }} />
 
       {/* Bottom Footer Section: Actions & Assignee */}
       <div className="d-flex align-items-center justify-content-between mt-auto pt-1 pb-1">
         {/* Left Section: Actions */}
-        <div className="d-flex align-items-center gap-1">
+        <div className="d-flex align-items-center gap-1.5">
           {can?.update && onEdit && (
             <AppButton
               variant="soft-primary"
@@ -101,11 +131,7 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
                 onEdit()
               }}
               title="Edit Defect"
-              style={{
-                padding: '4px 8px',
-                fontSize: '11px',
-                borderRadius: '6px',
-              }}
+              style={buttonStyle}
             />
           )}
           {can?.delete && onDelete && (
@@ -118,11 +144,7 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
                 onDelete()
               }}
               title="Delete Defect"
-              style={{
-                padding: '4px 8px',
-                fontSize: '11px',
-                borderRadius: '6px',
-              }}
+              style={buttonStyle}
             />
           )}
           {can?.auditView && onHistory && (
@@ -135,11 +157,7 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
                 onHistory()
               }}
               title="View History"
-              style={{
-                padding: '4px 8px',
-                fontSize: '11px',
-                borderRadius: '6px',
-              }}
+              style={buttonStyle}
             />
           )}
         </div>
@@ -147,14 +165,15 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
         {/* Right Section: Assignee Circle Avatar */}
         {assigneeName ? (
           <div
-            className="d-flex align-items-center justify-content-center rounded-circle text-white fw-semibold"
+            className="d-flex align-items-center justify-content-center rounded-circle fw-semibold"
             style={{
-              width: '26px',
-              height: '26px',
-              backgroundColor: '#4e73df',
+              width: '28px',
+              height: '28px',
+              backgroundColor: '#f1f5f9',
+              color: '#475569',
+              border: '1px solid #cbd5e1',
               fontSize: '10px',
-              letterSpacing: '0.2px',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+              letterSpacing: '0.5px',
               flexShrink: 0,
             }}
             title={`Assigned to: ${assigneeName}`}
@@ -164,10 +183,10 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
         ) : (
           <div
             className="d-flex align-items-center justify-content-center rounded-circle bg-light border text-muted"
-            style={{ width: '26px', height: '26px', flexShrink: 0 }}
+            style={{ width: '28px', height: '28px', flexShrink: 0 }}
             title="Unassigned"
           >
-            <Icon icon="solar:user-circle-broken" width="15" />
+            <Icon icon="solar:user-circle-broken" width="16" />
           </div>
         )}
       </div>
@@ -183,9 +202,9 @@ function useMemoOverdue(dueDate, status) {
   return new Date(dueDate) < new Date()
 }
 
+// Get initials for avatar
 function getInitials(name) {
   if (!name) return ''
-  // If it's a code or ID like TCL10095, return first two characters
   if (/^[A-Z]{2,4}\d+$/i.test(name.trim())) {
     return name.trim().substring(0, 2).toUpperCase()
   }
