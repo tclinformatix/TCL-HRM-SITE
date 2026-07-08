@@ -3,11 +3,16 @@ import { Badge, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KanbanBoard from '@/components/planning/KanbanBoard'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { defectApi } from '../../qualityApi'
 import DefectModal from '../modals/DefectModal'
+import DefectCard from '../DefectCard'
 
 const DEFECT_COLUMNS = [
   { key: 'open', label: 'Open', variant: 'secondary' },
@@ -17,24 +22,45 @@ const DEFECT_COLUMNS = [
   { key: 'closed', label: 'Closed', variant: 'dark' },
 ]
 
-const sevColor = (s) => (['critical', 'blocker', 'high'].includes(s) ? 'danger' : ['major', 'medium'].includes(s) ? 'warning' : 'secondary')
+const sevColor = (s) => {
+  const low = s?.toLowerCase()
+  if (['critical', 'blocker', 'high'].includes(low)) return 'danger'
+  if (['major', 'medium'].includes(low)) return 'warning'
+  if (['minor', 'cosmetic'].includes(low)) return 'primary'
+  return 'secondary'
+}
 
 const DefectsTab = ({ companyId, projectCode, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
+  const historyModal = useModal()
+  const modelHistoryModal = useModal()
+  const deleteModal = useModal()
+  const [activeDefect, setActiveDefect] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  const fetchActiveHistory = useCallback(() => {
+    if (!activeDefect?.id) return Promise.resolve([])
+    return defectApi.history(activeDefect.id)
+  }, [activeDefect])
+
+  const fetchModelHistory = useCallback(() => {
+    return defectApi.modelHistory(projectCode)
+  }, [projectCode])
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const d = await defectApi.list(companyId)
-      setRows(d?.results || [])
+      const d = await defectApi.list(projectCode)
+      setRows(Array.isArray(d) ? d : d?.results || [])
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId])
+  }, [projectCode])
 
   useEffect(() => {
     load()
@@ -50,19 +76,36 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
     }
   }
 
-  const remove = async (d) => {
+  const remove = (d) => {
+    setSelected(d)
+    deleteModal.show()
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!selected) return
+    setDeleting(true)
     try {
-      await defectApi.remove(d.id)
+      await defectApi.remove(selected.id)
       showToast('Defect deleted.', 'success')
+      deleteModal.hide()
+      setSelected(null)
       load()
     } catch (err) {
-      showToast(err.message, 'danger')
+      showToast(err.message || 'Failed to delete defect.', 'danger')
+    } finally {
+      setDeleting(false)
     }
   }
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end gap-2 mb-2">
+        {can.auditViewModel && (
+          <ModelHistoryButton
+            onClick={modelHistoryModal.show}
+            title="View Defect Model Audit History"
+          />
+        )}
         {can.create && (
           <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
             New Defect
@@ -83,24 +126,49 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           items={rows}
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
-          renderCard={(d) => (
+          renderCard={(d) => <DefectCard defect={d} sevColor={sevColor} />}
+          renderActions={(d) => (
             <>
-              <div className="d-flex justify-content-between align-items-start gap-1">
-                <span className="fw-semibold fs-13">{d.title}</span>
-                <Badge bg={sevColor(d.severity)} className="text-capitalize" style={{ fontSize: 9 }}>{d.severity}</Badge>
-              </div>
-              <div className="text-muted font-monospace" style={{ fontSize: 10 }}>{d.defect_ref}</div>
-              {d.due_date && <div className="text-muted" style={{ fontSize: 10 }}>Due {formatDate(d.due_date)}</div>}
+              {can.delete && (
+                <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
+              )}
+              {can.auditView && (
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  icon="solar:history-bold"
+                  onClick={() => {
+                    setActiveDefect(d)
+                    historyModal.show()
+                  }}
+                  title="View History"
+                />
+              )}
             </>
           )}
-          renderActions={
-            can.delete
-              ? (d) => <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
-              : undefined
-          }
         />
       )}
       <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} projectCode={projectCode} onSuccess={load} />
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={fetchActiveHistory}
+        modelName={`Defect: ${activeDefect?.defect_ref || ''}`}
+      />
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={fetchModelHistory}
+      />
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleConfirmDelete}
+        title="Delete Defect"
+        message="Are you sure you want to delete this defect?"
+        itemName={selected?.title}
+        submitting={deleting}
+      />
     </>
   )
 }

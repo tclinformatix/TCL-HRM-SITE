@@ -24,12 +24,14 @@ const NCRS = `${QL}/ncrs`
 const KPIS = `${QL}/kpis`
 
 export const defectApi = {
-  list: (companyId, filters = {}) => GET(`${DEFECTS}/fetch-defects/${qs({ company_id: companyId, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${DEFECTS}/fetch-defects/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${DEFECTS}/create-defect/`, data),
   update: (id, data) => PATCH(`${DEFECTS}/${id}/update-defect/`, data),
   transition: (id, status) => POST(`${DEFECTS}/${id}/transition/`, { status }),
   remove: (id) => DELETE(`${DEFECTS}/${id}/delete-defect/`),
   utils: (projectCode) => GET(`${DEFECTS}/utils/${qs({ project_code: projectCode })}`),
+  history: (id) => GET(`${DEFECTS}/${id}/get-defect-history/`),
+  modelHistory: (projectCode) => GET(`${DEFECTS}/get-defect-model-history/${projectCode ? qs({ project_code: projectCode }) : ''}`),
 }
 
 export const inspectionApi = {

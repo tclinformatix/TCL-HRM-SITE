@@ -24,6 +24,8 @@ const QualityTab = ({ projectCode, companyId }) => {
     'create',
     'update',
     'delete',
+    'audit-view',
+    'audit-view-model',
   ])
 
   if (permissionsLoading) {
