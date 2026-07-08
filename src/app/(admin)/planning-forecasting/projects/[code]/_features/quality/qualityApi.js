@@ -25,6 +25,7 @@ const KPIS = `${QL}/kpis`
 
 export const defectApi = {
   list: (projectCode, filters = {}) => GET(`${DEFECTS}/fetch-defects/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${DEFECTS}/${id}/get-defect/`),
   create: (data) => POST(`${DEFECTS}/create-defect/`, data),
   update: (id, data) => PATCH(`${DEFECTS}/${id}/update-defect/`, data),
   transition: (id, status) => POST(`${DEFECTS}/${id}/transition/`, { status }),

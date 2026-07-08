@@ -3,7 +3,7 @@ import { Icon } from '@iconify/react'
 import formatDate from '@/utils/formatDate'
 import AppButton from '@/components/ui/AppButton'
 
-const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
+const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
   // Determine severity accent border and text colors
   const sev = defect.severity?.toLowerCase() || 'minor'
   let accentColor = '#94a3b8' // Slate 400 default
@@ -120,7 +120,20 @@ const DefectCard = ({ defect, can, onEdit, onDelete, onHistory }) => {
       {/* Bottom Footer Section: Actions & Assignee */}
       <div className="d-flex align-items-center justify-content-between mt-auto pt-1 pb-1">
         {/* Left Section: Actions */}
-        <div className="d-flex align-items-center gap-1.5">
+        <div className="d-flex align-items-center gap-2">
+          {onView && (
+            <AppButton
+              variant="soft-info"
+              size="sm"
+              icon="solar:eye-broken"
+              onClick={(e) => {
+                e.stopPropagation()
+                onView()
+              }}
+              title="View Defect Details"
+              style={buttonStyle}
+            />
+          )}
           {can?.update && onEdit && (
             <AppButton
               variant="soft-primary"

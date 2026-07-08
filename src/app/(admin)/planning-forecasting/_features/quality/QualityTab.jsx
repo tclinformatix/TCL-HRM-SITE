@@ -14,6 +14,7 @@ import KanbanBoard from '@/components/planning/KanbanBoard'
 import StatusBadge from '@/components/planning/StatusBadge'
 import KpiStat from '@/components/planning/KpiStat'
 import DefectCard from '../../projects/[code]/_features/quality/components/DefectCard'
+import DefectDetailModal from '../../projects/[code]/_features/quality/components/modals/DefectDetailModal'
 import { defectApi, ncrApi, qualityKpiApi } from './qualityApi'
 
 const ENTITY_TYPE_OPTIONS = [
@@ -49,7 +50,7 @@ const QualityTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
       <CardBody>
-        {activeTab === 'defects' && <DefectsView companyId={companyId} can={can} />}
+        {activeTab === 'defects' && <DefectsView companyId={companyId} projectCode={projectCode} can={can} />}
         {activeTab === 'ncrs' && <NcrsView companyId={companyId} can={can} />}
         {activeTab === 'kpis' && <KpisView companyId={companyId} projectCode={projectCode} can={can} />}
       </CardBody>
@@ -58,11 +59,13 @@ const QualityTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
 }
 
 // ── Defects (Kanban) ──
-const DefectsView = ({ companyId, can }) => {
+const DefectsView = ({ companyId, projectCode, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
+  const detailModal = useModal()
   const [selectedDefect, setSelectedDefect] = useState(null)
+  const [viewDefectId, setViewDefectId] = useState(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -139,6 +142,10 @@ const DefectsView = ({ companyId, can }) => {
             <DefectCard
               defect={d}
               can={can}
+              onView={() => {
+                setViewDefectId(d.id)
+                detailModal.show()
+              }}
               onEdit={() => {
                 setSelectedDefect(d)
                 modal.show()
@@ -157,6 +164,15 @@ const DefectsView = ({ companyId, can }) => {
         companyId={companyId}
         onSuccess={load}
         defect={selectedDefect}
+      />
+      <DefectDetailModal
+        show={detailModal.open}
+        onHide={() => {
+          detailModal.hide()
+          setViewDefectId(null)
+        }}
+        defectId={viewDefectId}
+        projectCode={projectCode}
       />
     </>
   )

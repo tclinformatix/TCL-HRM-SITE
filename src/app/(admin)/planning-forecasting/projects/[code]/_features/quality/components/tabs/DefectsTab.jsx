@@ -12,6 +12,7 @@ import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { defectApi } from '../../qualityApi'
 import DefectModal from '../modals/DefectModal'
+import DefectDetailModal from '../modals/DefectDetailModal'
 import DefectCard from '../DefectCard'
 
 const DEFECT_COLUMNS = [
@@ -51,10 +52,12 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   const historyModal = useModal()
   const modelHistoryModal = useModal()
   const deleteModal = useModal()
+  const detailModal = useModal()
   const [activeDefect, setActiveDefect] = useState(null)
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [selectedDefect, setSelectedDefect] = useState(null)
+  const [viewDefectId, setViewDefectId] = useState(null)
 
   const fetchActiveHistory = useCallback(() => {
     if (!activeDefect?.id) return Promise.resolve([])
@@ -158,6 +161,10 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
             <DefectCard
               defect={d}
               can={can}
+              onView={() => {
+                setViewDefectId(d.id)
+                detailModal.show()
+              }}
               onEdit={() => {
                 setSelectedDefect(d)
                 modal.show()
@@ -202,6 +209,15 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
         message="Are you sure you want to delete this defect?"
         itemName={selected?.title}
         submitting={deleting}
+      />
+      <DefectDetailModal
+        show={detailModal.open}
+        onHide={() => {
+          detailModal.hide()
+          setViewDefectId(null)
+        }}
+        defectId={viewDefectId}
+        projectCode={projectCode}
       />
     </>
   )
