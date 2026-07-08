@@ -255,7 +255,7 @@ const KanbanBoard = ({
 
           let bodyClass = "border border-top-0 rounded-bottom p-2 d-flex flex-column gap-2 bg-light bg-opacity-50 kanban-column-body"
           let bodyStyle = { minHeight: 180, transition: 'all 0.2s ease-in-out', flexGrow: 1 }
-          let wrapperStyle = { minWidth: 200, width: 0, transition: 'all 0.2s ease-in-out' }
+          let wrapperStyle = { minWidth: 310, width: 310, transition: 'all 0.2s ease-in-out' }
 
           if (draggingItem) {
             if (isValidTarget) {
@@ -299,11 +299,6 @@ const KanbanBoard = ({
                     >
                       <div className="card-body p-2">
                         {renderCard(it)}
-                        {renderActions && (
-                          <div className="d-flex align-items-center justify-content-end gap-1 mt-2">
-                            {renderActions(it)}
-                          </div>
-                        )}
                       </div>
                     </div>
                   )

@@ -154,39 +154,22 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           items={rows}
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
-          renderCard={(d) => <DefectCard defect={d} sevColor={sevColor} />}
-          allowedTransitions={ALLOWED_TRANSITIONS}
-          renderActions={(d) => (
-            <>
-              {can.update && (
-                <AppButton
-                  variant="soft-primary"
-                  size="sm"
-                  icon="solar:pen-broken"
-                  onClick={() => {
-                    setSelectedDefect(d)
-                    modal.show()
-                  }}
-                  title="Edit Defect"
-                />
-              )}
-              {can.delete && (
-                <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
-              )}
-              {can.auditView && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  icon="solar:history-bold"
-                  onClick={() => {
-                    setActiveDefect(d)
-                    historyModal.show()
-                  }}
-                  title="View History"
-                />
-              )}
-            </>
+          renderCard={(d) => (
+            <DefectCard
+              defect={d}
+              can={can}
+              onEdit={() => {
+                setSelectedDefect(d)
+                modal.show()
+              }}
+              onDelete={() => remove(d)}
+              onHistory={() => {
+                setActiveDefect(d)
+                historyModal.show()
+              }}
+            />
           )}
+          allowedTransitions={ALLOWED_TRANSITIONS}
         />
       )}
       <DefectModal

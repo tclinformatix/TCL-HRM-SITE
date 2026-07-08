@@ -135,30 +135,16 @@ const DefectsView = ({ companyId, can }) => {
           items={rows}
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
-          renderCard={(d) => <DefectCard defect={d} />}
-          renderActions={(d) => (
-            <>
-              {can.update && (
-                <AppButton
-                  variant="soft-primary"
-                  size="sm"
-                  icon="solar:pen-broken"
-                  onClick={() => {
-                    setSelectedDefect(d)
-                    modal.show()
-                  }}
-                  title="Edit Defect"
-                />
-              )}
-              {can.delete && (
-                <AppButton
-                  variant="soft-danger"
-                  size="sm"
-                  icon="solar:trash-bin-trash-broken"
-                  onClick={() => remove(d)}
-                />
-              )}
-            </>
+          renderCard={(d) => (
+            <DefectCard
+              defect={d}
+              can={can}
+              onEdit={() => {
+                setSelectedDefect(d)
+                modal.show()
+              }}
+              onDelete={() => remove(d)}
+            />
           )}
         />
       )}
