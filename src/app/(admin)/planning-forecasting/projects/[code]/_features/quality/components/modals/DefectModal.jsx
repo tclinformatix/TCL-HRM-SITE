@@ -225,11 +225,11 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
           )}
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting || utilsLoading}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting || utilsLoading}>
             Cancel
           </AppButton>
           <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            Create
+            Create Item
           </AppButton>
         </Modal.Footer>
       </Form>
