@@ -285,6 +285,7 @@ export default function ProjectWorksPage() {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={handleRowClick}
+                            searchPlaceholder="Search by Project Work name, Project Code..."
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             onClearSearch={() => {

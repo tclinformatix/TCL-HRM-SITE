@@ -293,6 +293,7 @@ const BoqItemsSection = ({
                 actions={actions}
                 pagination={pagination}
                 tableLoading={tableLoading || itemLoading}
+                searchPlaceholder="Search by Code, Item, Unit name and symbol..."
                 searchText={searchText}
                 onSearchChange={setSearchText}
                 onPageChange={(page) => fetchItems(page, activeBackendSearch.current)}

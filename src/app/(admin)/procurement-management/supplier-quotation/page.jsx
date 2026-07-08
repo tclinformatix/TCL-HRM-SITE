@@ -182,6 +182,7 @@ const SupplierQuotationsPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by Quotation No, Requisition No, Status…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}

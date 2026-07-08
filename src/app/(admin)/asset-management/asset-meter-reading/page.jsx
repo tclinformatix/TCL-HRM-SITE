@@ -208,6 +208,7 @@ const AssetMeterReadingPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by asset code, meter type…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

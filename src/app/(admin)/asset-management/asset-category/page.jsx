@@ -306,6 +306,7 @@ const AssetCategoryPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by Name, Code, Description, Residual, Rate…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

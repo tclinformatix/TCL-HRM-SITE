@@ -317,6 +317,7 @@ const AssetWorkLogPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by asset name, asset code, project name, operator name…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

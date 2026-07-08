@@ -246,6 +246,7 @@ const MyAssetRequestsPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by request type, project code, subcategory name, category name, status, duration type..."
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

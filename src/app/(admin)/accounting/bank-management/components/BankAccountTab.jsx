@@ -227,6 +227,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
           actions={actions}
           pagination={pagination}
           tableLoading={tableLoading}
+          searchPlaceholder="Search by Name, Short Name, Country, Status…"
           searchText={searchText}
           onSearchChange={setSearchText}
           pageSize={pageSize}
