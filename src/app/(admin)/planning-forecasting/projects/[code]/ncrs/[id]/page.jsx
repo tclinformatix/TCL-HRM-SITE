@@ -17,6 +17,7 @@ import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import { ncrApi } from '../../_features/quality/qualityApi'
 import DispositionModal from '../../_features/quality/components/modals/DispositionModal'
+import NcrModal from '../../_features/quality/components/modals/NcrModal'
 
 const sevColor = (s) => {
   const low = s?.toLowerCase()
@@ -41,6 +42,7 @@ export default function NcrDetailPage() {
 
   const dispoModal = useModal()
   const closeConfirmModal = useModal()
+  const editModal = useModal()
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
     'view',
@@ -48,6 +50,8 @@ export default function NcrDetailPage() {
     'update',
     'delete',
     'audit-view',
+    'submit',
+    'close',
   ])
 
   const loadDetail = useCallback(async () => {
@@ -145,7 +149,7 @@ export default function NcrDetailPage() {
     const isClosed = detail.status === 'closed'
     return (
       <div className="d-flex align-items-center gap-2">
-        {can.update && !isClosed && (
+        {can.submit && detail?.can_submit && !isClosed && (
           <AppButton
             variant="soft-info"
             size="sm"
@@ -155,7 +159,7 @@ export default function NcrDetailPage() {
             Disposition
           </AppButton>
         )}
-        {can.update && !isClosed && (
+        {can.close && !isClosed && (
           <AppButton
             variant="soft-success"
             size="sm"
@@ -167,7 +171,7 @@ export default function NcrDetailPage() {
         )}
       </div>
     )
-  }, [detail, can.update, dispoModal.show])
+  }, [detail, can.submit, can.close, dispoModal.show])
 
   if (permissionsLoading) {
     return (
@@ -206,7 +210,10 @@ export default function NcrDetailPage() {
           onBack={handleBack}
           api={ncrApi}
           can={can}
-          actions={['delete', 'history']}
+          actions={['edit', 'delete', 'history']}
+          canUpdate={can.update && detail?.can_edit}
+          setIsEditing={() => editModal.show()}
+          canDelete={can.delete}
           extraActions={extraActions}
           onDelete={() => ncrApi.remove(detail.id)}
           onDeleteSuccess={handleBack}
@@ -258,11 +265,11 @@ export default function NcrDetailPage() {
 
                 {/* Non-conformity & Investigation details */}
                 <DetailsCard title="Investigation & Root Cause" className="border shadow-sm">
-                  <DetailsField label="Description" value={detail.description} xl={12} lg={12} md={12} />
-                  <DetailsField label="Non-conformity Detail" value={detail.nonconformity_detail} xl={12} lg={12} md={12} />
-                  <DetailsField label="Root Cause Analysis (RCA)" value={rcaLabel} xl={6} lg={6} sm={12} />
-                  <DetailsField label="Linked Defect" value={defectLabel} xl={6} lg={6} sm={12} />
-                  <DetailsField label="Disposition" value={dispositionLabel} xl={6} lg={6} sm={12} />
+                  <DetailsField label="Description" value={detail.description} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Non-conformity Detail" value={detail.nonconformity_detail} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Root Cause Analysis (RCA)" value={rcaLabel} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Linked Defect" value={defectLabel} xl={3} lg={4} sm={6} />
+                  <DetailsField label="Disposition" value={dispositionLabel} xl={3} lg={4} sm={6} />
                 </DetailsCard>
               </div>
             </Col>
@@ -291,6 +298,16 @@ export default function NcrDetailPage() {
           utilsData={utilsData}
           utilsLoading={utilsLoading}
           onSuccess={loadDetail}
+        />
+
+        <NcrModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          projectCode={projectCode}
+          utilsData={utilsData}
+          utilsLoading={utilsLoading}
+          onSuccess={loadDetail}
+          ncr={detail}
         />
 
         <ActionConfirmModal

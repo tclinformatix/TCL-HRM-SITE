@@ -44,6 +44,7 @@ export const ncrApi = {
   list: (projectCode, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${NCRS}/${id}/get-ncr/`),
   create: (data) => POST(`${NCRS}/create-ncr/`, data),
+  update: (id, data) => PATCH(`${NCRS}/${id}/update-ncr/`, data),
   submitDisposition: (id, data) => POST(`${NCRS}/${id}/submit-disposition/`, data),
   close: (id) => POST(`${NCRS}/${id}/close/`),
   utils: (projectCode) => GET(`${NCRS}/utils/${qs({ project_code: projectCode })}`),
@@ -53,7 +54,7 @@ export const ncrApi = {
 }
 
 export const qualityKpiApi = {
-  fetch: (companyId, projectCode) => GET(`${KPIS}/fetch-kpis/${qs({ company_id: companyId, project: projectCode })}`),
+  fetch: (projectCode, filters = {}) => GET(`${KPIS}/fetch-kpis/${qs({ project: projectCode, ...filters })}`),
   compute: (data) => POST(`${KPIS}/compute/`, data),
   costOfNonconformance: (companyId, projectCode) => GET(`${KPIS}/cost-of-nonconformance/${qs({ company_id: companyId, project: projectCode })}`),
 }

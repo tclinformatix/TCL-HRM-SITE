@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { defectApi } from '../../qualityApi'
@@ -273,14 +273,16 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess, defect =
             </Row>
           )}
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="secondary" onClick={onHide} disabled={submitting || utilsLoading}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            {defect ? 'Save Changes' : 'Create Item'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Cancel"
+          submitLabel={defect ? 'Save Changes' : 'Create Item'}
+          submitting={submitting}
+          submitVariant="primary"
+          submitDisabled={utilsLoading}
+          cancelDisabled={utilsLoading}
+          className="bg-light py-2"
+        />
       </Form>
     </Modal>
   )

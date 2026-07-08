@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Button, Form, Modal, Spinner } from 'react-bootstrap'
+import { Form, Modal } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { ncrApi } from '../../qualityApi'
@@ -42,7 +43,7 @@ const DispositionModal = ({ show, onHide, ncr, utilsData, utilsLoading, onSucces
         <Modal.Body>
           {utilsLoading ? (
             <div className="text-center py-5 text-muted">
-              <Spinner animation="border" size="sm" className="me-2" />
+              <span className="spinner-border spinner-border-sm me-2" />
               Loading options…
             </div>
           ) : (
@@ -56,12 +57,16 @@ const DispositionModal = ({ show, onHide, ncr, utilsData, utilsLoading, onSucces
             />
           )}
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting || utilsLoading}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting || utilsLoading}>
-            {submitting ? <><Spinner size="sm" className="me-2" />Saving…</> : 'Submit'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Cancel"
+          submitLabel="Submit"
+          submitting={submitting}
+          submitVariant="primary"
+          submitDisabled={utilsLoading}
+          cancelDisabled={utilsLoading}
+          className="bg-light py-2"
+        />
       </Form>
     </Modal>
   )
