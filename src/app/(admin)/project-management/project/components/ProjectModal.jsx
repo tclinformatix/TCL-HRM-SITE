@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -25,7 +25,10 @@ const ProjectModal = ({
     const [projectTypes,  setProjectTypes]  = useState([]);
     const [locations,     setLocations]     = useState([]);
     const [managers,      setManagers]      = useState([]);
+    const [selectedManagerOpt, setSelectedManagerOpt] = useState(null);
     const [localError,    setLocalError]    = useState('');
+
+    const managerSearchTimer = useRef(null);
 
     const [typesLoading,      setTypesLoading]      = useState(false);
     const [locationsLoading,  setLocationsLoading]  = useState(false);
@@ -63,23 +66,30 @@ const ProjectModal = ({
         }
     };
 
-    // ── Load managers based on location ──────────────────────────────────────
-    const loadManagers = async (companyId, locationId) => {
-        if (!locationId) {
+    // ── On-demand manager search (company-scoped, fuzzy on the backend) ───────
+    const doManagerSearch = useCallback(async (companyId, term) => {
+        if (!companyId) {
             setManagers([]);
             return;
         }
         setManagersLoading(true);
-        setManagers([]);
         try {
-            const data = await projectApi.getUtils({ companyId, location_id: locationId });
-            setManagers(data.employees || []);
+            const data = await projectApi.searchEmployees(companyId, term);
+            setManagers(Array.isArray(data) ? data : (data?.employees || []));
         } catch {
             setManagers([]);
         } finally {
             setManagersLoading(false);
         }
-    };
+    }, []);
+
+    const handleManagerSearch = useCallback((term) => {
+        if (managerSearchTimer.current) clearTimeout(managerSearchTimer.current);
+        const companyId = formData.company;
+        managerSearchTimer.current = setTimeout(() => doManagerSearch(companyId, term), 300);
+    }, [doManagerSearch, formData.company]);
+
+    useEffect(() => () => managerSearchTimer.current && clearTimeout(managerSearchTimer.current), []);
 
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
@@ -102,6 +112,7 @@ const ProjectModal = ({
             setProjectTypes([]);
             setLocations([]);
             setManagers([]);
+            setSelectedManagerOpt(null);
             if (co) {
                 loadCompanyData(co);
             }
@@ -112,7 +123,8 @@ const ProjectModal = ({
                     const detail = await projectApi.getById(project.project_code);
                     const companyId = detail.project_type?.company?.id || preselectedCompany || '';
                     const locationId = detail.project_location?.id || '';
-                    const managerId = detail.manager?.employee_id || '';
+                    const mgr = detail.manager;
+                    const managerId = mgr?.employee_id || '';
 
                     setFormData({
                         company: companyId,
@@ -124,6 +136,15 @@ const ProjectModal = ({
                         manager: managerId,
                     });
 
+                    // Seed the assigned manager as a selectable option so it always
+                    // displays, even before the user searches for others.
+                    setManagers([]);
+                    setSelectedManagerOpt(
+                        mgr && mgr.employee_id
+                            ? { value: mgr.employee_id, label: mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id) }
+                            : null
+                    );
+
                     if (companyId) {
                         setTypesLoading(true);
                         setLocationsLoading(true);
@@ -134,18 +155,6 @@ const ProjectModal = ({
                         } finally {
                             setTypesLoading(false);
                             setLocationsLoading(false);
-                        }
-
-                        if (locationId) {
-                            setManagersLoading(true);
-                            try {
-                                const data = await projectApi.getUtils({ companyId, location_id: locationId });
-                                setManagers(data.employees || []);
-                            } finally {
-                                setManagersLoading(false);
-                            }
-                        } else {
-                            setManagers([]);
                         }
                     }
                 } catch (err) {
@@ -172,6 +181,7 @@ const ProjectModal = ({
         setProjectTypes([]);
         setLocations([]);
         setManagers([]);
+        setSelectedManagerOpt(null);
         setLocalError('');
         setShowTypeCreate(false);
         setNewTypeName('');
@@ -200,12 +210,9 @@ const ProjectModal = ({
     };
 
     const handleLocationChange = (val) => {
+        // Manager is company-scoped and search-driven now, so it no longer
+        // depends on the selected location.
         set('project_location', val);
-        set('manager', '');
-        setManagers([]);
-        if (formData.company && val) {
-            loadManagers(formData.company, val);
-        }
     };
 
     const handleSubmit = (e) => {
@@ -240,9 +247,19 @@ const ProjectModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const companyOptions     = useOpt(companies,    'id', 'company_name');
     const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
     const locationOptions    = useOpt(locations,    'id', 'location_name');
-    const managerOptions     = useOpt(managers,     'employee_id', e => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name);
+    const managerOptions = useMemo(() => {
+        const base = managers.map(e => ({
+            value: e.employee_id,
+            label: e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name,
+        }));
+        if (!selectedManagerOpt) return base;
+        return base.some(o => String(o.value) === String(selectedManagerOpt.value))
+            ? base
+            : [selectedManagerOpt, ...base];
+    }, [managers, selectedManagerOpt]);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -267,18 +284,20 @@ const ProjectModal = ({
                         {/* Company */}
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <UniversalSearchableDropdown
+                                    options={companyOptions}
                                     value={formData.company}
                                     onChange={e => handleCompanyChange(e.target.value)}
+                                    placeholder="Select Company"
+                                    label={
+                                        <span>
+                                            Company <span className="text-danger">*</span>
+                                        </span>
+                                    }
                                     required
-                                    disabled={true}
-                                >
-                                    <option value="">Select Company</option>
-                                    {companies.map(c => (
-                                        <option key={c.id} value={c.id}>{c.company_name}</option>
-                                    ))}
-                                </Form.Select>
+                                    disabled={isEdit || companies.length <= 1}
+                                    showIcon={false}
+                                />
                                 {isEdit && (
                                     <Form.Text className="text-muted">Company cannot be changed after creation.</Form.Text>
                                 )}
@@ -434,10 +453,18 @@ const ProjectModal = ({
                                 <UniversalSearchableDropdown
                                     options={managerOptions}
                                     value={formData.manager}
-                                    onChange={e => set('manager', e.target.value)}
-                                    placeholder={!formData.project_location ? 'Select location first' : managersLoading ? 'Loading managers…' : 'Select Manager'}
+                                    onChange={(e, opt) => {
+                                        const v = e.target.value;
+                                        set('manager', v);
+                                        setSelectedManagerOpt(v ? (opt || selectedManagerOpt) : null);
+                                    }}
+                                    placeholder={!formData.company ? 'Select company first' : 'Search manager…'}
+                                    emptyPlaceholder="Type to search employees…"
                                     label="Manager"
-                                    disabled={!formData.project_location || managersLoading || detailLoading}
+                                    serverSearch
+                                    onSearchChange={handleManagerSearch}
+                                    loading={managersLoading}
+                                    disabled={!formData.company || detailLoading}
                                     showIcon={false}
                                 />
                             </Form.Group>
