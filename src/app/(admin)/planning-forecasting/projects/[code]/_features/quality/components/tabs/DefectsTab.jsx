@@ -5,12 +5,14 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import KanbanBoard from '@/components/planning/KanbanBoard'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { defectApi } from '../../qualityApi'
 import DefectModal from '../modals/DefectModal'
+import DefectCard from '../DefectCard'
 
 const DEFECT_COLUMNS = [
   { key: 'open', label: 'Open', variant: 'secondary' },
@@ -34,7 +36,10 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   const modal = useModal()
   const historyModal = useModal()
   const modelHistoryModal = useModal()
+  const deleteModal = useModal()
   const [activeDefect, setActiveDefect] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   const fetchActiveHistory = useCallback(() => {
     if (!activeDefect?.id) return Promise.resolve([])
@@ -71,13 +76,24 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
     }
   }
 
-  const remove = async (d) => {
+  const remove = (d) => {
+    setSelected(d)
+    deleteModal.show()
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!selected) return
+    setDeleting(true)
     try {
-      await defectApi.remove(d.id)
+      await defectApi.remove(selected.id)
       showToast('Defect deleted.', 'success')
+      deleteModal.hide()
+      setSelected(null)
       load()
     } catch (err) {
-      showToast(err.message, 'danger')
+      showToast(err.message || 'Failed to delete defect.', 'danger')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -110,16 +126,7 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           items={rows}
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
-          renderCard={(d) => (
-            <>
-              <div className="d-flex justify-content-between align-items-start gap-1">
-                <span className="fw-semibold fs-13">{d.title}</span>
-                <Badge bg={sevColor(d.severity)} className="text-capitalize" style={{ fontSize: 9 }}>{d.severity}</Badge>
-              </div>
-              <div className="text-muted font-monospace" style={{ fontSize: 10 }}>{d.defect_ref}</div>
-              {d.due_date && <div className="text-muted" style={{ fontSize: 10 }}>Due {formatDate(d.due_date)}</div>}
-            </>
-          )}
+          renderCard={(d) => <DefectCard defect={d} sevColor={sevColor} />}
           renderActions={(d) => (
             <>
               {can.delete && (
@@ -152,6 +159,15 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
         show={modelHistoryModal.open}
         onHide={modelHistoryModal.hide}
         fetchData={fetchModelHistory}
+      />
+      <DeleteConfirmModal
+        show={deleteModal.open}
+        onHide={deleteModal.hide}
+        onConfirm={handleConfirmDelete}
+        title="Delete Defect"
+        message="Are you sure you want to delete this defect?"
+        itemName={selected?.title}
+        submitting={deleting}
       />
     </>
   )
