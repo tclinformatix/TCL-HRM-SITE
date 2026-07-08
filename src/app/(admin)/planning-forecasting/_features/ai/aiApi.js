@@ -42,6 +42,7 @@ export const predictionApi = {
   /** Queue an async run: { target, scope_ref, scope_level?, company_id?, as_of? } → 202. */
   predict: (data) => POST(`${PRED}/predict/`, data),
   accuracy: (filters = {}) => GET(`${PRED}/accuracy/${qs(filters)}`),
+  utils: () => GET(`${PRED}/utils/`),
 }
 
 export const insightApi = {

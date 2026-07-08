@@ -15,6 +15,8 @@ import {
   predictionApi, insightApi, formatPredictedValue
 } from '../../../../../_features/ai/aiApi'
 import InsightInbox from '../../../../../_features/ai/InsightInbox'
+import useOpt from '@/hooks/useOpt'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const BUDGET_TARGETS = [
   { value: 'overrun_prob', label: 'Cost-Overrun Probability', icon: 'solar:wallet-money-broken' },
@@ -49,6 +51,18 @@ export default function BudgetInsightsView() {
   const [detailLoading, setDetailLoading] = useState(false)
   const pollRef = useRef(null)
 
+  const [utilsData, setUtilsData] = useState(null)
+  const [utilsLoading, setUtilsLoading] = useState(false)
+  const [companyId, setCompanyId] = useState('')
+  const [selectedTarget, setSelectedTarget] = useState('')
+
+  const companyOptions = useOpt(utilsData?.companies || [], 'id', 'company_name')
+  const allTargetOptions = useOpt(utilsData?.target_choices)
+  const BUDGET_TARGET_KEYS = ['overrun_prob', 'burn_rate', 'cashflow']
+  const targetOptions = useMemo(() => {
+    return allTargetOptions.filter((opt) => BUDGET_TARGET_KEYS.includes(opt.value))
+  }, [allTargetOptions])
+
   const loadPredictions = useCallback(async () => {
     const d = await predictionApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL, status: 'active' }).catch(() => null)
     const rows = d?.results || []
@@ -77,6 +91,22 @@ export default function BudgetInsightsView() {
     }
   }, [projectCode])
 
+
+  const loadUtils = useCallback(async () => {
+    setUtilsLoading(true)
+    try {
+      const res = await predictionApi.utils().catch(() => null)
+      setUtilsData(res || null)
+      if (res?.companies?.length > 0) {
+        setCompanyId(res.companies[0].id)
+      }
+    } catch (err) {
+      console.error('Failed to load AI utils:', err)
+    } finally {
+      setUtilsLoading(false)
+    }
+  }, [])
+
   const loadAll = useCallback(async () => {
     setLoading(true)
     try {
@@ -84,6 +114,7 @@ export default function BudgetInsightsView() {
         insightApi.executiveSummary(SCOPE_LEVEL, projectCode).catch(() => null),
         loadPredictions(),
         loadInsights(),
+        loadUtils(),
       ])
       setSummary(s?.data || s)
     } catch (err) {
@@ -91,7 +122,7 @@ export default function BudgetInsightsView() {
     } finally {
       setLoading(false)
     }
-  }, [projectCode, loadPredictions, loadInsights])
+  }, [projectCode, loadPredictions, loadInsights, loadUtils])
 
   useEffect(() => {
     loadAll()
@@ -107,7 +138,15 @@ export default function BudgetInsightsView() {
   const runPrediction = useCallback(async (target) => {
     setRunning(target)
     try {
-      await predictionApi.predict({ target, scope_ref: projectCode, scope_level: SCOPE_LEVEL })
+      const payload = {
+        target,
+        scope_ref: projectCode,
+        scope_level: SCOPE_LEVEL,
+      }
+      if (companyId) {
+        payload.company_id = companyId
+      }
+      await predictionApi.predict(payload)
       showToast('Prediction queued — refreshing shortly…', 'info')
       let tries = 0
       const poll = () => {
@@ -123,7 +162,13 @@ export default function BudgetInsightsView() {
       showToast(err.message || 'Failed to queue prediction.', 'danger')
       setRunning(null)
     }
-  }, [projectCode, loadPredictions])
+  }, [projectCode, loadPredictions, companyId])
+
+  const handleRunPredictionFromDropdown = () => {
+    if (selectedTarget) {
+      runPrediction(selectedTarget)
+    }
+  }
 
   const openDetail = useCallback(async (id) => {
     setDetailLoading(true)
@@ -173,6 +218,48 @@ export default function BudgetInsightsView() {
           <strong>Advisory budget forecasts.</strong> These predictions target cost metrics (overruns, cashflow, burn rate). They are strictly advisory and never mutate your actual plans or records.
         </span>
       </InfoAlert>
+
+      {/* Filters/Actions section */}
+      <Card className="border mb-3 shadow-sm bg-light-subtle">
+        <CardBody className="p-3">
+          <Row className="align-items-end g-2">
+            <Col xs={12} md={5}>
+              <UniversalSearchableDropdown
+                label="Company"
+                required
+                options={companyOptions}
+                value={companyId}
+                onChange={(e) => setCompanyId(e.target.value)}
+                placeholder={utilsLoading ? 'Loading companies...' : 'Select company...'}
+                showIcon={false}
+              />
+            </Col>
+            <Col xs={12} md={5}>
+              <UniversalSearchableDropdown
+                label="Forecast Target"
+                required
+                options={targetOptions}
+                value={selectedTarget}
+                onChange={(e) => setSelectedTarget(e.target.value)}
+                placeholder={utilsLoading ? 'Loading targets...' : 'Select target...'}
+                showIcon={false}
+              />
+            </Col>
+            <Col xs={12} md={2} className="d-grid">
+              <AppButton
+                variant="primary"
+                loading={running === selectedTarget && running !== null}
+                onClick={handleRunPredictionFromDropdown}
+                disabled={!companyId || !selectedTarget || running !== null}
+                icon="solar:play-broken"
+                style={{ height: 38 }}
+              >
+                Run Forecast
+              </AppButton>
+            </Col>
+          </Row>
+        </CardBody>
+      </Card>
 
       {summary?.summary && (
         <Card className="border mb-3 shadow-sm">
