@@ -19,7 +19,7 @@ import { showToast } from '@/utils/toast'
 // Module-Specific API, Components, and Table Config
 import { projectWorkApi } from './utils/projectWorkApi'
 import { boqApi } from '../boq-management/utils/boqApi'
-import WorkModal from './[projectId]/components/WorkModal'
+import WorkModal from '../project/[projectId]/components/WorkModal'
 import BoqModal from '../boq-management/components/BoqModal'
 import ProjectWorksFilters from './components/ProjectWorksFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
