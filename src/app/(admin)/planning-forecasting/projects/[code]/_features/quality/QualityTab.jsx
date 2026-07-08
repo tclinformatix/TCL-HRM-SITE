@@ -52,7 +52,7 @@ const QualityTab = ({ projectCode, companyId }) => {
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
       <CardBody>
         {activeTab === 'defects' && <DefectsTab companyId={companyId} projectCode={projectCode} can={can} />}
-        {activeTab === 'ncrs' && <NcrsTab companyId={companyId} can={can} />}
+        {activeTab === 'ncrs' && <NcrsTab companyId={companyId} projectCode={projectCode} can={can} />}
         {activeTab === 'kpis' && <KpisTab companyId={companyId} projectCode={projectCode} can={can} />}
       </CardBody>
     </Card>

@@ -84,7 +84,7 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess, defect =
   const foundInOptions = useOpt(utilsData?.defect_found_in)
   const employeeOptions = useOpt(utilsData?.employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const entityIdOptions = useOpt(utilsData?.contents, 'id', 'display_name')
-  const rcaOptions = useOpt(utilsData?.rca, 'id', 'content_type_name')
+  const rcaOptions = useOpt(utilsData?.rca, 'id', 'root_cause')
 
   const submit = async (e) => {
     e.preventDefault()
