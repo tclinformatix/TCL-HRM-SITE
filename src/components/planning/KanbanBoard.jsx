@@ -72,10 +72,14 @@ const KanbanBoard = ({
     setDraggingItem(item)
     draggingItemRef.current = item
 
-    // Create a dynamic card placeholder
+    // Measure the actual height of the dragged card
+    const cardEl = e.currentTarget
+    const cardHeight = cardEl.offsetHeight || 140
+
+    // Create a dynamic card placeholder matching the exact height
     const placeholder = document.createElement('div')
     placeholder.className = 'card border border-primary border-dashed bg-primary bg-opacity-10 w-100'
-    placeholder.style.height = '85px'
+    placeholder.style.height = `${cardHeight}px`
     placeholder.style.pointerEvents = 'none'
     placeholder.id = 'kanban-drag-placeholder'
     placeholderRef.current = placeholder
@@ -84,7 +88,7 @@ const KanbanBoard = ({
     e.dataTransfer.effectAllowed = 'move'
 
     // Visually fade the dragging card
-    e.currentTarget.classList.add('opacity-25', 'border-dashed', 'border-primary')
+    cardEl.classList.add('opacity-25', 'border-dashed', 'border-primary')
   }
 
   const handleDragEnd = (e) => {
@@ -141,8 +145,9 @@ const KanbanBoard = ({
     }
   }
 
-  const handleDragOverCard = (e, colKey) => {
+  const handleDragOverCard = (e, colKey, cardItem) => {
     if (!draggingItemRef.current) return
+    if (draggingItemRef.current.id === cardItem.id) return // Ignore dragging over itself
     const currentStatus = getColumn(draggingItemRef.current)
     const isAllowed = colKey === currentStatus || (!allowedTransitions || allowedTransitions[currentStatus]?.includes(colKey))
     if (!isAllowed) return
@@ -257,7 +262,13 @@ const KanbanBoard = ({
           const isValidTarget = draggingItem && col.key !== currentStatus && (!allowedTransitions || allowedTransitions[currentStatus]?.includes(col.key))
 
           let bodyClass = "border border-top-0 rounded-bottom p-2 d-flex flex-column gap-2 bg-light bg-opacity-50 kanban-column-body"
-          let bodyStyle = { minHeight: 180, transition: 'all 0.2s ease-in-out', flexGrow: 1 }
+          let bodyStyle = {
+            minHeight: 180,
+            maxHeight: 'calc(100vh - 290px)',
+            overflowY: 'auto',
+            transition: 'all 0.2s ease-in-out',
+            flexGrow: 1
+          }
           let wrapperStyle = { minWidth: 310, width: 310, transition: 'all 0.2s ease-in-out' }
 
           if (draggingItem) {
@@ -294,7 +305,7 @@ const KanbanBoard = ({
                       draggable={onMove ? true : false}
                       onDragStart={(e) => handleDragStart(e, it)}
                       onDragEnd={handleDragEnd}
-                      onDragOver={(e) => handleDragOverCard(e, col.key)}
+                      onDragOver={(e) => handleDragOverCard(e, col.key, it)}
                       style={{
                         cursor: onMove ? 'grab' : 'default',
                         transition: 'opacity 0.15s ease',
