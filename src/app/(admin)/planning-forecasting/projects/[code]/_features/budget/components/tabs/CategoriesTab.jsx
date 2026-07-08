@@ -15,7 +15,7 @@ import { budgetCategoryApi } from '../../utils/budgetApi'
 import BudgetCategoryModal from '../modals/BudgetCategoryModal'
 import useCategoryTableConfig from '../../hooks/useCategoryTableConfig'
 
-export default function CategoriesView({ can, openHistory }) {
+export default function CategoriesView({ projectCode, can, openHistory }) {
   const createEditModal = useModal()
   const deleteModal = useModal()
 
@@ -49,8 +49,8 @@ export default function CategoriesView({ can, openHistory }) {
   )
 
   // Define API listing wrapper for useFetchList
-  const fetchCategoriesApi = useCallback((size, pageNum) => {
-    return budgetCategoryApi.list({
+  const fetchCategoriesApi = useCallback((projectCode, size, pageNum) => {
+    return budgetCategoryApi.list(projectCode, {
       page: pageNum,
       page_size: size,
     })
@@ -64,8 +64,10 @@ export default function CategoriesView({ can, openHistory }) {
   } = useFetchList(fetchCategoriesApi)
 
   const loadCategories = useCallback(() => {
-    fetchList('true', page, pageSize)
-  }, [fetchList, page, pageSize])
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize)
+    }
+  }, [fetchList, projectCode, page, pageSize])
 
   useEffect(() => {
     loadCategories()

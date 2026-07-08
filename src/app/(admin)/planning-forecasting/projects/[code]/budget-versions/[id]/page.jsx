@@ -121,12 +121,12 @@ export default function BudgetVersionDetailPage() {
   // Load Categories for the line form dropdown
   const loadCategories = useCallback(async () => {
     try {
-      const res = await budgetCategoryApi.list()
+      const res = await budgetCategoryApi.list(projectCode)
       setCategories(res?.results || res || [])
     } catch (err) {
       showToast(err.message || 'Failed to load categories.', 'danger')
     }
-  }, [])
+  }, [projectCode])
 
   useEffect(() => {
     loadDetail()

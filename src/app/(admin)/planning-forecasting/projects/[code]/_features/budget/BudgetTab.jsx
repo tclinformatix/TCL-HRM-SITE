@@ -369,7 +369,7 @@ const BudgetTab = ({ projectCode }) => {
 
           {/* CATEGORIES */}
           {activeTab === 'categories' && (
-            <CategoriesView can={can} openHistory={openHistory} />
+            <CategoriesView projectCode={projectCode} can={can} openHistory={openHistory} />
           )}
         </CardBody>
       </Card>

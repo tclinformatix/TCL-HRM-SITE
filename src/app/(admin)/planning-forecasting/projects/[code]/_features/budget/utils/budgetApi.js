@@ -66,7 +66,7 @@ export const lineApi = {
 }
 
 export const budgetCategoryApi = {
-  list: (filters = {}) => GET(`${CATS}/fetch-categories/${qs(filters)}`),
+  list: (projectCode, filters = {}) => GET(`${CATS}/fetch-categories/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${CATS}/create-category/`, data),
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),
