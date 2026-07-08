@@ -55,7 +55,19 @@ const DefectsView = ({ companyId, can }) => {
   const modal = useModal()
   const load = useCallback(async () => { setLoading(true); try { const d = await defectApi.list(companyId); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId])
   useEffect(() => { load() }, [load])
-  const move = async (defect, toStatus) => { try { await defectApi.transition(defect.id, toStatus); showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success'); load() } catch (err) { showToast(err.message || 'Transition not allowed.', 'danger') } }
+  const move = async (defect, toStatus) => {
+    const originalRows = [...rows]
+    setRows((prev) =>
+      prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
+    )
+    try {
+      await defectApi.transition(defect.id, toStatus)
+      showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success')
+    } catch (err) {
+      showToast(err.message || 'Transition not allowed.', 'danger')
+      setRows(originalRows)
+    }
+  }
   const remove = async (d) => { try { await defectApi.remove(d.id); showToast('Defect deleted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
 
   return (

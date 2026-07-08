@@ -19,7 +19,6 @@
     "@fullcalendar/list": "^6.1.13",
     "@fullcalendar/react": "^6.1.15",
     "@fullcalendar/timegrid": "^6.1.15",
-    "@hello-pangea/dnd": "^18.0.1",
     "@hookform/resolvers": "^3.3.4",
     "@react-google-maps/api": "^2.20.6",
     "@smastrom/react-rating": "^1.5.0",

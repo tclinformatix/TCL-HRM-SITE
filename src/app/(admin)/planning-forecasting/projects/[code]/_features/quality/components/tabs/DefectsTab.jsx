@@ -81,12 +81,17 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   }, [load])
 
   const move = async (defect, toStatus) => {
+    const originalRows = [...rows]
+    setRows((prev) =>
+      prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
+    )
+
     try {
       await defectApi.transition(defect.id, toStatus)
       showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success')
-      load()
     } catch (err) {
       showToast(err.message || 'Transition not allowed.', 'danger')
+      setRows(originalRows)
     }
   }
 
