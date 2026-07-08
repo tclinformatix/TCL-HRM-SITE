@@ -8,7 +8,15 @@ import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { defectApi } from '../../qualityApi'
 
-const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
+const ENTITY_TYPE_OPTIONS = [
+  { value: 'deliverable', label: 'Deliverable' },
+  { value: 'scopeitem', label: 'Scope Item' },
+  { value: 'scheduletask', label: 'Schedule Task' },
+  { value: 'milestone', label: 'Milestone' },
+  { value: 'inspection', label: 'Inspection' },
+]
+
+const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess, defect = null }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [utilsData, setUtilsData] = useState(null)
@@ -16,21 +24,39 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
 
   useEffect(() => {
     if (show) {
-      setForm({
-        title: '',
-        description: '',
-        severity: 'minor',
-        defect_type: 'workmanship',
-        found_in: 'inspection',
-        reported_by: '',
-        assigned_to: '',
-        found_date: '',
-        due_date: '',
-        rca: '',
-        entity_id: '',
-      })
+      if (defect) {
+        setForm({
+          title: defect.title || '',
+          description: defect.description || '',
+          severity: defect.severity || 'minor',
+          defect_type: defect.defect_type || 'workmanship',
+          found_in: defect.found_in || 'inspection',
+          reported_by: defect.reported_by || '',
+          assigned_to: defect.assigned_to || '',
+          found_date: defect.found_date || '',
+          due_date: defect.due_date || '',
+          rca: defect.rca || '',
+          entity_type: defect.entity_type || '',
+          entity_id: defect.entity_id || '',
+        })
+      } else {
+        setForm({
+          title: '',
+          description: '',
+          severity: 'minor',
+          defect_type: 'workmanship',
+          found_in: 'inspection',
+          reported_by: '',
+          assigned_to: '',
+          found_date: '',
+          due_date: '',
+          rca: '',
+          entity_type: '',
+          entity_id: '',
+        })
+      }
     }
-  }, [show])
+  }, [show, defect])
 
   useEffect(() => {
     if (show && projectCode) {
@@ -58,7 +84,7 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
   const foundInOptions = useOpt(utilsData?.defect_found_in)
   const employeeOptions = useOpt(utilsData?.employees, 'employee_id', (e) => `${e.employee_full_name} (${e.employee_id})`)
   const entityIdOptions = useOpt(utilsData?.contents, 'id', 'display_name')
-  const rcaOptions = useOpt(utilsData?.rca, 'id', 'content_type_name')
+  const rcaOptions = useOpt(utilsData?.rca, 'id', 'root_cause')
 
   const submit = async (e) => {
     e.preventDefault()
@@ -81,12 +107,22 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
         entity_id: form.entity_id ? Number(form.entity_id) : null,
       }
 
-      await defectApi.create(payload)
-      showToast('Defect created.', 'success')
+      if (form.entity_type) {
+        payload.entity_type = form.entity_type
+      }
+
+      if (defect) {
+        await defectApi.update(defect.id, payload)
+        showToast('Defect updated.', 'success')
+      } else {
+        await defectApi.create(payload)
+        showToast('Defect created.', 'success')
+      }
+
       if (onSuccess) onSuccess()
       onHide()
     } catch (err) {
-      showToast(err.message || 'Failed to create defect.', 'danger')
+      showToast(err.message || 'Failed to save defect.', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -95,7 +131,9 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New Defect</Modal.Title>
+        <Modal.Title className="fs-16 fw-semibold text-primary">
+          {defect ? 'Edit Defect' : 'New Defect'}
+        </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
@@ -200,7 +238,18 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
                 />
               </Col>
 
-              <Col md={12}>
+              <Col md={6}>
+                <UniversalSearchableDropdown
+                  options={ENTITY_TYPE_OPTIONS}
+                  value={form.entity_type || ''}
+                  label="Entity Type"
+                  onChange={(e) => set('entity_type', e.target.value)}
+                  placeholder="Select Entity Type"
+                  showIcon={false}
+                />
+              </Col>
+
+              <Col md={6}>
                 <UniversalSearchableDropdown
                   options={entityIdOptions}
                   value={form.entity_id || ''}
@@ -229,7 +278,7 @@ const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
             Cancel
           </AppButton>
           <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            Create Item
+            {defect ? 'Save Changes' : 'Create Item'}
           </AppButton>
         </Modal.Footer>
       </Form>

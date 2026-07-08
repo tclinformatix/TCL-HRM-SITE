@@ -25,6 +25,7 @@ const KPIS = `${QL}/kpis`
 
 export const defectApi = {
   list: (projectCode, filters = {}) => GET(`${DEFECTS}/fetch-defects/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${DEFECTS}/${id}/get-defect/`),
   create: (data) => POST(`${DEFECTS}/create-defect/`, data),
   update: (id, data) => PATCH(`${DEFECTS}/${id}/update-defect/`, data),
   transition: (id, status) => POST(`${DEFECTS}/${id}/transition/`, { status }),
@@ -40,10 +41,14 @@ export const inspectionApi = {
 }
 
 export const ncrApi = {
-  list: (companyId, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({ company_id: companyId, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${NCRS}/create-ncr/`, data),
   submitDisposition: (id, data) => POST(`${NCRS}/${id}/submit-disposition/`, data),
   close: (id) => POST(`${NCRS}/${id}/close/`, {}),
+  utils: (projectCode) => GET(`${NCRS}/utils/${qs({ project_code: projectCode })}`),
+  remove: (id) => DELETE(`${NCRS}/${id}/delete-ncr/`),
+  history: (id) => GET(`${NCRS}/${id}/get-ncr-history/`),
+  modelHistory: (projectCode) => GET(`${NCRS}/get-ncr-model-history/${projectCode ? qs({ project_code: projectCode }) : ''}`),
 }
 
 export const qualityKpiApi = {

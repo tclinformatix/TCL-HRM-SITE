@@ -13,7 +13,17 @@ import { formatAmount } from '@/utils/numberFormatter'
 import KanbanBoard from '@/components/planning/KanbanBoard'
 import StatusBadge from '@/components/planning/StatusBadge'
 import KpiStat from '@/components/planning/KpiStat'
+import DefectCard from '../../projects/[code]/_features/quality/components/DefectCard'
+import DefectDetailModal from '../../projects/[code]/_features/quality/components/modals/DefectDetailModal'
 import { defectApi, ncrApi, qualityKpiApi } from './qualityApi'
+
+const ENTITY_TYPE_OPTIONS = [
+  { value: 'deliverable', label: 'Deliverable' },
+  { value: 'scopeitem', label: 'Scope Item' },
+  { value: 'scheduletask', label: 'Schedule Task' },
+  { value: 'milestone', label: 'Milestone' },
+  { value: 'inspection', label: 'Inspection' },
+]
 
 const DEFECT_COLUMNS = [
   { key: 'open', label: 'Open', variant: 'secondary' },
@@ -40,7 +50,7 @@ const QualityTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
       <CardBody>
-        {activeTab === 'defects' && <DefectsView companyId={companyId} can={can} />}
+        {activeTab === 'defects' && <DefectsView companyId={companyId} projectCode={projectCode} can={can} />}
         {activeTab === 'ncrs' && <NcrsView companyId={companyId} can={can} />}
         {activeTab === 'kpis' && <KpisView companyId={companyId} projectCode={projectCode} can={can} />}
       </CardBody>
@@ -49,68 +59,288 @@ const QualityTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
 }
 
 // ── Defects (Kanban) ──
-const DefectsView = ({ companyId, can }) => {
+const DefectsView = ({ companyId, projectCode, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
-  const load = useCallback(async () => { setLoading(true); try { const d = await defectApi.list(companyId); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId])
-  useEffect(() => { load() }, [load])
-  const move = async (defect, toStatus) => { try { await defectApi.transition(defect.id, toStatus); showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success'); load() } catch (err) { showToast(err.message || 'Transition not allowed.', 'danger') } }
-  const remove = async (d) => { try { await defectApi.remove(d.id); showToast('Defect deleted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
+  const detailModal = useModal()
+  const [selectedDefect, setSelectedDefect] = useState(null)
+  const [viewDefectId, setViewDefectId] = useState(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const d = await defectApi.list(companyId)
+      setRows(d?.results || [])
+    } catch (err) {
+      showToast(err.message, 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [companyId])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const move = async (defect, toStatus) => {
+    const originalRows = [...rows]
+    setRows((prev) =>
+      prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
+    )
+    try {
+      await defectApi.transition(defect.id, toStatus)
+      showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success')
+    } catch (err) {
+      showToast(err.message || 'Transition not allowed.', 'danger')
+      setRows(originalRows)
+    }
+  }
+
+  const remove = async (d) => {
+    try {
+      await defectApi.remove(d.id)
+      showToast('Defect deleted.', 'success')
+      load()
+    } catch (err) {
+      showToast(err.message, 'danger')
+    }
+  }
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>New Defect</AppButton>}</div>
-      {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No defects. Failed inspections also auto-raise defects.</InfoAlert> : (
+      <div className="d-flex justify-content-end mb-2">
+        {can.create && (
+          <AppButton
+            variant="primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            onClick={() => {
+              setSelectedDefect(null)
+              modal.show()
+            }}
+          >
+            New Defect
+          </AppButton>
+        )}
+      </div>
+      {loading ? (
+        <div className="text-center py-4 text-muted">
+          <Spinner animation="border" size="sm" />
+        </div>
+      ) : rows.length === 0 ? (
+        <InfoAlert variant="info" className="mb-0">
+          No defects. Failed inspections also auto-raise defects.
+        </InfoAlert>
+      ) : (
         <KanbanBoard
           columns={DEFECT_COLUMNS}
           items={rows}
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
           renderCard={(d) => (
-            <>
-              <div className="d-flex justify-content-between align-items-start gap-1">
-                <span className="fw-semibold fs-13">{d.title}</span>
-                <Badge bg={sevColor(d.severity)} className="text-capitalize" style={{ fontSize: 9 }}>{d.severity}</Badge>
-              </div>
-              <div className="text-muted font-monospace" style={{ fontSize: 10 }}>{d.defect_ref}</div>
-              {d.due_date && <div className="text-muted" style={{ fontSize: 10 }}>Due {formatDate(d.due_date)}</div>}
-            </>
+            <DefectCard
+              defect={d}
+              can={can}
+              onView={() => {
+                setViewDefectId(d.id)
+                detailModal.show()
+              }}
+              onEdit={() => {
+                setSelectedDefect(d)
+                modal.show()
+              }}
+              onDelete={() => remove(d)}
+            />
           )}
-          renderActions={can.delete ? (d) => <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} /> : undefined}
         />
       )}
-      <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} onSuccess={load} />
+      <DefectModal
+        show={modal.open}
+        onHide={() => {
+          modal.hide()
+          setSelectedDefect(null)
+        }}
+        companyId={companyId}
+        onSuccess={load}
+        defect={selectedDefect}
+      />
+      <DefectDetailModal
+        show={detailModal.open}
+        onHide={() => {
+          detailModal.hide()
+          setViewDefectId(null)
+        }}
+        defectId={viewDefectId}
+        projectCode={projectCode}
+      />
     </>
   )
 }
 
-const DefectModal = ({ show, onHide, companyId, onSuccess }) => {
+const DefectModal = ({ show, onHide, companyId, onSuccess, defect = null }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ title: '', description: '', severity: 'minor', defect_type: '', found_in: '', due_date: '' }) }, [show])
+
+  useEffect(() => {
+    if (show) {
+      if (defect) {
+        setForm({
+          title: defect.title || '',
+          description: defect.description || '',
+          severity: defect.severity || 'minor',
+          defect_type: defect.defect_type || '',
+          found_in: defect.found_in || '',
+          due_date: defect.due_date || '',
+          entity_type: defect.entity_type || '',
+          entity_id: defect.entity_id || '',
+        })
+      } else {
+        setForm({
+          title: '',
+          description: '',
+          severity: 'minor',
+          defect_type: '',
+          found_in: '',
+          due_date: '',
+          entity_type: '',
+          entity_id: '',
+        })
+      }
+    }
+  }, [show, defect])
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
+
     setSubmitting(true)
-    try { await defectApi.create({ company_id: companyId, title: form.title.trim(), description: form.description, severity: form.severity, defect_type: form.defect_type || null, found_in: form.found_in || null, due_date: form.due_date || null }); showToast('Defect created.', 'success'); onSuccess(); onHide() }
-    catch (err) { showToast(err.message || 'Failed to create defect.', 'danger') } finally { setSubmitting(false) }
+    try {
+      const payload = {
+        company_id: companyId,
+        title: form.title.trim(),
+        description: form.description || '',
+        severity: form.severity || 'minor',
+        defect_type: form.defect_type || null,
+        found_in: form.found_in || null,
+        due_date: form.due_date || null,
+        entity_id: form.entity_id ? Number(form.entity_id) : null,
+      }
+
+      if (form.entity_type) {
+        payload.entity_type = form.entity_type
+      }
+
+      if (defect) {
+        await defectApi.update(defect.id, payload)
+        showToast('Defect updated.', 'success')
+      } else {
+        await defectApi.create(payload)
+        showToast('Defect created.', 'success')
+      }
+
+      onSuccess()
+      onHide()
+    } catch (err) {
+      showToast(err.message || 'Failed to save defect.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
   }
+
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
-      <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">New Defect</Modal.Title></Modal.Header>
+      <Modal.Header closeButton>
+        <Modal.Title className="fs-16 fw-semibold text-primary">
+          {defect ? 'Edit Defect' : 'New Defect'}
+        </Modal.Title>
+      </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
           <Row className="g-3">
-            <Col md={8}><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></Col>
-            <Col md={4}><UniversalSearchableDropdown options={DEFECT_SEVERITY} value={form.severity} label="Severity" onChange={(e) => set('severity', e.target.value)} showIcon={false} hidePlaceholderOption /></Col>
-            <Col md={6}><Form.Label>Defect Type</Form.Label><Form.Control value={form.defect_type} onChange={(e) => set('defect_type', e.target.value)} placeholder="e.g. workmanship" /></Col>
-            <Col md={6}><Form.Label>Due Date</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} /></Col>
-            <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
+            <Col md={8}>
+              <Form.Label>Title <span className="text-danger">*</span></Form.Label>
+              <Form.Control
+                value={form.title || ''}
+                onChange={(e) => set('title', e.target.value)}
+                autoFocus
+              />
+            </Col>
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                options={DEFECT_SEVERITY}
+                value={form.severity || ''}
+                label="Severity"
+                onChange={(e) => set('severity', e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Defect Type</Form.Label>
+              <Form.Control
+                value={form.defect_type || ''}
+                onChange={(e) => set('defect_type', e.target.value)}
+                placeholder="e.g. workmanship"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Due Date</Form.Label>
+              <Form.Control
+                type="date"
+                value={form.due_date || ''}
+                onChange={(e) => set('due_date', e.target.value)}
+              />
+            </Col>
+            <Col md={6}>
+              <UniversalSearchableDropdown
+                options={ENTITY_TYPE_OPTIONS}
+                value={form.entity_type || ''}
+                label="Entity Type"
+                onChange={(e) => set('entity_type', e.target.value)}
+                placeholder="Select Entity Type"
+                showIcon={false}
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Entity ID</Form.Label>
+              <Form.Control
+                type="number"
+                value={form.entity_id || ''}
+                onChange={(e) => set('entity_id', e.target.value)}
+                placeholder="e.g. 123"
+              />
+            </Col>
+            <Col md={12}>
+              <Form.Label>Description</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                value={form.description || ''}
+                onChange={(e) => set('description', e.target.value)}
+              />
+            </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button><Button variant="primary" type="submit" disabled={submitting}>{submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Create'}</Button></Modal.Footer>
+        <Modal.Footer className="bg-light py-2">
+          <Button variant="light" onClick={onHide} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button variant="primary" type="submit" disabled={submitting}>
+            {submitting ? (
+              <>
+                <Spinner size="sm" className="me-2" />
+                Saving…
+              </>
+            ) : defect ? (
+              'Save Changes'
+            ) : (
+              'Create'
+            )}
+          </Button>
+        </Modal.Footer>
       </Form>
     </Modal>
   )

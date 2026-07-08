@@ -12,15 +12,30 @@ import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { defectApi } from '../../qualityApi'
 import DefectModal from '../modals/DefectModal'
+import DefectDetailModal from '../modals/DefectDetailModal'
 import DefectCard from '../DefectCard'
 
 const DEFECT_COLUMNS = [
   { key: 'open', label: 'Open', variant: 'secondary' },
-  { key: 'in_progress', label: 'In Progress', variant: 'primary' },
+  { key: 'assigned', label: 'Assigned', variant: 'primary' },
+  { key: 'in_progress', label: 'In Progress', variant: 'warning' },
   { key: 'fixed', label: 'Fixed', variant: 'info' },
   { key: 'verified', label: 'Verified', variant: 'success' },
   { key: 'closed', label: 'Closed', variant: 'dark' },
+  { key: 'rejected', label: 'Rejected', variant: 'danger' },
+  { key: 'reopened', label: 'Reopened', variant: 'secondary' },
 ]
+
+const ALLOWED_TRANSITIONS = {
+  open: ['in_progress', 'assigned', 'rejected'],
+  assigned: ['rejected', 'open', 'in_progress', 'fixed'],
+  in_progress: ['rejected', 'assigned', 'fixed'],
+  fixed: ['verified', 'rejected', 'reopened'],
+  verified: ['closed', 'reopened'],
+  closed: ['reopened'],
+  rejected: ['open', 'reopened'],
+  reopened: ['in_progress', 'assigned', 'rejected'],
+}
 
 const sevColor = (s) => {
   const low = s?.toLowerCase()
@@ -37,9 +52,12 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   const historyModal = useModal()
   const modelHistoryModal = useModal()
   const deleteModal = useModal()
+  const detailModal = useModal()
   const [activeDefect, setActiveDefect] = useState(null)
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [selectedDefect, setSelectedDefect] = useState(null)
+  const [viewDefectId, setViewDefectId] = useState(null)
 
   const fetchActiveHistory = useCallback(() => {
     if (!activeDefect?.id) return Promise.resolve([])
@@ -67,12 +85,17 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   }, [load])
 
   const move = async (defect, toStatus) => {
+    const originalRows = [...rows]
+    setRows((prev) =>
+      prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
+    )
+
     try {
       await defectApi.transition(defect.id, toStatus)
       showToast(`Moved to ${toStatus.replace(/_/g, ' ')}.`, 'success')
-      load()
     } catch (err) {
       showToast(err.message || 'Transition not allowed.', 'danger')
+      setRows(originalRows)
     }
   }
 
@@ -100,16 +123,24 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   return (
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
+        {can.create && (
+          <AppButton
+            variant="primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            onClick={() => {
+              setSelectedDefect(null)
+              modal.show()
+            }}
+          >
+            New Defect
+          </AppButton>
+        )}
         {can.auditViewModel && (
           <ModelHistoryButton
             onClick={modelHistoryModal.show}
             title="View Defect Model Audit History"
           />
-        )}
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
-            New Defect
-          </AppButton>
         )}
       </div>
       {loading ? (
@@ -126,29 +157,39 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           items={rows}
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
-          renderCard={(d) => <DefectCard defect={d} sevColor={sevColor} />}
-          renderActions={(d) => (
-            <>
-              {can.delete && (
-                <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
-              )}
-              {can.auditView && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  icon="solar:history-bold"
-                  onClick={() => {
-                    setActiveDefect(d)
-                    historyModal.show()
-                  }}
-                  title="View History"
-                />
-              )}
-            </>
+          renderCard={(d) => (
+            <DefectCard
+              defect={d}
+              can={can}
+              onView={() => {
+                setViewDefectId(d.id)
+                detailModal.show()
+              }}
+              onEdit={() => {
+                setSelectedDefect(d)
+                modal.show()
+              }}
+              onDelete={() => remove(d)}
+              onHistory={() => {
+                setActiveDefect(d)
+                historyModal.show()
+              }}
+            />
           )}
+          allowedTransitions={ALLOWED_TRANSITIONS}
         />
       )}
-      <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} projectCode={projectCode} onSuccess={load} />
+      <DefectModal
+        show={modal.open}
+        onHide={() => {
+          modal.hide()
+          setSelectedDefect(null)
+        }}
+        companyId={companyId}
+        projectCode={projectCode}
+        onSuccess={load}
+        defect={selectedDefect}
+      />
       <RecordHistoryModal
         show={historyModal.open}
         onHide={historyModal.hide}
@@ -168,6 +209,15 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
         message="Are you sure you want to delete this defect?"
         itemName={selected?.title}
         submitting={deleting}
+      />
+      <DefectDetailModal
+        show={detailModal.open}
+        onHide={() => {
+          detailModal.hide()
+          setViewDefectId(null)
+        }}
+        defectId={viewDefectId}
+        projectCode={projectCode}
       />
     </>
   )
