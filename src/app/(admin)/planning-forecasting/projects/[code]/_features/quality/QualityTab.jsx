@@ -39,14 +39,6 @@ const QualityTab = ({ projectCode, companyId }) => {
 
   if (!can.view) return <AccessDeniedView tabName="Quality" />
 
-  if (!companyId) {
-    return (
-      <InfoAlert variant="info">
-        Open this project from the <strong>Projects</strong> list so the workspace knows its company.
-      </InfoAlert>
-    )
-  }
-
   return (
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />

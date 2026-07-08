@@ -42,9 +42,10 @@ export const inspectionApi = {
 
 export const ncrApi = {
   list: (projectCode, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({ project: projectCode, ...filters })}`),
+  get: (id) => GET(`${NCRS}/${id}/get-ncr/`),
   create: (data) => POST(`${NCRS}/create-ncr/`, data),
   submitDisposition: (id, data) => POST(`${NCRS}/${id}/submit-disposition/`, data),
-  close: (id) => POST(`${NCRS}/${id}/close/`, {}),
+  close: (id) => POST(`${NCRS}/${id}/close/`),
   utils: (projectCode) => GET(`${NCRS}/utils/${qs({ project_code: projectCode })}`),
   remove: (id) => DELETE(`${NCRS}/${id}/delete-ncr/`),
   history: (id) => GET(`${NCRS}/${id}/get-ncr-history/`),

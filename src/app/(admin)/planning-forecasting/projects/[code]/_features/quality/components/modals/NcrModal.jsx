@@ -64,9 +64,11 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
         payload.entity_id = form.entity_id.toString().trim()
       }
 
-      await ncrApi.create(payload)
+      const res = await ncrApi.create(payload)
       showToast('NCR raised.', 'success')
-      onSuccess()
+      if (typeof onSuccess === 'function') {
+        onSuccess(res?.data || res)
+      }
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to raise NCR.', 'danger')
