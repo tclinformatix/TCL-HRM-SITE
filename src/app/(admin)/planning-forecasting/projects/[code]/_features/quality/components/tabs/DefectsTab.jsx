@@ -16,11 +16,25 @@ import DefectCard from '../DefectCard'
 
 const DEFECT_COLUMNS = [
   { key: 'open', label: 'Open', variant: 'secondary' },
-  { key: 'in_progress', label: 'In Progress', variant: 'primary' },
+  { key: 'assigned', label: 'Assigned', variant: 'primary' },
+  { key: 'in_progress', label: 'In Progress', variant: 'warning' },
   { key: 'fixed', label: 'Fixed', variant: 'info' },
   { key: 'verified', label: 'Verified', variant: 'success' },
   { key: 'closed', label: 'Closed', variant: 'dark' },
+  { key: 'rejected', label: 'Rejected', variant: 'danger' },
+  { key: 'reopened', label: 'Reopened', variant: 'secondary' },
 ]
+
+const ALLOWED_TRANSITIONS = {
+  open: ['in_progress', 'assigned', 'rejected'],
+  assigned: ['rejected', 'open', 'in_progress', 'fixed'],
+  in_progress: ['rejected', 'assigned', 'fixed'],
+  fixed: ['verified', 'rejected', 'reopened'],
+  verified: ['closed', 'reopened'],
+  closed: ['reopened'],
+  rejected: ['open', 'reopened'],
+  reopened: ['in_progress', 'assigned', 'rejected'],
+}
 
 const sevColor = (s) => {
   const low = s?.toLowerCase()
@@ -100,16 +114,16 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   return (
     <>
       <div className="d-flex justify-content-end gap-2 mb-2">
+        {can.create && (
+          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
+            New Defect
+          </AppButton>
+        )}
         {can.auditViewModel && (
           <ModelHistoryButton
             onClick={modelHistoryModal.show}
             title="View Defect Model Audit History"
           />
-        )}
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
-            New Defect
-          </AppButton>
         )}
       </div>
       {loading ? (
@@ -127,6 +141,7 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           getColumn={(d) => d.status}
           onMove={can.update ? move : undefined}
           renderCard={(d) => <DefectCard defect={d} sevColor={sevColor} />}
+          allowedTransitions={ALLOWED_TRANSITIONS}
           renderActions={(d) => (
             <>
               {can.delete && (
