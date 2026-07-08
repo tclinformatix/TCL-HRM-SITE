@@ -210,7 +210,14 @@ const NcrsTab = ({ companyId, projectCode, can }) => {
         projectCode={projectCode}
         utilsData={utilsData}
         utilsLoading={utilsLoading}
-        onSuccess={load}
+        onSuccess={(newNcr) => {
+          createModal.hide()
+          if (newNcr?.id) {
+            router.push(`/planning-forecasting/projects/${projectCode}/ncrs/${newNcr.id}`)
+          } else {
+            load()
+          }
+        }}
       />
       <DispositionModal
         show={dispoModal.open}
