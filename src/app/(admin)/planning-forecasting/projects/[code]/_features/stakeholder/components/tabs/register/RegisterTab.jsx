@@ -19,7 +19,7 @@ import StakeholderModal from '../../modals/StakeholderModal'
 import useStakeholderTableConfig from '../../../hooks/useStakeholderTableConfig'
 import PowerInterestGrid from './PowerInterestGrid'
 
-const RegisterTab = ({ projectCode, companyId, can }) => {
+const RegisterTab = ({ projectCode, can }) => {
   const [selected, setSelected] = useState(null)
   
   // Dynamic drop-down lookup options from API utils
@@ -83,13 +83,13 @@ const RegisterTab = ({ projectCode, companyId, can }) => {
   })
 
   const fetchStakeholders = useCallback(
-    (cId, size, pageNum) => {
-      return stakeholderApi.list(companyId, projectCode, {
+    (unusedCId, size, pageNum) => {
+      return stakeholderApi.list(projectCode, {
         page: pageNum,
         page_size: size
       })
     },
-    [companyId, projectCode]
+    [projectCode]
   )
 
   const {
@@ -181,7 +181,7 @@ const RegisterTab = ({ projectCode, companyId, can }) => {
       <Row className="g-3">
         <Col lg={8}>
           <SmartTableSection
-            title="Stakeholder Register"
+            title="Register & Matrix List"
             titleBadge={pagination.totalRecords || 0}
             headerActions={headerActions}
             hideSubHeader={true}
@@ -206,7 +206,6 @@ const RegisterTab = ({ projectCode, companyId, can }) => {
         show={editModal.open}
         onHide={editModal.hide}
         projectCode={projectCode}
-        companyId={companyId}
         record={selected}
         onSuccess={loadStakeholders}
         kindOptions={kindOptions}

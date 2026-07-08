@@ -19,7 +19,7 @@ import { decisionApi, meetingApi, stakeholderApi } from '../../../utils/stakehol
 import DecisionModal from '../../modals/DecisionModal'
 import useDecisionTableConfig from '../../../hooks/useDecisionTableConfig'
 
-const DecisionsTab = ({ projectCode, companyId, can }) => {
+const DecisionsTab = ({ projectCode, can }) => {
   const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()
@@ -198,7 +198,7 @@ const DecisionsTab = ({ projectCode, companyId, can }) => {
   return (
     <>
       <SmartTableSection
-        title="Decisions"
+        title="Decisions List"
         titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
@@ -221,7 +221,6 @@ const DecisionsTab = ({ projectCode, companyId, can }) => {
         show={modal.open}
         onHide={modal.hide}
         projectCode={projectCode}
-        companyId={companyId}
         record={selected}
         onSuccess={(saved) => {
           loadDecisions()

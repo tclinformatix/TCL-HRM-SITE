@@ -25,11 +25,11 @@ const DEC = `${SH}/decisions`
 const ESC = `${SH}/escalations`
 
 export const stakeholderApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${REG}/fetch-stakeholders/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${REG}/fetch-stakeholders/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${REG}/create-stakeholder/`, data),
   update: (id, data) => PATCH(`${REG}/${id}/update-stakeholder/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-stakeholder/`),
-  interestMatrix: (companyId, projectCode) => GET(`${REG}/interest-matrix/${qs({ company_id: companyId, project: projectCode })}`),
+  interestMatrix: (projectCode) => GET(`${REG}/interest-matrix/${qs({ project: projectCode })}`),
   utils: (projectCode) => GET(`${REG}/utils/${qs({ project: projectCode })}`),
   fetchMetrics: (projectCode) => GET(`${REG}/fetch-stakeholders-metrics/${qs({ project: projectCode })}`),
   getHistory: (id) => GET(`${REG}/${id}/get-stakeholder-history/`),

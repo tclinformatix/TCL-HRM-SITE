@@ -9,15 +9,15 @@ import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { budgetCategoryApi } from '../../utils/budgetApi'
 
-export default function BudgetCategoryModal({ show, onHide, companyId, record, onSuccess }) {
+export default function BudgetCategoryModal({ show, onHide, record, onSuccess }) {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   // Adapter for useModuleUtils to fetch category utils dynamically when modal is shown
-  const fetchUtils = useCallback(async (cId, isShown) => {
-    if (!cId || !isShown) return null
-    return budgetCategoryApi.utils(cId)
+  const fetchUtils = useCallback(async (isShown) => {
+    if (!isShown) return null
+    return budgetCategoryApi.utils()
   }, [])
 
   const {
@@ -28,11 +28,11 @@ export default function BudgetCategoryModal({ show, onHide, companyId, record, o
   } = useModuleUtils(
     fetchUtils,
     {
-      cost_nature: { default: {}, deps: [companyId, show] },
-      budget_categories: { default: [], deps: [companyId, show] },
-      accounts: { default: [], deps: [companyId, show] },
+      cost_nature: { default: {}, deps: [show] },
+      budget_categories: { default: [], deps: [show] },
+      accounts: { default: [], deps: [show] },
     },
-    { companyId, skipMount: true }
+    { skipMount: true }
   )
 
   const costNatureOptions = useOpt(cost_nature)
@@ -82,7 +82,6 @@ export default function BudgetCategoryModal({ show, onHide, companyId, record, o
         })
       } else {
         await budgetCategoryApi.create({
-          company: companyId,
           name: form.name.trim(),
           code: form.code.trim() || undefined,
           cost_nature: form.cost_nature,

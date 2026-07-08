@@ -31,7 +31,7 @@ const SUB_TABS = [
   { eventKey: 'montecarlo', label: 'Monte-Carlo', icon: 'solar:dice-broken' },
 ]
 
-export default function ForecastTab({ projectCode, companyId }) {
+export default function ForecastTab({ projectCode }) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -84,7 +84,7 @@ export default function ForecastTab({ projectCode, companyId }) {
   // Fetch list of schedules
   useEffect(() => {
     setLoadingSched(true)
-    schedulesApi.list(null, projectCode)
+    schedulesApi.list(projectCode)
       .then((d) => {
         const rows = d?.results || []
         setSchedules(rows)
@@ -176,7 +176,7 @@ export default function ForecastTab({ projectCode, companyId }) {
           {activeTab === 'evm' && <EvmTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
           {activeTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} />}
           {activeTab === 'prediction' && <PredictionTab scheduleId={scheduleId} />}
-          {activeTab === 'delays' && <DelaysTab scheduleId={scheduleId} companyId={companyId} can={can} triggerConfirm={triggerConfirm} />}
+          {activeTab === 'delays' && <DelaysTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
           {activeTab === 'montecarlo' && <MonteCarloTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
         </CardBody>
       </Card>

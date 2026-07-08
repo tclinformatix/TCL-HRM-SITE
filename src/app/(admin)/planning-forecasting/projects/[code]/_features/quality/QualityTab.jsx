@@ -16,8 +16,9 @@ const SUB_TABS = [
   { eventKey: 'kpis', label: 'KPIs', icon: 'solar:chart-square-broken' },
 ]
 
-const QualityTab = ({ projectCode, companyId }) => {
+const QualityTab = ({ projectCode }) => {
   const [activeTab, setActiveTab] = useTabState('subTab', 'defects')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'defects'
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
     'view',
@@ -41,11 +42,11 @@ const QualityTab = ({ projectCode, companyId }) => {
 
   return (
     <Card className="border">
-      <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+      <CardTabs tabs={SUB_TABS} activeKey={validTab} onSelect={setActiveTab} />
       <CardBody>
-        {activeTab === 'defects' && <DefectsTab companyId={companyId} projectCode={projectCode} can={can} />}
-        {activeTab === 'ncrs' && <NcrsTab companyId={companyId} projectCode={projectCode} can={can} />}
-        {activeTab === 'kpis' && <KpisTab companyId={companyId} projectCode={projectCode} can={can} />}
+        {validTab === 'defects' && <DefectsTab projectCode={projectCode} can={can} />}
+        {validTab === 'ncrs' && <NcrsTab projectCode={projectCode} can={can} />}
+        {validTab === 'kpis' && <KpisTab projectCode={projectCode} can={can} />}
       </CardBody>
     </Card>
   )

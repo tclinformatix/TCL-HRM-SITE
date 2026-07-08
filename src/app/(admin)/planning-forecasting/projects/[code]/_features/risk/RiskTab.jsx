@@ -23,6 +23,7 @@ const SUB_TABS = [
 
 export default function RiskTab({ projectCode }) {
   const [activeTab, setActiveTab] = useTabState('subTab', 'register')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'register'
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
     'view',
@@ -38,18 +39,18 @@ export default function RiskTab({ projectCode }) {
 
   return (
     <Card className="border">
-      <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+      <CardTabs tabs={SUB_TABS} activeKey={validTab} onSelect={setActiveTab} />
       <CardBody>
-        {activeTab === 'register' && (
+        {validTab === 'register' && (
           <RegisterTab
             projectCode={projectCode}
             can={can}
           />
         )}
-        {activeTab === 'matrix' && <MatrixTab projectCode={projectCode} />}
-        {activeTab === 'issues' && <IssuesTab projectCode={projectCode} can={can} />}
-        {activeTab === 'logs' && <LogsTab projectCode={projectCode} can={can} />}
-        {activeTab === 'lessons' && <LessonsTab projectCode={projectCode} can={can} />}
+        {validTab === 'matrix' && <MatrixTab projectCode={projectCode} />}
+        {validTab === 'issues' && <IssuesTab projectCode={projectCode} can={can} />}
+        {validTab === 'logs' && <LogsTab projectCode={projectCode} can={can} />}
+        {validTab === 'lessons' && <LessonsTab projectCode={projectCode} can={can} />}
       </CardBody>
     </Card>
   )

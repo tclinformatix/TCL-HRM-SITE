@@ -16,7 +16,7 @@ const ENTITY_TYPE_OPTIONS = [
   { value: 'inspection', label: 'Inspection' },
 ]
 
-const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess, defect = null }) => {
+const DefectModal = ({ show, onHide, projectCode, onSuccess, defect = null }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [utilsData, setUtilsData] = useState(null)

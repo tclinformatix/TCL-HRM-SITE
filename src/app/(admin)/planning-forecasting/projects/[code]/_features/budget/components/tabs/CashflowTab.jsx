@@ -241,7 +241,7 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
             <Line data={data} options={options} height={320} />
           </div>
           <div>
-            <h6 className="fw-semibold mb-2 text-dark">Monthly Outflows</h6>
+            <h6 className="fw-semibold mb-2 text-dark">Cashflow List</h6>
             <TableView
               data={buckets}
               columns={columns}

@@ -19,7 +19,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
  * (frontend doc tier5 §Where it lives). Surfaces the active contract + WIP position and deep-links
  * to the full Construction & WIP page for the heavy workflows.
  */
-const ConstructionTab = ({ projectCode, companyId }) => {
+const ConstructionTab = ({ projectCode }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('project-construction', [
     'view',
     'create',
@@ -36,7 +36,7 @@ const ConstructionTab = ({ projectCode, companyId }) => {
     setLoading(true)
     try {
       const [c, w] = await Promise.all([
-        contractApi.list({ ...(companyId ? { company_id: companyId } : {}), project_code: projectCode }).catch(() => null),
+        contractApi.list({ project_code: projectCode }).catch(() => null),
         wipApi.report({ project_code: projectCode }).catch(() => null),
       ])
       setContracts(c?.results || [])
@@ -46,7 +46,7 @@ const ConstructionTab = ({ projectCode, companyId }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, projectCode, can.view])
+  }, [projectCode, can.view])
 
   useEffect(() => {
     if (can.view) {

@@ -5,14 +5,17 @@ import { Badge } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
-export const useDelaysTableConfig = ({ can, edit, remove, onHistory }) => {
+export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory }) => {
   const columns = useMemo(
     () => [
       {
         key: 'task_name',
         label: 'Task',
         underlineOnHover: true,
-        render: (val) => <span className="fw-medium text-dark">{val || '—'}</span>,
+        render: (val, row) => {
+          const name = val || tasks.find((t) => t.id === row.task)?.task_name || '—'
+          return <span className="fw-medium text-dark">{name}</span>
+        },
       },
       {
         key: 'delay_type',
@@ -50,7 +53,7 @@ export const useDelaysTableConfig = ({ can, edit, remove, onHistory }) => {
         render: (val) => <StatusBadge value={val} />,
       },
     ],
-    []
+    [tasks]
   )
 
   const actions = useMemo(

@@ -20,7 +20,6 @@ const PAGE_SIZE = 10
 
 export default function BaselineTab({
   projectCode,
-  companyId,
   statusOptions = [],
 }) {
   const router = useRouter()
@@ -60,26 +59,21 @@ export default function BaselineTab({
     handleClearFilters: handleResetFilter,
     handleFilterChange,
   } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
     filterKeys: ['status'],
-    urlCompanyKey: 'company_id',
     defaultPageSize: PAGE_SIZE,
   })
 
   // 3. Fetch list when parameters change
   useEffect(() => {
     if (projectCode && !permissionsLoading) {
-      fetchBaselines(companyId, pageNo, pageSize, activeFilters)
+      fetchBaselines('true', pageNo, pageSize, activeFilters)
     }
-  }, [projectCode, companyId, pageNo, pageSize, activeFilters, fetchBaselines, permissionsLoading])
+  }, [projectCode, pageNo, pageSize, activeFilters, fetchBaselines, permissionsLoading])
 
   // 4. Setup Record Actions
   const recordActions = useRecordActions({
     modelName: 'Scope Baseline',
     basePath: `/planning-forecasting/projects/${projectCode}/baselines`,
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
     historyApiFn: scopeApi.baselineHistory,
     modelHistoryApiFn: scopeApi.baselineModelHistory,
     recordLabel: (r) => `v${r.version_no} (${r.title || 'Untitled'})`,
@@ -90,9 +84,9 @@ export default function BaselineTab({
 
   const handleView = useCallback(
     (row) => {
-      router.push(`/planning-forecasting/projects/${projectCode}/baselines/${row.id}?company_id=${companyId}`)
+      router.push(`/planning-forecasting/projects/${projectCode}/baselines/${row.id}`)
     },
-    [router, projectCode, companyId]
+    [router, projectCode]
   )
 
   const { columns, actions } = useBaselineTableConfig({
@@ -131,7 +125,8 @@ export default function BaselineTab({
           />
 
           <SmartTableSection
-            label="Scope Baselines List"
+            title="Baselines List"
+            titleBadge={pagination.totalRecords || 0}
             data={baselines}
             columns={columns}
             actions={actions}
@@ -140,7 +135,7 @@ export default function BaselineTab({
             pageSize={pageSize}
             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
             onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={companyId || 'all'}
+            company="true"
             onRowClick={handleView}
             emptyText="No baselines created yet."
             selectCompanyText="Loading baselines..."
@@ -154,7 +149,7 @@ export default function BaselineTab({
         onHide={baselineModal.hide}
         projectCode={projectCode}
         onSuccess={(newBaseline) => {
-          router.push(`/planning-forecasting/projects/${projectCode}/baselines/${newBaseline.id}?company_id=${companyId}`)
+          router.push(`/planning-forecasting/projects/${projectCode}/baselines/${newBaseline.id}`)
         }}
       />
 

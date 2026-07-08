@@ -13,6 +13,9 @@ import formatDate from '@/utils/formatDate'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { stakeholderApi, meetingApi, actionItemApi, decisionApi, escalationApi } from './stakeholderApi'
 
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
 const KIND = [{ value: 'internal', label: 'Internal' }, { value: 'external', label: 'External' }]
 const ROLE = ['sponsor', 'client', 'end_user', 'regulator', 'supplier', 'team', 'pmo', 'executive', 'other'].map((v) => ({ value: v, label: v.replace(/_/g, ' ') }))
 const LMH = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
@@ -28,10 +31,20 @@ const SUB_TABS = [
   { eventKey: 'decisions', label: 'Decisions', icon: 'solar:gavel-broken' },
   { eventKey: 'escalations', label: 'Escalations', icon: 'solar:siren-broken' },
 ]
-const ALLOW_ALL = { create: true, update: true, delete: true }
+const StakeholdersTab = ({ projectCode, companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
-const StakeholdersTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const [activeTab, setActiveTab] = useState('register')
+
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can?.view) return <AccessDeniedView tabName="Stakeholder" />
   return (
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />

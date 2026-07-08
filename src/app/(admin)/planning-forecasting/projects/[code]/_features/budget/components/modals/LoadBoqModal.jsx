@@ -12,7 +12,6 @@ import { lineApi } from '../../utils/budgetApi'
 export default function LoadBoqModal({
   show,
   onHide,
-  companyId,
   onConfirm,
   loading,
 }) {
@@ -22,23 +21,8 @@ export default function LoadBoqModal({
   })
 
   // Fetch utilities from lineApi.utils
-  const fetchUtils = useCallback(async (...args) => {
-    let compId = ''
-    let headerId = ''
-
-    if (args.length === 2) {
-      // Group: [form.boq_budgeting_header_id, companyId]
-      const [hId, cId] = args
-      compId = cId
-      headerId = hId
-    } else {
-      // Group: [companyId]
-      const [cId] = args
-      compId = cId
-    }
-
+  const fetchUtils = useCallback(async (headerId) => {
     return lineApi.utils({
-      company_id: compId,
       boq_budgeting_header_id: headerId || '',
     })
   }, [])
@@ -49,10 +33,10 @@ export default function LoadBoqModal({
   } = useModuleUtils(
     fetchUtils,
     {
-      boq_budgeting_header: { default: [], deps: [companyId] },
-      boq_budgeting_versions: { default: [], deps: [form.boq_budgeting_header_id, companyId] },
+      boq_budgeting_header: [],
+      boq_budgeting_versions: { default: [], deps: [form.boq_budgeting_header_id] },
     },
-    { companyId, skipMount: true }
+    { skipMount: false }
   )
 
   const headerOptions = useOpt(boq_budgeting_header, 'id', 'title')

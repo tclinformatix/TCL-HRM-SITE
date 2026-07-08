@@ -42,7 +42,7 @@ const SUB_TABS = [
   { eventKey: 'variance', label: 'Baseline & Variance', icon: 'solar:graph-up-broken' },
 ]
 
-const ScheduleTab = ({ projectCode, companyId }) => {
+const ScheduleTab = ({ projectCode }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlScheduleId = searchParams.get('scheduleId')
@@ -138,16 +138,14 @@ const ScheduleTab = ({ projectCode, companyId }) => {
   } = useModuleUtils(
     fetchUtilsWithScheduleFirst,
     {
-      dependency_type: { default: {}, deps: [selectedId, companyId] },
-      milestone_type: { default: {}, deps: [selectedId, companyId] },
-      task_type_choice: { default: {}, deps: [selectedId, companyId] },
-      schedule_task: { default: [], deps: [selectedId, companyId] },
-      calendars: { default: [], deps: [selectedId, companyId] },
-      programs: { default: [], deps: [selectedId, companyId] },
+      dependency_type: { default: {}, deps: [selectedId] },
+      milestone_type: { default: {}, deps: [selectedId] },
+      task_type_choice: { default: {}, deps: [selectedId] },
+      schedule_task: { default: [], deps: [selectedId] },
+      calendars: { default: [], deps: [selectedId] },
+      programs: { default: [], deps: [selectedId] },
     },
     {
-      companyId: companyId,
-      urlKey: 'company_id',
       skipMount: true,
     }
   )
@@ -174,10 +172,9 @@ const ScheduleTab = ({ projectCode, companyId }) => {
   const isLocked = schedule?.is_locked
 
   const loadSchedules = useCallback(async (selectId) => {
-    if (!companyId) return
     setLoading(true)
     try {
-      const data = await schedulesApi.list(companyId, projectCode)
+      const data = await schedulesApi.list(projectCode)
       const rows = data?.results || []
       setSchedules(rows)
 
@@ -219,7 +216,7 @@ const ScheduleTab = ({ projectCode, companyId }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, projectCode, router])
+  }, [projectCode, router])
 
   const loadGantt = useCallback(async (id) => {
     let resolvedId = id
@@ -356,10 +353,6 @@ const ScheduleTab = ({ projectCode, companyId }) => {
     })
   }
 
-
-  if (!companyId) {
-    return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the schedule loads here.</InfoAlert>
-  }
 
   return (
     <>
@@ -517,7 +510,6 @@ const ScheduleTab = ({ projectCode, companyId }) => {
         show={templateModal.open}
         onHide={templateModal.hide}
         scheduleId={selectedId}
-        companyId={companyId}
         onSuccess={refresh}
       />
       <TaskModal

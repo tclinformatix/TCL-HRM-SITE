@@ -19,7 +19,7 @@ import { escalationApi } from '../../../utils/stakeholderApi'
 import EscalationModal from '../../modals/EscalationModal'
 import useEscalationTableConfig from '../../../hooks/useEscalationTableConfig'
 
-const EscalationsTab = ({ projectCode, companyId, can }) => {
+const EscalationsTab = ({ projectCode, can }) => {
   const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()

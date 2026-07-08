@@ -15,7 +15,7 @@ import { budgetCategoryApi } from '../../utils/budgetApi'
 import BudgetCategoryModal from '../modals/BudgetCategoryModal'
 import useCategoryTableConfig from '../../hooks/useCategoryTableConfig'
 
-export default function CategoriesView({ companyId, can, openHistory }) {
+export default function CategoriesView({ can, openHistory }) {
   const createEditModal = useModal()
   const deleteModal = useModal()
 
@@ -27,8 +27,6 @@ export default function CategoriesView({ companyId, can, openHistory }) {
     pageSize,
     patchUrl,
   } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
     defaultPageSize: 20,
   })
   
@@ -41,9 +39,9 @@ export default function CategoriesView({ companyId, can, openHistory }) {
   } = useModuleUtils(
     budgetCategoryApi.utils,
     {
-      accounts: { default: [], deps: [companyId] },
+      accounts: [],
     },
-    { companyId, skipMount: true }
+    { skipMount: false }
   )
 
   const accountOptions = useOpt(accounts, 'id', (item) =>
@@ -51,8 +49,8 @@ export default function CategoriesView({ companyId, can, openHistory }) {
   )
 
   // Define API listing wrapper for useFetchList
-  const fetchCategoriesApi = useCallback((cId, size, pageNum) => {
-    return budgetCategoryApi.list(cId, {
+  const fetchCategoriesApi = useCallback((size, pageNum) => {
+    return budgetCategoryApi.list({
       page: pageNum,
       page_size: size,
     })
@@ -66,8 +64,8 @@ export default function CategoriesView({ companyId, can, openHistory }) {
   } = useFetchList(fetchCategoriesApi)
 
   const loadCategories = useCallback(() => {
-    fetchList(companyId, page, pageSize)
-  }, [fetchList, companyId, page, pageSize])
+    fetchList('true', page, pageSize)
+  }, [fetchList, page, pageSize])
 
   useEffect(() => {
     loadCategories()
@@ -125,7 +123,7 @@ export default function CategoriesView({ companyId, can, openHistory }) {
   const handleSeedDefaults = async () => {
     setSeeding(true)
     try {
-      await budgetCategoryApi.seedDefaults(companyId)
+      await budgetCategoryApi.seedDefaults()
       showToast('Default categories seeded.', 'success')
       loadCategories()
     } catch (err) {
@@ -180,17 +178,16 @@ export default function CategoriesView({ companyId, can, openHistory }) {
         pageSize={pageSize}
         onPageSizeChange={(sz) => patchUrl({ page_size: sz, page: '1' })}
         onPageChange={(p) => patchUrl({ page: p })}
-        company={companyId}
+        company="all"
         emptyText="No budget categories found."
         headerActions={headerActions}
-        title="Budget Categories"
+        title="Categories List"
         titleIcon="solar:widget-broken"
       />
 
       <BudgetCategoryModal
         show={createEditModal.open}
         onHide={createEditModal.hide}
-        companyId={companyId}
         record={selected}
         onSuccess={loadCategories}
       />

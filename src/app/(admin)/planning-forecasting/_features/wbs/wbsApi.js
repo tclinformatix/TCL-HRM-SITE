@@ -23,7 +23,7 @@ const DEPS = `${PLANNING_BASE}/dependencies`
 const MILESTONES = `${PLANNING_BASE}/milestones`
 
 export const scheduleApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${SCHEDULES}/fetch-schedules/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${SCHEDULES}/fetch-schedules/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${SCHEDULES}/${id}/get-schedule/`),
   create: (data) => POST(`${SCHEDULES}/create-schedule/`, data),
   update: (id, data) => PATCH(`${SCHEDULES}/${id}/update-schedule/`, data),

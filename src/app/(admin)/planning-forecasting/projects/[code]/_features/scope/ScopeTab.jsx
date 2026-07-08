@@ -15,7 +15,7 @@ const SUB_TABS = [
   { eventKey: 'crs', label: 'Change Requests', icon: 'solar:refresh-square-broken' },
 ]
 
-export default function ScopeTab({ projectCode, companyId }) {
+export default function ScopeTab({ projectCode }) {
   const searchParams = useSearchParams()
   const defaultSubTab = searchParams.get('subTab') || 'baselines'
   const [activeTab, setActiveTab] = useState(defaultSubTab)
@@ -38,11 +38,10 @@ export default function ScopeTab({ projectCode, companyId }) {
       scope_items: { default: {} },
       scope_change_requests: { default: {} },
       scope_change_line_actions: { default: {} },
-      scopeItemsList: { default: [], deps: [companyId], key: 'scope_items' },
+      scopeItemsList: { default: [], key: 'scope_items' },
       baseline_status: { default: {} },
       change_request_status: { default: {} },
-    },
-    { companyId }
+    }
   )
 
   const deliverableTypeOptions = useOpt(deliverables)
@@ -72,7 +71,6 @@ export default function ScopeTab({ projectCode, companyId }) {
         {activeTab === 'baselines' ? (
           <BaselineTab
             projectCode={projectCode}
-            companyId={companyId}
             deliverableTypeOptions={deliverableTypeOptions}
             inclusionOptions={inclusionOptions}
             statusOptions={baselineStatusOptions}
@@ -80,7 +78,6 @@ export default function ScopeTab({ projectCode, companyId }) {
         ) : (
           <ChangeRequestsPanel
             projectCode={projectCode}
-            companyId={companyId}
             can={can}
             changeTypeOptions={changeTypeOptions}
             inclusionOptions={inclusionOptions}

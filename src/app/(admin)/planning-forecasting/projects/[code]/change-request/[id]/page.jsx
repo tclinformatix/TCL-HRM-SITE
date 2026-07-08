@@ -27,8 +27,6 @@ export default function ChangeRequestDetailsPage() {
   const projectCode = decodeURIComponent(params.code)
   const crId = params.id
 
-  const company = searchParams.get('company_id') || ''
-
   const { loading: permissionsLoading, can } = useModulePermissions('project-change-request', [
     'view',
     'create',
@@ -76,9 +74,9 @@ export default function ChangeRequestDetailsPage() {
       scope_change_requests: { default: {} },
       scope_change_line_actions: { default: {} },
       scope_items: { default: {} },
-      scopeItemsList: { default: [], deps: [company], key: 'scope_items' },
+      scopeItemsList: { default: [], key: 'scope_items' },
     },
-    { companyId: company }
+    { skipMount: false }
   )
 
   const changeTypeOptions = useOpt(scope_change_requests)
@@ -128,7 +126,7 @@ export default function ChangeRequestDetailsPage() {
   }
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&subTab=crs&company_id=${company}`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&subTab=crs`)
   }
 
   const handleWorkflowSuccess = async () => {

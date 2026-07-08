@@ -34,7 +34,6 @@ export default function BudgetVersionDetailPage() {
 
   const projectCode = decodeURIComponent(params.code)
   const id = params.id
-  const companyId = searchParams.get('company_id') || ''
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
     'view',
@@ -56,9 +55,9 @@ export default function BudgetVersionDetailPage() {
   } = useModuleUtils(
     versionApi.utils,
     {
-      version_type: { default: {}, deps: [companyId] },
+      version_type: { default: {} },
     },
-    { companyId, skipMount: true }
+    { skipMount: false }
   )
 
   const versionTypeOptions = useOpt(version_type)
@@ -121,14 +120,13 @@ export default function BudgetVersionDetailPage() {
 
   // Load Categories for the line form dropdown
   const loadCategories = useCallback(async () => {
-    if (!companyId) return
     try {
-      const res = await budgetCategoryApi.list(companyId)
+      const res = await budgetCategoryApi.list()
       setCategories(res?.results || res || [])
     } catch (err) {
       showToast(err.message || 'Failed to load categories.', 'danger')
     }
-  }, [companyId])
+  }, [])
 
   useEffect(() => {
     loadDetail()
@@ -158,7 +156,7 @@ export default function BudgetVersionDetailPage() {
   const setFormVal = (k, v) => setFormData((f) => ({ ...f, [k]: v }))
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=budget&company_id=${companyId}`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=budget`)
   }
 
   const handleSave = async (e) => {
@@ -207,7 +205,7 @@ export default function BudgetVersionDetailPage() {
         showToast('Revision created successfully.', 'success')
         const nid = (r?.data || r)?.id
         if (nid) {
-          router.push(`/planning-forecasting/projects/${projectCode}/budget-versions/${nid}?company_id=${companyId}`)
+          router.push(`/planning-forecasting/projects/${projectCode}/budget-versions/${nid}`)
         }
         return
       } else if (action === 'deleteLine') {
@@ -450,7 +448,6 @@ export default function BudgetVersionDetailPage() {
             onHide={lineModal.hide}
             versionId={id}
             record={editingLine}
-            companyId={companyId}
             projectCode={projectCode}
             defaultScheduleId={budget?.linked_schedule}
             onSuccess={() => {

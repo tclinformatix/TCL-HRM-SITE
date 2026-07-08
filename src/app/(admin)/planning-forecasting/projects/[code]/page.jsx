@@ -50,7 +50,6 @@ const ProjectWorkspacePage = () => {
   const searchParams = useSearchParams()
   const router = useRouter()
   const projectCode = decodeURIComponent(params.code)
-  const companyId = searchParams.get('company_id') || ''
 
   const { loading: permissionsLoading, can } = useModulePermissions('planning-program')
   const canUpdate = can.update
@@ -158,10 +157,9 @@ const ProjectWorkspacePage = () => {
         <Card className="border">
           <CardTabs tabs={tabs} activeKey={activeTab} onSelect={setActiveTab} />
           <CardBody>
-            {activeTab === 'overview' ? (
+             {activeTab === 'overview' ? (
               <OverviewTab
                 projectCode={projectCode}
-                companyId={companyId}
                 profile={profile}
                 loading={loading}
                 noProfile={noProfile}
@@ -169,27 +167,25 @@ const ProjectWorkspacePage = () => {
                 loadProfile={loadProfile}
               />
             ) : activeTab === 'scope' ? (
-              <ScopeTab projectCode={projectCode} companyId={companyId} />
+              <ScopeTab projectCode={projectCode} />
             ) : activeTab === 'schedule' ? (
-              <ScheduleTab projectCode={projectCode} companyId={companyId} />
+              <ScheduleTab projectCode={projectCode} />
             ) : activeTab === 'budget' ? (
-              <BudgetTab projectCode={projectCode} companyId={companyId} />
+              <BudgetTab projectCode={projectCode} />
             ) : activeTab === 'resources' ? (
-              companyId ? <AllocationTab companyId={companyId} can={{ view: true, create: true, update: true, delete: true }} /> : (
-                <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then resource allocation loads here.</InfoAlert>
-              )
+              <AllocationTab can={{ view: true, create: true, update: true, delete: true }} />
             ) : activeTab === 'forecast' ? (
-              <ForecastTab projectCode={projectCode} companyId={companyId} />
+              <ForecastTab projectCode={projectCode} />
             ) : activeTab === 'risk' ? (
               <RiskTab projectCode={projectCode} />
             ) : activeTab === 'stakeholders' ? (
-              <StakeholdersTab projectCode={projectCode} companyId={companyId} />
+              <StakeholdersTab projectCode={projectCode} />
             ) : activeTab === 'quality' ? (
-              <QualityTab projectCode={projectCode} companyId={companyId} />
+              <QualityTab projectCode={projectCode} />
             ) : activeTab === 'ai' ? (
               <AiInsightsTab projectCode={projectCode} can={{ run: canUpdate }} />
             ) : activeTab === 'construction' ? (
-              <ConstructionTab projectCode={projectCode} companyId={companyId} />
+              <ConstructionTab projectCode={projectCode} />
             ) : (
               <InfoAlert variant="info" alignStart>
                 <strong>{activeTabCfg.label}</strong> is not available yet — ships in <strong>{activeTabCfg.tier}</strong>.

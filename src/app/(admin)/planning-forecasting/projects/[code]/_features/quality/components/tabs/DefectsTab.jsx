@@ -45,7 +45,7 @@ const sevColor = (s) => {
   return 'secondary'
 }
 
-const DefectsTab = ({ companyId, projectCode, can }) => {
+const DefectsTab = ({ projectCode, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
@@ -185,7 +185,6 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           modal.hide()
           setSelectedDefect(null)
         }}
-        companyId={companyId}
         projectCode={projectCode}
         onSuccess={load}
         defect={selectedDefect}

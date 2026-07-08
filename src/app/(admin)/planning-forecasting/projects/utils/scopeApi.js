@@ -25,12 +25,7 @@ const CRS = `${PLANNING_BASE}/scope-change-requests`
 
 export const scopeApi = {
   // Baselines
-  getUtils: (companyId) => {
-    const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
-    const s = p.toString()
-    return GET(`${SCOPE}/utils/${s ? `?${s}` : ''}`)
-  },
+  getUtils: () => GET(`${SCOPE}/utils/`),
   listBaselines: (projectCode, filters = {}) => GET(`${SCOPE}/fetch-baselines/${qs({ project: projectCode, ...filters })}`),
   getBaseline: (id) => GET(`${SCOPE}/${id}/get-baseline/`),
   createBaseline: (data) => POST(`${SCOPE}/create-baseline/`, data),

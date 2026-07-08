@@ -9,7 +9,6 @@ const StakeholderModal = ({
   show,
   onHide,
   projectCode,
-  companyId,
   record,
   onSuccess,
   kindOptions = [],
@@ -88,7 +87,7 @@ const StakeholderModal = ({
       if (isEdit) {
         await stakeholderApi.update(record.id, body)
       } else {
-        await stakeholderApi.create({ company: companyId, ...body })
+        await stakeholderApi.create(body)
       }
       showToast(`Stakeholder ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()

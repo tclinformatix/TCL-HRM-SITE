@@ -18,8 +18,9 @@ const SUB_TABS = [
   { eventKey: 'escalations', label: 'Escalations', icon: 'solar:siren-broken' },
 ]
 
-const StakeholdersTab = ({ projectCode, companyId }) => {
+const StakeholdersTab = ({ projectCode }) => {
   const [activeTab, setActiveTab] = useTabState('subTab', 'register')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'register'
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
     'view',
@@ -45,12 +46,12 @@ const StakeholdersTab = ({ projectCode, companyId }) => {
 
   return (
     <Card className="border">
-      <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+      <CardTabs tabs={SUB_TABS} activeKey={validTab} onSelect={setActiveTab} />
       <CardBody>
-        {activeTab === 'register' && <RegisterTab projectCode={projectCode} companyId={companyId} can={can} />}
-        {activeTab === 'meetings' && <MeetingsTab projectCode={projectCode} companyId={companyId} can={can} />}
-        {activeTab === 'decisions' && <DecisionsTab projectCode={projectCode} companyId={companyId} can={can} />}
-        {activeTab === 'escalations' && <EscalationsTab projectCode={projectCode} companyId={companyId} can={can} />}
+        {validTab === 'register' && <RegisterTab projectCode={projectCode} can={can} />}
+        {validTab === 'meetings' && <MeetingsTab projectCode={projectCode} can={can} />}
+        {validTab === 'decisions' && <DecisionsTab projectCode={projectCode} can={can} />}
+        {validTab === 'escalations' && <EscalationsTab projectCode={projectCode} can={can} />}
       </CardBody>
     </Card>
   )

@@ -7,7 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { showToast } from '@/utils/toast'
 import { budgetApi } from '../../utils/budgetApi'
 
-export default function CreateBudgetModal({ show, onHide, projectCode, companyId, companyOptions, budgetClassOptions, onSuccess }) {
+export default function CreateBudgetModal({ show, onHide, projectCode, budgetClassOptions, onSuccess }) {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -17,22 +17,19 @@ export default function CreateBudgetModal({ show, onHide, projectCode, companyId
         title: '',
         budget_class: 'mixed',
         description: '',
-        company: companyId || (companyOptions[0]?.value ?? ''),
       })
     }
-  }, [show, companyId, companyOptions])
+  }, [show])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
-    if (!form.company) return showToast('Company is required.', 'danger')
     setSubmitting(true)
     try {
       const r = await budgetApi.create({
         project: projectCode,
-        company: form.company,
         title: form.title.trim(),
         budget_class: form.budget_class,
         description: form.description,
@@ -57,9 +54,6 @@ export default function CreateBudgetModal({ show, onHide, projectCode, companyId
           <div className="mb-3">
             <Form.Label>Title <span className="text-danger">*</span></Form.Label>
             <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
-          </div>
-          <div className="mb-3">
-            <UniversalSearchableDropdown options={companyOptions} value={form.company} label="Company" onChange={(e) => set('company', e.target.value)} showIcon={false} hidePlaceholderOption />
           </div>
           <div className="mb-3">
             <UniversalSearchableDropdown options={budgetClassOptions} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption />
