@@ -3,6 +3,7 @@ import { Badge, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KanbanBoard from '@/components/planning/KanbanBoard'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
@@ -17,24 +18,37 @@ const DEFECT_COLUMNS = [
   { key: 'closed', label: 'Closed', variant: 'dark' },
 ]
 
-const sevColor = (s) => (['critical', 'blocker', 'high'].includes(s) ? 'danger' : ['major', 'medium'].includes(s) ? 'warning' : 'secondary')
+const sevColor = (s) => {
+  const low = s?.toLowerCase()
+  if (['critical', 'blocker', 'high'].includes(low)) return 'danger'
+  if (['major', 'medium'].includes(low)) return 'warning'
+  if (['minor', 'cosmetic'].includes(low)) return 'primary'
+  return 'secondary'
+}
 
 const DefectsTab = ({ companyId, projectCode, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
+  const historyModal = useModal()
+  const [activeDefect, setActiveDefect] = useState(null)
+
+  const fetchActiveHistory = useCallback(() => {
+    if (!activeDefect?.id) return Promise.resolve([])
+    return defectApi.history(activeDefect.id)
+  }, [activeDefect])
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const d = await defectApi.list(companyId)
-      setRows(d?.results || [])
+      const d = await defectApi.list(projectCode)
+      setRows(Array.isArray(d) ? d : d?.results || [])
     } catch (err) {
       showToast(err.message, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId])
+  }, [projectCode])
 
   useEffect(() => {
     load()
@@ -93,14 +107,34 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
               {d.due_date && <div className="text-muted" style={{ fontSize: 10 }}>Due {formatDate(d.due_date)}</div>}
             </>
           )}
-          renderActions={
-            can.delete
-              ? (d) => <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
-              : undefined
-          }
+          renderActions={(d) => (
+            <>
+              {can.auditView && (
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  icon="solar:history-bold"
+                  onClick={() => {
+                    setActiveDefect(d)
+                    historyModal.show()
+                  }}
+                  title="View History"
+                />
+              )}
+              {can.delete && (
+                <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
+              )}
+            </>
+          )}
         />
       )}
       <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} projectCode={projectCode} onSuccess={load} />
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={fetchActiveHistory}
+        modelName={`Defect: ${activeDefect?.defect_ref || ''}`}
+      />
     </>
   )
 }
