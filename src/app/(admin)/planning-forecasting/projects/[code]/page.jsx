@@ -27,7 +27,7 @@ import RiskTab from './_features/risk/RiskTab'
 import StakeholdersTab from './_features/stakeholder/StakeholdersTab'
 import QualityTab from './_features/quality/QualityTab'
 import AiInsightsTab from '../../_features/ai/AiInsightsTab'
-import WorkspaceConstructionTab from '../../construction/components/WorkspaceConstructionTab'
+import ConstructionTab from './_features/construction/ConstructionTab'
 import { insightApi, toPanelInsight } from '../../_features/ai/aiApi'
 
 const TABS = [
@@ -188,7 +188,7 @@ const ProjectWorkspacePage = () => {
             ) : activeTab === 'ai' ? (
               <AiInsightsTab projectCode={projectCode} can={{ run: canUpdate }} />
             ) : activeTab === 'construction' ? (
-              <WorkspaceConstructionTab projectCode={projectCode} companyId={companyId} />
+              <ConstructionTab projectCode={projectCode} companyId={companyId} />
             ) : (
               <InfoAlert variant="info" alignStart>
                 <strong>{activeTabCfg.label}</strong> is not available yet — ships in <strong>{activeTabCfg.tier}</strong>.
