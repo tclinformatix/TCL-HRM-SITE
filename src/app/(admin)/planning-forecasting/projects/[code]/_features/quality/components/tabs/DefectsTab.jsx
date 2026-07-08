@@ -4,6 +4,8 @@ import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KanbanBoard from '@/components/planning/KanbanBoard'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
@@ -31,12 +33,17 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
   const [loading, setLoading] = useState(false)
   const modal = useModal()
   const historyModal = useModal()
+  const modelHistoryModal = useModal()
   const [activeDefect, setActiveDefect] = useState(null)
 
   const fetchActiveHistory = useCallback(() => {
     if (!activeDefect?.id) return Promise.resolve([])
     return defectApi.history(activeDefect.id)
   }, [activeDefect])
+
+  const fetchModelHistory = useCallback(() => {
+    return defectApi.modelHistory(projectCode)
+  }, [projectCode])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -76,7 +83,13 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end gap-2 mb-2">
+        {can.auditViewModel && (
+          <ModelHistoryButton
+            onClick={modelHistoryModal.show}
+            title="View Defect Model Audit History"
+          />
+        )}
         {can.create && (
           <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={modal.show}>
             New Defect
@@ -109,6 +122,9 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
           )}
           renderActions={(d) => (
             <>
+              {can.delete && (
+                <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
+              )}
               {can.auditView && (
                 <AppButton
                   variant="soft-secondary"
@@ -121,9 +137,6 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
                   title="View History"
                 />
               )}
-              {can.delete && (
-                <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(d)} />
-              )}
             </>
           )}
         />
@@ -134,6 +147,11 @@ const DefectsTab = ({ companyId, projectCode, can }) => {
         onHide={historyModal.hide}
         fetchData={fetchActiveHistory}
         modelName={`Defect: ${activeDefect?.defect_ref || ''}`}
+      />
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={fetchModelHistory}
       />
     </>
   )

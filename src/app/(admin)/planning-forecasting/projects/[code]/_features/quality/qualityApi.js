@@ -31,6 +31,7 @@ export const defectApi = {
   remove: (id) => DELETE(`${DEFECTS}/${id}/delete-defect/`),
   utils: (projectCode) => GET(`${DEFECTS}/utils/${qs({ project_code: projectCode })}`),
   history: (id) => GET(`${DEFECTS}/${id}/get-defect-history/`),
+  modelHistory: (projectCode) => GET(`${DEFECTS}/get-defect-model-history/${projectCode ? qs({ project_code: projectCode }) : ''}`),
 }
 
 export const inspectionApi = {
