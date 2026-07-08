@@ -68,7 +68,7 @@ export default function DefectDetailModal({ show, onHide, defectId, projectCode 
     if (!detail?.rca) return null
     if (utilsData?.rca) {
       const match = utilsData.rca.find(r => String(r.id) === String(detail.rca))
-      if (match) return match.content_type_name
+      if (match) return match.root_cause
     }
     return detail.rca
   })()
