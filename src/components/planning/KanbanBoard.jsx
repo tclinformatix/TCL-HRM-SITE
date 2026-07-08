@@ -34,6 +34,7 @@ const KanbanBoard = ({
   const scrollSpeedRef = useRef(0)
   const scrollIntervalRef = useRef(null)
   const lastDragOverTimeRef = useRef(0)
+  const lastClientYRef = useRef(0)
 
   const grouped = useMemo(() => {
     const g = {}
@@ -71,6 +72,7 @@ const KanbanBoard = ({
   const handleDragStart = (e, item) => {
     setDraggingItem(item)
     draggingItemRef.current = item
+    lastClientYRef.current = e.clientY
 
     // Measure the actual height of the dragged card
     const cardEl = e.currentTarget
@@ -161,16 +163,19 @@ const KanbanBoard = ({
     }
     lastDragOverTimeRef.current = now
 
+    const currentClientY = e.clientY
+    if (currentClientY === lastClientYRef.current) {
+      return
+    }
+    const isDraggingDown = currentClientY > lastClientYRef.current
+    lastClientYRef.current = currentClientY
+
     const placeholder = placeholderRef.current
     const cardEl = e.currentTarget
     const parent = cardEl.parentNode
 
     if (parent && placeholder) {
-      const rect = cardEl.getBoundingClientRect()
-      const relativeY = e.clientY - rect.top
-      const isBottomHalf = relativeY > rect.height / 2
-
-      const targetSibling = isBottomHalf ? cardEl.nextSibling : cardEl
+      const targetSibling = isDraggingDown ? cardEl.nextSibling : cardEl
       if (placeholder.nextSibling === targetSibling || placeholder === targetSibling) {
         return
       }
