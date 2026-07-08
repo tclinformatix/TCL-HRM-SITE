@@ -18,6 +18,9 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
 
   const severityOptions = useOpt(utilsData?.severity)
   const qualityStandardOptions = useOpt(utilsData?.quality_standard, 'id', (q) => q.code ? `${q.code} · ${q.name}` : q.name)
+  const rcaOptions = useOpt(utilsData?.rca, 'id', (r) => r.root_cause || `RCA (${r.id.slice(0, 8)})`)
+  const defectOptions = useOpt(utilsData?.defects, 'id', 'title')
+  const entityIdOptions = useOpt(utilsData?.contents, 'id', 'display_name')
 
   useEffect(() => {
     if (show) {
@@ -41,7 +44,7 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
   const submit = async (e) => {
     e.preventDefault()
     if (!form.description?.trim()) return showToast('Description is required.', 'danger')
-    if (form.entity_type && !form.entity_id?.trim()) return showToast('Entity UUID is required when Entity Type is selected.', 'danger')
+    if (form.entity_type && !form.entity_id?.toString().trim()) return showToast('Entity UUID is required when Entity Type is selected.', 'danger')
 
     setSubmitting(true)
     try {
@@ -51,14 +54,14 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
         description: form.description.trim(),
         nonconformity_detail: form.nonconformity_detail ? form.nonconformity_detail.trim() : '',
         standard: form.standard || null,
-        rca: form.rca?.trim() || null,
-        linked_defect: form.linked_defect?.trim() || null,
+        rca: form.rca || null,
+        linked_defect: form.linked_defect || null,
         cost_of_nonconformance: form.cost_of_nonconformance !== '' ? Number(form.cost_of_nonconformance) : null,
       }
 
       if (form.entity_type) {
         payload.entity_type = form.entity_type
-        payload.entity_id = form.entity_id.trim()
+        payload.entity_id = form.entity_id.toString().trim()
       }
 
       await ncrApi.create(payload)
@@ -120,30 +123,37 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
               </Col>
 
               <Col md={6}>
-                <Form.Label>Entity UUID {form.entity_type && <span className="text-danger">*</span>}</Form.Label>
-                <Form.Control
+                <UniversalSearchableDropdown
+                  options={entityIdOptions}
                   value={form.entity_id || ''}
+                  label="Entity UUID"
                   onChange={(e) => set('entity_id', e.target.value)}
-                  placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
+                  placeholder="Select Entity"
                   disabled={!form.entity_type}
+                  required={!!form.entity_type}
+                  showIcon={false}
                 />
               </Col>
 
               <Col md={4}>
-                <Form.Label>RCA UUID</Form.Label>
-                <Form.Control
+                <UniversalSearchableDropdown
+                  options={rcaOptions}
                   value={form.rca || ''}
+                  label="Root Cause Analysis (RCA)"
                   onChange={(e) => set('rca', e.target.value)}
-                  placeholder="Enter RCA UUID"
+                  placeholder="Select RCA"
+                  showIcon={false}
                 />
               </Col>
 
               <Col md={4}>
-                <Form.Label>Linked Defect UUID</Form.Label>
-                <Form.Control
+                <UniversalSearchableDropdown
+                  options={defectOptions}
                   value={form.linked_defect || ''}
+                  label="Linked Defect"
                   onChange={(e) => set('linked_defect', e.target.value)}
-                  placeholder="Enter Defect UUID"
+                  placeholder="Select Defect"
+                  showIcon={false}
                 />
               </Col>
 
