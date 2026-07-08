@@ -302,11 +302,14 @@ const KanbanBoard = ({
 
         /* Active dragging state */
         .kanban-card-dragging {
-          opacity: 0.35 !important;
-          border: 1px dashed #0f62fe !important;
-          background-color: #f1f5f9 !important;
-          box-shadow: none !important;
-          transform: none !important;
+          height: 0 !important;
+          min-height: 0 !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          border: none !important;
+          overflow: hidden !important;
+          opacity: 0 !important;
+          pointer-events: none !important;
         }
 
         /* Placeholder */
