@@ -19,7 +19,7 @@ const DEFECT_COLUMNS = [
 
 const sevColor = (s) => (['critical', 'blocker', 'high'].includes(s) ? 'danger' : ['major', 'medium'].includes(s) ? 'warning' : 'secondary')
 
-const DefectsTab = ({ companyId, can }) => {
+const DefectsTab = ({ companyId, projectCode, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const modal = useModal()
@@ -100,7 +100,7 @@ const DefectsTab = ({ companyId, can }) => {
           }
         />
       )}
-      <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} onSuccess={load} />
+      <DefectModal show={modal.open} onHide={modal.hide} companyId={companyId} projectCode={projectCode} onSuccess={load} />
     </>
   )
 }

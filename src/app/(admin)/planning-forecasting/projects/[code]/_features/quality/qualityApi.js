@@ -29,6 +29,7 @@ export const defectApi = {
   update: (id, data) => PATCH(`${DEFECTS}/${id}/update-defect/`, data),
   transition: (id, status) => POST(`${DEFECTS}/${id}/transition/`, { status }),
   remove: (id) => DELETE(`${DEFECTS}/${id}/delete-defect/`),
+  utils: (projectCode) => GET(`${DEFECTS}/utils/${qs({ project_code: projectCode })}`),
 }
 
 export const inspectionApi = {

@@ -1,37 +1,116 @@
-import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+'use client'
+
+import { useEffect, useState, useMemo } from 'react'
+import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import AppButton from '@/components/ui/AppButton'
 import { showToast } from '@/utils/toast'
 import { defectApi } from '../../qualityApi'
 
-const DEFECT_SEVERITY = ['cosmetic', 'minor', 'major', 'critical', 'blocker'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-
-const DefectModal = ({ show, onHide, companyId, onSuccess }) => {
+const DefectModal = ({ show, onHide, companyId, projectCode, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [utilsData, setUtilsData] = useState(null)
+  const [utilsLoading, setUtilsLoading] = useState(false)
 
   useEffect(() => {
-    if (show) setForm({ title: '', description: '', severity: 'minor', defect_type: '', found_in: '', due_date: '' })
+    if (show) {
+      setForm({
+        title: '',
+        description: '',
+        severity: 'minor',
+        defect_type: 'workmanship',
+        found_in: 'inspection',
+        reported_by: '',
+        assigned_to: '',
+        found_date: '',
+        due_date: '',
+        rca: '',
+        entity_id: '',
+      })
+    }
   }, [show])
 
+  useEffect(() => {
+    if (show && projectCode) {
+      setUtilsLoading(true)
+      defectApi
+        .utils(projectCode)
+        .then((res) => {
+          if (res) {
+            setUtilsData(res)
+          }
+        })
+        .catch((err) => {
+          showToast(err.message || 'Failed to load options.', 'danger')
+        })
+        .finally(() => {
+          setUtilsLoading(false)
+        })
+    }
+  }, [show, projectCode])
+
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+
+  const severityOptions = useMemo(() => {
+    return Object.entries(utilsData?.severity || {}).map(([k, v]) => ({
+      value: k,
+      label: v,
+    }))
+  }, [utilsData?.severity])
+
+  const defectTypeOptions = useMemo(() => {
+    return Object.entries(utilsData?.defect_type || {}).map(([k, v]) => ({
+      value: k,
+      label: v,
+    }))
+  }, [utilsData?.defect_type])
+
+  const foundInOptions = useMemo(() => {
+    return Object.entries(utilsData?.defect_found_in || {}).map(([k, v]) => ({
+      value: k,
+      label: v,
+    }))
+  }, [utilsData?.defect_found_in])
+
+  const employeeOptions = useMemo(() => {
+    return (utilsData?.employees || []).map((e) => ({
+      value: e.employee_id,
+      label: `${e.employee_full_name} (${e.employee_id})`,
+    }))
+  }, [utilsData?.employees])
+
+  const entityIdOptions = useMemo(() => {
+    return (utilsData?.contents || []).map((c) => ({
+      value: c.id,
+      label: c.display_name,
+    }))
+  }, [utilsData?.contents])
 
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
+
     setSubmitting(true)
     try {
-      await defectApi.create({
-        company_id: companyId,
+      const payload = {
+        project: projectCode,
         title: form.title.trim(),
-        description: form.description,
-        severity: form.severity,
-        defect_type: form.defect_type || null,
-        found_in: form.found_in || null,
+        description: form.description || '',
+        severity: form.severity || 'minor',
+        defect_type: form.defect_type || 'workmanship',
+        found_in: form.found_in || 'inspection',
+        reported_by: form.reported_by || null,
+        assigned_to: form.assigned_to || null,
+        found_date: form.found_date || null,
         due_date: form.due_date || null,
-      })
+        rca: form.rca?.trim() || null,
+        entity_id: form.entity_id ? Number(form.entity_id) : null,
+      }
+
+      await defectApi.create(payload)
       showToast('Defect created.', 'success')
-      onSuccess()
+      if (onSuccess) onSuccess()
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to create defect.', 'danger')
@@ -47,40 +126,136 @@ const DefectModal = ({ show, onHide, companyId, onSuccess }) => {
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <Row className="g-3">
-            <Col md={8}>
-              <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-              <Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus />
-            </Col>
-            <Col md={4}>
-              <UniversalSearchableDropdown
-                options={DEFECT_SEVERITY}
-                value={form.severity}
-                label="Severity"
-                onChange={(e) => set('severity', e.target.value)}
-                showIcon={false}
-                hidePlaceholderOption
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Defect Type</Form.Label>
-              <Form.Control value={form.defect_type} onChange={(e) => set('defect_type', e.target.value)} placeholder="e.g. workmanship" />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Due Date</Form.Label>
-              <Form.Control type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
-            </Col>
-          </Row>
+          {utilsLoading ? (
+            <div className="text-center py-5 text-muted">
+              <Spinner animation="border" size="sm" className="me-2" />
+              Loading options…
+            </div>
+          ) : (
+            <Row className="g-3">
+              <Col md={12}>
+                <Form.Label>Title <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  value={form.title || ''}
+                  onChange={(e) => set('title', e.target.value)}
+                  placeholder="e.g. Cracked concrete slab at Zone B"
+                  autoFocus
+                />
+              </Col>
+
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  options={severityOptions}
+                  value={form.severity || ''}
+                  label="Severity"
+                  onChange={(e) => set('severity', e.target.value)}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
+
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  options={defectTypeOptions}
+                  value={form.defect_type || ''}
+                  label="Defect Type"
+                  onChange={(e) => set('defect_type', e.target.value)}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
+
+              <Col md={4}>
+                <UniversalSearchableDropdown
+                  options={foundInOptions}
+                  value={form.found_in || ''}
+                  label="Found In"
+                  onChange={(e) => set('found_in', e.target.value)}
+                  showIcon={false}
+                  hidePlaceholderOption
+                />
+              </Col>
+
+              <Col md={6}>
+                <UniversalSearchableDropdown
+                  options={employeeOptions}
+                  value={form.reported_by || ''}
+                  label="Reported By"
+                  onChange={(e) => set('reported_by', e.target.value)}
+                  placeholder="Select Employee"
+                  showIcon={false}
+                />
+              </Col>
+
+              <Col md={6}>
+                <UniversalSearchableDropdown
+                  options={employeeOptions}
+                  value={form.assigned_to || ''}
+                  label="Assigned To"
+                  onChange={(e) => set('assigned_to', e.target.value)}
+                  placeholder="Select Employee"
+                  showIcon={false}
+                />
+              </Col>
+
+              <Col md={6}>
+                <Form.Label>Found Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={form.found_date || ''}
+                  onChange={(e) => set('found_date', e.target.value)}
+                />
+              </Col>
+
+              <Col md={6}>
+                <Form.Label>Due Date</Form.Label>
+                <Form.Control
+                  type="date"
+                  value={form.due_date || ''}
+                  onChange={(e) => set('due_date', e.target.value)}
+                />
+              </Col>
+
+              <Col md={12}>
+                <Form.Label>RCA (Root Cause Analysis UUID)</Form.Label>
+                <Form.Control
+                  value={form.rca || ''}
+                  onChange={(e) => set('rca', e.target.value)}
+                  placeholder="e.g. rca-uuid-1234"
+                />
+              </Col>
+
+              <Col md={12}>
+                <UniversalSearchableDropdown
+                  options={entityIdOptions}
+                  value={form.entity_id || ''}
+                  label="Entity ID"
+                  onChange={(e) => set('entity_id', e.target.value)}
+                  placeholder="Select Entity ID"
+                  showIcon={false}
+                />
+              </Col>
+
+              <Col md={12}>
+                <Form.Label>Description</Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  value={form.description || ''}
+                  onChange={(e) => set('description', e.target.value)}
+                  placeholder="Provide details about the defect..."
+                />
+              </Col>
+            </Row>
+          )}
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <><Spinner size="sm" className="me-2" />Saving…</> : 'Create'}
-          </Button>
+          <AppButton variant="light" onClick={onHide} disabled={submitting || utilsLoading}>
+            Cancel
+          </AppButton>
+          <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
+            Create
+          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
