@@ -24,11 +24,11 @@ const KanbanBoard = ({ columns = [], items = [], getColumn, renderCard, onMove, 
   }, [columns, items, getColumn])
 
   return (
-    <div className="d-flex gap-2 overflow-auto pb-2" style={{ minHeight: 200 }}>
+    <div className="d-flex gap-2 overflow-auto pb-2 w-100" style={{ minHeight: 200 }}>
       {columns.map((col) => {
         const colItems = grouped[col.key] || []
         return (
-          <div key={col.key} className="flex-shrink-0" style={{ width: 250 }}>
+          <div key={col.key} className="flex-grow-1 flex-shrink-0" style={{ minWidth: 200, width: 0 }}>
             <div className={`d-flex align-items-center justify-content-between px-2 py-1 rounded-top bg-${col.variant || 'secondary'}-subtle border border-${col.variant || 'secondary'}-subtle`}>
               <span className="fw-semibold fs-13 text-capitalize">{col.label}</span>
               <Badge bg={col.variant || 'secondary'}>{colItems.length}</Badge>
