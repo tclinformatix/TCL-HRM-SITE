@@ -1,8 +1,16 @@
 'use client'
 
 import { useMemo, useState, useRef } from 'react'
-import { Badge } from 'react-bootstrap'
 import { showToast } from '@/utils/toast'
+
+const themeColors = {
+  primary: '#0f62fe',
+  success: '#24a148',
+  danger: '#da1e28',
+  warning: '#f59e0b',
+  info: '#06b6d4',
+  secondary: '#64748b',
+}
 
 /**
  * KanbanBoard — generic column-per-status board.
@@ -78,7 +86,7 @@ const KanbanBoard = ({
 
     // Create a dynamic card placeholder matching the exact height
     const placeholder = document.createElement('div')
-    placeholder.className = 'card border border-primary border-dashed bg-primary bg-opacity-10 w-100'
+    placeholder.className = 'w-100'
     placeholder.style.height = `${cardHeight}px`
     placeholder.style.pointerEvents = 'none'
     placeholder.id = 'kanban-drag-placeholder'
@@ -90,12 +98,12 @@ const KanbanBoard = ({
     // Visually fade the dragging card in the next tick to ensure
     // the browser captures a clean drag image first
     setTimeout(() => {
-      cardEl.classList.add('opacity-25', 'border-dashed', 'border-primary')
+      cardEl.classList.add('kanban-card-dragging')
     }, 0)
   }
 
   const handleDragEnd = (e) => {
-    e.currentTarget.classList.remove('opacity-25', 'border-dashed', 'border-primary')
+    e.currentTarget.classList.remove('kanban-card-dragging')
     cleanupDrag()
   }
 
@@ -141,8 +149,7 @@ const KanbanBoard = ({
     lastDragOverTimeRef.current = now
 
     const body = e.currentTarget
-    body.classList.add('bg-primary-subtle', 'border-primary', 'border-dashed')
-    body.classList.remove('bg-light', 'bg-opacity-50')
+    body.classList.add('kanban-column-hover')
 
     const placeholder = placeholderRef.current
     if (!placeholder) return
@@ -178,8 +185,7 @@ const KanbanBoard = ({
       return
     }
 
-    body.classList.remove('bg-primary-subtle', 'border-primary', 'border-dashed')
-    body.classList.add('bg-light', 'bg-opacity-50')
+    body.classList.remove('kanban-column-hover')
   }
 
   const handleDrop = (e, colKey) => {
@@ -212,38 +218,117 @@ const KanbanBoard = ({
     }
 
     document.querySelectorAll('.kanban-column-body').forEach((el) => {
-      el.classList.remove('bg-primary-subtle', 'border-primary', 'border-dashed')
-      el.classList.add('bg-light', 'bg-opacity-50')
+      el.classList.remove('kanban-column-hover')
     })
   }
 
   return (
     <>
       <style>{`
+        /* Kanban Board Scroller */
+        .kanban-board-container::-webkit-scrollbar {
+          height: 8px;
+        }
+        .kanban-board-container::-webkit-scrollbar-track {
+          background: #f1f5f9;
+          border-radius: 10px;
+        }
+        .kanban-board-container::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 10px;
+        }
+        .kanban-board-container::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+
+        /* Column Custom Scrollbars */
+        .kanban-column-body::-webkit-scrollbar {
+          width: 6px;
+        }
+        .kanban-column-body::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .kanban-column-body::-webkit-scrollbar-thumb {
+          background: #cbd5e1;
+          border-radius: 10px;
+        }
+        .kanban-column-body::-webkit-scrollbar-thumb:hover {
+          background: #94a3b8;
+        }
+
+        /* Kanban Column Header & Body */
+        .kanban-column-wrapper {
+          border-radius: 12px;
+          overflow: hidden;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+        }
+        
+        .kanban-column-header {
+          background: #ffffff !important;
+          border-bottom: 1px solid #f1f5f9 !important;
+          padding: 0.75rem 1rem !important;
+        }
+
+        .kanban-column-body {
+          background-color: #f8fafc !important;
+          border: none !important;
+          padding: 0.75rem !important;
+          transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .kanban-column-hover {
+          background-color: rgba(15, 98, 254, 0.03) !important;
+          border: 1px dashed #0f62fe !important;
+        }
+
+        /* Kanban Card Styling */
         .kanban-card {
-          transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease;
+          transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                      box-shadow 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                      border-color 0.2s ease, 
+                      opacity 0.2s ease;
           border: 1px solid #e2e8f0;
           background-color: #ffffff;
+          border-radius: 8px;
         }
+        
         .kanban-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+          transform: translateY(-3px) scale(1.01);
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04) !important;
           border-color: #cbd5e1;
         }
-        #kanban-drag-placeholder {
-          animation: kanban-fade-in 0.15s ease-out forwards;
-          border-width: 2px !important;
+
+        /* Active dragging state */
+        .kanban-card-dragging {
+          opacity: 0.35 !important;
+          border: 1px dashed #0f62fe !important;
+          background-color: #f1f5f9 !important;
+          box-shadow: none !important;
+          transform: none !important;
         }
+
+        /* Placeholder */
+        #kanban-drag-placeholder {
+          border: 2px dashed #0f62fe !important;
+          background-color: rgba(15, 98, 254, 0.05) !important;
+          box-shadow: inset 0 0 10px rgba(15, 98, 254, 0.04);
+          border-radius: 8px;
+          animation: kanban-fade-in 0.18s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
         @keyframes kanban-fade-in {
           from {
             opacity: 0;
-            transform: scale(0.95);
+            transform: scale(0.96);
           }
           to {
             opacity: 1;
             transform: scale(1);
           }
         }
+
         .text-truncate-2 {
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -255,7 +340,7 @@ const KanbanBoard = ({
 
       <div
         ref={containerRef}
-        className="d-flex gap-2 overflow-auto pb-2 w-100"
+        className="d-flex gap-3 overflow-auto pb-2 w-100 kanban-board-container"
         style={{ minHeight: 250 }}
         onDragOver={handleDragOverBoard}
       >
@@ -263,23 +348,25 @@ const KanbanBoard = ({
           const colItems = grouped[col.key] || []
           const currentStatus = draggingItem ? getColumn(draggingItem) : null
           const isValidTarget = draggingItem && col.key !== currentStatus && (!allowedTransitions || allowedTransitions[currentStatus]?.includes(col.key))
+          const themeColor = themeColors[col.variant] || themeColors.secondary
 
-          let bodyClass = "border border-top-0 rounded-bottom p-2 d-flex flex-column gap-2 bg-light bg-opacity-50 kanban-column-body"
+          let bodyClass = "d-flex flex-column gap-2 kanban-column-body"
           let bodyStyle = {
             minHeight: 180,
             maxHeight: 'calc(100vh - 290px)',
             overflowY: 'auto',
-            transition: 'all 0.2s ease-in-out',
             flexGrow: 1
           }
           let wrapperStyle = { minWidth: 310, width: 310, transition: 'all 0.2s ease-in-out' }
 
           if (draggingItem) {
             if (isValidTarget) {
-              bodyClass = "border border-top-0 border-secondary-subtle rounded-bottom p-2 d-flex flex-column gap-2 bg-secondary bg-opacity-5 kanban-column-body"
-              bodyStyle.borderStyle = 'dashed'
+              bodyStyle.backgroundColor = 'rgba(15, 98, 254, 0.02)'
+              bodyStyle.border = '1px dashed rgba(15, 98, 254, 0.2)'
+              bodyStyle.borderRadius = '0 0 12px 12px'
             } else if (col.key !== currentStatus) {
-              wrapperStyle.opacity = 0.4
+              wrapperStyle.opacity = 0.45
+              wrapperStyle.filter = 'grayscale(25%)'
             }
           }
 
@@ -289,9 +376,22 @@ const KanbanBoard = ({
               className="flex-grow-1 flex-shrink-0 d-flex flex-column kanban-column-wrapper"
               style={wrapperStyle}
             >
-              <div className={`d-flex align-items-center justify-content-between px-2 py-1 rounded-top bg-${col.variant || 'secondary'}-subtle border border-${col.variant || 'secondary'}-subtle`}>
-                <span className="fw-semibold fs-13 text-capitalize">{col.label}</span>
-                <Badge bg={col.variant || 'secondary'}>{colItems.length}</Badge>
+              <div 
+                className="d-flex align-items-center justify-content-between rounded-top kanban-column-header"
+                style={{ borderTop: `3px solid ${themeColor}` }}
+              >
+                <span className="fw-semibold fs-13 text-capitalize text-dark">{col.label}</span>
+                <span 
+                  className="badge rounded-pill fw-semibold"
+                  style={{
+                    backgroundColor: `${themeColor}12`,
+                    color: themeColor,
+                    fontSize: '11px',
+                    padding: '4px 8px'
+                  }}
+                >
+                  {colItems.length}
+                </span>
               </div>
               <div
                 className={bodyClass}
