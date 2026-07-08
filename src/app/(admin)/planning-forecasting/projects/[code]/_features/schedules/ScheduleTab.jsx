@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Spinner } from 'react-bootstrap'
+import useTabState from '@/hooks/useTabState'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import CardTabs from '@/components/ui/CardTabs'
@@ -58,17 +59,8 @@ const ScheduleTab = ({ projectCode }) => {
     'audit-view-model',
   ])
 
-  const urlSubTab = searchParams.get('subTab')
-  const initialTab = ['wbs', 'gantt', 'deps', 'milestones', 'variance'].includes(urlSubTab) ? urlSubTab : 'wbs'
-  const [activeTab, setActiveTab] = useState(initialTab)
-
-  useEffect(() => {
-    const currentSubTab = searchParams.get('subTab')
-    const validTab = ['wbs', 'gantt', 'deps', 'milestones', 'variance'].includes(currentSubTab) ? currentSubTab : 'wbs'
-    if (validTab !== activeTab) {
-      setActiveTab(validTab)
-    }
-  }, [searchParams, activeTab])
+  const [activeTab, setActiveTab] = useTabState('subTab', 'wbs')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'wbs'
 
   const [schedules, setSchedules] = useState([])
   const [selectedId, setSelectedId] = useState(null)
@@ -412,17 +404,12 @@ const ScheduleTab = ({ projectCode }) => {
         <Card className="border">
           <CardTabs
             tabs={SUB_TABS}
-            activeKey={activeTab}
-            onSelect={(tabKey) => {
-              setActiveTab(tabKey)
-              const params = new URLSearchParams(window.location.search)
-              params.set('subTab', tabKey)
-              router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
-            }}
+            activeKey={validTab}
+            onSelect={setActiveTab}
           />
             <CardBody>
               {/* WBS TREE */}
-              {activeTab === 'wbs' && (
+              {validTab === 'wbs' && (
                 <WbsTab
                   isLocked={isLocked}
                   can={can}
@@ -443,12 +430,12 @@ const ScheduleTab = ({ projectCode }) => {
               )}
 
               {/* GANTT */}
-              {activeTab === 'gantt' && (
+              {validTab === 'gantt' && (
                 <GanttTab tasks={tasks} dependencies={dependencies} />
               )}
 
               {/* DEPENDENCIES */}
-              {activeTab === 'deps' && (
+              {validTab === 'deps' && (
                 <DependenciesTab
                   isLocked={isLocked}
                   can={can}
@@ -464,7 +451,7 @@ const ScheduleTab = ({ projectCode }) => {
               )}
 
               {/* MILESTONES */}
-              {activeTab === 'milestones' && (
+              {validTab === 'milestones' && (
                 <MilestonesTab
                   can={can}
                   setEditingMilestone={setEditingMilestone}
@@ -481,7 +468,7 @@ const ScheduleTab = ({ projectCode }) => {
               )}
 
               {/* VARIANCE */}
-              {activeTab === 'variance' && (
+              {validTab === 'variance' && (
                 <VarianceTab
                   schedule={schedule}
                   asOf={asOf}

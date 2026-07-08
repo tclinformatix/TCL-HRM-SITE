@@ -13,6 +13,7 @@ import useOpt from '@/hooks/useOpt'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useRouter, useSearchParams } from 'next/navigation'
+import useTabState from '@/hooks/useTabState'
 
 import { schedulesApi } from '../schedules/utils/schedulesApi'
 import { forecastScheduleApi } from './utils/forecastApi'
@@ -46,18 +47,9 @@ export default function ForecastTab({ projectCode }) {
     'audit-view-model',
   ])
 
-  const urlSubTab = searchParams.get('subTab')
   const urlScheduleId = searchParams.get('scheduleId')
-  const initialTab = ['evm', 'burn', 'prediction', 'delays', 'montecarlo'].includes(urlSubTab) ? urlSubTab : 'evm'
-  const [activeTab, setActiveTab] = useState(initialTab)
-
-  useEffect(() => {
-    const currentSubTab = searchParams.get('subTab')
-    const validTab = ['evm', 'burn', 'prediction', 'delays', 'montecarlo'].includes(currentSubTab) ? currentSubTab : 'evm'
-    if (validTab !== activeTab) {
-      setActiveTab(validTab)
-    }
-  }, [searchParams, activeTab])
+  const [activeTab, setActiveTab] = useTabState('subTab', 'evm')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'evm'
 
   const [schedules, setSchedules] = useState([])
   const [scheduleId, setScheduleId] = useState(null)
@@ -164,20 +156,15 @@ export default function ForecastTab({ projectCode }) {
       <Card className="border">
         <CardTabs
           tabs={SUB_TABS}
-          activeKey={activeTab}
-          onSelect={(tabKey) => {
-            setActiveTab(tabKey)
-            const params = new URLSearchParams(window.location.search)
-            params.set('subTab', tabKey)
-            router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false })
-          }}
+          activeKey={validTab}
+          onSelect={setActiveTab}
         />
         <CardBody>
-          {activeTab === 'evm' && <EvmTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
-          {activeTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} />}
-          {activeTab === 'prediction' && <PredictionTab scheduleId={scheduleId} />}
-          {activeTab === 'delays' && <DelaysTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
-          {activeTab === 'montecarlo' && <MonteCarloTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
+          {validTab === 'evm' && <EvmTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
+          {validTab === 'burn' && <BurnTab scheduleId={scheduleId} seriesOptions={seriesOptions} periodOptions={periodOptions} />}
+          {validTab === 'prediction' && <PredictionTab scheduleId={scheduleId} />}
+          {validTab === 'delays' && <DelaysTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
+          {validTab === 'montecarlo' && <MonteCarloTab scheduleId={scheduleId} can={can} triggerConfirm={triggerConfirm} />}
         </CardBody>
       </Card>
 

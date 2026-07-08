@@ -13,6 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -80,7 +81,8 @@ const BudgetTab = ({ projectCode }) => {
     { skipMount: false }
   )
 
-  const [activeTab, setActiveTab] = useState('lines')
+  const [activeTab, setActiveTab] = useTabState('subTab', 'lines')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'lines'
   const [budget, setBudget] = useState(null)
   const [versions, setVersions] = useState([])
   const [versionId, setVersionId] = useState(null)
@@ -243,18 +245,18 @@ const BudgetTab = ({ projectCode }) => {
       await loadVersions(budget.id, versionId)
       await loadVersionDetail(versionId)
       await loadLines(versionId)
-      if (activeTab === 'variance') await loadVariance()
-      if (activeTab === 'cashflow') await loadCashflow()
-      if (activeTab === 'forecast') await loadForecasts()
+      if (validTab === 'variance') await loadVariance()
+      if (validTab === 'cashflow') await loadCashflow()
+      if (validTab === 'forecast') await loadForecasts()
     }
     catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
   }
 
   useEffect(() => {
-    if (activeTab === 'variance') loadVariance()
-    if (activeTab === 'cashflow') loadCashflow()
-    if (activeTab === 'forecast') loadForecasts()
-  }, [activeTab, loadVariance, loadCashflow, loadForecasts])
+    if (validTab === 'variance') loadVariance()
+    if (validTab === 'cashflow') loadCashflow()
+    if (validTab === 'forecast') loadForecasts()
+  }, [validTab, loadVariance, loadCashflow, loadForecasts])
 
   const handleDeleteBudget = () => {
     triggerConfirm({
@@ -321,10 +323,10 @@ const BudgetTab = ({ projectCode }) => {
       />
 
       <Card className="border">
-        <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+        <CardTabs tabs={SUB_TABS} activeKey={validTab} onSelect={setActiveTab} />
         <CardBody>
           {/* LINES */}
-          {activeTab === 'lines' && (
+          {validTab === 'lines' && (
             <LinesTab
               lines={lines}
               linesLoading={linesLoading}
@@ -345,17 +347,17 @@ const BudgetTab = ({ projectCode }) => {
           )}
 
           {/* VARIANCE */}
-          {activeTab === 'variance' && (
+          {validTab === 'variance' && (
             <VarianceTab variance={variance} />
           )}
 
           {/* CASHFLOW */}
-          {activeTab === 'cashflow' && (
+          {validTab === 'cashflow' && (
             <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} openHistory={openHistory} />
           )}
 
           {/* FORECAST */}
-          {activeTab === 'forecast' && (
+          {validTab === 'forecast' && (
             <ForecastTab
               budget={budget}
               versionId={versionId}
@@ -368,7 +370,7 @@ const BudgetTab = ({ projectCode }) => {
           )}
 
           {/* CATEGORIES */}
-          {activeTab === 'categories' && (
+          {validTab === 'categories' && (
             <CategoriesView projectCode={projectCode} can={can} openHistory={openHistory} />
           )}
         </CardBody>
