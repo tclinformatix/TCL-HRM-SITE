@@ -37,8 +37,7 @@ export default function BudgetInsightsView() {
   const projectCode = decodeURIComponent(params.code)
   const SCOPE_LEVEL = 'project'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights')
-  const canUpdate = can.update
+  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights', ['view', 'run', 'update'])
 
   const [summary, setSummary] = useState(null)
   const [predictions, setPredictions] = useState([])
@@ -228,7 +227,7 @@ export default function BudgetInsightsView() {
                             >
                               Explain Prediction
                             </AppButton>
-                            {canUpdate && (
+                            {can.run && (
                               <AppButton
                                 variant="soft-primary"
                                 size="sm"
@@ -244,7 +243,7 @@ export default function BudgetInsightsView() {
                       ) : (
                         <div className="d-flex align-items-center justify-content-between py-2">
                           <span className="text-muted small">No budget forecast generated yet.</span>
-                          {canUpdate && (
+                          {can.run && (
                             <AppButton
                               variant="soft-primary"
                               size="sm"

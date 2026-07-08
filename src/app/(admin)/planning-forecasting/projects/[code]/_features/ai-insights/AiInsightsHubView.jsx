@@ -32,8 +32,8 @@ export default function AiInsightsHubView() {
   const projectCode = decodeURIComponent(params.code)
   const SCOPE_LEVEL = 'project'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights')
-  const canUpdate = can.update
+  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights', ['view', 'run', 'update'])
+  const canRun = can.run
 
   const [summary, setSummary] = useState(null)
   const [predictions, setPredictions] = useState([])
@@ -254,14 +254,33 @@ export default function AiInsightsHubView() {
                             <span className="text-muted small">{p.as_of_date ? formatDate(p.as_of_date) : '—'}</span>
                             <div className="d-flex gap-1">
                               <AppButton variant="soft-secondary" size="sm" icon="solar:eye-broken" onClick={() => openDetail(p.id)} title="Explain" />
-                              {canUpdate && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={busy} onClick={() => runPrediction(t.value)} title="Re-run" />}
+                              {canRun && (
+                                <AppButton
+                                  variant="soft-primary"
+                                  size="sm"
+                                  icon="solar:refresh-broken"
+                                  loading={busy}
+                                  onClick={() => runPrediction(t.value)}
+                                  title="Re-run"
+                                />
+                              )}
                             </div>
                           </div>
                         </>
                       ) : (
                         <div className="d-flex align-items-center justify-content-between">
                           <span className="text-muted small">No forecast yet</span>
-                          {canUpdate && <AppButton variant="soft-primary" size="sm" icon="solar:play-broken" loading={busy} onClick={() => runPrediction(t.value)}>Run</AppButton>}
+                          {canRun && (
+                            <AppButton
+                              variant="soft-primary"
+                              size="sm"
+                              icon="solar:play-broken"
+                              loading={busy}
+                              onClick={() => runPrediction(t.value)}
+                            >
+                              Run
+                            </AppButton>
+                          )}
                         </div>
                       )}
                     </CardBody>

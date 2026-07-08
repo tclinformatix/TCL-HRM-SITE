@@ -37,8 +37,8 @@ export default function RiskInsightsView() {
   const projectCode = decodeURIComponent(params.code)
   const SCOPE_LEVEL = 'project'
 
-  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights')
-  const canUpdate = can.update
+  const { loading: permissionsLoading, can } = useModulePermissions('project-ai-insights', ['view', 'run', 'update'])
+  const canRun = can.run
 
   const [summary, setSummary] = useState(null)
   const [predictions, setPredictions] = useState([])
@@ -228,7 +228,7 @@ export default function RiskInsightsView() {
                             >
                               Explain Prediction
                             </AppButton>
-                            {canUpdate && (
+                            {canRun && (
                               <AppButton
                                 variant="soft-primary"
                                 size="sm"
@@ -244,7 +244,7 @@ export default function RiskInsightsView() {
                       ) : (
                         <div className="d-flex align-items-center justify-content-between py-2">
                           <span className="text-muted small">No risk forecast generated yet.</span>
-                          {canUpdate && (
+                          {canRun && (
                             <AppButton
                               variant="soft-primary"
                               size="sm"

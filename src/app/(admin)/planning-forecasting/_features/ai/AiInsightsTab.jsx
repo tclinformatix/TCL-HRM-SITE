@@ -205,14 +205,32 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
                             <span className="text-muted small">{p.as_of_date ? formatDate(p.as_of_date) : '—'}</span>
                             <div className="d-flex gap-1">
                               <AppButton variant="soft-secondary" size="sm" icon="solar:eye-broken" onClick={() => openDetail(p.id)} title="Explain" />
-                              {can.run && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={busy} onClick={() => runPrediction(t.value)} title="Re-run" />}
+                              <AppButton
+                                variant="soft-primary"
+                                size="sm"
+                                icon="solar:refresh-broken"
+                                loading={busy}
+                                onClick={() => runPrediction(t.value)}
+                                title={!can.run ? 'You do not have permission to run predictions' : 'Re-run'}
+                                disabled={!can.run}
+                              />
                             </div>
                           </div>
                         </>
                       ) : (
                         <div className="d-flex align-items-center justify-content-between">
                           <span className="text-muted small">No forecast yet</span>
-                          {can.run && <AppButton variant="soft-primary" size="sm" icon="solar:play-broken" loading={busy} onClick={() => runPrediction(t.value)}>Run</AppButton>}
+                          <AppButton
+                            variant="soft-primary"
+                            size="sm"
+                            icon="solar:play-broken"
+                            loading={busy}
+                            onClick={() => runPrediction(t.value)}
+                            title={!can.run ? 'You do not have permission to run predictions' : 'Run'}
+                            disabled={!can.run}
+                          >
+                            Run
+                          </AppButton>
                         </div>
                       )}
                     </CardBody>
