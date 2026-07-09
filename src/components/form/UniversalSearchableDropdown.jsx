@@ -298,25 +298,67 @@ const UniversalSearchableDropdown = ({
     <div
       style={{
         padding: '8px',
-        borderTop: openUpward ? (isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.1)') : 'none',
-        borderBottom: openUpward ? 'none' : isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.1)',
+        borderTop: openUpward ? (isDarkTheme ? '1px solid #2e343b' : '1px solid var(--bs-border-color, rgba(0,0,0,.1))') : 'none',
+        borderBottom: openUpward ? 'none' : isDarkTheme ? '1px solid #2e343b' : '1px solid var(--bs-border-color, rgba(0,0,0,.1))',
+        backgroundColor: isDarkTheme ? '#1e2227' : 'var(--bs-card-bg, #fff)',
       }}>
-      <input
-        type="text"
-        className={`form-control form-control-sm ${isDarkTheme ? 'bg-dark text-light border-secondary' : ''}`}
-        placeholder="Search..."
-        value={searchTerm}
-        onChange={(e) => {
-          const val = e.target.value
-          setSearchTerm(val)
-          if (typeof onSearchChange === 'function') {
-            onSearchChange(val)
-          }
-        }}
-        onKeyDown={(e) => e.stopPropagation()}
-        autoFocus
-        style={isDarkTheme ? { backgroundColor: '#1f2937', color: '#e5e7eb', borderColor: '#4b5563' } : {}}
-      />
+      <div className="position-relative d-flex align-items-center">
+        <IconifyIcon
+          icon="solar:magnifer-linear"
+          className="position-absolute text-muted"
+          style={{ left: '10px', fontSize: '15px', pointerEvents: 'none' }}
+        />
+        <input
+          type="text"
+          className="form-control form-control-sm"
+          placeholder="Search..."
+          value={searchTerm}
+          onChange={(e) => {
+            const val = e.target.value
+            setSearchTerm(val)
+            if (typeof onSearchChange === 'function') {
+              onSearchChange(val)
+            }
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+          autoFocus
+          style={{
+            paddingLeft: '32px',
+            paddingRight: searchTerm ? '30px' : '12px',
+            height: '32px',
+            fontSize: '0.8125rem',
+            backgroundColor: isDarkTheme ? '#15191c' : '#f1f3f5',
+            color: isDarkTheme ? '#dee2e6' : '#212529',
+            borderColor: isDarkTheme ? '#2e343b' : 'transparent',
+            borderRadius: '6px',
+            boxShadow: 'none',
+            transition: 'all 0.15s ease-in-out',
+          }}
+          onFocus={(e) => {
+            e.target.style.borderColor = 'var(--bs-primary, #604beb)'
+            e.target.style.backgroundColor = isDarkTheme ? '#15191c' : '#fff'
+            e.target.style.boxShadow = '0 0 0 0.15rem rgba(96, 75, 235, 0.15)'
+          }}
+          onBlur={(e) => {
+            e.target.style.borderColor = isDarkTheme ? '#2e343b' : 'transparent'
+            e.target.style.backgroundColor = isDarkTheme ? '#15191c' : '#f1f3f5'
+            e.target.style.boxShadow = 'none'
+          }}
+        />
+        {searchTerm && (
+          <IconifyIcon
+            icon="solar:close-circle-bold-duotone"
+            className="position-absolute text-muted cursor-pointer"
+            style={{ right: '10px', fontSize: '15px' }}
+            onClick={() => {
+              setSearchTerm('')
+              if (typeof onSearchChange === 'function') {
+                onSearchChange('')
+              }
+            }}
+          />
+        )}
+      </div>
       {showAssignedToggle && (
         <div className="d-flex justify-content-between mt-2">
           {['all', 'assigned', 'unassigned'].map((filter) => (
