@@ -83,21 +83,6 @@ export const useSupplierQuotationTableConfig = ({
         key: 'quotation_status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PENDING') bgVariant = 'warning'
-          else if (value === 'VIEWED') bgVariant = 'info'
-          else if (value === 'SUBMITTED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
     ],
     [],

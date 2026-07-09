@@ -76,20 +76,6 @@ export const useRfqTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PUBLISHED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-          else if (value === 'DRAFT') bgVariant = 'secondary'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
     ],
     []

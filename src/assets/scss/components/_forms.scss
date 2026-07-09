@@ -72,3 +72,90 @@ $value in $theme-colors {
         text-decoration: line-through;
    }
 }
+
+// Premium Table Search Box (Matches UniversalSearchableDropdown styling with appropriate contrast)
+.table-search-box {
+  display: flex;
+  align-items: center;
+  position: relative;
+  background-color: var(--bs-tertiary-bg, #f8f9fa);
+  border: 1px solid #cbd5e1;
+  border-radius: var(--bs-border-radius, 6px);
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  overflow: hidden;
+  padding: 0 12px;
+  height: 38px;
+
+  [data-bs-theme="dark"] & {
+    border-color: #2e343b;
+    background-color: #15191c;
+  }
+
+  &:focus-within {
+    background-color: var(--bs-body-bg);
+    border-color: var(--bs-primary, #604beb);
+    box-shadow: 0 0 0 0.15rem rgba(96, 75, 235, 0.15);
+
+    [data-bs-theme="dark"] & {
+      background-color: #15191c;
+    }
+  }
+
+  .table-search-icon {
+    font-size: 16px;
+    color: #64748b;
+    margin-right: 8px;
+    flex-shrink: 0;
+
+    [data-bs-theme="dark"] & {
+      color: #94a3b8;
+    }
+  }
+
+  .table-search-input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    flex-grow: 1;
+    padding: 0;
+    height: 100%;
+    font-size: 0.8125rem;
+    color: var(--bs-body-color);
+
+    &::placeholder {
+      color: #64748b;
+      opacity: 0.85;
+
+      [data-bs-theme="dark"] & {
+        color: #94a3b8;
+      }
+    }
+  }
+
+  .table-search-clear {
+    cursor: pointer;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin-left: 8px;
+    flex-shrink: 0;
+
+    [data-bs-theme="dark"] & {
+      color: #94a3b8;
+    }
+
+    &:hover {
+      color: var(--bs-primary, #604beb);
+    }
+  }
+}
+
+
+
+

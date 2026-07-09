@@ -62,15 +62,6 @@ export const useBudgetTableConfig = ({
         {
             key: 'status_display',
             label: 'Status',
-            render: (val) => {
-                const key = val?.toLowerCase() ?? '';
-                const cfg = STATUS_BADGE[key] ?? { bg: 'secondary', label: val };
-                return (
-                    <div style={{ maxWidth: 120 }}>
-                        <Badge className="fs-12" bg={cfg.bg}>{cfg.label}</Badge>
-                    </div>
-                );
-            },
         },
     ], [selectedCompanyId, router]);
 

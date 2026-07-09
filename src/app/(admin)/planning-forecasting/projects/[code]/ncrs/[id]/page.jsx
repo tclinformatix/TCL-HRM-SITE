@@ -18,6 +18,7 @@ import { formatAmount } from '@/utils/numberFormatter'
 import { ncrApi } from '../../_features/quality/qualityApi'
 import DispositionModal from '../../_features/quality/components/modals/DispositionModal'
 import NcrModal from '../../_features/quality/components/modals/NcrModal'
+import StatusBadge from '@/components/planning/StatusBadge'
 
 const sevColor = (s) => {
   const low = s?.toLowerCase()
@@ -196,9 +197,7 @@ export default function NcrDetailPage() {
           subTitle={
             detail && (
               <div className="d-flex align-items-center gap-2 mt-0.5">
-                <Badge bg="light" className="text-capitalize border text-dark fs-12 px-2 py-1">
-                  {detail.status}
-                </Badge>
+                <StatusBadge value={detail.status} />
                 {detail.severity && (
                   <Badge bg={sevColor(detail.severity)} className="text-capitalize fs-12 px-2 py-1">
                     {severityLabel}
@@ -237,9 +236,7 @@ export default function NcrDetailPage() {
                   </DetailsField>
                   <DetailsField label="Quality Standard" value={standardLabel} xl={3} lg={4} sm={6} />
                   <DetailsField label="Status" xl={3} lg={4} sm={6}>
-                    <Badge bg={detail.status === 'closed' ? 'success' : 'warning'} className="text-capitalize">
-                      {detail.status || '—'}
-                    </Badge>
+                    <StatusBadge value={detail.status} />
                   </DetailsField>
 
                   <DetailsField label="Entity Type" value={detail.entity_type} className="text-capitalize" xl={3} lg={4} sm={6} />
