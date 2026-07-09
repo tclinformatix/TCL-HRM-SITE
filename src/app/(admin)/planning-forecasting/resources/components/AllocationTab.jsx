@@ -24,8 +24,11 @@ const isoOffset = (days) => {
 }
 
 /** Allocation heatmap (resource × day utilisation %) + the resource conflict register. */
-const AllocationTab = ({ companyId: propCompanyId, can }) => {
-  const companyId = propCompanyId || 'all'
+const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
+  const [resolvedCompanyId, setResolvedCompanyId] = useState('')
+  const activeCompanyId = propCompanyId || resolvedCompanyId
+  const firstDep = activeCompanyId || projectCode || 'all'
+
   const { can: moduleCan } = useModulePermissions('resource-allocation')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
@@ -57,23 +60,31 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
     resources = [],
     departments = [],
     team = [],
+    company_id: apiCompanyId,
   } = useModuleUtils(
     capacityApi.utils,
     {
-      resource_severity: { default: {}, deps: [companyId] },
-      scope_type: { default: {}, deps: [companyId] },
-      resource_conflict_type: { default: {}, deps: [companyId] },
-      resource_conflict_status: { default: {}, deps: [companyId] },
-      resources: { default: [], deps: [companyId, scope], keepIf: scope !== 'resource' },
-      departments: { default: [], deps: [companyId, scope], keepIf: scope !== 'department' },
-      team: { default: [], deps: [companyId, scope], keepIf: scope !== 'team' },
+      resource_severity: { default: {}, deps: [firstDep] },
+      scope_type: { default: {}, deps: [firstDep] },
+      resource_conflict_type: { default: {}, deps: [firstDep] },
+      resource_conflict_status: { default: {}, deps: [firstDep] },
+      resources: { default: [], deps: [firstDep, scope], keepIf: scope !== 'resource' },
+      departments: { default: [], deps: [firstDep, scope], keepIf: scope !== 'department' },
+      team: { default: [], deps: [firstDep, scope], keepIf: scope !== 'team' },
+      company_id: { default: null, deps: [firstDep] },
     },
     {
-      companyId,
+      companyId: activeCompanyId || 'all',
       setSelectedCompany: () => {},
       urlKey: 'company_id',
     }
   )
+
+  useEffect(() => {
+    if (apiCompanyId) {
+      setResolvedCompanyId(apiCompanyId)
+    }
+  }, [apiCompanyId])
 
   const severityOptions = useOpt(resource_severity)
   const scopeOptions = useOpt(scope_type)
@@ -113,7 +124,7 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
 
   // 5. Load Heatmap data
   const loadHeatmap = useCallback(async () => {
-    if (!companyId) return
+    if (!activeCompanyId) return
     // If scope is resource or department or team, wait until a ref is selected
     if ((scope === 'resource' || scope === 'department' || scope === 'team') && !refVal) {
       setHeatmap(null)
@@ -121,7 +132,7 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
     }
     setLoading(true)
     try {
-      const data = await capacityApi.heatmap(companyId, {
+      const data = await capacityApi.heatmap(activeCompanyId, {
         from,
         to,
         scope: scope || undefined,
@@ -135,14 +146,14 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, from, to, scope, refVal])
+  }, [activeCompanyId, from, to, scope, refVal])
 
   // 6. Load Conflicts data
   const loadConflicts = useCallback(async () => {
-    if (!companyId) return
+    if (!activeCompanyId) return
     setConfLoading(true)
     try {
-      const data = await capacityApi.conflicts(companyId)
+      const data = await capacityApi.conflicts(activeCompanyId)
       setConflicts(data?.results || data?.data || data || [])
     }
     catch (err) {
@@ -150,7 +161,7 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
     } finally {
       setConfLoading(false)
     }
-  }, [companyId])
+  }, [activeCompanyId])
 
   useEffect(() => { loadHeatmap() }, [loadHeatmap])
   useEffect(() => { loadConflicts() }, [loadConflicts])
