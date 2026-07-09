@@ -9,11 +9,73 @@ import CopyButton from '@/components/ui/CopyButton'
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton
 // ─────────────────────────────────────────────────────────────────────────────
+const STANDARD_ACTIONS = {
+  view: {
+    label: 'View',
+    icon: 'solar:eye-broken',
+    variant: 'soft-info',
+    title: 'View Details'
+  },
+  edit: {
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    variant: 'soft-warning',
+    title: 'Edit'
+  },
+  delete: {
+    label: 'Delete',
+    icon: 'solar:trash-bin-trash-broken',
+    variant: 'soft-danger',
+    title: 'Delete'
+  },
+  history: {
+    label: 'History',
+    icon: 'solar:history-broken',
+    variant: 'soft-secondary',
+    title: 'History'
+  },
+  acknowledge: {
+    label: 'Acknowledge',
+    icon: 'solar:check-read-broken',
+    variant: 'soft-info',
+    title: 'Acknowledge'
+  },
+  resolve: {
+    label: 'Resolve',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    title: 'Resolve'
+  },
+  submit: {
+    label: 'Submit',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    title: 'Submit'
+  },
+  assess: {
+    label: 'Assess',
+    icon: 'solar:tuning-square-broken',
+    variant: 'soft-info',
+    title: 'Assess'
+  },
+  close: {
+    label: 'Close',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    title: 'Close'
+  }
+}
+
 const ActionButton = memo(({ action, record }) => {
+  const standard = STANDARD_ACTIONS[action.key] || {}
+
+  // Enforce standard styles for known keys to guarantee design consistency.
+  // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
+  const label = standard.label ?? action.label ?? ''
+  const icon = standard.icon ?? action.icon
+  const variant = standard.variant ?? action.variant ?? 'light'
+
   const {
-    label,
-    icon,
-    variant = 'light',
     visible,
     visibleWhen, // ← NEW: per-row guard (record) => boolean
     onClick,
@@ -35,7 +97,7 @@ const ActionButton = memo(({ action, record }) => {
 
   const resolvedTitle = typeof action.title === 'function'
     ? action.title(record)
-    : (action.title || label)
+    : (action.title || standard.title || label)
 
   const isView = action.key === 'view' || label?.toLowerCase() === 'view'
 
