@@ -206,7 +206,6 @@ const JournalTypeManagementPage = () => {
                         <SmartTableSection
                             title="All Voucher Types"
                             titleIcon="solar:clipboard-list-broken"
-                            titleBadge={pagination.totalRecords}
                             company={company}
                             data={filteredJournals}
                             columns={columns}

@@ -178,7 +178,6 @@ const ComparativeStatementsPage = () => {
             <SmartTableSection
               title="All Comparative Statements"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={statements}
               columns={columns}

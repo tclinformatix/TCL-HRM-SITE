@@ -265,6 +265,11 @@ const BudgetItemModal = ({
         }
     };
 
+    const handleItemChange = (itemId) => {
+        const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
+        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+    };
+
     const handleConfirmSave = () => {
         onSave({
             boq_item: formData.boq_item,
@@ -402,7 +407,7 @@ const BudgetItemModal = ({
                                         <CreatableSearchSelect
                                             options={itemOptions}
                                             value={formData.boq_item}
-                                            onChange={e => set('boq_item', e.target.value)}
+                                            onChange={e => handleItemChange(e.target.value)}
                                             name="boq_item"
                                             placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
                                             label="Item"

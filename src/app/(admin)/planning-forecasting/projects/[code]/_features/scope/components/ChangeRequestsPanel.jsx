@@ -128,7 +128,7 @@ export default function ChangeRequestsPanel({
           />
 
           <SmartTableSection
-            label="Change Requests List"
+            title="Change Requests List"
             data={crs}
             columns={columns}
             actions={actions}

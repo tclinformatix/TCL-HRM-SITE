@@ -117,8 +117,6 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
         <SmartTableSection
           title="Bank Statements"
           titleIcon="solar:document-text-broken"
-          titleBadge={pagination.totalRecords}
-          company={companyId}
           data={filtered}
           columns={columns}
           actions={actions}

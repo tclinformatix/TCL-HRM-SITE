@@ -220,7 +220,6 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
         <SmartTableSection
           title="Bank Accounts"
           titleIcon="solar:card-2-broken"
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={accounts}
           columns={columns}

@@ -181,7 +181,6 @@ const EscalationsTab = ({ projectCode, can }) => {
     <>
       <SmartTableSection
         title="Escalations"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

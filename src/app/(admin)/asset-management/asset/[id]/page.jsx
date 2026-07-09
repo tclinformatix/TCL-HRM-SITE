@@ -1568,7 +1568,6 @@ const AssetDetailsPage = () => {
               <SmartTableSection
                 title="Asset Work Logs"
                 titleIcon="solar:clipboard-list-broken"
-                titleBadge={workLogsPagination.count}
                 // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
@@ -1616,7 +1615,6 @@ const AssetDetailsPage = () => {
               <SmartTableSection
                 title="Meter Readings"
                 titleIcon="solar:settings-broken"
-                titleBadge={meterReadingsPagination.count}
                 // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
@@ -1664,7 +1662,6 @@ const AssetDetailsPage = () => {
               <SmartTableSection
                 title="Fuel Logs"
                 titleIcon="solar:gas-station-broken"
-                titleBadge={fuelLogsPagination.count}
                 // collapsible
                 defaultCollapsed={true}
                 company={asset.company}
@@ -1712,7 +1709,6 @@ const AssetDetailsPage = () => {
               <SmartTableSection
                 title="Maintenance Plans"
                 titleIcon="solar:calendar-date-broken"
-                titleBadge={maintenancePlansPagination.count}
                 // collapsible
                 defaultCollapsed={true}
                 company={asset.company}

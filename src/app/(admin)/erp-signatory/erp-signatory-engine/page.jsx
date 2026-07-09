@@ -206,7 +206,7 @@ const SignatoryEngine = () => {
                 />
 
                 <SmartTableSection
-                    label="Signatory Engine Configuration"
+                    title="Signatory Engine Configuration"
                     company={company}
                     data={itemsList}
                     columns={columns}

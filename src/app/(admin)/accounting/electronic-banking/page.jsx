@@ -197,7 +197,6 @@ const ElectronicBankingPage = () => {
             <SmartTableSection
               title="EFT Instructions"
               titleIcon="solar:bill-check-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={itemsList}
               columns={columns}

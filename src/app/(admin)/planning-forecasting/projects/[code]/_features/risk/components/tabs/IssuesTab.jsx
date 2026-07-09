@@ -123,7 +123,6 @@ export default function IssuesTab({ projectCode, can }) {
     <>
       <SmartTableSection
         title="Issues List"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

@@ -206,7 +206,6 @@ const PurchaseOrdersPage = () => {
             <SmartTableSection
               title="All Purchase Orders"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={purchaseOrders}
               columns={columns}

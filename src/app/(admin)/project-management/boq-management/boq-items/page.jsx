@@ -296,7 +296,6 @@ export default function BoqItemsAllPage() {
                         <SmartTableSection
                             title="BOQ Items"
                             titleIcon="solar:clipboard-list-broken"
-                            titleBadge={pagination.totalRecords}
                             company={company}
                             data={items}
                             columns={columns}
