@@ -290,7 +290,9 @@ const PayrollRecordManagementPage = () => {
             if (response.ok) {
                 showAlert('Payroll record updated successfully', 'success');
                 setShowEditModal(false);
-                fetchPayrollRecords();
+                if (selectedPayrollRun) {
+                    fetchPayrollRunRecords(selectedPayrollRun.id);
+                }
             } else {
                 const error = await response.json();
                 showAlert(error.error || 'Failed to update payroll record', 'danger');

@@ -613,23 +613,21 @@ const SalaryAdvanceManagementPage = () => {
                 fetchSalaryAdvances();
                 fetchStatistics();
             } else {
-
+                const error = await response.json();
+                if (response.status === 400) {
+                    // Check if it's field-specific errors
+                    if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
+                        setFormErrors(error);
+                    } else {
+                        const errorMessage = error.detail || error.error || error.non_field_errors || error.message || 'Validation error occurred';
+                        showAlert(errorMessage, 'danger');
+                    }
+                } else {
+                    showAlert(error.error || 'Failed to update salary advance', 'danger');
+                }
             }
         } catch (err) {
-            // console.error('Error updating salary advance:', error);
-            const error = await err.json();
-            if (response.status === 400) {
-                // Check if it's field-specific errors
-                if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
-                    setFormErrors(error);
-
-                } else {
-                    const errorMessage = error.detail || error.error || error.non_field_errors || error.message || 'Validation error occurred';
-                    showAlert(errorMessage, 'danger');
-                }
-            } else {
-                showAlert(error.error || 'Failed to update salary advance', 'danger');
-            }
+            // console.error('Error updating salary advance:', err);
             showAlert('Failed to update salary advance', 'danger');
         } finally {
             setSubmitting(false);
