@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, Form, Modal } from 'react-bootstrap'
+import dynamic from 'next/dynamic'
+import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { formatAmount } from '@/utils/numberFormatter'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import TableView from '@/components/table/TableView'
 import PaginationBar from '@/components/table/PaginationBar'
@@ -12,7 +15,12 @@ import AppButton from '@/components/ui/AppButton'
 import { useItemRequisitionHistoryTableConfig } from '../hooks/useItemRequisitionHistoryTableConfig'
 import { detailsApi } from '../utils/detailsApi'
 
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
+
 const API_BASE = ERP_BASE_URL
+
+// Shared donut palette (kept in sync with the PDF report palette).
+const CHART_PALETTE = ['#4E79A7', '#59A14F', '#E15759', '#F28E2B', '#B07AA1', '#76B7B2', '#EDC948', '#9C755F', '#FF9DA7']
 
 const getHeaders = () => ({
   Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
@@ -27,78 +35,54 @@ const handleResponse = async (res) => {
   return res.json()
 }
 
-const historyApi = {
-  fetchByParams: (params = {}) => {
-    const qs = new URLSearchParams()
-    Object.entries(params).forEach(([k, v]) => { if (v != null && v !== '') qs.set(k, String(v)) })
-    return fetch(
-      `${API_BASE}/api/requisition-management/requisition-management-utils/fetch-by-params/?${qs}`,
-      { headers: getHeaders() },
-    ).then(handleResponse)
-  },
+const fetchByParams = (params = {}) => {
+  const qs = new URLSearchParams()
+  Object.entries(params).forEach(([k, v]) => { if (v != null && v !== '') qs.set(k, String(v)) })
+  return fetch(
+    `${API_BASE}/api/requisition-management/requisition-management-utils/fetch-by-params/?${qs}`,
+    { headers: getHeaders() },
+  ).then(handleResponse)
 }
 
-// ── Constants ──────────────────────────────────────────────────────────────────
-const ITEM_TYPE_FALLBACK = [
-  { value: 'RAW_MATERIAL', label: 'Raw Material' },
-  { value: 'SERVICE', label: 'Service' },
-  { value: 'OVERHEAD', label: 'Overhead' },
-  { value: 'CONSUMABLE', label: 'Consumable' },
-  { value: 'EQUIPMENT', label: 'Equipment' },
-]
-
-const STATUS_OPTIONS = [
-  { value: 'DRAFT', label: 'Draft' },
-  { value: 'SUBMITTED', label: 'Submitted' },
-  { value: 'APPROVED', label: 'Approved' },
-  { value: 'REJECTED', label: 'Rejected' },
-  { value: 'RECEIVED', label: 'Received' },
-]
-
-const EMPTY_PAGINATION = {
-  currentPage: 1,
-  totalPage: 1,
-  previousPage: null,
-  nextPage: null,
-  totalData: 0,
+const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 }
+const EMPTY_SUMMARY = {
+  total_quantity: 0, total_amount: 0, requisition_count: 0, unit_symbol: '',
+  by_status: [], by_project_work: [],
 }
-
+const EMPTY_FACETS = { statuses: [], project_works: [], boq_items: [], budget_items: [] }
 const PAGE_SIZE = 10
+
+// ── Stat card ────────────────────────────────────────────────────────────────
+const StatCard = ({ label, value, sub, icon, color }) => (
+  <div className="flex-fill">
+    <div className="d-flex align-items-center gap-3 rounded-3 p-3 h-100" style={{ backgroundColor: `${color}14`, border: `1px solid ${color}33` }}>
+      <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
+        style={{ width: 44, height: 44, backgroundColor: color }}>
+        <IconifyIcon icon={icon} className="fs-22 text-white" />
+      </div>
+      <div className="min-w-0">
+        <div className="text-muted small text-uppercase" style={{ letterSpacing: '0.04em', fontSize: '0.68rem' }}>{label}</div>
+        <div className="fw-bold fs-18 text-dark text-truncate">{value}</div>
+        {sub && <div className="text-muted small">{sub}</div>}
+      </div>
+    </div>
+  </div>
+)
 
 // ── Component ──────────────────────────────────────────────────────────────────
 const ItemRequisitionHistoryModal = ({
   show,
   onHide,
-  companyId,
   item_id,
   project_code,
-  item_type: itemTypeProp,
-  project_work_id,
-  boq_header_line_item_id,
-  budgeting_line_item_id,
-  status: statusProp,
-  priority: priorityProp,
-  date_from: dateFromProp,
-  date_to: dateToProp,
-  order_status,
-  receive_status,
 }) => {
   const router = useRouter()
 
   const makeInitialFilters = () => ({
-    item_type: itemTypeProp || '',
-    project_work: project_work_id || '',
-    boq_header: '',
-    boq_line_item: '',
-    budget_item: '',
-    status: statusProp || '',
-    date_from: dateFromProp || '',
-    date_to: dateToProp || '',
+    status: '', project_work: '', boq_item: '', budget_item: '', date_from: '', date_to: '',
   })
 
-  // ── Filter + table state ───────────────────────────────────────────────
   const [filters, setFilters] = useState(makeInitialFilters)
-  const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
 
   const [data, setData] = useState([])
@@ -106,133 +90,49 @@ const ItemRequisitionHistoryModal = ({
   const [tableLoading, setTableLoading] = useState(false)
   const [fetchError, setFetchError] = useState('')
 
-  // ── Dropdown options ───────────────────────────────────────────────────
-  const [itemTypes, setItemTypes] = useState([])
-  const [projectWorks, setProjectWorks] = useState([])
-  const [boqHeaders, setBoqHeaders] = useState([])
-  const [boqLineItems, setBoqLineItems] = useState([])
-  const [budgetItems, setBudgetItems] = useState([])
+  const [summary, setSummary] = useState(EMPTY_SUMMARY)
+  const [facets, setFacets] = useState(EMPTY_FACETS)
+  const [summaryLoading, setSummaryLoading] = useState(false)
 
-  // ── Loading states ─────────────────────────────────────────────────────
-  const [loadingBase, setLoadingBase] = useState(false)
-  const [loadingBoqH, setLoadingBoqH] = useState(false)
-  const [loadingBoqLI, setLoadingBoqLI] = useState(false)
-  const [loadingBudget, setLoadingBudget] = useState(false)
+  const [exporting, setExporting] = useState('') // '' | 'pdf' | 'excel'
 
-  // ── Helpers ────────────────────────────────────────────────────────────
   const setFilter = (key, val) => {
     setFilters((f) => ({ ...f, [key]: val }))
     setPage(1)
   }
 
-  // ── Init: load base lookups + reset state when modal opens ─────────────
+  // ── Build query params — defaults to item + project (all occurrences) ──────
+  const baseParams = useMemo(() => {
+    const p = {}
+    if (item_id) p.item_id = item_id
+    if (project_code) p.project_code = project_code
+    if (filters.status) p.status = filters.status
+    if (filters.project_work) p.project_work_id = filters.project_work
+    if (filters.boq_item) p.boq_header_line_item_id = filters.boq_item
+    if (filters.budget_item) p.budgeting_line_item_id = filters.budget_item
+    if (filters.date_from) p.date_from = filters.date_from
+    if (filters.date_to) p.date_to = filters.date_to
+    return p
+  }, [item_id, project_code, filters])
+
+  // ── Reset when opened ──────────────────────────────────────────────────────
   useEffect(() => {
     if (!show) return
-
-    setBoqHeaders([])
-    setBoqLineItems([])
-    setBudgetItems([])
+    setFilters(makeInitialFilters())
+    setPage(1)
     setData([])
     setPagination(EMPTY_PAGINATION)
-    setPage(1)
-    setSearch('')
+    setSummary(EMPTY_SUMMARY)
     setFetchError('')
-    setFilters(makeInitialFilters())
+  }, [show, item_id, project_code])
 
-    let cancelled = false
-    setLoadingBase(true)
-    detailsApi.getManagementUtils(companyId, null, project_code)
-      .then((utilsData) => {
-        if (cancelled) return
-        setItemTypes(utilsData.requisition_item_types || [])
-        setProjectWorks(utilsData.project_works || [])
-      })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBase(false) })
-
-    if (project_work_id) {
-      setLoadingBoqH(true)
-      detailsApi.getBoqHeaders(project_work_id, companyId)
-        .then((d) => { if (!cancelled) setBoqHeaders(d) })
-        .catch(() => { })
-        .finally(() => { if (!cancelled) setLoadingBoqH(false) })
-    }
-
-    return () => { cancelled = true }
-  }, [show, companyId, project_code, project_work_id]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Cascade: BOQ headers when project work changes ─────────────────────
-  useEffect(() => {
-    setBoqHeaders([])
-    setBoqLineItems([])
-    setBudgetItems([])
-    if (!filters.project_work) return
-    let cancelled = false
-    setLoadingBoqH(true)
-    detailsApi.getBoqHeaders(filters.project_work, companyId)
-      .then((d) => { if (!cancelled) setBoqHeaders(d) })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBoqH(false) })
-    return () => { cancelled = true }
-  }, [filters.project_work, companyId])
-
-  // ── Cascade: BOQ line items when BOQ header changes ────────────────────
-  useEffect(() => {
-    setBoqLineItems([])
-    setBudgetItems([])
-    if (!filters.boq_header) return
-    let cancelled = false
-    setLoadingBoqLI(true)
-    detailsApi.getBoqLineItems(filters.boq_header, companyId)
-      .then((d) => { if (!cancelled) setBoqLineItems(d) })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBoqLI(false) })
-    return () => { cancelled = true }
-  }, [filters.boq_header, companyId])
-
-  // ── Cascade: budget items when BOQ item + item type are set ───────────
-  useEffect(() => {
-    setBudgetItems([])
-    if (!filters.boq_line_item || !filters.item_type) return
-    let cancelled = false
-    setLoadingBudget(true)
-    detailsApi.getItemsByType(filters.item_type, project_code, filters.boq_line_item, companyId)
-      .then((d) => { if (!cancelled) setBudgetItems(d) })
-      .catch(() => { })
-      .finally(() => { if (!cancelled) setLoadingBudget(false) })
-    return () => { cancelled = true }
-  }, [filters.boq_line_item, filters.item_type, project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Fetch table data ────────────────────────────────────────────────────
+  // ── Fetch table page ───────────────────────────────────────────────────────
   useEffect(() => {
     if (!show) return
     let cancelled = false
     setTableLoading(true)
     setFetchError('')
-
-    const params = { page, page_size: PAGE_SIZE }
-
-    // Fixed props passed through always (user filter overrides where applicable)
-    if (item_id) params.item_id = item_id
-    if (project_code) params.project_code = project_code
-    if (priorityProp) params.priority = priorityProp
-    if (order_status) params.order_status = order_status
-    if (receive_status) params.receive_status = receive_status
-
-    // Prop defaults (overridden by user's filter selection below)
-    if (boq_header_line_item_id) params.boq_header_line_item_id = boq_header_line_item_id
-    if (budgeting_line_item_id) params.budgeting_line_item_id = budgeting_line_item_id
-
-    // User-controlled filters override the prop defaults
-    if (filters.project_work) params.project_work_id = filters.project_work
-    if (filters.boq_line_item) params.boq_header_line_item_id = filters.boq_line_item
-    if (filters.budget_item) params.budgeting_line_item_id = filters.budget_item
-    if (filters.status) params.status = filters.status
-    if (filters.date_from) params.date_from = filters.date_from
-    if (filters.date_to) params.date_to = filters.date_to
-
-    historyApi
-      .fetchByParams(params)
+    fetchByParams({ ...baseParams, page, page_size: PAGE_SIZE })
       .then((result) => {
         if (cancelled) return
         const pg = result.pagination || {}
@@ -248,339 +148,297 @@ const ItemRequisitionHistoryModal = ({
       .catch((err) => {
         if (cancelled) return
         setData([])
-        // Error message may be a JSON-encoded array string, e.g. '["Item not found."]'
         let msg = err?.message || 'Failed to load requisitions.'
-        try {
-          const parsed = JSON.parse(msg)
-          if (Array.isArray(parsed)) msg = parsed.join(' ')
-        } catch { /* not JSON — use as-is */ }
+        try { const parsed = JSON.parse(msg); if (Array.isArray(parsed)) msg = parsed.join(' ') } catch { /* keep */ }
         setFetchError(msg)
       })
       .finally(() => { if (!cancelled) setTableLoading(false) })
-
     return () => { cancelled = true }
-  }, [show, filters, page, item_id, project_code, boq_header_line_item_id, budgeting_line_item_id, priorityProp, order_status, receive_status]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, baseParams, page])
 
-  // ── Cascade change handlers ────────────────────────────────────────────
-  const handleProjectWorkChange = (val) => {
-    setFilters((f) => ({ ...f, project_work: val, boq_header: '', boq_line_item: '', budget_item: '' }))
-    setBoqLineItems([])
-    setBudgetItems([])
-    setPage(1)
-  }
-
-  const handleBoqHeaderChange = (val) => {
-    setFilters((f) => ({ ...f, boq_header: val, boq_line_item: '', budget_item: '' }))
-    setBudgetItems([])
-    setPage(1)
-  }
-
-  const handleBoqLineItemChange = (val) => {
-    setFilters((f) => ({ ...f, boq_line_item: val, budget_item: '' }))
-    setPage(1)
-  }
+  // ── Fetch summary + facets ─────────────────────────────────────────────────
+  useEffect(() => {
+    if (!show) return
+    let cancelled = false
+    setSummaryLoading(true)
+    detailsApi.fetchItemHistorySummary(baseParams)
+      .then((res) => {
+        if (cancelled) return
+        setSummary({ ...EMPTY_SUMMARY, ...(res.summary || {}) })
+        // Facets are item+project scoped (stable); only set when populated.
+        if (res.facets) setFacets((prev) => ({ ...EMPTY_FACETS, ...res.facets }))
+      })
+      .catch(() => { if (!cancelled) setSummary(EMPTY_SUMMARY) })
+      .finally(() => { if (!cancelled) setSummaryLoading(false) })
+    return () => { cancelled = true }
+  }, [show, baseParams])
 
   const handleClearFilters = () => {
     setFilters(makeInitialFilters())
-    setBoqLineItems([])
-    setBudgetItems([])
-    setSearch('')
     setPage(1)
   }
 
-  // ── Dropdown option lists ──────────────────────────────────────────────
-  const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : ITEM_TYPE_FALLBACK
-
-  const projectWorkOptions = useMemo(
-    () => projectWorks.map((pw) => ({ ...pw, display_label: `${pw.project_work_name} (${pw.project_work_id})` })),
-    [projectWorks],
-  )
-
-  const boqHeaderOptions = useMemo(
-    () =>
-      boqHeaders.map((h) => ({
-        ...h,
-        display_label: `${h.title || h.code}${h.version ? ` (v${h.version})` : ''}`,
-      })),
-    [boqHeaders],
-  )
-
-  const boqLineItemOptions = useMemo(
-    () =>
-      boqLineItems.map((li) => ({
-        ...li,
-        display_label: `${li.item_name ?? 'Item'} (id: ${li.id})`,
-      })),
-    [boqLineItems],
-  )
-
-  const budgetItemOptions = useMemo(
-    () =>
-      budgetItems.map((i) => ({
-        ...i,
-        display_label: `${i.name}${i.sku ? ` (${i.sku})` : ''}`,
-      })),
-    [budgetItems],
-  )
-
   const hasActiveFilters = !!(
-    search ||
-    filters.item_type ||
-    filters.boq_header ||
-    filters.boq_line_item ||
-    filters.budget_item ||
-    filters.status ||
-    filters.date_from ||
-    filters.date_to
+    filters.status || filters.project_work || filters.boq_item ||
+    filters.budget_item || filters.date_from || filters.date_to
   )
 
-  const filteredData = useMemo(() => {
-    if (!search.trim()) return data
-    const q = search.trim().toLowerCase()
-    return data.filter(
-      (r) =>
-        (r.requisition_no && r.requisition_no.toLowerCase().includes(q)) ||
-        (r.project_name && r.project_name.toLowerCase().includes(q)) ||
-        (r.project_short_name && r.project_short_name.toLowerCase().includes(q)),
-    )
-  }, [data, search])
+  // ── Facet dropdown option shaping ──────────────────────────────────────────
+  const statusOptions = facets.statuses || []
+  const projectWorkOptions = useMemo(
+    () => (facets.project_works || []).map((o) => ({ ...o, display_label: o.label })),
+    [facets.project_works],
+  )
+  const boqItemOptions = useMemo(
+    () => (facets.boq_items || []).map((o) => ({ ...o, display_label: o.label })),
+    [facets.boq_items],
+  )
+  const budgetItemOptions = useMemo(
+    () => (facets.budget_items || []).map((o) => ({ ...o, display_label: o.label })),
+    [facets.budget_items],
+  )
 
-  // ── Table Configuration Hook ───────────────────────────────────────────
-  const { columns } = useItemRequisitionHistoryTableConfig({})
+  // ── Charts ─────────────────────────────────────────────────────────────────
+  const donutOptions = (labels) => ({
+    chart: { type: 'donut' },
+    labels,
+    colors: CHART_PALETTE,
+    legend: { position: 'bottom', fontSize: '11px' },
+    dataLabels: { enabled: true, formatter: (val) => `${Number(val).toFixed(0)}%` },
+    stroke: { width: 1, colors: ['#fff'] },
+    tooltip: { y: { formatter: (val) => formatAmount(val) } },
+    plotOptions: { pie: { donut: { size: '62%' } } },
+    noData: { text: 'No data' },
+  })
+
+  const statusChart = useMemo(() => {
+    const rows = (summary.by_status || []).filter((r) => Number(r.amount) > 0)
+    return { series: rows.map((r) => Number(r.amount || 0)), options: donutOptions(rows.map((r) => r.label)) }
+  }, [summary.by_status]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const projectWorkChart = useMemo(() => {
+    const rows = (summary.by_project_work || []).filter((r) => Number(r.amount) > 0)
+    return { series: rows.map((r) => Number(r.amount || 0)), options: donutOptions(rows.map((r) => r.name)) }
+  }, [summary.by_project_work]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Table config + row click ───────────────────────────────────────────────
+  const { columns } = useItemRequisitionHistoryTableConfig()
 
   const handleRowClick = useCallback((row) => {
     const requisitionId = row.requisition
-    if (!requisitionId) return
-    return router.push(`/requisition-management/requisition-details/${requisitionId}`)
+    if (requisitionId) router.push(`/requisition-management/requisition-details/${requisitionId}`)
   }, [router])
 
-  // ── Render ─────────────────────────────────────────────────────────────
+  const unit = summary.unit_symbol || ''
+  const footerCells = data.length > 0 ? [
+    { content: <span className="fw-bold">Grand Total</span>, colSpan: 5, align: 'end' },
+    { content: <span className="fw-bold">{formatAmount(summary.total_quantity)} {unit && <small className="text-muted">({unit})</small>}</span>, align: 'end' },
+    { content: '', align: 'end' },
+    { content: <span className="fw-bold font-monospace">{formatAmount(summary.total_amount)}</span>, align: 'end' },
+    { content: '', align: 'center' },
+  ] : null
+
+  // ── Exports ────────────────────────────────────────────────────────────────
+  const handleViewPdf = async () => {
+    setExporting('pdf')
+    setFetchError('')
+    try {
+      const blob = await detailsApi.exportItemHistoryPdf(baseParams)
+      const url = URL.createObjectURL(blob)
+      window.open(url, '_blank', 'noopener,noreferrer')
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (e) {
+      setFetchError(e?.message || 'Failed to open PDF report.')
+    } finally { setExporting('') }
+  }
+
+  const handleDownloadExcel = async () => {
+    setExporting('excel')
+    setFetchError('')
+    try {
+      const blob = await detailsApi.exportItemHistoryExcel(baseParams)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Item-Requisition-History-${project_code || ''}.xlsx`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (e) {
+      setFetchError(e?.message || 'Failed to download Excel report.')
+    } finally { setExporting('') }
+  }
+
+  const noExportData = pagination.totalData === 0
+
+  // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <Modal show={show} onHide={onHide} size="xl" centered>
+    <Modal show={show} onHide={onHide} size="xl" centered scrollable>
       <Modal.Header closeButton>
-        <Modal.Title>Item Requisition History</Modal.Title>
+        <Modal.Title className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:history-broken" className="text-primary" />
+          Item Requisition History
+          {summary.item_name && <span className="text-muted fs-14 fw-normal">— {summary.item_name}</span>}
+        </Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
-        {/* ── Filters ──────────────────────────────────────────────────── */}
+        {/* ── Highlighted summary (TOP) ───────────────────────────────────── */}
+        <div className="d-flex flex-column flex-md-row gap-3 mb-3">
+          <StatCard
+            label="Total Quantity"
+            value={<>{formatAmount(summary.total_quantity)} {unit && <small className="text-muted fs-14">{unit}</small>}</>}
+            icon="solar:box-broken" color="#4E79A7"
+          />
+          <StatCard
+            label="Total Amount"
+            value={formatAmount(summary.total_amount)}
+            icon="solar:wallet-money-broken" color="#59A14F"
+          />
+          <StatCard
+            label="Requisitions"
+            value={summary.requisition_count ?? 0}
+            sub={`${pagination.totalData} line record${pagination.totalData !== 1 ? 's' : ''}`}
+            icon="solar:clipboard-list-broken" color="#B07AA1"
+          />
+        </div>
+
+        {/* ── Charts ──────────────────────────────────────────────────────── */}
+        <div className="row g-3 mb-3">
+          <div className="col-md-6">
+            <div className="border rounded-3 p-3 h-100">
+              <div className="fw-semibold small text-dark mb-1">By Status <span className="text-muted fw-normal">(amount share)</span></div>
+              {statusChart.series.length > 0
+                ? <ReactApexChart options={statusChart.options} series={statusChart.series} type="donut" height={230} />
+                : <div className="text-center text-muted py-5 small">No data</div>}
+            </div>
+          </div>
+          <div className="col-md-6">
+            <div className="border rounded-3 p-3 h-100">
+              <div className="fw-semibold small text-dark mb-1">By Project Work <span className="text-muted fw-normal">(amount share)</span></div>
+              {projectWorkChart.series.length > 0
+                ? <ReactApexChart options={projectWorkChart.options} series={projectWorkChart.series} type="donut" height={230} />
+                : <div className="text-center text-muted py-5 small">No data</div>}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Filters ─────────────────────────────────────────────────────── */}
         <div className="border rounded p-3 mb-3 bg-light-subtle">
           <div className="row g-2">
-            {/* Item Type */}
-            <div className="col-lg-6 col-xl-4">
+            <div className="col-lg-4">
               <Form.Group>
-                <Form.Label className="fw-medium small mb-1">Item Type</Form.Label>
-                <Form.Select
-                  className='py-2'
-                  value={filters.item_type}
-                  onChange={(e) => setFilter('item_type', e.target.value)}
-                  disabled={loadingBase}>
-                  <option value="">All Types</option>
-                  {resolvedItemTypes.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
+                <Form.Label className="fw-medium small mb-1">Status</Form.Label>
+                <Form.Select className="py-2" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
+                  <option value="">All Statuses</option>
+                  {statusOptions.map((s) => (<option key={s.value} value={s.value}>{s.label}</option>))}
                 </Form.Select>
               </Form.Group>
             </div>
 
-            {/* Project Work */}
-            <div className="col-lg-6 col-xl-4">
+            <div className="col-lg-4">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">Project Work</Form.Label>
                 <UniversalSearchableDropdown
                   options={projectWorkOptions}
                   value={filters.project_work}
-                  onChange={(e) => handleProjectWorkChange(e.target.value)}
-                  valueKey="project_work_id"
-                  labelKey="display_label"
-                  placeholder={loadingBase ? 'Loading…' : 'All project works'}
-                  disabled={loadingBase}
-                  showIcon={false}
+                  onChange={(e) => setFilter('project_work', e.target.value)}
+                  valueKey="value" labelKey="display_label"
+                  placeholder="All project works" showIcon={false}
                 />
               </Form.Group>
             </div>
 
-            {/* BOQ Header */}
-            <div className="col-lg-6 col-xl-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small mb-1">BOQ Header</Form.Label>
-                <UniversalSearchableDropdown
-                  options={boqHeaderOptions}
-                  value={filters.boq_header}
-                  onChange={(e) => handleBoqHeaderChange(e.target.value)}
-                  valueKey="id"
-                  labelKey="display_label"
-                  placeholder={loadingBoqH ? 'Loading…' : 'Select BOQ header…'}
-                  disabled={!filters.project_work || loadingBoqH}
-                  showIcon={false}
-                />
-              </Form.Group>
-            </div>
-
-            {/* BOQ Item */}
-            <div className="col-lg-6 col-xl-4">
+            <div className="col-lg-4">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">BOQ Item</Form.Label>
                 <UniversalSearchableDropdown
-                  options={boqLineItemOptions}
-                  value={filters.boq_line_item}
-                  onChange={(e) => handleBoqLineItemChange(e.target.value)}
-                  valueKey="id"
-                  labelKey="display_label"
-                  placeholder={loadingBoqLI ? 'Loading…' : 'Select BOQ item…'}
-                  disabled={!filters.boq_header || loadingBoqLI}
-                  showIcon={false}
+                  options={boqItemOptions}
+                  value={filters.boq_item}
+                  onChange={(e) => setFilter('boq_item', e.target.value)}
+                  valueKey="value" labelKey="display_label"
+                  placeholder="All BOQ items" showIcon={false}
                 />
               </Form.Group>
             </div>
 
-            {/* Budget Item */}
-            <div className="col-lg-6 col-xl-4">
+            <div className="col-lg-4">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">Budget Item</Form.Label>
                 <UniversalSearchableDropdown
                   options={budgetItemOptions}
                   value={filters.budget_item}
                   onChange={(e) => setFilter('budget_item', e.target.value)}
-                  valueKey="boq_budgeting_line_id"
-                  labelKey="display_label"
-                  placeholder={loadingBudget ? 'Loading…' : 'Select budget item…'}
-                  disabled={!filters.boq_line_item || !filters.item_type || loadingBudget}
-                  showIcon={false}
+                  valueKey="value" labelKey="display_label"
+                  placeholder="All budget items" showIcon={false}
                 />
               </Form.Group>
             </div>
 
-            {/* Status */}
-            <div className="col-lg-6 col-xl-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small mb-1">Status</Form.Label>
-                <Form.Select
-                  className='py-2'
-                  value={filters.status}
-                  onChange={(e) => setFilter('status', e.target.value)}>
-                  <option value="">All Statuses</option>
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s.value} value={s.value}>
-                      {s.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </div>
-
-            {/* Date From */}
-            <div className="col-lg-6 col-xl-4">
+            <div className="col-lg-4 col-xl-2">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">Date From</Form.Label>
-                <Form.Control
-                  type="date"
-                  className='py-2'
-                  value={filters.date_from}
-                  onChange={(e) => setFilter('date_from', e.target.value)}
-                />
+                <Form.Control type="date" className="py-2" value={filters.date_from} onChange={(e) => setFilter('date_from', e.target.value)} />
               </Form.Group>
             </div>
 
-            {/* Date To */}
-            <div className="col-lg-6 col-xl-4">
+            <div className="col-lg-4 col-xl-2">
               <Form.Group>
                 <Form.Label className="fw-medium small mb-1">Date To</Form.Label>
-                <Form.Control
-                  type="date"
-                  className='py-2'
-                  value={filters.date_to}
-                  onChange={(e) => setFilter('date_to', e.target.value)}
-                />
+                <Form.Control type="date" className="py-2" value={filters.date_to} onChange={(e) => setFilter('date_to', e.target.value)} />
               </Form.Group>
             </div>
 
-            {/* Search */}
-            <div className="col-lg-6 col-xl-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small mb-1">Search</Form.Label>
-                <Form.Control
-                  type="search"
-                  className="py-2"
-                  placeholder="Search by requisition no. or project…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </Form.Group>
-            </div>
-
-            {/* Clear filters */}
-            <div className="col-lg-6 col-xl-4 d-flex align-items-end justify-content-end">
-              <AppButton
-                variant="outline-secondary"
-                onClick={handleClearFilters}
-                disabled={!hasActiveFilters}
-                className="w-100 py-2">
+            <div className="col-lg-4 d-flex align-items-end">
+              <AppButton variant="outline-secondary" onClick={handleClearFilters} disabled={!hasActiveFilters} className="w-100 py-2">
                 Clear Filters
               </AppButton>
             </div>
           </div>
         </div>
 
-        {/* ── Fetch error ──────────────────────────────────────────────── */}
         {fetchError && (
           <Alert variant="danger" dismissible onClose={() => setFetchError('')} className="mb-3 py-2">
             {fetchError}
           </Alert>
         )}
 
-        {/* ── Table ────────────────────────────────────────────────────── */}
-        <div className="small text-muted mb-2">
-          {pagination.totalData} record{pagination.totalData !== 1 ? 's' : ''} found
+        <div className="d-flex align-items-center justify-content-between mb-2">
+          <div className="small text-muted">
+            {pagination.totalData} record{pagination.totalData !== 1 ? 's' : ''} found
+            {summaryLoading && <Spinner size="sm" className="ms-2" />}
+          </div>
         </div>
 
-        <div className="item-req-history-table">
-          <TableView
-            data={filteredData}
-            columns={columns}
-            loading={tableLoading}
-            bordered
-            emptyText="No requisitions found for this item."
-            srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
-            onRowClick={handleRowClick}
-          />
-          {/* <style>{`
-            .item-req-history-table td,
-            .item-req-history-table th {
-              white-space: normal !important;
-              word-break: break-word;
-            }
-            .item-req-history-table td:nth-child(1),
-            .item-req-history-table td:nth-child(2),
-            .item-req-history-table td:nth-child(6),
-            .item-req-history-table td:nth-child(7),
-            .item-req-history-table td:nth-child(8),
-            .item-req-history-table td:nth-child(9),
-            .item-req-history-table th:nth-child(1),
-            .item-req-history-table th:nth-child(2),
-            .item-req-history-table th:nth-child(6),
-            .item-req-history-table th:nth-child(7),
-            .item-req-history-table th:nth-child(8),
-            .item-req-history-table th:nth-child(9) {
-              white-space: nowrap !important;
-            }
-          `}</style> */}
-        </div>
+        <TableView
+          data={data}
+          columns={columns}
+          loading={tableLoading}
+          bordered
+          emptyText="No requisitions found for this item."
+          srStartsFrom={(pagination.currentPage - 1) * PAGE_SIZE}
+          onRowClick={handleRowClick}
+          footerCells={footerCells}
+        />
 
         <div className="mt-2">
-          <PaginationBar
-            info={pagination}
-            onPage={setPage}
-            pageSize={PAGE_SIZE}
-          />
+          <PaginationBar info={pagination} onPage={setPage} pageSize={PAGE_SIZE} />
         </div>
       </Modal.Body>
 
-      <Modal.Footer>
-        <AppButton variant="light" onClick={onHide}>
-          Close
-        </AppButton>
+      <Modal.Footer className="d-flex justify-content-between">
+        <div className="d-flex gap-2">
+          <AppButton variant="soft-danger" onClick={handleViewPdf} disabled={noExportData || exporting === 'pdf'}>
+            {exporting === 'pdf' ? <Spinner size="sm" /> : <IconifyIcon icon="solar:file-text-broken" className="me-1" />}
+            View PDF
+          </AppButton>
+          <AppButton variant="soft-success" onClick={handleDownloadExcel} disabled={noExportData || exporting === 'excel'}>
+            {exporting === 'excel' ? <Spinner size="sm" /> : <IconifyIcon icon="solar:file-download-broken" className="me-1" />}
+            Download Excel
+          </AppButton>
+        </div>
+        <AppButton variant="light" onClick={onHide}>Close</AppButton>
       </Modal.Footer>
     </Modal>
   )
