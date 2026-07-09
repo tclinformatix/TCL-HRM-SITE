@@ -72,3 +72,65 @@ $value in $theme-colors {
         text-decoration: line-through;
    }
 }
+
+// Premium Table Search Box (Matches UniversalSearchableDropdown styling)
+.table-search-box {
+  display: flex;
+  align-items: center;
+  position: relative;
+  background-color: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius, 6px);
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+  overflow: hidden;
+  padding: 0 12px;
+  height: 38px;
+
+  &:focus-within {
+    border-color: var(--bs-primary, #604beb);
+    box-shadow: 0 0 0 0.15rem rgba(96, 75, 235, 0.15);
+  }
+
+  .table-search-icon {
+    font-size: 16px;
+    color: var(--bs-secondary-color, #6c757d);
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+
+  .table-search-input {
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    flex-grow: 1;
+    padding: 0;
+    height: 100%;
+    font-size: 0.8125rem;
+    color: var(--bs-body-color);
+
+    &::placeholder {
+      color: var(--bs-secondary-color);
+      opacity: 0.65;
+    }
+  }
+
+  .table-search-clear {
+    cursor: pointer;
+    color: var(--bs-secondary-color, #6c757d);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.15s ease;
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin-left: 8px;
+    flex-shrink: 0;
+
+    &:hover {
+      color: var(--bs-primary, #604beb);
+    }
+  }
+}
+
