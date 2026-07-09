@@ -4,6 +4,7 @@ import { memo } from 'react'
 import Button from '@/components/ui/AppButton';
 import { Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import CopyButton from '@/components/ui/CopyButton'
 import { formatNumber } from '@/utils/numberFormatter'
 
 const formatQty = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
@@ -73,9 +74,9 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
     </tr>
     <tr>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 40 }}>#</th>
-      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>SKU</th>
-      <th rowSpan={2} style={thStyle}>Name</th>
+      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>Item SKU</th>
       <th rowSpan={2} style={thStyle}>Sub-category</th>
+      <th rowSpan={2} style={thStyle}>Name</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Quantity</th>
       <th colSpan={3} style={{ ...thStyle, textAlign: 'center' }}>Unit</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
@@ -144,15 +145,18 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                       <td className="text-muted text-center">{rowIndex}</td>
                       <td style={{ minWidth: 150, maxWidth: 220, whiteSpace: 'normal' }}>
                         {bi.sku ? (
-                          <span className="text-secondary fw-normal fs-14 font-monospace">
-                            {bi.sku}
-                          </span>
+                          <div className="d-flex align-items-center justify-content-between gap-1">
+                            <span className="text-secondary fw-normal fs-14 font-monospace">
+                              {bi.sku}
+                            </span>
+                            <CopyButton text={String(bi.sku)} label="SKU" />
+                          </div>
                         ) : ('—')}
                       </td>
+                      <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                       <td style={NAME_CELL}>
                         <span>{bi.name ?? '—'}</span>
                       </td>
-                      <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.planned_quantity)}</td>
                       <td>{formatUom(bi.base_uom_name, bi.base_uom_symbol)}</td>
                       <td>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
