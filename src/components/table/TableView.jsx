@@ -250,7 +250,7 @@ const TableView = ({
             let cellContent
             if (typeof col.render === 'function') {
               cellContent = col.render(value, record)
-            } else if (col.key && col.key.toLowerCase().endsWith('status')) {
+            } else if (col.key && (col.key.toLowerCase().endsWith('status') || col.key.toLowerCase() === 'status_display')) {
               cellContent = <StatusBadge value={value} status_display={record?.status_display} />
             } else {
               cellContent = <span className="text-dark">{value ?? '—'}</span>

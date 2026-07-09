@@ -86,6 +86,7 @@ const STATUS_VARIANTS = {
   occurred: 'danger',
   overdue: 'danger',
   fail: 'danger',
+  deleted: 'danger',
 
   // Terminal / archived
   closed: 'dark',
@@ -114,6 +115,7 @@ const CUSTOM_LABELS = {
   po_approved: 'PO Approved',
   viewed: 'Viewed',
   published: 'Published',
+  deleted: 'Deleted',
 }
 
 const prettify = (v) => {
