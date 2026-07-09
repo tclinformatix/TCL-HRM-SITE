@@ -235,7 +235,7 @@ const ReportView = ({ project }) => {
         <Card className={`border mb-3 ${net >= 0 ? 'border-success-subtle bg-success-subtle' : 'border-danger-subtle bg-danger-subtle'} bg-opacity-10`}><CardBody className="text-center">
           <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.66rem' }}>{net >= 0 ? 'Underbilled (asset)' : 'Overbilled (liability)'}</div>
           <div className={`fw-bold ${net >= 0 ? 'text-success' : 'text-danger'}`} style={{ fontSize: '1.6rem' }}>{formatAmount(Math.abs(net))}</div>
-          <Badge bg={net >= 0 ? 'success' : 'danger'} className="text-capitalize">{report.billing_status}</Badge>
+          <StatusBadge value={report.billing_status} variant={net >= 0 ? 'success' : 'danger'} />
         </CardBody></Card>
         <Card className="border mb-3"><CardBody>
           <h6 className="fw-semibold mb-2 d-flex align-items-center gap-2"><IconifyIcon icon="solar:check-square-broken" className="text-primary" />GL Reconciliation</h6>
