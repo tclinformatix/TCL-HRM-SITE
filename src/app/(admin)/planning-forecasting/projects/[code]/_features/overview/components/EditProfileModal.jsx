@@ -127,7 +127,6 @@ const EditProfileModal = ({
           onCancel={onHide}
           submitLabel="Save Profile"
           submitting={submitting}
-          className="bg-light py-2"
         />
       </Form>
     </Modal>

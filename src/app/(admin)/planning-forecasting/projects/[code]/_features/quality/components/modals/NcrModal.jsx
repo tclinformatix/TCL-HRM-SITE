@@ -227,7 +227,6 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
           submitVariant="primary"
           submitDisabled={utilsLoading}
           cancelDisabled={utilsLoading}
-          className="bg-light py-2"
         />
       </Form>
     </Modal>
