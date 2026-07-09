@@ -5,9 +5,9 @@ import CardTabs from '@/components/ui/CardTabs'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import BaselineTab from './BaselineTab'
-import ChangeRequestsPanel from './ChangeRequestsPanel'
-import { scopeApi } from '../../../utils/scopeApi'
+import BaselineTab from './components/BaselineTab'
+import ChangeRequestsPanel from './components/ChangeRequestsPanel'
+import { scopeApi } from './utils/scopeApi'
 
 const SUB_TABS = [
   { eventKey: 'baselines', label: 'Baselines', icon: 'solar:layers-broken' },
@@ -32,14 +32,15 @@ export default function ScopeTab({ projectCode }) {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      deliverables: { default: {} },
-      scope_items: { default: {} },
-      scope_change_requests: { default: {} },
-      scope_change_line_actions: { default: {} },
-      scopeItemsList: { default: [], key: 'scope_items' },
-      baseline_status: { default: {} },
-      change_request_status: { default: {} },
-    }
+      deliverables: { default: {}, deps: [projectCode] },
+      scope_items: { default: {}, deps: [projectCode] },
+      scope_change_requests: { default: {}, deps: [projectCode] },
+      scope_change_line_actions: { default: {}, deps: [projectCode] },
+      scopeItemsList: { default: [], key: 'scope_items', deps: [projectCode] },
+      baseline_status: { default: {}, deps: [projectCode] },
+      change_request_status: { default: {}, deps: [projectCode] },
+    },
+    { skipMount: true }
   )
 
   const deliverableTypeOptions = useOpt(deliverables)

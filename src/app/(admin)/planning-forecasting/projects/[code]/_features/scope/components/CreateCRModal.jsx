@@ -5,7 +5,7 @@ import { Modal, Form, Row, Col, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { scopeApi } from '../../../utils/scopeApi'
+import { scopeApi } from '../utils/scopeApi'
 
 export default function CreateCRModal({ show, onHide, projectCode, changeTypeOptions, onSuccess }) {
   const [form, setForm] = useState({})

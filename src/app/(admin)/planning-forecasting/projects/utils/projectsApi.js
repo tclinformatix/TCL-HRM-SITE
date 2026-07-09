@@ -4,9 +4,9 @@ const PROJECTS = `${PLANNING_BASE}/projects`
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
 
 export const projectsApi = {
-  getUtils: (companyId) => {
+  getUtils: (projectCode) => {
     const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
+    if (projectCode) p.set('project', projectCode)
     return GET(`${PROJECTS}/utils/?${p.toString()}`)
   },
   list: (companyId, { page, page_size, search } = {}) => {

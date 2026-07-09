@@ -30,7 +30,7 @@ export const budgetApi = {
   list: (projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${BUDGETS}/${id}/get-budget/`),
   fetchByProject: (projectCode) => GET(`${BUDGETS}/fetch-budget-by-project/${qs({ project_id: projectCode })}`),
-  utils: () => GET(`${BUDGETS}/utils/`),
+  utils: (projectCode) => GET(`${BUDGETS}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${BUDGETS}/create-budget/`, data),
   update: (id, data) => PATCH(`${BUDGETS}/${id}/update-budget/`, data),
   remove: (id) => DELETE(`${BUDGETS}/${id}/delete-budget/`),
@@ -41,7 +41,7 @@ export const budgetApi = {
 export const versionApi = {
   list: (budgetId) => GET(`${VERSIONS}/fetch-versions/${qs({ budget: budgetId })}`),
   get: (id) => GET(`${VERSIONS}/${id}/get-version/`),
-  utils: () => GET(`${VERSIONS}/utils/`),
+  utils: (projectCode) => GET(`${VERSIONS}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${VERSIONS}/create-version/`, data),
   update: (id, data) => PATCH(`${VERSIONS}/${id}/update-version/`, data),
   remove: (id) => DELETE(`${VERSIONS}/${id}/delete-version/`),
@@ -59,7 +59,12 @@ export const versionApi = {
 
 export const lineApi = {
   list: (versionId, params = {}) => GET(`${LINES}/fetch-lines/${qs({ version: versionId, ...params })}`),
-  utils: (params) => GET(`${LINES}/utils/${qs(params)}`),
+  utils: (project, project_schedule_id, boq_budgeting_header_id) => {
+    if (typeof project === 'object' && project !== null) {
+      return GET(`${LINES}/utils/${qs(project)}`)
+    }
+    return GET(`${LINES}/utils/${qs({ project, project_schedule_id, boq_budgeting_header_id })}`)
+  },
   create: (data) => POST(`${LINES}/create-line/`, data),
   update: (id, data) => PATCH(`${LINES}/${id}/update-line/`, data),
   remove: (id) => DELETE(`${LINES}/${id}/delete-line/`),
@@ -71,7 +76,7 @@ export const budgetCategoryApi = {
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),
   seedDefaults: () => POST(`${CATS}/seed-defaults/`, {}),
-  utils: () => GET(`${CATS}/utils/`),
+  utils: (projectCode) => GET(`${CATS}/utils/${qs({ project: projectCode })}`),
   history: (id) => GET(`${CATS}/${id}/get-budget-category-history/`),
   modelHistory: () => GET(`${CATS}/get-budget-category-model-history/`),
 }

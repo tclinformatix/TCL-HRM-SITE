@@ -68,18 +68,28 @@ const BudgetTab = ({ projectCode }) => {
     'audit-view-model',
   ])
 
-  const {
-    budget_class_choice,
-    version_type,
-    initLoading: utilsLoading,
-  } = useModuleUtils(
-    budgetApi.utils,
-    {
-      budget_class_choice: {},
-      version_type: {},
-    },
-    { skipMount: false }
-  )
+  const [utilsLoading, setUtilsLoading] = useState(false)
+  const [hasLoadedUtils, setHasLoadedUtils] = useState(false)
+  const [budget_class_choice, setBudgetClassChoice] = useState({})
+  const [version_type, setVersionType] = useState({})
+
+  useEffect(() => {
+    if (!projectCode) return
+    setUtilsLoading(true)
+    budgetApi.utils(projectCode)
+      .then((data) => {
+        setBudgetClassChoice(data?.budget_class_choice || {})
+        setVersionType(data?.version_type || {})
+      })
+      .catch((err) => {
+        showToast(err.message || 'Failed to load options', 'danger')
+      })
+      .finally(() => {
+        setUtilsLoading(false)
+        setHasLoadedUtils(true)
+      })
+  }, [projectCode])
+
 
   const [activeTab, setActiveTab] = useTabState('subTab', 'lines')
   const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'lines'
@@ -203,12 +213,12 @@ const BudgetTab = ({ projectCode }) => {
 
   // Show toast if configuration options are missing on load complete
   useEffect(() => {
-    if (!utilsLoading) {
+    if (hasLoadedUtils) {
       if (!Object.keys(budget_class_choice || {}).length || !Object.keys(version_type || {}).length) {
         showToast('Required budget planning utility configuration options were not found on the server.', 'warning')
       }
     }
-  }, [utilsLoading, budget_class_choice, version_type])
+  }, [hasLoadedUtils, budget_class_choice, version_type])
 
   useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
   useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
@@ -390,6 +400,7 @@ const BudgetTab = ({ projectCode }) => {
       <LoadBoqModal
         show={loadBoqModal.open}
         onHide={loadBoqModal.hide}
+        projectCode={projectCode}
         loading={acting}
         onConfirm={(payload) => {
           loadBoqModal.hide()

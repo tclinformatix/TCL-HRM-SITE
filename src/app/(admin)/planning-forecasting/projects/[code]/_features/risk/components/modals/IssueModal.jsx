@@ -38,14 +38,14 @@ export default function IssueModal({
     if (!show) return
     const loadUtils = async () => {
       try {
-        const u = await issueApi.utils()
+        const u = await issueApi.utils(projectCode)
         setUtilsData(u)
       } catch (err) {
         console.error('Failed to load issue utils', err)
       }
     }
     loadUtils()
-  }, [show])
+  }, [show, projectCode])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 

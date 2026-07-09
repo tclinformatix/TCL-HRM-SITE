@@ -25,6 +25,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import SubmitResubmitReverseButtons from '@/components/legacy/SubmitResubmitReverseButtons'
 import { formatNumber } from '@/utils/numberFormatter'
+import Link from 'next/link'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -579,15 +580,15 @@ const PurchaseOrderDetailsPage = () => {
                 <DetailsField label="Supplier" value={record.supplier_name} />
                 <DetailsField label="Source Requisition">
                   {record.requisition_id ? (
-                    <a
-                      href={`/requisition-management/requisition-details/${record.requisition_detail?.requisition_id}?from=raised`}
-                      target="_blank"
+                    <Link
+                      href={`/requisition-management/requisition-details/${record.requisition_detail?.requisition_id}`}
                       rel="noopener noreferrer"
+                      target="_blank"
                       className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
                       title="Click to view Requisition Details"
                     >
                       {record.requisition_detail?.requisition_no || '—'}
-                    </a>
+                    </Link>
                   ) : (
                     <span className="text-dark fw-semibold font-monospace">{record.requisition_no || '—'}</span>
                   )}

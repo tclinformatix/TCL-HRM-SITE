@@ -9,15 +9,15 @@ import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { budgetCategoryApi } from '../../utils/budgetApi'
 
-export default function BudgetCategoryModal({ show, onHide, record, onSuccess }) {
+export default function BudgetCategoryModal({ show, onHide, record, projectCode, onSuccess }) {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
   // Adapter for useModuleUtils to fetch category utils dynamically when modal is shown
-  const fetchUtils = useCallback(async (isShown) => {
+  const fetchUtils = useCallback(async (isShown, projCode) => {
     if (!isShown) return null
-    return budgetCategoryApi.utils()
+    return budgetCategoryApi.utils(projCode)
   }, [])
 
   const {
@@ -28,9 +28,9 @@ export default function BudgetCategoryModal({ show, onHide, record, onSuccess })
   } = useModuleUtils(
     fetchUtils,
     {
-      cost_nature: { default: {}, deps: [show] },
-      budget_categories: { default: [], deps: [show] },
-      accounts: { default: [], deps: [show] },
+      cost_nature: { default: {}, deps: [show, projectCode] },
+      budget_categories: { default: [], deps: [show, projectCode] },
+      accounts: { default: [], deps: [show, projectCode] },
     },
     { skipMount: true }
   )

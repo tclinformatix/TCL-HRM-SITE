@@ -65,7 +65,7 @@ const JournalDetailsPage = () => {
   if (!entryId) {
     return (
       <>
-        <BackButton onClick={handleBack} />
+        <BackButton />
         <LoadingComponent subName="Accounting" title="Voucher Details" message="Invalid entry..." />
       </>
     )

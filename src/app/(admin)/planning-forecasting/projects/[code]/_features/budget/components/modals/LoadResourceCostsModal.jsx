@@ -20,7 +20,7 @@ export default function LoadResourceCostsModal({
   // Fetch utilities from lineApi.utils
   const fetchUtils = useCallback(async (pCode) => {
     return lineApi.utils({
-      project_code: pCode || '',
+      project: pCode || '',
     })
   }, [])
 
