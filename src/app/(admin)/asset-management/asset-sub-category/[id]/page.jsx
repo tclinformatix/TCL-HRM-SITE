@@ -869,7 +869,6 @@ const AssetSubCategoryDetailsPage = (props) => {
           <SmartTableSection
             title="Assets Of Sub Category"
             titleIcon="solar:clipboard-list-broken"
-            titleBadge={assetsPagination.totalRecords}
             collapsible
             company={parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null}
             data={assetsRows}

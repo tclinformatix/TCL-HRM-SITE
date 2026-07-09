@@ -126,7 +126,6 @@ export default function BaselineTab({
 
           <SmartTableSection
             title="Baselines List"
-            titleBadge={pagination.totalRecords || 0}
             data={baselines}
             columns={columns}
             actions={actions}

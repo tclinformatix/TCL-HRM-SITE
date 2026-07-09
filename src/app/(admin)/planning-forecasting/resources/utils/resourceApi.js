@@ -95,7 +95,19 @@ export const assignmentApi = {
 }
 
 export const capacityApi = {
-  utils: (companyId, scopeType) => GET(`${CAP}/utils/${qs({ company_id: companyId, scope_type: scopeType || undefined })}`),
+  utils: (companyIdOrProjectCode, scopeType) => {
+    const isProject = companyIdOrProjectCode && !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(companyIdOrProjectCode) && companyIdOrProjectCode !== 'all'
+    const params = {}
+    if (isProject) {
+      params.project = companyIdOrProjectCode
+    } else {
+      params.company_id = companyIdOrProjectCode || undefined
+    }
+    if (scopeType) {
+      params.scope_type = scopeType
+    }
+    return GET(`${CAP}/utils/${qs(params)}`)
+  },
   heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({ company_id: companyId, ...params })}`),
   utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({ resource: resourceId, ...params })}`),
   bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({ company_id: companyId, ...params })}`),

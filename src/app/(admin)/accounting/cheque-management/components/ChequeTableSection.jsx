@@ -267,7 +267,6 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
         <SmartTableSection
           title={isPdc ? 'PDC Register' : 'Cheques'}
           titleIcon={isPdc ? 'solar:calendar-mark-broken' : 'solar:bill-list-broken'}
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={items}
           columns={columns}

@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { dependencyApi } from '../utils/schedulesApi'
@@ -90,16 +91,11 @@ const DependencyModal = ({ show, onHide, taskOptions, depTypeOptions, onSuccess 
             />
           </div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (
-              <>
-                <Spinner size="sm" className="me-2" />Adding…
-              </>
-            ) : 'Add Dependency'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Add Dependency"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

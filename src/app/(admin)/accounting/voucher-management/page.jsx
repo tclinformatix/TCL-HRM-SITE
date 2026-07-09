@@ -290,7 +290,6 @@ const JournalManagementPage = () => {
             <SmartTableSection
               title="All Vouchers"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={itemsList}
               columns={columns}

@@ -310,7 +310,6 @@ const AssetWorkLogPage = () => {
             <SmartTableSection
               title="Asset Work Logs"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={logs}
               columns={columns}

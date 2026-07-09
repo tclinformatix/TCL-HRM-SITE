@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { lessonApi } from '../../utils/riskApi'
@@ -268,14 +268,13 @@ export default function LessonModal({
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting || utilsLoading}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            Save
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Save"
+          submitting={submitting}
+          cancelDisabled={utilsLoading}
+          submitDisabled={utilsLoading}
+        />
       </Form>
     </Modal>
   )

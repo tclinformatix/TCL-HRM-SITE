@@ -201,7 +201,6 @@ const AssetMeterReadingPage = () => {
             <SmartTableSection
               title="Asset Meter Readings"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={readings}
               columns={columns}

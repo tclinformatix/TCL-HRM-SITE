@@ -5,8 +5,8 @@ import { Modal, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import AppButton from '@/components/ui/AppButton'
 import { lineApi } from '../../utils/budgetApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function LoadResourceCostsModal({
   show,
@@ -68,14 +68,11 @@ export default function LoadResourceCostsModal({
             </Form.Text>
           </div>
         </Modal.Body>
-        <Modal.Footer className="py-1">
-          <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={loading}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" size="sm" type="submit" loading={loading}>
-            Load
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Load"
+          submitting={loading}
+        />
       </Form>
     </Modal>
   )

@@ -167,7 +167,6 @@ const MeetingsTab = ({ projectCode, can }) => {
     <>
       <SmartTableSection
         title="Meetings"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

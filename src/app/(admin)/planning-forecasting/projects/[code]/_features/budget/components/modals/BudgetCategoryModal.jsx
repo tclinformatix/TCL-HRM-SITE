@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
@@ -183,12 +183,11 @@ export default function BudgetCategoryModal({ show, onHide, record, projectCode,
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            {isEdit ? 'Save Changes' : 'Create'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={isEdit ? 'Save Changes' : 'Create'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

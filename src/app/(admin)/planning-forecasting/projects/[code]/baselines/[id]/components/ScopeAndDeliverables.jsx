@@ -9,7 +9,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { scopeApi } from '../../../../_features/scope/utils/scopeApi'
+import { scopeApi } from '../../../_features/scope/utils/scopeApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 import DeliverablesTable from './DeliverablesTable'
 import ScopeItemsTable from './ScopeItemsTable'
@@ -293,14 +294,11 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            {record ? 'Save Changes' : 'Add'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={record ? 'Save Changes' : 'Add'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
@@ -418,14 +416,11 @@ const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], del
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            {record ? 'Save Changes' : 'Add'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={record ? 'Save Changes' : 'Add'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

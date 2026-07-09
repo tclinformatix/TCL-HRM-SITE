@@ -196,7 +196,6 @@ const AllAssetReturnRequestsPage = () => {
             <SmartTableSection
               title="All Asset Return Requests"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={requests}
               columns={columns}

@@ -288,7 +288,6 @@ const BoqItemsSection = ({
             <SmartTableSection
                 title="BOQ Items"
                 titleIcon="solar:clipboard-list-broken"
-                titleBadge={pagination.totalRecords}
                 headerActions={headerActions}
                 data={displayItems}
                 columns={columns}

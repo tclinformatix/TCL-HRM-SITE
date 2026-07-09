@@ -173,7 +173,7 @@ const ProjectWorkspacePage = () => {
             ) : activeTab === 'budget' ? (
               <BudgetTab projectCode={projectCode} />
             ) : activeTab === 'resources' ? (
-              <AllocationTab can={{ view: true, create: true, update: true, delete: true }} />
+              <AllocationTab projectCode={projectCode} can={{ view: true, create: true, update: true, delete: true }} />
             ) : activeTab === 'forecast' ? (
               <ForecastTab projectCode={projectCode} />
             ) : activeTab === 'risk' ? (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { meetingApi } from '../../utils/stakeholderApi'
@@ -198,11 +198,11 @@ const MeetingModal = ({
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            {isEdit ? 'Save' : 'Create'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={isEdit ? 'Save' : 'Create'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

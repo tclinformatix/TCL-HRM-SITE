@@ -4,9 +4,9 @@ import { useEffect, useState, useMemo } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import { useParams } from 'next/navigation'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AppButton from '@/components/ui/AppButton'
-import { showToast } from '@/utils/toast'
 import { riskResponseApi } from '../../utils/riskApi'
+import { showToast } from '@/utils/toast'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function ResponsesModal({
   show,
@@ -175,9 +175,9 @@ export default function ResponsesModal({
           Add Response · {risk?.risk_ref} ({risk?.title})
         </Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        {can.create && (
-          <Form onSubmit={add}>
+      <Form onSubmit={add}>
+        <Modal.Body>
+          {can.create ? (
             <Row className="g-3">
               <Col md={3}>
                 <UniversalSearchableDropdown
@@ -261,24 +261,20 @@ export default function ResponsesModal({
                   />
                 </Col>
               )}
-
-              <Col md={12} className="text-end mt-4">
-                <AppButton
-                  variant="primary"
-                  type="submit"
-                  icon="solar:add-circle-broken"
-                  loading={adding}
-                >
-                  Add Response
-                </AppButton>
-              </Col>
             </Row>
-          </Form>
-        )}
-      </Modal.Body>
-      <Modal.Footer className="bg-light py-2">
-        <AppButton variant="light" onClick={onHide}>Close</AppButton>
-      </Modal.Footer>
+          ) : (
+            <div className="text-muted py-2 text-center">You do not have permission to add responses.</div>
+          )}
+        </Modal.Body>
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Close"
+          submitLabel="Add Response"
+          submitting={adding}
+          submitIcon="solar:add-circle-broken"
+          submitDisabled={!can.create}
+        />
+      </Form>
     </Modal>
   )
 }

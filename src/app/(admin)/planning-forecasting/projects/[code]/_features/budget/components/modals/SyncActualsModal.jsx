@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import { Modal, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function SyncActualsModal({ show, onHide, onConfirm, loading }) {
   const [asOf, setAsOf] = useState(() => new Date().toISOString().split('T')[0])
@@ -32,14 +32,11 @@ export default function SyncActualsModal({ show, onHide, onConfirm, loading }) {
             </Form.Text>
           </Form.Group>
         </Modal.Body>
-        <Modal.Footer className="py-1">
-          <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={loading}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" size="sm" type="submit" loading={loading}>
-            Sync
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Sync"
+          submitting={loading}
+        />
       </Form>
     </Modal>
   )

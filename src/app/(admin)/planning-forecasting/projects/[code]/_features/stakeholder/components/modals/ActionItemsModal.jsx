@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -172,11 +172,12 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="primary" type="submit" icon="solar:check-circle-broken" loading={submitting}>
-            {record ? 'Save' : 'Add'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={record ? 'Save' : 'Add'}
+          submitting={submitting}
+          submitIcon="solar:check-circle-broken"
+        />
       </Form>
     </Modal>
   )

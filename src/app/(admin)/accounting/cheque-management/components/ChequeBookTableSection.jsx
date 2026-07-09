@@ -177,7 +177,6 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
         <SmartTableSection
           title="Cheque Books"
           titleIcon="solar:notebook-broken"
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={items}
           columns={columns}

@@ -271,7 +271,6 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
         <SmartTableSection
           title="GL Vouchers"
           titleIcon="solar:bill-list-broken"
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={rows}
           columns={columns}

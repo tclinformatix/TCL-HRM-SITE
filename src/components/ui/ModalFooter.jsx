@@ -16,6 +16,7 @@ const ModalFooter = ({
   cancelDisabled = false,
   className = '',
   align = 'end',
+  showSubmit = true,
   children,
 }) => {
   return (
@@ -33,16 +34,18 @@ const ModalFooter = ({
             {cancelLabel}
           </AppButton>
         )}
-        <AppButton
-          variant={submitVariant}
-          onClick={onSubmit}
-          disabled={submitting || submitDisabled}
-          loading={submitting}
-          icon={submitIcon}
-          type={onSubmit ? 'button' : 'submit'}
-        >
-          {submitLabel}
-        </AppButton>
+        {showSubmit && (
+          <AppButton
+            variant={submitVariant}
+            onClick={onSubmit}
+            disabled={submitting || submitDisabled}
+            loading={submitting}
+            icon={submitIcon}
+            type={onSubmit ? 'button' : 'submit'}
+          >
+            {submitLabel}
+          </AppButton>
+        )}
       </div>
     </Modal.Footer>
   )

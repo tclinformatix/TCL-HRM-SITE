@@ -6,7 +6,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { lineApi } from '../../utils/budgetApi'
 
 export default function LoadBoqModal({
@@ -94,14 +94,12 @@ export default function LoadBoqModal({
             />
           </div>
         </Modal.Body>
-        <Modal.Footer className="py-1">
-          <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={loading}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" size="sm" type="submit" loading={loading} disabled={!form.boq_version}>
-            Load
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Load"
+          submitting={loading}
+          submitDisabled={!form.boq_version}
+        />
       </Form>
     </Modal>
   )
