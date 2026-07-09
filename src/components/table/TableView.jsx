@@ -63,6 +63,12 @@ const STANDARD_ACTIONS = {
     icon: 'solar:check-circle-broken',
     variant: 'soft-success',
     title: 'Close'
+  },
+  budgeting: {
+    label: 'Budget Management',
+    icon: 'solar:dollar-minimalistic-broken',
+    variant: 'soft-info',
+    title: 'Budget Management'
   }
 }
 
@@ -99,7 +105,7 @@ const ActionButton = memo(({ action, record }) => {
     ? action.title(record)
     : (action.title || standard.title || label)
 
-  const isView = action.key === 'view' || label?.toLowerCase() === 'view'
+  const isView = action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view'
 
   const handleClick = (e) => {
     if (isDisabled) return
