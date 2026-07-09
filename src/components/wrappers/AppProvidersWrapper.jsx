@@ -12,6 +12,7 @@ import { NotificationProvider } from '@/context/useNotificationContext';
 import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
+import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
 
 
 const AppProvidersWrapper = ({ children }) => {
@@ -147,7 +148,9 @@ const AppProvidersWrapper = ({ children }) => {
           <NotificationProvider>
             <AppNotificationProvider>
               <MenuPermissionProvider>
-                {children}
+                <NavigationHistoryProvider>
+                  {children}
+                </NavigationHistoryProvider>
               </MenuPermissionProvider>
             </AppNotificationProvider>
             <Toaster position="top-right" reverseOrder={false} toastOptions={{ duration: 5000 }} />

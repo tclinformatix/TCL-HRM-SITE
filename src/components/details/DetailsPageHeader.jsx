@@ -123,7 +123,7 @@ const DetailsPageHeader = ({
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
             {/* Left section: Back navigation & Title area */}
             <div className="d-flex align-items-center gap-3 flex-nowrap">
-              {onBack && <BackButton onClick={onBack} />}
+              {onBack && <BackButton />}
               <div>
                 <h5 className="mb-0">{displayTitle}</h5>
                 {resolvedSubTitle && (

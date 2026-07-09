@@ -101,18 +101,18 @@ export const useBoqDetailTableConfig = ({
             ),
         },
         {
-            key: 'unit',
-            label: 'Unit',
-            render: (val) => (
-                <div style={{ maxWidth: 120, whiteSpace: 'normal', overflow: 'hidden', textOverflow: 'ellipsis' }} title={val}>
-                    {val ?? '—'}
-                </div>
-            )
-        },
-        {
             key: 'quantity',
             label: 'Quantity',
-            render: (val) => formatQuantity(val)
+            render: (val, row) => (
+                <span className="text-nowrap" style={{ minWidth: 90 }}>
+                    <span className="fw-medium">{formatQuantity(val)}</span>
+                    {row.unit_symbol && (
+                        <span className="text-muted fs-13 ms-1" title={row.unit || row.unit_symbol}>
+                            {row.unit_symbol}
+                        </span>
+                    )}
+                </span>
+            )
         },
         {
             key: 'rate',

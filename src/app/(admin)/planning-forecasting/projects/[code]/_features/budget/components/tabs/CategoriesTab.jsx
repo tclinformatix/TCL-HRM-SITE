@@ -39,9 +39,9 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
   } = useModuleUtils(
     budgetCategoryApi.utils,
     {
-      accounts: [],
+      accounts: { default: [], deps: [projectCode] },
     },
-    { skipMount: false }
+    { skipMount: true }
   )
 
   const accountOptions = useOpt(accounts, 'id', (item) =>
@@ -191,6 +191,7 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
         show={createEditModal.open}
         onHide={createEditModal.hide}
         record={selected}
+        projectCode={projectCode}
         onSuccess={loadCategories}
       />
 

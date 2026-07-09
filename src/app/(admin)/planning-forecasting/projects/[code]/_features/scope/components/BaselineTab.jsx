@@ -10,11 +10,11 @@ import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { scopeApi } from '../../../utils/scopeApi'
+import { scopeApi } from '../utils/scopeApi'
 import BaselineModal from './BaselineModal'
 
-import BaselineFilters from '../../baselines/components/BaselineFilters'
-import useBaselineTableConfig from '../../baselines/hooks/useBaselineTableConfig'
+import BaselineFilters from '../../../baselines/components/BaselineFilters'
+import useBaselineTableConfig from '../../../baselines/hooks/useBaselineTableConfig'
 
 const PAGE_SIZE = 10
 

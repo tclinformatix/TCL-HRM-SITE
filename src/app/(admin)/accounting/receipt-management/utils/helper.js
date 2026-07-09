@@ -1,0 +1,83 @@
+import { formatAmount } from '@/utils/numberFormatter';
+
+export { toArray } from '../../accounting-configuration/shared/normalize';
+
+export const fmt = (v) => formatAmount(v);
+
+export const toOpt = (arr, getValue, getLabel) => (arr || []).map((i) => ({ value: getValue(i), label: getLabel(i) }));
+
+/** CustomPageNumberPagination → { pagination:{…}, results:[…] }. */
+export const parsePagination = (data) => {
+    const p = data?.pagination || {};
+    return {
+        currentPage: p.current_page ?? data?.current_page ?? 1,
+        totalPage: p.total_pages ?? data?.total_pages ?? 1,
+        totalRecords: p.total_count ?? data?.count ?? 0,
+    };
+};
+
+// ── Enums (mirrored from accounting/receipt_management/models.py) ─────────────
+export const RECEIPT_STATUSES = [
+    { value: 'DRAFT', label: 'Draft' },
+    { value: 'SUBMITTED', label: 'Submitted' },
+    { value: 'APPROVED', label: 'Approved' },
+    { value: 'POSTED', label: 'Posted' },
+    { value: 'REVERSED', label: 'Reversed' },
+    { value: 'REJECTED', label: 'Rejected' },
+    { value: 'CANCELLED', label: 'Cancelled' },
+];
+
+export const RECEIPT_TYPES = [
+    { value: 'CUSTOMER', label: 'Customer Collection' },
+    { value: 'ADVANCE', label: 'Advance Collection' },
+    { value: 'SECURITY_DEPOSIT', label: 'Security Deposit' },
+    { value: 'REFUND', label: 'Refund Receipt' },
+];
+
+export const RECEIPT_METHODS = [
+    { value: 'EFT', label: 'Electronic Funds Transfer' },
+    { value: 'CHEQUE', label: 'Cheque' },
+    { value: 'CASH', label: 'Cash' },
+    { value: 'RTGS', label: 'RTGS' },
+    { value: 'BEFTN', label: 'BEFTN' },
+];
+
+export const STATUS_COLORS = {
+    DRAFT: 'secondary',
+    SUBMITTED: 'warning',
+    APPROVED: 'info',
+    POSTED: 'success',
+    REVERSED: 'dark',
+    REJECTED: 'danger',
+    CANCELLED: 'secondary',
+};
+
+/**
+ * Which lifecycle actions are valid for a receipt, mirroring ReceiptService guards.
+ * Unlike payments (signatory engine), receipt approval is plain maker-checker, so
+ * `approve` and `reject` ARE buttons here.
+ * Returns { key, label, variant, icon, needs } where `needs` flags an input modal.
+ */
+export const allowedActions = (receipt) => {
+    if (!receipt) return [];
+    const s = receipt.status;
+    const out = [];
+    if (s === 'DRAFT') {
+        out.push({ key: 'submit', label: 'Submit', variant: 'primary', icon: 'solar:arrow-right-up-broken' });
+        out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
+    }
+    if (s === 'SUBMITTED') {
+        out.push({ key: 'approve', label: 'Approve', variant: 'info', icon: 'solar:check-read-broken' });
+        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
+        out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
+    }
+    if (s === 'APPROVED') {
+        out.push({ key: 'post', label: 'Post', variant: 'success', icon: 'solar:check-circle-broken' });
+        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
+        out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
+    }
+    if (s === 'POSTED') {
+        out.push({ key: 'reverse', label: 'Reverse', variant: 'soft-danger', icon: 'solar:undo-left-round-broken', needs: 'reverse' });
+    }
+    return out;
+};

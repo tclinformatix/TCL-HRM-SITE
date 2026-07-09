@@ -1,0 +1,122 @@
+'use client';
+
+import React, { createContext, useContext, useEffect, useRef, Suspense } from 'react';
+import { usePathname, useSearchParams, useRouter } from 'next/navigation';
+
+const NavigationHistoryContext = createContext(null);
+
+const MAX_STACK_SIZE = 50;
+const IGNORED_PATHS = ['/login', '/logout', '/unauthorized'];
+
+const getStack = () => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const stored = sessionStorage.getItem('nav_history_stack');
+    return stored ? JSON.parse(stored) : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+const setStack = (stack) => {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem('nav_history_stack', JSON.stringify(stack));
+  } catch (e) {
+    // Ignore storage quota errors or private browsing restrictions
+  }
+};
+
+const NavigationHistoryInner = ({ children }) => {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const currentUrlRef = useRef('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams?.toString());
+    params.delete('from');
+    const searchStr = params.toString();
+    const fullUrl = pathname + (searchStr ? `?${searchStr}` : '');
+
+    // Skip if path is in ignored list
+    const isIgnored = IGNORED_PATHS.some(path => pathname.endsWith(path) || pathname.includes(path));
+    if (isIgnored) {
+      currentUrlRef.current = fullUrl;
+      return;
+    }
+
+    let stack = getStack();
+
+    if (currentUrlRef.current && currentUrlRef.current !== fullUrl) {
+      // Check if we went back (new URL matches the top of our stack)
+      if (stack.length > 0 && stack[stack.length - 1] === fullUrl) {
+        stack.pop();
+        setStack(stack);
+      } else {
+        // We went forward. Push the previous URL to the stack.
+        if (stack.length === 0 || stack[stack.length - 1] !== currentUrlRef.current) {
+          const prevPathname = currentUrlRef.current.split('?')[0];
+          const isPrevIgnored = IGNORED_PATHS.some(path => prevPathname.endsWith(path) || prevPathname.includes(path));
+          
+          if (!isPrevIgnored) {
+            stack.push(currentUrlRef.current);
+            if (stack.length > MAX_STACK_SIZE) {
+              stack.shift();
+            }
+            setStack(stack);
+          }
+        }
+      }
+    }
+
+    currentUrlRef.current = fullUrl;
+  }, [pathname, searchParams]);
+
+  const goBack = (fallbackUrl = '/') => {
+    const stack = getStack();
+
+    if (stack.length > 0) {
+      const prevUrl = stack[stack.length - 1];
+      router.push(prevUrl);
+    } else if (fallbackUrl) {
+      router.push(fallbackUrl);
+    }
+  };
+
+  const getPreviousUrl = () => {
+    const stack = getStack();
+    return stack.length > 0 ? stack[stack.length - 1] : null;
+  };
+
+  const canGoBack = () => {
+    return getStack().length > 0;
+  };
+
+  const clearHistory = () => {
+    setStack([]);
+  };
+
+  return (
+    <NavigationHistoryContext.Provider value={{ goBack, getPreviousUrl, canGoBack, clearHistory, stack: getStack() }}>
+      {children}
+    </NavigationHistoryContext.Provider>
+  );
+};
+
+export const NavigationHistoryProvider = ({ children }) => {
+  return (
+    <Suspense fallback={null}>
+      <NavigationHistoryInner>{children}</NavigationHistoryInner>
+    </Suspense>
+  );
+};
+
+export const useNavigationHistory = () => {
+  const context = useContext(NavigationHistoryContext);
+  if (!context) {
+    throw new Error('useNavigationHistory must be used within a NavigationHistoryProvider');
+  }
+  return context;
+};
