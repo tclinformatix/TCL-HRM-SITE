@@ -30,7 +30,7 @@ export const useBudgetItemTableConfig = ({
         },
         {
             key: 'planned_quantity',
-            label: 'Quantity',
+            label: 'Planned Quantity',
             render: (v) => formatQuantity(v),
         },
         {
@@ -55,7 +55,7 @@ export const useBudgetItemTableConfig = ({
         },
         {
             key: 'planned_cost',
-            label: 'Total',
+            label: 'Total Planned Cost',
             render: (v) => formatAmount(v),
         },
         {
