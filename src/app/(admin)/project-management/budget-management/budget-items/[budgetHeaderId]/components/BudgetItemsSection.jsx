@@ -405,18 +405,7 @@ const BudgetItemsSection = ({
 
                 {/* ── Header toolbar ───────────────────────────────── */}
                 <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-
-                        <span className="fw-semibold fs-16 d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                            Budget Items
-                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                {pagination.totalRecords}
-                            </Badge>
-
-
-                        </span>
-
+                    <div className="d-flex align-items-center justify-content-end flex-wrap gap-2">
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
                             {uiPermissions.canCreate && isDraft && (
@@ -435,17 +424,16 @@ const BudgetItemsSection = ({
                 <CardBody className="p-0">
 
                     {/* ── Filters / Search bar ─────────────────────── */}
-                    <div className="d-flex align-items-end justify-content-between px-3 py-2 gap-2 flex-wrap">
-                        {!tableLoading ? (
-                            <small className="text-muted align-self-end">
-                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                            </small>
-                        ) : <div />}
+                    <div className="d-flex align-items-center justify-content-between px-3 py-2 gap-2 flex-wrap">
+                        <span className="d-flex align-items-center gap-2 fw-semibold text-dark">
+                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
+                            Budget Items
+                            <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">
+                                {pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}
+                            </Badge>
+                        </span>
 
-                        <div className="d-flex align-items-end gap-2 flex-wrap">
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
                             {/* Version selector */}
                             {versionOptions.length > 0 && (
                                 <div style={{ minWidth: 220 }}>
@@ -554,7 +542,11 @@ const BudgetItemsSection = ({
 
                     {/* ── Pagination ───────────────────────────────── */}
                     {!tableLoading && (
-                        <div className="px-3 pb-3 pt-2">
+                        <div className="px-3 pb-3 pt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <small className="text-muted">
+                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                            </small>
                             <PaginationBar
                                 info={pagination}
                                 onPage={page => fetchItems(page, activeBackendSearch.current)}
