@@ -42,6 +42,12 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  refreshBudgetSnapshot: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/refresh-budget-snapshot/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   getHistory: (id) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/get-history/`, {
       headers: getHeaders(),

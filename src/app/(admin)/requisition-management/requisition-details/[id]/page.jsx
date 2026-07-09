@@ -305,6 +305,16 @@ const RequisitionDetailsPage = () => {
     }
   }, [selectedItem, deleteItemModal, fetchLineItems, fetchRequisition])
 
+  const handleRefreshBudget = useCallback(async () => {
+    try {
+      await detailsApi.refreshBudgetSnapshot(id)
+      await fetchLineItems()
+      showToast('Budget figures refreshed.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to refresh budget figures.', 'danger')
+    }
+  }, [id, fetchLineItems])
+
   const handleToggleRow = useCallback((item, checked) => {
     const rowId = item.id
     if (!rowId) return
@@ -617,6 +627,8 @@ const RequisitionDetailsPage = () => {
                   setSelectedItem(item)
                   itemRequisitionHistoryModal.show()
                 }}
+                onRefreshBudget={handleRefreshBudget}
+                canRefreshBudget={requisition?.requisition_status === 'DRAFT'}
               />
             </Col>
 
