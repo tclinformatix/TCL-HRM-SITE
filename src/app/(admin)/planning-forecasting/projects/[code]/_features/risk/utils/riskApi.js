@@ -29,7 +29,7 @@ export const riskApi = {
   get: (id) => GET(`${REG}/${id}/get-risk/`),
   utils: (projectCode, scheduleId) => {
     const p = new URLSearchParams()
-    if (projectCode) p.set('project_code', projectCode)
+    if (projectCode) p.set('project', projectCode)
     if (scheduleId) p.set('project_schedule_id', scheduleId)
     const s = p.toString()
     return GET(`${REG}/utils/${s ? `?${s}` : ''}`)
