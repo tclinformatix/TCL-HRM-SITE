@@ -120,6 +120,18 @@ export const boqLineItemApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    exportPdf: async (boqItemId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/reports/boq-item-statement/pdf/?boq_item_id=${boqItemId}`,
+            { headers: getHeaders() }
+        );
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to export PDF.');
+        }
+        return response.blob();
+    },
 };
 
 export const boqBudgetingApi = {

@@ -90,6 +90,29 @@ const BoqItemsSection = ({
     const historyModal = useModal();
     const recordHistory = useModal();
 
+    // ── Export PDF (per BOQ item row) ─────────────────────────────────────────
+    const [exportingRowId, setExportingRowId] = useState(null);
+
+    const handleExportPdf = useCallback(async (row) => {
+        if (exportingRowId) return;
+        setExportingRowId(row.id);
+        try {
+            const blob = await boqLineItemApi.exportPdf(row.id);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (err) {
+            showToast(err.message || 'Failed to export PDF.', 'danger');
+        } finally {
+            setExportingRowId(null);
+        }
+    }, [exportingRowId]);
+
     // ── Auto-create Budgeting Header (from BOQ item row) ─────────────────────
     const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null);
 
@@ -264,6 +287,7 @@ const BoqItemsSection = ({
         onCreateBudget: handleAutoCreateBudget,
         openDeleteModal,
         openRecordHistory,
+        onExportPdf: handleExportPdf,
         router,
     });
 
