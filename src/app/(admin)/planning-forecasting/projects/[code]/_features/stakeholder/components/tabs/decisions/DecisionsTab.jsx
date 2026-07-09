@@ -199,7 +199,6 @@ const DecisionsTab = ({ projectCode, can }) => {
     <>
       <SmartTableSection
         title="Decisions List"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

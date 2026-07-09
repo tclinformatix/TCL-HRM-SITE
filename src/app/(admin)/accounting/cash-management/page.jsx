@@ -252,7 +252,6 @@ const CashManagementPage = () => {
             <SmartTableSection
               title="Cash Position"
               titleIcon="solar:wallet-money-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={enrichedItems}
               columns={columns}

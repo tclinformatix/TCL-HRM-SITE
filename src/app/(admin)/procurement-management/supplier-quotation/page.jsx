@@ -175,7 +175,6 @@ const SupplierQuotationsPage = () => {
             <SmartTableSection
               title="All Supplier Quotations"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={quotations}
               columns={columns}

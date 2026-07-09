@@ -119,21 +119,12 @@ const SmartTableSection = ({
 
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
-      {title && (
+      {(headerActions || collapsible) && (
         <CardHeader
           className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${collapsible ? 'cursor-pointer select-none' : ''}`}
           onClick={collapsible ? () => setIsCollapsed(!isCollapsed) : undefined}
         >
-          <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span className="fw-semibold d-flex align-items-center gap-2 text-dark">
-              {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
-              {title}
-              {titleBadge !== undefined && titleBadge !== null && (
-                <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                  {titleBadge}
-                </Badge>
-              )}
-            </span>
+          <div className="d-flex align-items-center justify-content-end flex-wrap gap-2">
             <div className="d-flex align-items-center gap-2">
               {headerActions && <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>}
               {collapsible && (
@@ -165,8 +156,15 @@ const SmartTableSection = ({
               <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                 <div className="d-flex align-items-center gap-3 flex-wrap">
                   {company && (
-                    <span className="fw-semibold text-dark fs-14">
-                      {displayLabel} ({pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''})
+                    <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
+                      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
+                      {displayLabel}
+                      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}</Badge>
+                      {titleBadge !== undefined && titleBadge !== null && (
+                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+                          {titleBadge}
+                        </Badge>
+                      )}
                     </span>
                   )}
                   {bulkActionsSection}

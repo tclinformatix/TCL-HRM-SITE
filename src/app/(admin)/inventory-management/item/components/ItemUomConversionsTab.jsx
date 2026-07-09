@@ -191,6 +191,7 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
   return (
     <>
       <SmartTableSection
+        title="UOM Conversion"
         data={conversions}
         columns={columns}
         actions={actions}
@@ -204,7 +205,6 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
         emptyText="No UOM Conversions Found."
         selectCompanyText="No Company Selected."
         searchActions={tableSearchActions}
-        label="UOM Conversion"
       />
 
       <CreateUomConversionModal

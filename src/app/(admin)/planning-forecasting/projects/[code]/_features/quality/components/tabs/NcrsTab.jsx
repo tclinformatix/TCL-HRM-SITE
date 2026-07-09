@@ -188,7 +188,6 @@ const NcrsTab = ({ projectCode, can }) => {
     <>
       <SmartTableSection
         title="NCR / CAPA List"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

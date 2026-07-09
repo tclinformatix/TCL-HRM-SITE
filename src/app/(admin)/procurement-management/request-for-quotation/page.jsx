@@ -187,7 +187,6 @@ const RfqsPage = () => {
             <SmartTableSection
               title="All RFQs"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={rfqs}
               columns={columns}

@@ -183,7 +183,6 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
         <SmartTableSection
           title="Banks"
           titleIcon="solar:buildings-2-broken"
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={banks}
           columns={columns}

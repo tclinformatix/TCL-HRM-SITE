@@ -174,7 +174,6 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
         company="true"
         title="Delays List"
         titleIcon="solar:hourglass-broken"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         pagination={pagination}

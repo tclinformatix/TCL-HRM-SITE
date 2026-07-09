@@ -290,7 +290,6 @@ const AssetPage = () => {
             <SmartTableSection
               title="Assets"
               titleIcon="solar:box-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={assets}
               columns={columns}

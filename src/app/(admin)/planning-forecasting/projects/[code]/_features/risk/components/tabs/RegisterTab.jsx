@@ -209,7 +209,6 @@ export default function RegisterTab({
     <>
       <SmartTableSection
         title="Risks List"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

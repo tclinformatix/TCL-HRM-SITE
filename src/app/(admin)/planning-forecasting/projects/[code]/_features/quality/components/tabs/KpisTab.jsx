@@ -147,7 +147,6 @@ const KpisTab = ({ projectCode, can }) => {
 
               <SmartTableSection
                 title="KPIs List"
-                titleBadge={pagination.totalRecords || 0}
                 hideSubHeader={true}
                 data={rows}
                 columns={columns}
