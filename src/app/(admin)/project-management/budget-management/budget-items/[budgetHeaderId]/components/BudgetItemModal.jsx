@@ -35,6 +35,8 @@ const BudgetItemModal = ({
     onHide,
     onSave,
     submitting,
+    submittingAction,   // 'save' | 'saveAndNew' | null — which button triggered the current save
+    resetToken,         // bumped by parent after a successful "Save and Add New" to reset the form
     error,
     itemTypes,          // { raw_material: "Raw Material", ... }
     itemCategories,     // item_category list from initial utils call
@@ -48,6 +50,7 @@ const BudgetItemModal = ({
 }) => {
     const [formData, setFormData] = useState(EMPTY_FORM);
     const [showExceedConfirm, setShowExceedConfirm] = useState(false);
+    const [pendingAddNew, setPendingAddNew] = useState(false);
 
     // ── Cascading selection state ─────────────────────────────────────────────
     const [selectedCategory, setSelectedCategory] = useState('');
@@ -204,6 +207,17 @@ const BudgetItemModal = ({
         }
     }, [show, mode, item, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // ── Reset form after "Save and Add New" ─────────────────────────────────
+    useEffect(() => {
+        if (!show || mode !== 'create' || !resetToken) return;
+        setFormData(EMPTY_FORM);
+        setSelectedCategory('');
+        setSelectedSubCategory('');
+        setSubCategories([]);
+        setModalItems([]);
+        setShowExceedConfirm(false);
+    }, [resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
+
     useEffect(() => {
         if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
     }, [error]);
@@ -278,7 +292,7 @@ const BudgetItemModal = ({
             unit: formData.unit,
             planned_rate: Number(formData.planned_rate),
             planned_cost: Number(plannedCost),
-        });
+        }, { addNew: pendingAddNew });
         setShowExceedConfirm(false);
     };
 
@@ -357,6 +371,7 @@ const BudgetItemModal = ({
                                             placeholder="Select Category"
                                             label="Item Category"
                                             required
+                                            disabled={submitting}
                                             showIcon={false}
                                             canCreate={canCreateCategory}
                                             createTitle="Category"
@@ -389,7 +404,7 @@ const BudgetItemModal = ({
                                             placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
                                             label="Item Sub-Category"
                                             required
-                                            disabled={!selectedCategory || subCatLoading}
+                                            disabled={!selectedCategory || subCatLoading || submitting}
                                             showIcon={false}
                                             canCreate={canCreateSubCategory}
                                             createTitle="Sub-category"
@@ -412,7 +427,7 @@ const BudgetItemModal = ({
                                             placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
                                             label="Item"
                                             required
-                                            disabled={!selectedSubCategory || itemsLoading}
+                                            disabled={!selectedSubCategory || itemsLoading || submitting}
                                             showIcon={false}
                                             canCreate={canCreateItem}
                                             createTitle="Item"
@@ -447,6 +462,7 @@ const BudgetItemModal = ({
                                             placeholder="Select BOQ Item Type"
                                             label="BOQ Item Type"
                                             required
+                                            disabled={submitting}
                                             showIcon={false}
                                         />
                                     </Form.Group>
@@ -462,6 +478,7 @@ const BudgetItemModal = ({
                                             placeholder="Select Unit"
                                             label="Unit"
                                             required
+                                            disabled={submitting}
                                             showIcon={false}
                                         />
                                     </Form.Group>
@@ -478,6 +495,7 @@ const BudgetItemModal = ({
                                             value={formData.planned_quantity}
                                             onChange={e => set('planned_quantity', e.target.value)}
                                             required
+                                            disabled={submitting}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -493,6 +511,7 @@ const BudgetItemModal = ({
                                             value={formData.planned_rate}
                                             onChange={e => set('planned_rate', e.target.value)}
                                             required
+                                            disabled={submitting}
                                         />
                                     </Form.Group>
                                 </Col>
@@ -516,10 +535,23 @@ const BudgetItemModal = ({
 
                         <Modal.Footer>
                             <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                            <AppButton variant="primary" type="submit" disabled={submitting}>
-                                {submitting
+                            {!isEdit && (
+                                <AppButton
+                                    variant="outline-primary"
+                                    type="submit"
+                                    onClick={() => setPendingAddNew(true)}
+                                    disabled={submitting}
+                                >
+                                    {submitting && submittingAction === 'saveAndNew'
+                                        ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                                        : <><IconifyIcon icon="solar:diskette-broken" className="" />Save and Add New</>
+                                    }
+                                </AppButton>
+                            )}
+                            <AppButton variant="primary" type="submit" onClick={() => setPendingAddNew(false)} disabled={submitting}>
+                                {submitting && submittingAction === 'save'
                                     ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Add Item'}</>
+                                    : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Save'}</>
                                 }
                             </AppButton>
                         </Modal.Footer>

@@ -117,6 +117,8 @@ const BudgetItemsSection = ({
     const [modalMode,      setModalMode]      = useState('create');
     const [modalError,     setModalError]     = useState('');
     const [submitting,     setSubmitting]     = useState(false);
+    const [submittingAction, setSubmittingAction] = useState(null); // 'save' | 'saveAndNew' | null
+    const [resetToken,     setResetToken]     = useState(0);
     const [deleteError,    setDeleteError]    = useState('');
     const [deleting,       setDeleting]       = useState(false);
     const [loadingItemId,  setLoadingItemId]  = useState(null);
@@ -272,7 +274,7 @@ const BudgetItemsSection = ({
 
     // ── Open modals ───────────────────────────────────────────────────────────
     const openCreateModal = () => {
-        setSelected(null); setModalMode('create'); setModalError(''); setCanUpdateCheck(null); itemModal.show();
+        setSelected(null); setModalMode('create'); setModalError(''); setCanUpdateCheck(null); setResetToken(0); itemModal.show();
     };
 
     const openEditModal = async (row) => {
@@ -316,7 +318,7 @@ const BudgetItemsSection = ({
     };
 
     const closeItemModal = () => {
-        itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null);
+        itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null); setResetToken(0);
     };
 
     const closeDeleteModal = () => {
@@ -324,8 +326,8 @@ const BudgetItemsSection = ({
     };
 
     // ── Save ──────────────────────────────────────────────────────────────────
-    const handleSave = useCallback(async (payload) => {
-        setSubmitting(true); setModalError('');
+    const handleSave = useCallback(async (payload, { addNew = false } = {}) => {
+        setSubmitting(true); setSubmittingAction(addNew ? 'saveAndNew' : 'save'); setModalError('');
         try {
             const versionPayload = latestVersionId != null ? { version_id: String(latestVersionId) } : {};
             if (modalMode === 'create') {
@@ -340,12 +342,16 @@ const BudgetItemsSection = ({
                 await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
                 showToast('Budget item updated successfully.', 'success');
             }
-            closeItemModal();
+            if (addNew) {
+                setResetToken((t) => t + 1);
+            } else {
+                closeItemModal();
+            }
             fetchItems(pagination.currentPage);
         } catch (err) {
             setModalError(err.message || 'Failed to save budget item.');
         } finally {
-            setSubmitting(false);
+            setSubmitting(false); setSubmittingAction(null);
         }
     }, [modalMode, selected, budgetHeaderId, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -567,6 +573,8 @@ const BudgetItemsSection = ({
                 onHide={closeItemModal}
                 onSave={handleSave}
                 submitting={submitting}
+                submittingAction={submittingAction}
+                resetToken={resetToken}
                 error={modalError}
                 itemTypes={itemTypes}
                 itemCategories={itemCategories}
