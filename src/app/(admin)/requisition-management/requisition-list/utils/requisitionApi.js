@@ -138,6 +138,21 @@ export const requisitionApi = {
   },
 
   /**
+   * On-demand, typo-tolerant employee search for the "Requested By" picker.
+   * Backend caps and fuzzy-ranks results, so the full employee list is never
+   * shipped to the client. Empty search returns a small default set.
+   */
+  searchEmployees: async (companyId = null, search = '') => {
+    const params = new URLSearchParams()
+    if (companyId) params.set('company_id', companyId)
+    if (search) params.set('search', search)
+    const query = params.toString()
+    const url = `${API_BASE_URL}/api/requisition-management/requisition-management-utils/employees/${query ? `?${query}` : ''}`
+    const response = await fetch(url, { headers: getHeaders() })
+    return handleApiError(response)
+  },
+
+  /**
    * Fetch company, status/priority and optional projects/employees using company_id.
    */
   getManagementUtils: async (companyId = null, requisitionId = null, projectCode = null) => {

@@ -210,7 +210,7 @@ const LineItemFormRow = ({
             <option value="">— None —</option>
             {projectWorks.map((pw) => (
               <option key={pw.project_work_id} value={pw.project_work_id}>
-                {pw.project_work_name}
+                {pw.project_work_name} - ({pw.project_work_id})
               </option>
             ))}
           </Form.Select>

@@ -39,6 +39,20 @@ export const projectApi = {
         return handleApiError(response);
     },
 
+    // On-demand, typo-tolerant employee search for the Manager picker
+    // (company-scoped; backend caps and fuzzy-ranks the results).
+    searchEmployees: async (companyId, search = '') => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.append('company_id', companyId);
+        if (search)    queryParams.append('search', search);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/project-management/project-management-utils/project/employees/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
     get: async ({ companyId, location_id, projectType, manager_id, search, page = 1, pageSize = 20 }) => {
         const queryParams = new URLSearchParams();
         if (companyId)    queryParams.append('company_id',  companyId);

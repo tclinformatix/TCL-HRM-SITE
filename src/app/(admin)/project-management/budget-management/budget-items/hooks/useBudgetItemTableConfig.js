@@ -9,6 +9,7 @@ export const useBudgetItemTableConfig = ({
     openEditModal,
     openDeleteModal,
     openRecordHistory,
+    openRecordConsumption,
     itemLoading,
 }) => {
     const columns = useMemo(() => [
@@ -62,6 +63,11 @@ export const useBudgetItemTableConfig = ({
             label: 'Consumption',
             render: (v) => formatQuantity(v),
         },
+        {
+            key: 'available',
+            label: 'Available',
+            render: (v, row) => formatQuantity(v ?? (Number(row.planned_quantity || 0) - Number(row.consumption || 0))),
+        },
     ], []);
 
     const actions = useMemo(() => [
@@ -83,6 +89,14 @@ export const useBudgetItemTableConfig = ({
             onClick: openDeleteModal,
         },
         {
+            key: 'record-consumption',
+            label: 'Record Consumption',
+            icon: 'solar:cart-large-minimalistic-broken',
+            variant: 'soft-primary',
+            visible: uiPermissions.canUpdate && !!openRecordConsumption,
+            onClick: openRecordConsumption,
+        },
+        {
             key: 'history',
             label: 'View History',
             icon: 'solar:history-broken',
@@ -90,7 +104,7 @@ export const useBudgetItemTableConfig = ({
             visible: uiPermissions.canAuditView,
             onClick: openRecordHistory,
         },
-    ].filter(action => action.visible !== false), [uiPermissions, itemLoading, openEditModal, openDeleteModal, openRecordHistory]);
+    ].filter(action => action.visible !== false), [uiPermissions, itemLoading, openEditModal, openDeleteModal, openRecordConsumption, openRecordHistory]);
 
     return { columns, actions };
 };

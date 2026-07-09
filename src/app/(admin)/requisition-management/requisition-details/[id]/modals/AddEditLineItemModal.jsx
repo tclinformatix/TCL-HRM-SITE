@@ -273,7 +273,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       projectWorks.map((pw) => ({
         ...pw,
         project_work_id: pw.project_work_id || pw.project_code || '',
-        project_work_name: pw.project_work_name || pw.project_name || '',
+        project_work_name: `${pw.project_work_name || pw.project_name || ''} - (${pw.project_work_id || pw.project_code || ''})`,
         display_label: pw.project_work_name || pw.project_name || '',
       })),
     [projectWorks],
