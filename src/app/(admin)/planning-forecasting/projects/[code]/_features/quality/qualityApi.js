@@ -30,7 +30,7 @@ export const defectApi = {
   update: (id, data) => PATCH(`${DEFECTS}/${id}/update-defect/`, data),
   transition: (id, status) => POST(`${DEFECTS}/${id}/transition/`, { status }),
   remove: (id) => DELETE(`${DEFECTS}/${id}/delete-defect/`),
-  utils: (projectCode) => GET(`${DEFECTS}/utils/${qs({ project_code: projectCode })}`),
+  utils: (projectCode) => GET(`${DEFECTS}/utils/${qs({ project: projectCode })}`),
   history: (id) => GET(`${DEFECTS}/${id}/get-defect-history/`),
   modelHistory: (projectCode) => GET(`${DEFECTS}/get-defect-model-history/${projectCode ? qs({ project_code: projectCode }) : ''}`),
 }
@@ -47,7 +47,7 @@ export const ncrApi = {
   update: (id, data) => PATCH(`${NCRS}/${id}/update-ncr/`, data),
   submitDisposition: (id, data) => POST(`${NCRS}/${id}/submit-disposition/`, data),
   close: (id) => POST(`${NCRS}/${id}/close/`),
-  utils: (projectCode) => GET(`${NCRS}/utils/${qs({ project_code: projectCode })}`),
+  utils: (projectCode) => GET(`${NCRS}/utils/${qs({ project: projectCode })}`),
   remove: (id) => DELETE(`${NCRS}/${id}/delete-ncr/`),
   history: (id) => GET(`${NCRS}/${id}/get-ncr-history/`),
   modelHistory: (projectCode) => GET(`${NCRS}/get-ncr-model-history/${projectCode ? qs({ project_code: projectCode }) : ''}`),
