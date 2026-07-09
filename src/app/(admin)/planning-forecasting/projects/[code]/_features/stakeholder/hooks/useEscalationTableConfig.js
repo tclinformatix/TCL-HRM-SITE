@@ -22,6 +22,7 @@ export const useEscalationTableConfig = ({
       {
         key: 'escalation_ref',
         label: 'Ref',
+        underlineOnHover: true,
         render: (val, row) => (
           <span className="font-monospace small text-dark cursor-pointer fw-semibold" onClick={() => onView?.(row)}>
             {val || `ESC-${row.id?.substring(0, 4) || '—'}`}
