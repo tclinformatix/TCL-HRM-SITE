@@ -50,7 +50,9 @@ const NavigationHistoryInner = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    const searchStr = searchParams?.toString();
+    const params = new URLSearchParams(searchParams?.toString());
+    params.delete('from');
+    const searchStr = params.toString();
     const fullUrl = pathname + (searchStr ? `?${searchStr}` : '');
 
     // Skip if path is in ignored list
