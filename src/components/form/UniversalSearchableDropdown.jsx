@@ -134,13 +134,16 @@ const UniversalSearchableDropdown = ({
   useEffect(() => {
     const applyTheme = () => {
       if (typeof document === 'undefined') return
-      setTheme(document.documentElement.getAttribute('data-bs-theme') || 'light')
+      const htmlTheme = document.documentElement.getAttribute('data-bs-theme')
+      const bodyTheme = document.body?.getAttribute('data-bs-theme')
+      setTheme(htmlTheme || bodyTheme || 'light')
     }
     applyTheme()
 
     const observer = new MutationObserver(applyTheme)
     observer.observe(document.documentElement, {
       attributes: true,
+      subtree: true,
       attributeFilter: ['data-bs-theme'],
     })
 
@@ -364,22 +367,27 @@ const UniversalSearchableDropdown = ({
               padding: size === 'sm' ? '6px 12px' : compact ? '8px 12px' : '8px 16px',
               margin: '2px 0',
               border: 'none',
-              backgroundColor: isOptionSelected(opt) ? 'var(--bs-primary, #604beb)' : 'transparent',
-              color: isOptionSelected(opt) ? '#fff' : 'inherit',
+              backgroundColor: isOptionSelected(opt)
+                ? (isDarkTheme ? 'rgba(96, 75, 235, 0.25)' : 'rgba(96, 75, 235, 0.12)')
+                : 'transparent',
+              color: isOptionSelected(opt)
+                ? (isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)')
+                : (isDarkTheme ? '#dee2e6' : 'inherit'),
               cursor: 'pointer',
               fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
               borderRadius: '6px',
+              fontWeight: isOptionSelected(opt) ? '600' : '500',
             }}
             onMouseEnter={(e) => {
               if (!isOptionSelected(opt)) {
-                e.currentTarget.style.backgroundColor = 'rgba(96, 75, 235, 0.08)'
-                e.currentTarget.style.color = 'var(--bs-primary, #604beb)'
+                e.currentTarget.style.backgroundColor = isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.08)'
+                e.currentTarget.style.color = isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)'
               }
             }}
             onMouseLeave={(e) => {
               if (!isOptionSelected(opt)) {
                 e.currentTarget.style.backgroundColor = 'transparent'
-                e.currentTarget.style.color = 'inherit'
+                e.currentTarget.style.color = isDarkTheme ? '#dee2e6' : 'inherit'
               }
             }}
             onClick={() => handleSelect(opt)}>
@@ -391,7 +399,16 @@ const UniversalSearchableDropdown = ({
                 </div>
               </div>
             )}
-            <div style={{ fontWeight: 500 }}>{getDisplayText(opt, false)}</div>
+            <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start'} style={{ fontWeight: 'inherit' }}>
+              {getDisplayText(opt, false)}
+            </div>
+            {isOptionSelected(opt) && textAlign !== 'center' && (
+              <IconifyIcon 
+                icon="solar:check-bold" 
+                className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`} 
+                style={{ color: isDarkTheme ? '#b8aeff' : 'inherit' }}
+              />
+            )}
           </button>
         ))
       )}
@@ -405,10 +422,10 @@ const UniversalSearchableDropdown = ({
         ...menuStyle,
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: 'var(--bs-card-bg, #fff)',
-        border: '1px solid var(--bs-border-color, rgba(0,0,0,.15))',
+        backgroundColor: isDarkTheme ? '#1e2227' : 'var(--bs-card-bg, #fff)',
+        border: isDarkTheme ? '1px solid #2e343b' : '1px solid var(--bs-border-color, rgba(0,0,0,.15))',
         borderRadius: '8px',
-        boxShadow: '0 8px 24px rgba(0,0,0,.12)',
+        boxShadow: isDarkTheme ? '0 8px 24px rgba(0, 0, 0, 0.3)' : '0 8px 24px rgba(0,0,0,.12)',
         overflow: 'hidden',
       }}>
       {openUpward ? (
