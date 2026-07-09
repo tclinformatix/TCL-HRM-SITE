@@ -63,8 +63,8 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
       scope_type: { default: {}, deps: [companyId] },
       resource_conflict_type: { default: {}, deps: [companyId] },
       resource_conflict_status: { default: {}, deps: [companyId] },
-      resources: { default: [], deps: [companyId, scope] },
-      departments: { default: [], deps: [companyId, scope] },
+      resources: { default: [], deps: [companyId, scope], keepIf: scope !== 'resource' },
+      departments: { default: [], deps: [companyId, scope], keepIf: scope !== 'department' },
     },
     {
       companyId,
@@ -78,7 +78,7 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
   const typeOptions = useOpt(resource_conflict_type)
   const statusOptions = useOpt(resource_conflict_status)
 
-  const resourceOptions = useOpt(resources, 'id', (r) => `${r.name} (${r.code})`)
+  const resourceOptions = useOpt(resources, 'id', (r) => r.code ? `${r.name} (${r.code})` : r.name)
 
   const filteredDepartments = useMemo(() => {
     return (departments || []).filter(
