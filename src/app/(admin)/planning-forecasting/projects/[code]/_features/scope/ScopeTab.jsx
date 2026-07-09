@@ -5,9 +5,9 @@ import CardTabs from '@/components/ui/CardTabs'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
-import BaselineTab from './BaselineTab'
-import ChangeRequestsPanel from './ChangeRequestsPanel'
-import { scopeApi } from '../../../utils/scopeApi'
+import BaselineTab from './components/BaselineTab'
+import ChangeRequestsPanel from './components/ChangeRequestsPanel'
+import { scopeApi } from './utils/scopeApi'
 
 const SUB_TABS = [
   { eventKey: 'baselines', label: 'Baselines', icon: 'solar:layers-broken' },

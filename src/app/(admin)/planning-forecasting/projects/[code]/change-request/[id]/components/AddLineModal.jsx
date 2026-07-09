@@ -5,7 +5,7 @@ import { Modal, Form, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { scopeApi } from '../../../../utils/scopeApi'
+import { scopeApi } from '../../../../_features/scope/utils/scopeApi'
 
 export default function AddLineModal({
   show,

@@ -9,7 +9,7 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { scopeApi } from '@/app/(admin)/planning-forecasting/projects/utils/scopeApi'
+import { scopeApi } from '../../../../_features/scope/utils/scopeApi'
 
 import DeliverablesTable from './DeliverablesTable'
 import ScopeItemsTable from './ScopeItemsTable'

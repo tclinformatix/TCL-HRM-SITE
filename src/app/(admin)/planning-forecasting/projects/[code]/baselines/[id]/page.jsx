@@ -17,7 +17,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
-import { scopeApi } from '@/app/(admin)/planning-forecasting/projects/utils/scopeApi'
+import { scopeApi } from '../../_features/scope/utils/scopeApi'
 import ScopeAndDeliverables from './components/ScopeAndDeliverables'
 
 export default function BaselineDetailPage() {

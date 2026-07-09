@@ -1,4 +1,4 @@
-import { PLANNING_BASE, getHeaders, handleApiError } from '../../_shared/planningApi'
+import { PLANNING_BASE, getHeaders, handleApiError } from '../../../../../_shared/planningApi'
 
 /**
  * Scope Management API (baselines + deliverables + scope items + change requests).

@@ -16,7 +16,7 @@ import useOpt from '@/hooks/useOpt'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 
-import { scopeApi } from '../../../utils/scopeApi'
+import { scopeApi } from '../../_features/scope/utils/scopeApi'
 import AddLineModal from './components/AddLineModal'
 import ChangeLinesTable from './components/ChangeLinesTable'
 

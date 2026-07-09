@@ -10,10 +10,10 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import CreateCRModal from './CreateCRModal'
 
-import { scopeApi } from '../../../utils/scopeApi'
-import ChangeRequestFilters from '../../change-request/components/ChangeRequestFilters'
+import { scopeApi } from '../utils/scopeApi'
+import ChangeRequestFilters from '../../../change-request/components/ChangeRequestFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import { useChangeRequestTableConfig } from '../../change-request/hooks/useChangeRequestTableConfig'
+import { useChangeRequestTableConfig } from '../../../change-request/hooks/useChangeRequestTableConfig'
 
 const PAGE_SIZE = 10
 
