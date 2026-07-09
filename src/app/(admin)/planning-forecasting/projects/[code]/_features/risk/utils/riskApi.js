@@ -70,7 +70,7 @@ export const issueApi = {
   remove: (id) => DELETE(`${ISSUES}/${id}/delete-issue/`),
   getHistory: (id, params = {}) => GET(`${ISSUES}/${id}/get-issue-history/${qs(params)}`),
   getModelHistory: (params = {}) => GET(`${ISSUES}/get-issue-model-history/${qs(params)}`),
-  utils: () => GET(`${ISSUES}/utils/`),
+  utils: (projectCode) => GET(`${ISSUES}/utils/${qs({ project: projectCode })}`),
 }
 
 // Assumptions / Constraints / Dependencies share the generic scoped-log ViewSet (fetch-items/...).
