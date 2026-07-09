@@ -62,9 +62,11 @@ const BoqItemsSection = ({
     const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
         'work-breakdown': ['create'],
         'work-type': ['create'],
+        'unit-of-measurement': ['create'],
     });
     const canCreateWorkBreakdown = hasFeaturePermission('work-breakdown', 'create');
     const canCreateWorkType = hasFeaturePermission('work-type', 'create');
+    const canCreateUnit = hasFeaturePermission('unit-of-measurement', 'create');
 
     // ── Utils ─────────────────────────────────────────────────────────────────
     const [workBreakdowns, setWorkBreakdowns] = useState([]);
@@ -318,6 +320,7 @@ const BoqItemsSection = ({
                 projectWork={projectWork}
                 canCreateWorkBreakdown={canCreateWorkBreakdown}
                 canCreateWorkType={canCreateWorkType}
+                canCreateUnit={canCreateUnit}
                 onRefreshUtils={refreshUtils}
             />
 

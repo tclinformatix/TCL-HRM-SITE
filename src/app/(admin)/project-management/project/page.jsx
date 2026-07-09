@@ -26,6 +26,7 @@ export default function ProjectPage() {
   const FEATURE_NAME = 'project'
   const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
+  const { can: projectTypeCan } = useModulePermissions('project-types')
   const [company, setCompany] = useState('')
 
   // 1. Sync Filters and Pagination with URL
@@ -239,6 +240,7 @@ export default function ProjectPage() {
           companies={companies}
           preselectedCompany={company}
           utilsLoading={initLoading}
+          canCreateProjectType={projectTypeCan.create}
         />
 
         {/* Global Action Modals (Delete / History / Model History) */}

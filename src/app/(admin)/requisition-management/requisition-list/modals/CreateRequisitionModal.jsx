@@ -1,11 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import { Alert, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { PRIORITY_OPTIONS } from '../utils/helper'
 import { requisitionApi } from '../utils/requisitionApi'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
+import { useModulePermissions } from '@/hooks/useModulePermissions'
+import { costCenterApi } from '../../../accounting/accounting-configuration/utils/costCenterApi'
+import { warehouseApi } from '../../../inventory-management/warehouse-management/utils/warehouseApi'
 
 const EMPTY_FORM = {
   project: '',
@@ -19,65 +23,46 @@ const EMPTY_FORM = {
   expected_delivery_date: '',
 }
 
-// ── Searchable select helper ────────────────────────────────────────────────
-const SearchableSelect = ({ label, required, value, onChange, options, loading, placeholder, disabled, searchKey = 'label' }) => {
-  const [search, setSearch] = useState('')
-  const filtered = search.trim() ? options.filter((o) => o.label?.toLowerCase().includes(search.toLowerCase())) : options
-
-  return (
-    <Form.Group>
-      <Form.Label className="fw-medium small">
-        {label} {required && <span className="text-danger">*</span>}
-      </Form.Label>
-      <Form.Control
-        type="text"
-        placeholder={`Search ${label.toLowerCase()}…`}
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        disabled={loading || disabled}
-        className="mb-1"
-        style={{ fontSize: '0.83rem' }}
-      />
-      <Form.Select
-        value={value}
-        onChange={(e) => {
-          onChange(e.target.value)
-          setSearch('')
-        }}
-        required={required}
-        disabled={loading || disabled}
-        size={Math.min(filtered.length + 1, 5)}
-        style={{ fontSize: '0.83rem' }}>
-        <option value="">{loading ? 'Loading…' : placeholder || `Select ${label.toLowerCase()}…`}</option>
-        {filtered.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </Form.Select>
-    </Form.Group>
-  )
-}
+const toWarehouseOpt = (w) => ({ value: w.id, label: `${w.name} (${w.code})` })
+const toCostCenterOpt = (c) => ({
+  value: c.id,
+  label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
+})
 
 // ── Component ───────────────────────────────────────────────────────────────
 const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   const [form, setForm] = useState(EMPTY_FORM)
   const [projects, setProjects] = useState([])
+  const [projectIdMap, setProjectIdMap] = useState({})
   const [costCenters, setCostCenters] = useState([])
-  const [warehouses, setWarehouses] = useState([])
+  const [fromWarehouses, setFromWarehouses] = useState([])
+  const [toWarehouses, setToWarehouses] = useState([])
   const [employees, setEmployees] = useState([])
+  const [selectedEmployeeOpt, setSelectedEmployeeOpt] = useState(null)
+  const [employeeLoading, setEmployeeLoading] = useState(false)
   const [loadingBase, setLoadingBase] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
+  // Company-wide warehouses kept for the "To Store" fallback when the project
+  // selection is cleared (From Store always uses this list).
+  const companyWarehousesRef = useRef([])
+  const employeeSearchTimer = useRef(null)
+
+  // Inline-create permissions
+  const { can: ccPerms } = useModulePermissions('accounting-configuration', ['create'])
+  const { can: whPerms } = useModulePermissions('warehouse-management', ['create'])
+
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
 
-  // ── Load base dropdowns when modal opens ──────────────────────────────────
+  // ── Load base dropdowns when modal opens (employees are search-driven) ─────
   useEffect(() => {
     if (!show) return
     setForm(EMPTY_FORM)
     setError('')
     setCostCenters([])
+    setEmployees([])
+    setSelectedEmployeeOpt(null)
 
     let cancelled = false
     const load = async () => {
@@ -87,10 +72,15 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
         if (cancelled) return
 
         const projs = utilsData.projects || []
-        const whs = utilsData.warehouse || []
-        const emps = utilsData.employees || []
+        const companyWhs = (utilsData.company_warehouse || []).map(toWarehouseOpt)
+        const toWhs = (utilsData.warehouse || []).map(toWarehouseOpt)
         const ccs = utilsData.cost_center || []
 
+        const idMap = {}
+        projs.forEach((p) => {
+          if (p.project_id != null) idMap[p.project_code] = p.project_id
+        })
+        setProjectIdMap(idMap)
         setProjects(
           projs.map((p) => ({
             value: p.project_code,
@@ -98,24 +88,11 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
             id: p.project_code,
           })),
         )
-        setWarehouses(
-          whs.map((w) => ({
-            value: w.id,
-            label: `${w.name} (${w.code})`,
-          })),
-        )
-        setEmployees(
-          emps.map((e) => ({
-            value: e.employee_id,
-            label: e.employee_full_name + (e.employee_designation_title ? ` (${e.employee_id})` : ''),
-          })),
-        )
-        setCostCenters(
-          ccs.map((c) => ({
-            value: c.id,
-            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
-          })),
-        )
+
+        companyWarehousesRef.current = companyWhs
+        setFromWarehouses(companyWhs)
+        setToWarehouses(toWhs.length ? toWhs : companyWhs)
+        setCostCenters(ccs.map(toCostCenterOpt))
       } catch {
         // silent — user can still try submitting
       } finally {
@@ -128,11 +105,12 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
     }
   }, [show, companyId])
 
-  // ── Cascade: reload warehouses and cost centers when project changes ─────
+  // ── Cascade: reload To-Store warehouses + cost centers when project changes ─
   useEffect(() => {
     if (!show) return
     if (!form.project) {
-      setWarehouses([])
+      // No project → To Store falls back to the company-wide warehouse list.
+      setToWarehouses(companyWarehousesRef.current)
       setCostCenters([])
       return
     }
@@ -141,22 +119,9 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
       try {
         const utilsData = await requisitionApi.getManagementUtils(companyId, null, form.project)
         if (cancelled) return
-
-        const whs = utilsData.warehouse || []
-        const ccs = utilsData.cost_center || []
-
-        setWarehouses(
-          whs.map((w) => ({
-            value: w.id,
-            label: `${w.name} (${w.code})`,
-          })),
-        )
-        setCostCenters(
-          ccs.map((c) => ({
-            value: c.id,
-            label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
-          })),
-        )
+        const toWhs = (utilsData.warehouse || []).map(toWarehouseOpt)
+        setToWarehouses(toWhs.length ? toWhs : companyWarehousesRef.current)
+        setCostCenters((utilsData.cost_center || []).map(toCostCenterOpt))
       } catch {
         // silent
       }
@@ -166,6 +131,76 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
       cancelled = true
     }
   }, [form.project, companyId, show])
+
+  // ── Employee search (debounced, on-demand, fuzzy on the backend) ───────────
+  const doEmployeeSearch = useCallback(
+    async (term) => {
+      if (!companyId) return
+      setEmployeeLoading(true)
+      try {
+        const list = await requisitionApi.searchEmployees(companyId, term)
+        setEmployees(
+          (list || []).map((e) => ({
+            value: e.employee_id,
+            label: `${e.employee_full_name} (${e.employee_id})`,
+          })),
+        )
+      } catch {
+        setEmployees([])
+      } finally {
+        setEmployeeLoading(false)
+      }
+    },
+    [companyId],
+  )
+
+  const handleEmployeeSearch = useCallback(
+    (term) => {
+      if (employeeSearchTimer.current) clearTimeout(employeeSearchTimer.current)
+      employeeSearchTimer.current = setTimeout(() => doEmployeeSearch(term), 300)
+    },
+    [doEmployeeSearch],
+  )
+
+  useEffect(() => () => employeeSearchTimer.current && clearTimeout(employeeSearchTimer.current), [])
+
+  // Keep the picked employee visible even after the option list changes on a
+  // subsequent search (the dropdown resolves its label from `options`).
+  const employeeOptions = useMemo(() => {
+    if (!selectedEmployeeOpt) return employees
+    return employees.some((o) => o.value === selectedEmployeeOpt.value)
+      ? employees
+      : [selectedEmployeeOpt, ...employees]
+  }, [employees, selectedEmployeeOpt])
+
+  // ── Inline create handlers ─────────────────────────────────────────────────
+  const handleCreateCostCenter = async (values) => {
+    const payload = {
+      cost_center_name: values.cost_center_name,
+      short_name: values.short_name || undefined,
+    }
+    const projectId = projectIdMap[form.project]
+    if (projectId) payload.cost_center_project = projectId
+
+    const res = await costCenterApi.create(payload, companyId)
+    const created = res?.data || res
+    const opt = toCostCenterOpt(created)
+    setCostCenters((prev) => [opt, ...prev.filter((o) => o.value !== opt.value)])
+    return created.id
+  }
+
+  const handleCreateWarehouse = async (values) => {
+    const projectId = projectIdMap[form.project]
+    const created = await warehouseApi.create({
+      name: values.name,
+      project: projectId,
+      warehouse_type: 'SITE',
+    })
+    const opt = toWarehouseOpt(created)
+    setFromWarehouses((prev) => [opt, ...prev.filter((o) => o.value !== opt.value)])
+    setToWarehouses((prev) => [opt, ...prev.filter((o) => o.value !== opt.value)])
+    return created.id
+  }
 
   // ── Submit ────────────────────────────────────────────────────────────────
   const handleSubmit = async (e) => {
@@ -238,45 +273,66 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
 
             {/* Cost Center */}
             <Col md={12}>
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="Cost Center"
+                name="cost_center"
                 value={form.cost_center}
                 onChange={(e) => set('cost_center', e.target.value)}
                 options={costCenters}
                 loading={loadingBase}
                 placeholder="Select cost center…"
                 disabled={disabled}
-                showIcon={false}
+                canCreate={ccPerms.create}
+                createTitle="New Cost Center"
+                addButtonTitle="Create cost center"
+                entityLabel="cost center"
+                fields={[
+                  { name: 'cost_center_name', label: 'Name', placeholder: 'e.g. Site Office', required: true },
+                  { name: 'short_name', label: 'Short Name', placeholder: 'e.g. SO', required: false },
+                ]}
+                onCreate={handleCreateCostCenter}
               />
             </Col>
 
-            {/* From Store */}
+            {/* From Store (all company warehouses) */}
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="From Store"
                 required
+                name="from_store"
                 value={form.from_store}
                 onChange={(e) => set('from_store', e.target.value)}
-                options={warehouses}
+                options={fromWarehouses}
                 loading={loadingBase}
                 placeholder="Select store…"
                 disabled={disabled}
-                showIcon={false}
+                canCreate={whPerms.create && !!form.project}
+                createTitle="New Warehouse"
+                addButtonTitle="Create warehouse"
+                entityLabel="warehouse"
+                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                onCreate={handleCreateWarehouse}
               />
             </Col>
 
-            {/* To Store */}
+            {/* To Store (project warehouses, company fallback) */}
             <Col md={6}>
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="To Store"
                 required
+                name="to_store"
                 value={form.to_store}
                 onChange={(e) => set('to_store', e.target.value)}
-                options={warehouses}
+                options={toWarehouses}
                 loading={loadingBase}
                 placeholder="Select store…"
                 disabled={disabled}
-                showIcon={false}
+                canCreate={whPerms.create && !!form.project}
+                createTitle="New Warehouse"
+                addButtonTitle="Create warehouse"
+                entityLabel="warehouse"
+                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                onCreate={handleCreateWarehouse}
               />
             </Col>
 
@@ -296,16 +352,23 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
               </Form.Group>
             </Col>
 
-            {/* Requested By */}
+            {/* Requested By (on-demand employee search) */}
             <Col md={6}>
               <UniversalSearchableDropdown
                 label="Requested By"
                 required
+                name="requested_by"
                 value={form.requested_by}
-                onChange={(e) => set('requested_by', e.target.value)}
-                options={employees}
-                loading={loadingBase}
-                placeholder="Select employee…"
+                onChange={(e, opt) => {
+                  set('requested_by', e.target.value)
+                  setSelectedEmployeeOpt(e.target.value ? opt || null : null)
+                }}
+                options={employeeOptions}
+                loading={employeeLoading}
+                serverSearch
+                onSearchChange={handleEmployeeSearch}
+                placeholder="Search employee…"
+                emptyPlaceholder="Type to search employees…"
                 disabled={disabled}
                 showIcon={false}
               />

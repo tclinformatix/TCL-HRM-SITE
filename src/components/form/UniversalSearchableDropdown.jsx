@@ -33,6 +33,7 @@ const UniversalSearchableDropdown = ({
   onSearchChange = null,
   emptyPlaceholder = null,
   loading = false,
+  serverSearch = false,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -197,7 +198,11 @@ const UniversalSearchableDropdown = ({
   // ── Filtered options ───────────────────────────────────────────────────
 
   const filteredOptions = useMemo(() => {
+    // In server-search mode the `options` are already the backend-filtered
+    // (and possibly fuzzy) results, so we must NOT re-apply a local substring
+    // filter — that would hide typo-tolerant matches that lack the literal term.
     let filtered = options.filter((opt) => {
+      if (serverSearch) return true
       const labelText = opt[labelKey]?.toString().toLowerCase() || ''
       const valText = opt[valueKey]?.toString().toLowerCase() || ''
       if (!searchTerm) return true
@@ -229,6 +234,7 @@ const UniversalSearchableDropdown = ({
     selected,
     hideSelectedOption,
     hidePlaceholderOption,
+    serverSearch,
   ])
 
   // ── Handlers ───────────────────────────────────────────────────────────

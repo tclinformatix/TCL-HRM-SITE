@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectApi } from '../utils/projectApi';
+import { projectTypeApi } from '../../project-types/utils/projectTypeApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
 import { showToast } from '@/utils/toast';
@@ -18,17 +19,26 @@ const ProjectModal = ({
     companies        = [],
     preselectedCompany = '',
     utilsLoading     = false,
+    canCreateProjectType = false,
 }) => {
     const [formData,      setFormData]      = useState({ company: '', project_type: '', project_name: '', short_name: '', project_value: '', project_location: '', manager: '' });
     const [projectTypes,  setProjectTypes]  = useState([]);
     const [locations,     setLocations]     = useState([]);
     const [managers,      setManagers]      = useState([]);
+    const [selectedManagerOpt, setSelectedManagerOpt] = useState(null);
     const [localError,    setLocalError]    = useState('');
+
+    const managerSearchTimer = useRef(null);
 
     const [typesLoading,      setTypesLoading]      = useState(false);
     const [locationsLoading,  setLocationsLoading]  = useState(false);
     const [managersLoading,   setManagersLoading]   = useState(false);
     const [detailLoading,     setDetailLoading]     = useState(false);
+
+    // ── Inline "create project type" (create mode only) ─────────────────────────
+    const [showTypeCreate,    setShowTypeCreate]    = useState(false);
+    const [newTypeName,       setNewTypeName]       = useState('');
+    const [creatingType,      setCreatingType]      = useState(false);
 
     // ── Toast Errors ──────────────────────────────────────────────────────────
     useEffect(() => {
@@ -56,28 +66,37 @@ const ProjectModal = ({
         }
     };
 
-    // ── Load managers based on location ──────────────────────────────────────
-    const loadManagers = async (companyId, locationId) => {
-        if (!locationId) {
+    // ── On-demand manager search (company-scoped, fuzzy on the backend) ───────
+    const doManagerSearch = useCallback(async (companyId, term) => {
+        if (!companyId) {
             setManagers([]);
             return;
         }
         setManagersLoading(true);
-        setManagers([]);
         try {
-            const data = await projectApi.getUtils({ companyId, location_id: locationId });
-            setManagers(data.employees || []);
+            const data = await projectApi.searchEmployees(companyId, term);
+            setManagers(Array.isArray(data) ? data : (data?.employees || []));
         } catch {
             setManagers([]);
         } finally {
             setManagersLoading(false);
         }
-    };
+    }, []);
+
+    const handleManagerSearch = useCallback((term) => {
+        if (managerSearchTimer.current) clearTimeout(managerSearchTimer.current);
+        const companyId = formData.company;
+        managerSearchTimer.current = setTimeout(() => doManagerSearch(companyId, term), 300);
+    }, [doManagerSearch, formData.company]);
+
+    useEffect(() => () => managerSearchTimer.current && clearTimeout(managerSearchTimer.current), []);
 
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (!show) return;
         setLocalError('');
+        setShowTypeCreate(false);
+        setNewTypeName('');
 
         if (mode === 'create') {
             const co = preselectedCompany || '';
@@ -93,6 +112,7 @@ const ProjectModal = ({
             setProjectTypes([]);
             setLocations([]);
             setManagers([]);
+            setSelectedManagerOpt(null);
             if (co) {
                 loadCompanyData(co);
             }
@@ -103,7 +123,8 @@ const ProjectModal = ({
                     const detail = await projectApi.getById(project.project_code);
                     const companyId = detail.project_type?.company?.id || preselectedCompany || '';
                     const locationId = detail.project_location?.id || '';
-                    const managerId = detail.manager?.employee_id || '';
+                    const mgr = detail.manager;
+                    const managerId = mgr?.employee_id || '';
 
                     setFormData({
                         company: companyId,
@@ -115,6 +136,15 @@ const ProjectModal = ({
                         manager: managerId,
                     });
 
+                    // Seed the assigned manager as a selectable option so it always
+                    // displays, even before the user searches for others.
+                    setManagers([]);
+                    setSelectedManagerOpt(
+                        mgr && mgr.employee_id
+                            ? { value: mgr.employee_id, label: mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id) }
+                            : null
+                    );
+
                     if (companyId) {
                         setTypesLoading(true);
                         setLocationsLoading(true);
@@ -125,18 +155,6 @@ const ProjectModal = ({
                         } finally {
                             setTypesLoading(false);
                             setLocationsLoading(false);
-                        }
-
-                        if (locationId) {
-                            setManagersLoading(true);
-                            try {
-                                const data = await projectApi.getUtils({ companyId, location_id: locationId });
-                                setManagers(data.employees || []);
-                            } finally {
-                                setManagersLoading(false);
-                            }
-                        } else {
-                            setManagers([]);
                         }
                     }
                 } catch (err) {
@@ -163,17 +181,38 @@ const ProjectModal = ({
         setProjectTypes([]);
         setLocations([]);
         setManagers([]);
+        setSelectedManagerOpt(null);
         setLocalError('');
+        setShowTypeCreate(false);
+        setNewTypeName('');
         if (val) loadCompanyData(val);
     };
 
-    const handleLocationChange = (val) => {
-        set('project_location', val);
-        set('manager', '');
-        setManagers([]);
-        if (formData.company && val) {
-            loadManagers(formData.company, val);
+    // ── Inline create a new project type for the selected company ────────────────
+    const handleCreateType = async () => {
+        const name = newTypeName.trim();
+        if (!formData.company || name.length < 2) return;
+        setCreatingType(true);
+        try {
+            const res = await projectTypeApi.create({ company: formData.company, type_name: name });
+            const created = res?.data ?? res;
+            const option = { id: created.id, type_name: created.type_name || name };
+            setProjectTypes(prev => [...prev, option]);
+            set('project_type', option.id);
+            setShowTypeCreate(false);
+            setNewTypeName('');
+            showToast('Project type created', 'success');
+        } catch (err) {
+            showToast(err.message || 'Failed to create project type.', 'danger');
+        } finally {
+            setCreatingType(false);
         }
+    };
+
+    const handleLocationChange = (val) => {
+        // Manager is company-scoped and search-driven now, so it no longer
+        // depends on the selected location.
+        set('project_location', val);
     };
 
     const handleSubmit = (e) => {
@@ -211,7 +250,16 @@ const ProjectModal = ({
     const companyOptions     = useOpt(companies,    'id', 'company_name');
     const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
     const locationOptions    = useOpt(locations,    'id', 'location_name');
-    const managerOptions     = useOpt(managers,     'employee_id', e => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name);
+    const managerOptions = useMemo(() => {
+        const base = managers.map(e => ({
+            value: e.employee_id,
+            label: e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name,
+        }));
+        if (!selectedManagerOpt) return base;
+        return base.some(o => String(o.value) === String(selectedManagerOpt.value))
+            ? base
+            : [selectedManagerOpt, ...base];
+    }, [managers, selectedManagerOpt]);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -310,7 +358,61 @@ const ProjectModal = ({
                                     <Form.Text className="text-muted">Project type cannot be changed after creation.</Form.Text>
                                 )}
                                 {!isEdit && formData.company && !typesLoading && projectTypes.length === 0 && (
-                                    <Form.Text className="text-warning">No project types found for this company.</Form.Text>
+                                    <Form.Text className="text-warning d-block">No project types found for this company.</Form.Text>
+                                )}
+
+                                {/* Inline "create project type" (permission-gated) */}
+                                {!isEdit && canCreateProjectType && formData.company && !showTypeCreate && (
+                                    <AppButton
+                                        variant="link"
+                                        size="sm"
+                                        className="p-0 mt-1 text-decoration-none"
+                                        type="button"
+                                        onClick={() => setShowTypeCreate(true)}
+                                    >
+                                        <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                        Add new project type
+                                    </AppButton>
+                                )}
+                                {!isEdit && canCreateProjectType && showTypeCreate && (
+                                    <div className="d-flex align-items-start gap-2 mt-2">
+                                        <Form.Control
+                                            size="sm"
+                                            autoFocus
+                                            value={newTypeName}
+                                            onChange={e => setNewTypeName(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault();
+                                                    handleCreateType();
+                                                }
+                                            }}
+                                            placeholder="New type name (e.g. Residential)"
+                                            disabled={creatingType}
+                                        />
+                                        <AppButton
+                                            variant="primary"
+                                            size="sm"
+                                            type="button"
+                                            className="flex-shrink-0"
+                                            onClick={handleCreateType}
+                                            disabled={creatingType || newTypeName.trim().length < 2}
+                                        >
+                                            {creatingType
+                                                ? <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm border-0" />
+                                                : 'Create'}
+                                        </AppButton>
+                                        <AppButton
+                                            variant="secondary"
+                                            size="sm"
+                                            type="button"
+                                            className="flex-shrink-0"
+                                            onClick={() => { setShowTypeCreate(false); setNewTypeName(''); }}
+                                            disabled={creatingType}
+                                        >
+                                            Cancel
+                                        </AppButton>
+                                    </div>
                                 )}
                             </Form.Group>
                         </Col>
@@ -351,10 +453,18 @@ const ProjectModal = ({
                                 <UniversalSearchableDropdown
                                     options={managerOptions}
                                     value={formData.manager}
-                                    onChange={e => set('manager', e.target.value)}
-                                    placeholder={!formData.project_location ? 'Select location first' : managersLoading ? 'Loading managers…' : 'Select Manager'}
+                                    onChange={(e, opt) => {
+                                        const v = e.target.value;
+                                        set('manager', v);
+                                        setSelectedManagerOpt(v ? (opt || selectedManagerOpt) : null);
+                                    }}
+                                    placeholder={!formData.company ? 'Select company first' : 'Search manager…'}
+                                    emptyPlaceholder="Type to search employees…"
                                     label="Manager"
-                                    disabled={!formData.project_location || managersLoading || detailLoading}
+                                    serverSearch
+                                    onSearchChange={handleManagerSearch}
+                                    loading={managersLoading}
+                                    disabled={!formData.company || detailLoading}
                                     showIcon={false}
                                 />
                             </Form.Group>
