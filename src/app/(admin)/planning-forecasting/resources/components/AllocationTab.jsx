@@ -56,6 +56,7 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
     resource_conflict_status = {},
     resources = [],
     departments = [],
+    team = [],
   } = useModuleUtils(
     capacityApi.utils,
     {
@@ -65,6 +66,7 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
       resource_conflict_status: { default: {}, deps: [companyId] },
       resources: { default: [], deps: [companyId, scope], keepIf: scope !== 'resource' },
       departments: { default: [], deps: [companyId, scope], keepIf: scope !== 'department' },
+      team: { default: [], deps: [companyId, scope], keepIf: scope !== 'team' },
     },
     {
       companyId,
@@ -88,12 +90,15 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
 
   const departmentOptions = useOpt(filteredDepartments, 'employee_department_id', 'employee_department_name')
 
-  const isRefEnabled = scope === 'resource' || scope === 'department'
+  const teamOptions = useOpt(team, 'id', (t) => t.code ? `${t.name} (${t.code})` : t.name)
+
+  const isRefEnabled = scope === 'resource' || scope === 'department' || scope === 'team'
   const refOptions = useMemo(() => {
     if (scope === 'resource') return resourceOptions
     if (scope === 'department') return departmentOptions
+    if (scope === 'team') return teamOptions
     return []
-  }, [scope, resourceOptions, departmentOptions])
+  }, [scope, resourceOptions, departmentOptions, teamOptions])
 
   const refLabel = useMemo(() => {
     if (!scope) return 'Ref'
@@ -109,8 +114,8 @@ const AllocationTab = ({ companyId: propCompanyId, can }) => {
   // 5. Load Heatmap data
   const loadHeatmap = useCallback(async () => {
     if (!companyId) return
-    // If scope is resource or department, wait until a ref is selected
-    if ((scope === 'resource' || scope === 'department') && !refVal) {
+    // If scope is resource or department or team, wait until a ref is selected
+    if ((scope === 'resource' || scope === 'department' || scope === 'team') && !refVal) {
       setHeatmap(null)
       return
     }
