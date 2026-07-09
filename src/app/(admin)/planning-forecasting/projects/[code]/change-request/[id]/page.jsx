@@ -71,12 +71,12 @@ export default function ChangeRequestDetailsPage() {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      scope_change_requests: { default: {} },
-      scope_change_line_actions: { default: {} },
-      scope_items: { default: {} },
-      scopeItemsList: { default: [], key: 'scope_items' },
+      scope_change_requests: { default: {}, deps: [projectCode] },
+      scope_change_line_actions: { default: {}, deps: [projectCode] },
+      scope_items: { default: {}, deps: [projectCode] },
+      scopeItemsList: { default: [], key: 'scope_items', deps: [projectCode] },
     },
-    { skipMount: false }
+    { skipMount: true }
   )
 
   const changeTypeOptions = useOpt(scope_change_requests)

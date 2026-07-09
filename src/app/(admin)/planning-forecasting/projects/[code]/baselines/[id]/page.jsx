@@ -47,10 +47,10 @@ export default function BaselineDetailPage() {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      deliverables: { default: {} },
-      scope_items: { default: {} },
+      deliverables: { default: {}, deps: [projectCode] },
+      scope_items: { default: {}, deps: [projectCode] },
     },
-    { skipMount: false }
+    { skipMount: true }
   )
 
   const deliverableTypeOptions = useOpt(deliverablesLookup)

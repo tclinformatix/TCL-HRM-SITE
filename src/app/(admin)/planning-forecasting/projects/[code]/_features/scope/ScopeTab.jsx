@@ -32,14 +32,15 @@ export default function ScopeTab({ projectCode }) {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      deliverables: { default: {} },
-      scope_items: { default: {} },
-      scope_change_requests: { default: {} },
-      scope_change_line_actions: { default: {} },
-      scopeItemsList: { default: [], key: 'scope_items' },
-      baseline_status: { default: {} },
-      change_request_status: { default: {} },
-    }
+      deliverables: { default: {}, deps: [projectCode] },
+      scope_items: { default: {}, deps: [projectCode] },
+      scope_change_requests: { default: {}, deps: [projectCode] },
+      scope_change_line_actions: { default: {}, deps: [projectCode] },
+      scopeItemsList: { default: [], key: 'scope_items', deps: [projectCode] },
+      baseline_status: { default: {}, deps: [projectCode] },
+      change_request_status: { default: {}, deps: [projectCode] },
+    },
+    { skipMount: true }
   )
 
   const deliverableTypeOptions = useOpt(deliverables)
