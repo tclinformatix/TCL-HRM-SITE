@@ -114,7 +114,7 @@ const ActionButton = memo(({ action, record }) => {
       // Automatically reset loading after 3 seconds in case navigation is cancelled or doesn't happen
       setTimeout(() => {
         setClickedLoading(false)
-      }, 3000)
+      }, 1000)
     }
     onClick?.(record)
   }
