@@ -7,7 +7,7 @@ import { formatNumber } from '@/utils/numberFormatter';
 const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
-const BudgetGrandTotalCard = ({ grandTotal, totalRecords, loading = false }) => {
+const BudgetGrandTotalCard = ({ grandTotal, loading = false }) => {
     if (loading || !grandTotal) return null;
 
     return (
@@ -15,11 +15,7 @@ const BudgetGrandTotalCard = ({ grandTotal, totalRecords, loading = false }) => 
             <CardBody className="py-2">
                 <div className="d-flex align-items-center flex-wrap gap-3">
                     <span className="d-flex align-items-center gap-2 fw-semibold text-dark">
-                        <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
-                        Budget Items
-                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                            {totalRecords}
-                        </Badge>
+                        Budget Items Summary
                     </span>
                     <div className="vr mx-1" />
                     <span className="text-uppercase text-muted fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.07em' }}>

@@ -419,7 +419,7 @@ const BudgetItemsAllPage = () => {
                         {/* ── Grand Total Summary ───────────────────────── */}
                         <BudgetGrandTotalCard
                             grandTotal={grandTotal}
-                            totalRecords={pagination.totalRecords}
+                            // totalRecords={pagination.totalRecords}
                             loading={tableLoading}
                         />
 

@@ -76,10 +76,10 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
       <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>SKU</th>
       <th rowSpan={2} style={thStyle}>Name</th>
       <th rowSpan={2} style={thStyle}>Sub-category</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Quantity</th>
+      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Quantity</th>
       <th colSpan={3} style={{ ...thStyle, textAlign: 'center' }}>Unit</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total</th>
+      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Total Cost</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Consumption</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Available</th>
       {hasActions && (
@@ -98,7 +98,7 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
 const TABLE_CLASS = 'table table-bordered align-middle mb-0'
 
 const NAME_CELL = { minWidth: 100, whiteSpace: 'normal', wordBreak: 'break-word' }
-const SUBCAT_CELL = { minWidth: 120, maxWidth: '180', whiteSpace: 'normal',  }
+const SUBCAT_CELL = { minWidth: 120, maxWidth: '180', whiteSpace: 'normal', }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BudgetItemsTable

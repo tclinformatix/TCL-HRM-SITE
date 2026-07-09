@@ -19,6 +19,9 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
 import { showToast }       from '@/utils/toast';
+import { formatNumber } from '@/utils/numberFormatter'
+
+const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
 const formatUom = (name, symbol) => {
     if (!name && !symbol) return '—';
@@ -117,6 +120,8 @@ const BudgetItemsSection = ({
     const [modalMode,      setModalMode]      = useState('create');
     const [modalError,     setModalError]     = useState('');
     const [submitting,     setSubmitting]     = useState(false);
+    const [submittingAction, setSubmittingAction] = useState(null); // 'save' | 'saveAndNew' | null
+    const [resetToken,     setResetToken]     = useState(0);
     const [deleteError,    setDeleteError]    = useState('');
     const [deleting,       setDeleting]       = useState(false);
     const [loadingItemId,  setLoadingItemId]  = useState(null);
@@ -272,7 +277,7 @@ const BudgetItemsSection = ({
 
     // ── Open modals ───────────────────────────────────────────────────────────
     const openCreateModal = () => {
-        setSelected(null); setModalMode('create'); setModalError(''); setCanUpdateCheck(null); itemModal.show();
+        setSelected(null); setModalMode('create'); setModalError(''); setCanUpdateCheck(null); setResetToken(0); itemModal.show();
     };
 
     const openEditModal = async (row) => {
@@ -316,7 +321,7 @@ const BudgetItemsSection = ({
     };
 
     const closeItemModal = () => {
-        itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null);
+        itemModal.hide(); setSelected(null); setModalError(''); setCanUpdateCheck(null); setResetToken(0);
     };
 
     const closeDeleteModal = () => {
@@ -324,8 +329,8 @@ const BudgetItemsSection = ({
     };
 
     // ── Save ──────────────────────────────────────────────────────────────────
-    const handleSave = useCallback(async (payload) => {
-        setSubmitting(true); setModalError('');
+    const handleSave = useCallback(async (payload, { addNew = false } = {}) => {
+        setSubmitting(true); setSubmittingAction(addNew ? 'saveAndNew' : 'save'); setModalError('');
         try {
             const versionPayload = latestVersionId != null ? { version_id: String(latestVersionId) } : {};
             if (modalMode === 'create') {
@@ -340,12 +345,16 @@ const BudgetItemsSection = ({
                 await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
                 showToast('Budget item updated successfully.', 'success');
             }
-            closeItemModal();
+            if (addNew) {
+                setResetToken((t) => t + 1);
+            } else {
+                closeItemModal();
+            }
             fetchItems(pagination.currentPage);
         } catch (err) {
             setModalError(err.message || 'Failed to save budget item.');
         } finally {
-            setSubmitting(false);
+            setSubmitting(false); setSubmittingAction(null);
         }
     }, [modalMode, selected, budgetHeaderId, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -405,18 +414,7 @@ const BudgetItemsSection = ({
 
                 {/* ── Header toolbar ───────────────────────────────── */}
                 <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-
-                        <span className="fw-semibold fs-16 d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                            Budget Items
-                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                {pagination.totalRecords}
-                            </Badge>
-
-
-                        </span>
-
+                    <div className="d-flex align-items-center justify-content-end flex-wrap gap-2">
                         <div className="d-flex gap-2 align-items-center flex-wrap">
 
                             {uiPermissions.canCreate && isDraft && (
@@ -435,17 +433,16 @@ const BudgetItemsSection = ({
                 <CardBody className="p-0">
 
                     {/* ── Filters / Search bar ─────────────────────── */}
-                    <div className="d-flex align-items-end justify-content-between px-3 py-2 gap-2 flex-wrap">
-                        {!tableLoading ? (
-                            <small className="text-muted align-self-end">
-                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                            </small>
-                        ) : <div />}
+                    <div className="d-flex align-items-center justify-content-between px-3 py-2 gap-2 flex-wrap">
+                        <span className="d-flex align-items-center gap-2 fw-semibold text-dark">
+                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
+                            Budget Items
+                            <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">
+                                {pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}
+                            </Badge>
+                        </span>
 
-                        <div className="d-flex align-items-end gap-2 flex-wrap">
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
                             {/* Version selector */}
                             {versionOptions.length > 0 && (
                                 <div style={{ minWidth: 220 }}>
@@ -547,14 +544,18 @@ const BudgetItemsSection = ({
                             <small className="text-uppercase text-muted fw-semibold">
                                 Page {pagination.currentPage} Total
                             </small>
-                            <span className="text-muted">Quantity: <strong className="text-dark">{Number(pageTotal.total_quantity).toFixed(3)}</strong></span>
-                            <span className="text-muted">Cost: <strong className="text-primary">{Number(pageTotal.total_cost).toFixed(3)}</strong></span>
+                            <span className="text-muted">Quantity: <strong className="text-dark">{formatCost(pageTotal.total_quantity)}</strong></span>
+                            <span className="text-muted">Cost: <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong></span>
                         </div>
                     )}
 
                     {/* ── Pagination ───────────────────────────────── */}
                     {!tableLoading && (
-                        <div className="px-3 pb-3 pt-2">
+                        <div className="px-3 pb-3 pt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <small className="text-muted">
+                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+                                <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+                            </small>
                             <PaginationBar
                                 info={pagination}
                                 onPage={page => fetchItems(page, activeBackendSearch.current)}
@@ -575,6 +576,8 @@ const BudgetItemsSection = ({
                 onHide={closeItemModal}
                 onSave={handleSave}
                 submitting={submitting}
+                submittingAction={submittingAction}
+                resetToken={resetToken}
                 error={modalError}
                 itemTypes={itemTypes}
                 itemCategories={itemCategories}
