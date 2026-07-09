@@ -1,6 +1,6 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -21,6 +21,8 @@ const ActionButton = memo(({ action, record }) => {
     loading = false,
   } = action
 
+  const [clickedLoading, setClickedLoading] = useState(false)
+
   // 1. Global permission gate — if false, never render for any row
   const globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
   if (!globalVisible) return null
@@ -28,19 +30,33 @@ const ActionButton = memo(({ action, record }) => {
   // 2. Per-row condition — if provided and returns false, hide for this row
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
 
-  const isLoading = typeof loading === 'function' ? loading(record) : loading
+  const isLoading = (typeof loading === 'function' ? loading(record) : loading) || clickedLoading
   const isDisabled = (typeof disabled === 'function' ? disabled(record) : disabled) || isLoading
 
   const resolvedTitle = typeof action.title === 'function'
     ? action.title(record)
     : (action.title || label)
 
+  const isView = action.key === 'view' || label?.toLowerCase() === 'view'
+
+  const handleClick = (e) => {
+    if (isDisabled) return
+    if (isView) {
+      setClickedLoading(true)
+      // Automatically reset loading after 3 seconds in case navigation is cancelled or doesn't happen
+      setTimeout(() => {
+        setClickedLoading(false)
+      }, 3000)
+    }
+    onClick?.(record)
+  }
+
   return (
     <span title={resolvedTitle} className="d-inline-block">
       <Button
         variant={variant}
         size="sm"
-        onClick={() => !isLoading && onClick?.(record)}
+        onClick={handleClick}
         disabled={isDisabled}
         className="d-inline-flex align-items-center justify-content-center"
         style={{ width: '32px', height: '32px', padding: 0, pointerEvents: isDisabled ? 'none' : 'auto' }}>
