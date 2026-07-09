@@ -327,21 +327,22 @@ const UniversalSearchableDropdown = ({
             paddingRight: searchTerm ? '30px' : '12px',
             height: '32px',
             fontSize: '0.8125rem',
-            backgroundColor: isDarkTheme ? '#15191c' : '#f1f3f5',
+            backgroundColor: isDarkTheme ? '#15191c' : '#f8f9fa',
             color: isDarkTheme ? '#dee2e6' : '#212529',
-            borderColor: isDarkTheme ? '#2e343b' : 'transparent',
+            border: '1px solid',
+            borderColor: isDarkTheme ? '#2e343b' : '#e2e8f0',
             borderRadius: '6px',
             boxShadow: 'none',
             transition: 'all 0.15s ease-in-out',
           }}
           onFocus={(e) => {
-            e.target.style.borderColor = 'var(--bs-primary, #604beb)'
+            e.target.style.borderColor = isDarkTheme ? '#4b5563' : '#cbd5e1'
             e.target.style.backgroundColor = isDarkTheme ? '#15191c' : '#fff'
-            e.target.style.boxShadow = '0 0 0 0.15rem rgba(96, 75, 235, 0.15)'
+            e.target.style.boxShadow = isDarkTheme ? '0 0 0 1px #4b5563' : '0 0 0 1px #cbd5e1'
           }}
           onBlur={(e) => {
-            e.target.style.borderColor = isDarkTheme ? '#2e343b' : 'transparent'
-            e.target.style.backgroundColor = isDarkTheme ? '#15191c' : '#f1f3f5'
+            e.target.style.borderColor = isDarkTheme ? '#2e343b' : '#e2e8f0'
+            e.target.style.backgroundColor = isDarkTheme ? '#15191c' : '#f8f9fa'
             e.target.style.boxShadow = 'none'
           }}
         />
