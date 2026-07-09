@@ -35,10 +35,13 @@ const STATUS_VARIANTS = {
   revised: 'primary',
   under_review: 'primary',
   assigned: 'primary',
+  sent_to_vendor: 'primary',
+  po_created: 'primary',
 
   // Awaiting action
   submitted: 'warning',
   pending: 'warning',
+  pending_approval: 'warning',
   capa_pending: 'warning',
   projected: 'warning',
   conditional: 'warning',
@@ -62,11 +65,19 @@ const STATUS_VARIANTS = {
   billed: 'success',
   posted: 'success',
   issued: 'success',
+  fully_received: 'success',
+  fully_billed: 'success',
+  po_approved: 'success',
+  published: 'success',
 
   // Info / Light Progress
   fixed: 'info',
   posted_to_ap: 'info',
   acknowledged: 'info',
+  partially_received: 'info',
+  partially_billed: 'info',
+  rfq: 'info',
+  viewed: 'info',
 
   // Bad / blocked
   rejected: 'danger',
@@ -92,6 +103,17 @@ const CUSTOM_LABELS = {
   in_progress: 'In Progress',
   on_hold: 'On Hold',
   under_review: 'Under Review',
+  pending_approval: 'Pending Approval',
+  sent_to_vendor: 'Sent to Vendor',
+  partially_received: 'Partially Received',
+  partially_billed: 'Partially Billed',
+  fully_received: 'Fully Received',
+  fully_billed: 'Fully Billed',
+  rfq: 'RFQ',
+  po_created: 'PO Created',
+  po_approved: 'PO Approved',
+  viewed: 'Viewed',
+  published: 'Published',
 }
 
 const prettify = (v) => {

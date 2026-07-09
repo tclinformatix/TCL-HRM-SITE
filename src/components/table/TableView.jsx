@@ -6,6 +6,8 @@ import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
 
+import StatusBadge from '@/components/ui/StatusBadge'
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton
 // ─────────────────────────────────────────────────────────────────────────────
@@ -245,7 +247,14 @@ const TableView = ({
 
           {otherColumns.map((col) => {
             const value = col.key != null ? record[col.key] : undefined
-            let cellContent = typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>
+            let cellContent
+            if (typeof col.render === 'function') {
+              cellContent = col.render(value, record)
+            } else if (col.key && col.key.toLowerCase().endsWith('status')) {
+              cellContent = <StatusBadge value={value} status_display={record?.status_display} />
+            } else {
+              cellContent = <span className="text-dark">{value ?? '—'}</span>
+            }
             if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
               cellContent = <span className="row-hover-underline">{cellContent}</span>
             }
