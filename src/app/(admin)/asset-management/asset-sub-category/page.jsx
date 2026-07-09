@@ -236,7 +236,6 @@ const AssetSubCategoryPage = () => {
             <SmartTableSection
               title="Asset Sub Categories"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={subCategories}
               columns={columns}

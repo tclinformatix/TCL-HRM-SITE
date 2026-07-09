@@ -924,7 +924,6 @@ const AssetCategoryDetailsPage = () => {
               <SmartTableSection
                 title="Asset Sub-categories"
                 titleIcon="solar:clipboard-list-broken"
-                titleBadge={subCategoriesPagination.totalRecords}
                 collapsible
                 company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
                 data={subCategoriesRows}
@@ -964,7 +963,6 @@ const AssetCategoryDetailsPage = () => {
               <SmartTableSection
                 title="Assets Of Category"
                 titleIcon="solar:clipboard-list-broken"
-                titleBadge={assetsPagination.totalRecords}
                 collapsible
                 company={parentCompanyId || category?.company_id || category?.company?.id || category?.company || null}
                 data={assetsRows}

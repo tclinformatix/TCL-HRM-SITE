@@ -76,23 +76,6 @@ export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, rec
         key: 'comparison_status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PENDING' || value === 'PENDING_APPROVAL') bgVariant = 'warning'
-          else if (value === 'VIEWED') bgVariant = 'info'
-          else if (value === 'SUBMITTED') bgVariant = 'info'
-          else if (value === 'APPROVED') bgVariant = 'success'
-          else if (value === 'CANCELLED' || value === 'REJECTED') bgVariant = 'danger'
-          else if (value === 'DRAFT') bgVariant = 'secondary'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
     ],
     [],

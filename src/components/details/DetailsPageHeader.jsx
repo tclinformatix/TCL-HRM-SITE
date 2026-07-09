@@ -4,6 +4,7 @@ import BackButton from '@/components/ui/BackButton'
 import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsActionsRenderer from '@/components/details/DetailsActionsRenderer'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 /**
  * A highly reusable Page Header component for Details/Overview pages.
@@ -116,6 +117,10 @@ const DetailsPageHeader = ({
     }
   }
 
+  // Find record status key if it exists
+  const recordStatusKey = record ? Object.keys(record).find(k => k.toLowerCase().endsWith('status')) : null
+  const recordStatus = recordStatusKey ? record[recordStatusKey] : null
+
   return (
     <>
       <Row className="mb-3">
@@ -126,8 +131,19 @@ const DetailsPageHeader = ({
               {onBack && <BackButton />}
               <div>
                 <h5 className="mb-0">{displayTitle}</h5>
-                {resolvedSubTitle && (
-                  <small className="text-muted font-monospace">{resolvedSubTitle}</small>
+                {subTitle ? (
+                  resolvedSubTitle
+                ) : (
+                  (recordStatus || resolvedSubTitle) && (
+                    <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                      {recordStatus && (
+                        <StatusBadge value={recordStatus} status_display={record?.status_display} />
+                      )}
+                      {resolvedSubTitle && (
+                        <small className="text-muted font-monospace">{resolvedSubTitle}</small>
+                      )}
+                    </div>
+                  )
                 )}
               </div>
             </div>

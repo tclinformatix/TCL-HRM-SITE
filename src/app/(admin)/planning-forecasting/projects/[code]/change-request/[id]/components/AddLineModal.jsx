@@ -5,7 +5,8 @@ import { Modal, Form, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { scopeApi } from '../../../../_features/scope/utils/scopeApi'
+import { scopeApi } from '../../../_features/scope/utils/scopeApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function AddLineModal({
   show,
@@ -116,14 +117,11 @@ export default function AddLineModal({
             </div>
           )}
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            Add Line
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Add Line"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

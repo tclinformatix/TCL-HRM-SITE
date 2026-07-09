@@ -214,7 +214,6 @@ const AssetFuelLogPage = () => {
             <SmartTableSection
               title="Asset Fuel Logs"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={logs}
               columns={columns}

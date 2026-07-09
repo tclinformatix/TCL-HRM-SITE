@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Form, Modal, Spinner } from 'react-bootstrap'
+import { Form, Modal } from 'react-bootstrap'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { schedulesApi } from '../utils/schedulesApi'
@@ -56,16 +57,11 @@ const InstantiateTemplateModal = ({ show, onHide, scheduleId, onSuccess }) => {
             Materialises the template item tree into this schedule (calendar-aware dates).
           </Form.Text>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (
-              <>
-                <Spinner size="sm" className="me-2" />Working…
-              </>
-            ) : 'Instantiate'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Instantiate"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

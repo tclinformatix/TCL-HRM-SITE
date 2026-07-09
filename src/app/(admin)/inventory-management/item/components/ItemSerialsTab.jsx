@@ -236,6 +236,7 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
   return (
     <>
       <SmartTableSection
+        title="Serial Numbers"
         data={serials}
         columns={columns}
         actions={actions}
@@ -251,7 +252,6 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
         emptyText="No Serial Numbers Found."
         selectCompanyText="No Company Selected."
         searchActions={tableSearchActions}
-        label="Serial Numbers"
       />
 
       <CreateSerialModal

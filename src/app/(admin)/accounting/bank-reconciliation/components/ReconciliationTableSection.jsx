@@ -179,7 +179,6 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
         <SmartTableSection
           title="Reconciliations"
           titleIcon="solar:checklist-minimalistic-broken"
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={filtered}
           columns={columns}

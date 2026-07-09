@@ -3,6 +3,7 @@ import { Col, Modal, Row, Spinner } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 import { actionItemApi } from '../../utils/stakeholderApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function ActionItemDetailModal({ show, onHide, actionItemId, stakeholderUtils, risks, issues }) {
   const [loading, setLoading] = useState(false)
@@ -89,6 +90,11 @@ export default function ActionItemDetailModal({ show, onHide, actionItemId, stak
             </Col>
           </Row>
         )}
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Close"
+          showSubmit={false}
+        />
       </Modal.Body>
     </Modal>
   )

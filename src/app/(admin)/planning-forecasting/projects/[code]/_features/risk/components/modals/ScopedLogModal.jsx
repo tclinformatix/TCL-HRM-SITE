@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import useOpt from '@/hooks/useOpt'
 import { assumptionApi, constraintApi } from '../../utils/riskApi'
 
@@ -239,14 +239,13 @@ export default function ScopedLogModal({
             </Row>
           )}
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide} disabled={submitting || utilsLoading}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting} disabled={utilsLoading}>
-            {isEdit ? 'Save' : 'Add'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={isEdit ? 'Save' : 'Add'}
+          submitting={submitting}
+          cancelDisabled={utilsLoading}
+          submitDisabled={utilsLoading}
+        />
       </Form>
     </Modal>
   )

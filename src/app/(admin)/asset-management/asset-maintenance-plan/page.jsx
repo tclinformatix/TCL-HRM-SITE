@@ -222,7 +222,6 @@ const AssetMaintenancePlanPage = () => {
             <SmartTableSection
               title="Asset Maintenance Plans"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={plans}
               columns={columns}

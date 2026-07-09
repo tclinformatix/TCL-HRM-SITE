@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { milestoneApi } from '../utils/schedulesApi'
@@ -109,16 +110,11 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
             />
           </div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (
-              <>
-                <Spinner size="sm" className="me-2" />Saving…
-              </>
-            ) : isEdit ? 'Save' : 'Add'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={isEdit ? 'Save' : 'Add'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

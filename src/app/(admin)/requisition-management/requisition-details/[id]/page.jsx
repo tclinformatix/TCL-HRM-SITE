@@ -90,6 +90,8 @@ const RequisitionDetailsPage = () => {
   const [loadingDetail, setLoadingDetail] = useState(true)
   const [loadingItems, setLoadingItems] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [addItemSubmittingAction, setAddItemSubmittingAction] = useState(null) // 'save' | 'saveAndNew' | null
+  const [addItemResetToken, setAddItemResetToken] = useState(0)
   const [modalError, setModalError] = useTimedState('')
   const [summaryError, setSummaryError] = useTimedState('')
   const [selectedItem, setSelectedItem] = useState(null)
@@ -243,18 +245,24 @@ const RequisitionDetailsPage = () => {
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddLineItem = useCallback(
-    async (payload) => {
+    async (payload, { addNew = false } = {}) => {
       setSubmitting(true)
+      setAddItemSubmittingAction(addNew ? 'saveAndNew' : 'save')
       setModalError('')
       try {
         await detailsApi.createLineItem({ ...payload, requisition: id })
-        addItemModal.hide()
         showToast('Line item added successfully.', 'success')
+        if (addNew) {
+          setAddItemResetToken((t) => t + 1)
+        } else {
+          addItemModal.hide()
+        }
         await Promise.all([fetchLineItems(), fetchRequisition()])
       } catch (err) {
         setModalError(err.message || 'Failed to add line item.')
       } finally {
         setSubmitting(false)
+        setAddItemSubmittingAction(null)
       }
     },
     [id, addItemModal, fetchLineItems, fetchRequisition],
@@ -588,6 +596,7 @@ const RequisitionDetailsPage = () => {
                 canShowRaiseForPo={canShowRaiseForPo}
                 onAddItem={() => {
                   setModalError('')
+                  setAddItemResetToken(0)
                   addItemModal.show()
                 }}
                 onEditItem={(item) => {
@@ -645,11 +654,14 @@ const RequisitionDetailsPage = () => {
           onHide={() => {
             addItemModal.hide()
             setModalError('')
+            setAddItemResetToken(0)
           }}
           onSave={handleAddLineItem}
           mode="add"
           requisition={requisition}
           submitting={submitting}
+          submittingAction={addItemSubmittingAction}
+          resetToken={addItemResetToken}
           error={modalError}
         />
 

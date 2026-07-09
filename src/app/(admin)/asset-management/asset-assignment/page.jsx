@@ -227,7 +227,6 @@ const AssetAssignmentPage = () => {
             <SmartTableSection
               title="Asset Assignments"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={assignments}
               columns={columns}

@@ -15,6 +15,7 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
+import StatusBadge from '@/components/planning/StatusBadge'
 
 import { scopeApi } from '../../_features/scope/utils/scopeApi'
 import AddLineModal from './components/AddLineModal'
@@ -148,9 +149,7 @@ export default function ChangeRequestDetailsPage() {
           subTitle={
             detail && (
               <span className="d-flex align-items-center gap-2 mt-1">
-                <Badge bg={detail?.status?.toLowerCase() === 'approved' ? 'success' : detail?.status?.toLowerCase() === 'submitted' ? 'warning' : 'secondary'} className="px-2 py-1 fs-12 text-capitalize">
-                  {detail.status || 'Draft'}
-                </Badge>
+                <StatusBadge value={detail.status} />
                 <span className="text-muted">{detail.title}</span>
               </span>
             )

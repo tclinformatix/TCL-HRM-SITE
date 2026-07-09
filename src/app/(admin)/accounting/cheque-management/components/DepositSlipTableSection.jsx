@@ -123,7 +123,6 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
         <SmartTableSection
           title="Deposit Slips"
           titleIcon="solar:bill-check-broken"
-          titleBadge={pagination.totalRecords}
           company={companyId}
           data={items}
           columns={columns}

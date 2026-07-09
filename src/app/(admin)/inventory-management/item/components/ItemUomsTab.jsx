@@ -161,6 +161,7 @@ const ItemUomsTab = ({ companyId, isActive = true }) => {
   return (
     <>
       <SmartTableSection
+        title="Unit of Measurement"
         data={uoms}
         columns={columns}
         actions={actions}
@@ -177,7 +178,6 @@ const ItemUomsTab = ({ companyId, isActive = true }) => {
         emptyText="No UOMs Found."
         selectCompanyText="No Company Selected."
         searchActions={tableSearchActions}
-        label="Unit of Measurement"
       />
 
       <CreateUomModal

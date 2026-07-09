@@ -5,6 +5,7 @@ import { Col, Modal, Row, Spinner } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 import { defectApi } from '../../qualityApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 const prettify = (v) =>
   String(v ?? '')
@@ -191,6 +192,11 @@ export default function DefectDetailModal({ show, onHide, defectId, projectCode 
             </Col>
           </Row>
         )}
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Close"
+          showSubmit={false}
+        />
       </Modal.Body>
     </Modal>
   )

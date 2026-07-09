@@ -37,22 +37,6 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PENDING') bgVariant = 'warning'
-          else if (value === 'RFQ') bgVariant = 'info'
-          else if (value === 'PO_CREATED') bgVariant = 'primary'
-          else if (value === 'PO_APPROVED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
       {
         key: 'line_items_count',

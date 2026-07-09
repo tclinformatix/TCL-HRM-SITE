@@ -39,6 +39,7 @@ const ItemSuppliersTab = ({
   return (
     <>
       <SmartTableSection
+        title="Linked Suppliers List"
         data={suppliers}
         columns={supplierColumns}
         actions={supplierActions}
@@ -54,7 +55,6 @@ const ItemSuppliersTab = ({
         emptyText="No suppliers linked to this item."
         selectCompanyText="No item selected."
         searchActions={linkSupplierButton}
-        label="Linked Suppliers List"
         bordered
       />
     </>

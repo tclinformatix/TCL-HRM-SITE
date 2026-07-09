@@ -20,6 +20,8 @@ const BoqItemModal = ({
   onHide,
   onSave,
   submitting,
+  submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
+  resetToken, // bumped by parent after a successful "Save and Add New" to reset the form
   error,
   workBreakdowns = [],
   units = [],
@@ -43,6 +45,7 @@ const BoqItemModal = ({
   }
 
   const [formData, setFormData] = useState(EMPTY)
+  const [pendingAddNew, setPendingAddNew] = useState(false)
 
   // ── Inline WB create state ─────────────────────────────────────────────────
   const [showWbCreate, setShowWbCreate] = useState(false)
@@ -87,6 +90,19 @@ const BoqItemModal = ({
     }
   }, [show, mode, item]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Reset form after "Save and Add New" ─────────────────────────────────
+  useEffect(() => {
+    if (!show || mode !== 'create' || !resetToken) return
+    setFormData(EMPTY)
+    setShowWbCreate(false)
+    setWbCreateWorkType('')
+    setWbCreateName('')
+    setWbCreateError('')
+    setShowWtCreate(false)
+    setWtCreateName('')
+    setWtCreateError('')
+  }, [resetToken]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const set = (key, val) => setFormData((f) => ({ ...f, [key]: val }))
 
   const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0))
@@ -108,7 +124,7 @@ const BoqItemModal = ({
       rate: ceilTo3Decimals(formData.rate),
       estimated_cost: estimatedCost,
       reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
-    })
+    }, { addNew: pendingAddNew })
   }
 
   const handleWtCreate = async () => {
@@ -479,8 +495,13 @@ const BoqItemModal = ({
           <AppButton variant="secondary" onClick={onHide} disabled={submitting || showWbCreate}>
             Cancel
           </AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting || showWbCreate}>
-            {submitting ? (
+          <AppButton
+            variant="primary"
+            type="submit"
+            onClick={() => setPendingAddNew(false)}
+            disabled={submitting || showWbCreate}
+          >
+            {submitting && submittingAction === 'save' ? (
               <>
                 <IconifyIcon icon="solar:refresh-broken" className="" />
                 Saving…
@@ -488,10 +509,30 @@ const BoqItemModal = ({
             ) : (
               <>
                 <IconifyIcon icon="solar:diskette-broken" className="" />
-                {isEdit ? 'Save Changes' : 'Add Item'}
+                {isEdit ? 'Save Changes' : 'Save'}
               </>
             )}
           </AppButton>
+          {!isEdit && (
+            <AppButton
+              variant="outline-primary"
+              type="submit"
+              onClick={() => setPendingAddNew(true)}
+              disabled={submitting || showWbCreate}
+            >
+              {submitting && submittingAction === 'saveAndNew' ? (
+                <>
+                  <IconifyIcon icon="solar:refresh-broken" className="" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:diskette-broken" className="" />
+                  Save and Add New
+                </>
+              )}
+            </AppButton>
+          )}
         </Modal.Footer>
       </Form>
     </Modal>

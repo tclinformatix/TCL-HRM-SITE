@@ -150,7 +150,6 @@ export default function LessonsTab({ projectCode, can }) {
     <>
       <SmartTableSection
         title="Lessons Learned"
-        titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}
         hideSubHeader={true}
         data={rows}

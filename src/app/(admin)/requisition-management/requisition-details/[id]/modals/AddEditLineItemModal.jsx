@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { detailsApi } from '../utils/detailsApi'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
@@ -28,12 +29,24 @@ const EMPTY_FORM = {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = null, requisition, submitting, error }) => {
+const AddEditLineItemModal = ({
+  show,
+  onHide,
+  onSave,
+  mode = 'add',
+  lineItem = null,
+  requisition,
+  submitting,
+  submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
+  resetToken, // bumped by parent after a successful "Save and Add New" to reset the form
+  error,
+}) => {
   const isEdit = mode === 'edit'
   const companyId = requisition?.company_id
 
   // ── Core form state ────────────────────────────────────────────────────
   const [form, setForm] = useState(EMPTY_FORM)
+  const [pendingAddNew, setPendingAddNew] = useState(false)
 
   // Kept separate so cascade-reset effects never overwrite pre-populated values
   const [requisitionItem, setRequisitionItem] = useState('')
@@ -104,6 +117,18 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       cancelled = true
     }
   }, [show, companyId, requisition?.project_code]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Reset form after "Save and Add New" ────────────────────────────────
+  useEffect(() => {
+    if (!show || isEdit || !resetToken) return
+    setForm(EMPTY_FORM)
+    setRequisitionItem('')
+    setUnit('')
+    setSelectedBudgetItem(null)
+    setBoqHeaders([])
+    setBoqLineItems([])
+    setBudgetItems([])
+  }, [resetToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Effects: only load data, never reset requisitionItem/unit ─────────
   // (Cascade resets are handled by onChange handlers below so they only
@@ -321,7 +346,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       unit_price: form.unit_price || '0',
       requisition_remarks: form.requisition_remarks || '',
       specification: form.specification || '',
-    })
+    }, { addNew: pendingAddNew })
   }
 
   const isLoading = loadingBase || loadingBoqH || loadingBoqLI || loadingBudget
@@ -360,7 +385,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                 options={resolvedItemTypes}
                 loading={loadingBase}
                 placeholder="Select item type…"
-                disabled={loadingBase}
+                disabled={loadingBase || submitting}
                 showIcon={false}
               />
             </div>
@@ -378,7 +403,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   valueKey="project_work_id"
                   labelKey="project_work_name"
                   placeholder="Select project work…"
-                  disabled={loadingBase}
+                  disabled={loadingBase || submitting}
                   showIcon={false}
                   required={!isEdit}
                 />
@@ -398,7 +423,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   valueKey="id"
                   labelKey="display_label"
                   placeholder={loadingBoqH ? 'Loading…' : 'Select BOQ header…'}
-                  disabled={!form.project_work || loadingBoqH}
+                  disabled={!form.project_work || loadingBoqH || submitting}
                   showIcon={false}
                   required={!isEdit}
                 />
@@ -418,7 +443,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   valueKey="id"
                   labelKey="display_label"
                   placeholder={loadingBoqLI ? 'Loading…' : 'Select BOQ item…'}
-                  disabled={!form.boq_header || loadingBoqLI}
+                  disabled={!form.boq_header || loadingBoqLI || submitting}
                   showIcon={false}
                   required={!isEdit}
                 />
@@ -456,7 +481,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   valueKey="id"
                   labelKey="display_label"
                   placeholder={loadingBudget ? 'Loading…' : 'Select budget item…'}
-                  disabled={!form.boq_line_item || loadingBudget}
+                  disabled={!form.boq_line_item || loadingBudget || submitting}
                   showIcon={false}
                 />
                 {selectedBudgetItem && (
@@ -504,6 +529,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   required
                   placeholder="0.000"
                   isInvalid={isQtyExceedsBudget}
+                  disabled={submitting}
                 />
                 <Form.Control.Feedback type="invalid">
                   Requisition quantity cannot exceed the budget quantity ({budgetQty ?? '—'}).
@@ -523,7 +549,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   valueKey="id"
                   labelKey="display_label"
                   placeholder={loadingBase ? 'Loading…' : 'Select unit…'}
-                  disabled={loadingBase}
+                  disabled={loadingBase || submitting}
                   showIcon={false}
                 />
               </Form.Group>
@@ -539,6 +565,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.unit_price}
                   onChange={(e) => set('unit_price', e.target.value)}
                   placeholder="0.000"
+                  disabled={submitting}
                 />
               </Form.Group>
             </div>
@@ -565,6 +592,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.requisition_remarks}
                   onChange={(e) => set('requisition_remarks', e.target.value)}
                   placeholder="Line item remarks…"
+                  disabled={submitting}
                 />
               </Form.Group>
             </div>
@@ -578,6 +606,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.specification}
                   onChange={(e) => set('specification', e.target.value)}
                   placeholder="Technical specifications…"
+                  disabled={submitting}
                 />
               </Form.Group>
             </div>
@@ -588,18 +617,39 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
           <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </AppButton>
-          <AppButton type="submit" variant="primary" disabled={!canSubmitForm}>
-            {submitting ? (
+          <AppButton type="submit" variant="primary" onClick={() => setPendingAddNew(false)} disabled={!canSubmitForm}>
+            {submitting && submittingAction === 'save' ? (
               <>
                 <Spinner size="sm" className="" />
                 Saving…
               </>
-            ) : isEdit ? (
-              'Update Item'
             ) : (
-              'Add Item'
+              <>
+                <IconifyIcon icon="solar:diskette-broken" />
+                {isEdit ? 'Update Item' : 'Save'}
+              </>
             )}
           </AppButton>
+          {!isEdit && (
+            <AppButton
+              type="submit"
+              variant="outline-primary"
+              onClick={() => setPendingAddNew(true)}
+              disabled={!canSubmitForm}
+            >
+              {submitting && submittingAction === 'saveAndNew' ? (
+                <>
+                  <Spinner size="sm" className="" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:diskette-broken" />
+                  Save and Add New
+                </>
+              )}
+            </AppButton>
+          )}
         </Modal.Footer>
       </Form>
     </Modal>

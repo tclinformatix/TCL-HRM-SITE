@@ -1,25 +1,97 @@
 'use client'
 
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
 
+import StatusBadge from '@/components/ui/StatusBadge'
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton
 // ─────────────────────────────────────────────────────────────────────────────
+const STANDARD_ACTIONS = {
+  view: {
+    label: 'View',
+    icon: 'solar:eye-broken',
+    variant: 'soft-info',
+    title: 'View Details'
+  },
+  edit: {
+    label: 'Edit',
+    icon: 'solar:pen-2-broken',
+    variant: 'soft-warning',
+    title: 'Edit'
+  },
+  delete: {
+    label: 'Delete',
+    icon: 'solar:trash-bin-trash-broken',
+    variant: 'soft-danger',
+    title: 'Delete'
+  },
+  history: {
+    label: 'History',
+    icon: 'solar:history-broken',
+    variant: 'soft-secondary',
+    title: 'History'
+  },
+  acknowledge: {
+    label: 'Acknowledge',
+    icon: 'solar:check-read-broken',
+    variant: 'soft-info',
+    title: 'Acknowledge'
+  },
+  resolve: {
+    label: 'Resolve',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    title: 'Resolve'
+  },
+  submit: {
+    label: 'Submit',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    title: 'Submit'
+  },
+  assess: {
+    label: 'Assess',
+    icon: 'solar:tuning-square-broken',
+    variant: 'soft-info',
+    title: 'Assess'
+  },
+  close: {
+    label: 'Close',
+    icon: 'solar:check-circle-broken',
+    variant: 'soft-success',
+    title: 'Close'
+  },
+  budgeting: {
+    label: 'Budget Management',
+    icon: 'solar:dollar-minimalistic-broken',
+    variant: 'soft-info',
+    title: 'Budget Management'
+  }
+}
+
 const ActionButton = memo(({ action, record }) => {
+  const standard = STANDARD_ACTIONS[action.key] || {}
+
+  // Enforce standard styles for known keys to guarantee design consistency.
+  // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
+  const label = standard.label ?? action.label ?? ''
+  const icon = standard.icon ?? action.icon
+  const variant = standard.variant ?? action.variant ?? 'light'
+
   const {
-    label,
-    icon,
-    variant = 'light',
     visible,
     visibleWhen, // ← NEW: per-row guard (record) => boolean
     onClick,
     disabled = false,
     loading = false,
   } = action
+
+  const [clickedLoading, setClickedLoading] = useState(false)
 
   // 1. Global permission gate — if false, never render for any row
   const globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
@@ -28,19 +100,33 @@ const ActionButton = memo(({ action, record }) => {
   // 2. Per-row condition — if provided and returns false, hide for this row
   if (typeof visibleWhen === 'function' && !visibleWhen(record)) return null
 
-  const isLoading = typeof loading === 'function' ? loading(record) : loading
+  const isLoading = (typeof loading === 'function' ? loading(record) : loading) || clickedLoading
   const isDisabled = (typeof disabled === 'function' ? disabled(record) : disabled) || isLoading
 
   const resolvedTitle = typeof action.title === 'function'
     ? action.title(record)
-    : (action.title || label)
+    : (action.title || standard.title || label)
+
+  const isView = action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view'
+
+  const handleClick = (e) => {
+    if (isDisabled) return
+    if (isView) {
+      setClickedLoading(true)
+      // Automatically reset loading after 3 seconds in case navigation is cancelled or doesn't happen
+      setTimeout(() => {
+        setClickedLoading(false)
+      }, 1000)
+    }
+    onClick?.(record)
+  }
 
   return (
     <span title={resolvedTitle} className="d-inline-block">
       <Button
         variant={variant}
         size="sm"
-        onClick={() => !isLoading && onClick?.(record)}
+        onClick={handleClick}
         disabled={isDisabled}
         className="d-inline-flex align-items-center justify-content-center"
         style={{ width: '32px', height: '32px', padding: 0, pointerEvents: isDisabled ? 'none' : 'auto' }}>
@@ -161,7 +247,14 @@ const TableView = ({
 
           {otherColumns.map((col) => {
             const value = col.key != null ? record[col.key] : undefined
-            let cellContent = typeof col.render === 'function' ? col.render(value, record) : <span className="text-dark">{value ?? '—'}</span>
+            let cellContent
+            if (typeof col.render === 'function') {
+              cellContent = col.render(value, record)
+            } else if (col.key && (col.key.toLowerCase().endsWith('status') || col.key.toLowerCase() === 'status_display')) {
+              cellContent = <StatusBadge value={value} status_display={record?.status_display} />
+            } else {
+              cellContent = <span className="text-dark">{value ?? '—'}</span>
+            }
             if (col.underlineOnHover || (underlineColumn && col.key === underlineColumn)) {
               cellContent = <span className="row-hover-underline">{cellContent}</span>
             }

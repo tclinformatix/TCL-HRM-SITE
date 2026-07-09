@@ -23,7 +23,7 @@ const BoqItemsPage = () => {
 
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: itemsPermLoading, can: canBoqItems } = useModulePermissions('boq-items', [
-        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
     ]);
 
     const { loading: boqPermLoading, can: canBoqManagement } = useModulePermissions('boq-management', [
@@ -36,6 +36,7 @@ const BoqItemsPage = () => {
         canDelete: canBoqItems?.delete,
         canAuditView: canBoqItems?.auditView,
         canAuditViewModel: canBoqItems?.auditViewModel,
+        canExport: canBoqItems?.export,
     }), [canBoqItems]);
 
     // ── Data ──────────────────────────────────────────────────────────────────

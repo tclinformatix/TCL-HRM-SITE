@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import { taskApi } from '../utils/schedulesApi'
 
@@ -64,16 +65,11 @@ const ProgressModal = ({ show, onHide, task, onSuccess }) => {
             ≥100% marks the task completed; &gt;0% marks it in-progress. Rolls up to parents.
           </Form.Text>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (
-              <>
-                <Spinner size="sm" className="me-2" />Saving…
-              </>
-            ) : 'Log Progress'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Log Progress"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

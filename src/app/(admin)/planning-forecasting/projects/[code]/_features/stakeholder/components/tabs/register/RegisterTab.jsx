@@ -182,7 +182,6 @@ const RegisterTab = ({ projectCode, can }) => {
         <Col xs={12}>
           <SmartTableSection
             title="Register & Matrix List"
-            titleBadge={pagination.totalRecords || 0}
             headerActions={headerActions}
             hideSubHeader={true}
             data={rows}

@@ -100,24 +100,6 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Status',
         align: 'center',
         width: 110,
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-          
-          if (value === 'PENDING_APPROVAL') bgVariant = 'warning'
-          else if (value === 'APPROVED') bgVariant = 'success'
-          else if (value === 'SENT_TO_VENDOR') bgVariant = 'primary'
-          else if (['PARTIALLY_RECEIVED', 'PARTIALLY_BILLED'].includes(value)) bgVariant = 'info'
-          else if (['FULLY_RECEIVED', 'FULLY_BILLED'].includes(value)) bgVariant = 'success'
-          else if (['REJECTED', 'CANCELLED'].includes(value)) bgVariant = 'danger'
-          else if (value === 'CLOSED') bgVariant = 'dark'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
       
     ],

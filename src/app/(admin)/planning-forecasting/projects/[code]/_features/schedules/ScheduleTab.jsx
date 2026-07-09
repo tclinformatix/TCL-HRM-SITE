@@ -112,8 +112,8 @@ const ScheduleTab = ({ projectCode }) => {
   const [varLoading, setVarLoading] = useState(false)
 
   const fetchUtilsWithScheduleFirst = useCallback(
-    (schedId, compId) => {
-      return schedulesApi.getUtils(compId, schedId)
+    (schedId, projCode) => {
+      return schedulesApi.getUtils(projCode, schedId)
     },
     []
   )
@@ -130,12 +130,12 @@ const ScheduleTab = ({ projectCode }) => {
   } = useModuleUtils(
     fetchUtilsWithScheduleFirst,
     {
-      dependency_type: { default: {}, deps: [selectedId] },
-      milestone_type: { default: {}, deps: [selectedId] },
-      task_type_choice: { default: {}, deps: [selectedId] },
-      schedule_task: { default: [], deps: [selectedId] },
-      calendars: { default: [], deps: [selectedId] },
-      programs: { default: [], deps: [selectedId] },
+      dependency_type: { default: {}, deps: [selectedId, projectCode] },
+      milestone_type: { default: {}, deps: [selectedId, projectCode] },
+      task_type_choice: { default: {}, deps: [selectedId, projectCode] },
+      schedule_task: { default: [], deps: [selectedId, projectCode] },
+      calendars: { default: [], deps: [selectedId, projectCode] },
+      programs: { default: [], deps: [selectedId, projectCode] },
     },
     {
       skipMount: true,

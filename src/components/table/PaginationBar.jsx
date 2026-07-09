@@ -1,4 +1,7 @@
-import { Pagination, Form } from 'react-bootstrap'
+import React, { useMemo } from 'react'
+import { Pagination } from 'react-bootstrap'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100]
 
@@ -6,22 +9,36 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
   const { currentPage, totalPage, previousPage, nextPage } = info
   const pages = Array.from({ length: totalPage }, (_, i) => i + 1).filter((p) => p !== 1 && p !== totalPage && Math.abs(p - currentPage) <= 2)
 
+  const dropdownOptions = useMemo(() => {
+    return pageSizeOptions.map((opt) => ({
+      label: String(opt),
+      value: opt,
+    }))
+  }, [pageSizeOptions])
+
   return (
-    <div className="d-flex align-items-center justify-content-end flex-wrap gap-4">
+    <div className="d-flex align-items-center justify-content-end flex-wrap gap-3 py-2">
       {onPageSizeChange && (
         <div className="d-flex align-items-center gap-2">
-          <span className="text-muted small">Rows per page:</span>
-          <Form.Select size="sm" style={{ width: 'auto' }} value={pageSize} onChange={(e) => onPageSizeChange(Number(e.target.value))} disabled={disabled}>
-            {pageSizeOptions.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </Form.Select>
+          <span className="text-muted fs-13 text-nowrap">Rows per page:</span>
+          <UniversalSearchableDropdown
+            size="sm"
+            style={{ width: '80px', minHeight: '31px' }}
+            options={dropdownOptions}
+            value={pageSize}
+            onChange={(e) => onPageSizeChange(Number(e.target.value))}
+            disabled={disabled}
+            showIcon={false}
+            searchable={false}
+            isClearable={false}
+            textAlign="center"
+          />
         </div>
       )}
-      <Pagination className="d-flex justify-content-end mb-0" size="sm">
-        <Pagination.Prev disabled={!previousPage} onClick={() => onPage(currentPage - 1)} />
+      <Pagination className="pagination-rounded d-flex justify-content-end mb-0" size="sm">
+        <Pagination.Prev disabled={!previousPage} onClick={() => onPage(currentPage - 1)}>
+          <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
+        </Pagination.Prev>
 
         <Pagination.Item active={currentPage === 1} onClick={() => onPage(1)}>
           1
@@ -39,7 +56,9 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
           </Pagination.Item>
         )}
 
-        <Pagination.Next disabled={!nextPage} onClick={() => onPage(currentPage + 1)} />
+        <Pagination.Next disabled={!nextPage} onClick={() => onPage(currentPage + 1)}>
+          <IconifyIcon icon="solar:alt-arrow-right-broken" className="fs-16" />
+        </Pagination.Next>
       </Pagination>
     </div>
   )

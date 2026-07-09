@@ -11,6 +11,7 @@ export const useBudgetItemTableConfig = ({
     openRecordHistory,
     openRecordConsumption,
     itemLoading,
+    loadingItemId,
 }) => {
     const columns = useMemo(() => [
         {
@@ -79,6 +80,7 @@ export const useBudgetItemTableConfig = ({
             visible: uiPermissions.canUpdate,
             onClick: openEditModal,
             disabled: itemLoading,
+            loading: r => loadingItemId === r.id,
         },
         {
             key: 'delete',
@@ -104,7 +106,7 @@ export const useBudgetItemTableConfig = ({
             visible: uiPermissions.canAuditView,
             onClick: openRecordHistory,
         },
-    ].filter(action => action.visible !== false), [uiPermissions, itemLoading, openEditModal, openDeleteModal, openRecordConsumption, openRecordHistory]);
+    ].filter(action => action.visible !== false), [uiPermissions, itemLoading, loadingItemId, openEditModal, openDeleteModal, openRecordConsumption, openRecordHistory]);
 
     return { columns, actions };
 };

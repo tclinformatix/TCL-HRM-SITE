@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { Modal, Form, Button } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import { scopeApi } from '../../_features/scope/utils/scopeApi'
 
@@ -51,14 +51,11 @@ export default function BaselineModal({ show, onHide, projectCode, onSuccess }) 
             />
           </Form.Group>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            Create
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

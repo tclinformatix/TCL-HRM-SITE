@@ -248,7 +248,6 @@ const RaisedRequisitionsPage = () => {
             <SmartTableSection
               title="All Raised Requisitions"
               titleIcon="solar:clipboard-list-broken"
-              titleBadge={pagination.totalRecords}
               company={company}
               data={raisedRequisitions}
               columns={columns}

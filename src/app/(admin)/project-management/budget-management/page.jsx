@@ -220,7 +220,6 @@ const BudgetingPage = () => {
                         <SmartTableSection
                             title="Budgeting Headers"
                             titleIcon="solar:clipboard-list-broken"
-                            titleBadge={pagination.totalRecords}
                             company={company}
                             data={budgetingHeaders}
                             columns={columns}
