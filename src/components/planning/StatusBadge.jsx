@@ -26,6 +26,8 @@ const STATUS_VARIANTS = {
   not_planned: 'secondary',
   new: 'secondary',
   open: 'secondary',
+  dismissed: 'secondary',
+  reopened: 'secondary',
 
   // In progress
   in_progress: 'primary',
@@ -34,6 +36,7 @@ const STATUS_VARIANTS = {
   baseline: 'primary',
   revised: 'primary',
   under_review: 'primary',
+  assigned: 'primary',
 
   // Awaiting action
   submitted: 'warning',
@@ -56,6 +59,16 @@ const STATUS_VARIANTS = {
   completed: 'success',
   pass: 'success',
   implemented: 'success',
+  achieved: 'success',
+  awarded: 'success',
+  billed: 'success',
+  posted: 'success',
+  issued: 'success',
+
+  // Info / Light Progress
+  fixed: 'info',
+  posted_to_ap: 'info',
+  acknowledged: 'info',
 
   // Bad / blocked
   rejected: 'danger',
@@ -73,10 +86,25 @@ const STATUS_VARIANTS = {
   archived: 'dark',
 }
 
-const prettify = (v) =>
-  String(v ?? '')
+const CUSTOM_LABELS = {
+  posted_to_ap: 'Posted to AP',
+  capa_pending: 'CAPA Pending',
+  not_planned: 'Not Planned',
+  not_submitted: 'Not Submitted',
+  in_progress: 'In Progress',
+  on_hold: 'On Hold',
+  under_review: 'Under Review',
+}
+
+const prettify = (v) => {
+  const lowercaseVal = String(v ?? '').toLowerCase()
+  if (CUSTOM_LABELS[lowercaseVal]) {
+    return CUSTOM_LABELS[lowercaseVal]
+  }
+  return String(v ?? '')
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase())
+}
 
 export const getStatusVariant = (value) => STATUS_VARIANTS[String(value ?? '').toLowerCase()] || 'secondary'
 
@@ -87,8 +115,24 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   const bg = variant || getStatusVariant(value)
   const label = status_display || prettify(value)
   return (
-    <Badge bg={bg} className={className}>
-      {label}
+    <Badge
+      className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded px-2.5 py-1 ${className}`}
+      style={{
+        fontSize: '11px',
+        letterSpacing: '0.2px',
+        textTransform: 'none',
+      }}
+    >
+      <span
+        className={`bg-${bg} rounded-circle`}
+        style={{
+          width: '5px',
+          height: '5px',
+          display: 'inline-block',
+          opacity: 0.85,
+        }}
+      />
+      <span>{label}</span>
     </Badge>
   )
 }
