@@ -6,7 +6,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { showToast } from '@/utils/toast'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 import { versionApi } from '../../utils/budgetApi'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function VersionModal({ show, onHide, budgetId, versionTypeOptions, onSuccess }) {
   const [form, setForm] = useState({})
@@ -65,10 +65,11 @@ export default function VersionModal({ show, onHide, budgetId, versionTypeOption
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

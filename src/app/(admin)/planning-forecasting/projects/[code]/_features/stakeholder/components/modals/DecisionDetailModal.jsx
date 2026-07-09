@@ -1,6 +1,7 @@
 import { Col, Modal, Row } from 'react-bootstrap'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function DecisionDetailModal({
   show,
@@ -123,6 +124,11 @@ export default function DecisionDetailModal({
             </div>
           </Col>
         </Row>
+        <ModalFooter
+          onCancel={onHide}
+          cancelLabel="Close"
+          showSubmit={false}
+        />
       </Modal.Body>
     </Modal>
   )

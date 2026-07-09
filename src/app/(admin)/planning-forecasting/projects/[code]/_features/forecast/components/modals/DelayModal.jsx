@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Modal, Row, Col, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { delayEventApi } from '../../utils/forecastApi'
@@ -118,10 +118,14 @@ export default function DelayModal({ show, onHide, editingRow, scheduleId, onSuc
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="soft-secondary" onClick={onHide} disabled={submitting} icon="solar:close-circle-broken">Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting} icon="solar:diskette-broken">Save</AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Save"
+          submitting={submitting}
+          submitIcon="solar:diskette-broken"
+          cancelIcon="solar:close-circle-broken"
+          cancelVariant="soft-secondary"
+        />
       </Form>
     </Modal>
   )

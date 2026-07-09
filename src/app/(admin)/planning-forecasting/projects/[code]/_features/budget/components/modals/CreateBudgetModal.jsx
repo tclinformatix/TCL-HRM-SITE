@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Modal, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { budgetApi } from '../../utils/budgetApi'
@@ -63,10 +63,11 @@ export default function CreateBudgetModal({ show, onHide, projectCode, budgetCla
             <Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} />
           </div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <AppButton variant="light" onClick={onHide}>Cancel</AppButton>
-          <AppButton variant="primary" type="submit" loading={submitting}>Create</AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
