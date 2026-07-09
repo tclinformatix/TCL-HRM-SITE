@@ -2,6 +2,13 @@
 // pagination.scss
 //
 .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease-in-out;
+    border-radius: 6px;
+    font-weight: 500;
+    
     i {
         vertical-align: middle;
     }
@@ -9,10 +16,84 @@
 
 // Pagination rounded (Custom)
 .pagination-rounded {
-    .page-link {
-        border-radius: 3px !important;
-        margin: 0 3px;
-        border: none;
-        display: inline;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    .page-item {
+        margin: 0;
+
+        .page-link {
+            border-radius: 8px !important;
+            border: 1px solid var(--bs-border-color);
+            background-color: var(--bs-card-bg, #fff);
+            color: var(--bs-body-color, #495057);
+            min-width: 32px;
+            height: 32px;
+            padding: 0 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8125rem;
+            box-shadow: none;
+
+            &:hover:not(.disabled) {
+                background-color: var(--bs-light);
+                color: var(--bs-primary);
+                border-color: var(--bs-border-color);
+            }
+        }
+
+        &.active {
+            .page-link {
+                background-color: var(--bs-primary) !important;
+                border-color: var(--bs-primary) !important;
+                color: #fff !important;
+                font-weight: 600;
+                box-shadow: 0 4px 10px rgba(96, 75, 235, 0.25) !important; // primary glow
+            }
+        }
+
+        &.disabled {
+            .page-link {
+                background-color: var(--bs-tertiary-bg, #f8f9fa);
+                border-color: var(--bs-border-color);
+                color: var(--bs-secondary-color, #a1a5b7);
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+        }
+    }
+
+    // Prev & Next arrows custom styling
+    .page-item:first-child .page-link,
+    .page-item:last-child .page-link {
+        font-size: 0.9rem;
+    }
+}
+
+// Dark theme adjustments
+[data-bs-theme="dark"] {
+    .pagination-rounded {
+        .page-item {
+            .page-link {
+                background-color: #1e2227;
+                border-color: #2e343b;
+                color: #dee2e6;
+
+                &:hover:not(.disabled) {
+                    background-color: #2a3038;
+                    color: #fff;
+                }
+            }
+
+            &.disabled {
+                .page-link {
+                    background-color: #121417;
+                    border-color: #22252a;
+                    color: #5d6670;
+                }
+            }
+        }
     }
 }
