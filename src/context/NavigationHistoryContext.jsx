@@ -33,21 +33,6 @@ const NavigationHistoryInner = ({ children }) => {
   const router = useRouter();
 
   const currentUrlRef = useRef('');
-  const isBackNavigatingRef = useRef(false);
-
-  // Setup listener for popstate (browser back/forward button)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const handlePopState = () => {
-      isBackNavigatingRef.current = true;
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(searchParams?.toString());
@@ -64,32 +49,24 @@ const NavigationHistoryInner = ({ children }) => {
 
     let stack = getStack();
 
-    if (isBackNavigatingRef.current) {
-      // Programmatic or browser back/forward navigation has happened.
-      // If the new URL matches the top of the stack, it was a back navigation.
+    if (currentUrlRef.current && currentUrlRef.current !== fullUrl) {
+      // Check if we went back (new URL matches the top of our stack)
       if (stack.length > 0 && stack[stack.length - 1] === fullUrl) {
         stack.pop();
         setStack(stack);
-      }
-      currentUrlRef.current = fullUrl;
-      isBackNavigatingRef.current = false;
-      return;
-    }
-
-    // Normal forward navigation.
-    if (currentUrlRef.current && currentUrlRef.current !== fullUrl) {
-      // Avoid consecutive duplicate entries
-      if (stack.length === 0 || stack[stack.length - 1] !== currentUrlRef.current) {
-        // Double check that we don't push an ignored previous URL
-        const prevPathname = currentUrlRef.current.split('?')[0];
-        const isPrevIgnored = IGNORED_PATHS.some(path => prevPathname.endsWith(path) || prevPathname.includes(path));
-        
-        if (!isPrevIgnored) {
-          stack.push(currentUrlRef.current);
-          if (stack.length > MAX_STACK_SIZE) {
-            stack.shift();
+      } else {
+        // We went forward. Push the previous URL to the stack.
+        if (stack.length === 0 || stack[stack.length - 1] !== currentUrlRef.current) {
+          const prevPathname = currentUrlRef.current.split('?')[0];
+          const isPrevIgnored = IGNORED_PATHS.some(path => prevPathname.endsWith(path) || prevPathname.includes(path));
+          
+          if (!isPrevIgnored) {
+            stack.push(currentUrlRef.current);
+            if (stack.length > MAX_STACK_SIZE) {
+              stack.shift();
+            }
+            setStack(stack);
           }
-          setStack(stack);
         }
       }
     }
@@ -98,15 +75,12 @@ const NavigationHistoryInner = ({ children }) => {
   }, [pathname, searchParams]);
 
   const goBack = (fallbackUrl = '/') => {
-    let stack = getStack();
+    const stack = getStack();
 
     if (stack.length > 0) {
-      const prevUrl = stack.pop();
-      setStack(stack);
-      isBackNavigatingRef.current = true;
+      const prevUrl = stack[stack.length - 1];
       router.push(prevUrl);
     } else if (fallbackUrl) {
-      isBackNavigatingRef.current = true;
       router.push(fallbackUrl);
     }
   };
@@ -125,7 +99,7 @@ const NavigationHistoryInner = ({ children }) => {
   };
 
   return (
-    <NavigationHistoryContext.Provider value={{ goBack, getPreviousUrl, canGoBack, clearHistory }}>
+    <NavigationHistoryContext.Provider value={{ goBack, getPreviousUrl, canGoBack, clearHistory, stack: getStack() }}>
       {children}
     </NavigationHistoryContext.Provider>
   );

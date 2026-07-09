@@ -6,7 +6,6 @@ import clsx from 'clsx'
 import { useNavigationHistory } from '@/context/NavigationHistoryContext'
 
 const BackButton = React.forwardRef(({
-  onClick,
   className,
   variant = 'outline-secondary',
   size = 'sm',
@@ -17,11 +16,10 @@ const BackButton = React.forwardRef(({
   const { goBack } = useNavigationHistory()
 
   const handleBackClick = (e) => {
-    if (onClick) {
-      onClick(e)
-    } else {
-      goBack(fallbackUrl)
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault()
     }
+    goBack(fallbackUrl)
   }
 
   return (

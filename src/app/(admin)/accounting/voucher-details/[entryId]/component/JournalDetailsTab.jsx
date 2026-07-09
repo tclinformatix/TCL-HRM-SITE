@@ -362,7 +362,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         {/* ── Page Header ────────────────────────────────────────── */}
         <section className="d-flex align-items-center justify-content-between mb-3">
           <div className="d-flex align-items-center gap-3">
-            <BackButton onClick={onBack} />
+            <BackButton onClick={onBack} forceHistory={true} />
             <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
           </div>
           <div className="d-flex align-items-center gap-2">
