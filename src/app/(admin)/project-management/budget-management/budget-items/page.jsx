@@ -181,7 +181,8 @@ const BudgetItemsAllPage = () => {
     const [modalMode, setModalMode] = useState('create');
     const [modalError, setModalError] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [itemLoading, setItemLoading] = useState(false);
+    const [loadingItemId, setLoadingItemId] = useState(null);
+    const itemLoading = loadingItemId !== null;
     const [canUpdateCheck, setCanUpdateCheck] = useState(null);
 
     const itemModal = useModal();
@@ -308,7 +309,7 @@ const BudgetItemsAllPage = () => {
     };
 
     const openEditModal = async (row) => {
-        setItemLoading(true);
+        setLoadingItemId(row.id);
         try {
             const check = await boqBudgetingLineApi.canUpdate(row.id);
             setCanUpdateCheck(check);
@@ -323,7 +324,7 @@ const BudgetItemsAllPage = () => {
         } catch (err) {
             showToast(err.message || 'Failed to load item details.', 'danger');
         } finally {
-            setItemLoading(false);
+            setLoadingItemId(null);
         }
     };
 
@@ -369,6 +370,7 @@ const BudgetItemsAllPage = () => {
         openDeleteModal: recordActions.deleteConfirmModal.show,
         openRecordHistory: recordActions.recordHistoryModal.show,
         itemLoading,
+        loadingItemId,
     });
 
     return (
@@ -434,7 +436,7 @@ const BudgetItemsAllPage = () => {
                             )}
                             labelMap={itemTypes}
                             pagination={pagination}
-                            tableLoading={tableLoading || itemLoading}
+                            tableLoading={tableLoading}
                             searchPlaceholder="Search by BOQ item type, item/category/sub-category name..."
                             searchText={searchText}
                             onSearchChange={setSearchText}
