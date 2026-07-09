@@ -340,7 +340,7 @@ const AddEditLineItemModal = ({
       requisition_item_type: form.requisition_item_type,
       project_work: form.project_work || null,
       requisition_item: requisitionItem,
-      boq_budgeting_line_id: selectedBudgetItem?.boq_budgeting_line_id ?? null,
+      boq_budgeting_line: selectedBudgetItem?.boq_budgeting_line_id ?? null,
       requisition_quantity: form.requisition_quantity,
       unit,
       unit_price: form.unit_price || '0',
