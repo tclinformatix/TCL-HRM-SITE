@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { Badge, Card, CardBody } from 'react-bootstrap'
+import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import StatusBadge from '@/components/planning/StatusBadge'
@@ -92,15 +93,16 @@ export default function BudgetVersionSection({
                 <span className="text-muted small">Planned: <strong>{formatAmount(version.total_planned_cost || 0)}</strong></span>
               </div>
               <div className="d-flex gap-1 flex-wrap">
-                <AppButton
-                  as="a"
-                  href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}`}
-                  variant="soft-secondary"
-                  size="sm"
-                  icon="solar:eye-broken"
-                >
-                  View
-                </AppButton>
+                <Link href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}`} passHref legacyBehavior>
+                  <AppButton
+                    as="a"
+                    variant="soft-secondary"
+                    size="sm"
+                    icon="solar:eye-broken"
+                  >
+                    View
+                  </AppButton>
+                </Link>
                 {isDraft && can.update && (
                   <AppButton
                     variant="soft-info"

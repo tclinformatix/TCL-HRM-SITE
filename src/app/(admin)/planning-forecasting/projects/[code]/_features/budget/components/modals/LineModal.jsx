@@ -23,6 +23,7 @@ export default function LineModal({
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
+  // 1. Fetch general line planning utilities on project mount
   const {
     cost_nature = {},
     cost_type = {},
@@ -36,25 +37,37 @@ export default function LineModal({
     scope_item = [],
     boq_budget_lines = [],
     project_schedule = [],
+  } = useModuleUtils(
+    useCallback(() => lineApi.utils({ project: projectCode }), [projectCode]),
+    {
+      cost_nature: { default: {} },
+      cost_type: { default: {} },
+      budget_categories: { default: [] },
+      cost_center: { default: [] },
+      departments: { default: [] },
+      accounts: { default: [] },
+      tax_codes: { default: [] },
+      uom: { default: [] },
+      currency: { default: [] },
+      scope_item: { default: [] },
+      boq_budget_lines: { default: [] },
+      project_schedule: { default: [] },
+    },
+    { skipMount: !projectCode }
+  )
+
+  // 2. Fetch tasks for the selected project schedule
+  const {
     schedule_task = [],
   } = useModuleUtils(
-    lineApi.utils,
+    useCallback(() => lineApi.utils({
+      project: projectCode,
+      project_schedule_id: form.project_schedule,
+    }), [form.project_schedule, projectCode]),
     {
-      cost_nature: { default: {}, deps: [projectCode] },
-      cost_type: { default: {}, deps: [projectCode] },
-      budget_categories: { default: [], deps: [projectCode] },
-      cost_center: { default: [], deps: [projectCode] },
-      departments: { default: [], deps: [projectCode] },
-      accounts: { default: [], deps: [projectCode] },
-      tax_codes: { default: [], deps: [projectCode] },
-      uom: { default: [], deps: [projectCode] },
-      currency: { default: [], deps: [projectCode] },
-      scope_item: { default: [], deps: [projectCode] },
-      boq_budget_lines: { default: [], deps: [projectCode] },
-      project_schedule: { default: [], deps: [projectCode] },
-      schedule_task: { default: [], deps: [projectCode, form.project_schedule] },
+      schedule_task: { default: [] },
     },
-    { skipMount: true }
+    { skipMount: !form.project_schedule || !projectCode }
   )
 
   const costNatureOptions = useOpt(cost_nature)
@@ -155,7 +168,7 @@ export default function LineModal({
               <Form.Label>Description <span className="text-danger">*</span></Form.Label>
               <Form.Control
                 as="textarea"
-                rows={3}
+                rows={2}
                 value={form.description || ''}
                 onChange={(e) => set('description', e.target.value)}
                 autoFocus
