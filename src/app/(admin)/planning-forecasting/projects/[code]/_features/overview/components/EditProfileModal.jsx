@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import { planningProfileApi } from '../utils/planningProfileApi'
 
@@ -122,12 +123,12 @@ const EditProfileModal = ({
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : 'Save Profile'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Save Profile"
+          submitting={submitting}
+          className="bg-light py-2"
+        />
       </Form>
     </Modal>
   )

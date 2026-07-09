@@ -6,7 +6,7 @@ const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
 export const projectsApi = {
   getUtils: (projectCode) => {
     const p = new URLSearchParams()
-    if (projectCode) p.set('project_code', projectCode)
+    if (projectCode) p.set('project', projectCode)
     return GET(`${PROJECTS}/utils/?${p.toString()}`)
   },
   list: (companyId, { page, page_size, search } = {}) => {
