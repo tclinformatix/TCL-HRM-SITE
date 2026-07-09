@@ -34,6 +34,10 @@ const UniversalSearchableDropdown = ({
   emptyPlaceholder = null,
   loading = false,
   serverSearch = false,
+  searchable = true,
+  isClearable = true,
+  size = null,
+  textAlign = 'left',
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -278,7 +282,12 @@ const UniversalSearchableDropdown = ({
     return baseText
   }
 
-  const isOptionSelected = (opt) => isMulti && selected.some((sel) => sel[valueKey] === opt[valueKey])
+  const isOptionSelected = (opt) => {
+    if (isMulti) {
+      return selected?.some((sel) => sel[valueKey] === opt[valueKey])
+    }
+    return selected && selected[valueKey]?.toString() === opt[valueKey]?.toString()
+  }
 
   // ── Menu Content Component ────────────────────────────────────────────
 
@@ -322,7 +331,7 @@ const UniversalSearchableDropdown = ({
   )
 
   const optionsSection = (
-    <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
+    <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '4px' }}>
       {loading ? (
         <div
           style={{
@@ -350,19 +359,28 @@ const UniversalSearchableDropdown = ({
             style={{
               display: 'flex',
               alignItems: 'center',
+              justifyContent: textAlign === 'center' ? 'center' : 'flex-start',
               width: '100%',
-              padding: '8px 16px',
+              padding: size === 'sm' ? '6px 12px' : compact ? '8px 12px' : '8px 16px',
+              margin: '2px 0',
               border: 'none',
-              backgroundColor: isOptionSelected(opt) ? '#0d6efd' : isDarkTheme ? 'transparent' : 'transparent',
-              color: isOptionSelected(opt) ? '#fff' : isDarkTheme ? '#e5e7eb' : '#212529',
+              backgroundColor: isOptionSelected(opt) ? 'var(--bs-primary, #604beb)' : 'transparent',
+              color: isOptionSelected(opt) ? '#fff' : 'inherit',
               cursor: 'pointer',
-              textAlign: 'left',
+              fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
+              borderRadius: '6px',
             }}
             onMouseEnter={(e) => {
-              if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = isDarkTheme ? '#1f2937' : '#f8f9fa'
+              if (!isOptionSelected(opt)) {
+                e.currentTarget.style.backgroundColor = 'rgba(96, 75, 235, 0.08)'
+                e.currentTarget.style.color = 'var(--bs-primary, #604beb)'
+              }
             }}
             onMouseLeave={(e) => {
-              if (!isOptionSelected(opt)) e.currentTarget.style.backgroundColor = 'transparent'
+              if (!isOptionSelected(opt)) {
+                e.currentTarget.style.backgroundColor = 'transparent'
+                e.currentTarget.style.color = 'inherit'
+              }
             }}
             onClick={() => handleSelect(opt)}>
             {showIcon && (
@@ -387,20 +405,20 @@ const UniversalSearchableDropdown = ({
         ...menuStyle,
         display: 'flex',
         flexDirection: 'column',
-        backgroundColor: isDarkTheme ? '#111827' : '#fff',
-        border: isDarkTheme ? '1px solid #374151' : '1px solid rgba(0,0,0,.15)',
-        borderRadius: '0.375rem',
-        boxShadow: '0 0.5rem 1rem rgba(0,0,0,.175)',
+        backgroundColor: 'var(--bs-card-bg, #fff)',
+        border: '1px solid var(--bs-border-color, rgba(0,0,0,.15))',
+        borderRadius: '8px',
+        boxShadow: '0 8px 24px rgba(0,0,0,.12)',
         overflow: 'hidden',
       }}>
       {openUpward ? (
         <>
           {optionsSection}
-          {searchSection}
+          {searchable && searchSection}
         </>
       ) : (
         <>
-          {searchSection}
+          {searchable && searchSection}
           {optionsSection}
         </>
       )}
@@ -425,7 +443,20 @@ const UniversalSearchableDropdown = ({
       <div
         ref={controlRef}
         className={`form-control d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center justify-content-start gap-2 ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: compact ? '38px' : '42px', overflow: 'hidden', ...style }}
+        style={{
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          minHeight: size === 'sm' ? '31px' : compact ? '38px' : '42px',
+          paddingTop: size === 'sm' ? '4px' : compact ? '6px' : '8px',
+          paddingBottom: size === 'sm' ? '4px' : compact ? '6px' : '8px',
+          paddingLeft: size === 'sm' ? '8px' : '12px',
+          paddingRight: size === 'sm' ? '8px' : '12px',
+          fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
+          overflow: 'hidden',
+          borderColor: isOpen ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
+          boxShadow: isOpen ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
+          transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
+          ...style
+        }}
         onClick={() => {
           if (disabled) return
           updateMenuPosition()
@@ -453,9 +484,9 @@ const UniversalSearchableDropdown = ({
             ))
           ) : selected ? (
             <span
-              className="text-dark text-truncate text-start d-block w-100"
+              className={`text-truncate text-${textAlign} d-block w-100`}
               title={getDisplayText(selected, false)}
-              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'inherit' }}>
               {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block" style={{ verticalAlign: 'middle' }} />}
               <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 {getDisplayText(selected, true)}
@@ -463,7 +494,7 @@ const UniversalSearchableDropdown = ({
             </span>
           ) : (
             <span
-              className="text-muted text-truncate text-start d-block w-100"
+              className={`text-muted text-truncate text-${textAlign} d-block w-100`}
               style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {formattedPlaceholder}
               {required && ' *'}
@@ -471,7 +502,7 @@ const UniversalSearchableDropdown = ({
           )}
         </div>
         <div className="d-flex align-items-center ms-auto">
-          {!isMulti && selected && !disabled && (
+          {!isMulti && selected && !disabled && isClearable && (
             <IconifyIcon
               icon="solar:close-circle-bold-duotone"
               className="cursor-pointer text-danger fs-18"
@@ -481,7 +512,14 @@ const UniversalSearchableDropdown = ({
               }}
             />
           )}
-          <IconifyIcon icon={isOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} />
+          <IconifyIcon 
+            icon="solar:alt-arrow-down-broken" 
+            className={`text-muted ${size === 'sm' ? 'fs-12' : 'fs-16'}`} 
+            style={{
+              transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform 0.2s ease-in-out'
+            }}
+          />
         </div>
       </div>
 
