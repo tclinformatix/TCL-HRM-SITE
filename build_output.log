@@ -1,0 +1,1577 @@
+
+> nexora@0.1.0 build
+> tsc && next build
+
+  ▲ Next.js 14.2.6
+
+   Creating an optimized production build ...
+Browserslist: caniuse-lite is outdated. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+
+Failed to compile.
+
+./src/app/(admin)/accounting/accounting-configuration/page.jsx
+24:11  Warning: 'pathname' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/bank-reconciliation/components/StatementTableSection.jsx
+21:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/chart-of-accounts/modals/AccountModal.jsx
+117:31  Warning: 'parentId' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/cheque-management/components/DepositSlipTableSection.jsx
+4:10  Warning: 'Row' is defined but never used.  no-unused-vars
+4:15  Warning: 'Col' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/cheque-management/modals/DepositChoiceModal.jsx
+153:70  Error: `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`.  react/no-unescaped-entities
+153:87  Error: `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`.  react/no-unescaped-entities
+
+./src/app/(admin)/accounting/electronic-banking/page.jsx
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+78:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/voucher-management/page.jsx
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/voucher-management/utils/useCompanyFormData.js
+1:20  Warning: 'useEffect' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/accounting/voucher-type-management/page.jsx
+74:9  Warning: 'activeFilters' is assigned a value but never used.  no-unused-vars
+75:9  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+76:9  Warning: 'handleFilterChange' is assigned a value but never used.  no-unused-vars
+77:9  Warning: 'handleClearFilters' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/all-asset-requests/modals/AssetAssignModal.jsx
+13:3  Warning: 'company' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/all-asset-requests/page.jsx
+57:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/all-asset-return-requests/page.jsx
+30:9  Warning: 'categoryId' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset/[id]/page.jsx
+61:7  Warning: 'formatDateTime' is assigned a value but never used.  no-unused-vars
+219:9  Warning: 'pathname' is assigned a value but never used.  no-unused-vars
+244:10  Warning: 'error' is assigned a value but never used.  no-unused-vars
+837:20  Warning: 'maintPermissionsLoading' is assigned a value but never used.  no-unused-vars
+1230:9  Warning: 'updateDisabled' is assigned a value but never used.  no-unused-vars
+1244:9  Warning: 'handleStartEdit' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset/components/AssetFilters.jsx
+21:3  Warning: 'searchText' is assigned a value but never used.  no-unused-vars
+22:3  Warning: 'onSearchTextChange' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset/hooks/useAssetTableConfig.js
+5:10  Warning: 'useRouter' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset/modals/AssetModal.jsx
+166:3  Warning: 'companyName' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-category/[id]/page.jsx
+27:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-category/modals/AssetCategoryFieldPermissionsModal.jsx
+4:23  Warning: 'Row' is defined but never used.  no-unused-vars
+4:28  Warning: 'Col' is defined but never used.  no-unused-vars
+43:9  Warning: 'fieldOptions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-category/modals/AssetCategoryFieldRequirementsModal.jsx
+4:26  Warning: 'Badge' is defined but never used.  no-unused-vars
+32:3  Warning: 'error' is assigned a value but never used.  no-unused-vars
+49:9  Warning: 'formatTimestamp' is assigned a value but never used.  no-unused-vars
+105:9  Warning: 'historyList' is assigned a value but never used.  no-unused-vars
+160:9  Warning: 'selectedFields' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-category/page.jsx
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+100:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+101:25  Warning: 'handleResetFilter' is assigned a value but never used.  no-unused-vars
+159:9  Warning: 'openRequirementsModal' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-fuel-log/page.jsx
+15:10  Warning: 'useModal' is defined but never used.  no-unused-vars
+84:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-maintenance-plan/page.jsx
+15:10  Warning: 'useModal' is defined but never used.  no-unused-vars
+78:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-meter-reading/modals/AssetMeterReadingModal.jsx
+21:3  Warning: 'companyName' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-meter-reading/page.jsx
+15:10  Warning: 'useModal' is defined but never used.  no-unused-vars
+77:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-sub-category/modals/AssetSubCategoryFieldRequirementsModal.jsx
+36:3  Warning: 'error' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-sub-category/page.jsx
+83:25  Warning: 'handleResetFilter' is assigned a value but never used.  no-unused-vars
+145:9  Warning: 'handleOpenEdit' is assigned a value but never used.  no-unused-vars
+194:9  Warning: 'canResetFilter' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx
+5:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+5:58  Warning: 'Table' is defined but never used.  no-unused-vars
+6:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+11:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+36:7  Warning: 'getEmployeeName' is assigned a value but never used.  no-unused-vars
+37:7  Warning: 'getEmployeeDesignation' is assigned a value but never used.  no-unused-vars
+210:9  Warning: 'handleStartEdit' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-subcategory-signatory/page.jsx
+97:25  Warning: 'handleResetFilter' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-work-log/modals/AssetWorkLogModal.jsx
+11:7  Warning: 'EMPTY_FORM' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/asset-work-log/page.jsx
+49:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+50:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/my-asset-requests/modals/AssetRequestModal.jsx
+3:21  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/asset-management/my-asset-return-requests/modals/AssetReturnRequestModal.jsx
+3:21  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/attendance-regularization-request/page.jsx
+5:121  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+5:131  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+5:185  Warning: 'ButtonGroup' is defined but never used.  no-unused-vars
+33:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+73:28  Warning: 'setSelectedStatus' is assigned a value but never used.  no-unused-vars
+89:12  Warning: 'showAttendanceModal' is assigned a value but never used.  no-unused-vars
+89:33  Warning: 'setShowAttendanceModal' is assigned a value but never used.  no-unused-vars
+592:11  Warning: 'createDateTimeWithDate' is assigned a value but never used.  no-unused-vars
+640:11  Warning: 'formatAttendanceTime' is assigned a value but never used.  no-unused-vars
+699:23  Warning: 'data' is assigned a value but never used.  no-unused-vars
+935:11  Warning: 'formatTime' is assigned a value but never used.  no-unused-vars
+1109:11  Warning: 'handleCreateTabClick' is assigned a value but never used.  no-unused-vars
+1514:93  Warning: 'idx' is defined but never used.  no-unused-vars
+1940:63  Warning: 'newDate' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/attendance-settings/page.jsx
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/employee-specific-holidays/page.jsx
+208:12  Warning: 'bulkUpdateData' is assigned a value but never used.  no-unused-vars
+208:28  Warning: 'setBulkUpdateData' is assigned a value but never used.  no-unused-vars
+221:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+383:31  Warning: 'errorMessages' is assigned a value but never used.  no-unused-vars
+432:31  Warning: 'errorMessages' is assigned a value but never used.  no-unused-vars
+667:11  Warning: 'getEmployeeInfo' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/holiday/page.jsx
+5:110  Warning: 'Tab' is defined but never used.  no-unused-vars
+5:115  Warning: 'Tabs' is defined but never used.  no-unused-vars
+57:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+468:11  Warning: 'filterOptions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/manual-attendance/page.jsx
+88:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+115:12  Warning: 'allEmployees' is assigned a value but never used.  no-unused-vars
+125:12  Warning: 'showScrollIndicators' is assigned a value but never used.  no-unused-vars
+126:12  Warning: 'canScrollLeft' is assigned a value but never used.  no-unused-vars
+127:12  Warning: 'canScrollRight' is assigned a value but never used.  no-unused-vars
+161:11  Warning: 'isToday' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/overtime-records/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+105:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+430:11  Warning: 'filteredEmployeesForFilter' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/overtime-types/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+61:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/record-attendance/components/AttendanceRecordFilters.jsx
+27:5  Warning: 'companies' is assigned a value but never used.  no-unused-vars
+28:5  Warning: 'locations' is assigned a value but never used.  no-unused-vars
+29:5  Warning: 'departments' is assigned a value but never used.  no-unused-vars
+30:5  Warning: 'searchTerm' is assigned a value but never used.  no-unused-vars
+31:5  Warning: 'filteredAndSearchedRecords' is assigned a value but never used.  no-unused-vars
+32:5  Warning: 'safeCompare' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/record-attendance/components/AttendanceRecordTableSection.jsx
+22:3  Warning: 'employeeData' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/record-attendance/components/AttendanceStatistics.jsx
+18:9  Warning: 'date' is assigned a value but never used.  no-unused-vars
+19:9  Warning: 'weekday' is assigned a value but never used.  no-unused-vars
+20:9  Warning: 'isHoliday' is assigned a value but never used.  no-unused-vars
+21:9  Warning: 'holidayName' is assigned a value but never used.  no-unused-vars
+22:9  Warning: 'holidayInfo' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/record-attendance/hooks/useAttendanceRecordTableConfig.js
+39:5  Warning: 'formatTimeHours' is defined but never used.  no-unused-vars
+45:5  Warning: 'currentPage' is assigned a value but never used.  no-unused-vars
+46:5  Warning: 'pageSize' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/record-attendance/page.jsx
+6:8  Warning: 'Link' is defined but never used.  no-unused-vars
+10:3  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+12:3  Warning: 'CardTitle' is defined but never used.  no-unused-vars
+17:3  Warning: 'InputGroup' is defined but never used.  no-unused-vars
+20:3  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+23:3  Warning: 'OverlayTrigger' is defined but never used.  no-unused-vars
+24:3  Warning: 'Tooltip' is defined but never used.  no-unused-vars
+25:3  Warning: 'Collapse' is defined but never used.  no-unused-vars
+37:8  Warning: 'PaginationBar' is defined but never used.  no-unused-vars
+38:8  Warning: 'TableView' is defined but never used.  no-unused-vars
+95:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+117:10  Warning: 'reportType' is assigned a value but never used.  no-unused-vars
+117:22  Warning: 'setReportType' is assigned a value but never used.  no-unused-vars
+132:9  Warning: 'companiesCache' is assigned a value but never used.  no-unused-vars
+157:24  Warning: 'setEmployeeData' is assigned a value but never used.  no-unused-vars
+185:9  Warning: 'urlDateUsed' is assigned a value but never used.  no-unused-vars
+728:9  Warning: 'safeCompare' is assigned a value but never used.  no-unused-vars
+770:9  Warning: 'attendanceStats' is assigned a value but never used.  no-unused-vars
+847:9  Warning: 'getWeekStartDate' is assigned a value but never used.  no-unused-vars
+1114:41  Warning: 'index' is defined but never used.  no-unused-vars
+1678:9  Warning: 'handleEmployeeReport' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/attendance/workshifts/page.jsx
+18:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+97:12  Warning: 'showEmployeeAssignmentModal' is assigned a value but never used.  no-unused-vars
+97:41  Warning: 'setShowEmployeeAssignmentModal' is assigned a value but never used.  no-unused-vars
+351:20  Warning: 'companiesData' is assigned a value but never used.  no-unused-vars
+351:35  Warning: 'departmentsData' is assigned a value but never used.  no-unused-vars
+351:52  Warning: 'locationsData' is assigned a value but never used.  no-unused-vars
+835:26  Warning: 'eventKey' is defined but never used.  no-unused-vars
+1639:75  Warning: 'company' is assigned a value but never used.  no-unused-vars
+1640:75  Warning: 'location' is assigned a value but never used.  no-unused-vars
+1663:75  Warning: 'company' is assigned a value but never used.  no-unused-vars
+2165:67  Warning: 'getInitials' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/company/page.jsx
+5:103  Warning: 'Badge' is defined but never used.  no-unused-vars
+88:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/company-department/page.jsx
+176:12  Warning: 'selectedCompany' is assigned a value but never used.  no-unused-vars
+176:29  Warning: 'setSelectedCompany' is assigned a value but never used.  no-unused-vars
+177:12  Warning: 'selectedLocation' is assigned a value but never used.  no-unused-vars
+177:30  Warning: 'setSelectedLocation' is assigned a value but never used.  no-unused-vars
+202:12  Warning: 'uploadedFile' is assigned a value but never used.  no-unused-vars
+203:12  Warning: 'showExcelUploadModal' is assigned a value but never used.  no-unused-vars
+218:12  Warning: 'inputMode' is assigned a value but never used.  no-unused-vars
+218:23  Warning: 'setInputMode' is assigned a value but never used.  no-unused-vars
+223:12  Warning: 'showCreateManagerModal' is assigned a value but never used.  no-unused-vars
+226:29  Warning: 'setManagerFormData' is assigned a value but never used.  no-unused-vars
+274:12  Warning: 'bulkAssignments' is assigned a value but never used.  no-unused-vars
+274:29  Warning: 'setBulkAssignments' is assigned a value but never used.  no-unused-vars
+275:12  Warning: 'availableEmployeesForBulk' is assigned a value but never used.  no-unused-vars
+275:39  Warning: 'setAvailableEmployeesForBulk' is assigned a value but never used.  no-unused-vars
+276:12  Warning: 'availableDepartmentsForBulk' is assigned a value but never used.  no-unused-vars
+276:41  Warning: 'setAvailableDepartmentsForBulk' is assigned a value but never used.  no-unused-vars
+287:12  Warning: 'csvData' is assigned a value but never used.  no-unused-vars
+288:12  Warning: 'csvPreview' is assigned a value but never used.  no-unused-vars
+297:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+918:23  Warning: 'text' is assigned a value but never used.  no-unused-vars
+1014:11  Warning: 'handleBulkDepartmentTypeChange' is assigned a value but never used.  no-unused-vars
+1027:11  Warning: 'processCsvRow' is assigned a value but never used.  no-unused-vars
+1027:39  Warning: 'rowNumber' is defined but never used.  no-unused-vars
+1152:19  Warning: 'allExpectedHeaders' is assigned a value but never used.  no-unused-vars
+1216:11  Warning: 'checkDuplicateDepartmentNames' is assigned a value but never used.  no-unused-vars
+1406:11  Warning: 'handleExcelUploadSubmit' is assigned a value but never used.  no-unused-vars
+1439:11  Warning: 'handleExcelUploadClick' is assigned a value but never used.  no-unused-vars
+1511:11  Warning: 'getDepartmentTypeNames' is assigned a value but never used.  no-unused-vars
+1519:11  Warning: 'getParentDepartmentName' is assigned a value but never used.  no-unused-vars
+1799:34  Warning: 'index' is defined but never used.  no-unused-vars
+2145:11  Warning: 'handleCreateManagerSubmit' is assigned a value but never used.  no-unused-vars
+4877:105  Warning: 'prevIndex' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/company-department-type/page.jsx
+5:103  Warning: 'Badge' is defined but never used.  no-unused-vars
+44:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/company-group/page.jsx
+5:103  Warning: 'Badge' is defined but never used.  no-unused-vars
+55:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/company-location/page.jsx
+60:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+166:11  Warning: 'handleItemsPerPageChange' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/company-relationship/page.jsx
+50:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/designation/page.jsx
+235:12  Warning: 'uploadedFile' is assigned a value but never used.  no-unused-vars
+235:26  Warning: 'setUploadedFile' is assigned a value but never used.  no-unused-vars
+258:12  Warning: 'filteredDepartments' is assigned a value but never used.  no-unused-vars
+268:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+1021:11  Warning: 'filteredDesignationEmployees' is assigned a value but never used.  no-unused-vars
+1424:19  Warning: 'optionalHeaders' is assigned a value but never used.  no-unused-vars
+1701:11  Warning: 'getCompanyLocationText' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/employee-id-settings/page.jsx
+72:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/business-company/industry/page.jsx
+44:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/core-hr/generate-documents/page.jsx
+64:11  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+618:19  Warning: 'totalRequested' is assigned a value but never used.  no-unused-vars
+620:19  Warning: 'newlyGenerated' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/dashboards/analytics/page.jsx
+4:73  Warning: 'ListGroup' is defined but never used.  no-unused-vars
+23:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+26:5  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+57:9  Warning: 'appointmentLocationDetails' is assigned a value but never used.  no-unused-vars
+58:9  Warning: 'workingLocationDetails' is assigned a value but never used.  no-unused-vars
+62:9  Warning: 'appointmentLocationLoading' is assigned a value but never used.  no-unused-vars
+63:9  Warning: 'workingLocationLoading' is assigned a value but never used.  no-unused-vars
+79:10  Warning: 'workScheduleLoading' is assigned a value but never used.  no-unused-vars
+124:10  Warning: 'hoveredEmployee' is assigned a value but never used.  no-unused-vars
+124:27  Warning: 'setHoveredEmployee' is assigned a value but never used.  no-unused-vars
+398:9  Warning: 'isFutureDate' is assigned a value but never used.  no-unused-vars
+760:9  Warning: 'fetchEmployeeCalendar' is assigned a value but never used.  no-unused-vars
+1024:123  Warning: 'salaryVisible' is assigned a value but never used.  no-unused-vars
+1219:11  Warning: 'today' is assigned a value but never used.  no-unused-vars
+1799:13  Warning: 'fromCenterY' is assigned a value but never used.  no-unused-vars
+1801:13  Warning: 'toCenterY' is assigned a value but never used.  no-unused-vars
+2352:9  Warning: 'getEmployeeAttendanceChart' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/dashboards/hr-dashboard/page.jsx
+48:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+51:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+73:24  Warning: 'setRefreshKey' is assigned a value but never used.  no-unused-vars
+79:12  Warning: 'employeeSearchTerm' is assigned a value but never used.  no-unused-vars
+79:32  Warning: 'setEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+95:12  Warning: 'alert' is assigned a value but never used.  no-unused-vars
+1515:11  Warning: 'EmployeeExcelExportModal' is assigned a value but never used.  no-unused-vars
+1958:11  Warning: 'resetFilters' is assigned a value but never used.  no-unused-vars
+2866:11  Warning: 'handleEmployeeExcelExport' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/dashboards/my-attendance-report/page.jsx
+4:102  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+12:10  Warning: 'Line' is defined but never used.  no-unused-vars
+60:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+77:12  Warning: 'loading' is assigned a value but never used.  no-unused-vars
+77:21  Warning: 'setLoading' is assigned a value but never used.  no-unused-vars
+96:28  Warning: 'setDownloadFormat' is assigned a value but never used.  no-unused-vars
+119:11  Warning: 'isAnySectionLoading' is assigned a value but never used.  no-unused-vars
+667:11  Warning: 'StatCard' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/components/EmployeeAttendanceChart.jsx
+8:36  Warning: 'employeeId' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/components/EmployeeDocuments.jsx
+189:86  Warning: 'index' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/components/EmployeeProfileCard.jsx
+171:11  Warning: 'handleEditEmployee' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/components/EmployeeRecentActivities.jsx
+133:52  Warning: 'index' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/components/EmployeeWorkSchedule.jsx
+5:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+7:33  Warning: 'employeeId' is defined but never used.  no-unused-vars
+17:11  Warning: 'formatTime' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/edit/components/EditEmployee.jsx
+3:31  Warning: 'getValues' is defined but never used.  no-unused-vars
+32:3  Warning: 'createEmployeeWorkSchedule' is defined but never used.  no-unused-vars
+33:3  Warning: 'updateEmployeeWorkSchedule' is defined but never used.  no-unused-vars
+494:5  Warning: 'handleSubmit' is assigned a value but never used.  no-unused-vars
+1092:36  Warning: 'fileName' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/edit/components/EmployeeEditCard.jsx
+5:8  Warning: 'Link' is defined but never used.  no-unused-vars
+6:36  Warning: 'Badge' is defined but never used.  no-unused-vars
+7:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/edit/page.jsx
+25:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+28:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+61:12  Warning: 'salaryStructureLoading' is assigned a value but never used.  no-unused-vars
+212:11  Warning: 'handleRetry' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/[employeeId]/page.jsx
+8:5  Warning: 'deleteEmployeeSalaryStructureAssignment' is defined but never used.  no-unused-vars
+67:7  Warning: 'sanitizePercentage' is assigned a value but never used.  no-unused-vars
+81:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+84:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+109:12  Warning: 'showSalaryDeleteModal' is assigned a value but never used.  no-unused-vars
+109:35  Warning: 'setShowSalaryDeleteModal' is assigned a value but never used.  no-unused-vars
+110:12  Warning: 'salaryToDelete' is assigned a value but never used.  no-unused-vars
+110:28  Warning: 'setSalaryToDelete' is assigned a value but never used.  no-unused-vars
+122:12  Warning: 'alert' is assigned a value but never used.  no-unused-vars
+906:11  Warning: 'getStatusColor' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/add-employee/components/AddEmployee.jsx
+21:94  Warning: 'Badge' is defined but never used.  no-unused-vars
+51:10  Warning: 'salaryStructures' is assigned a value but never used.  no-unused-vars
+51:28  Warning: 'setSalaryStructures' is assigned a value but never used.  no-unused-vars
+211:5  Warning: 'trigger' is assigned a value but never used.  no-unused-vars
+711:9  Warning: 'dateValue' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/add-employee/page.jsx
+15:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+18:5  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+30:10  Warning: 'formData' is assigned a value but never used.  no-unused-vars
+31:10  Warning: 'photoPreview' is assigned a value but never used.  no-unused-vars
+32:10  Warning: 'completedTabs' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/company-termination/page.jsx
+18:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-allowances/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+49:12  Warning: 'showEditEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+52:12  Warning: 'editEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+77:12  Warning: 'bulkData' is assigned a value but never used.  no-unused-vars
+77:22  Warning: 'setBulkData' is assigned a value but never used.  no-unused-vars
+93:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+223:11  Warning: 'fetchEmployeeAllowances' is assigned a value but never used.  no-unused-vars
+334:11  Warning: 'getFilteredEmployees' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-deductions/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+51:12  Warning: 'showEditEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+54:12  Warning: 'editEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+79:12  Warning: 'bulkData' is assigned a value but never used.  no-unused-vars
+79:22  Warning: 'setBulkData' is assigned a value but never used.  no-unused-vars
+95:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+362:11  Warning: 'getFilteredEmployees' is assigned a value but never used.  no-unused-vars
+733:19  Warning: 'today' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-hierarchy/page.jsx
+5:110  Warning: 'Tab' is defined but never used.  no-unused-vars
+5:115  Warning: 'Tabs' is defined but never used.  no-unused-vars
+5:121  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+20:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+53:12  Warning: 'lastPanOffset' is assigned a value but never used.  no-unused-vars
+259:12  Warning: 'showAnalyticsModal' is assigned a value but never used.  no-unused-vars
+259:32  Warning: 'setShowAnalyticsModal' is assigned a value but never used.  no-unused-vars
+598:11  Warning: 'bulkUpdateHierarchies' is assigned a value but never used.  no-unused-vars
+1279:19  Warning: 'nodeHeight' is assigned a value but never used.  no-unused-vars
+1404:15  Warning: 'minX' is assigned a value but never used.  no-unused-vars
+1485:53  Warning: 'index' is defined but never used.  no-unused-vars
+1830:59  Warning: 'manager' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-investment/page.jsx
+18:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+120:25  Warning: 'field' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-list/page.jsx
+8:19  Warning: 'OverlayTrigger' is defined but never used.  no-unused-vars
+8:35  Warning: 'Tooltip' is defined but never used.  no-unused-vars
+15:13  Warning: 'XLSX' is defined but never used.  no-unused-vars
+84:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+87:5  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+171:10  Warning: 'employeeSearchTerm' is assigned a value but never used.  no-unused-vars
+171:30  Warning: 'setEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+174:10  Warning: 'templates' is assigned a value but never used.  no-unused-vars
+175:10  Warning: 'templatesLoading' is assigned a value but never used.  no-unused-vars
+176:10  Warning: 'salaryStructures' is assigned a value but never used.  no-unused-vars
+177:10  Warning: 'salaryStructuresLoading' is assigned a value but never used.  no-unused-vars
+207:10  Warning: 'attendanceReportType' is assigned a value but never used.  no-unused-vars
+207:32  Warning: 'setAttendanceReportType' is assigned a value but never used.  no-unused-vars
+544:9  Warning: 'fetchTemplates' is assigned a value but never used.  no-unused-vars
+565:9  Warning: 'fetchSalaryStructures' is assigned a value but never used.  no-unused-vars
+1184:11  Warning: 'contentType' is assigned a value but never used.  no-unused-vars
+1465:9  Warning: 'convertToDate' is assigned a value but never used.  no-unused-vars
+1790:9  Warning: 'getStatusColor' is assigned a value but never used.  no-unused-vars
+1807:36  Warning: 'file' is defined but never used.  no-unused-vars
+3015:58  Warning: 'idx' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-loan-request/page.jsx
+23:9  Warning: 'API_BASE_URL' is assigned a value but never used.  no-unused-vars
+24:9  Warning: 'API_TOKEN' is assigned a value but never used.  no-unused-vars
+38:39  Warning: 'setEmployeeSpecificLoanAmounts' is assigned a value but never used.  no-unused-vars
+39:30  Warning: 'setEligibilityLoading' is assigned a value but never used.  no-unused-vars
+74:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+399:19  Warning: 'value' is assigned a value but never used.  no-unused-vars
+428:15  Warning: 'data' is assigned a value but never used.  no-unused-vars
+463:15  Warning: 'data' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-resignation/page.jsx
+35:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+482:11  Warning: 'getDeleteMessage' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-salary-advance-request/page.jsx
+5:132  Warning: 'Nav' is defined but never used.  no-unused-vars
+62:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-salary-management/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+58:28  Warning: 'setSalaryAnalysis' is assigned a value but never used.  no-unused-vars
+65:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+68:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-salary-structures/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+199:12  Warning: 'filteredEmployees' is assigned a value but never used.  no-unused-vars
+199:31  Warning: 'setFilteredEmployees' is assigned a value but never used.  no-unused-vars
+226:12  Warning: 'selectedEmployee' is assigned a value but never used.  no-unused-vars
+255:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+1883:77  Warning: 'index' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-working-location-transfer/page.jsx
+259:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+260:18  Warning: 'permissionsLoading' is assigned a value but never used.  no-unused-vars
+453:53  Warning: 'company' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-working-location-transfer-approval/page.jsx
+6:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+146:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+183:12  Warning: 'detailedApprovalData' is assigned a value but never used.  no-unused-vars
+183:34  Warning: 'setDetailedApprovalData' is assigned a value but never used.  no-unused-vars
+184:12  Warning: 'loadingDetailedData' is assigned a value but never used.  no-unused-vars
+184:33  Warning: 'setLoadingDetailedData' is assigned a value but never used.  no-unused-vars
+193:12  Warning: 'startDate' is assigned a value but never used.  no-unused-vars
+193:23  Warning: 'setStartDate' is assigned a value but never used.  no-unused-vars
+194:12  Warning: 'endDate' is assigned a value but never used.  no-unused-vars
+194:21  Warning: 'setEndDate' is assigned a value but never used.  no-unused-vars
+208:12  Warning: 'showOverrideModal' is assigned a value but never used.  no-unused-vars
+377:11  Warning: 'checkCanApproveOrReject' is assigned a value but never used.  no-unused-vars
+506:11  Warning: 'handleOverrideConfirmed' is assigned a value but never used.  no-unused-vars
+516:11  Warning: 'handleOverrideCancelled' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/employee-working-location-transfer-signatory/page.jsx
+20:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+21:18  Warning: 'permissionsLoading' is assigned a value but never used.  no-unused-vars
+44:30  Warning: 'setLoadingEmployees' is assigned a value but never used.  no-unused-vars
+364:11  Warning: 'handleEmployeeToggle' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/termination-approval/page.jsx
+18:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+86:11  Warning: 'TERMINATION_TYPES' is assigned a value but never used.  no-unused-vars
+309:11  Warning: 'handleWorkflowInputChange' is assigned a value but never used.  no-unused-vars
+417:11  Warning: 'handleCreateWorkflowClick' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/employees/termination-signatory/page.jsx
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+99:11  Warning: 'formatDate' is assigned a value but never used.  no-unused-vars
+810:59  Warning: 'item' is defined but never used.  no-unused-vars
+859:59  Warning: 'item' is defined but never used.  no-unused-vars
+988:59  Warning: 'item' is defined but never used.  no-unused-vars
+1037:59  Warning: 'item' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/erp-signatory/erp-signatory-layers/page.jsx
+137:30  Warning: 'setLoadingEmployees' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/bin-location/[id]/page.jsx
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/bin-location/page.jsx
+3:10  Warning: 'useCallback' is defined but never used.  no-unused-vars
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx
+3:10  Warning: 'CardHeader' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx
+4:10  Warning: 'CardHeader' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item/components/ItemSuppliersTab.jsx
+3:10  Warning: 'CardHeader' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx
+4:10  Warning: 'CardHeader' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item/components/ItemUomsTab.jsx
+4:10  Warning: 'CardHeader' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item/modals/CreateItemModal.jsx
+15:3  Warning: 'rawSubCategories' is assigned a value but never used.  no-unused-vars
+16:3  Warning: 'subCategoryOptions' is assigned a value but never used.  no-unused-vars
+58:10  Warning: 'loadingSubCategories' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item-category/[id]/page.jsx
+11:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item-category/page.jsx
+3:10  Warning: 'useCallback' is defined but never used.  no-unused-vars
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/item-sub-category/[id]/page.jsx
+11:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/material-issue/[id]/page.jsx
+4:33  Warning: 'Modal' is defined but never used.  no-unused-vars
+10:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/material-issue/components/LineItemsTable.jsx
+4:38  Warning: 'Form' is defined but never used.  no-unused-vars
+4:44  Warning: 'Spinner' is defined but never used.  no-unused-vars
+10:8  Warning: 'UniversalSearchableDropdown' is defined but never used.  no-unused-vars
+291:9  Warning: 'formatQty' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/material-issue/hooks/useLineItemsTable.js
+53:25  Warning: 'record' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/material-issue/page.jsx
+3:31  Warning: 'useCallback' is defined but never used.  no-unused-vars
+9:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+25:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+42:5  Warning: 'costCenters' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/opening-stock/[id]/page.jsx
+4:33  Warning: 'Modal' is defined but never used.  no-unused-vars
+9:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/physical-count/[id]/page.jsx
+4:68  Warning: 'Spinner' is defined but never used.  no-unused-vars
+252:9  Warning: 'isDraft' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/qc-inspection/[id]/page.jsx
+17:8  Warning: 'SubmitReverseButtons' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/qc-inspection/components/DebitNoteTab.jsx
+3:10  Warning: 'useState' is defined but never used.  no-unused-vars
+3:40  Warning: 'useCallback' is defined but never used.  no-unused-vars
+16:74  Warning: 'showAlert' is defined but never used.  no-unused-vars
+18:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/qc-inspection/components/QcTab.jsx
+5:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx
+4:33  Warning: 'Modal' is defined but never used.  no-unused-vars
+10:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-adjustment/components/PhysicalCountTab.jsx
+5:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-adjustment/components/StockAdjustmentTab.jsx
+3:40  Warning: 'useCallback' is defined but never used.  no-unused-vars
+6:10  Warning: 'useModal' is defined but never used.  no-unused-vars
+9:8  Warning: 'useDebounceSearchSync' is defined but never used.  no-unused-vars
+20:95  Warning: 'showAlert' is defined but never used.  no-unused-vars
+21:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-management/components/StockAnalyticsTab.jsx
+5:43  Warning: 'Table' is defined but never used.  no-unused-vars
+650:7  Warning: Custom fonts not added in `pages/_document.js` will only load for a single page. This is discouraged. See: https://nextjs.org/docs/messages/no-page-custom-font  @next/next/no-page-custom-font
+
+./src/app/(admin)/inventory-management/stock-management/components/StockLedgerTab.jsx
+3:21  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-transfer/[id]/page.jsx
+4:33  Warning: 'Modal' is defined but never used.  no-unused-vars
+9:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+18:8  Warning: 'SubmitReverseButtons' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-transfer/components/LineItemsTable.jsx
+4:38  Warning: 'Form' is defined but never used.  no-unused-vars
+4:44  Warning: 'Spinner' is defined but never used.  no-unused-vars
+9:8  Warning: 'UniversalSearchableDropdown' is defined but never used.  no-unused-vars
+27:3  Warning: 'data' is assigned a value but never used.  no-unused-vars
+288:9  Warning: 'formatQty' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-transfer/hooks/useLineItemsTable.js
+53:25  Warning: 'record' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/stock-transfer/page.jsx
+3:31  Warning: 'useCallback' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/unit-of-measurement/[id]/page.jsx
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+4:10  Warning: 'Col' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/unit-of-measurement/components/UomFilters.jsx
+13:3  Warning: 'onClearFilters' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/unit-of-measurement/page.jsx
+3:10  Warning: 'useCallback' is defined but never used.  no-unused-vars
+3:34  Warning: 'useMemo' is defined but never used.  no-unused-vars
+41:14  Warning: 'refetchUtils' is assigned a value but never used.  no-unused-vars
+71:5  Warning: 'handleFilterChange' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/inventory-management/uom-conversion/page.jsx
+3:10  Warning: 'useCallback' is defined but never used.  no-unused-vars
+41:14  Warning: 'refetchUtils' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/investment/investment-approval/page.jsx
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+59:12  Warning: 'approvalId' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/investment/investment-signatory/page.jsx
+18:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+123:11  Warning: 'fetchEmployees' is assigned a value but never used.  no-unused-vars
+789:55  Warning: 'employee' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/employee-encashment/page.jsx
+5:126  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+130:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+156:12  Warning: 'encashmentPolicy' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/employee-leave/page.jsx
+21:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+706:42  Warning: 'index' is defined but never used.  no-unused-vars
+1050:11  Warning: 'getPolicyName' is assigned a value but never used.  no-unused-vars
+1571:82  Warning: 'idx' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/encashment-approval/page.jsx
+135:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/encashment-signatory-layers/page.jsx
+178:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/hr-encashment/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:38  Warning: 'CardHeader' is defined but never used.  no-unused-vars
+5:50  Warning: 'CardTitle' is defined but never used.  no-unused-vars
+7:53  Warning: 'useRef' is defined but never used.  no-unused-vars
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+20:18  Warning: 'permissionsLoading' is assigned a value but never used.  no-unused-vars
+38:12  Warning: 'companies' is assigned a value but never used.  no-unused-vars
+38:23  Warning: 'setCompanies' is assigned a value but never used.  no-unused-vars
+42:12  Warning: 'modalDataLoading' is assigned a value but never used.  no-unused-vars
+42:30  Warning: 'setModalDataLoading' is assigned a value but never used.  no-unused-vars
+51:29  Warning: 'setSelectedCompany' is assigned a value but never used.  no-unused-vars
+53:30  Warning: 'setSelectedEmployee' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/hr-leave-requests/components/HrLeaveRequestsFilters.jsx
+1:38  Warning: 'useCallback' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/hr-leave-requests/page.jsx
+5:50  Warning: 'CardTitle' is defined but never used.  no-unused-vars
+14:8  Warning: 'FileUploadComponent' is defined but never used.  no-unused-vars
+22:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+30:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+63:10  Warning: 'loadingHolidays' is assigned a value but never used.  no-unused-vars
+135:9  Warning: 'statusOptions' is assigned a value but never used.  no-unused-vars
+203:9  Warning: 'uniqueLocations' is assigned a value but never used.  no-unused-vars
+607:9  Warning: 'validateDates' is assigned a value but never used.  no-unused-vars
+1435:9  Warning: 'getPolicyName' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/leave-approval/page.jsx
+86:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+113:12  Warning: 'pendingApprovals' is assigned a value but never used.  no-unused-vars
+113:30  Warning: 'setPendingApprovals' is assigned a value but never used.  no-unused-vars
+428:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+568:28  Warning: 'response' is assigned a value but never used.  no-unused-vars
+880:11  Warning: 'canUserActOnApproval' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/leave-balance/page.jsx
+169:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/leave-policy/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+20:18  Warning: 'permissionsLoading' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/leave-reports/page.jsx
+5:77  Warning: 'InputGroup' is defined but never used.  no-unused-vars
+5:119  Warning: 'Modal' is defined but never used.  no-unused-vars
+20:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+436:11  Warning: 'exportReport' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/leave-management/signatory-layers/page.jsx
+197:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+609:11  Warning: 'getDepartmentName' is assigned a value but never used.  no-unused-vars
+864:31  Warning: 'signatoryCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-analytics/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:77  Warning: 'Modal' is defined but never used.  no-unused-vars
+5:84  Warning: 'InputGroup' is defined but never used.  no-unused-vars
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+225:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+228:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+520:11  Warning: 'clearEmployeeFilter' is assigned a value but never used.  no-unused-vars
+609:11  Warning: 'applyFilters' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-approval/components/ApprovalRejectModal.jsx
+23:5  Warning: 'getStatusBadge' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-approval/page.jsx
+43:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-calculator/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:77  Warning: 'Modal' is defined but never used.  no-unused-vars
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+5:141  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+23:10  Warning: 'Line' is defined but never used.  no-unused-vars
+23:16  Warning: 'Bar' is defined but never used.  no-unused-vars
+23:21  Warning: 'Pie' is defined but never used.  no-unused-vars
+99:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+102:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+631:11  Warning: 'renderFormField' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/components/BulkUploadModal.jsx
+19:5  Warning: 'setUploadResult' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/components/CreateLoanModal.jsx
+19:5  Warning: 'setFormData' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/components/DetailModal.jsx
+16:5  Warning: 'loanTypes' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/components/EditLoanModal.jsx
+19:5  Warning: 'setFormData' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/components/ExportModal.jsx
+18:5  Warning: 'locations' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/components/PeriodicExportModal.jsx
+17:5  Warning: 'locations' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-management/page.jsx
+41:11  Warning: 'API_BASE_URL' is assigned a value but never used.  no-unused-vars
+45:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-repayments/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+294:12  Warning: 'loanFilter' is assigned a value but never used.  no-unused-vars
+294:24  Warning: 'setLoanFilter' is assigned a value but never used.  no-unused-vars
+323:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+326:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+627:11  Warning: 'totalInterest' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-reports/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:77  Warning: 'Modal' is defined but never used.  no-unused-vars
+5:84  Warning: 'InputGroup' is defined but never used.  no-unused-vars
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+23:10  Warning: 'Line' is defined but never used.  no-unused-vars
+23:16  Warning: 'Bar' is defined but never used.  no-unused-vars
+23:21  Warning: 'Pie' is defined but never used.  no-unused-vars
+81:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+84:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-settings/page.jsx
+28:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-signatory/page.jsx
+30:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+62:30  Warning: 'setLoadingEmployees' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/loan/loan-types/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+62:11  Warning: 'MAX_LOAN_CALCULATION_CHOICES' is assigned a value but never used.  no-unused-vars
+69:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-collection/components/MessFoodingCollectionTableSection.jsx
+49:3  Warning: 'isLocked' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-collection/hooks/useMessFoodingCollectionTableConfig.js
+11:3  Warning: 'messFoodingCollectionModal' is defined but never used.  no-unused-vars
+12:3  Warning: 'setModalMode' is defined but never used.  no-unused-vars
+13:3  Warning: 'router' is defined but never used.  no-unused-vars
+99:19  Warning: 'item' is defined but never used.  no-unused-vars
+114:19  Warning: 'item' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-collection/modals/MessFoodingBulkUploadModal.jsx
+2:24  Warning: 'Row' is defined but never used.  no-unused-vars
+2:29  Warning: 'Col' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-collection/modals/MessFoodingCollectionModal.jsx
+1:38  Warning: 'useMemo' is defined but never used.  no-unused-vars
+2:42  Warning: 'Badge' is defined but never used.  no-unused-vars
+49:10  Warning: 'selectedHeaderDetail' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-config/[pk]/page.jsx
+4:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+4:50  Warning: 'Form' is defined but never used.  no-unused-vars
+17:8  Warning: 'DeleteConfirmModal' is defined but never used.  no-unused-vars
+29:9  Warning: 'patchUrl' is assigned a value but never used.  no-unused-vars
+50:10  Warning: 'error' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-config/hooks/useMessFoodingTableConfig.js
+9:3  Warning: 'messFoodingModal' is defined but never used.  no-unused-vars
+10:3  Warning: 'recordHistory' is defined but never used.  no-unused-vars
+11:3  Warning: 'setModalMode' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-config/page.jsx
+7:43  Warning: 'useRef' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-disbursement/[pk]/page.jsx
+5:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+76:9  Warning: 'isPeriodOpen' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-disbursement/hooks/useMessFoodingDisbursementTableConfig.js
+9:3  Warning: 'messFoodingDisbursementModal' is defined but never used.  no-unused-vars
+10:3  Warning: 'setModalMode' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-disbursement/modals/MessFoodingDisbursementModal.jsx
+1:38  Warning: 'useMemo' is defined but never used.  no-unused-vars
+35:10  Warning: 'selectedHeaderDetail' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-header/[pk]/page.jsx
+15:8  Warning: 'useTimedState' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/mess-fooding/mess-fooding-header/hooks/useMessFoodingHeaderTableConfig.js
+8:3  Warning: 'messFoodingHeaderModal' is defined but never used.  no-unused-vars
+9:3  Warning: 'setModalMode' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/notifications/page.jsx
+310:9  Warning: 'fetchInitialDataFromAPI' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/pay-period/page.jsx
+5:110  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+69:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+118:11  Warning: 'fetchPayPeriodById' is assigned a value but never used.  no-unused-vars
+274:11  Warning: 'partialUpdatePayPeriod' is assigned a value but never used.  no-unused-vars
+658:11  Warning: 'filterOptions' is assigned a value but never used.  no-unused-vars
+1118:69  Warning: 'idx' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/payment-method-management/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:126  Warning: 'Nav' is defined but never used.  no-unused-vars
+5:131  Warning: 'Tabs' is defined but never used.  no-unused-vars
+5:137  Warning: 'Tab' is defined but never used.  no-unused-vars
+192:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+216:12  Warning: 'companies' is assigned a value but never used.  no-unused-vars
+627:11  Warning: 'handleCreateModalOpen' is assigned a value but never used.  no-unused-vars
+632:11  Warning: 'handleEditModalOpen' is assigned a value but never used.  no-unused-vars
+722:11  Warning: 'formatCredentials' is assigned a value but never used.  no-unused-vars
+740:15  Warning: 'required' is assigned a value but never used.  no-unused-vars
+977:11  Warning: 'renderCredentialsForm' is assigned a value but never used.  no-unused-vars
+978:15  Warning: 'required' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/payroll-approval/page.jsx
+20:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+304:11  Warning: 'handleShowPayrollView' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/payroll-record-management/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:126  Warning: 'Nav' is defined but never used.  no-unused-vars
+5:131  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+5:144  Warning: 'Tabs' is defined but never used.  no-unused-vars
+5:150  Warning: 'Tab' is defined but never used.  no-unused-vars
+18:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+41:12  Warning: 'employees' is assigned a value but never used.  no-unused-vars
+45:12  Warning: 'exportPayrollRun' is assigned a value but never used.  no-unused-vars
+51:12  Warning: 'exportLocations' is assigned a value but never used.  no-unused-vars
+51:29  Warning: 'setExportLocations' is assigned a value but never used.  no-unused-vars
+91:12  Warning: 'activeTab' is assigned a value but never used.  no-unused-vars
+91:23  Warning: 'setActiveTab' is assigned a value but never used.  no-unused-vars
+188:11  Warning: 'fetchEmployees' is assigned a value but never used.  no-unused-vars
+222:11  Warning: 'fetchRecordDetail' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/payroll-run-management/page.jsx
+5:126  Warning: 'Nav' is defined but never used.  no-unused-vars
+5:131  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+5:144  Warning: 'ButtonGroup' is defined but never used.  no-unused-vars
+21:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+109:12  Warning: 'showSummaryModal' is assigned a value but never used.  no-unused-vars
+113:12  Warning: 'payrollSummary' is assigned a value but never used.  no-unused-vars
+198:12  Warning: 'activeTab' is assigned a value but never used.  no-unused-vars
+198:23  Warning: 'setActiveTab' is assigned a value but never used.  no-unused-vars
+265:11  Warning: 'shouldShowOvertimeHours' is assigned a value but never used.  no-unused-vars
+273:11  Warning: 'handleSort' is assigned a value but never used.  no-unused-vars
+371:11  Warning: 'getAllCommentsFormatted' is assigned a value but never used.  no-unused-vars
+395:11  Warning: 'filteredRebateDepartments' is assigned a value but never used.  no-unused-vars
+921:56  Warning: 'companyId' is assigned a value but never used.  no-unused-vars
+1343:11  Warning: 'handleExport' is assigned a value but never used.  no-unused-vars
+1425:11  Warning: 'validateWorkingDaysEquation' is assigned a value but never used.  no-unused-vars
+1550:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+1626:11  Warning: 'updatePayrollRun' is assigned a value but never used.  no-unused-vars
+1947:11  Warning: 'fetchPayrollSummary' is assigned a value but never used.  no-unused-vars
+2041:11  Warning: 'calculateTotalIncome' is assigned a value but never used.  no-unused-vars
+2048:11  Warning: 'getAdvanceTotal' is assigned a value but never used.  no-unused-vars
+2052:11  Warning: 'getLoanTotal' is assigned a value but never used.  no-unused-vars
+2057:11  Warning: 'validateWorkDaysEquation' is assigned a value but never used.  no-unused-vars
+2382:23  Warning: 'updatedRecords' is assigned a value but never used.  no-unused-vars
+2623:11  Warning: 'handleLocationAdd' is assigned a value but never used.  no-unused-vars
+2632:11  Warning: 'handleLocationRemove' is assigned a value but never used.  no-unused-vars
+2639:11  Warning: 'getAvailableLocations' is assigned a value but never used.  no-unused-vars
+2647:11  Warning: 'getSelectedLocations' is assigned a value but never used.  no-unused-vars
+7171:55  Warning: 'payrollRunLocations' is assigned a value but never used.  no-unused-vars
+7514:79  Warning: 'isSelected' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/payroll-settings/page.jsx
+5:110  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+19:12  Warning: 'companies' is assigned a value but never used.  no-unused-vars
+70:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+582:11  Warning: 'getMonthName' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/payroll-signatory/page.jsx
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+39:12  Warning: 'employees' is assigned a value but never used.  no-unused-vars
+124:11  Warning: 'fetchEmployees' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/tax-brackets/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+73:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+388:11  Warning: 'handleBulkCreateClick' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/payroll/tax-management/page.jsx
+58:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/permissions/employee-permissions/page.jsx
+5:107  Warning: 'Accordion' is defined but never used.  no-unused-vars
+5:125  Warning: 'OverlayTrigger' is defined but never used.  no-unused-vars
+5:141  Warning: 'Tooltip' is defined but never used.  no-unused-vars
+23:18  Warning: 'pagePermissions' is assigned a value but never used.  no-unused-vars
+60:14  Warning: 'companyLoading' is assigned a value but never used.  no-unused-vars
+63:25  Warning: 'id' is defined but never used.  no-unused-vars
+81:9  Warning: 'employeesCache' is assigned a value but never used.  no-unused-vars
+108:10  Warning: 'actions' is assigned a value but never used.  no-unused-vars
+544:15  Warning: 'result' is assigned a value but never used.  no-unused-vars
+613:15  Warning: 'result' is assigned a value but never used.  no-unused-vars
+816:11  Warning: 'locationsToUpdate' is assigned a value but never used.  no-unused-vars
+918:9  Warning: 'getFeatureHierarchy' is assigned a value but never used.  no-unused-vars
+1041:9  Warning: 'getAssignedPermissionIds' is assigned a value but never used.  no-unused-vars
+1129:15  Warning: 'result' is assigned a value but never used.  no-unused-vars
+1171:15  Warning: 'result' is assigned a value but never used.  no-unused-vars
+1188:9  Warning: 'bulkAssignPermissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/permissions/employee-role-assign/page.jsx
+21:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+53:9  Warning: 'companyId' is assigned a value but never used.  no-unused-vars
+273:11  Warning: 'handleDragStart' is assigned a value but never used.  no-unused-vars
+281:11  Warning: 'handleDragOver' is assigned a value but never used.  no-unused-vars
+286:11  Warning: 'handleDrop' is assigned a value but never used.  no-unused-vars
+640:38  Warning: 'index' is defined but never used.  no-unused-vars
+690:38  Warning: 'empId' is defined but never used.  no-unused-vars
+744:11  Warning: 'assignRoleToEmployee' is assigned a value but never used.  no-unused-vars
+778:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+805:11  Warning: 'removeRoleFromEmployee' is assigned a value but never used.  no-unused-vars
+838:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/permissions/role-management/page.jsx
+5:139  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/permissions/role-permissions/page.jsx
+5:114  Warning: 'OverlayTrigger' is defined but never used.  no-unused-vars
+5:130  Warning: 'Tooltip' is defined but never used.  no-unused-vars
+18:22  Warning: 'pagePermissions' is assigned a value but never used.  no-unused-vars
+19:18  Warning: 'permissionsLoading' is assigned a value but never used.  no-unused-vars
+61:12  Warning: 'actions' is assigned a value but never used.  no-unused-vars
+239:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+298:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+710:15  Warning: 'locationsToUpdate' is assigned a value but never used.  no-unused-vars
+799:23  Warning: 'result' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx
+4:17  Warning: 'Button' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx
+277:138  Warning: 'saved' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx
+5:26  Warning: 'Col' is defined but never used.  no-unused-vars
+5:31  Warning: 'Row' is defined but never used.  no-unused-vars
+8:8  Warning: 'InfoAlert' is defined but never used.  no-unused-vars
+13:8  Warning: 'useModuleUtils' is defined but never used.  no-unused-vars
+18:10  Warning: 'formatAmount' is defined but never used.  no-unused-vars
+25:42  Warning: 'budgetCategoryApi' is defined but never used.  no-unused-vars
+50:9  Warning: 'router' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/budget/components/modals/LoadBoqModal.jsx
+3:31  Warning: 'useCallback' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/budget/components/tabs/LinesTab.jsx
+4:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx
+4:8  Warning: 'InfoAlert' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/quality/components/tabs/DefectsTab.jsx
+2:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+12:8  Warning: 'formatDate' is defined but never used.  no-unused-vars
+40:7  Warning: 'sevColor' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/quality/components/tabs/NcrsTab.jsx
+37:5  Warning: 'searchText' is assigned a value but never used.  no-unused-vars
+38:5  Warning: 'setSearchText' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/quality/hooks/useKpisTableConfig.js
+4:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/risk/components/modals/ResponsesModal.jsx
+30:10  Warning: 'utilsLoading' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/risk/hooks/useRiskTableConfig.js
+9:61  Warning: 'onResponses' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx
+7:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx
+33:5  Warning: 'apiError' is assigned a value but never used.  no-unused-vars
+34:5  Warning: 'setApiError' is assigned a value but never used.  no-unused-vars
+54:5  Warning: 'searchText' is assigned a value but never used.  no-unused-vars
+55:5  Warning: 'setSearchText' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx
+35:5  Warning: 'apiError' is assigned a value but never used.  no-unused-vars
+36:5  Warning: 'setApiError' is assigned a value but never used.  no-unused-vars
+56:5  Warning: 'searchText' is assigned a value but never used.  no-unused-vars
+57:5  Warning: 'setSearchText' is assigned a value but never used.  no-unused-vars
+95:29  Warning: 'searchPlaceholder' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/components/tabs/register/RegisterTab.jsx
+2:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+3:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+103:10  Warning: 'metricsLoading' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/hooks/useDecisionTableConfig.js
+13:3  Warning: 'onSubmit' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/components/ScopeAndDeliverables.jsx
+4:33  Warning: 'Button' is defined but never used.  no-unused-vars
+5:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx
+4:17  Warning: 'Button' is defined but never used.  no-unused-vars
+11:8  Warning: 'InfoAlert' is defined but never used.  no-unused-vars
+27:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/baselines/components/BaselineModal.jsx
+4:23  Warning: 'Button' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx
+4:39  Warning: 'Table' is defined but never used.  no-unused-vars
+11:8  Warning: 'InfoAlert' is defined but never used.  no-unused-vars
+20:24  Warning: 'formatCeil3Decimals' is defined but never used.  no-unused-vars
+33:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+71:10  Warning: 'categories' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/components/AddLineModal.jsx
+4:23  Warning: 'Button' is defined but never used.  no-unused-vars
+5:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx
+3:44  Warning: 'useMemo' is defined but never used.  no-unused-vars
+4:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+10:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+26:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/change-request/components/ChangeRequestFilters.jsx
+2:55  Warning: 'Form' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/page.jsx
+11:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+50:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx
+34:9  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx
+4:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/comparative-statement/[id]/page.jsx
+11:8  Warning: 'SubmitResubmitReverseButtons' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/purchase-order/[id]/page.jsx
+12:8  Warning: 'RecordHistoryModal' is defined but never used.  no-unused-vars
+18:8  Warning: 'PurchaseOrderStatusHistoryModal' is defined but never used.  no-unused-vars
+26:8  Warning: 'SubmitResubmitReverseButtons' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/raised-requisitions-for-purchase/components/RaisedRequisitionFilters.jsx
+4:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx
+19:8  Warning: 'SubmitResubmitReverseButtons' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/supplier-quotation/page.jsx
+9:10  Warning: 'useModal' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/vendor-bill/components/VendorBillTableSection.jsx
+32:16  Warning: 'setBusy' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/procurement-management/vendor-bill/modals/VendorBillModal.jsx
+27:34  Warning: 'companyId' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/components/BoqItemModal.jsx
+145:33  Warning: 'e' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx
+5:20  Warning: 'Form' is defined but never used.  no-unused-vars
+6:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/boq-management/boq-items/components/BoqItemAllModal.jsx
+163:35  Warning: 'e' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/boq-management/boq-items/page.jsx
+3:44  Warning: 'useMemo' is defined but never used.  no-unused-vars
+5:20  Warning: 'Modal' is defined but never used.  no-unused-vars
+9:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+242:19  Warning: 'data' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/boq-management/page.jsx
+27:11  Warning: 'searchParams' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/components/BudgetAnalysisSection.jsx
+4:48  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+4:84  Warning: 'Badge' is defined but never used.  no-unused-vars
+6:8  Warning: 'dynamic' is defined but never used.  no-unused-vars
+17:7  Warning: 'getVersionStatusTag' is assigned a value but never used.  no-unused-vars
+34:50  Warning: 'estimatedCost' is defined but never used.  no-unused-vars
+34:65  Warning: 'grandTotal' is defined but never used.  no-unused-vars
+88:11  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/components/BudgetItemsSection.jsx
+14:8  Warning: 'ActionConfirmModal' is defined but never used.  no-unused-vars
+19:10  Warning: 'boqBudgetingApi' is defined but never used.  no-unused-vars
+26:7  Warning: 'formatUom' is assigned a value but never used.  no-unused-vars
+31:7  Warning: 'BoolBadge' is assigned a value but never used.  no-unused-vars
+47:7  Warning: 'labelToKey' is assigned a value but never used.  no-unused-vars
+57:5  Warning: 'onRefresh' is defined but never used.  no-unused-vars
+87:12  Warning: 'grandTotal' is assigned a value but never used.  no-unused-vars
+399:11  Warning: 'totalItemCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/components/BudgetingSignatoryCard.jsx
+41:9  Warning: 'isOverrideLower' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx
+6:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/budget-management/budget-items/components/BudgetGrandTotalCard.jsx
+3:26  Warning: 'Badge' is defined but never used.  no-unused-vars
+4:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/budget-management/hooks/useBudgetTableConfig.js
+2:10  Warning: 'Badge' is defined but never used.  no-unused-vars
+4:7  Warning: 'STATUS_BADGE' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/project/[projectId]/components/ProjectInfoSection.jsx
+3:10  Warning: 'Col' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/project/[projectId]/components/WorksSection.jsx
+3:53  Warning: 'useRef' is defined but never used.  no-unused-vars
+108:12  Warning: 'modalError' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/project/[projectId]/page.jsx
+5:10  Warning: 'Alert' is defined but never used.  no-unused-vars
+6:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/project/page.jsx
+3:38  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/project-management/project-types/page.jsx
+3:31  Warning: 'useMemo' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/requisition-management/approved-requisitions/modals/RaiseForPoModal.jsx
+16:3  Warning: 'companyId' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/requisition-management/approved-requisitions/page.jsx
+6:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+95:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/requisition-management/requisition-details/[id]/hooks/useItemRequisitionHistoryTableConfig.js
+14:7  Warning: 'fmtDate' is assigned a value but never used.  no-unused-vars
+16:56  Warning: 'onViewDetails' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/requisition-management/requisition-list/components/RequisitionFilters.jsx
+8:10  Warning: 'REQUISITION_STATUSES' is defined but never used.  no-unused-vars
+8:32  Warning: 'PRIORITY_OPTIONS' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/requisition-management/requisition-list/page.jsx
+86:5  Warning: 'activeFilterCount' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/requisition-management/requisition-summarizer/page.jsx
+5:8  Warning: 'AppButton' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/salary/bonus-records/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+36:12  Warning: 'payPeriodFilter' is assigned a value but never used.  no-unused-vars
+46:12  Warning: 'bulkUploadData' is assigned a value but never used.  no-unused-vars
+46:28  Warning: 'setBulkUploadData' is assigned a value but never used.  no-unused-vars
+51:12  Warning: 'bulkUploadLoading' is assigned a value but never used.  no-unused-vars
+51:31  Warning: 'setBulkUploadLoading' is assigned a value but never used.  no-unused-vars
+52:12  Warning: 'bulkUploadErrors' is assigned a value but never used.  no-unused-vars
+52:30  Warning: 'setBulkUploadErrors' is assigned a value but never used.  no-unused-vars
+53:12  Warning: 'bulkUploadSuccess' is assigned a value but never used.  no-unused-vars
+53:31  Warning: 'setBulkUploadSuccess' is assigned a value but never used.  no-unused-vars
+62:12  Warning: 'validationErrors' is assigned a value but never used.  no-unused-vars
+68:12  Warning: 'createEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+69:12  Warning: 'editEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+70:12  Warning: 'employeeFilterSearchTerm' is assigned a value but never used.  no-unused-vars
+108:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+395:11  Warning: 'getEmployeeNameForForm' is assigned a value but never used.  no-unused-vars
+443:11  Warning: 'handleEmployeeSelectForForm' is assigned a value but never used.  no-unused-vars
+471:11  Warning: 'getFilteredEmployeesForForm' is assigned a value but never used.  no-unused-vars
+480:11  Warning: 'getEmployeeNameForFilter' is assigned a value but never used.  no-unused-vars
+501:11  Warning: 'handleEmployeeSelectForFilter' is assigned a value but never used.  no-unused-vars
+507:11  Warning: 'getFilteredEmployeesForFilter' is assigned a value but never used.  no-unused-vars
+605:38  Warning: 'file' is defined but never used.  no-unused-vars
+883:11  Warning: 'handleMarkAsPaid' is assigned a value but never used.  no-unused-vars
+898:11  Warning: 'getFilteredEmployeesByCompany' is assigned a value but never used.  no-unused-vars
+947:27  Warning: 'hasEmployeesForCompany' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/bonus-types/page.jsx
+5:119  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+63:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/salary-advance-management/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:126  Warning: 'Nav' is defined but never used.  no-unused-vars
+166:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+202:12  Warning: 'showExportEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+203:12  Warning: 'exportEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+239:12  Warning: 'showEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+240:12  Warning: 'showCreateEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+241:12  Warning: 'showEditEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+244:12  Warning: 'editEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+285:12  Warning: 'activeTab' is assigned a value but never used.  no-unused-vars
+285:23  Warning: 'setActiveTab' is assigned a value but never used.  no-unused-vars
+796:11  Warning: 'handleExportEmployeeSelect' is assigned a value but never used.  no-unused-vars
+807:11  Warning: 'getFilteredEmployeesForExport' is assigned a value but never used.  no-unused-vars
+941:11  Warning: 'filteredEmployeesForFilter' is assigned a value but never used.  no-unused-vars
+950:11  Warning: 'filteredEmployeesForCreate' is assigned a value but never used.  no-unused-vars
+965:11  Warning: 'handleEmployeeSelect' is assigned a value but never used.  no-unused-vars
+982:11  Warning: 'getFilteredEmployees' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/salary-allowance-deduction/page.jsx
+5:120  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+21:12  Warning: 'structureDetails' is assigned a value but never used.  no-unused-vars
+26:12  Warning: 'companies' is assigned a value but never used.  no-unused-vars
+55:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/salary-allowance-type/page.jsx
+5:110  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+74:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+152:11  Warning: 'fetchAllowanceTypesByCompany' is assigned a value but never used.  no-unused-vars
+173:11  Warning: 'fetchActiveAllowanceTypes' is assigned a value but never used.  no-unused-vars
+253:11  Warning: 'partialUpdateAllowanceType' is assigned a value but never used.  no-unused-vars
+610:11  Warning: 'filterOptions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/salary-deduction-type/page.jsx
+5:110  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+92:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+169:11  Warning: 'fetchDeductionTypesByCompany' is assigned a value but never used.  no-unused-vars
+190:11  Warning: 'fetchActiveDeductionTypes' is assigned a value but never used.  no-unused-vars
+211:11  Warning: 'fetchDeductionTypesByCategory' is assigned a value but never used.  no-unused-vars
+232:11  Warning: 'fetchMandatoryDeductionTypes' is assigned a value but never used.  no-unused-vars
+313:11  Warning: 'partialUpdateDeductionType' is assigned a value but never used.  no-unused-vars
+764:11  Warning: 'filterOptions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/salary-grades/page.jsx
+5:110  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+67:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+385:11  Warning: 'handleStatisticsClick' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary/salary-structures/page.jsx
+5:110  Warning: 'ProgressBar' is defined but never used.  no-unused-vars
+98:12  Warning: 'showBulkAssignModal' is assigned a value but never used.  no-unused-vars
+98:33  Warning: 'setShowBulkAssignModal' is assigned a value but never used.  no-unused-vars
+125:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+2583:85  Warning: 'index' is defined but never used.  no-unused-vars
+2960:88  Warning: 'index' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/salary-advance/salary-advance-approval/page.jsx
+20:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-advance/salary-advance-management/page.jsx
+5:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+5:126  Warning: 'Nav' is defined but never used.  no-unused-vars
+166:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+202:12  Warning: 'showExportEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+203:12  Warning: 'exportEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+229:12  Warning: 'downloadingPDF' is assigned a value but never used.  no-unused-vars
+241:12  Warning: 'showEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+242:12  Warning: 'showCreateEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+243:12  Warning: 'showEditEmployeeDropdown' is assigned a value but never used.  no-unused-vars
+246:12  Warning: 'editEmployeeSearchTerm' is assigned a value but never used.  no-unused-vars
+252:12  Warning: 'showApprovalModal' is assigned a value but never used.  no-unused-vars
+255:12  Warning: 'showRejectModal' is assigned a value but never used.  no-unused-vars
+287:12  Warning: 'activeTab' is assigned a value but never used.  no-unused-vars
+287:23  Warning: 'setActiveTab' is assigned a value but never used.  no-unused-vars
+291:12  Warning: 'itemsPerPage' is assigned a value but never used.  no-unused-vars
+672:11  Warning: 'approveAdvance' is assigned a value but never used.  no-unused-vars
+714:11  Warning: 'rejectAdvance' is assigned a value but never used.  no-unused-vars
+850:11  Warning: 'handleExportEmployeeSelect' is assigned a value but never used.  no-unused-vars
+861:11  Warning: 'getFilteredEmployeesForExport' is assigned a value but never used.  no-unused-vars
+948:11  Warning: 'openExportModalForEmployee' is assigned a value but never used.  no-unused-vars
+987:11  Warning: 'handleRejectionChange' is assigned a value but never used.  no-unused-vars
+995:11  Warning: 'filteredEmployeesForFilter' is assigned a value but never used.  no-unused-vars
+1004:11  Warning: 'filteredEmployeesForCreate' is assigned a value but never used.  no-unused-vars
+1019:11  Warning: 'handleEmployeeSelect' is assigned a value but never used.  no-unused-vars
+1036:11  Warning: 'getFilteredEmployees' is assigned a value but never used.  no-unused-vars
+1113:11  Warning: 'handleApprovalChange' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-advance/salary-advance-settings/api.js
+1:10  Warning: 'useState' is defined but never used.  no-unused-vars
+1:20  Warning: 'useEffect' is defined but never used.  no-unused-vars
+1:31  Warning: 'useMemo' is defined but never used.  no-unused-vars
+1:40  Warning: 'useCallback' is defined but never used.  no-unused-vars
+
+./src/app/(admin)/salary-advance/salary-advance-settings/page.jsx
+19:5  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-advance/salary-advance-signatory/page.jsx
+21:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-appraisal/auto-created-appraisals/page.jsx
+22:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+25:9  Warning: 'hasAnyPermission' is assigned a value but never used.  no-unused-vars
+277:11  Warning: 'handleCompanyChange' is assigned a value but never used.  no-unused-vars
+384:11  Warning: 'handleApplyClick' is assigned a value but never used.  no-unused-vars
+430:11  Warning: 'handleShowDetailsModal' is assigned a value but never used.  no-unused-vars
+476:11  Warning: 'handleShowDeleteModal' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-appraisal/company-salary-appraisal-settings/page.jsx
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+273:11  Warning: 'handleCloseCreateModal' is assigned a value but never used.  no-unused-vars
+279:11  Warning: 'handleCloseEditModal' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-appraisal/employee-salary-increment-request/page.jsx
+4:126  Warning: 'Nav' is defined but never used.  no-unused-vars
+20:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+40:12  Warning: 'activeTab' is assigned a value but never used.  no-unused-vars
+40:23  Warning: 'setActiveTab' is assigned a value but never used.  no-unused-vars
+67:12  Warning: 'approvalLayers' is assigned a value but never used.  no-unused-vars
+68:12  Warning: 'loadingApprovalLayers' is assigned a value but never used.  no-unused-vars
+360:11  Warning: 'handleViewDetails' is assigned a value but never used.  no-unused-vars
+458:11  Warning: 'calculateIncrementPercentage' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx
+6:26  Warning: 'CardFooter' is defined but never used.  no-unused-vars
+6:115  Warning: 'Dropdown' is defined but never used.  no-unused-vars
+21:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+22:18  Warning: 'permissionsLoading' is assigned a value but never used.  no-unused-vars
+56:12  Warning: 'singleApprovalId' is assigned a value but never used.  no-unused-vars
+221:11  Warning: 'fetchCompanies' is assigned a value but never used.  no-unused-vars
+238:11  Warning: 'fetchEmployees' is assigned a value but never used.  no-unused-vars
+255:11  Warning: 'fetchDesignations' is assigned a value but never used.  no-unused-vars
+272:11  Warning: 'fetchDepartments' is assigned a value but never used.  no-unused-vars
+289:11  Warning: 'fetchLocations' is assigned a value but never used.  no-unused-vars
+306:11  Warning: 'fetchSalaryStructures' is assigned a value but never used.  no-unused-vars
+545:11  Warning: 'openAppraisalApprovalModal' is assigned a value but never used.  no-unused-vars
+720:11  Warning: 'handleCreateAndApproveAppraisal' is assigned a value but never used.  no-unused-vars
+782:23  Warning: 'approveData' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-appraisal/salary-increment-approval/page.jsx
+20:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+40:12  Warning: 'singleApprovalId' is assigned a value but never used.  no-unused-vars
+52:12  Warning: 'calculatedNewSalary' is assigned a value but never used.  no-unused-vars
+53:12  Warning: 'calculatedIncrementAmount' is assigned a value but never used.  no-unused-vars
+59:12  Warning: 'detailedApprovalData' is assigned a value but never used.  no-unused-vars
+59:34  Warning: 'setDetailedApprovalData' is assigned a value but never used.  no-unused-vars
+60:12  Warning: 'loadingDetailedData' is assigned a value but never used.  no-unused-vars
+60:33  Warning: 'setLoadingDetailedData' is assigned a value but never used.  no-unused-vars
+79:12  Warning: 'effectiveRecommendations' is assigned a value but never used.  no-unused-vars
+79:38  Warning: 'setEffectiveRecommendations' is assigned a value but never used.  no-unused-vars
+
+./src/app/(admin)/salary-appraisal/salary-increment-signatory-layer/page.jsx
+19:9  Warning: 'permissions' is assigned a value but never used.  no-unused-vars
+
+./src/app/(other)/auth/change-password/components/ChangePassword.jsx
+5:8  Warning: 'PageTitle' is defined but never used.  no-unused-vars
+44:22  Warning: 'errors' is assigned a value but never used.  no-unused-vars
+
+./src/app/(other)/auth/reset-password/components/PasswordResetRequest.jsx
+47:22  Warning: 'errors' is assigned a value but never used.  no-unused-vars
+
+./src/app/(other)/auth/reset-password-confirm/components/PasswordResetConfirm.jsx
+67:22  Warning: 'errors' is assigned a value but never used.  no-unused-vars
+
+./src/app/(other)/auth/sign-in/components/SignIn.jsx
+33:36  Warning: 'errors' is assigned a value but never used.  no-unused-vars
+
+./src/app/(other)/auth/sign-in/components/useSignIn.js
+9:24  Warning: 'authUtils' is defined but never used.  no-unused-vars
+10:10  Warning: 'secureTokenManager' is defined but never used.  no-unused-vars
+
+./src/app/(other)/auth/sign-up/components/SignUp.jsx
+57:18  Warning: 'errors' is assigned a value but never used.  no-unused-vars
+
+./src/app/(other)/auth/verify-email/components/EmailVerification.jsx
+15:24  Warning: 'authUtils' is defined but never used.  no-unused-vars
+52:22  Warning: 'errors' is assigned a value but never used.  no-unused-vars
+
+./src/app/api/auth/[...nextauth]/options.js
+2:10  Warning: 'randomBytes' is defined but never used.  no-unused-vars
+29:38  Warning: 'req' is defined but never used.  no-unused-vars
+46:13  Warning: 'user' is defined but never used.  no-unused-vars
+47:13  Warning: 'account' is defined but never used.  no-unused-vars
+48:13  Warning: 'profile' is defined but never used.  no-unused-vars
+49:13  Warning: 'email' is defined but never used.  no-unused-vars
+50:13  Warning: 'credentials' is defined but never used.  no-unused-vars
+55:34  Warning: 'account' is defined but never used.  no-unused-vars
+
+./src/app/api/menu-initialize/route.js
+92:28  Warning: 'request' is defined but never used.  no-unused-vars
+160:27  Warning: 'request' is defined but never used.  no-unused-vars
+
+./src/components/details/DetailsActionsRenderer.jsx
+38:3  Warning: 'workflowType' is assigned a value but never used.  no-unused-vars
+43:3  Warning: 'editIcon' is assigned a value but never used.  no-unused-vars
+
+./src/components/guards/AuthGuard.jsx
+12:5  Warning: 'requireVerification' is assigned a value but never used.  no-unused-vars
+
+./src/components/guards/MenuAPIInitializer.jsx
+11:12  Warning: 'initialized' is assigned a value but never used.  no-unused-vars
+
+./src/components/guards/PageAccessGuard.jsx
+21:12  Warning: 'initialized' is assigned a value but never used.  no-unused-vars
+
+./src/components/guards/SessionChecker.jsx
+21:11  Warning: 'router' is assigned a value but never used.  no-unused-vars
+
+./src/components/layout/TopNavigationBar/components/Notifications.jsx
+5:8  Warning: 'Image' is defined but never used.  no-unused-vars
+7:27  Warning: 'useEffect' is defined but never used.  no-unused-vars
+13:10  Warning: 'usePathname' is defined but never used.  no-unused-vars
+
+./src/components/layout/VerticalNavigationBar/components/AppMenu.jsx
+7:54  Warning: 'useRef' is defined but never used.  no-unused-vars
+
+./src/components/legacy/DetailsPageActions.jsx
+3:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/components/legacy/EditDeleteHistoryButtons.jsx
+5:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/components/modals/RecordHistoryModal.jsx
+148:9  Warning: 'expandAll' is assigned a value but never used.  no-unused-vars
+151:9  Warning: 'collapseAll' is assigned a value but never used.  no-unused-vars
+
+./src/components/planning/KanbanBoard.jsx
+36:3  Warning: 'renderActions' is defined but never used.  no-unused-vars
+
+./src/components/signatory/SignatoryCard.jsx
+2:38  Warning: 'Badge' is defined but never used.  no-unused-vars
+130:9  Warning: 'hasHistory' is assigned a value but never used.  no-unused-vars
+189:47  Warning: 'index' is defined but never used.  no-unused-vars
+
+./src/components/signatory/SignatoryHistoryModal.jsx
+2:17  Warning: 'Badge' is defined but never used.  no-unused-vars
+
+./src/components/table/TableSearch.jsx
+12:3  Warning: 'bgClass' is assigned a value but never used.  no-unused-vars
+
+./src/components/table/TableView.jsx
+112:24  Warning: 'e' is defined but never used.  no-unused-vars
+
+./src/components/ui/BackButton.jsx
+12:3  Warning: 'text' is assigned a value but never used.  no-unused-vars
+
+./src/components/ui/LoadingComponent.jsx
+1:8  Warning: 'PageTitle' is defined but never used.  no-unused-vars
+6:5  Warning: 'pageTitle' is defined but never used.  no-unused-vars
+7:5  Warning: 'pageSubName' is defined but never used.  no-unused-vars
+
+./src/components/ui/LogoBox.jsx
+10:5  Warning: 'loading' is assigned a value but never used.  no-unused-vars
+
+./src/components/ui/ModelHistoryButton.jsx
+3:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+
+./src/components/ui/PageTitle.jsx
+2:8  Warning: 'IconifyIcon' is defined but never used.  no-unused-vars
+3:8  Warning: 'Link' is defined but never used.  no-unused-vars
+
+./src/components/views/MyProfilePage.jsx
+14:5  Warning: 'userLoading' is assigned a value but never used.  no-unused-vars
+
+./src/context/MenuPermissionContext.jsx
+12:33  Warning: 'error' is defined but never used.  no-unused-vars
+
+./src/helpers/employeeData.js
+184:15  Warning: 'key' is assigned a value but never used.  no-unused-vars
+184:20  Warning: 'value' is assigned a value but never used.  no-unused-vars
+
+info  - Need to disable some ESLint rules? Learn more here: https://nextjs.org/docs/basic-features/eslint#disabling-rules
