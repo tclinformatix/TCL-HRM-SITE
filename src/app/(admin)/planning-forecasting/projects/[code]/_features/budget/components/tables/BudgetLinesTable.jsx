@@ -1,6 +1,7 @@
 'use client'
 
 import SmartTableSection from '@/components/table/SmartTableSection'
+import AppButton from '@/components/ui/AppButton'
 import { useBudgetLinesTableConfig } from '../../hooks/useBudgetLinesTableConfig'
 
 export default function BudgetLinesTable({
@@ -12,6 +13,7 @@ export default function BudgetLinesTable({
   onDelete,
   onPageChange,
   onPageSizeChange,
+  onAddLine,
 }) {
   const { columns, actions } = useBudgetLinesTableConfig({
     isDraft,
@@ -41,6 +43,19 @@ export default function BudgetLinesTable({
       pageSize={lines.page_size || 20}
       onPageSizeChange={onPageSizeChange}
       company="active"
+      hideSubHeader={true}
+      headerActions={
+        isDraft && can.update && onAddLine && (
+          <AppButton
+            variant="primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            onClick={onAddLine}
+          >
+            Add Line
+          </AppButton>
+        )
+      }
     />
   )
 }

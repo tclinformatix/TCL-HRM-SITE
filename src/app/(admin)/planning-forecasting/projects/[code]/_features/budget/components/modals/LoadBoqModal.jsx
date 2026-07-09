@@ -12,6 +12,7 @@ import { lineApi } from '../../utils/budgetApi'
 export default function LoadBoqModal({
   show,
   onHide,
+  projectCode,
   onConfirm,
   loading,
 }) {
@@ -20,23 +21,16 @@ export default function LoadBoqModal({
     boq_version: '',
   })
 
-  // Fetch utilities from lineApi.utils
-  const fetchUtils = useCallback(async (headerId) => {
-    return lineApi.utils({
-      boq_budgeting_header_id: headerId || '',
-    })
-  }, [])
-
   const {
     boq_budgeting_header = [],
     boq_budgeting_versions = [],
   } = useModuleUtils(
-    fetchUtils,
+    lineApi.utils,
     {
-      boq_budgeting_header: [],
-      boq_budgeting_versions: { default: [], deps: [form.boq_budgeting_header_id] },
+      boq_budgeting_header: { default: [], deps: [projectCode] },
+      boq_budgeting_versions: { default: [], deps: [projectCode, undefined, form.boq_budgeting_header_id] },
     },
-    { skipMount: false }
+    { skipMount: true }
   )
 
   const headerOptions = useOpt(boq_budgeting_header, 'id', 'title')

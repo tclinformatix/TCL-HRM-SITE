@@ -16,29 +16,16 @@ export default function LinesTab({
   onPageSizeChange,
 }) {
   return (
-    <>
-      <div className="d-flex justify-content-end mb-2">
-        {isDraft && can.update && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={onAddLine}
-          >
-            Add Line
-          </AppButton>
-        )}
-      </div>
-      <BudgetLinesTable
-        lines={lines}
-        linesLoading={linesLoading}
-        isDraft={isDraft}
-        can={can}
-        onEdit={onEditLine}
-        onDelete={onDeleteLine}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-      />
-    </>
+    <BudgetLinesTable
+      lines={lines}
+      linesLoading={linesLoading}
+      isDraft={isDraft}
+      can={can}
+      onEdit={onEditLine}
+      onDelete={onDeleteLine}
+      onPageChange={onPageChange}
+      onPageSizeChange={onPageSizeChange}
+      onAddLine={onAddLine}
+    />
   )
 }

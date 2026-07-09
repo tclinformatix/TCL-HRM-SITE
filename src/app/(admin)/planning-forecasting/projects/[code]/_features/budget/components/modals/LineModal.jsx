@@ -23,28 +23,6 @@ export default function LineModal({
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  // Adapter for useModuleUtils to fetch lines/utils dynamically
-  const fetchUtils = useCallback(async (...args) => {
-    let projCode = ''
-    let schedId = ''
-
-    if (args.length === 2) {
-      // Group: [form.project_schedule, projectCode]
-      const [sId, pCode] = args
-      projCode = pCode
-      schedId = sId
-    } else {
-      // Group: [projectCode]
-      const [pCode] = args
-      projCode = pCode
-    }
-
-    return lineApi.utils({
-      project_code: projCode || '',
-      project_schedule_id: schedId || '',
-    })
-  }, [])
-
   const {
     cost_nature = {},
     cost_type = {},
@@ -60,7 +38,7 @@ export default function LineModal({
     project_schedule = [],
     schedule_task = [],
   } = useModuleUtils(
-    fetchUtils,
+    lineApi.utils,
     {
       cost_nature: { default: {}, deps: [projectCode] },
       cost_type: { default: {}, deps: [projectCode] },
@@ -74,7 +52,7 @@ export default function LineModal({
       scope_item: { default: [], deps: [projectCode] },
       boq_budget_lines: { default: [], deps: [projectCode] },
       project_schedule: { default: [], deps: [projectCode] },
-      schedule_task: { default: [], deps: [form.project_schedule, projectCode] },
+      schedule_task: { default: [], deps: [projectCode, form.project_schedule] },
     },
     { skipMount: true }
   )
@@ -176,6 +154,8 @@ export default function LineModal({
             <Col md={12}>
               <Form.Label>Description <span className="text-danger">*</span></Form.Label>
               <Form.Control
+                as="textarea"
+                rows={3}
                 value={form.description || ''}
                 onChange={(e) => set('description', e.target.value)}
                 autoFocus
