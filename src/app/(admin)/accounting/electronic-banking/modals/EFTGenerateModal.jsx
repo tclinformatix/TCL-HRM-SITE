@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Modal, Spinner, Alert, Table, Badge, Row, Col } from 'react-bootstrap'
+import { Modal, Spinner, Alert, Table, Badge, Row, Col, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatAmount } from '@/utils/numberFormatter'

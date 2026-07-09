@@ -16,6 +16,7 @@ import {
   updateEmployeeLoanRequestAPI,
   deleteEmployeeLoanRequestAPI,
   fetchLoanTypesAPI,
+  fetchEmployeeLoanDetailsTableAPI,
 } from './api'
 
 const MyLoanRequestPage = () => {

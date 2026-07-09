@@ -20,9 +20,12 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
 import { useAssetAssignmentTableConfig } from './hooks/useAssetAssignmentTableConfig'
 
+import { useRouter } from 'next/navigation'
+
 const FEATURE_NAME = 'asset-assignment'
 
 const AssetAssignmentPage = () => {
+  const router = useRouter()
   // 1. Permissions
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'

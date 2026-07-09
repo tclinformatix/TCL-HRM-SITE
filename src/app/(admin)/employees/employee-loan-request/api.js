@@ -227,3 +227,22 @@ export const checkLoanEligibilityAPI = async (loanTypeId) => {
     }
     return response;
 };
+
+/**
+ * Fetch Employee Loan Details Table
+ * @returns {Promise<Response>} API response
+ */
+export const fetchEmployeeLoanDetailsTableAPI = async () => {
+    const response = await fetch(`${API_BASE_URL}/api/service_payroll/loan/employee/details-table/`, {
+        method: 'GET',
+        headers: {
+            'Authorization': `Bearer ${getAuthToken()}`,
+            'Content-Type': 'application/json',
+        }
+    });
+    
+    if (!response.ok) {
+        throw new Error('Failed to fetch employee loan details table');
+    }
+    return response;
+};
