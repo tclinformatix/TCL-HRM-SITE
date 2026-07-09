@@ -17,14 +17,13 @@ const DEPS = `${PLANNING_BASE}/dependencies`
 const MILESTONES = `${PLANNING_BASE}/milestones`
 
 export const schedulesApi = {
-  getUtils: (companyId, projectScheduleId) => {
+  getUtils: (projectScheduleId) => {
     const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
     if (projectScheduleId) p.set('project_schedule_id', projectScheduleId)
     const s = p.toString()
     return GET(`${SCHEDULES}/utils/${s ? `?${s}` : ''}`)
   },
-  list: (companyId, projectCode, filters = {}) => GET(`${SCHEDULES}/fetch-schedules/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${SCHEDULES}/fetch-schedules/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${SCHEDULES}/${id}/get-schedule/`),
   create: (data) => POST(`${SCHEDULES}/create-schedule/`, data),
   update: (id, data) => PATCH(`${SCHEDULES}/${id}/update-schedule/`, data),

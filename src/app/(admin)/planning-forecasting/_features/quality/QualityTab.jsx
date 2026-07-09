@@ -17,6 +17,9 @@ import DefectCard from '../../projects/[code]/_features/quality/components/Defec
 import DefectDetailModal from '../../projects/[code]/_features/quality/components/modals/DefectDetailModal'
 import { defectApi, ncrApi, qualityKpiApi } from './qualityApi'
 
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
 const ENTITY_TYPE_OPTIONS = [
   { value: 'deliverable', label: 'Deliverable' },
   { value: 'scopeitem', label: 'Scope Item' },
@@ -41,10 +44,20 @@ const SUB_TABS = [
   { eventKey: 'ncrs', label: 'NCR / CAPA', icon: 'solar:clipboard-remove-broken' },
   { eventKey: 'kpis', label: 'KPIs', icon: 'solar:chart-square-broken' },
 ]
-const ALLOW_ALL = { create: true, update: true, delete: true }
+const QualityTab = ({ projectCode, companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
 
-const QualityTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const [activeTab, setActiveTab] = useState('defects')
+
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can?.view) return <AccessDeniedView tabName="Quality" />
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
   return (
     <Card className="border">

@@ -243,6 +243,7 @@ const AssetSubCategoryPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by Category name, name, Sub Category code, Description…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

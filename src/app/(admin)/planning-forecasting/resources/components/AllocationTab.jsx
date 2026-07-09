@@ -24,7 +24,8 @@ const isoOffset = (days) => {
 }
 
 /** Allocation heatmap (resource × day utilisation %) + the resource conflict register. */
-const AllocationTab = ({ companyId, can }) => {
+const AllocationTab = ({ companyId: propCompanyId, can }) => {
+  const companyId = propCompanyId || 'all'
   const { can: moduleCan } = useModulePermissions('resource-allocation')
   const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
 
@@ -234,7 +235,6 @@ const AllocationTab = ({ companyId, can }) => {
   }, [])
 
   if (!activeCan.view) return <AccessDeniedView />
-  if (!companyId) return <InfoAlert variant="info">Select a company to view allocation.</InfoAlert>
 
   return (
     <>

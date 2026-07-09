@@ -1,34 +1,52 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Col, Row, Spinner, Table } from 'react-bootstrap'
+import { Col, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import KpiStat from '@/components/planning/KpiStat'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import { qualityKpiApi } from '../../qualityApi'
+import useKpisTableConfig from '../../hooks/useKpisTableConfig'
 
-const KpisTab = ({ companyId, projectCode, can }) => {
-  const [kpis, setKpis] = useState(null)
-  const [conc, setConc] = useState(null)
-  const [loading, setLoading] = useState(false)
+const KpisTab = ({ projectCode, can }) => {
   const [computing, setComputing] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [k, c] = await Promise.all([
-        qualityKpiApi.fetch(companyId, projectCode).then((d) => d?.data || d).catch(() => null),
-        qualityKpiApi.costOfNonconformance(companyId, projectCode).then((d) => d?.data || d).catch(() => null),
-      ])
-      setKpis(k)
-      setConc(c)
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl,
+    activeFilters,
+  } = useModuleFilters({
+    filterKeys: [],
+    defaultPageSize: 20,
+  })
+
+  const fetchKpisList = useCallback(
+    (projCode, size, pageNum, filters = {}) => {
+      return qualityKpiApi.fetch(projCode, {
+        page: pageNum,
+        page_size: size,
+        ...filters,
+      })
+    },
+    []
+  )
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    fetchList,
+  } = useFetchList(fetchKpisList)
+
+  const load = useCallback(() => {
+    if (projectCode) {
+      fetchList(projectCode, page, pageSize, activeFilters)
     }
-  }, [companyId, projectCode])
+  }, [fetchList, projectCode, page, pageSize, activeFilters])
 
   useEffect(() => {
     load()
@@ -37,8 +55,8 @@ const KpisTab = ({ companyId, projectCode, can }) => {
   const compute = async () => {
     setComputing(true)
     try {
-      await qualityKpiApi.compute({ company_id: companyId, project: projectCode })
-      showToast('KPIs computed.', 'success')
+      await qualityKpiApi.compute({ project: projectCode })
+      showToast('KPIs computed successfully.', 'success')
       load()
     } catch (err) {
       showToast(err.message || 'Compute failed.', 'danger')
@@ -47,8 +65,8 @@ const KpisTab = ({ companyId, projectCode, can }) => {
     }
   }
 
-  const rows = Array.isArray(kpis) ? kpis : Array.isArray(kpis?.results) ? kpis.results : Array.isArray(kpis?.kpis) ? kpis.kpis : []
-  const concTotal = conc?.total ?? conc?.total_cost ?? conc?.cost_of_nonconformance
+  const latest = rows[0] || null
+  const { columns, actions } = useKpisTableConfig()
 
   return (
     <>
@@ -60,49 +78,89 @@ const KpisTab = ({ companyId, projectCode, can }) => {
           </AppButton>
         )}
       </div>
-      {loading ? (
+      {loading && rows.length === 0 ? (
         <div className="text-center py-4 text-muted">
           <Spinner animation="border" size="sm" />
         </div>
       ) : (
         <>
-          {concTotal != null && (
-            <Row className="g-3 mb-3">
-              <Col md={4}>
-                <KpiStat label="Cost of Non-conformance" value={formatAmount(concTotal)} icon="solar:bill-cross-broken" variant="danger" />
-              </Col>
-            </Row>
-          )}
           {rows.length === 0 ? (
             <InfoAlert variant="info" className="mb-0">
               No KPIs yet. Click Compute to generate the current snapshot.
             </InfoAlert>
           ) : (
-            <Table responsive bordered hover className="align-middle mb-0">
-              <thead className="bg-light-subtle">
-                <tr className="text-muted" style={{ fontSize: '0.78rem' }}>
-                  <th>KPI</th>
-                  <th className="text-end">Value</th>
-                  <th>As of</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((k, i) => (
-                  <tr key={k.id || i}>
-                    <td className="fw-medium text-capitalize">
-                      {(k.kpi_type || k.name || k.metric || 'KPI').replace(/_/g, ' ')}
-                    </td>
-                    <td className="text-end">
-                      {k.value ?? k.kpi_value ?? '—'}
-                      {k.unit ? ` ${k.unit}` : ''}
-                    </td>
-                    <td className="small">
-                      {k.as_of_date || k.computed_at ? formatDate(k.as_of_date || k.computed_at) : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
+            <>
+              {latest && (
+                <Row className="g-3 mb-4">
+                  <Col xl={2} lg={4} sm={6}>
+                    <KpiStat
+                      label="Non-conformance Cost"
+                      value={formatAmount(latest.cost_of_nonconformance)}
+                      icon="solar:bill-cross-broken"
+                      variant="danger"
+                    />
+                  </Col>
+                  <Col xl={2} lg={4} sm={6}>
+                    <KpiStat
+                      label="Defect Density"
+                      value={latest.defect_density}
+                      sub="per KLOC"
+                      icon="solar:bug-minimalistic-broken"
+                      variant="warning"
+                    />
+                  </Col>
+                  <Col xl={2} lg={4} sm={6}>
+                    <KpiStat
+                      label="First Pass Yield"
+                      value={`${latest.first_pass_yield}%`}
+                      icon="solar:verified-check-broken"
+                      variant="success"
+                    />
+                  </Col>
+                  <Col xl={2} lg={4} sm={6}>
+                    <KpiStat
+                      label="Inspection Pass Rate"
+                      value={`${latest.inspection_pass_rate}%`}
+                      icon="solar:checklist-minimalistic-broken"
+                      variant="info"
+                    />
+                  </Col>
+                  <Col xl={2} lg={4} sm={6}>
+                    <KpiStat
+                      label="NCR / CAPA Closure"
+                      value={`${latest.ncr_closure_rate}% / ${latest.capa_closure_rate}%`}
+                      icon="solar:clipboard-check-broken"
+                      variant="primary"
+                    />
+                  </Col>
+                  <Col xl={2} lg={4} sm={6}>
+                    <KpiStat
+                      label="Defects / NCRs"
+                      value={`${latest.open_defects} / ${latest.ncr_count}`}
+                      sub={`${latest.critical_defects} critical, ${latest.rework_pct}% rework`}
+                      icon="solar:shield-warning-broken"
+                      variant="secondary"
+                    />
+                  </Col>
+                </Row>
+              )}
+
+              <SmartTableSection
+                title="KPIs List"
+                titleBadge={pagination.totalRecords || 0}
+                hideSubHeader={true}
+                data={rows}
+                columns={columns}
+                actions={actions}
+                pagination={pagination}
+                tableLoading={loading}
+                pageSize={pageSize}
+                onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                onPageChange={(p) => patchUrl({ page: String(p) })}
+                company={projectCode}
+                emptyText="No KPI snapshots found."
+              />
+            </>
           )}
         </>
       )}

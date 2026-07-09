@@ -11,7 +11,6 @@ import { projectsApi } from '../../../utils/projectsApi'
 
 export default function OverviewTab({
   projectCode,
-  companyId,
   profile,
   loading,
   noProfile,
@@ -31,12 +30,12 @@ export default function OverviewTab({
     {
       priority_levels: {},
       health_statuses: {},
-      programs: { default: [], deps: [companyId] },
-      categories: { default: [], deps: [companyId] },
-      business_units: { default: [], deps: [companyId] },
-      strategic_goals: { default: [], deps: [companyId] },
+      programs: { default: [] },
+      categories: { default: [] },
+      business_units: { default: [] },
+      strategic_goals: { default: [] },
     },
-    { companyId, skipMount: true }
+    { skipMount: false }
   )
 
   const priorityOptions = useOpt(priority_levels)

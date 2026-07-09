@@ -218,6 +218,7 @@ export default function BoqManagementPage() {
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={(row) => router.push(`/project-management/boq-management/boq-items/${row.id}?company_id=${company}`)}
+                            searchPlaceholder="Search by Title..."
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             onClearSearch={() => {

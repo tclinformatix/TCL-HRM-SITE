@@ -179,6 +179,11 @@ const BudgetItemModal = ({
         setFormData(f => ({ ...f, boq_item: '' }));
     };
 
+    const handleItemChange = (itemId) => {
+        const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
+        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+    };
+
     const handleConfirmSave = () => {
         onSave({
             boq_item: formData.boq_item,
@@ -212,6 +217,7 @@ const BudgetItemModal = ({
     const categoryOptions = useOpt(itemCategories, 'id', c => `${c.name} (${c.code})`);
     const subCategoryOptions = useOpt(subCategories, 'id', 'name');
     const itemOptions = useOpt(modalItems, 'id', i => `${i.name} (${i.sku})`);
+    const itemTypeOptions = useOpt(itemTypes);
     const unitOptions = useOpt(units, 'id', u => `${u.name} (${u.symbol})`);
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -262,11 +268,7 @@ const BudgetItemModal = ({
                                             value={selectedCategory}
                                             onChange={e => handleCategoryChange(e.target.value)}
                                             placeholder="Select Category"
-                                            label={
-                                                <span>
-                                                    Item Category <span className="text-danger">*</span>
-                                                </span>
-                                            }
+                                            label="Item Category"
                                             required
                                             showIcon={false}
                                         />
@@ -281,11 +283,7 @@ const BudgetItemModal = ({
                                             value={selectedSubCategory}
                                             onChange={e => handleSubCategoryChange(e.target.value)}
                                             placeholder={subCatLoading ? 'Loading…' : 'Select Sub-Category'}
-                                            label={
-                                                <span>
-                                                    Item Sub-Category <span className="text-danger">*</span>
-                                                </span>
-                                            }
+                                            label="Item Sub-Category"
                                             required
                                             disabled={!selectedCategory || subCatLoading}
                                             showIcon={false}
@@ -299,13 +297,9 @@ const BudgetItemModal = ({
                                         <UniversalSearchableDropdown
                                             options={itemOptions}
                                             value={formData.boq_item}
-                                            onChange={e => set('boq_item', e.target.value)}
+                                            onChange={e => handleItemChange(e.target.value)}
                                             placeholder={itemsLoading ? 'Loading…' : 'Select Item'}
-                                            label={
-                                                <span>
-                                                    Item <span className="text-danger">*</span>
-                                                </span>
-                                            }
+                                            label="Item"
                                             required
                                             disabled={!selectedSubCategory || itemsLoading}
                                             showIcon={false}
@@ -316,17 +310,15 @@ const BudgetItemModal = ({
                                 {/* BOQ Item Type */}
                                 <Col md={6} lg={6}>
                                     <Form.Group>
-                                        <Form.Label>BOQ Item Type <span className="text-danger">*</span></Form.Label>
-                                        <Form.Select
+                                        <UniversalSearchableDropdown
+                                            options={itemTypeOptions}
                                             value={formData.boq_item_type}
                                             onChange={e => set('boq_item_type', e.target.value)}
+                                            placeholder="Select BOQ Item Type"
+                                            label="BOQ Item Type"
                                             required
-                                        >
-                                            <option value="">Select BOQ Item Type</option>
-                                            {Object.entries(itemTypes).map(([key, lbl]) => (
-                                                <option key={key} value={key}>{lbl}</option>
-                                            ))}
-                                        </Form.Select>
+                                            showIcon={false}
+                                        />
                                     </Form.Group>
                                 </Col>
 
@@ -338,11 +330,7 @@ const BudgetItemModal = ({
                                             value={formData.unit}
                                             onChange={e => set('unit', e.target.value)}
                                             placeholder="Select Unit"
-                                            label={
-                                                <span>
-                                                    Unit <span className="text-danger">*</span>
-                                                </span>
-                                            }
+                                            label="Unit"
                                             required
                                             showIcon={false}
                                         />

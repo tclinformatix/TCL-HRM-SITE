@@ -204,6 +204,7 @@ const ElectronicBankingPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by File Ref, Settlement Ref, Channel…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

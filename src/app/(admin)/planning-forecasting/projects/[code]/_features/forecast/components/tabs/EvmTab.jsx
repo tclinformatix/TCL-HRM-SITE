@@ -125,7 +125,7 @@ export default function EvmTab({ scheduleId, can, triggerConfirm }) {
             <Col md={4}><div className="text-muted small">Planned / Earned value</div><div className="fw-semibold">{formatAmount(pv || 0)} / {formatAmount(ev || 0)}</div></Col>
             <Col md={4}><div className="text-muted small">Schedule variance (days)</div><div className="fw-semibold">{svDays != null ? `${svDays} days` : '—'}</div></Col>
           </Row>
-          <h6 className="fw-semibold mt-3 d-flex align-items-center gap-2"><IconifyIcon icon="solar:routing-2-broken" className="text-danger" />Critical Path {cp?.critical_task_count != null && <Badge bg="danger">{cp.critical_task_count}</Badge>}</h6>
+          <h6 className="fw-semibold mt-3 d-flex align-items-center gap-2"><IconifyIcon icon="solar:routing-2-broken" className="text-danger" />EVM & Critical Path List {cp?.critical_task_count != null && <Badge bg="danger">{cp.critical_task_count}</Badge>}</h6>
           {!cp?.tasks?.length ? <span className="text-muted small">No critical path yet — recalculate CPM.</span> : (
             <TableView
               data={cp.tasks}

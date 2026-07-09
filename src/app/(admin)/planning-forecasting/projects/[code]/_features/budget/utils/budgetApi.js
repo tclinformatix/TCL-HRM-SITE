@@ -27,7 +27,7 @@ const CASHFLOW = `${BP}/cashflow`
 const FORECAST = `${BP}/rolling-forecast`
 
 export const budgetApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ project: projectCode, ...filters })}`),
   get: (id) => GET(`${BUDGETS}/${id}/get-budget/`),
   fetchByProject: (projectCode) => GET(`${BUDGETS}/fetch-budget-by-project/${qs({ project_id: projectCode })}`),
   utils: () => GET(`${BUDGETS}/utils/`),
@@ -41,7 +41,7 @@ export const budgetApi = {
 export const versionApi = {
   list: (budgetId) => GET(`${VERSIONS}/fetch-versions/${qs({ budget: budgetId })}`),
   get: (id) => GET(`${VERSIONS}/${id}/get-version/`),
-  utils: (companyId) => GET(`${VERSIONS}/utils/${qs({ company_id: companyId })}`),
+  utils: () => GET(`${VERSIONS}/utils/`),
   create: (data) => POST(`${VERSIONS}/create-version/`, data),
   update: (id, data) => PATCH(`${VERSIONS}/${id}/update-version/`, data),
   remove: (id) => DELETE(`${VERSIONS}/${id}/delete-version/`),
@@ -66,12 +66,12 @@ export const lineApi = {
 }
 
 export const budgetCategoryApi = {
-  list: (companyId, filters = {}) => GET(`${CATS}/fetch-categories/${qs({ company_id: companyId, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${CATS}/fetch-categories/${qs({ project: projectCode, ...filters })}`),
   create: (data) => POST(`${CATS}/create-category/`, data),
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),
-  seedDefaults: (companyId) => POST(`${CATS}/seed-defaults/`, { company_id: companyId }),
-  utils: (companyId) => GET(`${CATS}/utils/${qs({ company_id: companyId })}`),
+  seedDefaults: () => POST(`${CATS}/seed-defaults/`, {}),
+  utils: () => GET(`${CATS}/utils/`),
   history: (id) => GET(`${CATS}/${id}/get-budget-category-history/`),
   modelHistory: () => GET(`${CATS}/get-budget-category-model-history/`),
 }

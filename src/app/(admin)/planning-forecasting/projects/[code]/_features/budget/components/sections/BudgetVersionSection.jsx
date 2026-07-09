@@ -23,7 +23,6 @@ export default function BudgetVersionSection({
   taskStatus,
   onNewVersionClick,
   projectCode,
-  companyId,
   openHistory,
   onSyncActualsClick,
   onLoadBoqClick,
@@ -95,7 +94,7 @@ export default function BudgetVersionSection({
               <div className="d-flex gap-1 flex-wrap">
                 <AppButton
                   as="a"
-                  href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}?company_id=${companyId}`}
+                  href={`/planning-forecasting/projects/${projectCode}/budget-versions/${version.id}`}
                   variant="soft-secondary"
                   size="sm"
                   icon="solar:eye-broken"

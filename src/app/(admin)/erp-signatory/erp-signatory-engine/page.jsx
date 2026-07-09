@@ -213,6 +213,7 @@ const SignatoryEngine = () => {
                     actions={actions}
                     pagination={pagination}
                     tableLoading={tableLoading || dataLoading}
+                    searchPlaceholder="Search by Name…"
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}

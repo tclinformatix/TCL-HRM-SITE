@@ -72,14 +72,17 @@ const VarianceTab = ({
             )}
           </Row>
           {variance ? (
-            <TableView
-              data={variance.variances || []}
-              columns={columns}
-              actions={actions}
-              bordered
-              showSerial={false}
-              emptyText="No variance rows."
-            />
+            <>
+              <h6 className="fw-semibold mb-2 text-dark">Baseline & Variance List</h6>
+              <TableView
+                data={variance.variances || []}
+                columns={columns}
+                actions={actions}
+                bordered
+                showSerial={false}
+                emptyText="No variance rows."
+              />
+            </>
           ) : (
             <span className="text-muted small">
               Pick an as-of date and Compute to see plan-vs-baseline variance.

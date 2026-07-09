@@ -1,7 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import useTabState from '@/hooks/useTabState'
 import CardTabs from '@/components/ui/CardTabs'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
@@ -15,10 +14,9 @@ const SUB_TABS = [
   { eventKey: 'crs', label: 'Change Requests', icon: 'solar:refresh-square-broken' },
 ]
 
-export default function ScopeTab({ projectCode, companyId }) {
-  const searchParams = useSearchParams()
-  const defaultSubTab = searchParams.get('subTab') || 'baselines'
-  const [activeTab, setActiveTab] = useState(defaultSubTab)
+export default function ScopeTab({ projectCode }) {
+  const [activeTab, setActiveTab] = useTabState('subTab', 'baselines')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'baselines'
   const { loading: permissionsLoading, can } = useModulePermissions('project-scope')
 
   // Fetch all utility lookup mappings for scope sub-features
@@ -38,11 +36,10 @@ export default function ScopeTab({ projectCode, companyId }) {
       scope_items: { default: {} },
       scope_change_requests: { default: {} },
       scope_change_line_actions: { default: {} },
-      scopeItemsList: { default: [], deps: [companyId], key: 'scope_items' },
+      scopeItemsList: { default: [], key: 'scope_items' },
       baseline_status: { default: {} },
       change_request_status: { default: {} },
-    },
-    { companyId }
+    }
   )
 
   const deliverableTypeOptions = useOpt(deliverables)
@@ -67,12 +64,11 @@ export default function ScopeTab({ projectCode, companyId }) {
 
   return (
     <>
-      <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+      <CardTabs tabs={SUB_TABS} activeKey={validTab} onSelect={setActiveTab} />
       <div className="pt-3">
-        {activeTab === 'baselines' ? (
+        {validTab === 'baselines' ? (
           <BaselineTab
             projectCode={projectCode}
-            companyId={companyId}
             deliverableTypeOptions={deliverableTypeOptions}
             inclusionOptions={inclusionOptions}
             statusOptions={baselineStatusOptions}
@@ -80,7 +76,6 @@ export default function ScopeTab({ projectCode, companyId }) {
         ) : (
           <ChangeRequestsPanel
             projectCode={projectCode}
-            companyId={companyId}
             can={can}
             changeTypeOptions={changeTypeOptions}
             inclusionOptions={inclusionOptions}

@@ -19,7 +19,6 @@ const PAGE_SIZE = 10
 
 export default function ChangeRequestsPanel({
   projectCode,
-  companyId,
   changeTypeOptions = [],
   statusOptions = [],
 }) {
@@ -62,26 +61,21 @@ export default function ChangeRequestsPanel({
     handleClearFilters: handleResetFilter,
     handleFilterChange,
   } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
     filterKeys: ['status'],
-    urlCompanyKey: 'company_id',
     defaultPageSize: PAGE_SIZE,
   })
 
   // 4. Fetch list when parameters change
   useEffect(() => {
     if (projectCode && !permissionsLoading) {
-      fetchCRs(companyId, pageNo, pageSize, activeFilters)
+      fetchCRs('true', pageNo, pageSize, activeFilters)
     }
-  }, [projectCode, companyId, pageNo, pageSize, activeFilters, fetchCRs, permissionsLoading])
+  }, [projectCode, pageNo, pageSize, activeFilters, fetchCRs, permissionsLoading])
 
   // 5. Setup Record Actions
   const recordActions = useRecordActions({
     modelName: 'Change Request',
     basePath: `/planning-forecasting/projects/${projectCode}/change-request`,
-    selectedCompany: companyId,
-    urlCompanyKey: 'company_id',
     historyApiFn: scopeApi.crHistory,
     modelHistoryApiFn: scopeApi.crModelHistory,
     recordLabel: (r) => r.cr_number || r.title || r.id,
@@ -92,9 +86,9 @@ export default function ChangeRequestsPanel({
   // Custom row view handler
   const handleView = useCallback(
     (row) => {
-      router.push(`/planning-forecasting/projects/${projectCode}/change-request/${row.id}?company_id=${companyId}`)
+      router.push(`/planning-forecasting/projects/${projectCode}/change-request/${row.id}`)
     },
-    [router, projectCode, companyId]
+    [router, projectCode]
   )
 
   // Table Columns and Actions Configuration Hook
@@ -143,7 +137,7 @@ export default function ChangeRequestsPanel({
             pageSize={pageSize}
             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
             onPageChange={(p) => patchUrl({ page: String(p) })}
-            company={companyId || 'all'}
+            company="true"
             onRowClick={handleView}
             emptyText="No change requests found for this project."
             selectCompanyText="Loading change requests..."
@@ -157,7 +151,7 @@ export default function ChangeRequestsPanel({
         onHide={createModal.hide}
         projectCode={projectCode}
         changeTypeOptions={changeTypeOptions}
-        onSuccess={() => fetchCRs(companyId, pageNo, pageSize, activeFilters)}
+        onSuccess={() => fetchCRs('true', pageNo, pageSize, activeFilters)}
       />
 
       {/* Global Action Modals */}

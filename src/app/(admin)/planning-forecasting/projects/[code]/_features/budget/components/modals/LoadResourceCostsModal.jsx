@@ -11,7 +11,6 @@ import { lineApi } from '../../utils/budgetApi'
 export default function LoadResourceCostsModal({
   show,
   onHide,
-  companyId,
   projectCode,
   onConfirm,
   loading,
@@ -19,10 +18,8 @@ export default function LoadResourceCostsModal({
   const [scheduleId, setScheduleId] = useState('')
 
   // Fetch utilities from lineApi.utils
-  const fetchUtils = useCallback(async (...args) => {
-    const [cId, pCode] = args
+  const fetchUtils = useCallback(async (pCode) => {
     return lineApi.utils({
-      company_id: cId,
       project_code: pCode || '',
     })
   }, [])
@@ -32,9 +29,9 @@ export default function LoadResourceCostsModal({
   } = useModuleUtils(
     fetchUtils,
     {
-      project_schedule: { default: [], deps: [companyId, projectCode] },
+      project_schedule: { default: [], deps: [projectCode] },
     },
-    { companyId, skipMount: true }
+    { skipMount: true }
   )
 
   const scheduleOptions = useOpt(project_schedule, 'id', 'title')

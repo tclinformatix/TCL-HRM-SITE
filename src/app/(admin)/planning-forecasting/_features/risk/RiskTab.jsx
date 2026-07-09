@@ -19,6 +19,9 @@ import TableView from '@/components/table/TableView'
 import { useResponsesTableConfig } from '@/app/(admin)/planning-forecasting/projects/[code]/_features/risk/hooks/useResponsesTableConfig'
 import { riskApi, riskResponseApi, riskAnalyticsApi, issueApi, assumptionApi, constraintApi, lessonApi } from './riskApi'
 
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
 const RISK_TYPE = [{ value: 'threat', label: 'Threat' }, { value: 'opportunity', label: 'Opportunity' }]
@@ -33,11 +36,22 @@ const SUB_TABS = [
   { eventKey: 'logs', label: 'Assumptions / Constraints', icon: 'solar:clipboard-list-broken' },
   { eventKey: 'lessons', label: 'Lessons', icon: 'solar:lightbulb-broken' },
 ]
-const ALLOW_ALL = { create: true, update: true, delete: true }
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
-const RiskTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
+const RiskTab = ({ projectCode, companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-risk', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'audit-view',
+    'audit-view-model',
+  ])
+
   const [activeTab, setActiveTab] = useState('register')
+
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can?.view) return <AccessDeniedView tabName="Risk" />
   return (
     <Card className="border">
       <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />

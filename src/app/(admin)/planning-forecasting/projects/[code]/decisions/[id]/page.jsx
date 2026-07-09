@@ -216,7 +216,6 @@ export default function DecisionDetailPage() {
           show={editModal.open}
           onHide={editModal.hide}
           projectCode={projectCode}
-          companyId={detail?.company}
           record={detail}
           onSuccess={loadDetail}
           levelOptions={levelOptions}

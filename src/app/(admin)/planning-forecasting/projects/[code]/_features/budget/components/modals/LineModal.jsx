@@ -15,7 +15,6 @@ export default function LineModal({
   onHide,
   versionId,
   record,
-  companyId,
   projectCode,
   defaultScheduleId,
   onSuccess,
@@ -26,25 +25,21 @@ export default function LineModal({
 
   // Adapter for useModuleUtils to fetch lines/utils dynamically
   const fetchUtils = useCallback(async (...args) => {
-    let compId = ''
     let projCode = ''
     let schedId = ''
 
-    if (args.length === 3) {
-      // Group: [form.project_schedule, companyId, projectCode]
-      const [sId, cId, pCode] = args
-      compId = cId
+    if (args.length === 2) {
+      // Group: [form.project_schedule, projectCode]
+      const [sId, pCode] = args
       projCode = pCode
       schedId = sId
     } else {
-      // Group: [companyId, projectCode]
-      const [cId, pCode] = args
-      compId = cId
+      // Group: [projectCode]
+      const [pCode] = args
       projCode = pCode
     }
 
     return lineApi.utils({
-      company_id: compId,
       project_code: projCode || '',
       project_schedule_id: schedId || '',
     })
@@ -67,21 +62,21 @@ export default function LineModal({
   } = useModuleUtils(
     fetchUtils,
     {
-      cost_nature: { default: {}, deps: [companyId, projectCode] },
-      cost_type: { default: {}, deps: [companyId, projectCode] },
-      budget_categories: { default: [], deps: [companyId, projectCode] },
-      cost_center: { default: [], deps: [companyId, projectCode] },
-      departments: { default: [], deps: [companyId, projectCode] },
-      accounts: { default: [], deps: [companyId, projectCode] },
-      tax_codes: { default: [], deps: [companyId, projectCode] },
-      uom: { default: [], deps: [companyId, projectCode] },
-      currency: { default: [], deps: [companyId, projectCode] },
-      scope_item: { default: [], deps: [companyId, projectCode] },
-      boq_budget_lines: { default: [], deps: [companyId, projectCode] },
-      project_schedule: { default: [], deps: [companyId, projectCode] },
-      schedule_task: { default: [], deps: [form.project_schedule, companyId, projectCode] },
+      cost_nature: { default: {}, deps: [projectCode] },
+      cost_type: { default: {}, deps: [projectCode] },
+      budget_categories: { default: [], deps: [projectCode] },
+      cost_center: { default: [], deps: [projectCode] },
+      departments: { default: [], deps: [projectCode] },
+      accounts: { default: [], deps: [projectCode] },
+      tax_codes: { default: [], deps: [projectCode] },
+      uom: { default: [], deps: [projectCode] },
+      currency: { default: [], deps: [projectCode] },
+      scope_item: { default: [], deps: [projectCode] },
+      boq_budget_lines: { default: [], deps: [projectCode] },
+      project_schedule: { default: [], deps: [projectCode] },
+      schedule_task: { default: [], deps: [form.project_schedule, projectCode] },
     },
-    { companyId, skipMount: true }
+    { skipMount: true }
   )
 
   const costNatureOptions = useOpt(cost_nature)

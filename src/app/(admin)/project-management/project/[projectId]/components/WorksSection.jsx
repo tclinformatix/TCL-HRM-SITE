@@ -395,7 +395,7 @@ const WorksSection = ({
                                 </InputGroup.Text>
                                 <Form.Control
                                     className="border-start-0 bg-light"
-                                    placeholder="Search work name…"
+                                    placeholder="Search by Project Work name..."
                                     value={searchText}
                                     onChange={e => setSearchText(e.target.value)}
                                 />

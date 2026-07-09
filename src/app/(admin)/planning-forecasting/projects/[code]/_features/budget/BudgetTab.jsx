@@ -13,6 +13,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -45,7 +46,7 @@ const SUB_TABS = [
   { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
 ]
 
-const BudgetTab = ({ projectCode, companyId }) => {
+const BudgetTab = ({ projectCode }) => {
   const router = useRouter()
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
@@ -68,21 +69,20 @@ const BudgetTab = ({ projectCode, companyId }) => {
   ])
 
   const {
-    companies,
     budget_class_choice,
     version_type,
     initLoading: utilsLoading,
   } = useModuleUtils(
     budgetApi.utils,
     {
-      companies: [],
       budget_class_choice: {},
       version_type: {},
     },
-    { companyId }
+    { skipMount: false }
   )
 
-  const [activeTab, setActiveTab] = useState('lines')
+  const [activeTab, setActiveTab] = useTabState('subTab', 'lines')
+  const validTab = SUB_TABS.some((t) => t.eventKey === activeTab) ? activeTab : 'lines'
   const [budget, setBudget] = useState(null)
   const [versions, setVersions] = useState([])
   const [versionId, setVersionId] = useState(null)
@@ -204,11 +204,11 @@ const BudgetTab = ({ projectCode, companyId }) => {
   // Show toast if configuration options are missing on load complete
   useEffect(() => {
     if (!utilsLoading) {
-      if (!companies?.length || !Object.keys(budget_class_choice || {}).length || !Object.keys(version_type || {}).length) {
+      if (!Object.keys(budget_class_choice || {}).length || !Object.keys(version_type || {}).length) {
         showToast('Required budget planning utility configuration options were not found on the server.', 'warning')
       }
     }
-  }, [utilsLoading, companies, budget_class_choice, version_type])
+  }, [utilsLoading, budget_class_choice, version_type])
 
   useEffect(() => { signatoryApprovalApi.getContentType('BudgetVersion').then((d) => { if (Array.isArray(d) && d.length) setContentTypeId(d[0].id) }).catch(() => {}) }, [])
   useEffect(() => { if (can.view) loadBudget() }, [can.view, loadBudget])
@@ -227,7 +227,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
 
 
   const budgetClassOptions = useOpt(budget_class_choice)
-  const companyOptions = useOpt(companies, 'id', 'company_name')
   const versionTypeOptions = useOpt(version_type)
 
   const isDraft = version?.status === 'draft'
@@ -246,18 +245,18 @@ const BudgetTab = ({ projectCode, companyId }) => {
       await loadVersions(budget.id, versionId)
       await loadVersionDetail(versionId)
       await loadLines(versionId)
-      if (activeTab === 'variance') await loadVariance()
-      if (activeTab === 'cashflow') await loadCashflow()
-      if (activeTab === 'forecast') await loadForecasts()
+      if (validTab === 'variance') await loadVariance()
+      if (validTab === 'cashflow') await loadCashflow()
+      if (validTab === 'forecast') await loadForecasts()
     }
     catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) }
   }
 
   useEffect(() => {
-    if (activeTab === 'variance') loadVariance()
-    if (activeTab === 'cashflow') loadCashflow()
-    if (activeTab === 'forecast') loadForecasts()
-  }, [activeTab, loadVariance, loadCashflow, loadForecasts])
+    if (validTab === 'variance') loadVariance()
+    if (validTab === 'cashflow') loadCashflow()
+    if (validTab === 'forecast') loadForecasts()
+  }, [validTab, loadVariance, loadCashflow, loadForecasts])
 
   const handleDeleteBudget = () => {
     triggerConfirm({
@@ -288,7 +287,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
   if (permissionsLoading || loading || utilsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>
   if (!can.view) return <AccessDeniedView tabName="Budget" />
 
-  if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the budget loads here.</InfoAlert>
 
   if (!budget) {
     return (
@@ -296,7 +294,7 @@ const BudgetTab = ({ projectCode, companyId }) => {
         <IconifyIcon icon="solar:wallet-money-broken" className="text-muted mb-2" style={{ fontSize: 40 }} />
         <p className="text-muted">No budget for this project yet.</p>
         {can.create && <AppButton variant="primary" icon="solar:add-circle-broken" onClick={createBudgetModal.show}>Create Budget</AppButton>}
-        <CreateBudgetModal show={createBudgetModal.open} onHide={createBudgetModal.hide} projectCode={projectCode} companyId={companyId} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
+        <CreateBudgetModal show={createBudgetModal.open} onHide={createBudgetModal.hide} projectCode={projectCode} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       </div>
     )
   }
@@ -318,7 +316,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
         taskStatus={taskStatus}
         onNewVersionClick={versionModal.show}
         projectCode={projectCode}
-        companyId={companyId}
         openHistory={openHistory}
         onSyncActualsClick={syncActualsModal.show}
         onLoadBoqClick={loadBoqModal.show}
@@ -326,10 +323,10 @@ const BudgetTab = ({ projectCode, companyId }) => {
       />
 
       <Card className="border">
-        <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+        <CardTabs tabs={SUB_TABS} activeKey={validTab} onSelect={setActiveTab} />
         <CardBody>
           {/* LINES */}
-          {activeTab === 'lines' && (
+          {validTab === 'lines' && (
             <LinesTab
               lines={lines}
               linesLoading={linesLoading}
@@ -350,17 +347,17 @@ const BudgetTab = ({ projectCode, companyId }) => {
           )}
 
           {/* VARIANCE */}
-          {activeTab === 'variance' && (
+          {validTab === 'variance' && (
             <VarianceTab variance={variance} />
           )}
 
           {/* CASHFLOW */}
-          {activeTab === 'cashflow' && (
+          {validTab === 'cashflow' && (
             <CashflowView budget={budget} versionId={versionId} cashflow={cashflow} reload={loadCashflow} can={can} openHistory={openHistory} />
           )}
 
           {/* FORECAST */}
-          {activeTab === 'forecast' && (
+          {validTab === 'forecast' && (
             <ForecastTab
               budget={budget}
               versionId={versionId}
@@ -373,13 +370,13 @@ const BudgetTab = ({ projectCode, companyId }) => {
           )}
 
           {/* CATEGORIES */}
-          {activeTab === 'categories' && (
-            <CategoriesView companyId={companyId} can={can} openHistory={openHistory} />
+          {validTab === 'categories' && (
+            <CategoriesView projectCode={projectCode} can={can} openHistory={openHistory} />
           )}
         </CardBody>
       </Card>
 
-      <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} companyOptions={companyOptions} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
+      <EditBudgetModal show={editBudgetModal.open} onHide={editBudgetModal.hide} budget={budget} budgetClassOptions={budgetClassOptions} onSuccess={loadBudget} />
       <VersionModal show={versionModal.open} onHide={versionModal.hide} budgetId={budget.id} versionTypeOptions={versionTypeOptions} onSuccess={(v) => loadVersions(budget.id, v?.id)} />
       <SyncActualsModal
         show={syncActualsModal.open}
@@ -393,7 +390,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
       <LoadBoqModal
         show={loadBoqModal.open}
         onHide={loadBoqModal.hide}
-        companyId={companyId}
         loading={acting}
         onConfirm={(payload) => {
           loadBoqModal.hide()
@@ -403,7 +399,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
       <LoadResourceCostsModal
         show={loadResourceCostsModal.open}
         onHide={loadResourceCostsModal.hide}
-        companyId={companyId}
         projectCode={projectCode}
         loading={acting}
         onConfirm={(payload) => {
@@ -417,7 +412,6 @@ const BudgetTab = ({ projectCode, companyId }) => {
           onHide={lineModal.hide}
           versionId={versionId}
           record={editingLine}
-          companyId={companyId}
           projectCode={projectCode}
           defaultScheduleId={budget?.linked_schedule}
           onSuccess={() => {

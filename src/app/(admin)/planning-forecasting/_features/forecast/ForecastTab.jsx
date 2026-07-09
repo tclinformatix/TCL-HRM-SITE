@@ -17,6 +17,9 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import { scheduleApi } from '../wbs/wbsApi'
 import { forecastScheduleApi, delayEventApi, simulationApi } from './forecastApi'
 
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler)
 
 const SUB_TABS = [
@@ -26,25 +29,37 @@ const SUB_TABS = [
   { eventKey: 'delays', label: 'Delays', icon: 'solar:hourglass-broken' },
   { eventKey: 'montecarlo', label: 'Monte-Carlo', icon: 'solar:dice-broken' },
 ]
-const ALLOW_ALL = { update: true, reschedule: true, simulate: true }
 const daysBetween = (a, b) => { if (!a || !b) return 0; return Math.round((new Date(b) - new Date(a)) / 86400000) }
 
-const ForecastTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
+const ForecastTab = ({ projectCode }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-forecast', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'reschedule',
+    'simulate',
+    'audit-view',
+    'audit-view-model',
+  ])
+
   const [activeTab, setActiveTab] = useState('evm')
   const [schedules, setSchedules] = useState([])
   const [scheduleId, setScheduleId] = useState(null)
   const [loadingSched, setLoadingSched] = useState(false)
 
   useEffect(() => {
-    if (!companyId) return
+    if (!projectCode) return
     setLoadingSched(true)
-    scheduleApi.list(companyId, projectCode)
+    scheduleApi.list(projectCode)
       .then((d) => { const rows = d?.results || []; setSchedules(rows); setScheduleId(rows.find((s) => s.is_locked)?.id || rows[0]?.id || null) })
       .catch((err) => showToast(err.message || 'Failed to load schedule.', 'danger'))
       .finally(() => setLoadingSched(false))
-  }, [companyId, projectCode])
+  }, [projectCode])
 
-  if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company.</InfoAlert>
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can?.view) return <AccessDeniedView tabName="Forecast" />
+
   if (loadingSched) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading…</div>
   if (!scheduleId) return <InfoAlert variant="info">Build a schedule (Schedule tab) before running forecasts.</InfoAlert>
 

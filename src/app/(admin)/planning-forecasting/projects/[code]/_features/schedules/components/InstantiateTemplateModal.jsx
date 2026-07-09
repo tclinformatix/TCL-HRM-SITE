@@ -7,7 +7,7 @@ import { showToast } from '@/utils/toast'
 import { schedulesApi } from '../utils/schedulesApi'
 import { templateApi } from '../../../../../structure/utils/structureApi'
 
-const InstantiateTemplateModal = ({ show, onHide, scheduleId, companyId, onSuccess }) => {
+const InstantiateTemplateModal = ({ show, onHide, scheduleId, onSuccess }) => {
   const [templates, setTemplates] = useState([])
   const [tpl, setTpl] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -15,10 +15,10 @@ const InstantiateTemplateModal = ({ show, onHide, scheduleId, companyId, onSucce
   useEffect(() => {
     if (!show) return
     setTpl('')
-    templateApi.list(companyId)
+    templateApi.list('all')
       .then((d) => setTemplates((d?.results || []).map((t) => ({ value: String(t.id), label: t.name }))))
       .catch(() => {})
-  }, [show, companyId])
+  }, [show])
 
   const submit = async (e) => {
     e.preventDefault()

@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Card, CardBody, Col, Modal, ProgressBar, Row, Spinner } from 'react-bootstrap'
+import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import KpiStat from '@/components/planning/KpiStat'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import {
   predictionApi, insightApi, AI_TARGETS, formatPredictedValue,
 } from './aiApi'
@@ -27,7 +30,17 @@ const confidenceVariant = (c) => {
   return 'danger'
 }
 
-const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
+const AiInsightsTab = ({ projectCode, can: parentCan }) => {
+  const { loading: permissionsLoading, can: moduleCan } = useModulePermissions('project-ai-insights', [
+    'view',
+    'run',
+    'update',
+  ])
+
+  const can = useMemo(() => ({
+    run: !!(moduleCan.run || moduleCan.update || parentCan?.run),
+  }), [moduleCan, parentCan])
+
   const SCOPE_LEVEL = 'project'
   const [summary, setSummary] = useState(null)
   const [predictions, setPredictions] = useState([]) // latest active row per target
@@ -118,6 +131,9 @@ const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
     }
   }, [])
 
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!moduleCan.view) return <AccessDeniedView tabName="AI Insights" />
+
   if (loading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading AI insights…</div>
 
   const openWarnings = insights.filter((i) => i.status === 'new' || i.status === 'acknowledged')
@@ -128,6 +144,22 @@ const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
         <IconifyIcon icon="solar:magic-stick-3-broken" className="text-info" />
         <span><strong>Advisory forecasts.</strong> The AI engine reads planning facts and predicts — it never changes your plan. Acting on a recommendation is always your call.</span>
       </InfoAlert>
+
+      {/* Specialized AI Dashboards */}
+      <div className="d-flex gap-2 mb-3">
+        <Link
+          href={`/planning-forecasting/projects/${projectCode}/ai-insights/budget`}
+          className="btn btn-sm btn-soft-primary d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:wallet-money-broken" /> Budget AI Insights
+        </Link>
+        <Link
+          href={`/planning-forecasting/projects/${projectCode}/ai-insights/risk`}
+          className="btn btn-sm btn-soft-danger d-inline-flex align-items-center gap-1"
+        >
+          <IconifyIcon icon="solar:danger-triangle-broken" /> Risk AI Insights
+        </Link>
+      </div>
 
       {/* Executive summary */}
       <Card className="border mb-3">
@@ -173,14 +205,32 @@ const AiInsightsTab = ({ projectCode, can = { run: true } }) => {
                             <span className="text-muted small">{p.as_of_date ? formatDate(p.as_of_date) : '—'}</span>
                             <div className="d-flex gap-1">
                               <AppButton variant="soft-secondary" size="sm" icon="solar:eye-broken" onClick={() => openDetail(p.id)} title="Explain" />
-                              {can.run && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={busy} onClick={() => runPrediction(t.value)} title="Re-run" />}
+                              <AppButton
+                                variant="soft-primary"
+                                size="sm"
+                                icon="solar:refresh-broken"
+                                loading={busy}
+                                onClick={() => runPrediction(t.value)}
+                                title={!can.run ? 'You do not have permission to run predictions' : 'Re-run'}
+                                disabled={!can.run}
+                              />
                             </div>
                           </div>
                         </>
                       ) : (
                         <div className="d-flex align-items-center justify-content-between">
                           <span className="text-muted small">No forecast yet</span>
-                          {can.run && <AppButton variant="soft-primary" size="sm" icon="solar:play-broken" loading={busy} onClick={() => runPrediction(t.value)}>Run</AppButton>}
+                          <AppButton
+                            variant="soft-primary"
+                            size="sm"
+                            icon="solar:play-broken"
+                            loading={busy}
+                            onClick={() => runPrediction(t.value)}
+                            title={!can.run ? 'You do not have permission to run predictions' : 'Run'}
+                            disabled={!can.run}
+                          >
+                            Run
+                          </AppButton>
                         </div>
                       )}
                     </CardBody>

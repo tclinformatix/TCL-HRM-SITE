@@ -263,6 +263,7 @@ const AllAssetRequestsPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by status, category, sub category, asset code, asset name, location name, project code, custodian name…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}

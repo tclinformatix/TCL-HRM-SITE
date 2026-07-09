@@ -106,6 +106,7 @@ export default function ForecastTab({
               />
             </Col>
           </Row>
+          <h6 className="fw-semibold mb-2 text-dark">Rolling Forecast List</h6>
           <TableView
             data={forecasts}
             columns={columns}

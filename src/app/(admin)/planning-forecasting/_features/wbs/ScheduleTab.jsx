@@ -18,6 +18,9 @@ import { calendarApi } from '../../calendars/utils/calendarApi'
 import { programApi } from '../../structure/utils/structureApi'
 import { templateApi } from '../../structure/utils/structureApi'
 
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
 const TASK_TYPES = [
   { value: 'summary', label: 'Summary' },
   { value: 'work_package', label: 'Work Package' },
@@ -44,9 +47,18 @@ const SUB_TABS = [
   { eventKey: 'milestones', label: 'Milestones', icon: 'solar:flag-broken' },
   { eventKey: 'variance', label: 'Baseline & Variance', icon: 'solar:graph-up-broken' },
 ]
-const ALLOW_ALL = { create: true, update: true, baseline: true, revise: true }
+const ScheduleTab = ({ projectCode, companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-schedule', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'baseline',
+    'revise',
+    'audit-view',
+    'audit-view-model',
+  ])
 
-const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const [activeTab, setActiveTab] = useState('wbs')
   const [schedules, setSchedules] = useState([])
   const [selectedId, setSelectedId] = useState(null)
@@ -81,7 +93,7 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     if (!companyId) return
     setLoading(true)
     try {
-      const data = await scheduleApi.list(companyId, projectCode)
+      const data = await scheduleApi.list(projectCode)
       const rows = data?.results || []
       setSchedules(rows)
       setSelectedId(selectId || rows.find((s) => s.status !== 'archived')?.id || rows[0]?.id || null)
@@ -144,6 +156,9 @@ const ScheduleTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const deleteDependency = (d) => act(() => dependencyApi.remove(d.id), 'Dependency removed.')
   const deleteMilestone = (m) => act(() => milestoneApi.remove(m.id), 'Milestone removed.')
   const signOffMilestone = (m) => act(() => milestoneApi.signOff(m.id), 'Milestone signed off.')
+
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can?.view) return <AccessDeniedView tabName="Schedule" />
 
   if (!companyId) {
     return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the schedule loads here.</InfoAlert>

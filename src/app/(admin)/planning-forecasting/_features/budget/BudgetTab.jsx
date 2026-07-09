@@ -21,6 +21,9 @@ import LoadResourceCostsModal from '../../projects/[code]/_features/budget/compo
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler)
 
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+
 const COST_NATURE = [{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }]
 const COST_TYPE = [
   { value: 'labor', label: 'Labor' }, { value: 'equipment', label: 'Equipment' }, { value: 'procurement', label: 'Procurement' },
@@ -33,9 +36,17 @@ const SUB_TABS = [
   { eventKey: 'forecast', label: 'Rolling Forecast', icon: 'solar:compass-broken' },
   { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
 ]
-const ALLOW_ALL = { create: true, update: true, delete: true, freeze: true }
+const BudgetTab = ({ projectCode, companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'freeze',
+    'audit-view',
+    'audit-view-model',
+  ])
 
-const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
   const [activeTab, setActiveTab] = useState('lines')
   const [budget, setBudget] = useState(null)
   const [versions, setVersions] = useState([])
@@ -118,6 +129,9 @@ const BudgetTab = ({ projectCode, companyId, can = ALLOW_ALL }) => {
     if (activeTab === 'cashflow') loadCashflow()
     if (activeTab === 'forecast') loadForecasts()
   }, [activeTab, loadVariance, loadCashflow, loadForecasts])
+
+  if (permissionsLoading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Checking permissions…</div>
+  if (!can?.view) return <AccessDeniedView tabName="Budget" />
 
   if (!companyId) return <InfoAlert variant="info">Open this project from the <strong>Projects</strong> list so the workspace knows its company, then the budget loads here.</InfoAlert>
   if (loading) return <div className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading budget…</div>

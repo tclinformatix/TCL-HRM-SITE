@@ -42,25 +42,28 @@ const WbsTab = ({
 
   return (
     <>
-      <div className="d-flex justify-content-end align-items-center gap-1 mb-2">
-        {!isLocked && can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={() => {
-              setEditingTask(null)
-              setParentForNew(null)
-              taskModal.show()
-            }}
-          >
-            Add Task
-          </AppButton>
-        )}
-        <ModelHistoryButton
-          show={canAuditViewModel}
-          onClick={onModelHistory}
-        />
+      <div className="d-flex justify-content-between align-items-center mb-2">
+        <h6 className="fw-semibold mb-0 text-dark">WBS Tree </h6>
+        <div className="d-flex align-items-center gap-1">
+          {!isLocked && can.create && (
+            <AppButton
+              variant="primary"
+              size="sm"
+              icon="solar:add-circle-broken"
+              onClick={() => {
+                setEditingTask(null)
+                setParentForNew(null)
+                taskModal.show()
+              }}
+            >
+              Add Task
+            </AppButton>
+          )}
+          <ModelHistoryButton
+            show={canAuditViewModel}
+            onClick={onModelHistory}
+          />
+        </div>
       </div>
       {taskTree.length === 0 ? (
         <InfoAlert variant="info" className="mb-0">

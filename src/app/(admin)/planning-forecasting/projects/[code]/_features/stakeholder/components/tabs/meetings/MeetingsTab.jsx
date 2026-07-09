@@ -19,7 +19,7 @@ import { meetingApi, stakeholderApi } from '../../../utils/stakeholderApi'
 import MeetingModal from '../../modals/MeetingModal'
 import useMeetingTableConfig from '../../../hooks/useMeetingTableConfig'
 
-const MeetingsTab = ({ projectCode, companyId, can }) => {
+const MeetingsTab = ({ projectCode, can }) => {
   const router = useRouter()
   const [selected, setSelected] = useState(null)
   const modal = useModal()
@@ -187,7 +187,6 @@ const MeetingsTab = ({ projectCode, companyId, can }) => {
         show={modal.open}
         onHide={modal.hide}
         projectCode={projectCode}
-        companyId={companyId}
         record={selected}
         onSuccess={loadMeetings}
         meetingTypeOptions={meetingTypeOptions}

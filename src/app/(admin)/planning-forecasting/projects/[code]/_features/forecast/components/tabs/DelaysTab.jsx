@@ -16,7 +16,7 @@ import { delayEventApi } from '../../utils/forecastApi'
 import useDelaysTableConfig from '../../hooks/useDelaysTableConfig'
 import DelayModal from '../modals/DelayModal'
 
-export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }) {
+export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
   const [editingRow, setEditingRow] = useState(null)
   const modal = useModal()
 
@@ -25,8 +25,6 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     pageSize,
     patchUrl,
   } = useModuleFilters({
-    selectedCompany: companyId,
-    setSelectedCompany: () => {},
     defaultPageSize: 20,
   })
 
@@ -37,7 +35,7 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     fetchList,
   } = useFetchList(
     async (cId, size, pageNum) => {
-      return delayEventApi.list(scheduleId, {
+      return delayEventApi.list(cId, {
         page: pageNum,
         page_size: size,
       })
@@ -59,7 +57,7 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
 
   const load = useCallback(() => {
     if (scheduleId) {
-      fetchList(null, page, pageSize)
+      fetchList(scheduleId, page, pageSize)
     }
   }, [fetchList, scheduleId, page, pageSize])
 
@@ -135,7 +133,11 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
     can,
     edit,
     remove,
-    onHistory: (r) => openHistory(() => delayEventApi.history(r.id), `Delay Event: ${r.task_name || 'General'}`),
+    tasks: schedule_task,
+    onHistory: (r) => {
+      const tName = r.task_name || schedule_task.find((t) => t.id === r.task)?.task_name || 'General'
+      openHistory(() => delayEventApi.history(r.id), `Delay Event: ${tName}`)
+    },
   })
 
   const headerActions = useMemo(() => (
@@ -169,8 +171,8 @@ export default function DelaysTab({ scheduleId, companyId, can, triggerConfirm }
         tableLoading={loading}
         emptyText="No delay events."
         showSerial={false}
-        company={companyId || 'all'}
-        title="Delay Events"
+        company="true"
+        title="Delays List"
         titleIcon="solar:hourglass-broken"
         titleBadge={pagination.totalRecords || 0}
         headerActions={headerActions}

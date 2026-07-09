@@ -303,6 +303,7 @@ export default function BoqItemsAllPage() {
                             actions={actions}
                             pagination={pagination}
                             tableLoading={tableLoading || itemLoading}
+                            searchPlaceholder="Search by Code, Item, Unit name and symbol..."
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}

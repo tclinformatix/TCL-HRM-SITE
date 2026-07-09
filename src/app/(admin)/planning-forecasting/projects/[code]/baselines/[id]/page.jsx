@@ -27,7 +27,6 @@ export default function BaselineDetailPage() {
 
   const projectCode = params.code
   const id = params.id
-  const companyId = searchParams.get('company_id') || ''
 
   const { loading: permissionsLoading, can } = useModulePermissions('project-baseline', [
     'view',
@@ -51,7 +50,7 @@ export default function BaselineDetailPage() {
       deliverables: { default: {} },
       scope_items: { default: {} },
     },
-    { companyId }
+    { skipMount: false }
   )
 
   const deliverableTypeOptions = useOpt(deliverablesLookup)
@@ -94,7 +93,7 @@ export default function BaselineDetailPage() {
   }, [loadDetail])
 
   const handleBack = () => {
-    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope&company_id=${companyId}`)
+    router.push(`/planning-forecasting/projects/${projectCode}?tab=scope`)
   }
 
   if (permissionsLoading) {

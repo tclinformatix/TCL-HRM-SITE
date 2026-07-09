@@ -22,6 +22,8 @@ export default function BudgetLinesTable({
 
   return (
     <SmartTableSection
+      title="Lines List"
+      titleBadge={lines.count || 0}
       data={lines.results || []}
       columns={columns}
       actions={actions}

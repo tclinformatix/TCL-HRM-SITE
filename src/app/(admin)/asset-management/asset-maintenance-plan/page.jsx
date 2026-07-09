@@ -229,6 +229,7 @@ const AssetMaintenancePlanPage = () => {
               actions={actions}
               pagination={pagination}
               tableLoading={tableLoading}
+              searchPlaceholder="Search by name, asset name, asset code, status…"
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}

@@ -16,7 +16,7 @@ import NcrModal from '../modals/NcrModal'
 import DispositionModal from '../modals/DispositionModal'
 import useNcrTableConfig from '../../hooks/useNcrTableConfig'
 
-const NcrsTab = ({ companyId, projectCode, can }) => {
+const NcrsTab = ({ projectCode, can }) => {
   const router = useRouter()
   const [selected, setSelected] = useState(null)
   const [deleting, setDeleting] = useState(false)

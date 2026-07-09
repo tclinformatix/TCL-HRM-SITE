@@ -9,7 +9,6 @@ const DecisionModal = ({
   show,
   onHide,
   projectCode,
-  companyId,
   record,
   onSuccess,
   levelOptions = [],
@@ -77,7 +76,7 @@ const DecisionModal = ({
       if (isEdit) {
         res = await decisionApi.update(record.id, body)
       } else {
-        res = await decisionApi.create({ company: companyId, ...body })
+        res = await decisionApi.create(body)
       }
       showToast(`Decision ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(res)
