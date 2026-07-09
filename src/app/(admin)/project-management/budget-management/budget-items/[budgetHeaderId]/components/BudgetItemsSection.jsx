@@ -19,6 +19,9 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqBudgetingApi, boqBudgetingLineApi } from '../../../utils/budgetApi';
 import formatDateText     from '@/utils/formatDateText';
 import { showToast }       from '@/utils/toast';
+import { formatNumber } from '@/utils/numberFormatter'
+
+const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
 const formatUom = (name, symbol) => {
     if (!name && !symbol) return '—';
@@ -541,8 +544,8 @@ const BudgetItemsSection = ({
                             <small className="text-uppercase text-muted fw-semibold">
                                 Page {pagination.currentPage} Total
                             </small>
-                            <span className="text-muted">Quantity: <strong className="text-dark">{Number(pageTotal.total_quantity).toFixed(3)}</strong></span>
-                            <span className="text-muted">Cost: <strong className="text-primary">{Number(pageTotal.total_cost).toFixed(3)}</strong></span>
+                            <span className="text-muted">Quantity: <strong className="text-dark">{formatCost(pageTotal.total_quantity)}</strong></span>
+                            <span className="text-muted">Cost: <strong className="text-primary">{formatCost(pageTotal.total_cost)}</strong></span>
                         </div>
                     )}
 
