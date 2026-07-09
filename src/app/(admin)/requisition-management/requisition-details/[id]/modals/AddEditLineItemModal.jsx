@@ -617,6 +617,19 @@ const AddEditLineItemModal = ({
           <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </AppButton>
+          <AppButton type="submit" variant="primary" onClick={() => setPendingAddNew(false)} disabled={!canSubmitForm}>
+            {submitting && submittingAction === 'save' ? (
+              <>
+                <Spinner size="sm" className="" />
+                Saving…
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:diskette-broken" />
+                {isEdit ? 'Update Item' : 'Save'}
+              </>
+            )}
+          </AppButton>
           {!isEdit && (
             <AppButton
               type="submit"
@@ -637,19 +650,6 @@ const AddEditLineItemModal = ({
               )}
             </AppButton>
           )}
-          <AppButton type="submit" variant="primary" onClick={() => setPendingAddNew(false)} disabled={!canSubmitForm}>
-            {submitting && submittingAction === 'save' ? (
-              <>
-                <Spinner size="sm" className="" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:diskette-broken" />
-                {isEdit ? 'Update Item' : 'Save'}
-              </>
-            )}
-          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>

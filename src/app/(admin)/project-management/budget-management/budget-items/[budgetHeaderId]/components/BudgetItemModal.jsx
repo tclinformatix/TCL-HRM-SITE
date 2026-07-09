@@ -535,6 +535,12 @@ const BudgetItemModal = ({
 
                         <Modal.Footer>
                             <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
+                            <AppButton variant="primary" type="submit" onClick={() => setPendingAddNew(false)} disabled={submitting}>
+                                {submitting && submittingAction === 'save'
+                                    ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
+                                    : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Save'}</>
+                                }
+                            </AppButton>
                             {!isEdit && (
                                 <AppButton
                                     variant="outline-primary"
@@ -548,12 +554,6 @@ const BudgetItemModal = ({
                                     }
                                 </AppButton>
                             )}
-                            <AppButton variant="primary" type="submit" onClick={() => setPendingAddNew(false)} disabled={submitting}>
-                                {submitting && submittingAction === 'save'
-                                    ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Save'}</>
-                                }
-                            </AppButton>
                         </Modal.Footer>
                     </Form>
                 )}

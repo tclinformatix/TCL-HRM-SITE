@@ -495,6 +495,24 @@ const BoqItemModal = ({
           <AppButton variant="secondary" onClick={onHide} disabled={submitting || showWbCreate}>
             Cancel
           </AppButton>
+          <AppButton
+            variant="primary"
+            type="submit"
+            onClick={() => setPendingAddNew(false)}
+            disabled={submitting || showWbCreate}
+          >
+            {submitting && submittingAction === 'save' ? (
+              <>
+                <IconifyIcon icon="solar:refresh-broken" className="" />
+                Saving…
+              </>
+            ) : (
+              <>
+                <IconifyIcon icon="solar:diskette-broken" className="" />
+                {isEdit ? 'Save Changes' : 'Save'}
+              </>
+            )}
+          </AppButton>
           {!isEdit && (
             <AppButton
               variant="outline-primary"
@@ -515,24 +533,6 @@ const BoqItemModal = ({
               )}
             </AppButton>
           )}
-          <AppButton
-            variant="primary"
-            type="submit"
-            onClick={() => setPendingAddNew(false)}
-            disabled={submitting || showWbCreate}
-          >
-            {submitting && submittingAction === 'save' ? (
-              <>
-                <IconifyIcon icon="solar:refresh-broken" className="" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <IconifyIcon icon="solar:diskette-broken" className="" />
-                {isEdit ? 'Save Changes' : 'Save'}
-              </>
-            )}
-          </AppButton>
         </Modal.Footer>
       </Form>
     </Modal>
