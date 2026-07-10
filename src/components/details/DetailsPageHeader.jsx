@@ -65,6 +65,7 @@ const DetailsPageHeader = ({
   historyVariant = 'soft-secondary',
   submitIcon = 'solar:check-circle-broken',
   resubmitIcon = 'solar:check-circle-broken',
+  exportPdfInNewTab = false,
   size = 'sm',
   className = '',
   actions,
@@ -192,6 +193,7 @@ const DetailsPageHeader = ({
                     showHistory={showHistory}
                     submitIcon={submitIcon}
                     resubmitIcon={resubmitIcon}
+                    exportPdfInNewTab={exportPdfInNewTab}
                     size={size}
                     className={className}
                   />

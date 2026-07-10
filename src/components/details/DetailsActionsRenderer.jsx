@@ -27,7 +27,7 @@ export default function DetailsActionsRenderer({
   api,
   id,
   modelName = '',
-  actions = ['submit', 'resubmit', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history', 'revise'],
+  actions = ['submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history', 'revise'],
   
   onWorkflowSuccess,
   enableWorkflow,
@@ -67,6 +67,10 @@ export default function DetailsActionsRenderer({
   submitIcon = 'solar:check-circle-broken',
   resubmitIcon = 'solar:check-circle-broken',
 
+  // When true, "Export PDF" opens the PDF in a new browser tab instead of
+  // triggering an immediate file download. Opt-in per page; defaults to download.
+  exportPdfInNewTab = false,
+
   size = 'sm',
   className = '',
 }) {
@@ -80,9 +84,10 @@ export default function DetailsActionsRenderer({
   const [showPublishModal, setShowPublishModal] = useState(false)
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [showReviseModal, setShowReviseModal] = useState(false)
+  const [showReopenModal, setShowReopenModal] = useState(false)
 
   const [localSubmitting, setLocalSubmitting] = useState(false)
-  const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reverse', 'publish', 'cancel'
+  const [activeAction, setActiveAction] = useState(null) // 'submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel'
   const [reversalReason, setReversalReason] = useState('')
 
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -95,6 +100,7 @@ export default function DetailsActionsRenderer({
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
   const apiResubmit = api && (api.resubmit || api.resubmitApproval || api.submit || api.submitApproval)
+  const apiReopen = api && (api.reopen || api.reopenRequisition)
   const apiReverse = api && api.reverse
   const hasPublishApi = api && typeof api.publish === 'function'
   const hasCancelApi = api && typeof api.cancel === 'function'
@@ -110,6 +116,9 @@ export default function DetailsActionsRenderer({
   // Permission Checkers
   const resolvedCanSubmit = (can?.submit || false) && resolvedEnableWorkflow
   const resolvedCanResubmit = (can?.resubmit || can?.submit || false) && resolvedEnableWorkflow
+  // Reopen is opt-in: only shown when the backend explicitly returns record.can_reopen
+  // (see resolvedCanReopenDetail below) AND the api exposes a reopen method.
+  const resolvedCanReopen = (can?.update || can?.submit || false) && resolvedEnableWorkflow
   const resolvedCanReverse = (can?.reverse || false) && resolvedEnableWorkflow
   const resolvedCanPublish = (can?.publish !== undefined ? can.publish : true) && record?.can_publish
   const resolvedCanCancel = (can?.cancel !== undefined ? can.cancel : true) && record?.can_cancel
@@ -133,6 +142,8 @@ export default function DetailsActionsRenderer({
   // Detail/Record State Checks
   const resolvedCanSubmitDetail = record ? (record.can_submit ?? (resolvedStatus ? resolvedStatus === 'DRAFT' : true)) : false
   const resolvedCanResubmitDetail = record ? (record.can_resubmit ?? (resolvedStatus ? resolvedStatus === 'REJECTED' : false)) : false
+  // Require explicit backend opt-in — no status fallback, so other modules are unaffected.
+  const resolvedCanReopenDetail = record?.can_reopen ?? false
   const resolvedCanReverseDetail = record ? (record.can_reverse ?? (record.is_reversed === false && resolvedStatus === 'APPROVED')) : false
 
   // Fallbacks Dynamic Generation
@@ -169,6 +180,22 @@ export default function DetailsActionsRenderer({
       if (onWorkflowSuccess) await onWorkflowSuccess()
     } catch (err) {
       showToast(err.message || `Failed to resubmit ${resolvedModelName.toLowerCase()}.`, 'danger')
+    } finally {
+      setLocalSubmitting(false)
+      setActiveAction(null)
+    }
+  }
+
+  const handleConfirmReopen = async () => {
+    setLocalSubmitting(true)
+    setActiveAction('reopen')
+    try {
+      await apiReopen(targetId)
+      showToast(`${resolvedModelName} reopened for revision successfully.`, 'success')
+      setShowReopenModal(false)
+      if (onWorkflowSuccess) await onWorkflowSuccess()
+    } catch (err) {
+      showToast(err.message || `Failed to reopen ${resolvedModelName.toLowerCase()}.`, 'danger')
     } finally {
       setLocalSubmitting(false)
       setActiveAction(null)
@@ -250,20 +277,38 @@ export default function DetailsActionsRenderer({
 
   const handleExportPdf = async () => {
     setExportingPdf(true)
+    // Open the tab synchronously (inside the click gesture) so it isn't blocked
+    // by the popup blocker while the blob is being fetched.
+    const newTab = exportPdfInNewTab ? window.open('', '_blank') : null
     try {
       const exportFn = api.exportPdf || api.getExport || api.export
       const blob = await exportFn(targetId)
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
-      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-      document.body.removeChild(a)
+      // Ensure the blob is typed as PDF so the browser renders it inline.
+      const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' })
+      const url = window.URL.createObjectURL(pdfBlob)
+
+      if (exportPdfInNewTab) {
+        if (newTab) {
+          newTab.location = url
+        } else {
+          // Popup was blocked — best-effort fallback.
+          window.open(url, '_blank')
+        }
+        // Revoke after the tab has had time to load the document.
+        setTimeout(() => window.URL.revokeObjectURL(url), 60000)
+      } else {
+        const a = document.createElement('a')
+        a.href = url
+        const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
+        a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+        document.body.appendChild(a)
+        a.click()
+        window.URL.revokeObjectURL(url)
+        document.body.removeChild(a)
+      }
       showToast(`${resolvedModelName} exported to PDF successfully.`, 'success')
     } catch (err) {
+      if (newTab) newTab.close()
       showToast(err.message || `Failed to export ${resolvedModelName.toLowerCase()} to PDF.`, 'danger')
     } finally {
       setExportingPdf(false)
@@ -357,6 +402,21 @@ export default function DetailsActionsRenderer({
             icon={resubmitIcon}
             label="Resubmit"
           />
+        )
+
+      case 'reopen':
+        if (!resolvedCanReopen || !resolvedCanReopenDetail || !apiReopen || isEditing) return null
+        return (
+          <AppButton
+            key="action-reopen"
+            variant="soft-warning"
+            size={size}
+            onClick={() => setShowReopenModal(true)}
+            loading={localSubmitting && activeAction === 'reopen'}
+            icon="solar:restart-broken"
+          >
+            <span>Reopen for Revision</span>
+          </AppButton>
         )
 
       case 'reverse':
@@ -522,6 +582,20 @@ export default function DetailsActionsRenderer({
           message={`Are you sure you want to resubmit this ${resolvedModelName.toLowerCase()} for approval?`}
           icon={resubmitIcon}
           submitting={localSubmitting && activeAction === 'resubmit'}
+        />
+      )}
+
+      {/* Reopen Confirmation Modal */}
+      {showReopenModal && (
+        <ActionConfirmModal
+          show={showReopenModal}
+          onHide={() => !localSubmitting && setShowReopenModal(false)}
+          onConfirm={handleConfirmReopen}
+          actionName="Reopen for Revision"
+          variant="warning"
+          message={`Are you sure you want to reopen this ${resolvedModelName.toLowerCase()} for revision? This moves it back to Draft so it can be edited and resubmitted.`}
+          icon="solar:restart-broken"
+          submitting={localSubmitting && activeAction === 'reopen'}
         />
       )}
 

@@ -36,6 +36,12 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  reopenRequisition: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/reopen-requisition/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   deleteRequisition: (id) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/delete-requisition/`, {
       method: 'DELETE',

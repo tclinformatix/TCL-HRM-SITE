@@ -447,6 +447,8 @@ const RequisitionDetailsPage = () => {
                 can={canRequisition}
                 api={detailsApi}
                 modelName="Requisition"
+                actions={['submit', 'reopen', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history']}
+                exportPdfInNewTab
                 title={
                   <div className="d-flex align-items-center gap-2">
                     <span className="font-monospace">{requisition?.requisition_no}</span>
@@ -558,6 +560,25 @@ const RequisitionDetailsPage = () => {
                       <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.last_updated_at)}</small>
                     </span>
                   </DetailsField>
+                )}
+
+                {(requisition.rejection_reason || requisition.rejected_by) && (
+                  <>
+                    <DetailsField label="Rejected By">
+                      <span className="text-danger fs-13 fw-semibold">
+                        {`${requisition.rejected_by_name || '—'}${requisition.rejected_by ? ` (${requisition.rejected_by})` : ''}`}
+                        <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.rejected_at)}</small>
+                      </span>
+                    </DetailsField>
+                    <DetailsField
+                      label="Rejection Reason"
+                      value={requisition.rejection_reason || '—'}
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                      fwSemibold={false}
+                    />
+                  </>
                 )}
 
                 <Col xs={12}>
