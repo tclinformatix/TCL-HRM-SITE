@@ -241,6 +241,8 @@ const AddEditLineItemModal = ({
     setSelectedBudgetItem(item ?? null)
     setRequisitionItem(val)
     if (item?.base_uom?.id) setUnit(item.base_uom.id)
+    // Preload the budgeted rate into Unit Price (still user-editable afterwards)
+    if (item?.boq_planned_rate != null) set('unit_price', String(item.boq_planned_rate))
   }
 
   // ── Derived values ─────────────────────────────────────────────────────
@@ -282,6 +284,23 @@ const AddEditLineItemModal = ({
     return null
   }, [selectedBudgetItem, budgetStats, isEdit, lineItem])
 
+  // Budgeted unit rate of the selected budget item, and how the entered price compares.
+  const budgetedRate = useMemo(() => {
+    const raw = selectedBudgetItem?.boq_planned_rate
+    if (raw == null || raw === '') return null
+    const val = parseFloat(raw)
+    return isNaN(val) ? null : val
+  }, [selectedBudgetItem])
+
+  const priceVsBudget = useMemo(() => {
+    if (budgetedRate === null) return null
+    const price = parseFloat(form.unit_price)
+    if (isNaN(price)) return null
+    const diff = price - budgetedRate
+    if (diff === 0) return { status: 'equal', diff: 0 }
+    return { status: diff > 0 ? 'higher' : 'lower', diff }
+  }, [budgetedRate, form.unit_price])
+
   const isQtyExceedsBudget = useMemo(() => {
     if (budgetQty === null || budgetQty === undefined || budgetQty === '') return false
     const limit = parseFloat(budgetQty)
@@ -322,12 +341,19 @@ const AddEditLineItemModal = ({
     [boqLineItems],
   )
 
+  // Label is also the search haystack for UniversalSearchableDropdown, so building
+  // the full "Category › Sub Category › Item Name (SKU)" path here makes the budget
+  // item both readable and searchable by every one of those values.
   const budgetItemOptions = useMemo(
     () =>
-      budgetItems.map((i) => ({
-        ...i,
-        display_label: `${i.name}${i.sku ? ` (${i.sku})` : ''}`,
-      })),
+      budgetItems.map((i) => {
+        const hierarchy = [i.category, i.sub_category].filter(Boolean).join(' › ')
+        const namePart = `${i.name}${i.sku ? ` (${i.sku})` : ''}`
+        return {
+          ...i,
+          display_label: hierarchy ? `${hierarchy} › ${namePart}` : namePart,
+        }
+      }),
     [budgetItems],
   )
 
@@ -483,12 +509,11 @@ const AddEditLineItemModal = ({
                   placeholder={loadingBudget ? 'Loading…' : 'Select budget item…'}
                   disabled={!form.boq_line_item || loadingBudget || submitting}
                   showIcon={false}
+                  truncateLength={120}
                 />
-                {selectedBudgetItem && (
+                {selectedBudgetItem?.base_uom && (
                   <Form.Text className="text-muted">
-                    {selectedBudgetItem.category}
-                    {selectedBudgetItem.sub_category ? ` › ${selectedBudgetItem.sub_category}` : ''}
-                    {selectedBudgetItem.base_uom ? ` · Base UOM: ${selectedBudgetItem.base_uom.name} (${selectedBudgetItem.base_uom.symbol})` : ''}
+                    Base UOM: {selectedBudgetItem.base_uom.name} ({selectedBudgetItem.base_uom.symbol})
                   </Form.Text>
                 )}
               </Form.Group>
@@ -567,6 +592,21 @@ const AddEditLineItemModal = ({
                   placeholder="0.000"
                   disabled={submitting}
                 />
+                {priceVsBudget && (
+                  <Form.Text
+                    className={
+                      priceVsBudget.status === 'higher'
+                        ? 'text-danger'
+                        : priceVsBudget.status === 'lower'
+                          ? 'text-success'
+                          : 'text-muted'
+                    }
+                  >
+                    {priceVsBudget.status === 'equal'
+                      ? `Matches budgeted price (${budgetedRate.toLocaleString(undefined, { maximumFractionDigits: 3 })}).`
+                      : `${priceVsBudget.status === 'higher' ? 'Higher' : 'Lower'} than budgeted price (${budgetedRate.toLocaleString(undefined, { maximumFractionDigits: 3 })}) by ${Math.abs(priceVsBudget.diff).toLocaleString(undefined, { maximumFractionDigits: 3 })}.`}
+                  </Form.Text>
+                )}
               </Form.Group>
             </div>
 
