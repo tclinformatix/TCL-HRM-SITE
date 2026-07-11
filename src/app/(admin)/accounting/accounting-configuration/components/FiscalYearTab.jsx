@@ -212,12 +212,23 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     };
 
     const { columns, actions } = useFiscalYearTableConfig({
-        uiPermissions,
+        canUpdate: uiPermissions.canUpdate,
+        canDelete: uiPermissions.canDelete,
+        canAuditView: uiPermissions.canAuditView,
         submitting,
         handleShowModal,
         handleShowDeleteModal,
         handleShowRecordHistoryModal
     });
+
+    const tablePermissions = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
 
     const statusOptions = [
         { value: 'active', label: 'Active' },
@@ -276,7 +287,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
 
                     <Row className="mt-2">
                         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                            {uiPermissions.canCreate && (
+                            {tablePermissions.create && (
                                 <Button
                                     variant="primary"
                                     size="sm"
@@ -303,7 +314,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                                 <IconifyIcon icon="solar:restart-broken" className="" /> Reset
                             </Button>
                             <ModelHistoryButton
-                                show={uiPermissions.canAuditViewModel}
+                                show={tablePermissions.auditViewModel}
                                 onClick={handleShowHistoryModal}
                                 disabled={submitting || !companyId}
                                 style={{ height: 38 }}
@@ -365,7 +376,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                                 : 'No fiscal years have been configured yet.'
                         }
                         emptyAction={
-                            uiPermissions.canCreate && fiscalYears.length === 0 && companyId
+                            tablePermissions.create && fiscalYears.length === 0 && companyId
                                 ? {
                                     label: 'Add First Fiscal Year',
                                     icon: 'solar:plus-broken',

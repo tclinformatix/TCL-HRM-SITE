@@ -236,7 +236,7 @@ const JournalManagementPage = () => {
   }, [])
 
   const { columns, actions } = useVoucherTableConfig({
-    can,
+    canExport: can.export,
     exportingId,
     onView: useCallback((row) => handleRecordClick(row.id, company), [handleRecordClick, company]),
     onDelete: (row) => {
@@ -294,6 +294,7 @@ const JournalManagementPage = () => {
               data={itemsList}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Doc No, Voucher Name…"

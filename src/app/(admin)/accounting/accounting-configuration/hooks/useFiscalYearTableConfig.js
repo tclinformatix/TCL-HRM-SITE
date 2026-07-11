@@ -3,7 +3,9 @@ import { Badge } from 'react-bootstrap';
 import formatDate from '@/utils/formatDate';
 
 export const useFiscalYearTableConfig = ({
-    uiPermissions,
+    canUpdate,
+    canDelete,
+    canAuditView,
     submitting,
     handleShowModal,
     handleShowDeleteModal,
@@ -54,39 +56,26 @@ export const useFiscalYearTableConfig = ({
     const actions = useMemo(() => [
         {
             key: 'view',
-            label: 'View Details',
-            icon: 'solar:eye-broken',
-            variant: 'soft-info',
             onClick: (record) => handleShowModal('view', record)
         },
         {
             key: 'edit',
-            label: 'Edit Fiscal Year',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            visibleWhen: (record) => uiPermissions.canUpdate && !record.is_closed,
+            visibleWhen: (record) => canUpdate && !record.is_closed,
             disabled: submitting,
             onClick: (record) => handleShowModal('edit', record)
         },
         {
             key: 'delete',
-            label: 'Delete Fiscal Year',
-            icon: 'solar:trash-bin-minimalistic-broken',
-            variant: 'soft-danger',
-            visibleWhen: (record) => uiPermissions.canDelete && !record.is_active && !record.is_closed,
+            visibleWhen: (record) => canDelete && !record.is_active && !record.is_closed,
             disabled: submitting,
             onClick: handleShowDeleteModal
         },
         {
             key: 'history',
-            label: 'View Edit History',
-            icon: 'solar:history-broken',
-            variant: 'soft-secondary',
-            visible: uiPermissions.canAuditView,
             disabled: submitting,
             onClick: handleShowRecordHistoryModal
         }
-    ], [uiPermissions, submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
+    ], [canUpdate, canDelete, submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
 
     return { columns, actions };
 };

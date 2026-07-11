@@ -2,7 +2,9 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
 export const usePrintTemplateTableConfig = ({
-  uiPermissions,
+  canUpdate,
+  canExport,
+  canDelete,
   busy,
   testPrint,
   setEditing,
@@ -30,15 +32,11 @@ export const usePrintTemplateTableConfig = ({
         label: 'Test print',
         icon: 'solar:printer-2-broken',
         variant: 'soft-secondary',
-        visible: uiPermissions.canExport,
+        visible: canExport,
         onClick: (r) => testPrint(r),
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        visible: uiPermissions.canUpdate,
         onClick: (r) => {
           setEditing(r)
           setShowModal(true)
@@ -49,24 +47,20 @@ export const usePrintTemplateTableConfig = ({
         label: 'Set default',
         icon: 'solar:star-broken',
         variant: 'soft-success',
-        visible: uiPermissions.canUpdate,
+        visible: canUpdate,
         visibleWhen: (r) => !r.is_default,
         disabled: busy,
         onClick: (r) => setDefault(r),
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: uiPermissions.canDelete,
         onClick: (r) => {
           setToDelete(r)
           setDeleteError('')
         },
       },
     ],
-    [uiPermissions, busy, testPrint, setDefault, setEditing, setShowModal, setToDelete, setDeleteError]
+    [canUpdate, canExport, canDelete, busy, testPrint, setDefault, setEditing, setShowModal, setToDelete, setDeleteError]
   )
 
   return { columns, actions }

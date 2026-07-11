@@ -224,13 +224,24 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
     };
 
     const { columns, actions } = useFiscalPeriodTableConfig({
-        uiPermissions,
+        canUpdate: uiPermissions.canUpdate,
+        canDelete: uiPermissions.canDelete,
+        canAuditView: uiPermissions.canAuditView,
         submitting,
         utilityData,
         handleShowModal,
         handleShowDeleteModal,
         handleShowRecordHistoryModal
     });
+
+    const tablePermissions = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
 
     const statusOptions = [
         { value: 'active', label: 'Active' },
@@ -289,7 +300,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
 
                     <Row className="mt-2">
                         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                            {uiPermissions.canCreate && (
+                            {tablePermissions.create && (
                                 <Button
                                     variant="primary"
                                     size="sm"
@@ -316,7 +327,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
                                 <IconifyIcon icon="solar:restart-broken" className="" /> Reset
                             </Button>
                             <ModelHistoryButton
-                                show={uiPermissions.canAuditViewModel}
+                                show={tablePermissions.auditViewModel}
                                 onClick={handleShowHistoryModal}
                                 disabled={submitting || !companyId}
                                 style={{ height: 38 }}
@@ -377,7 +388,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
                                 : 'No fiscal periods have been configured yet.'
                         }
                         emptyAction={
-                            uiPermissions.canCreate && fiscalPeriods.length === 0 && companyId
+                            tablePermissions.create && fiscalPeriods.length === 0 && companyId
                                 ? {
                                     label: 'Add First Fiscal Period',
                                     icon: 'solar:plus-broken',

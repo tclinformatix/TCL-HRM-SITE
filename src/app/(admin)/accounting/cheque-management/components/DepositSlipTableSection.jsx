@@ -106,10 +106,19 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
   })
 
   const { columns, actions } = useDepositSlipTableConfig({
-    uiPermissions,
+    canUpdate: uiPermissions.canUpdate,
+    canAuditView: uiPermissions.canAuditView,
     setChequesSlip,
     handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
+
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
 
   return (
     <ModuleStateGuard
@@ -127,6 +136,7 @@ const DepositSlipTableSection = ({ companyId, bankAccount, bankAccounts, uiPermi
           data={items}
           columns={columns}
           actions={actions}
+          can={tablePermissions}
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}

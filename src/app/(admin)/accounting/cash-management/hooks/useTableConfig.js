@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { formatAmount } from '@/utils/numberFormatter'
 
 export const useTableConfig = ({
-  can,
   onHistory,
 }) => {
   const columns = useMemo(
@@ -49,14 +48,10 @@ export const useTableConfig = ({
     () => [
       {
         key: 'history',
-        label: 'Audit History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: (r) => onHistory(r),
       },
     ],
-    [can, onHistory],
+    [onHistory],
   )
 
   return { columns, actions }

@@ -143,8 +143,15 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
   const { columns, actions } = useBankTableConfig({
     openEdit,
     onManageBranches,
-    uiPermissions,
   })
+
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
 
   return (
     <ModuleStateGuard
@@ -187,6 +194,7 @@ const BankTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermission
           data={banks}
           columns={columns}
           actions={actions}
+          can={tablePermissions}
           pagination={pagination}
           tableLoading={tableLoading}
           searchPlaceholder="Search by Name, Short Name, Country, Status…"

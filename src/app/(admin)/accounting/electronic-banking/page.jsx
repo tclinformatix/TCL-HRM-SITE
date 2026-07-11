@@ -158,7 +158,8 @@ const ElectronicBankingPage = () => {
   }, [company, pageNo, pageSize, activeFilters, fetchItems])
 
   const { columns, actions } = useTableConfig({
-    can,
+    canUpdate: can.update,
+    canAuditView: can.auditView,
     onView: setDetailId,
     onAction: runAction,
     onHistory: (r) => {
@@ -201,6 +202,7 @@ const ElectronicBankingPage = () => {
               data={itemsList}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by File Ref, Settlement Ref, Channel…"

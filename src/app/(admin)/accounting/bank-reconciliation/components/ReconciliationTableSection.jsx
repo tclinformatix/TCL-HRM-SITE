@@ -183,6 +183,7 @@ const ReconciliationTableSection = ({ companyId, bankAccount, bankStatementStatu
           data={filtered}
           columns={columns}
           actions={actions}
+          can={can}
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}

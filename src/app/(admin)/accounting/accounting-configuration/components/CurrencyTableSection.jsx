@@ -17,7 +17,7 @@ const CurrencyTableSection = ({
     searchTerm = '',
     onSearchChange = () => {},
     onClearSearch = () => {},
-    uiPermissions = {},
+    can = {},
     submitting = false,
     onAddClick = () => {},
     onHistoryClick = () => {},
@@ -69,7 +69,7 @@ const CurrencyTableSection = ({
 
                     <Row className="mt-2">
                         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                            {uiPermissions.canCreate && (
+                            {can.create && (
                                 <Button
                                     variant="primary"
                                     size="sm"
@@ -93,7 +93,7 @@ const CurrencyTableSection = ({
                                 <IconifyIcon icon="solar:restart-broken" className="" /> Reset
                             </Button>
                             <ModelHistoryButton
-                                show={uiPermissions.canAuditViewModel}
+                                show={can.auditViewModel}
                                 onClick={onHistoryClick}
                                 disabled={submitting || !companyId}
                                 style={{ height: 38 }}
@@ -143,6 +143,7 @@ const CurrencyTableSection = ({
                         data={companyId ? data : []}
                         columns={columns}
                         actions={actions}
+                        can={can}
                         loading={companyId && loading}
                         bordered
                         emptyText={
@@ -153,7 +154,7 @@ const CurrencyTableSection = ({
                                 : 'No currencies have been configured yet.'
                         }
                         emptyAction={
-                            uiPermissions.canCreate && !searchTerm && !loading && companyId
+                            can.create && !searchTerm && !loading && companyId
                                 ? {
                                       label: 'Add First Currency',
                                       icon: 'solar:plus-broken',

@@ -120,6 +120,7 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
           data={filtered}
           columns={columns}
           actions={actions}
+          can={can}
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}
