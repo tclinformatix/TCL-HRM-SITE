@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Collapse, Modal, Spinner } from 'react-bootstrap'
+import { Card, CardBody, Modal, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -11,14 +11,14 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-import StatusBadge from '@/components/planning/StatusBadge'
 import RagChip from '@/components/planning/RagChip'
-import EntityLink from '@/components/planning/EntityLink'
 import { portfolioApi, programApi } from '../../utils/structureApi'
 import { planningCommonApi } from '../../../_shared/planningApi'
 import CreatePortfolioModal from './components/CreatePortfolioModal'
 import CreateProgramModal from './components/CreateProgramModal'
 import AttachProjectModal from './components/AttachProjectModal'
+import PortfolioCard from './components/PortfolioCard'
+import ProgramItem from './components/ProgramItem'
 
 const HierarchyTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-hierarchy')
@@ -136,65 +136,13 @@ const HierarchyTab = ({ companyId }) => {
   }
 
   const detachProject = async (program, project) => {
-    const code = project.project_code || project.project?.project_code || project.code
     try {
-      await programApi.detachProject(program.id, code)
+      await programApi.detachProject(program.id, project.project_code)
       showToast('Project detached.', 'success')
       loadProgramProjects(program.id)
     } catch (err) {
       showToast(err.message || 'Failed to detach project.', 'danger')
     }
-  }
-
-  const renderProgram = (pg) => {
-    const det = programDetails[pg.id]
-    const open = !!expandedPrograms[pg.id]
-    return (
-      <div key={pg.id} className="border rounded mb-2">
-        <div className="d-flex align-items-center justify-content-between px-3 py-2 bg-light-subtle">
-          <div className="d-flex align-items-center gap-2" role="button" onClick={() => toggleProgram(pg.id)}>
-            <IconifyIcon icon={open ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-right-broken'} className="text-muted" />
-            <IconifyIcon icon="solar:folder-broken" className="text-info" />
-            <span className="fw-medium fs-13">{pg.name}</span>
-            <span className="text-muted font-monospace small">{pg.code}</span>
-            <StatusBadge value={pg.status} status_display={pg.status_display} />
-          </div>
-          <div className="d-flex gap-1">
-            {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:link-broken" title="Attach Project" onClick={() => attachProject(pg)} />}
-            {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" onClick={() => editProgram(pg)} />}
-            {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" onClick={() => askDelete('program', pg)} />}
-          </div>
-        </div>
-        <Collapse in={open}>
-          <div>
-            <div className="px-3 py-2">
-              {det?.loading ? (
-                <div className="text-muted small"><Spinner size="sm" animation="border" className="me-2" />Loading projects…</div>
-              ) : (det?.projects || []).length === 0 ? (
-                <div className="text-muted small">No projects attached.</div>
-              ) : (
-                <div className="d-flex flex-column gap-1">
-                  {det.projects.map((proj, i) => {
-                    const code = proj.project_code || proj.project?.project_code || proj.code
-                    const name = proj.project_name || proj.project?.project_name || code
-                    return (
-                      <div key={code || i} className="d-flex align-items-center justify-content-between border rounded px-2 py-1">
-                        <div className="d-flex align-items-center gap-2">
-                          <IconifyIcon icon="solar:case-round-broken" className="text-secondary" />
-                          <EntityLink type="project" id={code} label={name} plain />
-                          <span className="text-muted font-monospace small">{code}</span>
-                        </div>
-                        {can.update && <AppButton variant="soft-danger" size="sm" icon="solar:link-broken-minimalistic-broken" title="Detach" onClick={() => detachProject(pg, proj)} />}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        </Collapse>
-      </div>
-    )
   }
 
   if (permissionsLoading) {
@@ -233,43 +181,46 @@ const HierarchyTab = ({ companyId }) => {
             </Card>
           ) : (
             <>
-              {portfolios.map((pf) => {
-                const open = !!expandedPortfolios[pf.id]
-                const pgs = programsByPortfolio[String(pf.id)] || []
-                return (
-                  <Card key={pf.id} className="border mb-2">
-                    <div className="d-flex align-items-center justify-content-between px-3 py-2">
-                      <div className="d-flex align-items-center gap-2" role="button" onClick={() => togglePortfolio(pf.id)}>
-                        <IconifyIcon icon={open ? 'solar:alt-arrow-down-broken' : 'solar:alt-arrow-right-broken'} className="text-muted" />
-                        <IconifyIcon icon="solar:folder-with-files-broken" className="text-primary" />
-                        <span className="fw-semibold">{pf.name}</span>
-                        <span className="text-muted font-monospace small">{pf.code}</span>
-                        <StatusBadge value={pf.status} status_display={pf.status_display} />
-                        <RagChip level={pf.health || 'not_planned'} />
-                      </div>
-                      <div className="d-flex gap-1">
-                        {can.view && <AppButton variant="soft-info" size="sm" icon="solar:heart-pulse-broken" title="View Health" onClick={() => viewHealth(pf)} />}
-                        {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" title="Add Program" onClick={() => addProgram(String(pf.id))} />}
-                        {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" onClick={() => editPortfolio(pf)} />}
-                        {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" onClick={() => askDelete('portfolio', pf)} />}
-                      </div>
-                    </div>
-                    <Collapse in={open}>
-                      <div>
-                        <CardBody className="pt-0">
-                          {pgs.length === 0 ? <div className="text-muted small ps-4">No programs in this portfolio.</div> : pgs.map(renderProgram)}
-                        </CardBody>
-                      </div>
-                    </Collapse>
-                  </Card>
-                )
-              })}
+              {portfolios.map((pf) => (
+                <PortfolioCard
+                  key={pf.id}
+                  portfolio={pf}
+                  expanded={expandedPortfolios}
+                  onToggle={togglePortfolio}
+                  programs={programsByPortfolio[String(pf.id)] || []}
+                  expandedPrograms={expandedPrograms}
+                  onToggleProgram={toggleProgram}
+                  programDetails={programDetails}
+                  can={can}
+                  onViewHealth={viewHealth}
+                  onAddProgram={addProgram}
+                  onEditPortfolio={editPortfolio}
+                  onDeletePortfolio={(record) => askDelete('portfolio', record)}
+                  onAttachProject={attachProject}
+                  onEditProgram={editProgram}
+                  onDeleteProgram={(record) => askDelete('program', record)}
+                  onDetachProject={detachProject}
+                />
+              ))}
 
               {(programsByPortfolio.__none__ || []).length > 0 && (
                 <Card className="border mb-2">
                   <CardBody>
                     <div className="text-muted small mb-2 fw-semibold text-uppercase">Unassigned Programs</div>
-                    {programsByPortfolio.__none__.map(renderProgram)}
+                    {programsByPortfolio.__none__.map((pg) => (
+                      <ProgramItem
+                        key={pg.id}
+                        program={pg}
+                        expanded={expandedPrograms}
+                        onToggle={toggleProgram}
+                        programDetails={programDetails}
+                        can={can}
+                        onAttach={attachProject}
+                        onEdit={editProgram}
+                        onDelete={(kind, record) => askDelete(kind, record)}
+                        onDetach={detachProject}
+                      />
+                    ))}
                   </CardBody>
                 </Card>
               )}
