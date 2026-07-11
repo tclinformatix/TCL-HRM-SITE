@@ -1,33 +1,55 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { portfolioApi } from '../utils/structureApi'
-
-const STATUS_OPTIONS = [
-  { value: 'draft', label: 'Draft' },
-  { value: 'active', label: 'Active' },
-  { value: 'on_hold', label: 'On Hold' },
-  { value: 'closed', label: 'Closed' },
-  { value: 'archived', label: 'Archived' },
-]
 
 /** Create / Edit Portfolio. Pass `record` to edit; omit to create. Code auto-generates when blank. */
 const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSuccess = () => {} }) => {
   const isEdit = Boolean(record)
   const [name, setName] = useState('')
+  const [owner, setOwner] = useState('')
   const [status, setStatus] = useState('draft')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [description, setDescription] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const {
+    status: statusData = {},
+    initLoading: utilsLoading,
+    fetchEmployees,
+  } = useModuleUtils(
+    portfolioApi.utils,
+    {
+      status: { default: {}, deps: [show, 'static'] },
+      employees: {
+        default: {},
+        deps: [show, companyId],
+        paginated: true,
+      },
+    },
+    { skipMount: true, companyId }
+  )
+
+  const statusOptions = useOpt(statusData)
+
+  const initialOpt = useMemo(() => {
+    const id = record?.owner
+    const nameStr = record?.owner_name
+    if (!id) return null
+    return { value: String(id), label: nameStr ? `${nameStr} (${id})` : String(id) }
+  }, [record])
+
   useEffect(() => {
     if (!show) return
     setName(record?.name || '')
+    setOwner(record?.owner || '')
     setStatus(record?.status || 'draft')
     setStartDate(record?.start_date || '')
     setEndDate(record?.end_date || '')
@@ -39,7 +61,14 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
     if (!name.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { name: name.trim(), status, start_date: startDate || null, end_date: endDate || null, description }
+      const body = {
+        name: name.trim(),
+        owner: owner || null,
+        status,
+        start_date: startDate || null,
+        end_date: endDate || null,
+        description,
+      }
       let res
       if (isEdit) res = await portfolioApi.update(record.id, body)
       else res = await portfolioApi.create({ company: companyId, ...body })
@@ -67,9 +96,31 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
             <Form.Label>Name <span className="text-danger">*</span></Form.Label>
             <Form.Control value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Infrastructure" autoFocus />
           </div>
+          <div className="mb-3">
+            <UniversalSearchableDropdown
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              placeholder="Select portfolio manager..."
+              emptyPlaceholder="Type to search employees..."
+              label="Portfolio Manager"
+              showIcon={false}
+              fetchOptions={fetchEmployees}
+              initialOption={initialOpt}
+              valueKey="employee_id"
+              labelKey={(e) => `${e.employee_full_name} (${e.employee_id})`}
+            />
+          </div>
           <Row className="g-3">
             <Col md={6}>
-              <UniversalSearchableDropdown options={STATUS_OPTIONS} value={status} label="Status" onChange={(e) => setStatus(e.target.value)} showIcon={false} hidePlaceholderOption />
+              <UniversalSearchableDropdown
+                options={statusOptions}
+                value={status}
+                label="Status"
+                onChange={(e) => setStatus(e.target.value)}
+                showIcon={false}
+                hidePlaceholderOption
+                disabled={utilsLoading}
+              />
             </Col>
             <Col md={3}>
               <Form.Label>Start Date</Form.Label>
