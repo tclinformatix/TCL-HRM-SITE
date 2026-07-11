@@ -10,13 +10,14 @@ import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import useModuleFilters from '@/hooks/useModuleFilters'
 
 import { portfolioApi, programApi } from '../../utils/structureApi'
 import StructureModal from './components/StructureModal'
 import AttachProjectModal from './components/AttachProjectModal'
 import DetachConfirmModal from './components/DetachConfirmModal'
 import PortfolioHealthModal from './components/PortfolioHealthModal'
-import PortfolioCard from './components/PortfolioCard'
+import PortfoliosList from './components/PortfoliosList'
 import ProgramItem from './components/ProgramItem'
 
 const HierarchyTab = ({ companyId }) => {
@@ -24,6 +25,24 @@ const HierarchyTab = ({ companyId }) => {
   const [portfolios, setPortfolios] = useState([])
   const [programs, setPrograms] = useState([])
   const [loading, setLoading] = useState(false)
+
+  const {
+    pageNo: page,
+    pageSize,
+    patchUrl,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    defaultPageSize: 20,
+  })
+
+  const [portfolioPagination, setPortfolioPagination] = useState({
+    currentPage: 1,
+    totalPage: 1,
+    previousPage: null,
+    nextPage: null,
+    totalRecords: 0,
+  })
 
   const [expandedPortfolios, setExpandedPortfolios] = useState({})
   const [expandedPrograms, setExpandedPrograms] = useState({})
@@ -52,17 +71,24 @@ const HierarchyTab = ({ companyId }) => {
     setLoading(true)
     try {
       const [pf, pg] = await Promise.all([
-        portfolioApi.list(companyId),
+        portfolioApi.list(companyId, { page, page_size: pageSize }),
         programApi.list(companyId),
       ])
       setPortfolios(pf?.results || [])
+      setPortfolioPagination({
+        currentPage: pf?.current_page ?? 1,
+        totalPage: pf?.total_pages ?? 1,
+        previousPage: pf?.previous,
+        nextPage: pf?.next,
+        totalRecords: pf?.count ?? 0,
+      })
       setPrograms(pg?.results || [])
     } catch (err) {
       showToast(err.message || 'Failed to load hierarchy.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId])
+  }, [companyId, page, pageSize])
 
   useEffect(() => { load() }, [load])
 
@@ -191,27 +217,27 @@ const HierarchyTab = ({ companyId }) => {
             </Card>
           ) : (
             <>
-              {portfolios.map((pf) => (
-                <PortfolioCard
-                  key={pf.id}
-                  portfolio={pf}
-                  expanded={expandedPortfolios}
-                  onToggle={togglePortfolio}
-                  programs={programsByPortfolio[String(pf.id)] || []}
-                  expandedPrograms={expandedPrograms}
-                  onToggleProgram={toggleProgram}
-                  programDetails={programDetails}
-                  can={can}
-                  onViewHealth={viewHealth}
-                  onAddProgram={addProgram}
-                  onEditPortfolio={editPortfolio}
-                  onDeletePortfolio={(record) => askDelete('portfolio', record)}
-                  onAttachProject={attachProject}
-                  onEditProgram={editProgram}
-                  onDeleteProgram={(record) => askDelete('program', record)}
-                  onDetachProject={askDetach}
-                />
-              ))}
+              <PortfoliosList
+                portfolios={portfolios}
+                portfolioPagination={portfolioPagination}
+                pageSize={pageSize}
+                patchUrl={patchUrl}
+                expandedPortfolios={expandedPortfolios}
+                onTogglePortfolio={togglePortfolio}
+                programsByPortfolio={programsByPortfolio}
+                expandedPrograms={expandedPrograms}
+                onToggleProgram={toggleProgram}
+                programDetails={programDetails}
+                can={can}
+                onViewHealth={viewHealth}
+                onAddProgram={addProgram}
+                onEditPortfolio={editPortfolio}
+                onDeletePortfolio={(record) => askDelete('portfolio', record)}
+                onAttachProject={attachProject}
+                onEditProgram={editProgram}
+                onDeleteProgram={(record) => askDelete('program', record)}
+                onDetachProject={askDetach}
+              />
 
               {(programsByPortfolio.__none__ || []).length > 0 && (
                 <Card className="border mb-2">
