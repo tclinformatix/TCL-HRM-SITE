@@ -1,12 +1,8 @@
-'use client';
-
 import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 const ProjectWorksFilters = ({
     companyOptions = [],
@@ -106,41 +102,24 @@ const ProjectWorksFilters = ({
                         disabled={!company}
                     />
                 </Col>
+            </Row>
 
-                <Col xs={12} className="d-flex justify-content-end align-items-end gap-2 pb-1">
-
-
-                    <AppButton
-                        variant="outline-secondary"
-                        size="sm"
-                        style={{ height: 38 }}
-                        className="d-inline-flex align-items-center gap-1 text-nowrap"
-                        onClick={onResetFilters}
-                        disabled={activeFilterCount === 0}
-                    >
-                        <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-                    </AppButton>
-
-                    {canCreate && (
-                        <AppButton
-                            variant="primary"
-                            size="sm"
-                            style={{ height: 38 }}
-                            className="d-inline-flex align-items-center gap-1 text-nowrap"
-                            onClick={onCreateWork}
-                            disabled={!company}
-                        >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Add Work
-                        </AppButton>
-                    )}
-
-                    <ModelHistoryButton
-                        show={canAuditViewModel}
-                        onClick={onOpenHistory}
-                        style={{ height: 38 }}
+            <Row className="mt-2">
+                <Col xs={12}>
+                    <FilterActionButtons
+                        showCreate={canCreate}
+                        onCreate={onCreateWork}
+                        createLabel="Add Work"
+                        createDisabled={!company}
+                        
+                        showReset={true}
+                        onReset={onResetFilters}
+                        resetDisabled={activeFilterCount === 0}
+                        
+                        showHistory={canAuditViewModel}
+                        onHistory={onOpenHistory}
                     />
                 </Col>
-
             </Row>
         </FilterContainer>
     );
