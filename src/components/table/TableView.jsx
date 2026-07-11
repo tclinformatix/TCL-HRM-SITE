@@ -5,8 +5,10 @@ import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
-
 import StatusBadge from '@/components/ui/StatusBadge'
+import EditButton from '@/components/ui/buttons/EditButton'
+import DeleteButton from '@/components/ui/buttons/DeleteButton'
+import ViewButton from '@/components/ui/buttons/ViewButton'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton
@@ -161,8 +163,25 @@ const ActionButton = memo(({ action, record, can }) => {
     onClick?.(record)
   }
 
-  return (
-    <span title={resolvedTitle} className="d-inline-block">
+  const commonProps = {
+    variant,
+    size: 'sm',
+    onClick: handleClick,
+    disabled: isDisabled,
+    loading: isLoading,
+    iconOnly: true,
+    style: { pointerEvents: isDisabled ? 'none' : 'auto' },
+  }
+
+  let renderedButton = null
+  if (action.key === 'edit') {
+    renderedButton = <EditButton {...commonProps} />
+  } else if (action.key === 'delete') {
+    renderedButton = <DeleteButton {...commonProps} />
+  } else if (action.key === 'view') {
+    renderedButton = <ViewButton {...commonProps} />
+  } else {
+    renderedButton = (
       <Button
         variant={variant}
         size="sm"
@@ -176,6 +195,12 @@ const ActionButton = memo(({ action, record, can }) => {
           icon && <IconifyIcon icon={icon} className="fs-18" />
         )}
       </Button>
+    )
+  }
+
+  return (
+    <span title={resolvedTitle} className="d-inline-block">
+      {renderedButton}
     </span>
   )
 })

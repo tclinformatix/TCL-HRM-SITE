@@ -2,6 +2,8 @@ import React from 'react'
 import { Collapse, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import EditButton from '@/components/ui/buttons/EditButton'
+import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import ProjectItem from './ProjectItem'
 
@@ -31,8 +33,8 @@ const ProgramItem = ({
         </div>
         <div className="d-flex gap-1">
           {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:link-broken" title="Attach Project" onClick={() => onAttach(program)} />}
-          {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" onClick={() => onEdit(program)} />}
-          {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" onClick={() => onDelete('program', program)} />}
+          {can.update && <EditButton onClick={() => onEdit(program)} />}
+          {can.delete && <DeleteButton onClick={() => onDelete('program', program)} />}
         </div>
       </div>
       <Collapse in={open}>

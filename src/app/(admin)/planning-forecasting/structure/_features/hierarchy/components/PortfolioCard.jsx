@@ -2,6 +2,8 @@ import React from 'react'
 import { Card, CardBody, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import EditButton from '@/components/ui/buttons/EditButton'
+import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import RagChip from '@/components/planning/RagChip'
 import ProgramItem from './ProgramItem'
@@ -40,8 +42,8 @@ const PortfolioCard = ({
         <div className="d-flex gap-1">
           {can.view && <AppButton variant="soft-info" size="sm" icon="solar:heart-pulse-broken" title="View Health" onClick={() => onViewHealth(portfolio)} />}
           {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" title="Add Program" onClick={() => onAddProgram(String(portfolio.id))} />}
-          {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" onClick={() => onEditPortfolio(portfolio)} />}
-          {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" onClick={() => onDeletePortfolio(portfolio)} />}
+          {can.update && <EditButton onClick={() => onEditPortfolio(portfolio)} />}
+          {can.delete && <DeleteButton onClick={() => onDeletePortfolio(portfolio)} />}
         </div>
       </div>
       <Collapse in={open}>
