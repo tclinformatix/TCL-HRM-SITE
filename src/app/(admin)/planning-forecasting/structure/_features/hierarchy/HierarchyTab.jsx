@@ -8,17 +8,20 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 import StatusBadge from '@/components/planning/StatusBadge'
 import RagChip from '@/components/planning/RagChip'
 import EntityLink from '@/components/planning/EntityLink'
-import { portfolioApi, programApi } from '../utils/structureApi'
-import { planningCommonApi } from '../../_shared/planningApi'
-import CreatePortfolioModal from './CreatePortfolioModal'
-import CreateProgramModal from './CreateProgramModal'
-import AttachProjectModal from './AttachProjectModal'
+import { portfolioApi, programApi } from '../../utils/structureApi'
+import { planningCommonApi } from '../../../_shared/planningApi'
+import CreatePortfolioModal from './components/CreatePortfolioModal'
+import CreateProgramModal from './components/CreateProgramModal'
+import AttachProjectModal from './components/AttachProjectModal'
 
-const HierarchyTab = ({ companyId, can }) => {
+const HierarchyTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-hierarchy')
   const [portfolios, setPortfolios] = useState([])
   const [programs, setPrograms] = useState([])
   const [projectOptions, setProjectOptions] = useState([])
@@ -192,6 +195,19 @@ const HierarchyTab = ({ companyId, can }) => {
         </Collapse>
       </div>
     )
+  }
+
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />
+        Checking permissions…
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Hierarchy" />
   }
 
   if (!companyId) return <InfoAlert variant="info">Select a company to view the portfolio hierarchy.</InfoAlert>

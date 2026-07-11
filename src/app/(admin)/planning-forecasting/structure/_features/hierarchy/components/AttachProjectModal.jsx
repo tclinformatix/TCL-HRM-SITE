@@ -5,7 +5,7 @@ import { Modal, Form, Button, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { programApi } from '../utils/structureApi'
+import { programApi } from '../../utils/structureApi'
 
 /**
  * Attach a company project to a program. Rejects projects already in another program with the

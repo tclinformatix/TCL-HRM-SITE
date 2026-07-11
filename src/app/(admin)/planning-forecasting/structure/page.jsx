@@ -15,9 +15,11 @@ import { showToast } from '@/utils/toast'
 
 import { planningCommonApi } from '../_shared/planningApi'
 import { portfolioApi } from './utils/structureApi'
-import HierarchyTab from './components/HierarchyTab'
-import ReferenceTab from './components/ReferenceTab'
-import TemplatesTab from './components/TemplatesTab'
+import HierarchyTab from './_features/hierarchy/HierarchyTab'
+import GoalsTab from './_features/goals/GoalsTab'
+import BusinessUnitsTab from './_features/business-units/BusinessUnitsTab'
+import CategoriesTab from './_features/categories/CategoriesTab'
+import TemplatesTab from './_features/templates/TemplatesTab'
 
 const SUB_TABS = [
   { eventKey: 'hierarchy', label: 'Hierarchy', icon: 'solar:siderbar-broken' },
@@ -38,9 +40,6 @@ const StructurePage = () => {
   // const prog = usePagePermissions('planning-program', ['view','create','update','delete'])
   // const sched = usePagePermissions('planning-schedule', ['view','create','update','delete'])
   const pLoading = false
-  const allowAll = { view: true, create: true, update: true, delete: true }
-  const canRef = allowAll
-  const canHierarchy = allowAll
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
@@ -101,11 +100,11 @@ const StructurePage = () => {
         <Card className="border">
           <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
           <CardBody>
-            {activeTab === 'hierarchy' && <HierarchyTab companyId={company} can={canHierarchy} />}
-            {activeTab === 'goals' && <ReferenceTab kind="strategic-goal" companyId={company} can={canRef} portfolioOptions={portfolioOptions} />}
-            {activeTab === 'business-units' && <ReferenceTab kind="business-unit" companyId={company} can={canRef} />}
-            {activeTab === 'categories' && <ReferenceTab kind="category" companyId={company} can={canRef} />}
-            {activeTab === 'templates' && <TemplatesTab companyId={company} can={canRef} />}
+            {activeTab === 'hierarchy' && <HierarchyTab companyId={company} />}
+            {activeTab === 'goals' && <GoalsTab companyId={company} portfolioOptions={portfolioOptions} />}
+            {activeTab === 'business-units' && <BusinessUnitsTab companyId={company} />}
+            {activeTab === 'categories' && <CategoriesTab companyId={company} />}
+            {activeTab === 'templates' && <TemplatesTab companyId={company} />}
           </CardBody>
         </Card>
       </>
