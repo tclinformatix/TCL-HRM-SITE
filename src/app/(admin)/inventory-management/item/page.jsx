@@ -8,6 +8,8 @@ import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
 import { itemApi } from './utils/itemApi'
+import { itemCategoryApi } from '../item-category/utils/itemCategoryApi'
+import { itemSubcategoryApi } from '../item-sub-category/utils/itemSubcategoryApi'
 import ItemFilters from './components/ItemFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useItemTableConfig } from './hooks/useItemTableConfig'
@@ -31,12 +33,14 @@ const ItemsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Load parent item permissions
-  const { loading: permissionsLoading, can } = useModulePermissions('item', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
-  ])
+  const { loading: permissionsLoading, can } = useModulePermissions('item', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
+  const { loading: categoryPermissionsLoading, can: categoryCan } = useModulePermissions('item-category', ['create'])
+  const { loading: subCategoryPermissionsLoading, can: subCategoryCan } = useModulePermissions('item-sub-category', ['create'])
 
   // Selected company state
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
+  const [categoryAccountList, setCategoryAccountList] = useState([])
+  const [creatingCategory, setCreatingCategory] = useState(false)
 
   // Utils fetch for initial mount and options lookup
   const {
@@ -60,8 +64,35 @@ const ItemsPage = () => {
       tax_codes: { default: [], deps: [company] },
       valuation_method: { default: {}, deps: [company] },
     },
-    { companyId: company, setCompanyId: setCompany }
+    { companyId: company, setCompanyId: setCompany },
   )
+
+  useEffect(() => {
+    if (!company || !categoryCan.create) {
+      setCategoryAccountList([])
+      return
+    }
+
+    let cancelled = false
+    const fetchCategoryAccounts = async () => {
+      try {
+        const utils = await itemCategoryApi.getUtils(company)
+        if (!cancelled) {
+          setCategoryAccountList(Array.isArray(utils?.accounts) ? utils.accounts : [])
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setCategoryAccountList([])
+          showToast(err.message || 'Failed to load item category account options.', 'danger')
+        }
+      }
+    }
+
+    fetchCategoryAccounts()
+    return () => {
+      cancelled = true
+    }
+  }, [company, categoryCan.create])
 
   // Data List, Pagination, Loading & Fetch using global hook
   const {
@@ -165,6 +196,32 @@ const ItemsPage = () => {
     }
   }, [])
 
+  const handleCreateCategoryFromItemModal = async (payload) => {
+    if (!categoryCan.create) return null
+    setCreatingCategory(true)
+    try {
+      const created = await itemCategoryApi.create(payload)
+      refetchUtils()
+      return created
+    } catch (err) {
+      showToast(err.message || 'Failed to create item category.', 'danger')
+      return null
+    } finally {
+      setCreatingCategory(false)
+    }
+  }
+
+  const handleCreateSubCategoryFromItemModal = async (payload) => {
+    if (!subCategoryCan.create) return null
+    try {
+      const created = await itemSubcategoryApi.create(payload)
+      refetchUtils()
+      return created
+    } catch (err) {
+      showToast(err.message || 'Failed to create item subcategory.', 'danger')
+      return null
+    }
+  }
   // Create Form submission
   const handleCreateItem = async (data) => {
     setSubmitting(true)
@@ -242,6 +299,7 @@ const ItemsPage = () => {
   const uomOptions = useOpt(uoms, 'id', (u) => `${u.name} (${u.symbol})`)
   const warehouseOptions = useOpt(warehouses, 'id', 'name')
   const taxCodeOptions = useOpt(tax_codes, 'id', 'name')
+  const categoryAccountOptions = useOpt(categoryAccountList, 'id', (account) => (account.code ? `${account.name} (${account.code})` : account.name))
 
   // Valuation Methods array mapped dynamically
   const valuationMethodOptionsList = useMemo(() => {
@@ -272,9 +330,7 @@ const ItemsPage = () => {
     const hasSelection = selectedIds.length > 0
     return (
       <div className="d-flex align-items-center gap-2 ms-4">
-        <span className="text-muted fs-12 fw-semibold">
-          {hasSelection ? `${selectedIds.length} selected` : 'Select items below'}
-        </span>
+        <span className="text-muted fs-12 fw-semibold">{hasSelection ? `${selectedIds.length} selected` : 'Select items below'}</span>
         {can.update && (
           <>
             <AppButton
@@ -313,11 +369,10 @@ const ItemsPage = () => {
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
+        initLoading={permissionsLoading || categoryPermissionsLoading || subCategoryPermissionsLoading || initLoading}
         subName="Inventory Management"
         title="Items"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-      >
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
         <PageTitle title="Items" />
         <Row>
           <Col xl={12}>
@@ -341,8 +396,7 @@ const ItemsPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowSummary(!showSummary)}
-                  className="btn btn-link text-decoration-none d-inline-flex align-items-center gap-1.5 text-primary p-0 fs-13 fw-semibold shadow-none border-0 gap-1"
-                >
+                  className="btn btn-link text-decoration-none d-inline-flex align-items-center gap-1.5 text-primary p-0 fs-13 fw-semibold shadow-none border-0 gap-1">
                   <IconifyIcon icon={showSummary ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
                   {showSummary ? 'Hide Analytics' : 'Show Analytics'}
                 </button>
@@ -350,10 +404,7 @@ const ItemsPage = () => {
             )}
 
             {showSummary && (
-              <ItemSummarySection
-                companyId={company}
-                onCategorySelect={(categoryId) => handleFilterChange('category_id', categoryId)}
-              />
+              <ItemSummarySection companyId={company} onCategorySelect={(categoryId) => handleFilterChange('category_id', categoryId)} />
             )}
 
             <SmartTableSection
@@ -397,13 +448,17 @@ const ItemsPage = () => {
           onSubmit={handleCreateItem}
           company={company}
           categoryOptions={categoryOptions}
-          rawSubCategories={sub_categories}
-          subCategoryOptions={subCategoryOptions}
           uomOptions={uomOptions}
           valuationMethodOptions={valuationMethodOptionsList}
           warehouseOptions={warehouseOptions}
           taxCodeOptions={taxCodeOptions}
           submitting={submitting}
+          canCreateCategory={categoryCan.create}
+          canCreateSubCategory={subCategoryCan.create}
+          categoryAccountOptions={categoryAccountOptions}
+          onCreateCategory={handleCreateCategoryFromItemModal}
+          onCreateSubCategory={handleCreateSubCategoryFromItemModal}
+          creatingCategory={creatingCategory}
           initialFilters={activeFilters}
         />
 

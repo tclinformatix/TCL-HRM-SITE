@@ -4,8 +4,10 @@ import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { itemApi } from '../utils/itemApi'
+import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal'
 
 const TYPE_FLAG_OPTIONS = [
   { key: 'is_stock_item', label: 'Stock Item' },
@@ -21,14 +23,18 @@ const CreateItemModal = ({
   onSubmit,
   company,
   categoryOptions = [],
-  rawSubCategories = [],
-  subCategoryOptions = [],
   uomOptions = [],
   valuationMethodOptions = [],
   warehouseOptions = [],
   taxCodeOptions = [],
   submitting = false,
   initialFilters = {},
+  canCreateCategory = false,
+  canCreateSubCategory = false,
+  categoryAccountOptions = [],
+  onCreateCategory,
+  onCreateSubCategory,
+  creatingCategory = false,
 }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -65,6 +71,7 @@ const CreateItemModal = ({
 
   const [subCategoryList, setSubCategoryList] = useState([])
   const [loadingSubCategories, setLoadingSubCategories] = useState(false)
+  const [createdCategoryOptions, setCreatedCategoryOptions] = useState([])
 
   useEffect(() => {
     const fetchSubCategories = async () => {
@@ -89,9 +96,19 @@ const CreateItemModal = ({
   useEffect(() => {
     if (!show) {
       setSubCategoryList([])
+      setCreatedCategoryOptions([])
     }
   }, [show])
 
+  const mergedCategoryOptions = React.useMemo(() => {
+    const seen = new Set()
+    return [...createdCategoryOptions, ...categoryOptions].filter((option) => {
+      const value = String(option?.value ?? '')
+      if (!value || seen.has(value)) return false
+      seen.add(value)
+      return true
+    })
+  }, [categoryOptions, createdCategoryOptions])
   const filteredSubCategories = React.useMemo(() => {
     return subCategoryList.map((item) => ({
       value: String(item.id),
@@ -139,6 +156,69 @@ const CreateItemModal = ({
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const toCategoryOption = (item) => {
+    const id = item?.id ?? item?.pk
+    if (id === undefined || id === null) return null
+    return {
+      value: String(id),
+      label: item?.code ? `${item.name} (${item.code})` : item?.name || String(id),
+    }
+  }
+
+  const toSubCategoryItem = (item, fallback = {}) => {
+    const id = item?.id ?? item?.pk
+    if (id === undefined || id === null) return null
+    return {
+      ...item,
+      id,
+      name: item?.name || fallback.name || String(id),
+      category: item?.category ?? fallback.category,
+    }
+  }
+
+  const handleCategoryCreated = async (payload, onCreated) => {
+    if (typeof onCreateCategory !== 'function') return
+    const created = await onCreateCategory(payload)
+    const option = toCategoryOption(created)
+    if (!option) return
+
+    setCreatedCategoryOptions((prev) => [option, ...prev.filter((item) => item.value !== option.value)])
+    setSubCategoryList([])
+    setFormData((prev) => ({
+      ...prev,
+      category: option.value,
+      sub_category: '',
+    }))
+    onCreated(option.value)
+  }
+
+  const handleSubCategoryCreated = async ({ name }) => {
+    if (typeof onCreateSubCategory !== 'function') return null
+    const payload = {
+      category: formData.category,
+      name,
+    }
+    const created = await onCreateSubCategory(payload)
+    const item = toSubCategoryItem(created, payload)
+    if (!item) throw new Error('Failed to create item subcategory.')
+
+    const subCategoryId = String(item.id)
+    const categoryId = String(item?.category?.id ?? item?.category ?? payload.category ?? formData.category ?? '')
+
+    if (categoryId === String(formData.category)) {
+      setSubCategoryList((prev) => [item, ...prev.filter((subCategory) => String(subCategory.id) !== subCategoryId)])
+    } else {
+      setSubCategoryList([item])
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      category: categoryId || prev.category,
+      sub_category: subCategoryId,
+    }))
+    return subCategoryId
   }
 
   const hasTypeFlag = TYPE_FLAG_OPTIONS.some(({ key }) => formData[key])
@@ -193,10 +273,11 @@ const CreateItemModal = ({
             </Col>
 
             <Col lg={6}>
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="Category"
                 required
-                options={categoryOptions}
+                name="category"
+                options={mergedCategoryOptions}
                 value={formData.category}
                 onChange={(e) => {
                   const catId = e.target.value
@@ -205,13 +286,42 @@ const CreateItemModal = ({
                 }}
                 placeholder="Select category..."
                 showIcon={false}
+                canCreate={canCreateCategory}
+                createTitle="New Item Category"
+                addButtonTitle="Create category"
+                entityLabel="category"
+                renderCreateModal={({ show: showCategory, onClose, onCreated }) => (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 1054,
+                        background: 'rgba(0, 0, 0, 0.38)',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                    <CreateCategoryModal
+                      show={showCategory}
+                      onHide={onClose}
+                      onSubmit={(payload) => handleCategoryCreated(payload, onCreated)}
+                      company={company}
+                      parentCategoryOptions={mergedCategoryOptions}
+                      valuationMethodOptions={valuationMethodOptions}
+                      accountOptions={categoryAccountOptions}
+                      submitting={creatingCategory}
+                    />
+                  </>
+                )}
               />
             </Col>
 
             <Col lg={6}>
-              <UniversalSearchableDropdown
+              <CreatableSearchSelect
                 label="Sub Category"
                 required
+                name="sub_category"
                 options={filteredSubCategories}
                 value={formData.sub_category}
                 onChange={(e) => {
@@ -219,11 +329,17 @@ const CreateItemModal = ({
                 }}
                 placeholder="Select sub category..."
                 showIcon={false}
+                loading={loadingSubCategories}
                 disabled={!formData.category}
+                canCreate={canCreateSubCategory}
+                createTitle="New Item Subcategory"
+                addButtonTitle="Create subcategory"
+                entityLabel="subcategory"
+                fields={[{ name: 'name', label: 'Name', placeholder: 'e.g. Raw Materials', required: true }]}
+                onCreate={handleSubCategoryCreated}
               />
             </Col>
 
-            
             <Col md={12}>
               <Form.Group>
                 <Form.Label>
@@ -312,28 +428,29 @@ const CreateItemModal = ({
 
             <Col md={12} className="mt-2">
               <div className="d-flex flex-wrap gap-4 mt-1">
-                  {TYPE_FLAG_OPTIONS.map(({ key, label }) => {
-                    const checked = formData[key]
-                    return (
-                        <Form.Check
-                          type="checkbox"
-                          id={`create-${key.replaceAll('_', '-')}`}
-                          label={label}
-                          className="mb-0"
-                          checked={checked}
-                          onChange={(e) => handleChange(key, e.target.checked)}
-                          aria-label={label}
-                        />
-                    )
-                  })}
-                </div>
+                {TYPE_FLAG_OPTIONS.map(({ key, label }) => {
+                  const checked = formData[key]
+                  return (
+                    <Form.Check
+                      key={key}
+                      type="checkbox"
+                      id={`create-${key.replaceAll('_', '-')}`}
+                      label={label}
+                      className="mb-0"
+                      checked={checked}
+                      onChange={(e) => handleChange(key, e.target.checked)}
+                      aria-label={label}
+                    />
+                  )
+                })}
+              </div>
 
-                {!hasTypeFlag && (
-                    <div className="d-flex align-items-end gap-2 text-danger small fw-semibold mt-3">
-                      <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
-                      <span>Choose at least one type flag before creating the item.</span>
-                    </div>
-                  )}
+              {!hasTypeFlag && (
+                <div className="d-flex align-items-end gap-2 text-danger small fw-semibold mt-3">
+                  <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
+                  <span>Choose at least one type flag before creating the item.</span>
+                </div>
+              )}
             </Col>
 
             {/* Tracking */}
