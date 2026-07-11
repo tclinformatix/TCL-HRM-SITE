@@ -4,7 +4,16 @@ import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { itemApi } from '../utils/itemApi'
+
+const TYPE_FLAG_OPTIONS = [
+  { key: 'is_stock_item', label: 'Stock Item' },
+  { key: 'is_consumable', label: 'Consumable' },
+  { key: 'is_service', label: 'Service' },
+  { key: 'is_producible', label: 'Producible' },
+  { key: 'is_tool', label: 'Tool' },
+]
 
 const CreateItemModal = ({
   show,
@@ -132,6 +141,8 @@ const CreateItemModal = ({
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
+  const hasTypeFlag = TYPE_FLAG_OPTIONS.some(({ key }) => formData[key])
+
   const handleSubmit = (e) => {
     e.preventDefault()
     onSubmit({
@@ -178,25 +189,10 @@ const CreateItemModal = ({
           <Row className="g-3">
             {/* Core Info */}
             <Col md={12}>
-              <h6 className="text-primary border-bottom pb-1">Core Information</h6>
+              <h6 className="text-primary border-bottom">Core Information</h6>
             </Col>
 
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>
-                  Item Name <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleChange('name', e.target.value)}
-                  placeholder="e.g. 10mm Steel Rod"
-                  required
-                />
-              </Form.Group>
-            </Col>
-
-            <Col md={4}>
+            <Col lg={6}>
               <UniversalSearchableDropdown
                 label="Category"
                 required
@@ -212,7 +208,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={4}>
+            <Col lg={6}>
               <UniversalSearchableDropdown
                 label="Sub Category"
                 required
@@ -227,7 +223,23 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={4}>
+            
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label>
+                  Item Name <span className="text-danger">*</span>
+                </Form.Label>
+                <Form.Control
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => handleChange('name', e.target.value)}
+                  placeholder="e.g. 10mm Steel Rod"
+                  required
+                />
+              </Form.Group>
+            </Col>
+
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Base UOM"
                 required
@@ -245,7 +257,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Purchase UOM"
                 required
@@ -257,7 +269,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Sale UOM"
                 required
@@ -269,7 +281,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Valuation Method Override"
                 options={valuationMethodOptions}
@@ -280,7 +292,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Default Warehouse"
                 options={warehouseOptions}
@@ -293,77 +305,43 @@ const CreateItemModal = ({
 
             {/* Type Flags */}
             <Col md={12} className="mt-4">
-              <h6 className="text-primary border-bottom">
+              <h6 className="text-primary border-bottom mt-1">
                 Type Flags <span className="text-danger">*</span>
               </h6>
             </Col>
 
-            <Col md={12} className="d-flex flex-wrap gap-4 py-1">
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-stock-item"
-                  label="Is Stock Item"
-                  checked={formData.is_stock_item}
-                  onChange={(e) => handleChange('is_stock_item', e.target.checked)}
-                />
-              </Form.Group>
+            <Col md={12} className="mt-2">
+              <div className="d-flex flex-wrap gap-4 mt-1">
+                  {TYPE_FLAG_OPTIONS.map(({ key, label }) => {
+                    const checked = formData[key]
+                    return (
+                        <Form.Check
+                          type="checkbox"
+                          id={`create-${key.replaceAll('_', '-')}`}
+                          label={label}
+                          className="mb-0"
+                          checked={checked}
+                          onChange={(e) => handleChange(key, e.target.checked)}
+                          aria-label={label}
+                        />
+                    )
+                  })}
+                </div>
 
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-consumable"
-                  label="Is Consumable"
-                  checked={formData.is_consumable}
-                  onChange={(e) => handleChange('is_consumable', e.target.checked)}
-                />
-              </Form.Group>
-
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-service"
-                  label="Is Service"
-                  checked={formData.is_service}
-                  onChange={(e) => handleChange('is_service', e.target.checked)}
-                />
-              </Form.Group>
-
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-producible"
-                  label="Is Producible"
-                  checked={formData.is_producible}
-                  onChange={(e) => handleChange('is_producible', e.target.checked)}
-                />
-              </Form.Group>
-
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-tool"
-                  label="Is Tool"
-                  checked={formData.is_tool}
-                  onChange={(e) => handleChange('is_tool', e.target.checked)}
-                />
-              </Form.Group>
+                {!hasTypeFlag && (
+                    <div className="d-flex align-items-end gap-2 text-danger small fw-semibold mt-3">
+                      <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
+                      <span>Choose at least one type flag before creating the item.</span>
+                    </div>
+                  )}
             </Col>
-
-            {!(formData.is_stock_item || formData.is_consumable || formData.is_service || formData.is_producible || formData.is_tool) && (
-              <Col md={12} className="mt-0">
-                <small className="text-danger">
-                  At least one Type Flag (Stock, Consumable, Service, Producible, or Tool) must be selected.
-                </small>
-              </Col>
-            )}
 
             {/* Tracking */}
             <Col md={12} className="mt-4">
               <h6 className="text-primary border-bottom pb-1">Tracking</h6>
             </Col>
 
-            <Col md={12} className="d-flex flex-wrap gap-4 py-1">
+            <Col md={12} className="d-flex flex-wrap gap-4 py-1 mt-2">
               <Form.Group>
                 <Form.Check
                   type="checkbox"
@@ -387,10 +365,10 @@ const CreateItemModal = ({
 
             {/* Stock Control */}
             <Col md={12} className="mt-4">
-              <h6 className="text-primary border-bottom pb-1">Stock Control & Tax</h6>
+              <h6 className="text-primary border-bottom">Stock Control & Tax</h6>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Min Stock Level</Form.Label>
                 <Form.Control
@@ -402,14 +380,14 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Reorder Quantity</Form.Label>
                 <Form.Control type="number" step="0.001" value={formData.reorder_qty} onChange={(e) => handleChange('reorder_qty', e.target.value)} />
               </Form.Group>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Default Tax Code"
                 options={taxCodeOptions}
@@ -422,17 +400,17 @@ const CreateItemModal = ({
 
             {/* Catalogue Details */}
             <Col md={12} className="mt-4">
-              <h6 className="text-primary border-bottom pb-1">Rich Catalogue (Optional)</h6>
+              <h6 className="text-primary border-bottom">Rich Catalogue (Optional)</h6>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Brand</Form.Label>
                 <Form.Control type="text" value={formData.brand} onChange={(e) => handleChange('brand', e.target.value)} placeholder="e.g. Samsung" />
               </Form.Group>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Manufacturer</Form.Label>
                 <Form.Control
@@ -444,7 +422,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Barcode</Form.Label>
                 <Form.Control
@@ -456,7 +434,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={3}>
+            <Col lg={4} xl={3}>
               <Form.Group>
                 <Form.Label>Weight</Form.Label>
                 <Form.Control
@@ -469,7 +447,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={3}>
+            <Col lg={4} xl={3}>
               <UniversalSearchableDropdown
                 label="Weight UOM"
                 options={uomOptions}
@@ -480,7 +458,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col md={2}>
+            <Col lg={4} xl={2}>
               <Form.Group>
                 <Form.Label>Length</Form.Label>
                 <Form.Control
@@ -493,7 +471,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={2}>
+            <Col lg={4} xl={2}>
               <Form.Group>
                 <Form.Label>Width</Form.Label>
                 <Form.Control
@@ -506,7 +484,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={2}>
+            <Col lg={4} xl={2}>
               <Form.Group>
                 <Form.Label>Height</Form.Label>
                 <Form.Control
@@ -519,7 +497,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={4}>
+            <Col lg={4} xl={3}>
               <Form.Group>
                 <Form.Label>HS Code</Form.Label>
                 <Form.Control
@@ -531,7 +509,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={8}>
+            <Col lg={12} xl={9}>
               <Form.Group>
                 <Form.Label>Image URL</Form.Label>
                 <Form.Control
@@ -543,7 +521,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={6}>
+            <Col md={12} xl={6}>
               <Form.Group>
                 <Form.Label>Description</Form.Label>
                 <Form.Control
@@ -556,7 +534,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={6}>
+            <Col md={12} xl={6}>
               <Form.Group>
                 <Form.Label>Specification</Form.Label>
                 <Form.Control
@@ -584,13 +562,7 @@ const CreateItemModal = ({
               !formData.base_uom ||
               !formData.purchase_uom ||
               !formData.sale_uom ||
-              !(
-                formData.is_stock_item ||
-                formData.is_consumable ||
-                formData.is_service ||
-                formData.is_producible ||
-                formData.is_tool
-              )
+              !hasTypeFlag
             }>
             {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
             Create Item
