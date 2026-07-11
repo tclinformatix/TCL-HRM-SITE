@@ -46,7 +46,10 @@ const CreateProgramModal = ({ show, onHide, companyId, record = null, portfolioO
     const id = record?.manager
     const nameStr = record?.manager_name
     if (!id) return null
-    return { value: String(id), label: nameStr ? `${nameStr} (${id})` : String(id) }
+    return {
+      employee_id: String(id),
+      employee_full_name: nameStr || String(id),
+    }
   }, [record])
 
   useEffect(() => {

@@ -277,6 +277,14 @@ const UniversalSearchableDropdown = ({
   // ── Sync external value ────────────────────────────────────────────────
 
   useEffect(() => {
+    if (isMulti) {
+      const selectedVals = (selected || []).map(s => s.value?.toString()).sort().join(',')
+      const propVals = (value || []).map(v => v?.toString()).sort().join(',')
+      if (selectedVals === propVals) return
+    } else {
+      if (selected && selected.value?.toString() === value?.toString()) return
+    }
+
     const list = fetchOptions ? internalLocalOptions : mappedOptions
     if (isMulti) {
       setSelected(list.filter((opt) => value?.includes(opt.value)))
@@ -295,7 +303,7 @@ const UniversalSearchableDropdown = ({
         }
       }
     }
-  }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
+  }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption, selected])
 
   // ── Filtered options ───────────────────────────────────────────────────
 

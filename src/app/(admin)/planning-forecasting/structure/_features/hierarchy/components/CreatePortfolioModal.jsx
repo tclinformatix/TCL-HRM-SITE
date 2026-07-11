@@ -44,7 +44,10 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
     const id = record?.owner
     const nameStr = record?.owner_name
     if (!id) return null
-    return { value: String(id), label: nameStr ? `${nameStr} (${id})` : String(id) }
+    return {
+      employee_id: String(id),
+      employee_full_name: nameStr || String(id),
+    }
   }, [record])
 
   useEffect(() => {
@@ -112,7 +115,7 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
             />
           </div>
           <Row className="g-3">
-            <Col md={6}>
+            <Col md={12}>
               <UniversalSearchableDropdown
                 options={statusOptions}
                 value={status}
@@ -123,11 +126,11 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
                 disabled={utilsLoading}
               />
             </Col>
-            <Col md={3}>
+            <Col md={6}>
               <Form.Label>Start Date</Form.Label>
               <Form.Control type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </Col>
-            <Col md={3}>
+            <Col md={6}>
               <Form.Label>End Date</Form.Label>
               <Form.Control type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </Col>

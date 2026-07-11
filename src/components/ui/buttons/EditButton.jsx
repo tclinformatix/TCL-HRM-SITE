@@ -6,7 +6,7 @@ const EditButton = React.forwardRef(({
   disabled,
   loading,
   label,
-  variant = 'soft-secondary',
+  variant = 'soft-warning',
   size = 'sm',
   title = 'Edit',
   iconOnly = true,
