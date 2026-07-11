@@ -1,20 +1,20 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import { useState } from 'react'
+import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
-import CompanySelector from '@/components/ui/CompanySelector'
-// import { usePagePermissions } from '@/hooks/usePermissions' // TEMP: permission gating disabled for design review
-import useUrlFilter from '@/hooks/useUrlFilter'
+import FilterContainer from '@/components/ui/FilterContainer'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useTabState from '@/hooks/useTabState'
-import { showToast } from '@/utils/toast'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useOpt from '@/hooks/useOpt'
+import useModuleUtils from '@/hooks/useModuleUtils'
+import useModuleFilters from '@/hooks/useModuleFilters'
 
 import { planningCommonApi } from '../_shared/planningApi'
-import { portfolioApi } from './utils/structureApi'
 import HierarchyTab from './_features/hierarchy/HierarchyTab'
 import GoalsTab from './_features/goals/GoalsTab'
 import BusinessUnitsTab from './_features/business-units/BusinessUnitsTab'
@@ -30,85 +30,81 @@ const SUB_TABS = [
 ]
 
 const StructurePage = () => {
-  const searchParams = useSearchParams()
-  const patchUrl = useUrlFilter()
   const [activeTab, setActiveTab] = useTabState('tab', 'hierarchy')
 
-  // TEMP (design review): permission gating bypassed. Re-enable by restoring the usePagePermissions
-  // calls below and gating `can*` on real permissions (+ isSuperUser).
-  // const { loading: pLoading, hasPermission, isSuperUser } = usePagePermissions('planning-portfolio', ['view','create','update','delete'])
-  // const prog = usePagePermissions('planning-program', ['view','create','update','delete'])
-  // const sched = usePagePermissions('planning-schedule', ['view','create','update','delete'])
-  const pLoading = false
+  // Page permissions check
+  const { loading: permissionsLoading } = useModulePermissions('planning-portfolio', ['view'])
 
-  const [companies, setCompanies] = useState([])
+  // Company selection state
   const [company, setCompany] = useState('')
-  const [portfolioOptions, setPortfolioOptions] = useState([])
-  const [initLoading, setInitLoading] = useState(true)
 
-  const loadPortfolioOptions = useCallback(async (compId) => {
-    try {
-      const data = await portfolioApi.list(compId)
-      setPortfolioOptions((data?.results || []).map((p) => ({ value: String(p.id), label: p.name })))
-    } catch {
-      setPortfolioOptions([])
-    }
-  }, [])
-
-  useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await planningCommonApi.getUtils()
-        const list = data?.companies || []
-        setCompanies(list)
-        if (list.length) {
-          const urlCompany = searchParams.get('company_id')
-          const target = urlCompany && list.some((c) => String(c.id) === String(urlCompany)) ? urlCompany : String(list[0].id)
-          setCompany(target)
-          await loadPortfolioOptions(target)
-          if (!urlCompany) patchUrl('company_id', target)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize.', 'danger')
-      } finally {
-        setInitLoading(false)
-      }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleCompanyChange = useCallback(
-    async (id) => {
-      setCompany(id)
-      await loadPortfolioOptions(id)
-      patchUrl('company_id', id)
+  // Company utilities using hook
+  const {
+    initLoading,
+    companies = [],
+  } = useModuleUtils(
+    planningCommonApi.getUtils,
+    {
+      companies: [],
     },
-    [loadPortfolioOptions, patchUrl],
+    {
+      urlKey: 'company_id',
+      companyId: company,
+      setCompanyId: setCompany,
+    }
   )
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
+  // Sync state with URL and get change handler
+  const {
+    handleCompanyChange,
+  } = useModuleFilters({
+    selectedCompany: company,
+    setSelectedCompany: setCompany,
+    urlCompanyKey: 'company_id',
+  })
 
-  if (pLoading || initLoading) return <LoadingComponent message={pLoading ? 'Checking permissions…' : 'Loading…'} />
+  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   return (
-    /* TEMP: <PageAccessGuard featureName="planning-portfolio" requiredAction="view"> disabled for design review */
-    <>
-      <>
+    <PageAccessGuard featureName="planning-portfolio" requiredAction="view">
+      <ModuleStateGuard
+        initLoading={permissionsLoading || initLoading}
+        subName="Planning & Forecasting"
+        title="Structure"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         <PageTitle title="Portfolios & Programs" />
 
-        <CompanySelector options={companyOptions} value={company} onChange={(e) => handleCompanyChange(e.target.value)} />
+        <FilterContainer collapsible={false}>
+          <Row className="g-2 align-items-center">
+            <Col xs={12} sm={6} md={4} lg={3}>
+              <UniversalSearchableDropdown
+                options={companyOptions}
+                value={company}
+                onChange={(e) => handleCompanyChange(e.target.value)}
+                placeholder="Select Company"
+                label="Company"
+                showIcon={false}
+                required
+                isClearable={false}
+                compact
+              />
+            </Col>
+          </Row>
+        </FilterContainer>
 
         <Card className="border">
           <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
           <CardBody>
             {activeTab === 'hierarchy' && <HierarchyTab companyId={company} />}
-            {activeTab === 'goals' && <GoalsTab companyId={company} portfolioOptions={portfolioOptions} />}
+            {activeTab === 'goals' && <GoalsTab companyId={company} />}
             {activeTab === 'business-units' && <BusinessUnitsTab companyId={company} />}
             {activeTab === 'categories' && <CategoriesTab companyId={company} />}
             {activeTab === 'templates' && <TemplatesTab companyId={company} />}
           </CardBody>
         </Card>
-      </>
-    </>
+      </ModuleStateGuard>
+    </PageAccessGuard>
   )
 }
 

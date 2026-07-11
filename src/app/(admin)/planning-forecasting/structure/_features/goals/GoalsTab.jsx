@@ -11,14 +11,15 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import StatusBadge from '@/components/planning/StatusBadge'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
-import { strategicGoalApi } from '../../utils/structureApi'
+import { strategicGoalApi, portfolioApi } from '../../utils/structureApi'
 import GoalsModal from './components/GoalsModal'
 
 const PAGE_SIZE = 10
 
-export default function GoalsTab({ companyId, portfolioOptions = [] }) {
+export default function GoalsTab({ companyId }) {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-goals')
   const [rows, setRows] = useState([])
+  const [portfolioOptions, setPortfolioOptions] = useState([])
   const [loading, setLoading] = useState(false)
   const [searchText, setSearchText] = useState('')
   const [page, setPage] = useState(1)
@@ -32,11 +33,16 @@ export default function GoalsTab({ companyId, portfolioOptions = [] }) {
     if (!companyId) return
     setLoading(true)
     try {
-      const data = await strategicGoalApi.list(companyId)
-      setRows(data?.results || [])
+      const [goalsData, portfoliosData] = await Promise.all([
+        strategicGoalApi.list(companyId),
+        portfolioApi.list(companyId),
+      ])
+      setRows(goalsData?.results || [])
+      setPortfolioOptions((portfoliosData?.results || []).map((p) => ({ value: String(p.id), label: p.name })))
     } catch (err) {
       showToast(err.message || 'Failed to load goals.', 'danger')
       setRows([])
+      setPortfolioOptions([])
     } finally {
       setLoading(false)
     }
