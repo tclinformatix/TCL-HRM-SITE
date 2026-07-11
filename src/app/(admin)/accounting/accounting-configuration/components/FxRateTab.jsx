@@ -375,6 +375,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
             data={companyId ? filteredFxRates : []}
             columns={columns}
             actions={actions}
+            can={tablePermissions}
             loading={companyId && loading}
             bordered
             underlineColumn="serial"

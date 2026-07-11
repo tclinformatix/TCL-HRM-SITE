@@ -377,6 +377,7 @@ const FiscalPeriodTab = ({ uiPermissions, showAlert, companyId, companyOptions =
                         data={companyId ? filteredFiscalPeriods : []}
                         columns={columns}
                         actions={actions}
+                        can={tablePermissions}
                         loading={companyId && loading}
                         bordered
                         onRowClick={(record) => handleShowModal('view', record)}

@@ -364,6 +364,7 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                         data={companyId ? filteredFiscalYears : []}
                         columns={columns}
                         actions={actions}
+                        can={tablePermissions}
                         loading={companyId && loading}
                         bordered
                         underlineColumn="serial"
