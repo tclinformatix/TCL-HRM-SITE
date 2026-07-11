@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
@@ -136,12 +137,12 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
             <Form.Control as="textarea" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save Changes' : 'Create Portfolio'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          cancelVariant="light"
+          submitLabel={isEdit ? 'Save Changes' : 'Create Portfolio'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
