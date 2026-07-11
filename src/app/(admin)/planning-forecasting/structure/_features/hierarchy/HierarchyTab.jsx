@@ -20,6 +20,8 @@ import PortfolioHealthModal from './components/PortfolioHealthModal'
 import PortfolioDetailModal from './components/PortfolioDetailModal'
 import PortfoliosList from './components/PortfoliosList'
 import ProgramItem from './components/ProgramItem'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 const HierarchyTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-hierarchy')
@@ -57,6 +59,7 @@ const HierarchyTab = ({ companyId }) => {
   const healthModal = useModal()
   const detachConfirmModal = useModal()
   const detailModal = useModal()
+  const modelHistoryModal = useModal()
 
   const [editingPortfolio, setEditingPortfolio] = useState(null)
   const [editingProgram, setEditingProgram] = useState(null)
@@ -207,7 +210,13 @@ const HierarchyTab = ({ companyId }) => {
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
         <span className="text-muted small">Portfolio → Program → Project hierarchy</span>
-        {can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={addPortfolio}>New Portfolio</AppButton>}
+        <div className="d-flex gap-2">
+          {can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={addPortfolio}>New Portfolio</AppButton>}
+          <ModelHistoryButton
+            show={can.view}
+            onClick={modelHistoryModal.show}
+          />
+        </div>
       </div>
 
       {loading ? (
@@ -322,6 +331,12 @@ const HierarchyTab = ({ companyId }) => {
         show={detailModal.open}
         onHide={detailModal.hide}
         portfolioId={selectedPortfolioId}
+      />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={() => portfolioApi.modelHistory()}
       />
     </>
   )

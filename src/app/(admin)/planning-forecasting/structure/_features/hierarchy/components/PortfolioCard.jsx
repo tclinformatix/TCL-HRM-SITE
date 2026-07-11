@@ -7,6 +7,8 @@ import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import RagChip from '@/components/planning/RagChip'
+import AuditHistoryButton from '@/components/planning/AuditHistoryButton'
+import { portfolioApi } from '../../../utils/structureApi'
 import ProgramItem from './ProgramItem'
 
 const PortfolioCard = ({
@@ -47,6 +49,14 @@ const PortfolioCard = ({
           {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" title="Add Program" onClick={() => onAddProgram(String(portfolio.id))} />}
           {can.update && <EditButton onClick={() => onEditPortfolio(portfolio)} />}
           {can.delete && <DeleteButton onClick={() => onDeletePortfolio(portfolio)} />}
+          {can.view && (
+            <AuditHistoryButton
+              fetchData={() => portfolioApi.history(portfolio.id)}
+              modelName="Portfolio"
+              iconOnly
+              show
+            />
+          )}
         </div>
       </div>
       <Collapse in={open}>
