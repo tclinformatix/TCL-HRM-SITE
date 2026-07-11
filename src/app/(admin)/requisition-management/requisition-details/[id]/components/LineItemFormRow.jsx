@@ -8,16 +8,16 @@ import { detailsApi } from '../utils/detailsApi'
 import { fmt } from '../../../requisition-list/utils/helper'
 
 // ── Item type options (matches model ITEM_TYPE) ───────────────────────────────
+// NOTE: This lightweight inline row only supports GENERAL_ITEMS. BUDGETED_BOQ_ITEMS
+// require the full Project Work → BOQ Header → BOQ Item → Budget Item cascade, which
+// lives in AddEditLineItemModal; the items-by-type endpoint rejects budgeted lookups
+// without a boq_header_line_item. (This component is currently unused.)
 const ITEM_TYPE_OPTIONS = [
-  { value: 'RAW_MATERIAL', label: 'Raw Material' },
-  { value: 'SERVICE',      label: 'Service' },
-  { value: 'OVERHEAD',     label: 'Overhead' },
-  { value: 'CONSUMABLE',   label: 'Consumable' },
-  { value: 'EQUIPMENT',    label: 'Equipment' },
+  { value: 'GENERAL_ITEMS', label: 'General Items' },
 ]
 
 const EMPTY_ROW = {
-  requisition_item_type: 'RAW_MATERIAL',
+  requisition_item_type: 'GENERAL_ITEMS',
   requisition_item:      '',
   project_work:          '',
   requisition_quantity:  '',
