@@ -246,6 +246,7 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
               data={buckets}
               columns={columns}
               actions={actions}
+              can={can}
               showSerial={false}
             />
           </div>

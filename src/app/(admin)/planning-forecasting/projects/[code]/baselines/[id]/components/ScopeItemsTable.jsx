@@ -61,6 +61,7 @@ export default function ScopeItemsTable({
           data={data}
           columns={columns}
           actions={actions}
+          can={can}
           emptyText="No scope items defined."
           bordered={false}
           showSerial={false}

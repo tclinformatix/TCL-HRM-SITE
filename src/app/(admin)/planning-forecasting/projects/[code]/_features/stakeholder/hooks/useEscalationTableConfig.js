@@ -135,54 +135,28 @@ export const useEscalationTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-primary',
-        visible: can?.view,
         onClick: onView
       },
       {
         key: 'acknowledge',
-        label: 'Acknowledge',
-        icon: 'solar:check-read-broken',
-        variant: 'soft-info',
         visible: (row) => can?.update && row?.status === 'open',
         onClick: onAcknowledge
       },
       {
         key: 'resolve',
-        label: 'Resolve',
-        icon: 'solar:check-circle-broken',
-        variant: 'soft-success',
         visible: (row) => can?.update && row?.status !== 'resolved',
         onClick: onResolve
       },
-      // {
-      //   key: 'edit',
-      //   label: 'Edit',
-      //   icon: 'solar:pen-2-broken',
-      //   variant: 'soft-secondary',
-      //   visible: (row) => can?.update && row?.status !== 'resolved',
-      //   onClick: onEdit
-      // },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: can?.delete,
         onClick: onDelete
       },
       {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can?.auditView,
         onClick: onHistory
       }
     ],
-    [can?.view, can?.update, can?.delete, can?.auditView, onView, onAcknowledge, onResolve, onEdit, onDelete, onHistory]
+    [can?.update, onView, onAcknowledge, onResolve, onDelete, onHistory]
   )
 
   return { columns, actions }

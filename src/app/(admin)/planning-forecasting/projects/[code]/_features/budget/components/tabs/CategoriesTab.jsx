@@ -97,9 +97,7 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
 
   // Get table columns and actions configuration using the custom hook
   const { columns, actions } = useCategoryTableConfig({
-    canUpdate: can.update,
-    canDelete: can.delete,
-    canAuditView: can.auditView,
+    can,
     accountOptions,
     onEdit,
     onDelete,
@@ -175,6 +173,7 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
         data={categories}
         columns={columns}
         actions={actions}
+        can={can}
         pagination={pagination}
         tableLoading={loading || utilsLoading}
         pageSize={pageSize}

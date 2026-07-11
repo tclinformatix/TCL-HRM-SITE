@@ -204,6 +204,7 @@ const TeamsTab = ({ companyId, can }) => {
           data={teams}
           columns={columns}
           actions={actions}
+          can={activeCan}
           searchPlaceholder={searchPlaceholder}
           pagination={pagination}
           tableLoading={tableLoading}

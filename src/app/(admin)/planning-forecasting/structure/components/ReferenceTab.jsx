@@ -125,6 +125,7 @@ const ReferenceTab = ({ kind, companyId, can, portfolioOptions = [] }) => {
         data={paged}
         columns={columns}
         actions={actions}
+        can={can}
         pagination={pagination}
         tableLoading={loading}
         searchText={searchText}

@@ -48,30 +48,20 @@ export const useDeliverablesTableConfig = ({
   const actions = useMemo(() => [
     {
       key: 'edit',
-      title: 'Edit',
-      icon: 'solar:pen-2-broken',
-      variant: 'soft-secondary',
-      visible: () => isDraft && can.update,
+      visible: isDraft && can.update,
       onClick: onEdit,
     },
     {
       key: 'delete',
-      title: 'Delete',
-      icon: 'solar:trash-bin-trash-broken',
-      variant: 'soft-danger',
-      visible: () => isDraft && can.update,
+      visible: isDraft && can.update,
       loading: acting,
       onClick: onDelete,
     },
     {
       key: 'history',
-      title: 'View history',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
-      visible: () => can.auditView,
       onClick: onHistory,
     },
-  ], [can.auditView, can.update, isDraft, acting, onHistory, onEdit, onDelete])
+  ], [can.update, isDraft, acting, onHistory, onEdit, onDelete])
 
   return { columns, actions }
 }

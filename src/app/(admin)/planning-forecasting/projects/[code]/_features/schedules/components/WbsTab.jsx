@@ -26,10 +26,7 @@ const WbsTab = ({
 }) => {
   const { columns: wbsColumns, actions: wbsActions } = useWbsTableConfig({
     isLocked,
-    canCreate: can.create,
-    canUpdate: can.update,
-    canDelete: can.delete,
-    canAuditView,
+    can,
     formatDate,
     setEditingTask,
     setParentForNew,
@@ -74,6 +71,7 @@ const WbsTab = ({
           data={taskTree}
           columns={wbsColumns}
           actions={wbsActions}
+          can={can}
           loading={ganttLoading}
           showSerial={false}
         />

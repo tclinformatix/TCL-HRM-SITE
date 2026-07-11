@@ -130,6 +130,7 @@ export default function SkillsTab({ resourceId, companyId, can }) {
         data={skills}
         columns={columns}
         actions={actions}
+        can={can}
         showSerial={false}
         emptyText="No skills mapped."
       />

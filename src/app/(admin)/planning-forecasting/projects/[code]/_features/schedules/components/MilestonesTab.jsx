@@ -20,9 +20,7 @@ const MilestonesTab = ({
   onModelHistory,
 }) => {
   const { columns, actions } = useMilestonesTableConfig({
-    canUpdate: can.update,
-    canDelete: can.delete,
-    canAuditView,
+    can,
     formatDate,
     setEditingMilestone,
     milestoneModal,
@@ -59,6 +57,7 @@ const MilestonesTab = ({
         data={milestones}
         columns={columns}
         actions={actions}
+        can={can}
         emptyText="No milestones yet."
         bordered
         showSerial={false}

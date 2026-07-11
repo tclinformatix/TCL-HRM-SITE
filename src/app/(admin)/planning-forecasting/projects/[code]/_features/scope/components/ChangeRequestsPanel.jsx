@@ -132,6 +132,7 @@ export default function ChangeRequestsPanel({
             data={crs}
             columns={columns}
             actions={actions}
+            can={can}
             pagination={pagination}
             tableLoading={tableLoading}
             pageSize={pageSize}

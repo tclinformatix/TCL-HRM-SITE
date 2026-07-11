@@ -59,33 +59,18 @@ export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposi
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-primary',
-        title: 'View Details',
-        visible: can?.view,
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        title: 'Delete',
-        visible: can?.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        title: 'View History',
-        visible: can?.auditView,
         onClick: onHistory,
       },
     ],
-    [can?.view, can?.update, can?.delete, can?.auditView, onView, onHistory, onDisposition, onClose, onDelete]
+    [onView, onDelete, onHistory]
   )
 
   return { columns, actions }

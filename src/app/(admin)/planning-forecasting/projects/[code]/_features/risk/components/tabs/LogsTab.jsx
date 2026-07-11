@@ -157,6 +157,7 @@ export default function LogsTab({ projectCode, can }) {
             data={assumptions}
             columns={aColumns}
             actions={aActions}
+            can={can}
             loading={loadingA}
             emptyText="No assumptions logged."
             showSerial={true}
@@ -192,6 +193,7 @@ export default function LogsTab({ projectCode, can }) {
             data={constraints}
             columns={cColumns}
             actions={cActions}
+            can={can}
             loading={loadingC}
             emptyText="No constraints logged."
             showSerial={true}

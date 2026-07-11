@@ -182,6 +182,7 @@ const TemplatesTab = ({ companyId, can }) => {
             data={paged}
             columns={columns}
             actions={actions}
+            can={can}
             pagination={pagination}
             tableLoading={loading}
             searchText={searchText}
