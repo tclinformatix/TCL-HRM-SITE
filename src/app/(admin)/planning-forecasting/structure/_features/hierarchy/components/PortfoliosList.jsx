@@ -11,7 +11,8 @@ const PortfoliosList = ({
   patchUrl,
   expandedPortfolios,
   onTogglePortfolio,
-  programsByPortfolio,
+  portfolioPrograms = {},
+  onLoadMorePrograms,
   expandedPrograms,
   onToggleProgram,
   programDetails,
@@ -34,7 +35,10 @@ const PortfoliosList = ({
           portfolio={pf}
           expanded={expandedPortfolios}
           onToggle={onTogglePortfolio}
-          programs={programsByPortfolio[String(pf.id)] || []}
+          programs={portfolioPrograms[String(pf.id)]?.programs || []}
+          programsLoading={portfolioPrograms[String(pf.id)]?.loading || false}
+          programsHasMore={portfolioPrograms[String(pf.id)]?.hasMore || false}
+          onLoadMorePrograms={() => onLoadMorePrograms(pf.id)}
           expandedPrograms={expandedPrograms}
           onToggleProgram={onToggleProgram}
           programDetails={programDetails}
@@ -52,7 +56,7 @@ const PortfoliosList = ({
       ))}
 
       {portfolios.length > 0 && (
-        <div className="mt-3 mb-0 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div className="mt-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
           <small className="text-muted">
             Page <span className="fw-semibold text-dark">{portfolioPagination.currentPage}</span> of{' '}
             <span className="fw-semibold text-dark">{portfolioPagination.totalPage}</span>

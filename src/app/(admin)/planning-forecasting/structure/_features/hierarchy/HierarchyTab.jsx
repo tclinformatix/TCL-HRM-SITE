@@ -19,15 +19,14 @@ import DetachConfirmModal from './components/DetachConfirmModal'
 import PortfolioHealthModal from './components/PortfolioHealthModal'
 import PortfolioDetailModal from './components/PortfolioDetailModal'
 import PortfoliosList from './components/PortfoliosList'
-import ProgramItem from './components/ProgramItem'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 const HierarchyTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-hierarchy')
   const [portfolios, setPortfolios] = useState([])
-  const [programs, setPrograms] = useState([])
   const [loading, setLoading] = useState(false)
+  const [portfolioPrograms, setPortfolioPrograms] = useState({}) // portfolioId -> { loading, programs: [], currentPage: 1, totalPages: 1, hasMore: false }
 
   const {
     pageNo: page,
@@ -73,14 +72,67 @@ const HierarchyTab = ({ companyId }) => {
   const [healthData, setHealthData] = useState(null)
   const [selectedPortfolioId, setSelectedPortfolioId] = useState(null)
 
+  const loadPortfolioPrograms = useCallback(async (portfolioId, pageNum = 1) => {
+    setPortfolioPrograms((s) => ({
+      ...s,
+      [portfolioId]: {
+        loading: true,
+        programs: pageNum === 1 ? [] : (s[portfolioId]?.programs || []),
+        currentPage: pageNum,
+        totalPages: s[portfolioId]?.totalPages ?? 1,
+        hasMore: s[portfolioId]?.hasMore ?? false,
+      }
+    }))
+    try {
+      const queryParams = {
+        page_size: 5,
+        page: pageNum,
+      }
+      if (portfolioId === '__none__') {
+        queryParams.portfolio_isnull = 'true'
+      } else {
+        queryParams.portfolio = portfolioId
+        queryParams.portfolio_id = portfolioId
+      }
+      const res = await programApi.list(companyId, queryParams)
+      const results = res?.results || []
+      const totalPages = res?.total_pages ?? 1
+      const hasMore = pageNum < totalPages
+
+      setPortfolioPrograms((s) => ({
+        ...s,
+        [portfolioId]: {
+          loading: false,
+          programs: pageNum === 1 ? results : [...(s[portfolioId]?.programs || []), ...results],
+          currentPage: pageNum,
+          totalPages,
+          hasMore,
+        }
+      }))
+    } catch (err) {
+      showToast(err.message || 'Failed to load programs.', 'danger')
+      setPortfolioPrograms((s) => ({
+        ...s,
+        [portfolioId]: {
+          ...(s[portfolioId] || {}),
+          loading: false,
+        }
+      }))
+    }
+  }, [companyId])
+
+  const loadMorePrograms = useCallback((portfolioId) => {
+    const data = portfolioPrograms[portfolioId]
+    if (data && !data.loading && data.hasMore) {
+      loadPortfolioPrograms(portfolioId, data.currentPage + 1)
+    }
+  }, [portfolioPrograms, loadPortfolioPrograms])
+
   const load = useCallback(async () => {
     if (!companyId) return
     setLoading(true)
     try {
-      const [pf, pg] = await Promise.all([
-        portfolioApi.list(companyId, { page, page_size: pageSize }),
-        programApi.list(companyId),
-      ])
+      const pf = await portfolioApi.list(companyId, { page, page_size: pageSize })
       setPortfolios(pf?.results || [])
       setPortfolioPagination({
         currentPage: pf?.current_page ?? 1,
@@ -89,25 +141,17 @@ const HierarchyTab = ({ companyId }) => {
         nextPage: pf?.next,
         totalRecords: pf?.count ?? 0,
       })
-      setPrograms(pg?.results || [])
+      setPortfolioPrograms({})
     } catch (err) {
       showToast(err.message || 'Failed to load hierarchy.', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId, page, pageSize])
+  }, [companyId, page, pageSize, loadPortfolioPrograms])
 
   useEffect(() => { load() }, [load])
 
   const portfolioOptions = useMemo(() => portfolios.map((p) => ({ value: String(p.id), label: p.name })), [portfolios])
-  const programsByPortfolio = useMemo(() => {
-    const map = {}
-    programs.forEach((pg) => {
-      const key = pg.portfolio ? String(pg.portfolio) : '__none__'
-      ;(map[key] = map[key] || []).push(pg)
-    })
-    return map
-  }, [programs])
 
   const loadProgramProjects = useCallback(async (programId) => {
     setProgramDetails((d) => ({ ...d, [programId]: { loading: true, projects: d[programId]?.projects || [] } }))
@@ -122,7 +166,16 @@ const HierarchyTab = ({ companyId }) => {
     }
   }, [])
 
-  const togglePortfolio = (id) => setExpandedPortfolios((s) => ({ ...s, [id]: !s[id] }))
+  const togglePortfolio = (id) => {
+    setExpandedPortfolios((s) => {
+      const next = { ...s, [id]: !s[id] }
+      if (next[id] && !portfolioPrograms[id]) {
+        loadPortfolioPrograms(id, 1)
+      }
+      return next
+    })
+  }
+
   const toggleProgram = (id) => {
     setExpandedPrograms((s) => {
       const next = { ...s, [id]: !s[id] }
@@ -158,12 +211,19 @@ const HierarchyTab = ({ companyId }) => {
     if (!deleteTarget) return
     setDeleting(true)
     try {
-      if (deleteTarget.kind === 'portfolio') await portfolioApi.remove(deleteTarget.record.id)
-      else await programApi.remove(deleteTarget.record.id)
-      showToast('Deleted.', 'success')
+      if (deleteTarget.kind === 'portfolio') {
+        await portfolioApi.remove(deleteTarget.record.id)
+        showToast('Deleted.', 'success')
+        load()
+      } else {
+        await programApi.remove(deleteTarget.record.id)
+        showToast('Deleted.', 'success')
+        if (deleteTarget.record.portfolio) {
+          loadPortfolioPrograms(String(deleteTarget.record.portfolio), 1)
+        }
+      }
       deleteModal.hide()
       setDeleteTarget(null)
-      load()
     } catch (err) {
       showToast(err.message || 'Failed to delete.', 'danger')
     } finally {
@@ -232,7 +292,7 @@ const HierarchyTab = ({ companyId }) => {
         <Card className="border"><CardBody className="text-center py-5 text-muted"><Spinner animation="border" size="sm" className="me-2" />Loading…</CardBody></Card>
       ) : (
         <>
-          {portfolios.length === 0 && (programsByPortfolio.__none__ || []).length === 0 ? (
+          {portfolios.length === 0 ? (
             <Card className="border">
               <CardBody className="text-center py-5">
                 <IconifyIcon icon="solar:folder-open-broken" className="text-muted mb-2" style={{ fontSize: 40 }} />
@@ -249,7 +309,8 @@ const HierarchyTab = ({ companyId }) => {
                 patchUrl={patchUrl}
                 expandedPortfolios={expandedPortfolios}
                 onTogglePortfolio={togglePortfolio}
-                programsByPortfolio={programsByPortfolio}
+                portfolioPrograms={portfolioPrograms}
+                onLoadMorePrograms={loadMorePrograms}
                 expandedPrograms={expandedPrograms}
                 onToggleProgram={toggleProgram}
                 programDetails={programDetails}
@@ -265,27 +326,7 @@ const HierarchyTab = ({ companyId }) => {
                 onDetachProject={askDetach}
               />
 
-              {(programsByPortfolio.__none__ || []).length > 0 && (
-                <Card className="border mb-2">
-                  <CardBody>
-                    <div className="text-muted small mb-2 fw-semibold text-uppercase">Unassigned Programs</div>
-                    {programsByPortfolio.__none__.map((pg) => (
-                      <ProgramItem
-                        key={pg.id}
-                        program={pg}
-                        expanded={expandedPrograms}
-                        onToggle={toggleProgram}
-                        programDetails={programDetails}
-                        can={can}
-                        onAttach={attachProject}
-                        onEdit={editProgram}
-                        onDelete={(kind, record) => askDelete(kind, record)}
-                        onDetach={askDetach}
-                      />
-                    ))}
-                  </CardBody>
-                </Card>
-              )}
+              {null}
             </>
           )}
         </>
@@ -308,7 +349,16 @@ const HierarchyTab = ({ companyId }) => {
         record={editingProgram}
         portfolioOptions={portfolioOptions}
         defaultPortfolio={programDefaultPortfolio}
-        onSuccess={load}
+        onSuccess={(saved) => {
+          const oldPid = editingProgram?.portfolio ? String(editingProgram.portfolio) : ''
+          const newPid = saved?.portfolio ? String(saved.portfolio) : ''
+          if (newPid) {
+            loadPortfolioPrograms(newPid, 1)
+          }
+          if (oldPid && oldPid !== newPid) {
+            loadPortfolioPrograms(oldPid, 1)
+          }
+        }}
       />
       <AttachProjectModal show={attachModal.open} onHide={attachModal.hide} program={attachTarget} companyId={companyId} onSuccess={() => attachTarget && loadProgramProjects(attachTarget.id)} />
 

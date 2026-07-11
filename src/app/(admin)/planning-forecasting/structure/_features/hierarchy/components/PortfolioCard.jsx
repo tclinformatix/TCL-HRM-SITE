@@ -1,5 +1,5 @@
 import React from 'react'
-import { Card, CardBody, Collapse } from 'react-bootstrap'
+import { Card, CardBody, Collapse, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import ViewButton from '@/components/ui/buttons/ViewButton'
@@ -16,6 +16,9 @@ const PortfolioCard = ({
   expanded,
   onToggle,
   programs = [],
+  programsLoading = false,
+  programsHasMore = false,
+  onLoadMorePrograms,
   expandedPrograms,
   onToggleProgram,
   programDetails,
@@ -62,23 +65,42 @@ const PortfolioCard = ({
       <Collapse in={open}>
         <div>
           <CardBody className="pt-0">
-            {programs.length === 0 ? (
+            {programsLoading && programs.length === 0 ? (
+              <div className="text-muted small ps-4 py-2">
+                <Spinner size="sm" animation="border" className="me-2" />
+                Loading programs…
+              </div>
+            ) : programs.length === 0 ? (
               <div className="text-muted small ps-4">No programs in this portfolio.</div>
             ) : (
-              programs.map((pg) => (
-                <ProgramItem
-                  key={pg.id}
-                  program={pg}
-                  expanded={expandedPrograms}
-                  onToggle={onToggleProgram}
-                  programDetails={programDetails}
-                  can={can}
-                  onAttach={onAttachProject}
-                  onEdit={onEditProgram}
-                  onDelete={onDeleteProgram}
-                  onDetach={onDetachProject}
-                />
-              ))
+              <>
+                {programs.map((pg) => (
+                  <ProgramItem
+                    key={pg.id}
+                    program={pg}
+                    expanded={expandedPrograms}
+                    onToggle={onToggleProgram}
+                    programDetails={programDetails}
+                    can={can}
+                    onAttach={onAttachProject}
+                    onEdit={onEditProgram}
+                    onDelete={onDeleteProgram}
+                    onDetach={onDetachProject}
+                  />
+                ))}
+                {programsHasMore && (
+                  <div className="d-flex justify-content-center mt-2">
+                    <AppButton
+                      variant="soft-secondary"
+                      size="sm"
+                      onClick={onLoadMorePrograms}
+                      loading={programsLoading}
+                    >
+                      Load More Programs
+                    </AppButton>
+                  </div>
+                )}
+              </>
             )}
           </CardBody>
         </div>
