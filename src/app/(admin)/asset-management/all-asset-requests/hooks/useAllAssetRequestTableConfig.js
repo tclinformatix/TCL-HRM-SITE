@@ -22,7 +22,6 @@ const formatStatus = (value) => {
 }
 
 export const useAllAssetRequestTableConfig = ({
-  can,
   onDelete,
   onView,
   onHistory,
@@ -130,25 +129,19 @@ export const useAllAssetRequestTableConfig = ({
         label: 'Assign Asset',
         icon: 'solar:user-plus-broken',
         variant: 'soft-primary',
-        visible: (row) => can.assign && row.status?.toUpperCase() === 'APPROVED' && row.asset_assignment_status?.toUpperCase() !== 'ASSIGNED',
+        visibleWhen: (row) => row.status?.toUpperCase() === 'APPROVED' && row.asset_assignment_status?.toUpperCase() !== 'ASSIGNED',
         onClick: onAssign,
       },
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'history',
-        label: 'Request History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         onClick: onHistory,
       },
     ],
-    [can.delete, can.assign, onDelete, onView, onHistory, onAssign],
+    [onView, onHistory, onAssign],
   )
 
   return { columns, actions }

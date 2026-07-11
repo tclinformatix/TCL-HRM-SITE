@@ -153,7 +153,6 @@ const AllAssetReturnRequestsPage = () => {
   })
 
   const { columns, actions } = useAssetReturnRequestTableConfig({
-    can,
     onView: recordActions.handleView,
     onHistory: (row) => {
       recordActions.setSelectedRecord({
@@ -200,6 +199,7 @@ const AllAssetReturnRequestsPage = () => {
               data={requests}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchText={searchText}

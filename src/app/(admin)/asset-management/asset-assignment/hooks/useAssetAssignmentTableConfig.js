@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 export const useAssetAssignmentTableConfig = ({
-  can,
   company,
   removeModal,
   recordHistoryModal,
@@ -65,18 +64,13 @@ export const useAssetAssignmentTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: can.view,
         onClick: (row) => window.location.assign(`/asset-management/asset-assignment/${row.pk}?company=${company}`),
       },
       {
-        key: 'remove',
+        key: 'delete',
         label: 'Remove',
         icon: 'solar:minus-circle-broken',
         variant: 'soft-danger',
-        visible: can.delete,
         visibleWhen: (row) => row.can_remove_assignment,
         onClick: (row) => {
           setSelected(row)
@@ -86,17 +80,13 @@ export const useAssetAssignmentTableConfig = ({
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (row) => {
           setSelected(row)
           recordHistoryModal.show()
         },
       },
     ],
-    [can, company, removeModal, recordHistoryModal, setSelected, setRemoveError],
+    [company, removeModal, recordHistoryModal, setSelected, setRemoveError],
   )
 
   return { columns, actions }

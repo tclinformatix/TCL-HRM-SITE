@@ -164,7 +164,6 @@ const AssetFuelLogPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetFuelLogTableConfig({
-    can,
     assets: assets,
     fuelTypes: fuelTypeOptionsMap,
     router,
@@ -218,6 +217,7 @@ const AssetFuelLogPage = () => {
               data={logs}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by asset name, fuel type, slip no…"

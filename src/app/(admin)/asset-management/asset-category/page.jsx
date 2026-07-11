@@ -266,7 +266,6 @@ const AssetCategoryPage = () => {
     depreciationMethods,
     company,
     router,
-    can,
     onView: recordActions.handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -303,6 +302,7 @@ const AssetCategoryPage = () => {
               data={categories}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Name, Code, Description, Residual, Rate…"

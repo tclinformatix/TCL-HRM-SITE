@@ -5,7 +5,6 @@ import { truncateText } from '@/utils/text'
 import { useRouter } from 'next/navigation'
 
 export const useAssetTableConfig = ({
-  can,
   setSelectedAsset,
   setDeleteError,
   setShowDeleteModal,
@@ -101,18 +100,11 @@ export const useAssetTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: (asset) => router.push(`/asset-management/asset/${asset.id}?company=${company}`)
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: (asset) => can.delete && asset.can_delete,
+        visibleWhen: (asset) => asset.can_delete,
         onClick: (asset) => {
           setSelectedAsset(asset)
           setDeleteError('')
@@ -121,17 +113,13 @@ export const useAssetTableConfig = ({
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (asset) => {
           setSelectedAsset(asset)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, can.delete, recordHistory, setSelectedAsset, setDeleteError, setShowDeleteModal],
+    [recordHistory, setSelectedAsset, setDeleteError, setShowDeleteModal],
   )
 
   return { columns, actions }

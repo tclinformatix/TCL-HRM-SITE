@@ -71,6 +71,18 @@ const STANDARD_ACTIONS = {
     icon: 'solar:dollar-minimalistic-broken',
     variant: 'soft-info',
     title: 'Budget Management'
+  },
+  raiseForPo: {
+    label: 'Raise for PO',
+    icon: 'solar:file-send-broken',
+    variant: 'soft-primary',
+    title: 'Raise for PO'
+  },
+  clone: {
+    label: 'Clone',
+    icon: 'solar:copy-broken',
+    variant: 'soft-primary',
+    title: 'Clone'
   }
 }
 
@@ -79,9 +91,9 @@ const ActionButton = memo(({ action, record, can }) => {
 
   // Enforce standard styles for known keys to guarantee design consistency.
   // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
-  const label = standard.label ?? action.label ?? ''
-  const icon = standard.icon ?? action.icon
-  const variant = standard.variant ?? action.variant ?? 'light'
+  const label = action.label ?? standard.label ?? ''
+  const icon = action.icon ?? standard.icon
+  const variant = action.variant ?? standard.variant ?? 'light'
 
   const {
     visible,
@@ -106,6 +118,20 @@ const ActionButton = memo(({ action, record, can }) => {
       globalVisible = !!(can.auditView || can.auditViewModel)
     } else if (action.key === 'view') {
       globalVisible = !!can.view
+    } else if (action.key === 'submit') {
+      globalVisible = !!can.submit
+    } else if (action.key === 'raiseForPo') {
+      globalVisible = !!can.raiseForPo
+    } else if (action.key === 'acknowledge') {
+      globalVisible = !!can.acknowledge
+    } else if (action.key === 'resolve') {
+      globalVisible = !!can.resolve
+    } else if (action.key === 'assess') {
+      globalVisible = !!can.assess
+    } else if (action.key === 'close') {
+      globalVisible = !!can.close
+    } else if (action.key === 'clone') {
+      globalVisible = !!can.create
     }
   }
 

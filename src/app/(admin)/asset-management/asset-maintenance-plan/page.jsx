@@ -169,7 +169,6 @@ const AssetMaintenancePlanPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetMaintenancePlanTableConfig({
-    can,
     assets: assets,
     router,
     company,
@@ -226,6 +225,7 @@ const AssetMaintenancePlanPage = () => {
               data={plans}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by name, asset name, asset code, status…"

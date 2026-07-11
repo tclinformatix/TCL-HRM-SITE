@@ -186,7 +186,6 @@ const MyAssetRequestsPage = () => {
   )
 
   const { columns, actions } = useMyAssetRequestTableConfig({
-    can,
     onView: recordActions.handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -243,6 +242,7 @@ const MyAssetRequestsPage = () => {
               data={requests}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by request type, project code, subcategory name, category name, status, duration type..."

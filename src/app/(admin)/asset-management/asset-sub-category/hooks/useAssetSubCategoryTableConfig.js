@@ -6,7 +6,6 @@ export const useAssetSubCategoryTableConfig = ({
   categoryMap,
   company,
   router,
-  can,
   onView,
   onDelete,
   onHistory,
@@ -72,30 +71,18 @@ export const useAssetSubCategoryTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.auditView, can.delete, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions }
