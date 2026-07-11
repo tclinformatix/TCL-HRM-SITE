@@ -37,7 +37,7 @@ const CreateProgramModal = ({ show, onHide, companyId, record = null, portfolioO
         paginated: true,
       },
     },
-    { skipMount: true, companyId }
+    { skipMount: true, companyId, useParamsObject: true }
   )
 
   const statusOptions = useOpt(statusData)

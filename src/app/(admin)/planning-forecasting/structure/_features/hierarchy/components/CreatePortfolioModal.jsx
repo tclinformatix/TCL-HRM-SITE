@@ -35,7 +35,7 @@ const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSucces
         paginated: true,
       },
     },
-    { skipMount: true, companyId }
+    { skipMount: true, companyId, useParamsObject: true }
   )
 
   const statusOptions = useOpt(statusData)

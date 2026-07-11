@@ -24,6 +24,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     errorMessage = 'Failed to load options',
     companyId,
     setCompanyId,
+    useParamsObject = false,
   } = options
 
   const searchParams = useSearchParams()
@@ -209,7 +210,9 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
                 params.company_id = selectedCompany
               }
 
-              const utils = await fetchUtilsFnRef.current(params, ...deps)
+              const utils = useParamsObject
+                ? await fetchUtilsFnRef.current(params, ...deps)
+                : await fetchUtilsFnRef.current(...deps)
               setData((prev) => {
                 const nextData = { ...prev }
                 fields.forEach(({ field, key, default: def, keepIf }) => {
