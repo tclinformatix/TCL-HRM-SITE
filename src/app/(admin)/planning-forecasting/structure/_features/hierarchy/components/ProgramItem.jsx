@@ -6,6 +6,8 @@ import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import StatusBadge from '@/components/planning/StatusBadge'
 import ProjectItem from './ProjectItem'
+import AuditHistoryButton from '@/components/planning/AuditHistoryButton'
+import { programApi } from '../../../utils/structureApi'
 
 const ProgramItem = ({
   program,
@@ -35,6 +37,14 @@ const ProgramItem = ({
           {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:link-broken" title="Attach Project" onClick={() => onAttach(program)} />}
           {can.update && <EditButton onClick={() => onEdit(program)} />}
           {can.delete && <DeleteButton onClick={() => onDelete('program', program)} />}
+          {can.view && (
+            <AuditHistoryButton
+              fetchData={() => programApi.history(program.id)}
+              modelName="Program"
+              iconOnly
+              show
+            />
+          )}
         </div>
       </div>
       <Collapse in={open}>

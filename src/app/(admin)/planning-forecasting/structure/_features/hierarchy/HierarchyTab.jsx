@@ -59,7 +59,8 @@ const HierarchyTab = ({ companyId }) => {
   const healthModal = useModal()
   const detachConfirmModal = useModal()
   const detailModal = useModal()
-  const modelHistoryModal = useModal()
+  const portfolioHistoryModal = useModal()
+  const programHistoryModal = useModal()
 
   const [editingPortfolio, setEditingPortfolio] = useState(null)
   const [editingProgram, setEditingProgram] = useState(null)
@@ -214,8 +215,16 @@ const HierarchyTab = ({ companyId }) => {
           {can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={addPortfolio}>New Portfolio</AppButton>}
           <ModelHistoryButton
             show={can.view}
-            onClick={modelHistoryModal.show}
-          />
+            onClick={portfolioHistoryModal.show}
+          >
+            Portfolio History
+          </ModelHistoryButton>
+          <ModelHistoryButton
+            show={can.view}
+            onClick={programHistoryModal.show}
+          >
+            Program History
+          </ModelHistoryButton>
         </div>
       </div>
 
@@ -334,9 +343,15 @@ const HierarchyTab = ({ companyId }) => {
       />
 
       <HistoryViewModal
-        show={modelHistoryModal.open}
-        onHide={modelHistoryModal.hide}
+        show={portfolioHistoryModal.open}
+        onHide={portfolioHistoryModal.hide}
         fetchData={() => portfolioApi.modelHistory()}
+      />
+
+      <HistoryViewModal
+        show={programHistoryModal.open}
+        onHide={programHistoryModal.hide}
+        fetchData={() => programApi.modelHistory()}
       />
     </>
   )
