@@ -44,6 +44,7 @@ const UniversalSearchableDropdown = ({
   onLoadMore = null,
   fetchOptions = null,
   initialOption = null,
+  initialLabel = null,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -82,14 +83,28 @@ const UniversalSearchableDropdown = ({
   const internalLocalOptions = useOpt(localOptions, valueKey, labelKey)
 
   const mappedInitialOption = useMemo(() => {
-    if (!initialOption) return null
-    const getVal = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey || 'value']
-    const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey || 'label']
-    return {
-      value: String(getVal(initialOption) ?? ''),
-      label: String(getLabel(initialOption) ?? ''),
+    if (initialOption) {
+      if (initialOption && typeof initialOption === 'object' && 'value' in initialOption && 'label' in initialOption) {
+        return {
+          value: String(initialOption.value ?? ''),
+          label: String(initialOption.label ?? ''),
+        }
+      }
+      const getVal = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey || 'value']
+      const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey || 'label']
+      return {
+        value: String(getVal(initialOption) ?? ''),
+        label: String(getLabel(initialOption) ?? ''),
+      }
     }
-  }, [initialOption, valueKey, labelKey])
+    if (value && initialLabel) {
+      return {
+        value: String(value),
+        label: String(initialLabel),
+      }
+    }
+    return null
+  }, [initialOption, value, initialLabel, valueKey, labelKey])
 
   const loadData = useCallback(async (search, page, append = false) => {
     if (!fetchOptions) return

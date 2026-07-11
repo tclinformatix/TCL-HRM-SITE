@@ -12,7 +12,6 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 import { portfolioApi, programApi } from '../../utils/structureApi'
-import { planningCommonApi } from '../../../_shared/planningApi'
 import StructureModal from './components/StructureModal'
 import AttachProjectModal from './components/AttachProjectModal'
 import DetachConfirmModal from './components/DetachConfirmModal'
@@ -24,7 +23,6 @@ const HierarchyTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-hierarchy')
   const [portfolios, setPortfolios] = useState([])
   const [programs, setPrograms] = useState([])
-  const [projectOptions, setProjectOptions] = useState([])
   const [loading, setLoading] = useState(false)
 
   const [expandedPortfolios, setExpandedPortfolios] = useState({})
@@ -53,14 +51,12 @@ const HierarchyTab = ({ companyId }) => {
     if (!companyId) return
     setLoading(true)
     try {
-      const [pf, pg, utils] = await Promise.all([
+      const [pf, pg] = await Promise.all([
         portfolioApi.list(companyId),
         programApi.list(companyId),
-        planningCommonApi.getUtils(companyId),
       ])
       setPortfolios(pf?.results || [])
       setPrograms(pg?.results || [])
-      setProjectOptions((utils?.projects || []).map((p) => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` })))
     } catch (err) {
       showToast(err.message || 'Failed to load hierarchy.', 'danger')
     } finally {
@@ -262,7 +258,7 @@ const HierarchyTab = ({ companyId }) => {
         defaultPortfolio={programDefaultPortfolio}
         onSuccess={load}
       />
-      <AttachProjectModal show={attachModal.open} onHide={attachModal.hide} program={attachTarget} projectOptions={projectOptions} onSuccess={() => attachTarget && loadProgramProjects(attachTarget.id)} />
+      <AttachProjectModal show={attachModal.open} onHide={attachModal.hide} program={attachTarget} companyId={companyId} onSuccess={() => attachTarget && loadProgramProjects(attachTarget.id)} />
 
       <DeleteConfirmModal
         show={deleteModal.open}

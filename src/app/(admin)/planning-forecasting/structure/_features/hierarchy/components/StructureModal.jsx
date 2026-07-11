@@ -47,8 +47,9 @@ const StructureModal = ({
     status: statusData = {},
     initLoading: utilsLoading,
     fetchEmployees,
+    fetchPortfolios,
   } = useModuleUtils(
-    portfolioApi.utils,
+    isPortfolio ? portfolioApi.utils : programApi.utils,
     {
       status: { default: {}, deps: [show, 'static'] },
       employees: {
@@ -56,21 +57,20 @@ const StructureModal = ({
         deps: [show, companyId],
         paginated: true,
       },
+      portfolios: {
+        default: {},
+        deps: [show && !isPortfolio, companyId],
+        paginated: true,
+        singularKey: 'portfolio',
+        searchParam: 'portfolio_search',
+      },
     },
     { skipMount: true, companyId, useParamsObject: true }
   )
 
   const statusOptions = useOpt(statusData)
 
-  const initialOpt = useMemo(() => {
-    const id = isPortfolio ? record?.owner : record?.manager
-    const nameStr = isPortfolio ? record?.owner_name : record?.manager_name
-    if (!id) return null
-    return {
-      employee_id: String(id),
-      employee_full_name: nameStr || String(id),
-    }
-  }, [record, isPortfolio])
+
 
   useEffect(() => {
     if (!show) return
@@ -166,9 +166,9 @@ const StructureModal = ({
               label={isPortfolio ? "Portfolio Manager" : "Program Manager"}
               showIcon={false}
               fetchOptions={fetchEmployees}
-              initialOption={initialOpt}
+              initialLabel={isPortfolio ? record?.owner_name : record?.manager_name}
               valueKey="employee_id"
-              labelKey={(e) => `${e.employee_full_name} (${e.employee_id})`}
+              labelKey="{employee_full_name} ({employee_id})"
             />
           </div>
 
@@ -198,12 +198,15 @@ const StructureModal = ({
             <Row className="g-3">
               <Col md={6}>
                 <UniversalSearchableDropdown
-                  options={portfolioOptions}
+                  fetchOptions={fetchPortfolios}
+                  initialLabel={record?.portfolio_name || portfolioOptions.find(o => String(o.value) === String(portfolio))?.label}
                   value={portfolio}
                   label="Portfolio"
                   onChange={(e) => setPortfolio(e.target.value)}
                   placeholder="Unassigned"
                   showIcon={false}
+                  valueKey="id"
+                  labelKey="{name} ({code})"
                 />
               </Col>
               <Col md={6}>
