@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Card, CardBody, Modal, Spinner } from 'react-bootstrap'
+import { Card, CardBody, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
@@ -11,12 +11,13 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-import RagChip from '@/components/planning/RagChip'
 import { portfolioApi, programApi } from '../../utils/structureApi'
 import { planningCommonApi } from '../../../_shared/planningApi'
 import CreatePortfolioModal from './components/CreatePortfolioModal'
 import CreateProgramModal from './components/CreateProgramModal'
 import AttachProjectModal from './components/AttachProjectModal'
+import DetachConfirmModal from './components/DetachConfirmModal'
+import PortfolioHealthModal from './components/PortfolioHealthModal'
 import PortfolioCard from './components/PortfolioCard'
 import ProgramItem from './components/ProgramItem'
 
@@ -37,6 +38,7 @@ const HierarchyTab = ({ companyId }) => {
   const attachModal = useModal()
   const deleteModal = useModal()
   const healthModal = useModal()
+  const detachConfirmModal = useModal()
 
   const [editingPortfolio, setEditingPortfolio] = useState(null)
   const [editingProgram, setEditingProgram] = useState(null)
@@ -44,6 +46,8 @@ const HierarchyTab = ({ companyId }) => {
   const [attachTarget, setAttachTarget] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null) // { kind, record }
   const [deleting, setDeleting] = useState(false)
+  const [detachTarget, setDetachTarget] = useState(null) // { program, project }
+  const [detaching, setDetaching] = useState(false)
   const [healthData, setHealthData] = useState(null)
 
   const load = useCallback(async () => {
@@ -135,13 +139,24 @@ const HierarchyTab = ({ companyId }) => {
     }
   }
 
-  const detachProject = async (program, project) => {
+  const askDetach = (program, project) => {
+    setDetachTarget({ program, project })
+    detachConfirmModal.show()
+  }
+
+  const confirmDetach = async () => {
+    if (!detachTarget) return
+    setDetaching(true)
     try {
-      await programApi.detachProject(program.id, project.project_code)
+      await programApi.detachProject(detachTarget.program.id, detachTarget.project.project_code)
       showToast('Project detached.', 'success')
-      loadProgramProjects(program.id)
+      loadProgramProjects(detachTarget.program.id)
+      detachConfirmModal.hide()
+      setDetachTarget(null)
     } catch (err) {
       showToast(err.message || 'Failed to detach project.', 'danger')
+    } finally {
+      setDetaching(false)
     }
   }
 
@@ -199,7 +214,7 @@ const HierarchyTab = ({ companyId }) => {
                   onAttachProject={attachProject}
                   onEditProgram={editProgram}
                   onDeleteProgram={(record) => askDelete('program', record)}
-                  onDetachProject={detachProject}
+                  onDetachProject={askDetach}
                 />
               ))}
 
@@ -218,7 +233,7 @@ const HierarchyTab = ({ companyId }) => {
                         onAttach={attachProject}
                         onEdit={editProgram}
                         onDelete={(kind, record) => askDelete(kind, record)}
-                        onDetach={detachProject}
+                        onDetach={askDetach}
                       />
                     ))}
                   </CardBody>
@@ -244,35 +259,19 @@ const HierarchyTab = ({ companyId }) => {
         submitting={deleting}
       />
 
-      <Modal show={healthModal.open} onHide={healthModal.hide} centered>
-        <Modal.Header closeButton>
-          <Modal.Title className="fs-16 fw-semibold d-flex align-items-center gap-2">
-            <IconifyIcon icon="solar:heart-pulse-broken" className="text-info" />
-            Portfolio Health — {healthData?.portfolio?.name}
-          </Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {healthData?.loading ? (
-            <div className="text-center py-4"><Spinner animation="border" size="sm" /></div>
-          ) : healthData?.error ? (
-            <div className="alert alert-danger">{healthData.error}</div>
-          ) : (
-            <>
-              <div className="mb-3 d-flex align-items-center gap-2">
-                <span className="text-muted">Composite:</span>
-                <RagChip level={healthData?.data?.composite || healthData?.data?.health || 'not_planned'} size="md" />
-              </div>
-              <div className="d-flex gap-2 flex-wrap">
-                {['green', 'amber', 'red', 'unknown'].map((k) => (
-                  <span key={k} className="badge bg-light text-dark border">
-                    {k}: {healthData?.data?.rag?.[k] ?? 0}
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-        </Modal.Body>
-      </Modal>
+      <DetachConfirmModal
+        show={detachConfirmModal.open}
+        onHide={detachConfirmModal.hide}
+        detachTarget={detachTarget}
+        onConfirm={confirmDetach}
+        submitting={detaching}
+      />
+
+      <PortfolioHealthModal
+        show={healthModal.open}
+        onHide={healthModal.hide}
+        healthData={healthData}
+      />
     </>
   )
 }
