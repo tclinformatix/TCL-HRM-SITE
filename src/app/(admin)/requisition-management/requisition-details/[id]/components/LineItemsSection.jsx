@@ -41,7 +41,13 @@ const DataRow = ({
   onToggleSelect,
   selectionMode,
 }) => (
-  <tr className={selectionMode === 'summary' && !canSelect ? 'added-row' : ''} style={{ verticalAlign: 'middle' }}>
+  <tr
+    className={[
+      selectionMode === 'summary' && !canSelect ? 'added-row' : '',
+      item.is_over_budget ? 'over-budget-row' : '',
+    ].filter(Boolean).join(' ')}
+    title={item.is_over_budget ? `Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}` : undefined}
+    style={{ verticalAlign: 'middle' }}>
     {selectionMode && (
       <td className="text-center" style={{ width: 36 }}>
         <div className="form-check m-0 d-flex justify-content-center" title={selectionMode === 'summary' && !canSelect ? 'Already added to daily summary' : undefined}>
@@ -103,11 +109,19 @@ const DataRow = ({
       </small>
     </td>
     <td className="text-end">
-      <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
+      <span className={`fw-medium ${item.is_over_budget ? 'text-danger' : ''}`} style={{ fontSize: '0.83rem' }}>
         {item.requisition_quantity}
       </span>
       {item.unit_symbol && (
         <span className="text-muted ms-1" style={{ fontSize: '0.72rem' }}>{item.unit_symbol}</span>
+      )}
+      {item.is_over_budget && (
+        <IconifyIcon
+          icon="solar:danger-triangle-bold"
+          className="text-danger ms-1"
+          title={`Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}`}
+          style={{ fontSize: '0.9rem', verticalAlign: 'middle' }}
+        />
       )}
     </td>
     <td className="text-center">
@@ -420,6 +434,17 @@ const LineItemsSection = ({
         </div>
 
         <style jsx global>{`
+          /* Over-budget line item — tinted red so it stands out in the list */
+          .over-budget-row {
+            background-color: rgba(220, 53, 69, 0.07) !important;
+          }
+          .over-budget-row:hover {
+            background-color: rgba(220, 53, 69, 0.12) !important;
+          }
+          /* Keep the "added to summary" dimming precedence when both apply */
+          .over-budget-row.added-row {
+            background-color: rgba(220, 53, 69, 0.05) !important;
+          }
           /* Styling for rows already added to summary */
           .added-row {
             background-color: rgba(248, 249, 250, 0.45) !important;
