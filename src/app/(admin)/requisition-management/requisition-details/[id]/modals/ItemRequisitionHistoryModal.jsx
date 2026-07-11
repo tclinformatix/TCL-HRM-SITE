@@ -198,6 +198,17 @@ const ItemRequisitionHistoryModal = ({
     [facets.budget_items],
   )
 
+  // Item+project-scoped facets are empty only when this item is never budgeted
+  // (general-only) → hide all budget-related filters, the project-work chart, and
+  // the Project Work / BOQ Item / Budgeting Item columns.
+  const hasBudgetContext = useMemo(
+    () =>
+      (facets.project_works?.length || 0) > 0 ||
+      (facets.boq_items?.length || 0) > 0 ||
+      (facets.budget_items?.length || 0) > 0,
+    [facets.project_works, facets.boq_items, facets.budget_items],
+  )
+
   // ── Charts ─────────────────────────────────────────────────────────────────
   const donutOptions = (labels) => ({
     chart: { type: 'donut' },
@@ -222,7 +233,7 @@ const ItemRequisitionHistoryModal = ({
   }, [summary.by_project_work]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Table config + row click ───────────────────────────────────────────────
-  const { columns } = useItemRequisitionHistoryTableConfig()
+  const { columns } = useItemRequisitionHistoryTableConfig(hasBudgetContext)
 
   const handleRowClick = useCallback((row) => {
     const requisitionId = row.requisition
@@ -231,7 +242,8 @@ const ItemRequisitionHistoryModal = ({
 
   const unit = summary.unit_symbol || ''
   const footerCells = data.length > 0 ? [
-    { content: <span className="fw-bold">Grand Total</span>, colSpan: 5, align: 'end' },
+    // colSpan covers the S/L + Requisition No (+ the 3 budget columns when shown).
+    { content: <span className="fw-bold">Grand Total</span>, colSpan: hasBudgetContext ? 5 : 2, align: 'end' },
     { content: <span className="fw-bold">{formatAmount(summary.total_quantity)} {unit && <small className="text-muted">({unit})</small>}</span>, align: 'end' },
     { content: '', align: 'end' },
     { content: <span className="fw-bold font-monospace">{formatAmount(summary.total_amount)}</span>, align: 'end' },
@@ -306,7 +318,7 @@ const ItemRequisitionHistoryModal = ({
 
         {/* ── Charts ──────────────────────────────────────────────────────── */}
         <div className="row g-3 mb-3">
-          <div className="col-md-6">
+          <div className={hasBudgetContext ? 'col-md-6' : 'col-md-12'}>
             <div className="border rounded-3 p-3 h-100">
               <div className="fw-semibold small text-dark mb-1">By Status <span className="text-muted fw-normal">(amount share)</span></div>
               {statusChart.series.length > 0
@@ -314,14 +326,17 @@ const ItemRequisitionHistoryModal = ({
                 : <div className="text-center text-muted py-5 small">No data</div>}
             </div>
           </div>
-          <div className="col-md-6">
-            <div className="border rounded-3 p-3 h-100">
-              <div className="fw-semibold small text-dark mb-1">By Project Work <span className="text-muted fw-normal">(amount share)</span></div>
-              {projectWorkChart.series.length > 0
-                ? <ReactApexChart options={projectWorkChart.options} series={projectWorkChart.series} type="donut" height={230} />
-                : <div className="text-center text-muted py-5 small">No data</div>}
+          {/* By Project Work is meaningless for general-only items → hidden. */}
+          {hasBudgetContext && (
+            <div className="col-md-6">
+              <div className="border rounded-3 p-3 h-100">
+                <div className="fw-semibold small text-dark mb-1">By Project Work <span className="text-muted fw-normal">(amount share)</span></div>
+                {projectWorkChart.series.length > 0
+                  ? <ReactApexChart options={projectWorkChart.options} series={projectWorkChart.series} type="donut" height={230} />
+                  : <div className="text-center text-muted py-5 small">No data</div>}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* ── Filters ─────────────────────────────────────────────────────── */}
@@ -337,44 +352,49 @@ const ItemRequisitionHistoryModal = ({
               </Form.Group>
             </div>
 
-            <div className="col-lg-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small mb-1">Project Work</Form.Label>
-                <UniversalSearchableDropdown
-                  options={projectWorkOptions}
-                  value={filters.project_work}
-                  onChange={(e) => setFilter('project_work', e.target.value)}
-                  valueKey="value" labelKey="display_label"
-                  placeholder="All project works" showIcon={false}
-                />
-              </Form.Group>
-            </div>
+            {/* Budget filters are only relevant for items with budgeted history. */}
+            {hasBudgetContext && (
+              <>
+                <div className="col-lg-4">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small mb-1">Project Work</Form.Label>
+                    <UniversalSearchableDropdown
+                      options={projectWorkOptions}
+                      value={filters.project_work}
+                      onChange={(e) => setFilter('project_work', e.target.value)}
+                      valueKey="value" labelKey="display_label"
+                      placeholder="All project works" showIcon={false}
+                    />
+                  </Form.Group>
+                </div>
 
-            <div className="col-lg-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small mb-1">BOQ Item</Form.Label>
-                <UniversalSearchableDropdown
-                  options={boqItemOptions}
-                  value={filters.boq_item}
-                  onChange={(e) => setFilter('boq_item', e.target.value)}
-                  valueKey="value" labelKey="display_label"
-                  placeholder="All BOQ items" showIcon={false}
-                />
-              </Form.Group>
-            </div>
+                <div className="col-lg-4">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small mb-1">BOQ Item</Form.Label>
+                    <UniversalSearchableDropdown
+                      options={boqItemOptions}
+                      value={filters.boq_item}
+                      onChange={(e) => setFilter('boq_item', e.target.value)}
+                      valueKey="value" labelKey="display_label"
+                      placeholder="All BOQ items" showIcon={false}
+                    />
+                  </Form.Group>
+                </div>
 
-            <div className="col-lg-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small mb-1">Budget Item</Form.Label>
-                <UniversalSearchableDropdown
-                  options={budgetItemOptions}
-                  value={filters.budget_item}
-                  onChange={(e) => setFilter('budget_item', e.target.value)}
-                  valueKey="value" labelKey="display_label"
-                  placeholder="All budget items" showIcon={false}
-                />
-              </Form.Group>
-            </div>
+                <div className="col-lg-4">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small mb-1">Budget Item</Form.Label>
+                    <UniversalSearchableDropdown
+                      options={budgetItemOptions}
+                      value={filters.budget_item}
+                      onChange={(e) => setFilter('budget_item', e.target.value)}
+                      valueKey="value" labelKey="display_label"
+                      placeholder="All budget items" showIcon={false}
+                    />
+                  </Form.Group>
+                </div>
+              </>
+            )}
 
             <div className="col-lg-4 col-xl-2">
               <Form.Group>

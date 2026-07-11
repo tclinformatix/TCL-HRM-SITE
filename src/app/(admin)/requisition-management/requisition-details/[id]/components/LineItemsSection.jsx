@@ -21,9 +21,9 @@ const TH = ({ children, align = 'start', style }) => (
   </th>
 )
 
-// Columns: Select, #, Type, Project Work, Item, Budget Qty, Req Qty, Total Committed Qty,
-// Remaining Qty on Req Date, Unit Price, Total, Remarks, Actions = 13
-const COL_COUNT = 13
+// Columns: Select, #, Type, Project Work, BOQ Item, Item, Budget Qty, Req Qty, Total Committed Qty,
+// Remaining Qty on Req Date, Unit Price, Total, Remarks, Actions = 14
+const COL_COUNT = 14
 
 // ── Data row ──────────────────────────────────────────────────────────────────
 const DataRow = ({
@@ -69,6 +69,9 @@ const DataRow = ({
     </td>
     <td>
       <small className="text-muted">{item.project_work_name || '—'}</small>
+    </td>
+    <td>
+      <small className="text-muted">{item.boq_item_name || '—'}</small>
     </td>
     <td>
       <div className="d-flex gap-1 align-items-center justify-content-between">
@@ -348,6 +351,7 @@ const LineItemsSection = ({
                 <TH style={{ minWidth: 36 }}>#</TH>
                 <TH style={{ minWidth: 110 }}>Requisition Item Type</TH>
                 <TH style={{ minWidth: 140 }}>Project Work</TH>
+                <TH style={{ minWidth: 150 }}>BOQ Item</TH>
                 <TH style={{ minWidth: 220 }}>Item</TH>
                 <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>
                   Budget Quantity
@@ -422,7 +426,7 @@ const LineItemsSection = ({
             {lineTotal != null && lineItems.length > 0 && (
               <tfoot>
                 <tr className="table-light">
-                  <td colSpan={selectionMode ? 10 : 9} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
+                  <td colSpan={selectionMode ? 11 : 10} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
                     Grand Total
                   </td>
                   <td className="text-end fw-semibold">{fmt(lineTotal)}</td>
