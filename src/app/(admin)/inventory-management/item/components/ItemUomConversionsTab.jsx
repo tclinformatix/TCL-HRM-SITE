@@ -132,7 +132,6 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
   }, [conversionTypes])
 
   const { columns, actions } = useUomConversionTableConfig({
-    can,
     onView: (row) => {
       router.push(`/inventory-management/uom-conversion/${row.id}?company=${companyId}`)
     },
@@ -195,6 +194,7 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
         data={conversions}
         columns={columns}
         actions={actions}
+        can={can}
         pagination={pagination}
         tableLoading={tableLoading}
         pageSize={pageSize}

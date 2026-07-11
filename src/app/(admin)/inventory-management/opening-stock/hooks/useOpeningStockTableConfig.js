@@ -4,7 +4,7 @@ import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
-export const useOpeningStockTableConfig = ({ can, onView, onHistory, onDelete }) => {
+export const useOpeningStockTableConfig = ({ onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -99,29 +99,18 @@ export const useOpeningStockTableConfig = ({ can, onView, onHistory, onDelete })
   const actions = useMemo(() => [
     {
       key: 'view',
-      label: 'View',
-      icon: 'solar:eye-broken',
-      variant: 'soft-info',
       onClick: onView,
     },
     {
       key: 'delete',
-      label: 'Delete',
-      icon: 'solar:trash-bin-trash-broken',
-      variant: 'soft-danger',
-      visible: () => can.delete,
       visibleWhen: (record) => record.status === 'DRAFT',
       onClick: onDelete,
     },
     {
       key: 'history',
-      label: 'View History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
-      visible: () => can.auditView,
       onClick: onHistory,
     },
-  ], [can.delete, can.auditView, onView, onDelete, onHistory])
+  ], [onView, onDelete, onHistory])
 
   return { columns, actions, searchPlaceholder: 'search by opening no' }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -167,7 +167,6 @@ export default function ProjectPage() {
   const managerOptions = useOpt(managers, 'employee_id', (e) => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name)
 
   const { columns, actions } = useProjectTableConfig({
-    can,
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
@@ -211,6 +210,7 @@ export default function ProjectPage() {
               data={projects}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder="Search By Name, code, short name..."
               pagination={pagination}
               tableLoading={tableLoading}

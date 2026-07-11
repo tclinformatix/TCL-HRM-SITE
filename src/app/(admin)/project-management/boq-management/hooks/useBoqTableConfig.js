@@ -9,7 +9,6 @@ const STATUS_BADGE = {
 }
 
 export const useBoqTableConfig = ({
-    can,
     onView,
     onDelete,
     onHistory,
@@ -62,30 +61,18 @@ export const useBoqTableConfig = ({
         () => [
             {
                 key: 'view',
-                label: 'View',
-                icon: 'solar:eye-broken',
-                variant: 'soft-info',
-                visible: can.view,
                 onClick: onView,
             },
             {
                 key: 'delete',
-                label: 'Delete',
-                icon: 'solar:trash-bin-trash-broken',
-                variant: 'soft-danger',
-                visible: can.delete,
                 onClick: onDelete,
             },
             {
                 key: 'history',
-                label: 'View History',
-                icon: 'solar:history-broken',
-                variant: 'soft-secondary',
-                visible: can.auditView,
                 onClick: onHistory,
             },
         ],
-        [can.view, can.delete, can.auditView, onView, onDelete, onHistory]
+        [onView, onDelete, onHistory]
     )
 
     return { columns, actions }

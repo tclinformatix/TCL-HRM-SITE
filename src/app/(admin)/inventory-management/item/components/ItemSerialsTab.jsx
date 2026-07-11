@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { CardHeader } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -164,7 +163,6 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
   }
 
   const { columns, actions, searchPlaceholder } = useSerialTableConfig({
-    can,
     hideItemColumn: true,
     statusOptions,
     editingId,
@@ -240,6 +238,7 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
         data={serials}
         columns={columns}
         actions={actions}
+        can={can}
         searchPlaceholder={searchPlaceholder}
         pagination={pagination}
         tableLoading={tableLoading}

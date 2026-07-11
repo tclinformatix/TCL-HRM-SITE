@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
-export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
+export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -149,29 +149,19 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (row) => can.delete && row.status === 'DRAFT',
+        visibleWhen: (row) => row.status === 'DRAFT',
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.delete, can.auditView, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions, searchPlaceholder: 'search by grn no, po no...' }

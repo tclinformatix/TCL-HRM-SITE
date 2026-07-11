@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
-export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, recordHistory, onView }) => {
+export const useComparativeStatementTableConfig = ({ setSelectedRecord, recordHistory, onView }) => {
   const columns = useMemo(
     () => [
       {
@@ -85,27 +85,19 @@ export const useComparativeStatementTableConfig = ({ can, setSelectedRecord, rec
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: (record) => {
           onView(record)
         },
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, recordHistory, setSelectedRecord, onView],
+    [recordHistory, setSelectedRecord, onView],
   )
 
   return { columns, actions }

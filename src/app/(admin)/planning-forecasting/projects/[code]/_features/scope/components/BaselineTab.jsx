@@ -30,8 +30,6 @@ export default function BaselineTab({
     dataList: baselines,
     pagination,
     loading: tableLoading,
-    apiError,
-    setApiError,
     fetchList: fetchBaselines,
   } = useFetchList(
     (unusedCompanyId, size, pageNum, activeFilters) => {
@@ -51,8 +49,6 @@ export default function BaselineTab({
   const {
     pageNo,
     pageSize,
-    searchText,
-    setSearchText,
     patchUrl,
     activeFilters,
     activeFilterCount,
@@ -92,7 +88,6 @@ export default function BaselineTab({
   const { columns, actions } = useBaselineTableConfig({
     onView: handleView,
     onHistory: recordActions.recordHistoryModal.show,
-    can,
   })
 
   if (permissionsLoading) {
@@ -129,6 +124,7 @@ export default function BaselineTab({
             data={baselines}
             columns={columns}
             actions={actions}
+            can={can}
             pagination={pagination}
             tableLoading={tableLoading}
             pageSize={pageSize}

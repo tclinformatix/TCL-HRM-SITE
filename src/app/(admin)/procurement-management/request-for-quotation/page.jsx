@@ -146,7 +146,6 @@ const RfqsPage = () => {
   )
 
   const { columns, actions } = useRfqTableConfig({
-    can,
     setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
@@ -191,6 +190,7 @@ const RfqsPage = () => {
               data={rfqs}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by RFQ No, Requisition No, PO No, Status…"

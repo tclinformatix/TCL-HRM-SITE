@@ -3,7 +3,6 @@ import { Badge, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 export const useSerialTableConfig = ({
-  can,
   onDelete,
   onHistory,
   hideItemColumn = false,
@@ -158,7 +157,7 @@ export const useSerialTableConfig = ({
         label: 'Save',
         icon: 'solar:diskette-broken',
         variant: 'soft-success',
-        visible: (record) => record.id === editingId,
+        visibleWhen: (record) => record.id === editingId,
         onClick: (record) => onSaveInline(record.id),
         disabled: () => submittingInline,
       },
@@ -167,15 +166,12 @@ export const useSerialTableConfig = ({
         label: 'Cancel',
         icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
-        visible: (record) => record.id === editingId,
+        visibleWhen: (record) => record.id === editingId,
         onClick: () => setEditingId(null),
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-broken',
-        variant: 'soft-primary',
-        visible: (record) => record.id !== editingId && can.update,
+        visibleWhen: (record) => record.id !== editingId,
         onClick: (record) => {
           setEditingId(record.id)
           setEditingSerialNo(record.serial_no || '')
@@ -185,26 +181,17 @@ export const useSerialTableConfig = ({
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (record) => record.id !== editingId && can.delete,
+        visibleWhen: (record) => record.id !== editingId,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: (record) => record.id !== editingId && can.auditView,
+        visibleWhen: (record) => record.id !== editingId,
         onClick: onHistory,
       },
     ],
     [
       editingId,
-      can.update,
-      can.delete,
-      can.auditView,
       onSaveInline,
       setEditingId,
       setEditingSerialNo,

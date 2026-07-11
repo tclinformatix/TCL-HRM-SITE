@@ -133,7 +133,6 @@ const SignatoryEngine = () => {
     }, [company]);
 
     const { columns, actions } = useSignatoryEngineTableConfig({
-        can,
         fetchRecordDetails,
         setModalMode,
         setShowModal,
@@ -211,6 +210,7 @@ const SignatoryEngine = () => {
                     data={itemsList}
                     columns={columns}
                     actions={actions}
+                    can={can}
                     pagination={pagination}
                     tableLoading={tableLoading || dataLoading}
                     searchPlaceholder="Search by Name…"

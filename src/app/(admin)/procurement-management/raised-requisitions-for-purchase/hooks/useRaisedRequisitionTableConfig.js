@@ -4,7 +4,6 @@ import dayjs from 'dayjs'
 import { truncateText } from '@/utils/text'
 
 export const useRaisedRequisitionTableConfig = ({
-  can,
   setSelectedRecord,
   setShowDeleteModal,
   recordHistory,
@@ -78,20 +77,10 @@ export const useRaisedRequisitionTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
-        onClick: (record) => {
-          onView(record)
-        },
+        onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
         onClick: (record) => {
           setSelectedRecord(record)
           setShowDeleteModal(true)
@@ -99,17 +88,13 @@ export const useRaisedRequisitionTableConfig = ({
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, can.delete, recordHistory, setSelectedRecord, setShowDeleteModal, onView],
+    [recordHistory, setSelectedRecord, setShowDeleteModal, onView],
   )
 
   return { columns, actions }

@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
 export const usePurchaseOrderTableConfig = ({
-  can,
   setSelectedRecord,
   recordHistory,
   onView,
@@ -74,7 +73,7 @@ export const usePurchaseOrderTableConfig = ({
         render: (value, row) => {
           const grand = value ? formatNumber(value) : '0.000'
           const curr = row.purchase_currency_code || 'BDT'
-          return <span className="fw-bold text-dark font-monospace">{curr} {grand}</span>
+          return <span className="fw-bold text-dark font-monospace">{grand} {curr}</span>
         },
       },
       {
@@ -85,7 +84,7 @@ export const usePurchaseOrderTableConfig = ({
         render: (value, row) => {
           const sub = value ? formatNumber(value) : '0.000'
           const curr = row.purchase_currency_code || 'BDT'
-          return <span className="text-dark font-monospace">{curr} {sub}</span>
+          return <span className="text-dark font-monospace">{sub} {curr}</span>
         },
       },
       {
@@ -110,27 +109,19 @@ export const usePurchaseOrderTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: (record) => {
           onView(record)
         },
       },
       {
         key: 'history',
-        label: 'View Status History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, recordHistory, setSelectedRecord, onView],
+    [recordHistory, setSelectedRecord, onView],
   )
 
   return { columns, actions }

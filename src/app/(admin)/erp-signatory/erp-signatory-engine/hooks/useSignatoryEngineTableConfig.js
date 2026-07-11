@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 
 export const useSignatoryEngineTableConfig = ({
-    can,
     fetchRecordDetails,
     setModalMode,
     setShowModal,
@@ -48,9 +47,6 @@ export const useSignatoryEngineTableConfig = ({
     const actions = useMemo(() => [
         {
             key:     "view",
-            label:   "View",
-            icon:    "solar:eye-broken",
-            variant: "soft-info",
             onClick: (record) => { 
                 fetchRecordDetails(record.id, record.company); 
                 setModalMode("view"); 
@@ -59,10 +55,6 @@ export const useSignatoryEngineTableConfig = ({
         },
         {
             key:     "edit",
-            label:   "Edit",
-            icon:    "solar:pen-2-broken",
-            variant: "soft-primary",
-            visible: () => can.update,
             onClick: (record) => { 
                 fetchRecordDetails(record.id, record.company); 
                 setModalMode("edit"); 
@@ -71,24 +63,16 @@ export const useSignatoryEngineTableConfig = ({
         },
         {
             key:     "delete",
-            label:   "Delete",
-            icon:    "solar:trash-bin-minimalistic-broken",
-            variant: "soft-danger",
-            visible: () => can.delete,
             onClick: (record) => { 
                 fetchRecordDetails(record.id, record.company); 
                 setShowDeleteModal(true); 
             },
         },
         {
-            key:     "audit",
-            label:   "Audit History",
-            icon:    "solar:history-broken",
-            variant: "soft-secondary",
-            visible: () => can.auditView,
+            key:     "history",
             onClick: (record) => handleShowRecordHistoryModal(record),
         },
-    ], [can, fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
+    ], [fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
 
     return { columns, actions };
 };

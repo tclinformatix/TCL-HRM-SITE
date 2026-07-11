@@ -276,7 +276,6 @@ const GrnPage = () => {
   }, [currencies])
 
   const { columns, actions, searchPlaceholder } = useGrnTableConfig({
-    can,
     onView: (row) => {
       router.push(`/inventory-management/manage-meterials-received/${row.id}?company=${company}`)
     },
@@ -330,6 +329,7 @@ const GrnPage = () => {
             data={grnList}
             columns={columns}
             actions={actions}
+            can={can}
             searchPlaceholder={searchPlaceholder}
             pagination={pagination}
             tableLoading={tableLoading}

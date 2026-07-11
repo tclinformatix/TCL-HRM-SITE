@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
@@ -114,7 +114,6 @@ const StockTransferPage = () => {
 
 
   const { columns, actions, searchPlaceholder } = useStockTransferTableConfig({
-    can: { auditView: can.auditView, delete: can.delete },
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
@@ -154,6 +153,7 @@ const StockTransferPage = () => {
               data={dataList}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

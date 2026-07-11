@@ -127,7 +127,6 @@ const ItemCategoryPage = () => {
   const accountOptionsList = useOpt(accountOptions, 'id', (acc) => `${acc.name} (${acc.code})`)
 
   const { columns, actions, searchPlaceholder } = useItemCategoryTableConfig({
-    can,
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
@@ -165,6 +164,7 @@ const ItemCategoryPage = () => {
               data={categories}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

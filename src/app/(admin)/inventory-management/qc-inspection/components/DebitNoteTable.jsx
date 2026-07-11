@@ -19,13 +19,14 @@ const DebitNoteTable = ({
   setSearchText,
   company,
 }) => {
-  const { columns, actions, searchPlaceholder } = useDebitNoteTableConfig({ can, onView, onHistory })
+  const { columns, actions, searchPlaceholder } = useDebitNoteTableConfig({ onView, onHistory })
 
   return (
     <SmartTableSection
       data={dataList}
       columns={columns}
       actions={actions}
+      can={can}
       searchPlaceholder={searchPlaceholder}
       pagination={{
         currentPage: pagination.currentPage,

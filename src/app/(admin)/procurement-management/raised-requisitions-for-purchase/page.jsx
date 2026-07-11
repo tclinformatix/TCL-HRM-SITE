@@ -201,7 +201,6 @@ const RaisedRequisitionsPage = () => {
   )
 
   const { columns, actions } = useRaisedRequisitionTableConfig({
-    can,
     setSelectedRecord: recordActions.setSelectedRecord,
     setShowDeleteModal: recordActions.deleteConfirmModal.show,
     recordHistory: recordActions.recordHistoryModal,
@@ -252,6 +251,7 @@ const RaisedRequisitionsPage = () => {
               data={raisedRequisitions}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Requisition No, Status…"

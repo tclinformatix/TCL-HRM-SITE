@@ -131,7 +131,6 @@ const ItemSubCategoryPage = () => {
   const categoryOptions = useOpt(categoryOptionsList, 'id', (c) => c.code ? `${c.name} (${c.code})` : c.name)
 
   const { columns, actions, searchPlaceholder } = useItemSubCategoryTableConfig({
-    can,
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
@@ -168,6 +167,7 @@ const ItemSubCategoryPage = () => {
               data={subcategories}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}
