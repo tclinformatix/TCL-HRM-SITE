@@ -52,7 +52,7 @@ const PortfoliosList = ({
       ))}
 
       {portfolios.length > 0 && (
-        <div className="mt-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div className="mt-3 mb-0 d-flex align-items-center justify-content-between flex-wrap gap-2">
           <small className="text-muted">
             Page <span className="fw-semibold text-dark">{portfolioPagination.currentPage}</span> of{' '}
             <span className="fw-semibold text-dark">{portfolioPagination.totalPage}</span>
@@ -62,6 +62,7 @@ const PortfoliosList = ({
             onPage={(p) => patchUrl({ page: String(p) })}
             pageSize={pageSize}
             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            compact
           />
         </div>
       )}
