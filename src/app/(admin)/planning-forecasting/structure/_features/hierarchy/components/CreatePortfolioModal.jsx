@@ -7,7 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import { portfolioApi } from '../../utils/structureApi'
+import { portfolioApi } from '../../../utils/structureApi'
 
 /** Create / Edit Portfolio. Pass `record` to edit; omit to create. Code auto-generates when blank. */
 const CreatePortfolioModal = ({ show, onHide, companyId, record = null, onSuccess = () => {} }) => {

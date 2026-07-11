@@ -7,7 +7,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import { portfolioApi, programApi } from '../../utils/structureApi'
+import { portfolioApi, programApi } from '../../../utils/structureApi'
 
 /**
  * Create / Edit Program. Pass `record` to edit. `portfolioOptions` lets the user place the program
