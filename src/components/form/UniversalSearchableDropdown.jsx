@@ -75,6 +75,8 @@ const UniversalSearchableDropdown = ({
   const [localPage, setLocalPage] = useState(1)
   const [localHasMore, setLocalHasMore] = useState(false)
   const searchTimer = useRef(null)
+  const isSelectingRef = useRef(false)
+  const lastSelectedRef = useRef(null)
 
   const mappedOptions = useOpt(options, valueKey, labelKey)
   const internalLocalOptions = useOpt(localOptions, valueKey, labelKey)
@@ -280,9 +282,18 @@ const UniversalSearchableDropdown = ({
     if (isMulti) {
       const selectedVals = (selected || []).map(s => s.value?.toString()).sort().join(',')
       const propVals = (value || []).map(v => v?.toString()).sort().join(',')
-      if (selectedVals === propVals) return
+      if (selectedVals === propVals) {
+        isSelectingRef.current = false
+        return
+      }
     } else {
-      if (selected && selected.value?.toString() === value?.toString()) return
+      if (selected && selected.value?.toString() === value?.toString()) {
+        isSelectingRef.current = false
+        return
+      }
+      if (isSelectingRef.current && lastSelectedRef.current && lastSelectedRef.current.value?.toString() !== value?.toString()) {
+        return
+      }
     }
 
     const list = fetchOptions ? internalLocalOptions : mappedOptions
@@ -293,17 +304,18 @@ const UniversalSearchableDropdown = ({
       if (!hasSingleValue) {
         setSelected(null)
       } else {
-        const found = list.find((opt) => opt.value?.toString() === value?.toString())
-        if (found) {
-          setSelected(found)
-        } else if (mappedInitialOption && mappedInitialOption.value?.toString() === value?.toString()) {
-          setSelected(mappedInitialOption)
-        } else {
-          setSelected(null)
+        let found = list.find((opt) => opt.value?.toString() === value?.toString())
+        if (!found && mappedInitialOption && mappedInitialOption.value?.toString() === value?.toString()) {
+          found = mappedInitialOption
         }
+        if (!found && lastSelectedRef.current && lastSelectedRef.current.value?.toString() === value?.toString()) {
+          found = lastSelectedRef.current
+        }
+        setSelected(found || null)
       }
     }
-  }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption, selected])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
 
   // ── Filtered options ───────────────────────────────────────────────────
 
@@ -363,6 +375,8 @@ const UniversalSearchableDropdown = ({
         newSelected,
       )
     } else {
+      isSelectingRef.current = true
+      lastSelectedRef.current = item
       setSelected(item)
       emitChange(item.value, item)
       setIsOpen(false)
@@ -378,6 +392,8 @@ const UniversalSearchableDropdown = ({
         updated,
       )
     } else {
+      isSelectingRef.current = false
+      lastSelectedRef.current = null
       setSelected(null)
       emitChange('', null)
     }

@@ -13,8 +13,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 import { portfolioApi, programApi } from '../../utils/structureApi'
 import { planningCommonApi } from '../../../_shared/planningApi'
-import CreatePortfolioModal from './components/CreatePortfolioModal'
-import CreateProgramModal from './components/CreateProgramModal'
+import StructureModal from './components/StructureModal'
 import AttachProjectModal from './components/AttachProjectModal'
 import DetachConfirmModal from './components/DetachConfirmModal'
 import PortfolioHealthModal from './components/PortfolioHealthModal'
@@ -245,8 +244,24 @@ const HierarchyTab = ({ companyId }) => {
       )}
 
       {/* Modals */}
-      <CreatePortfolioModal show={portfolioModal.open} onHide={portfolioModal.hide} companyId={companyId} record={editingPortfolio} onSuccess={load} />
-      <CreateProgramModal show={programModal.open} onHide={programModal.hide} companyId={companyId} record={editingProgram} portfolioOptions={portfolioOptions} defaultPortfolio={programDefaultPortfolio} onSuccess={load} />
+      <StructureModal
+        show={portfolioModal.open}
+        onHide={portfolioModal.hide}
+        companyId={companyId}
+        type="portfolio"
+        record={editingPortfolio}
+        onSuccess={load}
+      />
+      <StructureModal
+        show={programModal.open}
+        onHide={programModal.hide}
+        companyId={companyId}
+        type="program"
+        record={editingProgram}
+        portfolioOptions={portfolioOptions}
+        defaultPortfolio={programDefaultPortfolio}
+        onSuccess={load}
+      />
       <AttachProjectModal show={attachModal.open} onHide={attachModal.hide} program={attachTarget} projectOptions={projectOptions} onSuccess={() => attachTarget && loadProgramProjects(attachTarget.id)} />
 
       <DeleteConfirmModal
