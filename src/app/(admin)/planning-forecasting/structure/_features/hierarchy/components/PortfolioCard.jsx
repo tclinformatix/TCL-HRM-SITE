@@ -2,6 +2,7 @@ import React from 'react'
 import { Card, CardBody, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import ViewButton from '@/components/ui/buttons/ViewButton'
 import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import StatusBadge from '@/components/planning/StatusBadge'
@@ -17,6 +18,7 @@ const PortfolioCard = ({
   onToggleProgram,
   programDetails,
   can,
+  onViewPortfolio,
   onViewHealth,
   onAddProgram,
   onEditPortfolio,
@@ -40,7 +42,8 @@ const PortfolioCard = ({
           <RagChip level={portfolio.health || 'not_planned'} />
         </div>
         <div className="d-flex gap-1">
-          {can.view && <AppButton variant="soft-info" size="sm" icon="solar:heart-pulse-broken" title="View Health" onClick={() => onViewHealth(portfolio)} />}
+          {can.view && <ViewButton onClick={() => onViewPortfolio(portfolio)} />}
+          {can.view && <AppButton variant="soft-success" size="sm" icon="solar:heart-pulse-broken" title="View Health" onClick={() => onViewHealth(portfolio)} />}
           {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" title="Add Program" onClick={() => onAddProgram(String(portfolio.id))} />}
           {can.update && <EditButton onClick={() => onEditPortfolio(portfolio)} />}
           {can.delete && <DeleteButton onClick={() => onDeletePortfolio(portfolio)} />}

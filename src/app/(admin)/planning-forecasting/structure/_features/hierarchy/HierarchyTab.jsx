@@ -17,6 +17,7 @@ import StructureModal from './components/StructureModal'
 import AttachProjectModal from './components/AttachProjectModal'
 import DetachConfirmModal from './components/DetachConfirmModal'
 import PortfolioHealthModal from './components/PortfolioHealthModal'
+import PortfolioDetailModal from './components/PortfolioDetailModal'
 import PortfoliosList from './components/PortfoliosList'
 import ProgramItem from './components/ProgramItem'
 
@@ -55,6 +56,7 @@ const HierarchyTab = ({ companyId }) => {
   const deleteModal = useModal()
   const healthModal = useModal()
   const detachConfirmModal = useModal()
+  const detailModal = useModal()
 
   const [editingPortfolio, setEditingPortfolio] = useState(null)
   const [editingProgram, setEditingProgram] = useState(null)
@@ -65,6 +67,7 @@ const HierarchyTab = ({ companyId }) => {
   const [detachTarget, setDetachTarget] = useState(null) // { program, project }
   const [detaching, setDetaching] = useState(false)
   const [healthData, setHealthData] = useState(null)
+  const [selectedPortfolioId, setSelectedPortfolioId] = useState(null)
 
   const load = useCallback(async () => {
     if (!companyId) return
@@ -125,6 +128,10 @@ const HierarchyTab = ({ companyId }) => {
   }
 
   // actions
+  const viewPortfolio = (pf) => {
+    setSelectedPortfolioId(pf.id)
+    detailModal.show()
+  }
   const addPortfolio = () => { setEditingPortfolio(null); portfolioModal.show() }
   const editPortfolio = (pf) => { setEditingPortfolio(pf); portfolioModal.show() }
   const addProgram = (portfolioId = '') => { setEditingProgram(null); setProgramDefaultPortfolio(portfolioId); programModal.show() }
@@ -229,6 +236,7 @@ const HierarchyTab = ({ companyId }) => {
                 onToggleProgram={toggleProgram}
                 programDetails={programDetails}
                 can={can}
+                onViewPortfolio={viewPortfolio}
                 onViewHealth={viewHealth}
                 onAddProgram={addProgram}
                 onEditPortfolio={editPortfolio}
@@ -308,6 +316,12 @@ const HierarchyTab = ({ companyId }) => {
         show={healthModal.open}
         onHide={healthModal.hide}
         healthData={healthData}
+      />
+
+      <PortfolioDetailModal
+        show={detailModal.open}
+        onHide={detailModal.hide}
+        portfolioId={selectedPortfolioId}
       />
     </>
   )

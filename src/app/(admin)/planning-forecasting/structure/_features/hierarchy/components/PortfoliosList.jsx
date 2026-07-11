@@ -16,6 +16,7 @@ const PortfoliosList = ({
   onToggleProgram,
   programDetails,
   can,
+  onViewPortfolio,
   onViewHealth,
   onAddProgram,
   onEditPortfolio,
@@ -38,6 +39,7 @@ const PortfoliosList = ({
           onToggleProgram={onToggleProgram}
           programDetails={programDetails}
           can={can}
+          onViewPortfolio={onViewPortfolio}
           onViewHealth={onViewHealth}
           onAddProgram={onAddProgram}
           onEditPortfolio={onEditPortfolio}
