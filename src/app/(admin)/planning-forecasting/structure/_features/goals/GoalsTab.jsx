@@ -6,13 +6,12 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import StatusBadge from '@/components/planning/StatusBadge'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { strategicGoalApi } from '../../utils/structureApi'
 import GoalsModal from './components/GoalsModal'
+import { useGoalsTableConfig } from './hooks/useGoalsTableConfig'
 
 const PAGE_SIZE = 10
 
@@ -72,18 +71,7 @@ export default function GoalsTab({ companyId }) {
     }
   }
 
-  const columns = useMemo(() => [
-    { key: 'title', label: 'Goal', whiteSpace: 'normal', width: 240, render: (v) => <span className="fw-medium">{v || '—'}</span> },
-    { key: 'target_metric', label: 'Metric', render: (v) => v || '—' },
-    { key: 'target_value', label: 'Target', align: 'end', render: (v, r) => (v != null ? `${v}${r.unit ? ` ${r.unit}` : ''}` : '—') },
-    { key: 'target_date', label: 'Target Date', align: 'center', render: (v) => (v ? formatDate(v) : '—') },
-    { key: 'status', label: 'Status', align: 'center', render: (v, r) => <StatusBadge value={v} status_display={r.status_display} /> },
-  ], [])
-
-  const actions = useMemo(() => [
-    { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-primary', visible: can.update, onClick: onEdit },
-    { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-trash-broken', variant: 'soft-danger', visible: can.delete, onClick: onDelete },
-  ], [can.update, can.delete])
+  const { columns, actions } = useGoalsTableConfig({ onEdit, onDelete })
 
   if (permissionsLoading) {
     return (
