@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
-export const useTemplatesTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
+export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
     {
       key: 'name',
@@ -45,6 +45,14 @@ export const useTemplatesTableConfig = ({ onView, onEdit, onDelete, onHistory })
   const actions = useMemo(() => [
     {
       key: 'view',
+      onClick: onViewDetails,
+    },
+    {
+      key: 'open',
+      label: 'Open',
+      icon: 'solar:folder-open-broken',
+      variant: 'soft-primary',
+      title: 'Manage Items',
       onClick: onView,
     },
     {
@@ -59,7 +67,7 @@ export const useTemplatesTableConfig = ({ onView, onEdit, onDelete, onHistory })
       key: 'history',
       onClick: onHistory,
     },
-  ], [onView, onEdit, onDelete, onHistory])
+  ], [onView, onViewDetails, onEdit, onDelete, onHistory])
 
   return {
     columns,

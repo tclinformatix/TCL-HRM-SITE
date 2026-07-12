@@ -12,6 +12,7 @@ import useModuleFilters from '@/hooks/useModuleFilters'
 import useFetchList from '@/hooks/useFetchList'
 import { templateApi } from '../../utils/structureApi'
 import TemplateModal from './components/TemplateModal'
+import TemplateDetailModal from './components/TemplateDetailModal'
 import TemplateItemManagementModal from './components/TemplateItemManagementModal'
 import { useTemplatesTableConfig } from './hooks/useTemplatesTableConfig'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
@@ -54,6 +55,7 @@ export default function TemplatesTab({ companyId }) {
 
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
+  const detailModal = useModal()
   const itemMgmtModal = useModal()
 
   const recordActions = useRecordActions({
@@ -92,6 +94,10 @@ export default function TemplatesTab({ companyId }) {
     setSelected(row)
     editModal.show()
   }
+  const onViewDetails = (row) => {
+    setSelected(row)
+    detailModal.show()
+  }
   const onViewItems = (row) => {
     setSelected(row)
     itemMgmtModal.show()
@@ -99,6 +105,7 @@ export default function TemplatesTab({ companyId }) {
 
   const { columns, actions } = useTemplatesTableConfig({
     onView: onViewItems,
+    onViewDetails,
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -164,6 +171,12 @@ export default function TemplatesTab({ companyId }) {
         companyId={companyId}
         record={selected}
         onSuccess={load}
+      />
+
+      <TemplateDetailModal
+        show={detailModal.open}
+        onHide={detailModal.hide}
+        templateId={selected?.id}
       />
 
       <TemplateItemManagementModal
