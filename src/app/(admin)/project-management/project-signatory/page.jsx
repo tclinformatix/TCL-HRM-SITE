@@ -8,6 +8,7 @@ import InfoAlert from "@/components/ui/InfoAlert";
 import { useModulePermissions } from "@/hooks/useModulePermissions";
 import useModuleUtils from "@/hooks/useModuleUtils";
 import useModuleFilters from "@/hooks/useModuleFilters";
+import useFetchList from "@/hooks/useFetchList";
 import { useRecordActions, ModuleActionModals } from "@/hooks/useRecordActions";
 import { showToast } from "@/utils/toast";
 
@@ -124,45 +125,22 @@ const ProjectSignatoryPage = () => {
 
 
     // 4. Fetch Paginated List
-    const [itemsList, setItemsList] = useState([]);
-    const [tableLoading, setTableLoading] = useState(false);
-    const [apiError, setApiError] = useState(null);
-    const [totalRecords, setTotalRecords] = useState(0);
-    const [totalPages, setTotalPages] = useState(1);
-
-    const fetchItems = useCallback(async (projectCode, page = 1, limit = 20, filters = {}) => {
-        if (!projectCode) {
-            setItemsList([]);
-            setTotalRecords(0);
-            setTotalPages(1);
-            return;
-        }
-        setTableLoading(true);
-        setApiError(null);
-        try {
+    const {
+        dataList: itemsList,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        pagination,
+        fetchList: fetchItems,
+    } = useFetchList(
+        useCallback((projectCode, limit, page, filters) => {
             const search = typeof filters === "string" ? filters : (filters?.search || "");
-            const data = await projectSignatoryApi.getLayers(projectCode, page, limit, search);
-            setItemsList(data?.results || []);
-            setTotalRecords(data?.count || 0);
-            setTotalPages(data?.total_pages || 1);
-        } catch (err) {
-            if (err.status === 404 || err.status === 500) {
-                setApiError(err);
-            } else {
-                showToast(err.message || "Failed to fetch project signatory layers.", "danger");
-            }
-        } finally {
-            setTableLoading(false);
+            return projectSignatoryApi.getLayers(projectCode, page, limit, search);
+        }, []),
+        {
+            errorMessage: "Failed to fetch project signatory layers.",
         }
-    }, []);
-
-    const pagination = useMemo(() => ({
-        currentPage: pageNo,
-        totalPage: totalPages,
-        totalRecords: totalRecords,
-        previousPage: pageNo > 1 ? pageNo - 1 : null,
-        nextPage: pageNo < totalPages ? pageNo + 1 : null,
-    }), [pageNo, totalPages, totalRecords]);
+    );
 
     useEffect(() => {
         if (!initLoading) {
@@ -216,7 +194,7 @@ const ProjectSignatoryPage = () => {
         resetForm();
         setFormData((prev) => ({
             ...prev,
-            layer_number: totalRecords + 1,
+            layer_number: (pagination?.totalRecords || 0) + 1,
         }));
         setShowCreate(true);
     };
