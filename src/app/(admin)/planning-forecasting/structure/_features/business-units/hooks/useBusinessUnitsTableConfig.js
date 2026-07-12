@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useBusinessUnitsTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
@@ -25,12 +24,6 @@ export const useBusinessUnitsTableConfig = ({ onView, onEdit, onDelete, onHistor
       key: 'is_active',
       label: 'Status',
       align: 'center',
-      render: (v) => (
-        <StatusBadge
-          value={v ? 'active' : 'inactive'}
-          status_display={v ? 'Active' : 'Inactive'}
-        />
-      ),
     },
   ], [])
 

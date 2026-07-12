@@ -26,6 +26,7 @@ const STATUS_VARIANTS = {
   open: 'secondary',
   dismissed: 'secondary',
   reopened: 'secondary',
+  inactive: 'secondary',
 
   // In progress
   in_progress: 'primary',
@@ -116,6 +117,7 @@ const CUSTOM_LABELS = {
   viewed: 'Viewed',
   published: 'Published',
   deleted: 'Deleted',
+  inactive: 'Inactive',
 }
 
 const prettify = (v) => {

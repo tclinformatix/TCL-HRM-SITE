@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelete, onHistory }) => {
@@ -33,12 +32,6 @@ export const useTemplatesTableConfig = ({ onView, onViewDetails, onEdit, onDelet
       key: 'is_active',
       label: 'Status',
       align: 'center',
-      render: (v) => (
-        <StatusBadge
-          value={v ? 'active' : 'inactive'}
-          status_display={v ? 'Active' : 'Inactive'}
-        />
-      ),
     },
   ], [])
 

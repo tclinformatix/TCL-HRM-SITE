@@ -316,8 +316,15 @@ const TableView = ({
             let cellContent
             if (typeof col.render === 'function') {
               cellContent = col.render(value, record)
-            } else if (col.key && (col.key.toLowerCase().endsWith('status') || col.key.toLowerCase() === 'status_display')) {
-              cellContent = <StatusBadge value={value} status_display={record?.status_display} />
+            } else if (
+              col.key &&
+              (col.key.toLowerCase().endsWith('status') ||
+                col.key.toLowerCase() === 'status_display' ||
+                col.key.toLowerCase() === 'is_active' ||
+                col.key.toLowerCase() === 'active')
+            ) {
+              const displayVal = typeof value === 'boolean' ? (value ? 'active' : 'inactive') : value
+              cellContent = <StatusBadge value={displayVal} status_display={record?.status_display} />
             } else {
               cellContent = <span className="text-dark">{value ?? '—'}</span>
             }
