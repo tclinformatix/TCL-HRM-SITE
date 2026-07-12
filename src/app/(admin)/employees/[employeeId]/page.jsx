@@ -1872,7 +1872,10 @@ const EmployeeDetailsPage = () => {
                                     variant="outline-danger"
                                     onClick={() => {
                                         const employeeId = attendanceReportData.employee_info.employee_id;
-                                        const date = filters.date || new Date().toISOString().split('T')[0];
+                                        const date = attendanceReportData.report_date?.date || 
+                                                     attendanceReportData.report_period?.start_date || 
+                                                     attendanceReportData.report_period?.week_start || 
+                                                     new Date().toISOString().split('T')[0];
                                         exportEmployeePDF(attendanceReportData.report_type, employeeId, date)
                                     }}
                                     disabled={attendanceExportLoading}
@@ -1887,7 +1890,10 @@ const EmployeeDetailsPage = () => {
                                         variant="outline-success"
                                         onClick={() => {
                                             const employeeId = attendanceReportData.employee_info.employee_id;
-                                            const date = filters.date || new Date().toISOString().split('T')[0];
+                                            const date = attendanceReportData.report_date?.date || 
+                                                         attendanceReportData.report_period?.start_date || 
+                                                         attendanceReportData.report_period?.week_start || 
+                                                         new Date().toISOString().split('T')[0];
                                             exportEmployeeExcel(attendanceReportData.report_type, employeeId, date);
                                         }}
                                         disabled={attendanceExportLoading}

@@ -21,6 +21,8 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
 import { useAssetAssignmentTableConfig } from './hooks/useAssetAssignmentTableConfig'
 
+import { useRouter } from 'next/navigation'
+
 const FEATURE_NAME = 'asset-assignment'
 
 const AssetAssignmentPage = () => {
