@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
 import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
@@ -51,10 +51,12 @@ const ProjectSignatoryPage = () => {
             default: [],
             deps: [company] 
             },
-                        employees: {
-            paginated: true,
-            default: [],
-            deps: [company] 
+            employees: {
+                paginated: true,
+                default: [],
+                deps: [company],
+                singularKey: 'employee',
+                searchParam: 'employee_search',
             },
         },
         {
@@ -65,6 +67,23 @@ const ProjectSignatoryPage = () => {
             errorMessage: "Failed to load project signatory options",
         }
     );
+
+    // Stabilize paginated fetchers to prevent unnecessary re-fetches when component re-renders
+    const fetchProjectsRef = useRef(fetchProjects);
+    const fetchEmployeesRef = useRef(fetchEmployees);
+    
+    useEffect(() => {
+        fetchProjectsRef.current = fetchProjects;
+        fetchEmployeesRef.current = fetchEmployees;
+    }, [fetchProjects, fetchEmployees]);
+
+    const stableFetchProjects = useCallback((search, page) => {
+        return fetchProjectsRef.current?.(search, page);
+    }, []);
+
+    const stableFetchEmployees = useCallback((search, page) => {
+        return fetchEmployeesRef.current?.(search, page);
+    }, []);
 
     // 3. Filters setup
     const {
@@ -236,7 +255,7 @@ const ProjectSignatoryPage = () => {
                     ...EMPTY_FORM_DATA,
                     name: detail.name,
                     layer_number: detail.layer_number,
-                    employee_ids: detail.signatories.map((s) => String(s.id || s.employee_id)),
+                    employee_ids: detail.signatories.map((s) => String(s.employee_id)),
                 });
                 setInitialSignatories(detail.signatories || []);
             })
@@ -270,8 +289,7 @@ const ProjectSignatoryPage = () => {
             await projectSignatoryApi.create({
                 project: selectedProject?.project_code || activeFilters.project,
                 name: name.trim(),
-                layer_number: Number(layer_number),
-                signatories: employee_ids.map(Number),
+                signatories: employee_ids,
             });
             showToast("Layer created successfully.", "success");
             setShowCreate(false);
@@ -294,8 +312,7 @@ const ProjectSignatoryPage = () => {
             setSubmitting(true);
             await projectSignatoryApi.update(selectedLayer.id, {
                 name: name.trim(),
-                layer_number: Number(layer_number),
-                signatories: employee_ids.map(Number),
+                signatories: employee_ids,
             });
             showToast("Layer updated successfully.", "success");
             setShowEdit(false);
@@ -359,7 +376,7 @@ const ProjectSignatoryPage = () => {
                     companies={companies}
                     selectedCompanyId={company}
                     onCompanyChange={onCompanyChange}
-                    fetchProjects={fetchProjects}
+                    fetchProjects={stableFetchProjects}
                     selectedProjectCode={activeFilters.project || ""}
                     onProjectChange={(val, payload) => {
                         handleFilterChange("project", val);
@@ -421,7 +438,7 @@ const ProjectSignatoryPage = () => {
                     selectedProject={selectedProject}
                     formData={formData}
                     onChange={patchForm}
-                    fetchEmployees={fetchEmployees}
+                    fetchEmployees={stableFetchEmployees}
                     submitting={submitting}
                     onSubmit={handleCreate}
                 />
@@ -430,10 +447,9 @@ const ProjectSignatoryPage = () => {
                     show={showEdit}
                     onHide={() => { setShowEdit(false); resetForm(); setSelectedLayer(null); }}
                     layer={selectedLayer}
-                    selectedCompany={selectedCompany}
                     formData={formData}
                     onChange={patchForm}
-                    fetchEmployees={fetchEmployees}
+                    fetchEmployees={stableFetchEmployees}
                     initialSignatories={initialSignatories}
                     loadingDetail={loadingLayerDetail}
                     submitting={submitting}

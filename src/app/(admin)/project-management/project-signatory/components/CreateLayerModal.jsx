@@ -2,9 +2,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import InfoAlert from '@/components/ui/InfoAlert';
-import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
-import { toggleEmployeeId } from '@/utils/employeeToggle';
-import { useMemo, useState, useEffect } from 'react';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 const CreateLayerModal = ({
   show,
@@ -18,102 +16,6 @@ const CreateLayerModal = ({
   onSubmit,
 }) => {
   const { name, layer_number, employee_ids } = formData;
-
-  const [searchTerm, setSearchTerm] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [loadingSearch, setLoadingSearch] = useState(false);
-  const [selectedEmployees, setSelectedEmployees] = useState([]);
-
-  useEffect(() => {
-    if (show) {
-      setSelectedEmployees([]);
-      setSearchTerm('');
-      setSearchResults([]);
-    }
-  }, [show]);
-
-  useEffect(() => {
-    let active = true;
-    if (!show || !selectedCompany) return;
-
-    setLoadingSearch(true);
-    const delayDebounceFn = setTimeout(() => {
-      fetchEmployees(searchTerm, 1)
-        .then((res) => {
-          if (active) {
-            setSearchResults(res?.results || []);
-          }
-        })
-        .catch((err) => {
-          console.error(err);
-        })
-        .finally(() => {
-          if (active) setLoadingSearch(false);
-        });
-    }, searchTerm ? 300 : 0);
-
-    return () => {
-      active = false;
-      clearTimeout(delayDebounceFn);
-    };
-  }, [searchTerm, show, selectedCompany, fetchEmployees]);
-
-  const formattedEmployees = useMemo(() => {
-    const combined = [...selectedEmployees];
-    searchResults.forEach((emp) => {
-      const empId = String(emp.id || emp.employee_id);
-      if (!combined.some((m) => String(m.id || m.employee_id) === empId)) {
-        combined.push(emp);
-      }
-    });
-
-    return combined.map((emp) => ({
-      id: String(emp.id || emp.employee_id),
-      name: emp.employee_full_name,
-      subtitle: emp.employee_id || '',
-    }));
-  }, [searchResults, selectedEmployees]);
-
-  const toggleEmployee = (empId) => {
-    const isSelected = employee_ids.includes(String(empId));
-    let updatedEmployees = [...selectedEmployees];
-    if (isSelected) {
-      updatedEmployees = updatedEmployees.filter((emp) => String(emp.id || emp.employee_id) !== String(empId));
-    } else {
-      const empObj = searchResults.find((emp) => String(emp.id || emp.employee_id) === String(empId));
-      if (empObj) {
-        updatedEmployees.push(empObj);
-      }
-    }
-    setSelectedEmployees(updatedEmployees);
-    const updated = toggleEmployeeId(empId, employee_ids);
-    onChange({ employee_ids: updated });
-  };
-
-  const handleSelectAll = (ids, select) => {
-    const stringIds = ids.map(String);
-    const currentStringIds = employee_ids.map(String);
-    let updatedEmployees = [...selectedEmployees];
-    let newSelection = [];
-
-    if (select) {
-      newSelection = Array.from(new Set([...currentStringIds, ...stringIds]));
-      stringIds.forEach((id) => {
-        if (!updatedEmployees.some((emp) => String(emp.id || emp.employee_id) === String(id))) {
-          const empObj = searchResults.find((emp) => String(emp.id || emp.employee_id) === String(id));
-          if (empObj) {
-            updatedEmployees.push(empObj);
-          }
-        }
-      });
-    } else {
-      newSelection = currentStringIds.filter((id) => !stringIds.includes(id));
-      updatedEmployees = updatedEmployees.filter((emp) => !stringIds.includes(String(emp.id || emp.employee_id)));
-    }
-
-    setSelectedEmployees(updatedEmployees);
-    onChange({ employee_ids: newSelection });
-  };
 
   const isValid = name.trim() && layer_number && employee_ids.length > 0;
 
@@ -187,26 +89,27 @@ const CreateLayerModal = ({
             </Col>
           </Row>
 
-          {/* Searchable Checkbox List for Signatories */}
-          {loadingSearch && searchResults.length === 0 ? (
-            <div className="text-center py-5">
-              <Spinner animation="border" variant="primary" />
-              <p className="mt-2 text-muted">Loading employees…</p>
-            </div>
-          ) : (
-            <SearchableCheckboxList
-              label="Signatories"
-              required
-              items={formattedEmployees}
-              selectedIds={employee_ids.map(String)}
-              onToggle={toggleEmployee}
-              onSelectAll={handleSelectAll}
-              onSearchChange={setSearchTerm}
-              placeholder="Search by name or ID…"
+          {/* UniversalSearchableDropdown for Signatories */}
+          <Form.Group className="mb-3">
+            <Form.Label className="fw-semibold text-dark fs-13">
+              Signatories <span className="text-danger">*</span>
+            </Form.Label>
+            <UniversalSearchableDropdown
+              fetchOptions={fetchEmployees}
+              options={[]}
+              value={employee_ids.map(String)}
+              onChange={(e) => {
+                onChange({ employee_ids: e.target.value || [] });
+              }}
+              placeholder="Select signatories..."
+              name="employee_ids"
+              isMulti
+              showIcon={false}
+              valueKey="employee_id"
+              labelKey="{employee_full_name} ({employee_id})"
               disabled={submitting}
-              maxHeight="240px"
             />
-          )}
+          </Form.Group>
 
           <InfoAlert className="mt-3 mb-0">
             <small>Layers are numbered sequentially — Layer 1 approves first, then Layer 2, and so on.</small>
