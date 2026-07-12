@@ -1,17 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Modal, Spinner, Row, Col, Badge } from 'react-bootstrap'
+import { Modal, Spinner, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/planning/StatusBadge'
+import TableView from '@/components/table/TableView'
 import formatDate from '@/utils/formatDate'
 import { templateApi } from '../../../utils/structureApi'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
+import { useTemplateItemsTableConfig } from '../hooks/useTemplateItemsTableConfig'
 
 const TemplateDetailModal = ({ show, onHide, templateId }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
+
+  const { columns } = useTemplateItemsTableConfig()
 
   useEffect(() => {
     if (!show || !templateId) return
@@ -117,44 +121,15 @@ const TemplateDetailModal = ({ show, onHide, templateId }) => {
                     No items in this template yet.
                   </div>
                 ) : (
-                  <div className="border rounded bg-light bg-opacity-25" style={{
-                    maxHeight: '300px',
-                    overflowY: 'auto',
-                  }}>
-                    {items.map((it, idx) => (
-                      <div
-                        key={it.id || idx}
-                        className={`d-flex align-items-center justify-content-between p-2.5 ${
-                          idx !== items.length - 1 ? 'border-bottom' : ''
-                        }`}
-                      >
-                        <div className="d-flex align-items-center gap-2 flex-wrap">
-                          {it.wbs_code && (
-                            <span className="font-monospace text-primary bg-primary bg-opacity-10 px-1.5 py-0.5 rounded small fw-bold">
-                              {it.wbs_code}
-                            </span>
-                          )}
-                          <span className="fw-semibold text-dark fs-13">{it.name}</span>
-                          <Badge bg="light" className="text-muted border px-2 py-1 text-capitalize">
-                            {it.item_type}
-                          </Badge>
-                        </div>
-                        <div className="d-flex align-items-center gap-3 text-muted small">
-                          {it.default_duration_days != null && (
-                            <span className="d-flex align-items-center gap-0.5">
-                              <IconifyIcon icon="solar:clock-circle-broken" className="text-muted" />
-                              {it.default_duration_days} days
-                            </span>
-                          )}
-                          {it.default_offset_days != null && (
-                            <span className="d-flex align-items-center gap-0.5">
-                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-muted" />
-                              {it.default_offset_days} offset
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                  <div className="border rounded overflow-hidden">
+                    <TableView
+                      data={items}
+                      columns={columns}
+                      loading={false}
+                      showSerial={true}
+                      bordered={false}
+                      emptyText="No items found."
+                    />
                   </div>
                 )}
               </Col>

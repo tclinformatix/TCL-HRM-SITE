@@ -18,7 +18,7 @@ const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () 
   const {
     template_type: templateTypes = {},
     initLoading: utilsLoading,
-    fetchProjectCategories,
+    fetchCategories,
   } = useModuleUtils(
     templateApi.utils,
     {
@@ -29,7 +29,7 @@ const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () 
           'static',
         ],
       },
-      projectCategories: {
+      categories: {
         default: {},
         deps: [
           show,
@@ -37,8 +37,8 @@ const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () 
         ],
         paginated: true,
         responseKey: 'project_categories',
-        singularKey: 'project_category',
-        searchParam: 'project_category_search',
+        singularKey: 'category',
+        searchParam: 'category_search',
       },
     },
     {
@@ -131,7 +131,7 @@ const TemplateModal = ({ show, onHide, companyId, record = null, onSuccess = () 
 
             <Col md={6}>
               <UniversalSearchableDropdown
-                fetchOptions={fetchProjectCategories}
+                fetchOptions={fetchCategories}
                 initialLabel={record?.category_name || (record?.category ? `Category (ID: ${record.category})` : '')}
                 value={form.category || ''}
                 label="Category"
