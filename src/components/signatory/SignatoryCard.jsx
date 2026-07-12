@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Badge, Form, Button, Collapse } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form, Button, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -8,10 +8,30 @@ import { showToast } from '@/utils/toast'
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const SIGNATORY_ACTIONS = [
-  { key: 'approve', actionName: 'Approve', variant: 'success', label: 'approved' },
-  { key: 'reject', actionName: 'Reject', variant: 'danger', label: 'rejected' },
-  { key: 'overrideApprove', actionName: 'Override Approve', variant: 'success', label: 'override approved' },
-  { key: 'overrideReject', actionName: 'Override Reject', variant: 'danger', label: 'override rejected' },
+  {
+ key: 'approve',
+actionName: 'Approve',
+variant: 'success',
+label: 'approved' 
+},
+  {
+ key: 'reject',
+actionName: 'Reject',
+variant: 'danger',
+label: 'rejected' 
+},
+  {
+ key: 'overrideApprove',
+actionName: 'Override Approve',
+variant: 'success',
+label: 'override approved' 
+},
+  {
+ key: 'overrideReject',
+actionName: 'Override Reject',
+variant: 'danger',
+label: 'override rejected' 
+},
 ]
 
 const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
@@ -127,16 +147,34 @@ const SignatoryCard = ({
   const activeSignCfg = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find((a) => a.key === activeModal) : null
 
   const historyResults = signatory_history?.results || []
-  const hasHistory = historyResults.length > 0
+
+  // Calculate active layer sequence
+  let activeSeq = null
+  for (const [seq, employees] of layers) {
+    const empList = normalizeEmployeeGroup(employees)
+    const layerStatus = empList[0]?.layer_final_status || empList[0]?.status || 'Pending'
+    if (layerStatus === 'Pending') {
+      activeSeq = seq
+      break
+    }
+  }
 
   return (
     <>
-      <Card className={`border ${expanded ? 'h-100' : ''}`}>
+      <Card 
+        className={`border ${expanded ? 'h-100' : ''}`}
+        style={{ 
+          borderRadius: '12px', 
+          border: '1px solid rgba(0, 0, 0, 0.08)', 
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.02)',
+          overflow: 'hidden'
+        }}
+      >
         <CardHeader 
-          className={`py-2 user-select-none ${expanded ? 'border-bottom' : ''}`}
+          className={`py-2.5 px-3 user-select-none ${expanded ? 'border-bottom' : ''}`}
           style={{
             cursor: 'pointer',
-            backgroundColor: isHeaderHovered ? 'rgba(13, 110, 253, 0.04)' : 'transparent',
+            backgroundColor: isHeaderHovered ? 'rgba(13, 110, 253, 0.03)' : '#fcfcfc',
             transition: 'background-color 0.15s ease-in-out'
           }}
           onClick={() => setExpanded(prev => !prev)}
@@ -145,28 +183,37 @@ const SignatoryCard = ({
         >
           <div className="d-flex align-items-center justify-content-between">
             <div className="d-flex align-items-center gap-2">
-              <span className="fw-medium d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
+              <span className="fw-semibold d-flex align-items-center gap-2 text-dark fs-14">
+                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-18 text-primary" />
                 Signatories
               </span>
               <Button 
                 variant="soft-secondary" 
                 size="sm" 
-                className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center" 
-                style={{ fontSize: 10, height: 20 }}
+                className="rounded-pill px-2.5 py-0 border-0 d-inline-flex align-items-center" 
+                style={{
+ fontSize: 10.5,
+height: 22,
+backgroundColor: 'rgba(108, 117, 125, 0.08)',
+color: '#495057' 
+}}
                 onClick={(e) => {
                   e.stopPropagation()
                   setHistoryModalOpen(true)
                 }}
               >
-                <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
+                <IconifyIcon icon="solar:history-broken" className="fs-12 me-1" />
                 History
               </Button>
             </div>
             <div className="d-flex align-items-center gap-2">
               {totalLayers > 0 && (
-                <span className="text-muted small">
-                  {resolvedLayers}/{totalLayers} layers
+                <span className="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle px-2.5 py-1" style={{
+ fontSize: 10,
+fontWeight: 500,
+borderRadius: 6 
+}}>
+                  {resolvedLayers} of {totalLayers} layers completed
                 </span>
               )}
               <IconifyIcon 
@@ -182,20 +229,23 @@ const SignatoryCard = ({
         </CardHeader>
         <Collapse in={expanded}>
           <div>
-            <CardBody className="d-flex flex-column gap-1">
+            <CardBody className="py-3 px-4">
               {layers.length === 0 ? (
                 <span className="text-muted small">No signatories assigned.</span>
               ) : (
-                layers.map(([seq, employees], index) => (
-                  <LayerCard
-                    key={seq}
-                    seq={seq}
-                    employees={employees}
-                    uiPermissions={uiPermissions}
-                    onAction={handleOpenModal}
-                    actionLoading={actionLoading}
-                  />
-                ))
+                <div className="sig-timeline">
+                  {layers.map(([seq, employees]) => (
+                    <LayerCard
+                      key={seq}
+                      seq={seq}
+                      employees={employees}
+                      uiPermissions={uiPermissions}
+                      onAction={handleOpenModal}
+                      actionLoading={actionLoading}
+                      isActive={seq === activeSeq}
+                    />
+                  ))}
+                </div>
               )}
             </CardBody>
           </div>

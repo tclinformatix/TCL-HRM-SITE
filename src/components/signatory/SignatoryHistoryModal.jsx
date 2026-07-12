@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Modal, Badge, Button } from 'react-bootstrap'
+import { Modal, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import LayerCard from './LayerCard'
 
@@ -73,7 +73,7 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
         ) : (
           <div 
             key={index} 
-            className={`d-flex flex-column gap-2 ${direction === 'forward' ? 'history-animate-forward' : direction === 'backward' ? 'history-animate-backward' : ''}`}
+            className={`sig-timeline d-flex flex-column gap-2 ${direction === 'forward' ? 'history-animate-forward' : direction === 'backward' ? 'history-animate-backward' : ''}`}
           >
             {layers.map(([seq, employees]) => (
               <LayerCard
@@ -82,6 +82,7 @@ const SignatoryHistoryModal = ({ show, onHide, history = [] }) => {
                 employees={employees}
                 uiPermissions={{}} // History is read-only
                 onAction={() => {}}
+                isActive={false}
               />
             ))}
           </div>
