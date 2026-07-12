@@ -1031,6 +1031,12 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+      {
+        key: 'portfolio-goals',
+        label: 'Portfolio Goals',
+        url: '/planning-forecasting/structure',
+        parentKey: 'planning-forecasting',
+      },
     ],
   },
   {

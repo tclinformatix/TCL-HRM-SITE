@@ -30,7 +30,7 @@ graph TD
 Every standard list page coordinates five global hooks to handle permissions, dropdown data options, filter synchronization, API pagination, and common row actions:
 
 1. **`useModulePermissions`**: Resolves camelCase permission flags (e.g., `can.view`, `can.create`, `can.delete`, `can.auditView`, `can.auditViewModel`).
-2. **`useModuleUtils`**: Fetches lookup tables and option sets from the API (requires company scope, triggers dependent lookups).
+2. **`useModuleUtils`**: Fetches lookup tables and option sets from the API (requires company scope, triggers dependent lookups). See the [Module Utilities Architecture Guide](ModuleUtilsArchitecture.md) for detailed documentation.
 3. **`useModuleFilters`**: Bidirectionally synchronizes page filters (company, search input, status, custom filters) with the URL query parameters.
 4. **`useFetchList`**: Handles paginated API list loading, error monitoring, and data state.
 5. **`useRecordActions`**: Centralizes navigation to details pages, row-level deletion, row history, and model-level audit history.
