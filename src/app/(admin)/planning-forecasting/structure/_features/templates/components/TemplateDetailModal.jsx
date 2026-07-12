@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Modal, Spinner, Row, Col } from 'react-bootstrap'
+import { Modal, Spinner, Row, Col, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
@@ -31,6 +31,8 @@ const TemplateDetailModal = ({ show, onHide, templateId }) => {
 
     fetchDetails()
   }, [show, templateId, onHide])
+
+  const items = data?.items || data?.template_items || []
 
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static" className="animate__animated animate__fadeIn">
@@ -103,6 +105,58 @@ const TemplateDetailModal = ({ show, onHide, templateId }) => {
                     <div>Updated: {data.updated_at ? formatDate(data.updated_at) : '—'}</div>
                   </div>
                 </div>
+              </Col>
+
+              <Col md={12} className="pt-2">
+                <div className="text-muted small fw-semibold text-uppercase mb-2 d-flex align-items-center gap-1">
+                  <IconifyIcon icon="solar:checklist-broken" className="text-primary" />
+                  Template Items ({items.length})
+                </div>
+                {items.length === 0 ? (
+                  <div className="p-3 border rounded text-center text-muted small bg-light bg-opacity-50">
+                    No items in this template yet.
+                  </div>
+                ) : (
+                  <div className="border rounded bg-light bg-opacity-25" style={{
+                    maxHeight: '300px',
+                    overflowY: 'auto',
+                  }}>
+                    {items.map((it, idx) => (
+                      <div
+                        key={it.id || idx}
+                        className={`d-flex align-items-center justify-content-between p-2.5 ${
+                          idx !== items.length - 1 ? 'border-bottom' : ''
+                        }`}
+                      >
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                          {it.wbs_code && (
+                            <span className="font-monospace text-primary bg-primary bg-opacity-10 px-1.5 py-0.5 rounded small fw-bold">
+                              {it.wbs_code}
+                            </span>
+                          )}
+                          <span className="fw-semibold text-dark fs-13">{it.name}</span>
+                          <Badge bg="light" className="text-muted border px-2 py-1 text-capitalize">
+                            {it.item_type}
+                          </Badge>
+                        </div>
+                        <div className="d-flex align-items-center gap-3 text-muted small">
+                          {it.default_duration_days != null && (
+                            <span className="d-flex align-items-center gap-0.5">
+                              <IconifyIcon icon="solar:clock-circle-broken" className="text-muted" />
+                              {it.default_duration_days} days
+                            </span>
+                          )}
+                          {it.default_offset_days != null && (
+                            <span className="d-flex align-items-center gap-0.5">
+                              <IconifyIcon icon="solar:double-alt-arrow-right-broken" className="text-muted" />
+                              {it.default_offset_days} offset
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </Col>
             </Row>
           </div>
