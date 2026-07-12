@@ -1,14 +1,15 @@
-name: Deploy Client to Production
+name: Deploy Client to Test-Production
 
 on:
   push:
     branches:
-      - production_hrm
+      - test_production_erp
 
 jobs:
   deploy:
     name: SSH Deploy to VPS
     runs-on: ubuntu-latest
+    environment: test-production
 
     steps:
       - name: Deploy via SSH
