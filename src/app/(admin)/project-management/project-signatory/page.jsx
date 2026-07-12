@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
 import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
@@ -68,23 +68,6 @@ const ProjectSignatoryPage = () => {
         }
     );
 
-    // Stabilize paginated fetchers to prevent unnecessary re-fetches when component re-renders
-    const fetchProjectsRef = useRef(fetchProjects);
-    const fetchEmployeesRef = useRef(fetchEmployees);
-    
-    useEffect(() => {
-        fetchProjectsRef.current = fetchProjects;
-        fetchEmployeesRef.current = fetchEmployees;
-    }, [fetchProjects, fetchEmployees]);
-
-    const stableFetchProjects = useCallback((search, page) => {
-        return fetchProjectsRef.current?.(search, page);
-    }, []);
-
-    const stableFetchEmployees = useCallback((search, page) => {
-        return fetchEmployeesRef.current?.(search, page);
-    }, []);
-
     // 3. Filters setup
     const {
         pageNo,
@@ -103,9 +86,14 @@ const ProjectSignatoryPage = () => {
         urlCompanyKey: "company",
     });
 
-    const [selectedProjectRaw, setSelectedProjectRaw] = useState(null);
-    const [urlProjectName, setUrlProjectName] = useState("");
+    const [selectedProject, setSelectedProject] = useState(null);
     const [initialSignatories, setInitialSignatories] = useState([]);
+
+    // Derived project name (resolved from raw API project object or manual select payload)
+    const selectedProjectName = useMemo(() => {
+        if (!selectedProject) return "";
+        return selectedProject.project_name || selectedProject.label?.split(" (")[0] || "";
+    }, [selectedProject]);
 
     // Resolve project details on mount / URL load
     useEffect(() => {
@@ -116,28 +104,20 @@ const ProjectSignatoryPage = () => {
                 project_search: activeFilters.project,
             }).then((res) => {
                 const found = res?.projects?.results?.find(p => String(p.project_code) === String(activeFilters.project));
-                if (found) {
-                    setSelectedProjectRaw(found);
-                    setUrlProjectName(found.project_name);
-                } else {
-                    setSelectedProjectRaw(null);
-                    setUrlProjectName("");
-                }
+                setSelectedProject(found || null);
             }).catch(() => {
-                setSelectedProjectRaw(null);
-                setUrlProjectName("");
+                setSelectedProject(null);
             });
         } else {
-            setSelectedProjectRaw(null);
-            setUrlProjectName("");
+            setSelectedProject(null);
         }
     }, [activeFilters.project, company]);
 
     const onCompanyChange = useCallback((newCompanyId) => {
         handleCompanyChange(newCompanyId);
-        setSelectedProjectRaw(null);
-        setUrlProjectName("");
+        setSelectedProject(null);
     }, [handleCompanyChange]);
+
 
     // 4. Fetch Paginated List
     const [itemsList, setItemsList] = useState([]);
@@ -205,7 +185,7 @@ const ProjectSignatoryPage = () => {
     const resetForm = () => setFormData(EMPTY_FORM_DATA);
 
     const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(company)) || null, [companies, company]);
-    const selectedProject = useMemo(() => selectedProjectRaw, [selectedProjectRaw]);
+
 
     const recordActions = useRecordActions({
         modelName: "Project Signatory Layer",
@@ -342,8 +322,6 @@ const ProjectSignatoryPage = () => {
 
     const resetFilters = useCallback(() => {
         handleClearFilters();
-        setSelectedProjectRaw(null);
-        setUrlProjectName("");
         if (companies.length > 0) {
             onCompanyChange(companies[0].id.toString());
         } else {
@@ -375,24 +353,19 @@ const ProjectSignatoryPage = () => {
                     companies={companies}
                     selectedCompanyId={company}
                     onCompanyChange={onCompanyChange}
-                    fetchProjects={stableFetchProjects}
+                    fetchProjects={fetchProjects}
                     selectedProjectCode={activeFilters.project || ""}
                     onProjectChange={(val, payload) => {
                         handleFilterChange("project", val);
-                        if (payload) {
-                            setSelectedProjectRaw(payload);
-                            setUrlProjectName(payload.project_name || payload.label?.split(" (")[0] || "");
-                        } else {
-                            setSelectedProjectRaw(null);
-                            setUrlProjectName("");
-                        }
+                        setSelectedProject(payload || null);
                     }}
                     can={can}
                     onCreateClick={openCreate}
-                    selectedProjectName={urlProjectName || ""}
+                    selectedProjectName={selectedProjectName}
                     onAuditHistoryClick={recordActions.modelHistoryModal.show}
                     resetFilters={resetFilters}
                 />
+
 
                 {!activeFilters.project && (
                     <InfoAlert>
@@ -432,7 +405,7 @@ const ProjectSignatoryPage = () => {
                     selectedProject={selectedProject}
                     formData={formData}
                     onChange={patchForm}
-                    fetchEmployees={stableFetchEmployees}
+                    fetchEmployees={fetchEmployees}
                     submitting={submitting}
                     onSubmit={handleCreate}
                 />
@@ -443,7 +416,7 @@ const ProjectSignatoryPage = () => {
                     layer={selectedLayer}
                     formData={formData}
                     onChange={patchForm}
-                    fetchEmployees={stableFetchEmployees}
+                    fetchEmployees={fetchEmployees}
                     initialSignatories={initialSignatories}
                     loadingDetail={loadingLayerDetail}
                     submitting={submitting}

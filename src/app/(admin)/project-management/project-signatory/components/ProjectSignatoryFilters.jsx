@@ -7,6 +7,7 @@ import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import FilterContainer from "@/components/ui/FilterContainer";
 import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
 import ModelHistoryButton from "@/components/ui/ModelHistoryButton";
+import useOpt from "@/hooks/useOpt";
 
 const ProjectSignatoryFilters = ({
     companies = [],
@@ -23,12 +24,7 @@ const ProjectSignatoryFilters = ({
 }) => {
     const activeFilterCount = selectedProjectCode ? 1 : 0;
 
-    const companyOptions = useMemo(() => {
-        return companies.map(c => ({
-            value: String(c.id),
-            label: c.company_name
-        }));
-    }, [companies]);
+    const companyOptions = useOpt(companies, "id", "company_name");
 
     const appliedFilters = useMemo(() => {
         if (!selectedProjectCode) return [];
