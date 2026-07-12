@@ -1044,6 +1044,20 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/portfolio-business-units',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'portfolio-categories',
+        label: 'Portfolio Categories',
+        url: '/planning-forecasting/portfolio-categories',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-templates',
+        label: 'Portfolio Templates',
+        url: '/planning-forecasting/portfolio-templates',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },
