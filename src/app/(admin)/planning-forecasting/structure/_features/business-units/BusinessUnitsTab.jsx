@@ -138,6 +138,7 @@ export default function BusinessUnitsTab({ companyId }) {
       </div>
 
       <SmartTableSection
+        label="Business Units List"
         data={rows}
         columns={columns}
         actions={actions}

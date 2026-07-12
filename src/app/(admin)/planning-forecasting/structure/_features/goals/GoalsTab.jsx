@@ -126,6 +126,7 @@ export default function GoalsTab({ companyId }) {
       </div>
 
       <SmartTableSection
+        label="Strategic Goals List"
         data={rows}
         columns={columns}
         actions={actions}

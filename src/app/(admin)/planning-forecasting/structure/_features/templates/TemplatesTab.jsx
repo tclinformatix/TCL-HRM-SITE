@@ -139,6 +139,7 @@ export default function TemplatesTab({ companyId }) {
       </div>
 
       <SmartTableSection
+        label="Templates List"
         data={rows}
         columns={columns}
         actions={actions}

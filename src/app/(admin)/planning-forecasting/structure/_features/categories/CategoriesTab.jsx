@@ -138,6 +138,7 @@ export default function CategoriesTab({ companyId }) {
       </div>
 
       <SmartTableSection
+        label="Categories List"
         data={rows}
         columns={columns}
         actions={actions}
