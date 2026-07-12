@@ -1036,7 +1036,15 @@ export const MENU_ITEMS = [
         label: 'Portfolio Goals',
         url: '/planning-forecasting/structure',
         parentKey: 'planning-forecasting',
+        hideInMenu: true,
       },
+      {
+        key: 'portfolio-business-units',
+        label: 'Portfolio Business Units',
+        url: '/planning-forecasting/portfolio-business-units',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      }
     ],
   },
   {

@@ -1,122 +1,157 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Badge, Spinner } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import { businessUnitApi } from '../../utils/structureApi'
 import BusinessUnitModal from './components/BusinessUnitModal'
-
-const PAGE_SIZE = 10
+import BusinessUnitDetailModal from './components/BusinessUnitDetailModal'
+import { useBusinessUnitsTableConfig } from './hooks/useBusinessUnitsTableConfig'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 export default function BusinessUnitsTab({ companyId }) {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-business-units')
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [searchText, setSearchText] = useState('')
-  const [page, setPage] = useState(1)
+
+  const {
+    page,
+    pageSize,
+    searchText,
+    setSearchText,
+    handlePageChange,
+    handlePageSizeChange,
+    activeFilters,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+  })
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchBusinessUnits,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return businessUnitApi.list(compId, {
+        page: pageNum,
+        page_size: size,
+        search: activeFlts.search || undefined,
+      })
+    },
+    {
+      errorMessage: 'Failed to load business units.',
+    }
+  )
+
   const [selected, setSelected] = useState(null)
-  const [deleting, setDeleting] = useState(false)
-
   const editModal = useModal()
-  const deleteModal = useModal()
+  const detailModal = useModal()
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const data = await businessUnitApi.list(companyId)
-      setRows(data?.results || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load business units.', 'danger')
-      setRows([])
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
-
-  useEffect(() => { load() }, [load])
-
-  const filtered = useMemo(() => {
-    const q = searchText.trim().toLowerCase()
-    if (!q) return rows
-    return rows.filter((r) => (r.name || '').toLowerCase().includes(q) || (r.code || '').toLowerCase().includes(q))
-  }, [rows, searchText])
-
-  const paged = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page])
-  const pagination = useMemo(() => ({ currentPage: page, totalPage: Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), totalRecords: filtered.length }), [page, filtered.length])
-
-  const onCreate = () => { setSelected(null); editModal.show() }
-  const onEdit = (row) => { setSelected(row); editModal.show() }
-  const onDelete = (row) => { setSelected(row); deleteModal.show() }
-
-  const confirmDelete = async () => {
-    setDeleting(true)
-    try {
-      await businessUnitApi.remove(selected.id)
-      showToast('Business Unit deleted.', 'success')
-      deleteModal.hide()
-      setSelected(null)
+  const recordActions = useRecordActions({
+    modelName: 'Business Unit',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: businessUnitApi.remove,
+    historyApiFn: businessUnitApi.history,
+    modelHistoryApiFn: businessUnitApi.modelHistory,
+    onDeleteSuccess: () => {
       load()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete business unit.', 'danger')
-    } finally {
-      setDeleting(false)
+    },
+    recordLabel: (r) => r.name || `#${r.id}`,
+  })
+
+  useEffect(() => {
+    if (companyId) {
+      fetchBusinessUnits(companyId, page, pageSize, activeFilters)
     }
+  }, [
+    companyId,
+    page,
+    pageSize,
+    activeFilters,
+    fetchBusinessUnits,
+  ])
+
+  const load = () => fetchBusinessUnits(companyId, page, pageSize, activeFilters)
+
+  const onCreate = () => {
+    setSelected(null)
+    editModal.show()
+  }
+  const onEdit = (row) => {
+    setSelected(row)
+    editModal.show()
+  }
+  const onViewDetails = (row) => {
+    setSelected(row)
+    detailModal.show()
   }
 
-  const columns = useMemo(() => [
-    { key: 'name', label: 'Business Unit', whiteSpace: 'normal', width: 260, render: (v) => <span className="fw-medium">{v || '—'}</span> },
-    { key: 'code', label: 'Code', render: (v) => (v ? <span className="font-monospace">{v}</span> : '—') },
-    { key: 'is_active', label: 'Active', align: 'center', render: (v) => <Badge bg={v ? 'success' : 'secondary'}>{v ? 'Active' : 'Inactive'}</Badge> },
-  ], [])
+  const { columns, actions } = useBusinessUnitsTableConfig({
+    onView: onViewDetails,
+    onEdit,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+  })
 
-  const actions = useMemo(() => [
-    { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-primary', visible: can.update, onClick: onEdit },
-    { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-trash-broken', variant: 'soft-danger', visible: can.delete, onClick: onDelete },
-  ], [can.update, can.delete])
-
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />
-        Checking permissions…
-      </div>
-    )
-  }
-
-  if (!can.view) {
+  if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Business Units" />
   }
 
   return (
-    <>
-      <div className="d-flex justify-content-end mb-2">
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Business Units"
+      message="Checking permissions…"
+    >
+      <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" disabled={!companyId} onClick={onCreate}>
+          <AppButton
+            variant="primary"
+            size="sm"
+            icon="solar:add-circle-broken"
+            disabled={!companyId}
+            onClick={onCreate}
+          >
             New Business Unit
           </AppButton>
+        )}
+
+        {can.auditViewModel && (
+          <ModelHistoryButton
+            show={can.auditViewModel}
+            onClick={recordActions.modelHistoryModal.show}
+          />
         )}
       </div>
 
       <SmartTableSection
-        data={paged}
+        data={rows}
         columns={columns}
         actions={actions}
         can={can}
         pagination={pagination}
         tableLoading={loading}
         searchText={searchText}
-        onSearchChange={(v) => { setSearchText(v); setPage(1) }}
+        onSearchChange={setSearchText}
         searchPlaceholder="Search business units…"
-        pageSize={PAGE_SIZE}
-        onPageChange={setPage}
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
         company={companyId}
+        onRowClick={onViewDetails}
         emptyText="No business units yet."
         selectCompanyText="Select a company first."
       />
@@ -129,15 +164,13 @@ export default function BusinessUnitsTab({ companyId }) {
         onSuccess={load}
       />
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={confirmDelete}
-        title="Delete Business Unit"
-        message="Are you sure you want to delete this business unit?"
-        itemName={selected?.name}
-        submitting={deleting}
+      <BusinessUnitDetailModal
+        show={detailModal.open}
+        onHide={detailModal.hide}
+        buId={selected?.id}
       />
-    </>
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
