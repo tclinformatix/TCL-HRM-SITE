@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 
 export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }) => {
@@ -31,11 +30,6 @@ export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
       {
         key: 'created_at',

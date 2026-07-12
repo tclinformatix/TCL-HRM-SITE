@@ -12,7 +12,8 @@ import useTabState from '@/hooks/useTabState'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useOpt from '@/hooks/useOpt'
 import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import useUrlParamSync from '@/hooks/useUrlParamSync'
 
 import { planningCommonApi } from '../_shared/planningApi'
 import HierarchyTab from './_features/hierarchy/HierarchyTab'
@@ -22,11 +23,31 @@ import CategoriesTab from './_features/categories/CategoriesTab'
 import TemplatesTab from './_features/templates/TemplatesTab'
 
 const SUB_TABS = [
-  { eventKey: 'hierarchy', label: 'Hierarchy', icon: 'solar:siderbar-broken' },
-  { eventKey: 'goals', label: 'Strategic Goals', icon: 'solar:target-broken' },
-  { eventKey: 'business-units', label: 'Business Units', icon: 'solar:buildings-3-broken' },
-  { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
-  { eventKey: 'templates', label: 'Templates', icon: 'solar:copy-broken' },
+  {
+ eventKey: 'hierarchy',
+label: 'Hierarchy',
+icon: 'solar:siderbar-broken' 
+},
+  {
+ eventKey: 'goals',
+label: 'Strategic Goals',
+icon: 'solar:target-broken' 
+},
+  {
+ eventKey: 'business-units',
+label: 'Business Units',
+icon: 'solar:buildings-3-broken' 
+},
+  {
+ eventKey: 'categories',
+label: 'Categories',
+icon: 'solar:widget-broken' 
+},
+  {
+ eventKey: 'templates',
+label: 'Templates',
+icon: 'solar:copy-broken' 
+},
 ]
 
 const StructurePage = () => {
@@ -54,14 +75,15 @@ const StructurePage = () => {
     }
   )
 
+  const patchUrl = useUrlFilter()
+
   // Sync state with URL and get change handler
-  const {
-    handleCompanyChange,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: setCompany,
-    urlCompanyKey: 'company_id',
-  })
+  useUrlParamSync(company, setCompany, patchUrl, 'company_id')
+
+  const handleCompanyChange = (value) => {
+    setCompany(value)
+    patchUrl({ company_id: value }, ['search', 'page'])
+  }
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
 

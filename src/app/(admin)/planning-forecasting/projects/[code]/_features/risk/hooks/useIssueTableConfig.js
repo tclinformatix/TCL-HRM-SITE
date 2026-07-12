@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useIssueTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -47,7 +46,6 @@ export const useIssueTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
       {
         key: 'due_date',

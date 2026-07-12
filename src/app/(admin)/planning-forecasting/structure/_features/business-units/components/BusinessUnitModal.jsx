@@ -1,8 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import { showToast } from '@/utils/toast'
 import { businessUnitApi } from '../../../utils/structureApi'
 
@@ -11,16 +14,43 @@ const BusinessUnitModal = ({ show, onHide, companyId, record = null, onSuccess =
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
+  const {
+    initLoading: utilsLoading,
+    fetchEmployees,
+  } = useModuleUtils(
+    businessUnitApi.utils,
+    {
+      employees: {
+        default: {},
+        deps: [
+          show,
+          companyId,
+        ],
+        paginated: true,
+        singularKey: 'employee',
+        searchParam: 'employee_search',
+      },
+    },
+    {
+      skipMount: true,
+      companyId,
+      useParamsObject: true,
+    }
+  )
+
   useEffect(() => {
     if (!show) return
     setForm({
       name: record?.name || '',
-      code: record?.code || '',
+      head: record?.head || '',
       is_active: record?.is_active ?? true,
     })
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+    ...f,
+    [k]: v,
+  }))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -29,10 +59,15 @@ const BusinessUnitModal = ({ show, onHide, companyId, record = null, onSuccess =
     try {
       const body = {
         name: form.name.trim(),
-        code: form.code || null,
+        head: form.head || null,
         is_active: !!form.is_active,
       }
-      const res = isEdit ? await businessUnitApi.update(record.id, body) : await businessUnitApi.create({ company: companyId, ...body })
+      const res = isEdit
+        ? await businessUnitApi.update(record.id, body)
+        : await businessUnitApi.create({
+          company: companyId,
+          ...body,
+        })
       showToast(`Business Unit ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(res?.data || res)
       onHide()
@@ -44,32 +79,68 @@ const BusinessUnitModal = ({ show, onHide, companyId, record = null, onSuccess =
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
+    <Modal show={show} onHide={onHide} centered size="md" backdrop="static" className="animate__animated animate__fadeIn">
+      <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:buildings-3-broken" />
+          <IconifyIcon icon="solar:buildings-3-broken" className="fs-22" />
           {isEdit ? 'Edit Business Unit' : 'Create Business Unit'}
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.name || ''} onChange={(e) => set('name', e.target.value)} autoFocus />
-          </div>
+        <Modal.Body className="py-3">
           <Row className="g-3">
-            <Col md={6}><Form.Label>Code</Form.Label><Form.Control value={form.code || ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" /></Col>
-            <Col md={6} className="d-flex align-items-end pb-1">
-              <Form.Check type="switch" id="bu-active" label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
+            {isEdit && record?.code && (
+              <Col md={12}>
+                <Form.Label className="fw-medium text-dark">Business Unit Code</Form.Label>
+                <Form.Control value={record.code} disabled readOnly className="font-monospace bg-light" />
+              </Col>
+            )}
+
+            <Col md={12}>
+              <Form.Label className="fw-medium text-dark">
+                Name <span className="text-danger">*</span>
+              </Form.Label>
+              <Form.Control
+                value={form.name || ''}
+                onChange={(e) => set('name', e.target.value)}
+                placeholder="e.g. PF-SEED Civil Engineering BU"
+                autoFocus
+              />
+            </Col>
+
+            <Col md={12}>
+              <UniversalSearchableDropdown
+                fetchOptions={fetchEmployees}
+                initialLabel={record?.head_name || (record?.head ? `Head (ID: ${record.head})` : '')}
+                value={form.head || ''}
+                label="Business Unit Head"
+                onChange={(e) => set('head', e.target.value)}
+                placeholder="Select Head of Business Unit (optional)"
+                showIcon={false}
+                valueKey="employee_id"
+                labelKey="{employee_full_name} ({employee_id})"
+                disabled={utilsLoading}
+              />
+            </Col>
+
+            <Col md={12} className="pt-2">
+              <Form.Check
+                type="switch"
+                id="bu-active"
+                label="Mark this Business Unit as Active"
+                checked={!!form.is_active}
+                onChange={(e) => set('is_active', e.target.checked)}
+                className="fw-medium text-dark"
+              />
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save Changes' : 'Create Business Unit'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          cancelVariant="light"
+          submitLabel={isEdit ? 'Save Changes' : 'Create Business Unit'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

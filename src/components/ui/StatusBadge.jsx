@@ -26,6 +26,11 @@ const STATUS_VARIANTS = {
   open: 'secondary',
   dismissed: 'secondary',
   reopened: 'secondary',
+  inactive: 'secondary',
+  unposted: 'secondary',
+  imported: 'secondary',
+  unmatched: 'secondary',
+  ignored: 'secondary',
 
   // In progress
   in_progress: 'primary',
@@ -37,6 +42,9 @@ const STATUS_VARIANTS = {
   assigned: 'primary',
   sent_to_vendor: 'primary',
   po_created: 'primary',
+  inspected: 'primary',
+  counted: 'primary',
+  received: 'primary',
 
   // Awaiting action
   submitted: 'warning',
@@ -48,6 +56,11 @@ const STATUS_VARIANTS = {
   rework: 'warning',
   waived: 'warning',
   on_hold: 'warning',
+  maintenance: 'warning',
+  repair: 'warning',
+  modification_requested: 'warning',
+  partial: 'warning',
+  partially_matched: 'warning',
 
   // Good / done / approved
   approved: 'success',
@@ -67,17 +80,26 @@ const STATUS_VARIANTS = {
   issued: 'success',
   fully_received: 'success',
   fully_billed: 'success',
+  available: 'success',
   po_approved: 'success',
   published: 'success',
+  adjusted: 'success',
+  cleared: 'success',
+  verified_match: 'success',
+  reconciled: 'success',
+  matched: 'success',
 
   // Info / Light Progress
   fixed: 'info',
-  posted_to_ap: 'info',
+  resolved: 'info',
+  presented: 'info',
+  deposited: 'info',
   acknowledged: 'info',
   partially_received: 'info',
   partially_billed: 'info',
   rfq: 'info',
   viewed: 'info',
+  pending_inspection: 'info',
 
   // Bad / blocked
   rejected: 'danger',
@@ -87,13 +109,18 @@ const STATUS_VARIANTS = {
   overdue: 'danger',
   fail: 'danger',
   deleted: 'danger',
+  disposed: 'danger',
+  bounced: 'danger',
+  exception: 'danger',
 
   // Terminal / archived
   closed: 'dark',
+  stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
   resolved: 'dark',
   archived: 'dark',
+  reversed: 'dark',
 }
 
 const CUSTOM_LABELS = {
@@ -116,6 +143,32 @@ const CUSTOM_LABELS = {
   viewed: 'Viewed',
   published: 'Published',
   deleted: 'Deleted',
+  inactive: 'Inactive',
+  pending_inspection: 'Pending Inspection',
+  inspected: 'Inspected',
+  reversed: 'Reversed',
+  counted: 'Counted',
+  adjusted: 'Adjusted',
+  available: 'Available',
+  disposed: 'Disposed',
+  maintenance: 'Maintenance',
+  repair: 'Repair',
+  modification_requested: 'Modification Requested',
+  presented: 'Presented',
+  cleared: 'Cleared',
+  bounced: 'Bounced',
+  stopped: 'Stopped',
+  received: 'Received',
+  deposited: 'Deposited',
+  unposted: 'Unposted',
+  imported: 'Imported',
+  reconciled: 'Reconciled',
+  unmatched: 'Unmatched',
+  matched: 'Matched',
+  partial: 'Partial',
+  partially_matched: 'Partially Matched',
+  exception: 'Exception',
+  ignored: 'Ignored',
 }
 
 const prettify = (v) => {
@@ -134,8 +187,16 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   if (value === undefined || value === null || value === '') {
     return <span className="text-muted">—</span>
   }
-  const bg = variant || getStatusVariant(value)
-  const label = status_display || prettify(value)
+  let normalizedValue = value
+  if (typeof value === 'boolean') {
+    normalizedValue = value ? 'active' : 'inactive'
+  } else if (typeof value === 'string') {
+    const lower = value.toLowerCase()
+    if (lower === 'true') normalizedValue = 'active'
+    else if (lower === 'false') normalizedValue = 'inactive'
+  }
+  const bg = variant || getStatusVariant(normalizedValue)
+  const label = status_display || prettify(normalizedValue)
   return (
     <Badge
       className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded px-2.5 py-1 ${className}`}

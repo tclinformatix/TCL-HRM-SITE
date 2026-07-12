@@ -43,11 +43,6 @@ export const useCategoryTableConfig = ({
         key: 'is_active',
         label: 'Status',
         align: 'center',
-        render: (val) => (
-          <Badge bg={val ? 'success' : 'secondary'}>
-            {val ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [accountOptions]

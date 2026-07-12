@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import formatDate from '@/utils/formatDate';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 export const useFiscalPeriodTableConfig = ({
     canUpdate,
@@ -15,21 +15,21 @@ export const useFiscalPeriodTableConfig = ({
     const getStatusBadge = (fiscalPeriod) => {
         if (fiscalPeriod.status) {
             if (fiscalPeriod.status === 'CLOSED') {
-                return <Badge bg="secondary" className="fw-semibold">Closed</Badge>;
+                return <StatusBadge value="closed" status_display="Closed" />;
             }
             if (fiscalPeriod.status === 'OPEN') {
-                return <Badge bg="success" className="fw-semibold">Open</Badge>;
+                return <StatusBadge value="active" status_display="Open" />;
             }
-            return <Badge bg="info" className="fw-semibold">{fiscalPeriod.status}</Badge>;
+            return <StatusBadge value={fiscalPeriod.status} />;
         }
 
         if (fiscalPeriod.is_closed) {
-            return <Badge bg="secondary" className="fw-semibold">Closed</Badge>;
+            return <StatusBadge value="closed" status_display="Closed" />;
         }
         if (fiscalPeriod.is_active) {
-            return <Badge bg="success" className="fw-semibold">Active</Badge>;
+            return <StatusBadge value="active" status_display="Active" />;
         }
-        return <Badge bg="info" className="fw-semibold">Inactive</Badge>;
+        return <StatusBadge value="inactive" status_display="Inactive" />;
     };
 
     const columns = useMemo(() => [

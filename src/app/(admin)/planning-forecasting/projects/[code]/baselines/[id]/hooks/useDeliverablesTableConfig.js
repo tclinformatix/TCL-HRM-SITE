@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useDeliverablesTableConfig = ({
   can = {},
@@ -41,7 +40,6 @@ export const useDeliverablesTableConfig = ({
       key: 'status',
       label: 'Status',
       align: 'center',
-      render: (v) => <StatusBadge value={v} />,
     },
   ], [])
 

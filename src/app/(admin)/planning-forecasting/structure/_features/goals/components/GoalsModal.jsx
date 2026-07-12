@@ -22,16 +22,26 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
   } = useModuleUtils(
     strategicGoalApi.utils,
     {
-      status: { default: {}, deps: [show, 'static'] },
+      status: {
+        default: {},
+        deps: [show, 'static'],
+      },
       portfolios: {
         default: {},
-        deps: [show, companyId],
+        deps: [
+          show,
+          companyId,
+        ],
         paginated: true,
         singularKey: 'portfolio',
         searchParam: 'portfolio_search',
       },
     },
-    { skipMount: true, companyId, useParamsObject: true }
+    {
+      skipMount: true,
+      companyId,
+      useParamsObject: true,
+    }
   )
 
   const statusOptions = useOpt(statusData)
@@ -40,16 +50,20 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
     if (!show) return
     setForm({
       title: record?.title || '',
+      description: record?.description || '',
       target_metric: record?.target_metric || '',
       target_value: record?.target_value ?? '',
       unit: record?.unit || '',
       target_date: record?.target_date || '',
-      status: record?.status || 'draft',
+      status: record?.status || 'active',
       portfolio: record?.portfolio ? String(record.portfolio) : '',
     })
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+    ...f,
+    [k]: v,
+  }))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -58,6 +72,7 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
     try {
       const body = {
         title: form.title.trim(),
+        description: form.description?.trim() || null,
         target_metric: form.target_metric || null,
         target_value: form.target_value === '' ? null : Number(form.target_value),
         unit: form.unit || null,
@@ -65,7 +80,12 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
         status: form.status,
         portfolio: form.portfolio || null,
       }
-      const res = isEdit ? await strategicGoalApi.update(record.id, body) : await strategicGoalApi.create({ company: companyId, ...body })
+      const res = isEdit
+        ? await strategicGoalApi.update(record.id, body)
+        : await strategicGoalApi.create({
+          company: companyId,
+          ...body,
+        })
       showToast(`Strategic Goal ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(res?.data || res)
       onHide()
@@ -77,40 +97,32 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
+    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static" className="animate__animated animate__fadeIn">
+      <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:target-broken" />
+          <IconifyIcon icon="solar:target-broken" className="fs-22" />
           {isEdit ? 'Edit Strategic Goal' : 'Create Strategic Goal'}
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Title <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} autoFocus />
-          </div>
+        <Modal.Body className="py-3">
           <Row className="g-3">
-            <Col md={6}>
-              <Form.Label>Target Metric</Form.Label>
-              <Form.Control value={form.target_metric || ''} onChange={(e) => set('target_metric', e.target.value)} />
+            <Col md={8}>
+              <Form.Label className="fw-medium text-dark">
+                Title <span className="text-danger">*</span>
+              </Form.Label>
+              <Form.Control
+                value={form.title || ''}
+                onChange={(e) => set('title', e.target.value)}
+                placeholder="e.g. PF-SEED Margin Protection"
+                autoFocus
+              />
             </Col>
-            <Col md={3}>
-              <Form.Label>Target Value</Form.Label>
-              <Form.Control type="number" value={form.target_value || ''} onChange={(e) => set('target_value', e.target.value)} />
-            </Col>
-            <Col md={3}>
-              <Form.Label>Unit</Form.Label>
-              <Form.Control value={form.unit || ''} onChange={(e) => set('unit', e.target.value)} />
-            </Col>
-            <Col md={4}>
-              <Form.Label>Target Date</Form.Label>
-              <Form.Control type="date" value={form.target_date || ''} onChange={(e) => set('target_date', e.target.value)} />
-            </Col>
+
             <Col md={4}>
               <UniversalSearchableDropdown
                 options={statusOptions}
-                value={form.status || 'draft'}
+                value={form.status || 'active'}
                 label="Status"
                 onChange={(e) => set('status', e.target.value)}
                 showIcon={false}
@@ -118,14 +130,74 @@ const GoalsModal = ({ show, onHide, companyId, record = null, onSuccess = () => 
                 disabled={utilsLoading}
               />
             </Col>
-            <Col md={4}>
+
+            <Col md={12}>
+              <Form.Label className="fw-medium text-dark">
+                Description
+              </Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={3}
+                value={form.description || ''}
+                onChange={(e) => set('description', e.target.value)}
+                placeholder="Provide details about the strategic goal, scope, and objectives..."
+              />
+            </Col>
+
+            <Col md={6}>
+              <Form.Label className="fw-medium text-dark">
+                Target Metric
+              </Form.Label>
+              <Form.Control
+                value={form.target_metric || ''}
+                onChange={(e) => set('target_metric', e.target.value)}
+                placeholder="e.g. Gross margin %, Sales growth"
+              />
+            </Col>
+
+            <Col md={3}>
+              <Form.Label className="fw-medium text-dark">
+                Target Value
+              </Form.Label>
+              <Form.Control
+                type="number"
+                step="any"
+                value={form.target_value || ''}
+                onChange={(e) => set('target_value', e.target.value)}
+                placeholder="e.g. 12"
+              />
+            </Col>
+
+            <Col md={3}>
+              <Form.Label className="fw-medium text-dark">
+                Unit
+              </Form.Label>
+              <Form.Control
+                value={form.unit || ''}
+                onChange={(e) => set('unit', e.target.value)}
+                placeholder="e.g. %, USD, Qty"
+              />
+            </Col>
+
+            <Col md={6}>
+              <Form.Label className="fw-medium text-dark">
+                Target Date
+              </Form.Label>
+              <Form.Control
+                type="date"
+                value={form.target_date || ''}
+                onChange={(e) => set('target_date', e.target.value)}
+              />
+            </Col>
+
+            <Col md={6}>
               <UniversalSearchableDropdown
                 fetchOptions={fetchPortfolios}
                 initialLabel={record?.portfolio_name || (record?.portfolio ? `Portfolio (ID: ${record.portfolio})` : '')}
                 value={form.portfolio || ''}
                 label="Portfolio"
                 onChange={(e) => set('portfolio', e.target.value)}
-                placeholder="Optional"
+                placeholder="Select portfolio to associate (optional)"
                 showIcon={false}
                 valueKey="id"
                 labelKey="{name} ({code})"

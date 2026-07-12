@@ -1,126 +1,146 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Spinner } from 'react-bootstrap'
+import { useEffect, useState } from 'react'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import StatusBadge from '@/components/planning/StatusBadge'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
 import { strategicGoalApi } from '../../utils/structureApi'
 import GoalsModal from './components/GoalsModal'
-
-const PAGE_SIZE = 10
+import { useGoalsTableConfig } from './hooks/useGoalsTableConfig'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import GoalDetailModal from './components/GoalDetailModal'
 
 export default function GoalsTab({ companyId }) {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-goals')
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [searchText, setSearchText] = useState('')
-  const [page, setPage] = useState(1)
+  const {
+    pageNo: page,
+    pageSize,
+    searchText,
+    setSearchText,
+    handlePageChange,
+    handlePageSizeChange,
+    activeFilters,
+  } = useModuleFilters({
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+  })
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchGoals,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return strategicGoalApi.list(compId, {
+        page: pageNum,
+        page_size: size,
+        search: activeFlts.search || undefined,
+      })
+    },
+    {
+      errorMessage: 'Failed to load goals.',
+    }
+  )
+
   const [selected, setSelected] = useState(null)
-  const [deleting, setDeleting] = useState(false)
-
   const editModal = useModal()
-  const deleteModal = useModal()
+  const detailModal = useModal()
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const goalsData = await strategicGoalApi.list(companyId)
-      setRows(goalsData?.results || [])
-    } catch (err) {
-      showToast(err.message || 'Failed to load goals.', 'danger')
-      setRows([])
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
-
-  useEffect(() => { load() }, [load])
-
-  const filtered = useMemo(() => {
-    const q = searchText.trim().toLowerCase()
-    if (!q) return rows
-    return rows.filter((r) => (r.title || '').toLowerCase().includes(q))
-  }, [rows, searchText])
-
-  const paged = useMemo(() => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [filtered, page])
-  const pagination = useMemo(() => ({ currentPage: page, totalPage: Math.max(1, Math.ceil(filtered.length / PAGE_SIZE)), totalRecords: filtered.length }), [page, filtered.length])
-
-  const onCreate = () => { setSelected(null); editModal.show() }
-  const onEdit = (row) => { setSelected(row); editModal.show() }
-  const onDelete = (row) => { setSelected(row); deleteModal.show() }
-
-  const confirmDelete = async () => {
-    setDeleting(true)
-    try {
-      await strategicGoalApi.remove(selected.id)
-      showToast('Strategic Goal deleted.', 'success')
-      deleteModal.hide()
-      setSelected(null)
+  const recordActions = useRecordActions({
+    modelName: 'Strategic Goal',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: strategicGoalApi.remove,
+    historyApiFn: strategicGoalApi.history,
+    modelHistoryApiFn: strategicGoalApi.modelHistory,
+    onDeleteSuccess: () => {
       load()
-    } catch (err) {
-      showToast(err.message || 'Failed to delete strategic goal.', 'danger')
-    } finally {
-      setDeleting(false)
+    },
+    recordLabel: (r) => r.title || `#${r.id}`,
+  })
+
+  useEffect(() => {
+    if (companyId) {
+      fetchGoals(companyId, page, pageSize, activeFilters)
     }
+  }, [companyId, page, pageSize, activeFilters, fetchGoals])
+
+  const load = () => fetchGoals(companyId, page, pageSize, activeFilters)
+
+  const onCreate = () => {
+    setSelected(null)
+    editModal.show()
+  }
+  const onEdit = (row) => {
+    setSelected(row)
+    editModal.show()
+  }
+  const onViewDetails = (row) => {
+    setSelected(row)
+    detailModal.show()
   }
 
-  const columns = useMemo(() => [
-    { key: 'title', label: 'Goal', whiteSpace: 'normal', width: 240, render: (v) => <span className="fw-medium">{v || '—'}</span> },
-    { key: 'target_metric', label: 'Metric', render: (v) => v || '—' },
-    { key: 'target_value', label: 'Target', align: 'end', render: (v, r) => (v != null ? `${v}${r.unit ? ` ${r.unit}` : ''}` : '—') },
-    { key: 'target_date', label: 'Target Date', align: 'center', render: (v) => (v ? formatDate(v) : '—') },
-    { key: 'status', label: 'Status', align: 'center', render: (v, r) => <StatusBadge value={v} status_display={r.status_display} /> },
-  ], [])
+  const { columns, actions } = useGoalsTableConfig({
+    onView: onViewDetails,
+    onEdit,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+  })
 
-  const actions = useMemo(() => [
-    { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-primary', visible: can.update, onClick: onEdit },
-    { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-trash-broken', variant: 'soft-danger', visible: can.delete, onClick: onDelete },
-  ], [can.update, can.delete])
-
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-5 text-muted">
-        <Spinner animation="border" size="sm" className="me-2" />
-        Checking permissions…
-      </div>
-    )
-  }
-
-  if (!can.view) {
+  if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Strategic Goals" />
   }
 
   return (
-    <>
-      <div className="d-flex justify-content-end mb-2">
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Strategic Goals"
+      message="Checking permissions…"
+    >
+      <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
           <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" disabled={!companyId} onClick={onCreate}>
             New Strategic Goal
           </AppButton>
         )}
+
+        {can.auditViewModel && (
+          <ModelHistoryButton
+            show={can.auditViewModel}
+            onClick={recordActions.modelHistoryModal.show}
+            disabled={!companyId || loading}
+          />
+        )}
       </div>
 
       <SmartTableSection
-        data={paged}
+        label="Strategic Goals List"
+        data={rows}
         columns={columns}
         actions={actions}
         can={can}
         pagination={pagination}
         tableLoading={loading}
         searchText={searchText}
-        onSearchChange={(v) => { setSearchText(v); setPage(1) }}
+        onSearchChange={setSearchText}
         searchPlaceholder="Search strategic goals…"
-        pageSize={PAGE_SIZE}
-        onPageChange={setPage}
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
         company={companyId}
+        onRowClick={onViewDetails}
         emptyText="No strategic goals yet."
         selectCompanyText="Select a company first."
       />
@@ -133,15 +153,13 @@ export default function GoalsTab({ companyId }) {
         onSuccess={load}
       />
 
-      <DeleteConfirmModal
-        show={deleteModal.open}
-        onHide={deleteModal.hide}
-        onConfirm={confirmDelete}
-        title="Delete Strategic Goal"
-        message="Are you sure you want to delete this strategic goal?"
-        itemName={selected?.title}
-        submitting={deleting}
+      <GoalDetailModal
+        show={detailModal.open}
+        onHide={detailModal.hide}
+        goalId={selected?.id}
       />
-    </>
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }

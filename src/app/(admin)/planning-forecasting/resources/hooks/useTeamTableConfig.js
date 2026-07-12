@@ -31,11 +31,6 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete,
         key: 'is_active',
         label: 'Active',
         align: 'center',
-        render: (v) => (
-          <Badge bg={v ? 'success' : 'secondary'} className="fw-semibold">
-            {v ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     []

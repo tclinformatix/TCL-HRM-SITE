@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 import { formatCeil3Decimals } from '@/utils/numberFormatter'
 
 export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
@@ -48,7 +47,6 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v) => <StatusBadge value={v} />,
       },
     ],
     []

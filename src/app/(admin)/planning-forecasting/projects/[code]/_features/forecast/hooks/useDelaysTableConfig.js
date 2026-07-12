@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory }) => {
@@ -50,7 +49,6 @@ export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory 
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     [tasks]

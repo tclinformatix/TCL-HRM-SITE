@@ -1,7 +1,5 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useBaselineTableConfig = ({ onView, onHistory }) => {
   const columns = useMemo(() => [
@@ -37,22 +35,12 @@ export const useBaselineTableConfig = ({ onView, onHistory }) => {
       label: 'Active Status',
       align: 'center',
       width: 150,
-      render: (val) => val ? (
-        <Badge bg="success-subtle" className="text-success border border-success-subtle py-1.5 px-2">
-          Active
-        </Badge>
-      ) : (
-        <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle py-1.5 px-2">
-          Inactive
-        </Badge>
-      ),
     },
     {
       key: 'status',
       label: 'Approval Status',
       align: 'center',
       width: 150,
-      render: (val) => <StatusBadge value={val} />,
     },
     {
       key: 'created_at',
