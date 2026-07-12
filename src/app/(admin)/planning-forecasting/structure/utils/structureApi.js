@@ -117,4 +117,7 @@ export const templateApi = {
   remove: (id) => DELETE(`${TEMPLATES}/${id}/delete-template/`),
   addItem: (id, data) => POST(`${TEMPLATES}/${id}/add-item/`, data),
   deleteItem: (id, itemId) => DELETE(`${TEMPLATES}/${id}/delete-item/${itemId}/`),
+  utils: (params = {}) => GET(`${TEMPLATES}/utils/${qs(params)}`),
+  history: (id) => GET(`${TEMPLATES}/${id}/get-template-history/`),
+  modelHistory: () => GET(`${TEMPLATES}/get-template-model-history/`),
 }
