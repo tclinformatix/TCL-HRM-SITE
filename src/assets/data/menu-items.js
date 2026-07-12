@@ -1123,6 +1123,25 @@ export const MENU_ITEMS = [
     ],
   },
   {
+    key: 'vendor-management',
+    label: 'Vendor Management',
+    icon: 'ri:store-2-line',
+    children: [
+      {
+        key: 'vendors',
+        label: 'Vendors',
+        url: '/vendor-management/vendors',
+        parentKey: 'vendor-management',
+      },
+      {
+        key: 'vendor-types',
+        label: 'Vendor Types',
+        url: '/vendor-management/vendor-types',
+        parentKey: 'vendor-management',
+      },
+    ],
+  },
+  {
     key: 'inventory-management',
     label: 'Inventory Management',
     icon: 'ri:box-3-line',
