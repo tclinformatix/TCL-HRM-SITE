@@ -260,7 +260,7 @@ const RequisitionListPage = () => {
               can={can}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchPlaceholder="Search by Requisition No, Description, Project No…"
+              searchPlaceholder="Search by Requisition No, Description, Project Code…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}

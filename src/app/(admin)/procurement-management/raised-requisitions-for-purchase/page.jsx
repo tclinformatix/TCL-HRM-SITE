@@ -254,7 +254,7 @@ const RaisedRequisitionsPage = () => {
               can={can}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchPlaceholder="Search by Requisition No, Status…"
+              searchPlaceholder="Search by Requisition No, Project, Project Code…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
