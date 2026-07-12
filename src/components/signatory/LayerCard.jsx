@@ -1,4 +1,3 @@
-import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EmployeeRow, { getStatus } from '@/components/signatory/EmployeeRow'
 
@@ -15,7 +14,7 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
   const employeeList = normalizeEmployeeGroup(employees)
   const layerStatus = employeeList[0]?.layer_final_status || employeeList[0]?.status || 'Pending'
 
-  const { bg, text, icon } = getStatus(layerStatus)
+  const styleData = getStatus(layerStatus, true)
 
   const isLayerActive = employeeList.some(
     (emp) => emp.can_approve === true ||
@@ -24,18 +23,43 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
              emp.can_override_reject === true
   )
   const isInactivePending = layerStatus === 'Pending' && !isLayerActive
-  const leftBorderColor = isInactivePending ? 'var(--bs-secondary)' : `var(--bs-${bg})`
+
+  let leftBorderColor = '#e2e8f0' // default / inactive pending
+  if (layerStatus === 'Approved') {
+    leftBorderColor = '#10b981'
+  } else if (layerStatus === 'Rejected') {
+    leftBorderColor = '#ef4444'
+  } else if (isLayerActive) {
+    leftBorderColor = '#f59e0b'
+  }
 
   return (
-    <div className="border rounded-3 overflow-auto" style={{ borderLeft: `4px solid ${leftBorderColor}` }}>
-      <div className="d-flex align-items-center justify-content-between px-3 py-2 bg-body border-bottom">
+    <div
+      className="overflow-hidden"
+      style={{
+        borderTop: '1px solid #e2e8f0',
+        borderRight: '1px solid #e2e8f0',
+        borderBottom: '1px solid #e2e8f0',
+        borderLeft: `4px solid ${leftBorderColor}`,
+        borderRadius: 8,
+        marginBottom: 16,
+        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      }}>
+      <div
+        className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom"
+        style={{
+          backgroundColor: '#ffffff',
+        }}>
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
           <span
-            className="rounded-circle bg-body-secondary text-secondary border d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+            className="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
             style={{
               width: 22,
               height: 22,
               fontSize: 11,
+              backgroundColor: '#f1f5f9',
+              color: '#64748b',
+              border: '1px solid #e2e8f0',
             }}>
             {seq}
           </span>
@@ -44,14 +68,24 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
             · {employeeList.length} {employeeList.length === 1 ? 'approver' : 'approvers'}
           </span>
         </span>
-        <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-          <IconifyIcon icon={icon} /> {layerStatus}
-        </Badge>
+        <span
+          className="d-inline-flex align-items-center gap-1 px-2.5 py-1 rounded fw-semibold"
+          style={{
+            fontSize: 11,
+            fontWeight: 600,
+            backgroundColor: styleData.backgroundColor,
+            color: styleData.color,
+            border: styleData.border,
+          }}>
+          <IconifyIcon icon={styleData.icon} /> {layerStatus}
+        </span>
       </div>
 
       <div
         className="px-3 py-2 d-flex flex-column gap-1"
-        style={{ opacity: isInactivePending ? 0.65 : 1 }}>
+        style={{
+          opacity: isInactivePending ? 0.55 : 1,
+        }}>
         {employeeList.map((emp) => (
           <EmployeeRow
             key={emp.sequence_approver_informtion?.id ?? emp.pk}

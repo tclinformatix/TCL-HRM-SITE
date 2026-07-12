@@ -1,32 +1,56 @@
-import { Badge, Button } from 'react-bootstrap'
+import { Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 
-const STATUS_MAP = {
+export const STATUS_MAP = {
   Pending: {
- bg: 'warning',
-text: 'dark',
-icon: 'solar:clock-circle-broken' 
-},
+    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+    color: '#b45309',
+    border: '1px solid rgba(245, 158, 11, 0.2)',
+    icon: 'solar:clock-circle-broken',
+  },
   Approved: {
- bg: 'success',
-text: 'white',
-icon: 'solar:check-circle-broken' 
-},
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    color: '#047857',
+    border: '1px solid rgba(16, 185, 129, 0.2)',
+    icon: 'solar:check-circle-broken',
+  },
   Rejected: {
- bg: 'danger',
-text: 'white',
-icon: 'solar:close-circle-broken' 
-},
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    color: '#b91c1c',
+    border: '1px solid rgba(239, 68, 68, 0.2)',
+    icon: 'solar:close-circle-broken',
+  },
   default: {
- bg: 'secondary',
-text: 'white',
-icon: 'solar:question-circle-broken' 
-},
+    backgroundColor: 'rgba(148, 163, 184, 0.08)',
+    color: '#64748b',
+    border: '1px solid rgba(148, 163, 184, 0.2)',
+    icon: 'solar:question-circle-broken',
+  },
 }
-export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
+
+export const getStatus = (s, isLayerLevel = false) => {
+  const base = STATUS_MAP[s] ?? STATUS_MAP.default
+  if (isLayerLevel) {
+    return base
+  }
+  let bg = base.backgroundColor
+  if (s === 'Pending') {
+    bg = 'rgba(245, 158, 11, 0.06)'
+  } else if (s === 'Approved') {
+    bg = 'rgba(16, 185, 129, 0.06)'
+  } else if (s === 'Rejected') {
+    bg = 'rgba(239, 68, 68, 0.06)'
+  } else {
+    bg = 'rgba(148, 163, 184, 0.06)'
+  }
+  return {
+    ...base,
+    backgroundColor: bg,
+  }
+}
 
 const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
   <Button
@@ -36,10 +60,10 @@ const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
     disabled={disabled}
     onClick={onClick}
     style={{
- fontSize: 10,
-padding: '2px 6px',
-lineHeight: 1.5 
-}}>
+      fontSize: 10,
+      padding: '2px 6px',
+      lineHeight: 1.5,
+    }}>
     <IconifyIcon icon={icon} style={{ marginTop: '2px' }} />
     {label}
   </Button>
@@ -69,7 +93,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
     displayStatus = null
   }
 
-  const { bg, text, icon } = getStatus(displayStatus)
+  const styleData = getStatus(displayStatus)
 
   // Read permission flags directly from API-provided `emp` fields.
   const canApproveFlag = emp.can_approve === true
@@ -98,24 +122,33 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
       <div className="d-flex align-items-center justify-content-between gap-2 py-1">
         <div className="d-flex align-items-center gap-2 min-w-0">
           <div
-            className="rounded-circle bg-body-secondary text-secondary border d-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
+            className="rounded-circle d-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
             style={{
               width: 36,
               height: 36,
               fontSize: 13,
+              backgroundColor: '#f1f5f9',
+              color: '#64748b',
+              border: '1px solid #e2e8f0',
             }}>
             {getInitials(approver.full_name)}
           </div>
           <div className="min-w-0">
             <div
-              className="fw-semibold lh-sm text-truncate"
+              className="lh-sm text-truncate"
               style={{
                 fontSize: 13,
-                color: 'var(--bs-emphasis-color, #1e293b)',
+                fontWeight: 600,
+                color: '#1e293b',
               }}>
               {approver.full_name || '—'}
             </div>
-            <div className="text-muted" style={{ fontSize: 11 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 400,
+                color: '#94a3b8',
+              }}>
               ID: {approver.id}
             </div>
             {approver.comments && (
@@ -125,9 +158,9 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
                   : 'text-muted bg-light border'
                   }`}
                 style={{
- fontSize: 11,
-width: 'fit-content' 
-}}>
+                  fontSize: 11,
+                  width: 'fit-content',
+                }}>
                 <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-2" width={12} />
                 {`Comment: ${approver.comments}`}
               </div>
@@ -179,11 +212,23 @@ width: 'fit-content'
           </>
 
           {shouldShowBadge ? (
-            <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-              <IconifyIcon icon={icon} /> {displayStatus}
-            </Badge>
+            <span
+              className="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded"
+              style={{
+                fontSize: 10,
+                fontWeight: 500,
+                backgroundColor: styleData.backgroundColor,
+                color: styleData.color,
+                border: styleData.border,
+              }}>
+              <IconifyIcon icon={styleData.icon} /> {displayStatus}
+            </span>
           ) : !hasActions ? (
-            <span className="text-muted" style={{ fontSize: 11 }}>
+            <span
+              className="text-secondary"
+              style={{
+                fontSize: 11,
+              }}>
               —
             </span>
           ) : null}
@@ -196,13 +241,13 @@ width: 'fit-content'
               title="View History"
               className="rounded-pill"
               style={{
- fontSize: 10,
-padding: '2px 4px',
-lineHeight: 1.5,
-backgroundColor: '#C0C0C0',
-borderColor: '#C0C0C0',
-color: '#fff' 
-}}>
+                fontSize: 10,
+                padding: '2px 4px',
+                lineHeight: 1.5,
+                backgroundColor: '#C0C0C0',
+                borderColor: '#C0C0C0',
+                color: '#fff',
+              }}>
               <IconifyIcon icon="solar:info-circle-broken" style={{ color: '#000' }} />
             </Button>
           )}

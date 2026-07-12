@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { Card, CardBody, CardHeader, Badge, Form } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
@@ -44,27 +44,50 @@ const SIGNATORY_KEYS = new Set(SIGNATORY_ACTIONS.map((a) => a.key))
 
 const STATUS_MAP = {
   Pending: {
- bg: 'warning',
-text: 'dark',
-icon: 'solar:clock-circle-broken' 
-},
+    backgroundColor: 'rgba(245, 158, 11, 0.08)',
+    color: '#b45309',
+    border: '1px solid rgba(245, 158, 11, 0.2)',
+    icon: 'solar:clock-circle-broken',
+  },
   Approved: {
- bg: 'success',
-text: 'white',
-icon: 'solar:check-circle-broken' 
-},
+    backgroundColor: 'rgba(16, 185, 129, 0.08)',
+    color: '#047857',
+    border: '1px solid rgba(16, 185, 129, 0.2)',
+    icon: 'solar:check-circle-broken',
+  },
   Rejected: {
- bg: 'danger',
-text: 'white',
-icon: 'solar:close-circle-broken' 
-},
+    backgroundColor: 'rgba(239, 68, 68, 0.08)',
+    color: '#b91c1c',
+    border: '1px solid rgba(239, 68, 68, 0.2)',
+    icon: 'solar:close-circle-broken',
+  },
   default: {
- bg: 'secondary',
-text: 'white',
-icon: 'solar:question-circle-broken' 
-},
+    backgroundColor: 'rgba(148, 163, 184, 0.08)',
+    color: '#64748b',
+    border: '1px solid rgba(148, 163, 184, 0.2)',
+    icon: 'solar:question-circle-broken',
+  },
 }
-const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
+const getStatus = (s, isLayerLevel = false) => {
+  const base = STATUS_MAP[s] ?? STATUS_MAP.default
+  if (isLayerLevel) {
+    return base
+  }
+  let bg = base.backgroundColor
+  if (s === 'Pending') {
+    bg = 'rgba(245, 158, 11, 0.06)'
+  } else if (s === 'Approved') {
+    bg = 'rgba(16, 185, 129, 0.06)'
+  } else if (s === 'Rejected') {
+    bg = 'rgba(239, 68, 68, 0.06)'
+  } else {
+    bg = 'rgba(148, 163, 184, 0.06)'
+  }
+  return {
+    ...base,
+    backgroundColor: bg,
+  }
+}
 
 const getInitials = (name) => {
   if (!name) return '—'
@@ -82,11 +105,10 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
   const isLayerPending = layerStatus === 'Pending'
 
   const isTimeLimitRevert = canAct && actionMessage?.includes('change decision within time limit')
-  const isOverrideLower = canAct && actionMessage?.includes('override permission')
 
   const showRealStatus = isLayerPending || empStatus === 'Approved' || empStatus === 'Rejected'
   const displayStatus = showRealStatus ? empStatus : null
-  const { bg, text, icon } = getStatus(displayStatus)
+  const styleData = getStatus(displayStatus)
 
   const showApproveBtn = canAct && uiPermissions.canApprove && (isTimeLimitRevert ? empStatus === 'Rejected' : displayStatus !== 'Approved')
   const showRejectBtn = canAct && uiPermissions.canReject && (isTimeLimitRevert ? empStatus === 'Approved' : displayStatus !== 'Rejected')
@@ -102,24 +124,33 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
       <div className="d-flex align-items-center justify-content-between gap-2 py-1">
         <div className="d-flex align-items-center gap-2 min-w-0">
           <div
-            className="rounded-circle bg-body-secondary text-secondary border d-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
+            className="rounded-circle border d-flex align-items-center justify-content-center fw-semibold flex-shrink-0"
             style={{
               width: 36,
               height: 36,
               fontSize: 13,
+              backgroundColor: '#f1f5f9',
+              color: '#64748b',
+              border: '1px solid #e2e8f0',
             }}>
             {getInitials(approver.full_name)}
           </div>
           <div className="min-w-0">
             <div
-              className="fw-semibold lh-sm text-truncate"
+              className="lh-sm text-truncate"
               style={{
                 fontSize: 13,
-                color: 'var(--bs-emphasis-color, #1e293b)',
+                fontWeight: 600,
+                color: '#1e293b',
               }}>
               {approver.full_name || '—'}
             </div>
-            <div className="text-muted" style={{ fontSize: 11 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 400,
+                color: '#94a3b8',
+              }}>
               ID: {approver.id}
             </div>
             {approver.comments && <div className="text-muted small">Comment: {approver.comments}</div>}
@@ -134,10 +165,10 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               disabled={actionLoading}
               onClick={() => onAction('approve', emp.pk)}
               style={{
- fontSize: 10,
-padding: '2px 6px',
-lineHeight: 1.5 
-}}>
+                fontSize: 10,
+                padding: '2px 6px',
+                lineHeight: 1.5,
+              }}>
               <IconifyIcon icon="solar:check-circle-broken" className="" />
               Approve
             </AppButton>
@@ -150,10 +181,10 @@ lineHeight: 1.5
               disabled={actionLoading}
               onClick={() => onAction('reject', emp.pk)}
               style={{
- fontSize: 10,
-padding: '2px 6px',
-lineHeight: 1.5 
-}}>
+                fontSize: 10,
+                padding: '2px 6px',
+                lineHeight: 1.5,
+              }}>
               <IconifyIcon icon="solar:close-circle-broken" className="" />
               Reject
             </AppButton>
@@ -169,10 +200,10 @@ lineHeight: 1.5
                   disabled={actionLoading}
                   onClick={() => onAction('overrideApprove', null)}
                   style={{
- fontSize: 10,
-padding: '2px 6px',
-lineHeight: 1.5 
-}}>
+                    fontSize: 10,
+                    padding: '2px 6px',
+                    lineHeight: 1.5,
+                  }}>
                   <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Override Approve
                 </AppButton>
@@ -184,10 +215,10 @@ lineHeight: 1.5
                   disabled={actionLoading}
                   onClick={() => onAction('overrideReject', null)}
                   style={{
- fontSize: 10,
-padding: '2px 6px',
-lineHeight: 1.5 
-}}>
+                    fontSize: 10,
+                    padding: '2px 6px',
+                    lineHeight: 1.5,
+                  }}>
                   <IconifyIcon icon="solar:close-circle-broken" className="" />
                   Override Reject
                 </AppButton>
@@ -196,11 +227,23 @@ lineHeight: 1.5
           )}
 
           {shouldShowBadge ? (
-            <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-              <IconifyIcon icon={icon} /> {displayStatus}
-            </Badge>
+            <span
+              className="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded"
+              style={{
+                fontSize: 10,
+                fontWeight: 500,
+                backgroundColor: styleData.backgroundColor,
+                color: styleData.color,
+                border: styleData.border,
+              }}>
+              <IconifyIcon icon={styleData.icon} /> {displayStatus}
+            </span>
           ) : !hasActions ? (
-            <span className="text-muted" style={{ fontSize: 11 }}>
+            <span
+              className="text-secondary"
+              style={{
+                fontSize: 11,
+              }}>
               —
             </span>
           ) : null}
@@ -213,13 +256,13 @@ lineHeight: 1.5
               title="View History"
               className="rounded-pill"
               style={{
- fontSize: 10,
-padding: '2px 4px',
-lineHeight: 1.5,
-backgroundColor: '#C0C0C0',
-borderColor: '#C0C0C0',
-color: '#fff' 
-}}>
+                fontSize: 10,
+                padding: '2px 4px',
+                lineHeight: 1.5,
+                backgroundColor: '#C0C0C0',
+                borderColor: '#C0C0C0',
+                color: '#fff',
+              }}>
               <IconifyIcon icon="solar:info-circle-broken" style={{ color: '#000' }} />
             </AppButton>
           )}
@@ -240,22 +283,47 @@ color: '#fff'
 
 const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading }) => {
   const layerStatus = employees.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
-  const { bg, text, icon } = getStatus(layerStatus)
+  const styleData = getStatus(layerStatus, true)
 
   const isLayerActive = employees.some((emp) => actionablePkMap.has(emp.pk) || canOverride.has(emp.pk))
   const isInactivePending = layerStatus === 'Pending' && !isLayerActive
-  const leftBorderColor = isInactivePending ? 'var(--bs-secondary)' : `var(--bs-${bg})`
+
+  let leftBorderColor = '#e2e8f0' // default / inactive pending
+  if (layerStatus === 'Approved') {
+    leftBorderColor = '#10b981'
+  } else if (layerStatus === 'Rejected') {
+    leftBorderColor = '#ef4444'
+  } else if (isLayerActive) {
+    leftBorderColor = '#f59e0b'
+  }
 
   return (
-    <div className="border rounded-3 overflow-auto" style={{ borderLeft: `4px solid ${leftBorderColor}` }}>
-      <div className="d-flex align-items-center justify-content-between px-3 py-2 bg-body border-bottom">
+    <div
+      className="overflow-hidden"
+      style={{
+        borderTop: '1px solid #e2e8f0',
+        borderRight: '1px solid #e2e8f0',
+        borderBottom: '1px solid #e2e8f0',
+        borderLeft: `4px solid ${leftBorderColor}`,
+        borderRadius: 8,
+        marginBottom: 16,
+        boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+      }}>
+      <div
+        className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom"
+        style={{
+          backgroundColor: '#ffffff',
+        }}>
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
           <span
-            className="rounded-circle bg-body-secondary text-secondary border d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+            className="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
             style={{
               width: 22,
               height: 22,
               fontSize: 11,
+              backgroundColor: '#f1f5f9',
+              color: '#64748b',
+              border: '1px solid #e2e8f0',
             }}>
             {seq}
           </span>
@@ -264,14 +332,24 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
             · {employees.length} {employees.length === 1 ? 'approver' : 'approvers'}
           </span>
         </span>
-        <Badge bg={bg} text={text} className="d-flex align-items-center gap-1" style={{ fontSize: 10 }}>
-          <IconifyIcon icon={icon} /> {layerStatus}
-        </Badge>
+        <span
+          className="d-inline-flex align-items-center gap-1 px-2.5 py-1 rounded fw-semibold"
+          style={{
+            fontSize: 11,
+            fontWeight: 600,
+            backgroundColor: styleData.backgroundColor,
+            color: styleData.color,
+            border: styleData.border,
+          }}>
+          <IconifyIcon icon={styleData.icon} /> {layerStatus}
+        </span>
       </div>
 
       <div
         className="px-3 py-2 d-flex flex-column gap-1"
-        style={{ opacity: isInactivePending ? 0.65 : 1 }}>
+        style={{
+          opacity: isInactivePending ? 0.55 : 1,
+        }}>
         {employees.map((emp) => (
           <EmployeeRow
             key={emp.sequence_approver_informtion?.id ?? emp.pk}
