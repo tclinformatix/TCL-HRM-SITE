@@ -255,7 +255,7 @@ const ProjectSignatoryPage = () => {
                     ...EMPTY_FORM_DATA,
                     name: detail.name,
                     layer_number: detail.layer_number,
-                    employee_ids: detail.signatories.map((s) => String(s.employee_id)),
+                    employee_ids: detail.signatories?.map((s) => String(s.employee_id)) || [],
                 });
                 setInitialSignatories(detail.signatories || []);
             })

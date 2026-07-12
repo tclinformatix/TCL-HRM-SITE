@@ -46,12 +46,25 @@ export const useProjectSignatoryTableConfig = ({
             render: (val) => <Badge bg="primary" className="fs-6">Layer {val}</Badge>,
         },
         {
-            key: "signatories_count",
+            key: "signatories",
             label: "Signatories",
-            align: "center",
-            render: (val, row) => {
-                const count = val ?? (Array.isArray(row.signatories) ? row.signatories.length : 0);
-                return <Badge bg="success" className="fs-6">{count}</Badge>;
+            render: (value) => {
+                if (!Array.isArray(value) || value.length === 0) {
+                    return <span className="text-muted">—</span>;
+                }
+                return (
+                    <div className="d-flex flex-wrap gap-1" style={{ maxWidth: "350px" }}>
+                        {value.map((sig) => (
+                            <Badge
+                                key={sig.employee_id || sig.id}
+                                bg="primary-subtle"
+                                className="text-primary border border-primary-subtle px-2 py-1 fs-11 fw-semibold"
+                            >
+                                {sig.employee_full_name || sig.name || sig.employee_id} ({sig.employee_id})
+                            </Badge>
+                        ))}
+                    </div>
+                );
             },
         },
         {
