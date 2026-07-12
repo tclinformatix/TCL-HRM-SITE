@@ -13,6 +13,7 @@ import useFetchList from '@/hooks/useFetchList'
 import { strategicGoalApi } from '../../utils/structureApi'
 import GoalsModal from './components/GoalsModal'
 import { useGoalsTableConfig } from './hooks/useGoalsTableConfig'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 export default function GoalsTab({ companyId }) {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-goals')
@@ -55,6 +56,8 @@ export default function GoalsTab({ companyId }) {
     selectedCompany: companyId,
     urlCompanyKey: 'company_id',
     deleteApiFn: strategicGoalApi.remove,
+    historyApiFn: strategicGoalApi.history,
+    modelHistoryApiFn: strategicGoalApi.modelHistory,
     onDeleteSuccess: () => {
       load()
     },
@@ -81,6 +84,7 @@ export default function GoalsTab({ companyId }) {
   const { columns, actions } = useGoalsTableConfig({
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
   if (permissionsLoading) {
@@ -98,11 +102,19 @@ export default function GoalsTab({ companyId }) {
 
   return (
     <>
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-end align-items-center gap-2 mb-2">
         {can.create && (
           <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" disabled={!companyId} onClick={onCreate}>
             New Strategic Goal
           </AppButton>
+        )}
+
+        {can.auditViewModel && (
+          <ModelHistoryButton
+            show={can.auditViewModel}
+            onClick={recordActions.modelHistoryModal.show}
+            disabled={!companyId || loading}
+          />
         )}
       </div>
 

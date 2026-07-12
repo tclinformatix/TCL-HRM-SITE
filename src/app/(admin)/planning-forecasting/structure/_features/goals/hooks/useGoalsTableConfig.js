@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import formatDate from '@/utils/formatDate'
 import StatusBadge from '@/components/planning/StatusBadge'
 
-export const useGoalsTableConfig = ({ onEdit, onDelete }) => {
+export const useGoalsTableConfig = ({ onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
     {
       key: 'title',
@@ -39,7 +39,8 @@ export const useGoalsTableConfig = ({ onEdit, onDelete }) => {
   const actions = useMemo(() => [
     { key: 'edit', onClick: onEdit },
     { key: 'delete', onClick: onDelete },
-  ], [onEdit, onDelete])
+    { key: 'history', onClick: onHistory },
+  ], [onEdit, onDelete, onHistory])
 
   return { columns, actions }
 }

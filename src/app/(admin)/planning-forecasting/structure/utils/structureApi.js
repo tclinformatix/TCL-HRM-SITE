@@ -69,6 +69,8 @@ categoryApi.remove = (id) => DELETE(`${CATEGORIES}/${id}/delete-category/`)
 
 export const strategicGoalApi = refClient(`${PLANNING_BASE}/strategic-goals`, 'strategic-goal')
 strategicGoalApi.utils = (params = {}) => GET(`${PLANNING_BASE}/strategic-goals/utils/${qs(params)}`)
+strategicGoalApi.history = (id) => GET(`${PLANNING_BASE}/strategic-goals/${id}/get-strategic-goal-history/`)
+strategicGoalApi.modelHistory = () => GET(`${PLANNING_BASE}/strategic-goals/get-strategic-goal-model-history/`)
 
 // ── Planning Templates ──────────────────────────────────────────────────────────
 const TEMPLATES = `${PLANNING_BASE}/templates`
