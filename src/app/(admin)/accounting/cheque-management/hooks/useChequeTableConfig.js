@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { fmt, STATUS_COLORS } from '../utils/helper'
+import { fmt } from '../utils/helper'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useChequeTableConfig = ({
   canUpdate,
@@ -77,15 +78,16 @@ export const useChequeTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v, r) => {
-          const baseLabel = r.status_display || r.status || '';
-          const formatted = baseLabel.charAt(0).toUpperCase() + baseLabel.slice(1).toLowerCase();
-          return (
-            <Badge bg={STATUS_COLORS[r.status] || 'secondary'} className="fw-semibold">
-              {formatted}{r.is_post_dated ? ' · PDC' : ''}
-            </Badge>
-          )
-        }
+        render: (v, r) => (
+          <div className="d-flex align-items-center justify-content-center gap-1.5">
+            <StatusBadge value={v} status_display={r.status_display} />
+            {r.is_post_dated && (
+              <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle px-1.5 py-1">
+                PDC
+              </Badge>
+            )}
+          </div>
+        )
       },
     ],
     []

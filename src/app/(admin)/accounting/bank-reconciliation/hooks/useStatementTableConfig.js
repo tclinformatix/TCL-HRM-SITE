@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatAmount } from '@/utils/numberFormatter'
-import { STATEMENT_STATUS_COLORS } from '../utils/reconciliationApi'
 
 export const useStatementTableConfig = ({ setDetailId }) => {
   const columns = useMemo(
@@ -42,11 +41,6 @@ export const useStatementTableConfig = ({ setDetailId }) => {
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v) => (
-          <Badge bg={STATEMENT_STATUS_COLORS[v] || 'secondary'} className="text-capitalize">
-            {String(v || '').toLowerCase().replace(/_/g, ' ')}
-          </Badge>
-        ),
       },
     ],
     []

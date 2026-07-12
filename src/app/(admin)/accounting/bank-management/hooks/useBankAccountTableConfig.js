@@ -1,6 +1,4 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { STATUS_COLORS } from '../utils/helper'
 
 export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeStatus, canUpdate }) => {
   const columns = useMemo(
@@ -37,11 +35,6 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v) => (
-          <Badge bg={STATUS_COLORS[v] ?? 'secondary'} className="text-capitalize fw-semibold">
-            {String(v || '').toLowerCase()}
-          </Badge>
-        ),
       },
     ],
     [openEdit],

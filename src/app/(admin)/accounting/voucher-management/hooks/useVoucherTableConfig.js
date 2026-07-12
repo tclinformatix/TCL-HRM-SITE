@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
-import { STATUS_COLORS, fmt } from '../utils/helper'
+import { fmt } from '../utils/helper'
 
 export const useVoucherTableConfig = ({
   canExport,
@@ -52,11 +51,6 @@ export const useVoucherTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v) => (
-          <Badge bg={STATUS_COLORS[v] ?? 'secondary'} className="text-capitalize fw-semibold">
-            {String(v || '').toLowerCase()}
-          </Badge>
-        ),
       },
     ],
     [],

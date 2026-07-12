@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useCallback } from 'react'
-import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
 export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
@@ -88,26 +87,6 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       label: 'Status',
       align: 'center',
       width: 120,
-      render: (value, record) => {
-        let bgVariant = 'secondary'
-        const labelText = record.status_display || value || '—'
-
-        if (value === 'DRAFT') {
-          bgVariant = 'light text-dark border'
-        } else if (value === 'PENDING_APPROVAL') {
-          bgVariant = 'warning'
-        } else if (value === 'APPROVED') {
-          bgVariant = 'success'
-        } else if (value === 'REJECTED') {
-          bgVariant = 'danger'
-        }
-
-        return (
-          <Badge bg={bgVariant} className="fw-semibold">
-            {labelText}
-          </Badge>
-        )
-      },
     },
   ], [formatAmount])
 

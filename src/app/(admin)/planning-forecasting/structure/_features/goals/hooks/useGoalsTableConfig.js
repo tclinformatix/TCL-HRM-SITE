@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import formatDate from '@/utils/formatDate'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useGoalsTableConfig = ({ onView, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(() => [
@@ -33,7 +32,6 @@ export const useGoalsTableConfig = ({ onView, onEdit, onDelete, onHistory }) => 
       key: 'status',
       label: 'Status',
       align: 'center',
-      render: (v, r) => <StatusBadge value={v} status_display={r.status_display} />,
     },
   ], [])
 

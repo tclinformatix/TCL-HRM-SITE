@@ -3,7 +3,7 @@ import { Form, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import Button from '@/components/ui/AppButton'
 import { formatAmount } from '@/utils/numberFormatter'
-import { VOUCHER_STATUS_COLORS } from '../utils/reconciliationApi'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useManualReconciliationTableConfig = ({
   selected,
@@ -118,7 +118,7 @@ export const useManualReconciliationTableConfig = ({
           const reconciled = r.status === 'RECONCILED'
           return (
             <div className="d-flex align-items-center justify-content-center">
-              <Badge bg={VOUCHER_STATUS_COLORS[v] || 'secondary'}>{v}</Badge>
+              <StatusBadge value={v} />
               {reconciled && canUpdate && (
                 <Button
                   variant="link"

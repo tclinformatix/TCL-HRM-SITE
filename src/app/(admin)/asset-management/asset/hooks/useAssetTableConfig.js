@@ -72,25 +72,6 @@ export const useAssetTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value) => {
-          if (!value) return '—'
-          const formatted = String(value)
-            .replace(/_/g, ' ')
-            .toLowerCase()
-            .replace(/\b\w/g, (char) => char.toUpperCase())
-
-          let bg = 'primary'
-          const valUpper = value.toUpperCase()
-          if (valUpper === 'ACTIVE' || valUpper === 'AVAILABLE') bg = 'success'
-          else if (valUpper === 'INACTIVE' || valUpper === 'DISPOSED') bg = 'danger'
-          else if (valUpper === 'MAINTENANCE' || valUpper === 'REPAIR') bg = 'warning'
-
-          return (
-            <Badge bg={bg} className="text-capitalize fw-semibold">
-              {formatted}
-            </Badge>
-          )
-        },
       },
     ],
     [],

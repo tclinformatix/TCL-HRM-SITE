@@ -27,6 +27,10 @@ const STATUS_VARIANTS = {
   dismissed: 'secondary',
   reopened: 'secondary',
   inactive: 'secondary',
+  unposted: 'secondary',
+  imported: 'secondary',
+  unmatched: 'secondary',
+  ignored: 'secondary',
 
   // In progress
   in_progress: 'primary',
@@ -39,6 +43,8 @@ const STATUS_VARIANTS = {
   sent_to_vendor: 'primary',
   po_created: 'primary',
   inspected: 'primary',
+  counted: 'primary',
+  received: 'primary',
 
   // Awaiting action
   submitted: 'warning',
@@ -50,6 +56,11 @@ const STATUS_VARIANTS = {
   rework: 'warning',
   waived: 'warning',
   on_hold: 'warning',
+  maintenance: 'warning',
+  repair: 'warning',
+  modification_requested: 'warning',
+  partial: 'warning',
+  partially_matched: 'warning',
 
   // Good / done / approved
   approved: 'success',
@@ -69,12 +80,20 @@ const STATUS_VARIANTS = {
   issued: 'success',
   fully_received: 'success',
   fully_billed: 'success',
+  available: 'success',
   po_approved: 'success',
   published: 'success',
+  adjusted: 'success',
+  cleared: 'success',
+  verified_match: 'success',
+  reconciled: 'success',
+  matched: 'success',
 
   // Info / Light Progress
   fixed: 'info',
-  posted_to_ap: 'info',
+  resolved: 'info',
+  presented: 'info',
+  deposited: 'info',
   acknowledged: 'info',
   partially_received: 'info',
   partially_billed: 'info',
@@ -90,9 +109,13 @@ const STATUS_VARIANTS = {
   overdue: 'danger',
   fail: 'danger',
   deleted: 'danger',
+  disposed: 'danger',
+  bounced: 'danger',
+  exception: 'danger',
 
   // Terminal / archived
   closed: 'dark',
+  stopped: 'dark',
   superseded: 'dark',
   released: 'dark',
   resolved: 'dark',
@@ -124,6 +147,28 @@ const CUSTOM_LABELS = {
   pending_inspection: 'Pending Inspection',
   inspected: 'Inspected',
   reversed: 'Reversed',
+  counted: 'Counted',
+  adjusted: 'Adjusted',
+  available: 'Available',
+  disposed: 'Disposed',
+  maintenance: 'Maintenance',
+  repair: 'Repair',
+  modification_requested: 'Modification Requested',
+  presented: 'Presented',
+  cleared: 'Cleared',
+  bounced: 'Bounced',
+  stopped: 'Stopped',
+  received: 'Received',
+  deposited: 'Deposited',
+  unposted: 'Unposted',
+  imported: 'Imported',
+  reconciled: 'Reconciled',
+  unmatched: 'Unmatched',
+  matched: 'Matched',
+  partial: 'Partial',
+  partially_matched: 'Partially Matched',
+  exception: 'Exception',
+  ignored: 'Ignored',
 }
 
 const prettify = (v) => {
