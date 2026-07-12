@@ -14,6 +14,7 @@ import { strategicGoalApi } from '../../utils/structureApi'
 import GoalsModal from './components/GoalsModal'
 import { useGoalsTableConfig } from './hooks/useGoalsTableConfig'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import GoalDetailModal from './components/GoalDetailModal'
 
 export default function GoalsTab({ companyId }) {
   const { loading: permissionsLoading, can } = useModulePermissions('portfolio-goals')
@@ -52,6 +53,7 @@ export default function GoalsTab({ companyId }) {
 
   const [selected, setSelected] = useState(null)
   const editModal = useModal()
+  const detailModal = useModal()
 
   const recordActions = useRecordActions({
     modelName: 'Strategic Goal',
@@ -82,8 +84,13 @@ export default function GoalsTab({ companyId }) {
     setSelected(row)
     editModal.show()
   }
+  const onViewDetails = (row) => {
+    setSelected(row)
+    detailModal.show()
+  }
 
   const { columns, actions } = useGoalsTableConfig({
+    onView: onViewDetails,
     onEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -132,6 +139,7 @@ export default function GoalsTab({ companyId }) {
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
         company={companyId}
+        onRowClick={onViewDetails}
         emptyText="No strategic goals yet."
         selectCompanyText="Select a company first."
       />
@@ -142,6 +150,12 @@ export default function GoalsTab({ companyId }) {
         companyId={companyId}
         record={selected}
         onSuccess={load}
+      />
+
+      <GoalDetailModal
+        show={detailModal.open}
+        onHide={detailModal.hide}
+        goalId={selected?.id}
       />
 
       <ModuleActionModals recordActions={recordActions} />
