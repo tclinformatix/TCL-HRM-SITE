@@ -136,8 +136,16 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   if (value === undefined || value === null || value === '') {
     return <span className="text-muted">—</span>
   }
-  const bg = variant || getStatusVariant(value)
-  const label = status_display || prettify(value)
+  let normalizedValue = value
+  if (typeof value === 'boolean') {
+    normalizedValue = value ? 'active' : 'inactive'
+  } else if (typeof value === 'string') {
+    const lower = value.toLowerCase()
+    if (lower === 'true') normalizedValue = 'active'
+    else if (lower === 'false') normalizedValue = 'inactive'
+  }
+  const bg = variant || getStatusVariant(normalizedValue)
+  const label = status_display || prettify(normalizedValue)
   return (
     <Badge
       className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded px-2.5 py-1 ${className}`}

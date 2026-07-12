@@ -323,8 +323,7 @@ const TableView = ({
                 col.key.toLowerCase() === 'is_active' ||
                 col.key.toLowerCase() === 'active')
             ) {
-              const displayVal = typeof value === 'boolean' ? (value ? 'active' : 'inactive') : value
-              cellContent = <StatusBadge value={displayVal} status_display={record?.status_display} />
+              cellContent = <StatusBadge value={value} status_display={record?.status_display} />
             } else {
               cellContent = <span className="text-dark">{value ?? '—'}</span>
             }

@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 
 export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -48,11 +47,6 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Status',
         align: 'center',
         width: 80,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [],

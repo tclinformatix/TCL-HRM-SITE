@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Badge, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useSerialTableConfig = ({
   onDelete,
@@ -128,9 +129,7 @@ export const useSerialTableConfig = ({
             )
           }
           return (
-            <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
-              {value ? 'Active' : 'Inactive'}
-            </Badge>
+            <StatusBadge value={value} />
           )
         },
       },
