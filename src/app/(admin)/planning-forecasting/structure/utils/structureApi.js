@@ -68,6 +68,7 @@ categoryApi.update = (id, data) => PATCH(`${CATEGORIES}/${id}/update-category/`,
 categoryApi.remove = (id) => DELETE(`${CATEGORIES}/${id}/delete-category/`)
 
 export const strategicGoalApi = refClient(`${PLANNING_BASE}/strategic-goals`, 'strategic-goal')
+strategicGoalApi.utils = (params = {}) => GET(`${PLANNING_BASE}/strategic-goals/utils/${qs(params)}`)
 
 // ── Planning Templates ──────────────────────────────────────────────────────────
 const TEMPLATES = `${PLANNING_BASE}/templates`
