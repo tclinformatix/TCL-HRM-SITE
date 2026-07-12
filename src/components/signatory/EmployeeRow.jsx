@@ -52,6 +52,22 @@ export const getStatus = (s, isLayerLevel = false) => {
   }
 }
 
+export const getBadgeStyle = (status, isLayerLevel = false) => {
+  const styleData = getStatus(status, isLayerLevel)
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    borderRadius: '4px',
+    padding: '4px 10px',
+    fontSize: isLayerLevel ? 11 : 10,
+    fontWeight: isLayerLevel ? 600 : 500,
+    backgroundColor: styleData.backgroundColor,
+    color: styleData.color,
+    border: styleData.border,
+  }
+}
+
 const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
   <Button
     size="sm"
@@ -213,14 +229,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
 
           {shouldShowBadge ? (
             <span
-              className="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded"
-              style={{
-                fontSize: 10,
-                fontWeight: 500,
-                backgroundColor: styleData.backgroundColor,
-                color: styleData.color,
-                border: styleData.border,
-              }}>
+              style={getBadgeStyle(displayStatus, false)}>
               <IconifyIcon icon={styleData.icon} /> {displayStatus}
             </span>
           ) : !hasActions ? (

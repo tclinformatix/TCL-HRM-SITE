@@ -89,6 +89,22 @@ const getStatus = (s, isLayerLevel = false) => {
   }
 }
 
+const getBadgeStyle = (status, isLayerLevel = false) => {
+  const styleData = getStatus(status, isLayerLevel)
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    borderRadius: '4px',
+    padding: '4px 10px',
+    fontSize: isLayerLevel ? 11 : 10,
+    fontWeight: isLayerLevel ? 600 : 500,
+    backgroundColor: styleData.backgroundColor,
+    color: styleData.color,
+    border: styleData.border,
+  }
+}
+
 const getInitials = (name) => {
   if (!name) return '—'
   const parts = name.trim().split(/\s+/)
@@ -228,14 +244,7 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
 
           {shouldShowBadge ? (
             <span
-              className="d-inline-flex align-items-center gap-1 px-2 py-0.5 rounded"
-              style={{
-                fontSize: 10,
-                fontWeight: 500,
-                backgroundColor: styleData.backgroundColor,
-                color: styleData.color,
-                border: styleData.border,
-              }}>
+              style={getBadgeStyle(displayStatus, false)}>
               <IconifyIcon icon={styleData.icon} /> {displayStatus}
             </span>
           ) : !hasActions ? (
@@ -281,11 +290,13 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
 
 // ─── Layer Card ───────────────────────────────────────────────────────────────
 
-const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading }) => {
+const LayerCard = ({ seq, firstPendingSeq, employees, actionablePkMap, canOverride, uiPermissions, onAction, actionLoading }) => {
   const layerStatus = employees.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
   const styleData = getStatus(layerStatus, true)
 
-  const isLayerActive = employees.some((emp) => actionablePkMap.has(emp.pk) || canOverride.has(emp.pk))
+  const isLayerActive = seq === firstPendingSeq || employees.some(
+    (emp) => actionablePkMap.has(emp.pk) || canOverride.has(emp.pk)
+  )
   const isInactivePending = layerStatus === 'Pending' && !isLayerActive
 
   let leftBorderColor = '#e2e8f0' // default / inactive pending
@@ -333,14 +344,7 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
           </span>
         </span>
         <span
-          className="d-inline-flex align-items-center gap-1 px-2.5 py-1 rounded fw-semibold"
-          style={{
-            fontSize: 11,
-            fontWeight: 600,
-            backgroundColor: styleData.backgroundColor,
-            color: styleData.color,
-            border: styleData.border,
-          }}>
+          style={getBadgeStyle(layerStatus, true)}>
           <IconifyIcon icon={styleData.icon} /> {layerStatus}
         </span>
       </div>
@@ -449,6 +453,13 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, latestVersionId, uiPerm
   }, [comment, activeModal, selectedPk, latestVersionId, onActionSuccess]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const layers = Object.entries(signatoryDetails)
+  const firstPendingSeq = useMemo(() => {
+    const sortedLayers = Object.entries(signatoryDetails).sort(([a], [b]) => Number(a) - Number(b))
+    return sortedLayers.find(([, emps]) => {
+      const status = emps.find((emp) => emp.layer_final_status === emp.status)?.status ?? 'Pending'
+      return status === 'Pending'
+    })?.[0]
+  }, [signatoryDetails])
   const totalLayers = layers.length
   const resolvedLayers = layers.filter(([, emps]) => emps?.some((e) => e.status === 'Approved' || e.status === 'Rejected')).length
   const activeSignCfg = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find((a) => a.key === activeModal) : null
@@ -477,6 +488,7 @@ const BudgetingSignatoryCard = ({ signatoryDetails = {}, latestVersionId, uiPerm
               <LayerCard
                 key={seq}
                 seq={seq}
+                firstPendingSeq={firstPendingSeq}
                 employees={employees}
                 actionablePkMap={actionablePkMap}
                 canOverride={canOverride}

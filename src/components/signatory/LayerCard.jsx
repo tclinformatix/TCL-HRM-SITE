@@ -1,5 +1,5 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import EmployeeRow, { getStatus } from '@/components/signatory/EmployeeRow'
+import EmployeeRow, { getStatus, getBadgeStyle } from '@/components/signatory/EmployeeRow'
 
 export const normalizeEmployeeGroup = (group) => {
   if (Array.isArray(group)) return group.filter(Boolean)
@@ -10,13 +10,13 @@ export const normalizeEmployeeGroup = (group) => {
     .filter(Boolean)
 }
 
-const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) => {
+const LayerCard = ({ seq, firstPendingSeq, employees, uiPermissions, onAction, actionLoading }) => {
   const employeeList = normalizeEmployeeGroup(employees)
   const layerStatus = employeeList[0]?.layer_final_status || employeeList[0]?.status || 'Pending'
 
   const styleData = getStatus(layerStatus, true)
 
-  const isLayerActive = employeeList.some(
+  const isLayerActive = seq === firstPendingSeq || employeeList.some(
     (emp) => emp.can_approve === true ||
              emp.can_reject === true ||
              emp.can_override_approve === true ||
@@ -69,14 +69,7 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
           </span>
         </span>
         <span
-          className="d-inline-flex align-items-center gap-1 px-2.5 py-1 rounded fw-semibold"
-          style={{
-            fontSize: 11,
-            fontWeight: 600,
-            backgroundColor: styleData.backgroundColor,
-            color: styleData.color,
-            border: styleData.border,
-          }}>
+          style={getBadgeStyle(layerStatus, true)}>
           <IconifyIcon icon={styleData.icon} /> {layerStatus}
         </span>
       </div>

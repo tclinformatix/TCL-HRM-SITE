@@ -8,10 +8,30 @@ import { showToast } from '@/utils/toast'
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const SIGNATORY_ACTIONS = [
-  { key: 'approve', actionName: 'Approve', variant: 'success', label: 'approved' },
-  { key: 'reject', actionName: 'Reject', variant: 'danger', label: 'rejected' },
-  { key: 'overrideApprove', actionName: 'Override Approve', variant: 'success', label: 'override approved' },
-  { key: 'overrideReject', actionName: 'Override Reject', variant: 'danger', label: 'override rejected' },
+  {
+ key: 'approve',
+actionName: 'Approve',
+variant: 'success',
+label: 'approved' 
+},
+  {
+ key: 'reject',
+actionName: 'Reject',
+variant: 'danger',
+label: 'rejected' 
+},
+  {
+ key: 'overrideApprove',
+actionName: 'Override Approve',
+variant: 'success',
+label: 'override approved' 
+},
+  {
+ key: 'overrideReject',
+actionName: 'Override Reject',
+variant: 'danger',
+label: 'override rejected' 
+},
 ]
 
 const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
@@ -115,6 +135,11 @@ const SignatoryCard = ({
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const layers = Object.entries(signatory_details).sort(([a], [b]) => Number(a) - Number(b))
+  const firstPendingSeq = layers.find(([, emps]) => {
+    const list = normalizeEmployeeGroup(emps)
+    const status = list[0]?.layer_final_status || list[0]?.status || 'Pending'
+    return status === 'Pending'
+  })?.[0]
 
   // Guard: If there are no signatories defined, we don't render the card at all
   if (layers.length === 0 || !signatory_details?.['1']) {
@@ -153,13 +178,19 @@ const SignatoryCard = ({
                 variant="soft-secondary" 
                 size="sm" 
                 className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center" 
-                style={{ fontSize: 10, height: 20 }}
+                style={{
+ fontSize: 10,
+height: 20 
+}}
                 onClick={(e) => {
                   e.stopPropagation()
                   setHistoryModalOpen(true)
                 }}
               >
-                <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
+                <IconifyIcon icon="solar:history-broken" className="" style={{
+ marginRight: '2px',
+marginTop: '1px' 
+}}/>
                 History
               </Button>
             </div>
@@ -190,6 +221,7 @@ const SignatoryCard = ({
                   <LayerCard
                     key={seq}
                     seq={seq}
+                    firstPendingSeq={firstPendingSeq}
                     employees={employees}
                     uiPermissions={uiPermissions}
                     onAction={handleOpenModal}
