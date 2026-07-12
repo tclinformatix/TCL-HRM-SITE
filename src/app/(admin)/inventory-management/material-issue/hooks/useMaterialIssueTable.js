@@ -3,6 +3,7 @@
 import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
+import CopyButton from '@/components/ui/CopyButton'
 
 export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
@@ -15,8 +16,9 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
       label: 'Issue No',
       underlineOnHover: true,
       width: 150,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
           {value || '—'}
         </div>
       ),
@@ -35,29 +37,42 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
     {
       key: 'warehouse_name',
       label: 'Warehouse',
-      width: 150,
-      render: (value) => (
-        <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
-          {value || '—'}
+      width: 160,
+      render: (value, record) => (
+        <div className="d-flex flex-column" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+          <span className="text-dark fw-medium d-block text-wrap">{value || '—'}</span>
+          <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
+            {record.warehouse_code || '—'}
+            {record.warehouse_code && (
+              <CopyButton text={String(record.warehouse_code)} label="Warehouse Code" />
+            )}
+          </small>
         </div>
       ),
     },
     {
-      key: 'project',
+      key: 'project_name',
       label: 'Project',
-      width: 150,
-      render: (value) => (
-        <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
-          {value || '—'}
+      width: 180,
+      render: (value, record) => (
+        <div className="d-flex flex-column" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <span className="text-dark fw-medium d-block text-wrap">{value || '—'}</span>
+          <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
+            {record.project || '—'}
+            {record.project && (
+              <CopyButton text={String(record.project)} label="Project Code" />
+            )}
+          </small>
         </div>
       ),
     },
     {
       key: 'requisition',
-      label: 'Requisition',
-      width: 200,
+      label: 'Requisition No',
+      width: 180,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
           {value || '—'}
         </div>
       ),

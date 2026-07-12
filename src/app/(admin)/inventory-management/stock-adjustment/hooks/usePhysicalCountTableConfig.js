@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 
 export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }) => {
   const columns = useMemo(() => [
@@ -10,8 +9,9 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       label: 'Count No',
       underlineOnHover: true,
       width: 160,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
           {value || '—'}
         </div>
       ),
@@ -42,24 +42,6 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       label: 'Status',
       width: 150,
       align: 'center',
-      render: (value, record) => {
-        let bgVariant = 'secondary'
-        const labelText = record.status_display || value || '—'
-
-        if (value === 'DRAFT') {
-          bgVariant = 'light text-dark border'
-        } else if (value === 'COUNTED') {
-          bgVariant = 'primary'
-        } else if (value === 'ADJUSTED') {
-          bgVariant = 'success'
-        }
-
-        return (
-          <Badge bg={bgVariant} className="fw-semibold">
-            {labelText}
-          </Badge>
-        )
-      },
     },
   ], [])
 

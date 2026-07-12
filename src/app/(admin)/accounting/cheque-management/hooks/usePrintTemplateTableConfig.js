@@ -20,7 +20,7 @@ export const usePrintTemplateTableConfig = ({
       { key: 'size', label: 'Size (mm)', render: (v, r) => `${r.page_width_mm} × ${r.page_height_mm}` },
       { key: 'cal', label: 'Calibration', render: (v, r) => `${r.calibration_offset_x}, ${r.calibration_offset_y}` },
       { key: 'is_default', label: 'Default', align: 'center', render: (v, r) => r.is_default ? <Badge bg="success">Default</Badge> : '—' },
-      { key: 'is_active', label: 'Status', align: 'center', render: (v, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge> },
+      { key: 'is_active', label: 'Status', align: 'center' },
     ],
     []
   )

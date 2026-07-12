@@ -9,8 +9,9 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'GRN No',
         underlineOnHover: true,
         width: 140,
+        copyable: true,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),
@@ -19,6 +20,7 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         key: 'po_no',
         label: 'PO No',
         width: 140,
+        copyable: true,
         render: (value) => (
           <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
@@ -107,39 +109,6 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Status',
         width: 140,
         align: 'center',
-        render: (value) => {
-          let bgVariant = 'secondary'
-          let labelText = value || '—'
-
-          if (value === 'PENDING_INSPECTION') {
-            bgVariant = 'info'
-            labelText = 'Pending Inspection'
-          } else if (value === 'INSPECTED') {
-            bgVariant = 'primary'
-            labelText = 'Inspected'
-          } else if (value === 'PENDING_APPROVAL') {
-            bgVariant = 'warning'
-            labelText = 'Pending Approval'
-          } else if (value === 'APPROVED') {
-            bgVariant = 'success'
-            labelText = 'Approved'
-          } else if (value === 'REJECTED') {
-            bgVariant = 'danger'
-            labelText = 'Rejected'
-          } else if (value === 'REVERSED') {
-            bgVariant = 'dark'
-            labelText = 'Reversed'
-          } else if (value === 'DRAFT') {
-            bgVariant = 'light text-dark border'
-            labelText = 'Draft'
-          }
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {labelText}
-            </Badge>
-          )
-        },
       },
     ],
     [],

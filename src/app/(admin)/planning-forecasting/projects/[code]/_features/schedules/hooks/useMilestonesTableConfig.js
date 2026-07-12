@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useMilestonesTableConfig = ({
   can = {},
@@ -32,7 +31,6 @@ export const useMilestonesTableConfig = ({
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
       {
         key: 'flags',

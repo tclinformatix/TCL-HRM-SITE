@@ -114,6 +114,10 @@ Manages fetching of paginated database tables, handling loading state and errors
 
 ### `useModuleUtils(fetchUtilsFn, config, options?)`
 Manages option lookups (dropdown source lists) declaratively with automatic dependency triggering.
+
+> [!NOTE]
+> For detailed guidelines, configuration schema, paginated autocomplete fetching, and design patterns, check the [Module Utilities Architecture](ModuleUtilsArchitecture.md) guide.
+
 - **Parameters**:
   - `fetchUtilsFn` (async function): API method to fetch lookup data.
   - `config` (object): Declarative key-dependency config:

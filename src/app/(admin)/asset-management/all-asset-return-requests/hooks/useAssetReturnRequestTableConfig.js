@@ -1,23 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
-
-const getStatusColor = (status) => {
-  switch (status?.toUpperCase()) {
-    case 'PENDING': return 'warning'
-    case 'APPROVED': return 'success'
-    case 'REJECTED': return 'danger'
-    default: return 'primary'
-  }
-}
-
-const formatStatus = (value) => {
-  if (!value) return '—'
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
-}
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const formatDate = (date) => {
   if (!date) return '—'
@@ -58,19 +42,7 @@ export const useAssetReturnRequestTableConfig = ({
         key: 'assignment_status',
         label: 'Assignment Status',
         align: 'center',
-        render: (_, row) => {
-          const val = row.assignment?.asset_assignment_status || '—'
-          const valUpper = val.toUpperCase()
-          let color = 'primary'
-          if (valUpper === 'ACTIVE' || valUpper === 'ASSIGNED') color = 'success'
-          else if (valUpper === 'RETURNED' || valUpper === 'COMPLETED') color = 'secondary'
-
-          return (
-            <Badge bg={color} className="fw-semibold px-2">
-              {val}
-            </Badge>
-          )
-        },
+        render: (_, row) => <StatusBadge value={row.assignment?.asset_assignment_status} />,
       },
       {
         key: 'assigned_from',
@@ -98,14 +70,6 @@ export const useAssetReturnRequestTableConfig = ({
         key: 'status',
         label: 'Request Status',
         align: 'center',
-        render: (val) => {
-          const color = getStatusColor(val)
-          return (
-            <Badge bg={color} className="fw-bold">
-              {formatStatus(val)}
-            </Badge>
-          )
-        },
       },
     ],
     [],

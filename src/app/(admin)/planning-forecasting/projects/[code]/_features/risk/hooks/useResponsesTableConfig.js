@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useResponsesTableConfig = ({
   can,
@@ -92,14 +91,12 @@ export const useResponsesTableConfig = ({
         label: 'Approval Status',
         width: '130px',
         align: 'center',
-        render: (val) => <StatusBadge value={val} />,
       },
       {
         key: 'status',
         label: 'Status',
         width: '110px',
         align: 'center',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     [utilsData, getOwnerLabel]

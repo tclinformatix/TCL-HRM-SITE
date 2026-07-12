@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useChangeRequestTableConfig = ({ onView, onHistory }) => {
   const columns = useMemo(
@@ -50,7 +49,6 @@ export const useChangeRequestTableConfig = ({ onView, onHistory }) => {
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => <StatusBadge value={value} />,
       },
     ],
     []

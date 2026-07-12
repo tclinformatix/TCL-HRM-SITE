@@ -26,11 +26,6 @@ export const useSkillTableConfig = ({ can, onView, onEdit, onDelete, onHistory }
         key: 'is_active',
         label: 'Active',
         align: 'center',
-        render: (v) => (
-          <Badge bg={v ? 'success' : 'secondary'} className="fw-semibold">
-            {v ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     []

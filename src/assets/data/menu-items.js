@@ -1031,6 +1031,34 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+      {
+        key: 'portfolio-goals',
+        label: 'Portfolio Goals',
+        url: '/planning-forecasting/structure',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-business-units',
+        label: 'Portfolio Business Units',
+        url: '/planning-forecasting/portfolio-business-units',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-categories',
+        label: 'Portfolio Categories',
+        url: '/planning-forecasting/portfolio-categories',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-templates',
+        label: 'Portfolio Templates',
+        url: '/planning-forecasting/portfolio-templates',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      }
     ],
   },
   {

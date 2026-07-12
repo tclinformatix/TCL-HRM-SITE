@@ -15,8 +15,9 @@ export const useOpeningStockTableConfig = ({ onView, onHistory, onDelete }) => {
       label: 'Opening No',
       underlineOnHover: true,
       width: 180,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
           {value || '—'}
         </div>
       ),
@@ -71,28 +72,6 @@ export const useOpeningStockTableConfig = ({ onView, onHistory, onDelete }) => {
       label: 'Status',
       width: 140,
       align: 'center',
-      render: (value, record) => {
-        let bgVariant = 'secondary'
-        const labelText = record.status_display || value || '—'
-
-        if (value === 'DRAFT') {
-          bgVariant = 'light text-dark border'
-        } else if (value === 'PENDING_APPROVAL') {
-          bgVariant = 'warning'
-        } else if (value === 'APPROVED') {
-          bgVariant = 'success'
-        } else if (value === 'REJECTED') {
-          bgVariant = 'danger'
-        } else if (value === 'REVERSED') {
-          bgVariant = 'dark text-light'
-        }
-
-        return (
-          <Badge bg={bgVariant} className="fw-semibold">
-            {labelText}
-          </Badge>
-        )
-      },
     },
   ], [formatAmount])
 

@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 
 export const useChequeBookTableConfig = ({
   canUpdate,
@@ -41,15 +40,6 @@ export const useChequeBookTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v, r) => {
-          const statusVal = r.status || ''
-          const formatted = statusVal.charAt(0).toUpperCase() + statusVal.slice(1).toLowerCase()
-          return (
-            <Badge bg={r.status === 'ACTIVE' ? 'success' : 'secondary'} className="fw-semibold">
-              {formatted}
-            </Badge>
-          )
-        },
       },
     ],
     [],

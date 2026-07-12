@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 
 export const useBatchTableConfig = ({
@@ -60,11 +59,6 @@ export const useBatchTableConfig = ({
         label: 'Status',
         align: 'center',
         width: 120,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold uppercase fs-11">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [hideItemColumn]

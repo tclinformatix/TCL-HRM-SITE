@@ -175,11 +175,6 @@ export const useItemTableConfig = ({
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'danger'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [selectedIds, isAllSelected, onSelectAll, onSelectRow, company],

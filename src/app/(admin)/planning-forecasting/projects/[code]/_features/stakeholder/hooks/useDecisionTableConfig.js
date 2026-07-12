@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useDecisionTableConfig = ({
@@ -57,7 +56,6 @@ export const useDecisionTableConfig = ({
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />
       }
     ],
     [employeeOptions, onView]

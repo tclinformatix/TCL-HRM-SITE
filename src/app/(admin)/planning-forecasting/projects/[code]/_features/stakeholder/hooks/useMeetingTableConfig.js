@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
@@ -40,7 +39,6 @@ export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />
       }
     ],
     [onView]

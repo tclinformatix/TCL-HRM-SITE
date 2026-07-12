@@ -13,8 +13,9 @@ export const useRfqTableConfig = ({
         key: 'rfq_no',
         label: 'RFQ No',
         underlineOnHover: true,
+        copyable: true,
         render: (value) => (
-          <span className="rfq-no-link fw-semibold font-monospace fs-14">
+          <span className="rfq-no-link text-secondary font-monospace fs-14">
             {value ?? '—'}
           </span>
         ),

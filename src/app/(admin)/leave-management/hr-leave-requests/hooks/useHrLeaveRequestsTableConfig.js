@@ -59,11 +59,6 @@ export const useHrLeaveRequestsTableConfig = ({
         {
             key: 'status',
             label: 'Status',
-            render: (value, record) => (
-                <Badge bg={getStatusBadge(record.status)}>
-                    {record.status}
-                </Badge>
-            )
         },
         {
             key: 'created_at',

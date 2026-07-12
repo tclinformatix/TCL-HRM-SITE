@@ -84,26 +84,6 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         label: 'Status',
         width: 120,
         align: 'center',
-        render: (value, record) => {
-          let bgVariant = 'secondary'
-          const labelText = record.status_display || value || '—'
-
-          if (value === 'DRAFT') {
-            bgVariant = 'light text-dark border'
-          } else if (value === 'PENDING_APPROVAL') {
-            bgVariant = 'warning'
-          } else if (value === 'APPROVED') {
-            bgVariant = 'success'
-          } else if (value === 'REJECTED') {
-            bgVariant = 'danger'
-          }
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {labelText}
-            </Badge>
-          )
-        },
       },
     ],
     []

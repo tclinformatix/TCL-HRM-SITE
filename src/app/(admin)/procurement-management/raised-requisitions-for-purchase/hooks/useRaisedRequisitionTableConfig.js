@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import dayjs from 'dayjs'
 import { truncateText } from '@/utils/text'
+import CopyButton from '@/components/ui/CopyButton'
 
 export const useRaisedRequisitionTableConfig = ({
   setSelectedRecord,
@@ -28,7 +29,12 @@ export const useRaisedRequisitionTableConfig = ({
         render: (value, row) => (
           <div className="d-flex flex-column">
             <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
-            <small className="text-muted">{row.project_code || '—'}</small>
+            <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
+              {row.project_code || '—'}
+              {row.project_code && (
+                <CopyButton text={String(row.project_code)} label="Project Code" />
+              )}
+            </small>
           </div>
         ),
       },

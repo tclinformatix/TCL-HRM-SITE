@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useActionItemTableConfig = ({
@@ -37,7 +36,6 @@ export const useActionItemTableConfig = ({
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />
       },
       {
         key: 'linked_item',

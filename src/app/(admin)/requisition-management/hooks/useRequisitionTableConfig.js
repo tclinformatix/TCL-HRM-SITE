@@ -12,7 +12,7 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
         whiteSpace: 'normal',
         underlineOnHover: true,
         copyable: true,
-        render: (v) => <span className="fw-semibold font-monospace fs-14">{v || '—'}</span>,
+        render: (v) => <span className="text-secondary font-monospace fs-14">{v || '—'}</span>,
       },
       {
         key: 'project_name',
@@ -89,7 +89,6 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
       {
         key: 'status_display',
         label: 'Status',
-        render: (v, r) => <Badge bg={STATUS_COLORS[r.requisition_status] ?? 'secondary'}>{v || '—'}</Badge>,
       },
     ],
     [],

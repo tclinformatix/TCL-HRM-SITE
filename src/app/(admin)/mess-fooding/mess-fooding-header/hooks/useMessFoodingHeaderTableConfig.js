@@ -27,15 +27,6 @@ export const useMessFoodingHeaderTableConfig = ({
         key: 'status',
         label: 'Status',
         width: '150px',
-        render: (val) => {
-          if (!val) return 'N/A'
-          let variant = 'secondary'
-          if (val === 'Draft') variant = 'warning'
-          else if (val === 'Submitted') variant = 'info'
-          else if (val === 'Finalized') variant = 'success'
-
-          return <span className={`badge bg-soft-${variant} text-${variant} border border-${variant} rounded-pill px-2 py-1`}>{val}</span>
-        },
       },
     ],
     [],
