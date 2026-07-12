@@ -4,26 +4,43 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import { useModal } from '@/hooks/useModalView'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 
-export const PREMIUM_STATUS_MAP = {
+export const STATUS_MAP = {
   Pending: {
- bgClass: 'bg-warning-subtle text-warning-emphasis border-warning-subtle',
-icon: 'solar:clock-circle-bold' 
-},
+    badgeStyle: {
+      backgroundColor: 'rgba(245, 158, 11, 0.08)',
+      color: 'rgb(180, 83, 9)',
+      borderColor: 'rgba(245, 158, 11, 0.2)'
+    },
+    icon: 'solar:clock-circle-bold'
+  },
   Approved: {
- bgClass: 'bg-success-subtle text-success-emphasis border-success-subtle',
-icon: 'solar:check-circle-bold' 
-},
+    badgeStyle: {
+      backgroundColor: 'rgba(16, 185, 129, 0.08)',
+      color: 'rgb(4, 120, 87)',
+      borderColor: 'rgba(16, 185, 129, 0.2)'
+    },
+    icon: 'solar:check-circle-bold'
+  },
   Rejected: {
- bgClass: 'bg-danger-subtle text-danger-emphasis border-danger-subtle',
-icon: 'solar:close-circle-bold' 
-},
+    badgeStyle: {
+      backgroundColor: 'rgba(239, 68, 68, 0.08)',
+      color: 'rgb(185, 28, 28)',
+      borderColor: 'rgba(239, 68, 68, 0.2)'
+    },
+    icon: 'solar:close-circle-bold'
+  },
   default: {
- bgClass: 'bg-secondary-subtle text-secondary-emphasis border-secondary-subtle',
-icon: 'solar:question-circle-bold' 
-}
+    badgeStyle: {
+      backgroundColor: 'rgba(148, 163, 184, 0.08)',
+      color: 'rgb(71, 85, 105)',
+      borderColor: 'rgba(148, 163, 184, 0.2)'
+    },
+    icon: 'solar:question-circle-bold'
+  }
 }
 
-export const getPremiumStatus = (s) => PREMIUM_STATUS_MAP[s] ?? PREMIUM_STATUS_MAP.default
+export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
+export const getPremiumStatus = getStatus
 
 export const normalizeEmployeeGroup = (group) => {
   if (Array.isArray(group)) return group.filter(Boolean)
@@ -33,31 +50,6 @@ export const normalizeEmployeeGroup = (group) => {
     .flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
     .filter(Boolean)
 }
-
-// Legacy compatibility
-const STATUS_MAP = {
-  Pending: {
- bg: 'warning',
-text: 'dark',
-icon: 'solar:clock-circle-broken' 
-},
-  Approved: {
- bg: 'success',
-text: 'white',
-icon: 'solar:check-circle-broken' 
-},
-  Rejected: {
- bg: 'danger',
-text: 'white',
-icon: 'solar:close-circle-broken' 
-},
-  default: {
- bg: 'secondary',
-text: 'white',
-icon: 'solar:question-circle-broken' 
-},
-}
-export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
 const getInitials = (name) => {
   if (!name) return '—'
@@ -69,57 +61,40 @@ const getInitials = (name) => {
 const getAvatarStyle = (name, id) => {
   const colors = [
     {
- bg: '#e0f2fe',
-text: '#0369a1' 
-}, // Cyan / Sky
+      bg: 'rgba(var(--bs-primary-rgb, 96, 74, 227), 0.08)',
+      text: 'var(--bs-primary, #604ae3)'
+    },
     {
- bg: '#f3e8ff',
-text: '#6b21a8' 
-}, // Purple
+      bg: 'rgba(var(--bs-info-rgb, 13, 202, 240), 0.08)',
+      text: 'var(--bs-info, #0dcaf0)'
+    },
     {
- bg: '#e0e7ff',
-text: '#3730a3' 
-}, // Indigo
+      bg: 'rgba(var(--bs-success-rgb, 92, 193, 132), 0.08)',
+      text: 'var(--bs-success, #5cc184)'
+    },
     {
- bg: '#dcfce7',
-text: '#166534' 
-}, // Emerald / Green
-    {
- bg: '#ffedd5',
-text: '#9a3412' 
-}, // Orange / Amber
-    {
- bg: '#fce7f3',
-text: '#9d174d' 
-}, // Pink
+      bg: 'rgba(var(--bs-secondary-rgb, 108, 117, 125), 0.08)',
+      text: 'var(--bs-secondary, #6c757d)'
+    }
   ]
   const hash = (name || id || '').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
   return colors[hash % colors.length]
 }
 
 const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => {
-  let customClass = ''
-  if (variant === 'success') {
-    customClass = 'btn-action-approve'
-  } else if (variant === 'danger') {
-    customClass = 'btn-action-reject'
-  } else if (variant === 'outline-success') {
-    customClass = 'btn-action-override-approve'
-  } else if (variant === 'outline-danger') {
-    customClass = 'btn-action-override-reject'
-  }
-
   return (
     <Button
       size="sm"
-      variant="none"
-      className={`d-inline-flex align-items-center gap-2 px-2.5 py-1 ${customClass}`}
+      variant={variant}
+      className="d-inline-flex align-items-center gap-2 px-2.5 py-1"
       disabled={disabled}
       onClick={onClick}
       style={{
         fontSize: 10.5,
         fontWeight: '500',
-        borderRadius: '6px'
+        borderRadius: '6px',
+        borderWidth: '1.2px',
+        transition: 'all 0.15s ease-in-out'
       }}
     >
       <IconifyIcon icon={icon} className="fs-12" />
@@ -128,7 +103,7 @@ const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => {
   )
 }
 
-const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover }) => {
+const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiApprover, isActive }) => {
   const approver = emp.sequence_approver_informtion ?? emp.sequence_approver_information ?? {}
   const empStatus = emp.status
   const layerFinalStatus = emp.layer_final_status
@@ -156,9 +131,6 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
   const showOverrideApproveBtn = canOverrideApproveFlag
   const showOverrideRejectBtn = canOverrideRejectFlag
 
-  const hasActions = showApproveBtn || showRejectBtn || showOverrideApproveBtn || showOverrideRejectBtn
-  const shouldShowBadge = displayStatus && (!hasActions || displayStatus !== 'Pending')
-
   const approveBtnLabel = 'Approve'
   const rejectBtnLabel = 'Reject'
   const approveAction = 'approve'
@@ -168,70 +140,12 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
   
   const initials = getInitials(approver.full_name)
   const avatarStyle = getAvatarStyle(approver.full_name, approver.id)
-  const badgeConfig = getPremiumStatus(displayStatus)
+  const statusConfig = isActive || displayStatus !== 'Pending'
+    ? getStatus(displayStatus)
+    : getStatus('default')
 
   return (
     <>
-      <style>{`
-        .btn-action-approve {
-          background-color: #10b981 !important;
-          color: #ffffff !important;
-          border: 1px solid #059669 !important;
-          font-weight: 500 !important;
-          padding: 6px 14px !important;
-          transition: all 0.15s ease-in-out;
-        }
-        .btn-action-approve:hover:not(:disabled) {
-          background-color: #059669 !important;
-          border-color: #047857 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(16, 185, 129, 0.15);
-        }
-        .btn-action-reject {
-          background-color: #ffffff !important;
-          color: #ef4444 !important;
-          border: 1px solid #fca5a5 !important;
-          font-weight: 500 !important;
-          padding: 6px 14px !important;
-          transition: all 0.15s ease-in-out;
-        }
-        .btn-action-reject:hover:not(:disabled) {
-          background-color: #fef2f2 !important;
-          border-color: #f87171 !important;
-          color: #dc2626 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(239, 68, 68, 0.05);
-        }
-        .btn-action-override-approve {
-          background-color: #3b82f6 !important;
-          color: #ffffff !important;
-          border: 1px solid #2563eb !important;
-          font-weight: 500 !important;
-          padding: 6px 14px !important;
-          transition: all 0.15s ease-in-out;
-        }
-        .btn-action-override-approve:hover:not(:disabled) {
-          background-color: #2563eb !important;
-          border-color: #1d4ed8 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(59, 130, 246, 0.15);
-        }
-        .btn-action-override-reject {
-          background-color: #ffffff !important;
-          color: #d97706 !important;
-          border: 1px solid #fcd34d !important;
-          font-weight: 500 !important;
-          padding: 6px 14px !important;
-          transition: all 0.15s ease-in-out;
-        }
-        .btn-action-override-reject:hover:not(:disabled) {
-          background-color: #fffbeb !important;
-          border-color: #fbbf24 !important;
-          color: #b45309 !important;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(217, 119, 6, 0.05);
-        }
-      `}</style>
       <div className="employee-row-hover d-flex align-items-center justify-content-between gap-3 py-2 px-2">
         {/* Left: Avatar & Info */}
         <div className="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
@@ -306,21 +220,24 @@ marginTop: '2px'
           </div>
 
           {/* Status badge */}
-          {shouldShowBadge ? (
-            <span className={`badge ${badgeConfig.bgClass} border d-flex align-items-center gap-1 py-1 px-2`} style={{
-              fontSize: 10,
-              fontWeight: 500,
-              borderRadius: 6
-            }}>
-              <IconifyIcon icon={badgeConfig.icon} className="fs-12" />
+          {displayStatus ? (
+            <span
+              className="badge d-flex align-items-center gap-1 py-1 px-2"
+              style={{
+                fontSize: 10,
+                fontWeight: 500,
+                borderRadius: 6,
+                border: '1px solid',
+                ...statusConfig.badgeStyle
+              }}
+            >
+              <IconifyIcon icon={statusConfig.icon} className="fs-12" />
               {displayStatus}
             </span>
           ) : (
-            !hasActions && (
-              <span className="text-muted" style={{ fontSize: 11 }}>
-                —
-              </span>
-            )
+            <span className="text-muted" style={{ fontSize: 11 }}>
+              —
+            </span>
           )}
 
           {/* Audit View Button */}
