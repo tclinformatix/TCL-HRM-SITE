@@ -147,7 +147,13 @@ const AddEditLineItemModal = ({
     detailsApi
       .getBoqHeaders(form.project_work, companyId)
       .then((data) => {
-        if (!cancelled) setBoqHeaders(data)
+        if (cancelled) return
+        setBoqHeaders(data)
+        // There is always at most one BOQ header per project work, so auto-select
+        // it instead of making the user pick from a single-option dropdown.
+        if (data?.length === 1) {
+          setForm((f) => (f.boq_header === data[0].id ? f : { ...f, boq_header: data[0].id, boq_line_item: '' }))
+        }
       })
       .catch(() => { })
       .finally(() => {
@@ -494,7 +500,7 @@ const AddEditLineItemModal = ({
                       valueKey="id"
                       labelKey="display_label"
                       placeholder={loadingBoqH ? 'Loading…' : 'Select BOQ header…'}
-                      disabled={!form.project_work || loadingBoqH || submitting}
+                      disabled
                       showIcon={false}
                       required={!isEdit}
                     />
