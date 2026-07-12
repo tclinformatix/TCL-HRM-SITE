@@ -1,28 +1,58 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Modal, Form, Row, Col, Button, Spinner } from 'react-bootstrap'
+import { Modal, Form, Row, Col } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
+import useModuleUtils from '@/hooks/useModuleUtils'
 import { showToast } from '@/utils/toast'
 import { categoryApi } from '../../../utils/structureApi'
 
-const CategoryModal = ({ show, onHide, companyId, record = null, categoryOptions = [], onSuccess = () => {} }) => {
+const CategoryModal = ({ show, onHide, companyId, record = null, onSuccess = () => {} }) => {
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  const {
+    initLoading: utilsLoading,
+    fetchProjectCategories,
+  } = useModuleUtils(
+    categoryApi.utils,
+    {
+      projectCategories: {
+        default: {},
+        deps: [
+          show,
+          companyId,
+        ],
+        paginated: true,
+        responseKey: 'project_categories',
+        singularKey: 'project_category',
+        searchParam: 'project_category_search',
+      },
+    },
+    {
+      skipMount: true,
+      companyId,
+      useParamsObject: true,
+    }
+  )
 
   useEffect(() => {
     if (!show) return
     setForm({
       name: record?.name || '',
-      code: record?.code || '',
       parent_category: record?.parent_category ? String(record.parent_category) : '',
       description: record?.description || '',
+      is_active: record?.is_active ?? true,
     })
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+    ...f,
+    [k]: v,
+  }))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -31,11 +61,16 @@ const CategoryModal = ({ show, onHide, companyId, record = null, categoryOptions
     try {
       const body = {
         name: form.name.trim(),
-        code: form.code || null,
         parent_category: form.parent_category || null,
-        description: form.description || '',
+        description: form.description?.trim() || null,
+        is_active: !!form.is_active,
       }
-      const res = isEdit ? await categoryApi.update(record.id, body) : await categoryApi.create({ company: companyId, ...body })
+      const res = isEdit
+        ? await categoryApi.update(record.id, body)
+        : await categoryApi.create({
+          company: companyId,
+          ...body,
+        })
       showToast(`Category ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(res?.data || res)
       onHide()
@@ -47,43 +82,79 @@ const CategoryModal = ({ show, onHide, companyId, record = null, categoryOptions
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
+    <Modal show={show} onHide={onHide} centered size="md" backdrop="static" className="animate__animated animate__fadeIn">
+      <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:widget-broken" />
+          <IconifyIcon icon="solar:widget-broken" className="fs-22" />
           {isEdit ? 'Edit Category' : 'Create Category'}
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
-        <Modal.Body>
-          <div className="mb-3">
-            <Form.Label>Name <span className="text-danger">*</span></Form.Label>
-            <Form.Control value={form.name || ''} onChange={(e) => set('name', e.target.value)} autoFocus />
-          </div>
+        <Modal.Body className="py-3">
           <Row className="g-3">
-            <Col md={6}><Form.Label>Code</Form.Label><Form.Control value={form.code || ''} onChange={(e) => set('code', e.target.value)} placeholder="Optional" /></Col>
-            <Col md={6}>
+            {isEdit && record?.code && (
+              <Col md={12}>
+                <Form.Label className="fw-medium text-dark">Category Code</Form.Label>
+                <Form.Control value={record.code} disabled readOnly className="font-monospace bg-light" />
+              </Col>
+            )}
+
+            <Col md={12}>
+              <Form.Label className="fw-medium text-dark">
+                Name <span className="text-danger">*</span>
+              </Form.Label>
+              <Form.Control
+                value={form.name || ''}
+                onChange={(e) => set('name', e.target.value)}
+                placeholder="e.g. Bridges & Roads"
+                autoFocus
+              />
+            </Col>
+
+            <Col md={12}>
               <UniversalSearchableDropdown
-                options={categoryOptions}
+                fetchOptions={fetchProjectCategories}
+                initialLabel={record?.parent_name || (record?.parent_category ? `Parent Category (ID: ${record.parent_category})` : '')}
                 value={form.parent_category || ''}
                 label="Parent Category"
                 onChange={(e) => set('parent_category', e.target.value)}
-                placeholder="None (top-level)"
+                placeholder="None (top-level category)"
                 showIcon={false}
+                valueKey="id"
+                labelKey="{name} ({code})"
+                disabled={utilsLoading}
+              />
+            </Col>
+
+            <Col md={12}>
+              <Form.Label className="fw-medium text-dark">Description</Form.Label>
+              <Form.Control
+                as="textarea"
+                rows={2}
+                value={form.description || ''}
+                onChange={(e) => set('description', e.target.value)}
+                placeholder="Add contextual details for this category..."
+              />
+            </Col>
+
+            <Col md={12} className="pt-2">
+              <Form.Check
+                type="switch"
+                id="cat-active"
+                label="Mark this Category as Active"
+                checked={!!form.is_active}
+                onChange={(e) => set('is_active', e.target.checked)}
+                className="fw-medium text-dark"
               />
             </Col>
           </Row>
-          <div className="mt-3">
-            <Form.Label>Description</Form.Label>
-            <Form.Control as="textarea" rows={2} value={form.description || ''} onChange={(e) => set('description', e.target.value)} />
-          </div>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? (<><Spinner size="sm" className="me-2" />Saving…</>) : isEdit ? 'Save Changes' : 'Create Category'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          cancelVariant="light"
+          submitLabel={isEdit ? 'Save Changes' : 'Create Category'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
