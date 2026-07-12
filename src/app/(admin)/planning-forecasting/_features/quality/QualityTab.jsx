@@ -21,28 +21,84 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const ENTITY_TYPE_OPTIONS = [
-  { value: 'deliverable', label: 'Deliverable' },
-  { value: 'scopeitem', label: 'Scope Item' },
-  { value: 'scheduletask', label: 'Schedule Task' },
-  { value: 'milestone', label: 'Milestone' },
-  { value: 'inspection', label: 'Inspection' },
+  {
+ value: 'deliverable',
+label: 'Deliverable' 
+},
+  {
+ value: 'scopeitem',
+label: 'Scope Item' 
+},
+  {
+ value: 'scheduletask',
+label: 'Schedule Task' 
+},
+  {
+ value: 'milestone',
+label: 'Milestone' 
+},
+  {
+ value: 'inspection',
+label: 'Inspection' 
+},
 ]
 
 const DEFECT_COLUMNS = [
-  { key: 'open', label: 'Open', variant: 'secondary' },
-  { key: 'in_progress', label: 'In Progress', variant: 'primary' },
-  { key: 'fixed', label: 'Fixed', variant: 'info' },
-  { key: 'verified', label: 'Verified', variant: 'success' },
-  { key: 'closed', label: 'Closed', variant: 'dark' },
+  {
+ key: 'open',
+label: 'Open',
+variant: 'secondary' 
+},
+  {
+ key: 'in_progress',
+label: 'In Progress',
+variant: 'primary' 
+},
+  {
+ key: 'fixed',
+label: 'Fixed',
+variant: 'info' 
+},
+  {
+ key: 'verified',
+label: 'Verified',
+variant: 'success' 
+},
+  {
+ key: 'closed',
+label: 'Closed',
+variant: 'dark' 
+},
 ]
-const DEFECT_SEVERITY = ['cosmetic', 'minor', 'major', 'critical', 'blocker'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const NCR_SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const DISPOSITION = ['use_as_is', 'rework', 'repair', 'scrap', 'reject'].map((v) => ({ value: v, label: v.replace(/_/g, ' ') }))
+const DEFECT_SEVERITY = ['cosmetic', 'minor', 'major', 'critical', 'blocker'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const NCR_SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const DISPOSITION = ['use_as_is', 'rework', 'repair', 'scrap', 'reject'].map((v) => ({
+ value: v,
+label: v.replace(/_/g, ' ') 
+}))
 const sevColor = (s) => (['critical', 'blocker', 'high'].includes(s) ? 'danger' : ['major', 'medium'].includes(s) ? 'warning' : 'secondary')
 const SUB_TABS = [
-  { eventKey: 'defects', label: 'Defects', icon: 'solar:bug-broken' },
-  { eventKey: 'ncrs', label: 'NCR / CAPA', icon: 'solar:clipboard-remove-broken' },
-  { eventKey: 'kpis', label: 'KPIs', icon: 'solar:chart-square-broken' },
+  {
+ eventKey: 'defects',
+label: 'Defects',
+icon: 'solar:bug-broken' 
+},
+  {
+ eventKey: 'ncrs',
+label: 'NCR / CAPA',
+icon: 'solar:clipboard-remove-broken' 
+},
+  {
+ eventKey: 'kpis',
+label: 'KPIs',
+icon: 'solar:chart-square-broken' 
+},
 ]
 const QualityTab = ({ projectCode, companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('project-quality', [
@@ -99,7 +155,10 @@ const DefectsView = ({ companyId, projectCode, can }) => {
   const move = async (defect, toStatus) => {
     const originalRows = [...rows]
     setRows((prev) =>
-      prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
+      prev.map((item) => (item.id === defect.id ? {
+ ...item,
+status: toStatus 
+} : item))
     )
     try {
       await defectApi.transition(defect.id, toStatus)
@@ -223,7 +282,10 @@ const DefectModal = ({ show, onHide, companyId, onSuccess, defect = null }) => {
     }
   }, [show, defect])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -386,13 +448,25 @@ const NcrsView = ({ companyId, can }) => {
 const NcrModal = ({ show, onHide, companyId, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ severity: 'medium', description: '', nonconformity_detail: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ severity: 'medium',
+description: '',
+nonconformity_detail: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.description?.trim()) return showToast('Description is required.', 'danger')
     setSubmitting(true)
-    try { await ncrApi.create({ company_id: companyId, severity: form.severity, description: form.description.trim(), nonconformity_detail: form.nonconformity_detail }); showToast('NCR raised.', 'success'); onSuccess(); onHide() }
+    try { await ncrApi.create({
+ company_id: companyId,
+severity: form.severity,
+description: form.description.trim(),
+nonconformity_detail: form.nonconformity_detail 
+}); showToast('NCR raised.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to raise NCR.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -448,7 +522,10 @@ const KpisView = ({ companyId, projectCode, can }) => {
     } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) }
   }, [companyId, projectCode])
   useEffect(() => { load() }, [load])
-  const compute = async () => { setComputing(true); try { await qualityKpiApi.compute({ company_id: companyId, project: projectCode }); showToast('KPIs computed.', 'success'); load() } catch (err) { showToast(err.message || 'Compute failed.', 'danger') } finally { setComputing(false) } }
+  const compute = async () => { setComputing(true); try { await qualityKpiApi.compute({
+ company_id: companyId,
+project: projectCode 
+}); showToast('KPIs computed.', 'success'); load() } catch (err) { showToast(err.message || 'Compute failed.', 'danger') } finally { setComputing(false) } }
 
   const rows = Array.isArray(kpis) ? kpis : Array.isArray(kpis?.results) ? kpis.results : Array.isArray(kpis?.kpis) ? kpis.kpis : []
   const concTotal = conc?.total ?? conc?.total_cost ?? conc?.cost_of_nonconformance

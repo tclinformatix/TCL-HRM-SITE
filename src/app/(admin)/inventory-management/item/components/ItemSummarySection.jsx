@@ -302,7 +302,10 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
       <Row className="mb-4">
         {/* Category Summary Distribution */}
         <Col xs={12} md={6} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ borderRadius: '14px', background: 'rgba(255, 255, 255, 0.8)' }}>
+          <Card className="shadow-sm border-0 h-100" style={{
+ borderRadius: '14px',
+background: 'rgba(255, 255, 255, 0.8)' 
+}}>
             <CardBody className="p-3">
               <h6 className="fs-14 fw-bold text-dark mb-3 d-flex align-items-center gap-1.5">
                 <IconifyIcon icon="solar:pie-chart-2-broken" className="text-primary fs-18" /> Top Categories
@@ -362,7 +365,10 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
 
         {/* Stock Alerts Center */}
         <Col xs={12} md={6} className="mb-3">
-          <Card className="shadow-sm border-0 h-100" style={{ borderRadius: '14px', background: 'rgba(255, 255, 255, 0.8)' }}>
+          <Card className="shadow-sm border-0 h-100" style={{
+ borderRadius: '14px',
+background: 'rgba(255, 255, 255, 0.8)' 
+}}>
             <CardBody className="p-3 d-flex flex-column">
               <div className="d-flex justify-content-between align-items-center mb-3">
                 <h6 className="fs-14 fw-bold text-dark m-0 d-flex align-items-center gap-1.5">
@@ -382,7 +388,12 @@ const ItemSummarySection = ({ companyId, onCategorySelect }) => {
                 </Nav>
               </div>
 
-              <div className="flex-grow-1" style={{ maxHeight: 240, overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
+              <div className="flex-grow-1" style={{
+ maxHeight: 240,
+overflowY: 'auto',
+overflowX: 'hidden',
+paddingRight: '4px' 
+}}>
                 {activeAlertTab === 'low-stock' ? (
                   lowStock.length === 0 ? (
                     <div className="text-center text-muted fs-12 py-5">No low stock items detected.</div>

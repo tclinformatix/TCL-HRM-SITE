@@ -71,7 +71,10 @@ export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposi
     [onView, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useNcrTableConfig

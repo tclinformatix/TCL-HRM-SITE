@@ -35,7 +35,10 @@ export const useProfileDetails = () => {
             employee_department: detailedUserData?.employee_department || brandingUser?.department_id,
             employee_designation: typeof detailedUserData?.employee_designation === 'object' 
                 ? detailedUserData.employee_designation 
-                : { id: detailedUserData?.designation_id || brandingUser?.designation_id, title: detailedUserData?.designation || brandingUser?.designation },
+                : {
+ id: detailedUserData?.designation_id || brandingUser?.designation_id,
+title: detailedUserData?.designation || brandingUser?.designation 
+},
             employee_appointment_location: detailedUserData?.employee_appointment_location || brandingUser?.appointment_location_id,
             employee_working_location: detailedUserData?.employee_working_location || brandingUser?.working_location_id,
         };

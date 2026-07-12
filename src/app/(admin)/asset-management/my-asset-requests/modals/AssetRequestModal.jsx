@@ -22,13 +22,25 @@ const EMPTY_FORM = {
 }
 
 const REQUEST_TYPE_OPTIONS = [
-  { value: 'PERSONAL', label: 'Personal' },
-  { value: 'PROJECT', label: 'Project' },
+  {
+ value: 'PERSONAL',
+label: 'Personal' 
+},
+  {
+ value: 'PROJECT',
+label: 'Project' 
+},
 ]
 
 const DURATION_TYPE_OPTIONS = [
-  { value: 'PERMANENT', label: 'Permanent' },
-  { value: 'TEMPORARY', label: 'Temporary' },
+  {
+ value: 'PERMANENT',
+label: 'Permanent' 
+},
+  {
+ value: 'TEMPORARY',
+label: 'Temporary' 
+},
 ]
 
 const AssetRequestModal = ({
@@ -64,8 +76,14 @@ const AssetRequestModal = ({
       try {
         const utils = await assetRequestApi.getUtils(company)
         if (active) {
-          setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories.map((c) => ({ value: String(c.id), label: c.name })) : [])
-          setProjectOptions(Array.isArray(utils?.projects) ? utils.projects.map((p) => ({ value: String(p.project_code), label: p.project_name })) : [])
+          setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories.map((c) => ({
+ value: String(c.id),
+label: c.name 
+})) : [])
+          setProjectOptions(Array.isArray(utils?.projects) ? utils.projects.map((p) => ({
+ value: String(p.project_code),
+label: p.project_name 
+})) : [])
         }
       } catch (err) {
         if (active) {
@@ -95,7 +113,10 @@ const AssetRequestModal = ({
       try {
         const utils = await assetRequestApi.getUtils(company, formData.category_id)
         if (active) {
-          setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [])
+          setSubCategoryOptions(Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({
+ value: String(s.id),
+label: s.sub_category_name 
+})) : [])
         }
       } catch (err) {
         if (active) setSubCategoryOptions([])
@@ -111,14 +132,25 @@ const AssetRequestModal = ({
 
   const handleChange = (key, value) => {
     if (key === 'category_id') {
-      setFormData((prev) => ({ ...prev, category_id: value, sub_category_id: '' }))
+      setFormData((prev) => ({
+ ...prev,
+category_id: value,
+sub_category_id: '' 
+}))
       return
     }
     if (key === 'duration_type') {
-      setFormData((prev) => ({ ...prev, duration_type: value, duration_months: value === 'PERMANENT' ? '' : prev.duration_months }))
+      setFormData((prev) => ({
+ ...prev,
+duration_type: value,
+duration_months: value === 'PERMANENT' ? '' : prev.duration_months 
+}))
       return
     }
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {

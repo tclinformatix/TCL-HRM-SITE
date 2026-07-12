@@ -231,7 +231,10 @@ const PasswordResetConfirm = () => {
                                                 label="Reset Code"
                                                 disabled={loading}
                                                 maxLength={6}
-                                                style={{ fontSize: '1.2rem', letterSpacing: '0.3rem' }}
+                                                style={{
+ fontSize: '1.2rem',
+letterSpacing: '0.3rem' 
+}}
                                             />
                                         </div>
 
@@ -251,7 +254,10 @@ const PasswordResetConfirm = () => {
                                                     className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
                                                     onClick={toggleNewPasswordVisibility}
                                                     disabled={loading}
-                                                    style={{ marginTop: '12px', zIndex: 10 }}
+                                                    style={{
+ marginTop: '12px',
+zIndex: 10 
+}}
                                                     aria-label={showNewPassword ? "Hide password" : "Show password"}
                                                 >
                                                     <IconifyIcon
@@ -279,7 +285,10 @@ const PasswordResetConfirm = () => {
                                                     className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
                                                     onClick={toggleConfirmPasswordVisibility}
                                                     disabled={loading}
-                                                    style={{ marginTop: '12px', zIndex: 10 }}
+                                                    style={{
+ marginTop: '12px',
+zIndex: 10 
+}}
                                                     aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                                                 >
                                                     <IconifyIcon

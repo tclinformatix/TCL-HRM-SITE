@@ -35,12 +35,30 @@ const EscalationsTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     escalationApi.utils,
     {
-      risk_level: { default: {}, deps: [projectCode] },
-      escalation_severity_choice: { default: {}, deps: [projectCode] },
-      employee: { default: [], deps: [projectCode] },
-      meeting: { default: [], deps: [projectCode] },
-      portfolio: { default: [], deps: [projectCode] },
-      program: { default: [], deps: [projectCode] }
+      risk_level: {
+ default: {},
+deps: [projectCode] 
+},
+      escalation_severity_choice: {
+ default: {},
+deps: [projectCode] 
+},
+      employee: {
+ default: [],
+deps: [projectCode] 
+},
+      meeting: {
+ default: [],
+deps: [projectCode] 
+},
+      portfolio: {
+ default: [],
+deps: [projectCode] 
+},
+      program: {
+ default: [],
+deps: [projectCode] 
+}
     },
     { skipMount: true }
   )
@@ -190,7 +208,10 @@ const EscalationsTab = ({ projectCode, can }) => {
         pagination={pagination}
         tableLoading={loading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={projectCode}
         emptyText="No escalations logged."

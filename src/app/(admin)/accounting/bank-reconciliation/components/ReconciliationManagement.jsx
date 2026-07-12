@@ -33,13 +33,25 @@ const ReconciliationManagement = ({ uiPermissions }) => {
   const allowedTabs = useMemo(() => {
     const tabs = []
     if (reconcileEntry.view) {
-      tabs.push({ id: 'manual', label: 'Reconcile Entry', icon: 'solar:checklist-broken' })
+      tabs.push({
+ id: 'manual',
+label: 'Reconcile Entry',
+icon: 'solar:checklist-broken' 
+})
     }
     if (bankStatements.view) {
-      tabs.push({ id: 'statements', label: 'Bank Statements', icon: 'solar:document-text-broken' })
+      tabs.push({
+ id: 'statements',
+label: 'Bank Statements',
+icon: 'solar:document-text-broken' 
+})
     }
     if (reconciliations.view) {
-      tabs.push({ id: 'recons', label: 'Reconciliations', icon: 'solar:checklist-minimalistic-broken' })
+      tabs.push({
+ id: 'recons',
+label: 'Reconciliations',
+icon: 'solar:checklist-minimalistic-broken' 
+})
     }
     return tabs
   }, [reconcileEntry, bankStatements, reconciliations])
@@ -94,7 +106,11 @@ const ReconciliationManagement = ({ uiPermissions }) => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const bankOptions = useOpt(bankAccounts, 'id', (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`)
 
-  const onCompany = useCallback((v) => patchUrl({ company: v, bank: '', page: '1' }), [patchUrl])
+  const onCompany = useCallback((v) => patchUrl({
+ company: v,
+bank: '',
+page: '1' 
+}), [patchUrl])
 
   if (initLoading) return <LoadingComponent subName="Accounting" title="Bank Reconciliation" message="Loading companies…" />
 
@@ -107,7 +123,13 @@ const ReconciliationManagement = ({ uiPermissions }) => {
     )
   }
 
-  const shared = { companyId, bankAccount, bankAccounts, bankStatementStatuses, uiPermissions }
+  const shared = {
+ companyId,
+bankAccount,
+bankAccounts,
+bankStatementStatuses,
+uiPermissions 
+}
 
   return (
     <div>
@@ -129,7 +151,10 @@ const ReconciliationManagement = ({ uiPermissions }) => {
             <UniversalSearchableDropdown
               options={bankOptions}
               value={bankAccount}
-              onChange={(e) => patchUrl({ bank: e.target.value, page: '1' })}
+              onChange={(e) => patchUrl({
+ bank: e.target.value,
+page: '1' 
+})}
               placeholder="All Bank Accounts"
               showIcon={false}
               compact

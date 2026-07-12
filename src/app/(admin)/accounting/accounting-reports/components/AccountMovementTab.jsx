@@ -95,7 +95,10 @@ const AccountMovementTab = ({ uiPermissions }) => {
   const handleAccountChange = useCallback(
     (id) => {
       if (id) {
-        patchUrl({ account: id, path: id })
+        patchUrl({
+ account: id,
+path: id 
+})
       } else {
         patchUrl({}, ['account', 'path'])
       }
@@ -217,7 +220,10 @@ const AccountMovementTab = ({ uiPermissions }) => {
                   size="sm"
                   onClick={() => goTo(stack.length - 2)}
                   className="d-inline-flex align-items-center gap-1 py-1 px-2 border"
-                  style={{ borderRadius: 6, minHeight: 33 }}
+                  style={{
+ borderRadius: 6,
+minHeight: 33 
+}}
                 >
                   <IconifyIcon icon="solar:alt-arrow-left-broken" className="fs-16" />
                   Back

@@ -282,7 +282,10 @@ export const voucherLineApi = {
    * Fetch journal-line lookups for a company.
    */
   getUtils: async (compId, params = {}) => {
-    const queryParams = new URLSearchParams({ company_id: compId, ...params })
+    const queryParams = new URLSearchParams({
+ company_id: compId,
+...params 
+})
     const respo = await fetch(
       `${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils/?${queryParams.toString()}`,
       {

@@ -29,7 +29,11 @@ const AttachProjectModal = ({ show, onHide, program, companyId, onSuccess = () =
         paginated: true,
       },
     },
-    { skipMount: true, companyId, useParamsObject: true }
+    {
+ skipMount: true,
+companyId,
+useParamsObject: true 
+}
   )
 
   useEffect(() => {

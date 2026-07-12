@@ -102,5 +102,8 @@ export const useComparativeStatementTableConfig = ({ setSelectedRecord, recordHi
     [recordHistory, setSelectedRecord, onView],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

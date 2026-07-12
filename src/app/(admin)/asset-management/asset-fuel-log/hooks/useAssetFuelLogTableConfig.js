@@ -67,7 +67,10 @@ export const useAssetFuelLogTableConfig = ({
         align: 'end',
         render: (value, record) => {
           if (value === null || value === undefined || value === '') return '—'
-          const formattedQty = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
+          const formattedQty = new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)
           return (
             <span className="font-monospace text-dark">
               {formattedQty} <small className="text-muted fw-normal">{record.unit || ''}</small>
@@ -83,7 +86,10 @@ export const useAssetFuelLogTableConfig = ({
           if (value === null || value === undefined || value === '') return '—'
           return (
             <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)}
+              {new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)}
             </span>
           )
         },
@@ -94,7 +100,10 @@ export const useAssetFuelLogTableConfig = ({
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
+          const formatted = new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)
           return <span className="font-monospace text-dark fw-bold font-monospace">{formatted}</span>
         },
       },
@@ -126,5 +135,8 @@ export const useAssetFuelLogTableConfig = ({
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

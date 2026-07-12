@@ -88,7 +88,10 @@ const SearchableEmployeeDropdown = ({
                         <IconifyIcon
                             icon="solar:close-circle-broken"
                             className="text-danger"
-                            style={{ cursor: 'pointer', fontSize: '18px' }}
+                            style={{
+ cursor: 'pointer',
+fontSize: '18px' 
+}}
                             onClick={handleClear}
                         />
                     )}
@@ -279,7 +282,11 @@ const SalaryAdvanceManagementPage = () => {
     const [submitting, setSubmitting] = useState(false);
 
     // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Active tab
     const [activeTab, setActiveTab] = useState('advances');
@@ -293,8 +300,16 @@ const SalaryAdvanceManagementPage = () => {
 
     // ==================== API FUNCTIONS ====================
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchPeriodicPayPeriods = useCallback(async (companyId) => {
@@ -794,7 +809,10 @@ const SalaryAdvanceManagementPage = () => {
     };
 
     const handleExportEmployeeSelect = (employeeId) => {
-        setExportFilters(prev => ({ ...prev, employee_id: employeeId }));
+        setExportFilters(prev => ({
+ ...prev,
+employee_id: employeeId 
+}));
         setExportEmployeeSearchTerm('');
         setShowExportEmployeeDropdown(false);
     };
@@ -964,15 +982,24 @@ const SalaryAdvanceManagementPage = () => {
 
     const handleEmployeeSelect = (employeeId, type) => {
         if (type === 'filter') {
-            setFilters(prev => ({ ...prev, employeeId }));
+            setFilters(prev => ({
+ ...prev,
+employeeId 
+}));
             setEmployeeSearchTerm('');
             setShowEmployeeDropdown(false);
         } else if (type === 'create') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setFormData(prev => ({
+ ...prev,
+employee: employeeId 
+}));
             setCreateEmployeeSearchTerm('');
             setShowCreateEmployeeDropdown(false);
         } else if (type === 'edit') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setFormData(prev => ({
+ ...prev,
+employee: employeeId 
+}));
             setEditEmployeeSearchTerm('');
             setShowEditEmployeeDropdown(false);
         }
@@ -1219,7 +1246,10 @@ const SalaryAdvanceManagementPage = () => {
 
     const formatCurrency = (amount) => {
         if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return `৳${parseFloat(amount).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}`;
     };
 
     const getStatusColor = (status) => {
@@ -1340,7 +1370,11 @@ const SalaryAdvanceManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1480,7 +1514,10 @@ const SalaryAdvanceManagementPage = () => {
                                             <SearchableEmployeeDropdown
                                                 employees={employees}
                                                 value={filters.employeeId}
-                                                onChange={(e) => setFilters(prev => ({ ...prev, employeeId: e.target.value }))}
+                                                onChange={(e) => setFilters(prev => ({
+ ...prev,
+employeeId: e.target.value 
+}))}
                                                 placeholder="All Employees"
                                                 name="employeeId"
                                             />
@@ -2270,7 +2307,10 @@ const SalaryAdvanceManagementPage = () => {
 
                                 {/* Detailed Table */}
                                 {tableData.advance_data.length > 0 ? (
-                                    <div className="table-responsive" style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                                    <div className="table-responsive" style={{
+ maxHeight: '500px',
+overflowY: 'auto' 
+}}>
                                         <Table striped hover size="sm">
                                             <thead className="bg-light sticky-top">
                                                 <tr>
@@ -2667,7 +2707,10 @@ const SalaryAdvanceManagementPage = () => {
                                         <SearchableEmployeeDropdown
                                             employees={employees}
                                             value={exportFilters.employee_id}
-                                            onChange={(e) => setExportFilters({ ...exportFilters, employee_id: e.target.value })}
+                                            onChange={(e) => setExportFilters({
+ ...exportFilters,
+employee_id: e.target.value 
+})}
                                             placeholder="All Employees"
                                             name="employee_id"
                                         />
@@ -2931,7 +2974,10 @@ const SalaryAdvanceManagementPage = () => {
                                     <SearchableEmployeeDropdown
                                         employees={employees}
                                         value={periodicExportFilters.employee_id}
-                                        onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, employee_id: e.target.value })}
+                                        onChange={(e) => setPeriodicExportFilters({
+ ...periodicExportFilters,
+employee_id: e.target.value 
+})}
                                         placeholder="All Employees"
                                         name="employee_id"
                                     />
@@ -2942,7 +2988,10 @@ const SalaryAdvanceManagementPage = () => {
                                     <Form.Label>Status</Form.Label>
                                     <Form.Select
                                         value={periodicExportFilters.status}
-                                        onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, status: e.target.value })}
+                                        onChange={(e) => setPeriodicExportFilters({
+ ...periodicExportFilters,
+status: e.target.value 
+})}
                                     >
                                         <option value="">All Status</option>
                                         <option value="PENDING">Pending</option>
@@ -2958,7 +3007,10 @@ const SalaryAdvanceManagementPage = () => {
                                     <Form.Label>Pay Period</Form.Label>
                                     <Form.Select
                                         value={periodicExportFilters.pay_period_id}
-                                        onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, pay_period_id: e.target.value })}
+                                        onChange={(e) => setPeriodicExportFilters({
+ ...periodicExportFilters,
+pay_period_id: e.target.value 
+})}
                                         disabled={!periodicExportFilters.company}
                                     >
                                         <option value="">All Periods</option>

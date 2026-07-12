@@ -6,8 +6,13 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { costCenterApi } from '../../utils/costCenterApi';
 
 const empty = {
-    cost_center_name: '', short_name: '', cost_center_type: '', is_active: true,
-    cost_center_location: '', cost_center_project: '', manager: '',
+    cost_center_name: '',
+short_name: '',
+cost_center_type: '',
+is_active: true,
+    cost_center_location: '',
+cost_center_project: '',
+manager: '',
 };
 
 const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide, onSave, submitting, error = '' }) => {
@@ -54,24 +59,39 @@ const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide
     }, [show, companyId]);
 
     const typeOptions = useMemo(
-        () => types.map((t) => ({ label: t.type_name, value: t.id })),
+        () => types.map((t) => ({
+ label: t.type_name,
+value: t.id 
+})),
         [types]
     );
     const locationOptions = useMemo(
-        () => locations.map((l) => ({ label: l.location_name, value: l.id })),
+        () => locations.map((l) => ({
+ label: l.location_name,
+value: l.id 
+})),
         [locations]
     );
     const projectOptions = useMemo(
-        () => projects.map((p) => ({ label: `${p.project_name} (${p.project_code})`, value: p.project_code })),
+        () => projects.map((p) => ({
+ label: `${p.project_name} (${p.project_code})`,
+value: p.project_code 
+})),
         [projects]
     );
     const managerOptions = useMemo(
-        () => employees.map((e) => ({ label: `${e.employee_full_name} (${e.employee_id})`, value: e.employee_id })),
+        () => employees.map((e) => ({
+ label: `${e.employee_full_name} (${e.employee_id})`,
+value: e.employee_id 
+})),
         [employees]
     );
 
     const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
+        setFormData((p) => ({
+ ...p,
+[field]: value 
+}));
         if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
     };
 

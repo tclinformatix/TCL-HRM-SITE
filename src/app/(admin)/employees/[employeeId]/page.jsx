@@ -119,7 +119,11 @@ const EmployeeDetailsPage = () => {
 
     // ✅ MODAL: State for delete confirmation modal (for sidebar button)
     const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Lookup data states
     const [companies, setCompanies] = useState([]);
@@ -158,8 +162,16 @@ const EmployeeDetailsPage = () => {
 
     // Optimized alert function
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchEmployeeDetails = useCallback(async () => {
@@ -419,7 +431,10 @@ const EmployeeDetailsPage = () => {
             const ChartComponent = type === 'doughnut' ? Doughnut : type === 'bar' ? Bar : PolarArea;
 
             return (
-                <div style={{ width: '100%', height: `${height}px` }}>
+                <div style={{
+ width: '100%',
+height: `${height}px` 
+}}>
                     <ChartComponent
                         ref={chartRef}
                         data={chartConfig.data}
@@ -512,7 +527,10 @@ const EmployeeDetailsPage = () => {
                             title: {
                                 display: true,
                                 text: 'Number of Days',
-                                font: { size: 14, weight: 'bold' }
+                                font: {
+ size: 14,
+weight: 'bold' 
+}
                             }
                         },
                         x: {
@@ -1440,7 +1458,10 @@ const EmployeeDetailsPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('daily')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
@@ -1454,7 +1475,10 @@ const EmployeeDetailsPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('weekly')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
@@ -1468,7 +1492,10 @@ const EmployeeDetailsPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('monthly')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
@@ -1482,7 +1509,10 @@ const EmployeeDetailsPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('custom_range')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-search-broken" className="fs-40 text-info mb-3" />
@@ -1512,7 +1542,10 @@ const EmployeeDetailsPage = () => {
                             Employee {attendanceReportData?.report_type === 'daily' ? 'Daily' : attendanceReportData?.report_type === 'weekly' ? 'Weekly' : attendanceReportData?.report_type === 'monthly' ? 'Monthly' : ''} Report
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         {attendanceReportLoading ? (
                             <div className="text-center py-5">
                                 <Spinner animation="border" variant="primary" />
@@ -1621,7 +1654,11 @@ const EmployeeDetailsPage = () => {
                                                         <div className="mt-3">
                                                             <h6>Notes</h6>
                                                             <div className="bg-light rounded p-3">
-                                                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                                                <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit',
+fontSize: '14px' 
+}}>
                                                                     {attendanceReportData.attendance_data.notes}
                                                                 </pre>
                                                             </div>

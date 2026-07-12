@@ -33,10 +33,22 @@ const DecisionsTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     decisionApi.utils,
     {
-      decision_type_choice: { default: {}, deps: [projectCode] },
-      decision_status_choice: { default: {}, deps: [projectCode] },
-      risk_level: { default: {}, deps: [projectCode] },
-      meetings: { default: [], deps: [projectCode] }
+      decision_type_choice: {
+ default: {},
+deps: [projectCode] 
+},
+      decision_status_choice: {
+ default: {},
+deps: [projectCode] 
+},
+      risk_level: {
+ default: {},
+deps: [projectCode] 
+},
+      meetings: {
+ default: [],
+deps: [projectCode] 
+}
     },
     { skipMount: true }
   )
@@ -47,8 +59,14 @@ const DecisionsTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     meetingApi.utils,
     {
-      portfolio: { default: [], deps: [projectCode] },
-      program: { default: [], deps: [projectCode] }
+      portfolio: {
+ default: [],
+deps: [projectCode] 
+},
+      program: {
+ default: [],
+deps: [projectCode] 
+}
     },
     { skipMount: true }
   )
@@ -58,7 +76,10 @@ const DecisionsTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     stakeholderApi.utils,
     {
-      employee: { default: [], deps: [projectCode] }
+      employee: {
+ default: [],
+deps: [projectCode] 
+}
     },
     { skipMount: true }
   )
@@ -208,7 +229,10 @@ const DecisionsTab = ({ projectCode, can }) => {
         pagination={pagination}
         tableLoading={loading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={projectCode}
         onRowClick={(r) => {

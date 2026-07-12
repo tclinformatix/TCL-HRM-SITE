@@ -51,5 +51,8 @@ export const useDependenciesTableConfig = ({
     [isLocked, deleteDependency, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

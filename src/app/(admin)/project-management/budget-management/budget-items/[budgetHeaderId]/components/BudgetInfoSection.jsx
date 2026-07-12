@@ -109,7 +109,10 @@ const BudgetInfoSection = ({
             <DetailsField label="VAT (%)" xl={3} lg={4} sm={6}>
                 {data?.vat !== undefined && data?.vat !== null ? (
                     <span className="font-monospace">
-                        {Number(data.vat).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}%
+                        {Number(data.vat).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}%
                     </span>
                 ) : (
                     '—'
@@ -156,7 +159,10 @@ const BudgetInfoSection = ({
                             <button
                                 type="button"
                                 className="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1"
-                                style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
+                                style={{
+ fontSize: '0.7rem',
+letterSpacing: '0.06em' 
+}}
                                 onClick={toggleVersions}
                                 aria-expanded={versionsOpen}
                             >

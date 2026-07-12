@@ -73,7 +73,12 @@ const PeriodicExportModal = ({
                             <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                             <Form.Select
                                 value={periodicExportFilters.company}
-                                onChange={(e) => handleFilterChange({ target: { name: 'company', value: e.target.value } })}
+                                onChange={(e) => handleFilterChange({
+ target: {
+ name: 'company',
+value: e.target.value 
+} 
+})}
                                 required
                                 isInvalid={!periodicExportFilters.company && periodicExportError}
                             >
@@ -114,7 +119,10 @@ const PeriodicExportModal = ({
                             <SearchableEmployeeDropdown
                                 employees={employees}
                                 value={periodicExportFilters.employee_id}
-                                onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, employee_id: e.target.value })}
+                                onChange={(e) => setPeriodicExportFilters({
+ ...periodicExportFilters,
+employee_id: e.target.value 
+})}
                                 placeholder="All Employees"
                                 name="employee_id"
                             />
@@ -127,7 +135,10 @@ const PeriodicExportModal = ({
                             <Form.Label>Status (Optional)</Form.Label>
                             <Form.Select
                                 value={periodicExportFilters.status}
-                                onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, status: e.target.value })}
+                                onChange={(e) => setPeriodicExportFilters({
+ ...periodicExportFilters,
+status: e.target.value 
+})}
                             >
                                 <option value="">All Status</option>
                                 <option value="PENDING">Pending</option>
@@ -144,7 +155,10 @@ const PeriodicExportModal = ({
                             <Form.Label>Pay Period (Optional)</Form.Label>
                             <Form.Select
                                 value={periodicExportFilters.pay_period_id}
-                                onChange={(e) => setPeriodicExportFilters({ ...periodicExportFilters, pay_period_id: e.target.value })}
+                                onChange={(e) => setPeriodicExportFilters({
+ ...periodicExportFilters,
+pay_period_id: e.target.value 
+})}
                                 disabled={!periodicExportFilters.company}
                             >
                                 <option value="">All Periods</option>

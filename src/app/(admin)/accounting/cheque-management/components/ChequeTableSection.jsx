@@ -124,7 +124,10 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   const openEdit = async (r) => {
     if (!uiPermissions.canUpdate) return showAlert('You do not have permission to edit cheques', 'warning')
     try {
-      setActionLoading({ id: r.id, key: 'edit' })
+      setActionLoading({
+ id: r.id,
+key: 'edit' 
+})
       const detail = await chequeApi.cheques.get(r.id)
       setEditCheque(detail?.data ?? detail)
     } catch (e) {
@@ -142,7 +145,10 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const runSimpleAction = async (cheque, key) => {
     try {
-      setActionLoading({ id: cheque.id, key })
+      setActionLoading({
+ id: cheque.id,
+key 
+})
       await chequeApi.cheques[key](cheque.id)
       showAlert('Done', 'success')
       fetchData()
@@ -157,7 +163,10 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     if (act.key === 'deposit') {
       setDepositChoiceCheque(cheque)
     } else if (act.needs) {
-      setAction({ cheque, ...act })
+      setAction({
+ cheque,
+...act 
+})
     } else {
       runSimpleAction(cheque, act.key)
     }
@@ -188,10 +197,22 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
   const filterFieldMeta = useMemo(() => {
     return isPdc
-      ? [{ key: 'direction', label: 'Direction', options: DIRECTIONS }]
+      ? [{
+ key: 'direction',
+label: 'Direction',
+options: DIRECTIONS 
+}]
       : [
-          { key: 'direction', label: 'Direction', options: DIRECTIONS },
-          { key: 'status', label: 'Status', options: CHEQUE_STATUSES },
+          {
+ key: 'direction',
+label: 'Direction',
+options: DIRECTIONS 
+},
+          {
+ key: 'status',
+label: 'Status',
+options: CHEQUE_STATUSES 
+},
         ]
   }, [isPdc])
 
@@ -287,7 +308,10 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
           searchText={searchText}
           onSearchChange={setSearchText}
           pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={(r) => setDetailId(r.id)}
           rowClassName="entity-list-row cursor-pointer"

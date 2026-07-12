@@ -24,17 +24,64 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, T
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const COST_NATURE = [{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }]
+const COST_NATURE = [{
+ value: 'capex',
+label: 'CAPEX' 
+}, {
+ value: 'opex',
+label: 'OPEX' 
+}]
 const COST_TYPE = [
-  { value: 'labor', label: 'Labor' }, { value: 'equipment', label: 'Equipment' }, { value: 'procurement', label: 'Procurement' },
-  { value: 'subcontract', label: 'Subcontract' }, { value: 'operational', label: 'Operational' }, { value: 'overhead', label: 'Overhead' }, { value: 'other', label: 'Other' },
+  {
+ value: 'labor',
+label: 'Labor' 
+}, {
+ value: 'equipment',
+label: 'Equipment' 
+}, {
+ value: 'procurement',
+label: 'Procurement' 
+},
+  {
+ value: 'subcontract',
+label: 'Subcontract' 
+}, {
+ value: 'operational',
+label: 'Operational' 
+}, {
+ value: 'overhead',
+label: 'Overhead' 
+}, {
+ value: 'other',
+label: 'Other' 
+},
 ]
 const SUB_TABS = [
-  { eventKey: 'lines', label: 'Lines', icon: 'solar:list-broken' },
-  { eventKey: 'variance', label: 'Variance', icon: 'solar:graph-up-broken' },
-  { eventKey: 'cashflow', label: 'Cashflow', icon: 'solar:chart-2-broken' },
-  { eventKey: 'forecast', label: 'Rolling Forecast', icon: 'solar:compass-broken' },
-  { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
+  {
+ eventKey: 'lines',
+label: 'Lines',
+icon: 'solar:list-broken' 
+},
+  {
+ eventKey: 'variance',
+label: 'Variance',
+icon: 'solar:graph-up-broken' 
+},
+  {
+ eventKey: 'cashflow',
+label: 'Cashflow',
+icon: 'solar:chart-2-broken' 
+},
+  {
+ eventKey: 'forecast',
+label: 'Rolling Forecast',
+icon: 'solar:compass-broken' 
+},
+  {
+ eventKey: 'categories',
+label: 'Categories',
+icon: 'solar:widget-broken' 
+},
 ]
 const BudgetTab = ({ projectCode, companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('project-budget', [
@@ -111,7 +158,10 @@ const BudgetTab = ({ projectCode, companyId }) => {
   useEffect(() => { loadVersionDetail(versionId); loadLines(versionId) }, [versionId, loadVersionDetail, loadLines])
   useEffect(() => { if (companyId) budgetCategoryApi.list(companyId).then((d) => setCategories(d?.results || d || [])).catch(() => {}) }, [companyId])
 
-  const categoryOptions = useMemo(() => categories.map((c) => ({ value: String(c.id), label: c.name })), [categories])
+  const categoryOptions = useMemo(() => categories.map((c) => ({
+ value: String(c.id),
+label: c.name 
+})), [categories])
   const isDraft = version?.status === 'draft'
 
   const act = async (fn, msg) => {
@@ -254,7 +304,10 @@ const BudgetTab = ({ projectCode, companyId }) => {
           {/* FORECAST */}
           {activeTab === 'forecast' && (
             <>
-              <div className="d-flex justify-content-end mb-3">{can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" onClick={async () => { try { await forecastApi.recompute({ budget: budget.id, version: versionId }); showToast('Forecast recomputed.', 'success'); loadForecasts() } catch (err) { showToast(err.message, 'danger') } }}>Recompute (EAC)</AppButton>}</div>
+              <div className="d-flex justify-content-end mb-3">{can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" onClick={async () => { try { await forecastApi.recompute({
+ budget: budget.id,
+version: versionId 
+}); showToast('Forecast recomputed.', 'success'); loadForecasts() } catch (err) { showToast(err.message, 'danger') } }}>Recompute (EAC)</AppButton>}</div>
               {!latestForecast ? <InfoAlert variant="info" className="mb-0">No rolling forecast yet. Recompute to estimate EAC from CPI.</InfoAlert> : (
                 <>
                   <Row className="g-3 mb-3">
@@ -468,7 +521,10 @@ const CashflowView = ({ budget, versionId, cashflow, reload, can }) => {
     },
   }), [])
 
-  const generate = async () => { setGenerating(true); try { await cashflowApi.generate({ budget: budget.id, version: versionId }); showToast('Cashflow generated.', 'success'); reload() } catch (err) { showToast(err.message, 'danger') } finally { setGenerating(false) } }
+  const generate = async () => { setGenerating(true); try { await cashflowApi.generate({
+ budget: budget.id,
+version: versionId 
+}); showToast('Cashflow generated.', 'success'); reload() } catch (err) { showToast(err.message, 'danger') } finally { setGenerating(false) } }
   return (
     <>
       <div className="d-flex justify-content-end mb-3">{can.update && <AppButton variant="soft-primary" size="sm" icon="solar:refresh-broken" loading={generating} onClick={generate}>Generate Cashflow</AppButton>}</div>
@@ -509,13 +565,26 @@ const CategoriesView = ({ companyId, categories, reload, can }) => {
 const CreateBudgetModal = ({ show, onHide, projectCode, companyId, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ title: '', budget_class: 'mixed', description: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ title: '',
+budget_class: 'mixed',
+description: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
-    try { const r = await budgetApi.create({ project: projectCode, company: companyId, title: form.title.trim(), budget_class: form.budget_class, description: form.description }); showToast('Budget created (v1 draft).', 'success'); onSuccess(r?.data || r); onHide() }
+    try { const r = await budgetApi.create({
+ project: projectCode,
+company: companyId,
+title: form.title.trim(),
+budget_class: form.budget_class,
+description: form.description 
+}); showToast('Budget created (v1 draft).', 'success'); onSuccess(r?.data || r); onHide() }
     catch (err) { showToast(err.message || 'Failed to create budget.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -524,7 +593,16 @@ const CreateBudgetModal = ({ show, onHide, projectCode, companyId, onSuccess }) 
       <Form onSubmit={submit}>
         <Modal.Body>
           <div className="mb-3"><Form.Label>Title <span className="text-danger">*</span></Form.Label><Form.Control value={form.title} onChange={(e) => set('title', e.target.value)} autoFocus /></div>
-          <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'capex', label: 'CAPEX' }, { value: 'opex', label: 'OPEX' }, { value: 'mixed', label: 'Mixed' }]} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
+          <div className="mb-3"><UniversalSearchableDropdown options={[{
+ value: 'capex',
+label: 'CAPEX' 
+}, {
+ value: 'opex',
+label: 'OPEX' 
+}, {
+ value: 'mixed',
+label: 'Mixed' 
+}]} value={form.budget_class} label="Budget Class" onChange={(e) => set('budget_class', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
           <div><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></div>
         </Modal.Body>
         <Modal.Footer className="bg-light py-2">
@@ -539,12 +617,24 @@ const CreateBudgetModal = ({ show, onHide, projectCode, companyId, onSuccess }) 
 const VersionModal = ({ show, onHide, budgetId, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ version_type: 'revised', description: '', contingency_amount: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ version_type: 'revised',
+description: '',
+contingency_amount: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
-    try { const r = await versionApi.create({ budget: budgetId, version_type: form.version_type, description: form.description, contingency_amount: form.contingency_amount === '' ? null : Number(form.contingency_amount) }); showToast('Version created.', 'success'); onSuccess(r?.data || r); onHide() }
+    try { const r = await versionApi.create({
+ budget: budgetId,
+version_type: form.version_type,
+description: form.description,
+contingency_amount: form.contingency_amount === '' ? null : Number(form.contingency_amount) 
+}); showToast('Version created.', 'success'); onSuccess(r?.data || r); onHide() }
     catch (err) { showToast(err.message || 'Failed to create version.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -552,7 +642,19 @@ const VersionModal = ({ show, onHide, budgetId, onSuccess }) => {
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">New Budget Version</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <div className="mb-3"><UniversalSearchableDropdown options={[{ value: 'original', label: 'Original' }, { value: 'revised', label: 'Revised' }, { value: 'forecast', label: 'Forecast' }, { value: 'rolling', label: 'Rolling' }]} value={form.version_type} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
+          <div className="mb-3"><UniversalSearchableDropdown options={[{
+ value: 'original',
+label: 'Original' 
+}, {
+ value: 'revised',
+label: 'Revised' 
+}, {
+ value: 'forecast',
+label: 'Forecast' 
+}, {
+ value: 'rolling',
+label: 'Rolling' 
+}]} value={form.version_type} label="Version Type" onChange={(e) => set('version_type', e.target.value)} showIcon={false} hidePlaceholderOption /></div>
           <Row className="g-3">
             <Col md={6}><Form.Label>Contingency</Form.Label><Form.Control type="number" value={form.contingency_amount} onChange={(e) => set('contingency_amount', e.target.value)} /></Col>
             <Col md={12}><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={2} value={form.description} onChange={(e) => set('description', e.target.value)} /></Col>
@@ -571,15 +673,37 @@ const LineModal = ({ show, onHide, versionId, record, categoryOptions, onSuccess
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ description: record?.description || '', category: record?.category ? String(record.category) : '', cost_nature: record?.cost_nature || 'opex', cost_type: record?.cost_type || 'other', quantity: record?.quantity ?? '', unit: record?.unit || '', unit_rate: record?.unit_rate ?? '' }) }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (!show) return; setForm({
+ description: record?.description || '',
+category: record?.category ? String(record.category) : '',
+cost_nature: record?.cost_nature || 'opex',
+cost_type: record?.cost_type || 'other',
+quantity: record?.quantity ?? '',
+unit: record?.unit || '',
+unit_rate: record?.unit_rate ?? '' 
+}) }, [show, record])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.description?.trim()) return showToast('Description is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { description: form.description.trim(), category: form.category || null, cost_nature: form.cost_nature, cost_type: form.cost_type, quantity: form.quantity === '' ? null : Number(form.quantity), unit: form.unit || null, unit_rate: form.unit_rate === '' ? null : Number(form.unit_rate) }
-      if (isEdit) await lineApi.update(record.id, body); else await lineApi.create({ version: versionId, ...body })
+      const body = {
+ description: form.description.trim(),
+category: form.category || null,
+cost_nature: form.cost_nature,
+cost_type: form.cost_type,
+quantity: form.quantity === '' ? null : Number(form.quantity),
+unit: form.unit || null,
+unit_rate: form.unit_rate === '' ? null : Number(form.unit_rate) 
+}
+      if (isEdit) await lineApi.update(record.id, body); else await lineApi.create({
+ version: versionId,
+...body 
+})
       showToast(`Line ${isEdit ? 'updated' : 'added'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save line.', 'danger') } finally { setSubmitting(false) }
   }
@@ -613,14 +737,31 @@ const LineModal = ({ show, onHide, versionId, record, categoryOptions, onSuccess
 const BudgetCategoryModal = ({ show, onHide, companyId, categories, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ name: '', code: '', cost_nature: 'opex', parent: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
-  const parentOptions = useMemo(() => categories.map((c) => ({ value: String(c.id), label: c.name })), [categories])
+  useEffect(() => { if (show) setForm({
+ name: '',
+code: '',
+cost_nature: 'opex',
+parent: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
+  const parentOptions = useMemo(() => categories.map((c) => ({
+ value: String(c.id),
+label: c.name 
+})), [categories])
   const submit = async (e) => {
     e.preventDefault()
     if (!form.name?.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
-    try { await budgetCategoryApi.create({ company: companyId, name: form.name.trim(), code: form.code || undefined, cost_nature: form.cost_nature, parent: form.parent || null }); showToast('Category created.', 'success'); onSuccess(); onHide() }
+    try { await budgetCategoryApi.create({
+ company: companyId,
+name: form.name.trim(),
+code: form.code || undefined,
+cost_nature: form.cost_nature,
+parent: form.parent || null 
+}); showToast('Category created.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to create category.', 'danger') } finally { setSubmitting(false) }
   }
   return (

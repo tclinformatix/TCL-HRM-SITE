@@ -90,7 +90,10 @@ export default function AddMemberModal({
               <UniversalSearchableDropdown
                 options={resourceOptions}
                 value={form.resource}
-                onChange={(e) => setForm(prev => ({ ...prev, resource: e.target.value }))}
+                onChange={(e) => setForm(prev => ({
+ ...prev,
+resource: e.target.value 
+}))}
                 placeholder="Select resource..."
                 showIcon={false}
                 compact
@@ -100,7 +103,10 @@ export default function AddMemberModal({
               <Form.Label className="fs-12 text-muted mb-1">Role in Team</Form.Label>
               <Form.Control
                 value={form.role_in_team}
-                onChange={(e) => setForm(prev => ({ ...prev, role_in_team: e.target.value }))}
+                onChange={(e) => setForm(prev => ({
+ ...prev,
+role_in_team: e.target.value 
+}))}
                 placeholder="e.g. Site Engineer"
               />
             </Col>
@@ -112,7 +118,10 @@ export default function AddMemberModal({
                 max="100"
                 step="1"
                 value={form.allocation_default}
-                onChange={(e) => setForm(prev => ({ ...prev, allocation_default: e.target.value }))}
+                onChange={(e) => setForm(prev => ({
+ ...prev,
+allocation_default: e.target.value 
+}))}
               />
             </Col>
             <Col md={4}>
@@ -120,7 +129,10 @@ export default function AddMemberModal({
               <Form.Control
                 type="date"
                 value={form.active_from}
-                onChange={(e) => setForm(prev => ({ ...prev, active_from: e.target.value }))}
+                onChange={(e) => setForm(prev => ({
+ ...prev,
+active_from: e.target.value 
+}))}
               />
             </Col>
             <Col md={4}>
@@ -128,7 +140,10 @@ export default function AddMemberModal({
               <Form.Control
                 type="date"
                 value={form.active_to}
-                onChange={(e) => setForm(prev => ({ ...prev, active_to: e.target.value }))}
+                onChange={(e) => setForm(prev => ({
+ ...prev,
+active_to: e.target.value 
+}))}
               />
             </Col>
           </Row>

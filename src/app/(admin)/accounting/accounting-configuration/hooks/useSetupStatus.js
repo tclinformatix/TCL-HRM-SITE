@@ -62,7 +62,10 @@ export const useSetupStatus = (companyId) => {
                 }
 
                 if (!step.getStatus) {
-                    return [step.key, { status: step.pending ? 'pending' : 'not-started', summary: step.description }];
+                    return [step.key, {
+ status: step.pending ? 'pending' : 'not-started',
+summary: step.description 
+}];
                 }
                 try {
                     if (utilError && step.key !== 'config' && step.key !== 'module-gl') {

@@ -36,7 +36,10 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
           if (list.length > 0) {
             // Pre-select current frozen/active or first baseline
             const activeBl = list.find((b) => b.is_current) || list[0]
-            setForm((f) => ({ ...f, scope_baseline: activeBl.id }))
+            setForm((f) => ({
+ ...f,
+scope_baseline: activeBl.id 
+}))
           }
         })
         .catch((err) => showToast(err.message || 'Failed to load baselines.', 'danger'))
@@ -44,7 +47,10 @@ export default function CreateCRModal({ show, onHide, projectCode, changeTypeOpt
     }
   }, [show, projectCode, changeTypeOptions])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

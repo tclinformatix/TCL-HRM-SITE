@@ -24,7 +24,10 @@ export const useMyAssetRequestTableConfig = ({ onDelete, onView, onHistory }) =>
         key: 'description',
         label: 'Description',
         render: (value) => (
-          <div className="fs-13 text-dark" style={{ minWidth: '80px', whiteSpace: 'normal' }}>
+          <div className="fs-13 text-dark" style={{
+ minWidth: '80px',
+whiteSpace: 'normal' 
+}}>
             {truncateText(value || '—', 25)}
           </div>
         ),
@@ -99,5 +102,8 @@ export const useMyAssetRequestTableConfig = ({ onDelete, onView, onHistory }) =>
     [onDelete, onView, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

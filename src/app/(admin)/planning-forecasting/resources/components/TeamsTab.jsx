@@ -24,7 +24,10 @@ const PAGE_SIZE = 10
 
 const TeamsTab = ({ companyId, can }) => {
   const { can: moduleCan } = useModulePermissions('resource-team')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+  const activeCan = useMemo(() => ({
+ ...moduleCan,
+...can 
+}), [moduleCan, can])
 
   const [detail, setDetail] = useState(null)
 
@@ -211,7 +214,10 @@ const TeamsTab = ({ companyId, can }) => {
           searchText={searchText}
           onSearchChange={setSearchText}
           pageSize={pageSize}
-          onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+          onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           company={companyId}
           onRowClick={openDetails}

@@ -66,7 +66,11 @@ const TaxBracketPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -93,13 +97,19 @@ const TaxBracketPage = () => {
 
     // Parse amount range string "0.00 - 350000.00" into min and max amounts
     const parseAmountRange = (amountRange) => {
-        if (!amountRange) return { min: 0, max: null };
+        if (!amountRange) return {
+ min: 0,
+max: null 
+};
 
         const parts = amountRange.split(' - ');
         const min = parseFloat(parts[0]) || 0;
         const max = parts[1] ? parseFloat(parts[1]) : null;
 
-        return { min, max };
+        return {
+ min,
+max 
+};
     };
 
     // Get min and max amounts from a tax bracket
@@ -114,12 +124,23 @@ const TaxBracketPage = () => {
             // If the bracket has amount_range field
             return parseAmountRange(bracket.amount_range);
         }
-        return { min: 0, max: null };
+        return {
+ min: 0,
+max: null 
+};
     };
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -491,11 +512,23 @@ const TaxBracketPage = () => {
 
     const getGenderBadge = (gender) => {
         const genderConfig = {
-            male: { bg: 'info', text: 'Male', icon: 'solar:user-broken' },
-            female: { className: 'badge bg-pink fs-12', text: 'Female', icon: 'solar:user-broken' }
+            male: {
+ bg: 'info',
+text: 'Male',
+icon: 'solar:user-broken' 
+},
+            female: {
+ className: 'badge bg-pink fs-12',
+text: 'Female',
+icon: 'solar:user-broken' 
+}
         };
 
-        const config = genderConfig[gender] || { bg: 'secondary', text: gender, icon: 'solar:user-broken' };
+        const config = genderConfig[gender] || {
+ bg: 'secondary',
+text: gender,
+icon: 'solar:user-broken' 
+};
 
         return (
             <Badge bg={config.bg} className="fs-12">
@@ -513,7 +546,10 @@ const TaxBracketPage = () => {
     const handleBulkInputChange = (index, name, value) => {
         setBulkCreateData(prev => ({
             tax_brackets: prev.tax_brackets.map((bracket, i) =>
-                i === index ? { ...bracket, [name]: value } : bracket
+                i === index ? {
+ ...bracket,
+[name]: value 
+} : bracket
             )
         }));
     };
@@ -655,7 +691,11 @@ const TaxBracketPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1569,7 +1609,10 @@ const TaxBracketPage = () => {
                             <p className="text-muted">Add multiple tax brackets at once for efficient setup.</p>
                         </div>
 
-                        <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                        <div style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                             {bulkCreateData.tax_brackets.map((bracket, index) => (
                                 <div key={index} className="border rounded p-3 mb-3">
                                     <div className="d-flex justify-content-between align-items-center mb-3">

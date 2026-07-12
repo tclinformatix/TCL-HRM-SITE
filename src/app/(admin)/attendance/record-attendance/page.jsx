@@ -214,10 +214,17 @@ const AttendanceRecordPage = () => {
   // Form States
   const [reportData, setReportData] = useState(null)
   const [companyReportData, setCompanyReportData] = useState(null)
-  const [selectedNotesObj, setSelectedNotesObj] = useState({ notes: '', remarks: '' })
+  const [selectedNotesObj, setSelectedNotesObj] = useState({
+ notes: '',
+remarks: '' 
+})
 
   // Alert State
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+})
 
   // Stats visibility state (hidden by default)
   const [showStats, setShowStats] = useState(false)
@@ -244,13 +251,24 @@ const AttendanceRecordPage = () => {
 
   // Optimized loading state setter
   const updateLoadingState = useCallback((key, value) => {
-    setLoadingStates((prev) => ({ ...prev, [key]: value }))
+    setLoadingStates((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }, [])
 
   // Optimized alert function
   const showAlert = useCallback((message, type, duration = 4000) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), duration)
+    setAlert({
+ show: true,
+message,
+type 
+})
+    setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), duration)
   }, [])
 
   // Only abort for attendance records (when filters change rapidly)
@@ -311,7 +329,10 @@ const AttendanceRecordPage = () => {
       const ChartComponent = type === 'doughnut' ? Doughnut : type === 'bar' ? Bar : PolarArea
 
       return (
-        <div style={{ width: '100%', height: `${height}px` }}>
+        <div style={{
+ width: '100%',
+height: `${height}px` 
+}}>
           <ChartComponent
             ref={chartRef}
             data={chartConfig.data}
@@ -776,7 +797,14 @@ const AttendanceRecordPage = () => {
     const totalAttendance = presentCount + lateCount + halfDayCount
     const attendancePercentage = totalRecords > 0 ? ((totalAttendance / totalRecords) * 100).toFixed(1) : '0'
 
-    return { totalAttendance, presentCount, absentCount, lateCount, halfDayCount, attendancePercentage }
+    return {
+ totalAttendance,
+presentCount,
+absentCount,
+lateCount,
+halfDayCount,
+attendancePercentage 
+}
   }, [summaryData])
 
   // ✅ PERMISSIONS: Protected sync function
@@ -1049,7 +1077,10 @@ const AttendanceRecordPage = () => {
             name: companyName,
             location: locationName,
             department: departmentName,
-            month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+            month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', {
+ month: 'long',
+year: 'numeric' 
+}),
             report_date: selectedDate || new Date().toISOString().split('T')[0],
             filters_applied: {
               company: selectedCompany ? companyName : 'All Companies',
@@ -1162,7 +1193,10 @@ const AttendanceRecordPage = () => {
           name: companyName,
           location: locationName,
           department: departmentName,
-          month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+          month: new Date(selectedDate || new Date()).toLocaleDateString('en-US', {
+ month: 'long',
+year: 'numeric' 
+}),
           report_date: selectedDate || new Date().toISOString().split('T')[0],
           // Add filter context
           filters_applied: {
@@ -1740,7 +1774,10 @@ const AttendanceRecordPage = () => {
   }, [uiPermissions.canReport, selectedCompany, selectedDate, fetchCompanyMonthlyReport, showAlert])
 
   const handleNotesView = useCallback((notes, remarks) => {
-    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+    setSelectedNotesObj({
+ notes: notes || '',
+remarks: remarks || '' 
+})
     setShowNotesModal(true)
   }, [])
 
@@ -2053,7 +2090,10 @@ const AttendanceRecordPage = () => {
               title: {
                 display: true,
                 text: 'Number of Days',
-                font: { size: 14, weight: 'bold' },
+                font: {
+ size: 14,
+weight: 'bold' 
+},
               },
             },
             x: {
@@ -2218,7 +2258,12 @@ const AttendanceRecordPage = () => {
         },
         options: {
           plugins: { legend: { display: false } },
-          scales: { r: { beginAtZero: true, max: 100 } },
+          scales: {
+ r: {
+ beginAtZero: true,
+max: 100 
+} 
+},
         },
       }
     }
@@ -2465,7 +2510,11 @@ const AttendanceRecordPage = () => {
         {alert.show && (
           <Row>
             <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+              <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                 {alert.message}
               </Alert>
             </Col>
@@ -2586,7 +2635,10 @@ const AttendanceRecordPage = () => {
               Company Attendance Report
             </Modal.Title>
           </Modal.Header>
-          <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+          <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
             {loadingStates.report ? (
               <div className="text-center py-5">
                 <Spinner animation="border" variant="primary" />
@@ -2783,7 +2835,10 @@ const AttendanceRecordPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('daily')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}>
                   <CardBody className="text-center p-3">
@@ -2806,7 +2861,10 @@ const AttendanceRecordPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('weekly')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}>
                   <CardBody className="text-center p-3">
@@ -2827,7 +2885,10 @@ const AttendanceRecordPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('monthly')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}>
                   <CardBody className="text-center p-3">
@@ -2848,7 +2909,10 @@ const AttendanceRecordPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('custom_range')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-info')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-info')}>
                   <CardBody className="text-center p-3">
@@ -2892,7 +2956,10 @@ const AttendanceRecordPage = () => {
               Report
             </Modal.Title>
           </Modal.Header>
-          <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+          <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
             {loadingStates.report ? (
               <div className="text-center py-5">
                 <Spinner animation="border" variant="primary" />
@@ -3005,7 +3072,11 @@ const AttendanceRecordPage = () => {
                             <div className="mt-3">
                               <h6>Notes</h6>
                               <div className="bg-light rounded p-3">
-                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit',
+fontSize: '14px' 
+}}>
                                   {reportData.attendance_data.notes}
                                 </pre>
                               </div>
@@ -3453,8 +3524,16 @@ const AttendanceRecordPage = () => {
                   </div>
                   <div className="col-6">
                     {exportReportType === 'daily'
-                      ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                      : new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                      ? new Date(selectedDate).toLocaleDateString('en-US', {
+ weekday: 'long',
+month: 'long',
+day: 'numeric',
+year: 'numeric' 
+})
+                      : new Date(selectedDate).toLocaleDateString('en-US', {
+ month: 'long',
+year: 'numeric' 
+})}
                   </div>
                   <div className="col-6">
                     <strong>Records:</strong>
@@ -3577,7 +3656,10 @@ const AttendanceRecordPage = () => {
                   <div className="col-6">
                     <strong>Month:</strong>
                   </div>
-                  <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
+                  <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', {
+ month: 'long',
+year: 'numeric' 
+})}</div>
                   <div className="col-6">
                     <strong>Records:</strong>
                   </div>
@@ -3828,7 +3910,10 @@ const AttendanceRecordPage = () => {
                 <h6 className="fw-semibold text-primary mb-2">Notes</h6>
                 {selectedNotesObj.notes ? (
                   <div className="border rounded p-3 bg-light">
-                    <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                    <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit' 
+}}>
                       {selectedNotesObj.notes}
                     </pre>
                   </div>
@@ -3841,7 +3926,10 @@ const AttendanceRecordPage = () => {
                 <h6 className="fw-semibold text-primary mb-2">Remarks</h6>
                 {selectedNotesObj.remarks ? (
                   <div className="border rounded p-3 bg-light">
-                    <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                    <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit' 
+}}>
                       {selectedNotesObj.remarks}
                     </pre>
                   </div>

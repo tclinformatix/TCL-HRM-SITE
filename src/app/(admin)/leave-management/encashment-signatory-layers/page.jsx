@@ -71,7 +71,12 @@ const MultiSelectEmployeeDropdown = ({
         <div className="position-relative">
             <div
                 className={`form-control ${isInvalid ? 'is-invalid' : ''}`}
-                style={{ cursor: 'pointer', minHeight: '38px', maxHeight: '120px', overflowY: 'auto' }}
+                style={{
+ cursor: 'pointer',
+minHeight: '38px',
+maxHeight: '120px',
+overflowY: 'auto' 
+}}
                 onClick={() => setIsOpen(!isOpen)}
             >
                 {selectedEmployees.length === 0 ? (
@@ -216,7 +221,11 @@ const EncashmentSignatoryLayerPage = () => {
     const [selectedLayer, setSelectedLayer] = useState(null);
 
     // Alert States
-    const [alert, setAlert] = useState({ show: false, message: '', variant: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+variant: '' 
+});
 
     // Form Data
     const [formData, setFormData] = useState({
@@ -302,8 +311,16 @@ const EncashmentSignatoryLayerPage = () => {
 
     // ✅ Alert Handler
     const showAlert = (message, variant = 'success') => {
-        setAlert({ show: true, message, variant });
-        setTimeout(() => setAlert({ show: false, message: '', variant: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+variant 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+variant: '' 
+}), 5000);
     };
 
     // ✅ Get Company Name
@@ -597,7 +614,11 @@ const EncashmentSignatoryLayerPage = () => {
                 {alert.show && (
                     <Alert
                         variant={alert.variant}
-                        onClose={() => setAlert({ show: false, message: '', variant: '' })}
+                        onClose={() => setAlert({
+ show: false,
+message: '',
+variant: '' 
+})}
                         dismissible
                         className="mb-3"
                     >

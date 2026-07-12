@@ -64,5 +64,15 @@ export const useCompanyFormData = (showAlert) => {
         setEntityTypeIds(null);
     }, []);
 
-    return { journals, periods, currencies, coaConfig, handleCoaConfigChange, entityTypeIds, loading, load, reset };
+    return {
+ journals,
+periods,
+currencies,
+coaConfig,
+handleCoaConfigChange,
+entityTypeIds,
+loading,
+load,
+reset 
+};
 };

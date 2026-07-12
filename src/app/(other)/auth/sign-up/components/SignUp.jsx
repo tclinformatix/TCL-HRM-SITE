@@ -250,7 +250,10 @@ const SignUp = () => {
                           className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
                           onClick={togglePasswordVisibility}
                           disabled={loading}
-                          style={{ marginTop: '12px', zIndex: 10 }}
+                          style={{
+ marginTop: '12px',
+zIndex: 10 
+}}
                         >
                           <IconifyIcon
                             icon={showPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}
@@ -277,7 +280,10 @@ const SignUp = () => {
                           className="btn btn-link position-absolute top-50 end-0 translate-middle-y me-2 p-0 border-0 bg-transparent"
                           onClick={toggleConfirmPasswordVisibility}
                           disabled={loading}
-                          style={{ marginTop: '12px', zIndex: 10 }}
+                          style={{
+ marginTop: '12px',
+zIndex: 10 
+}}
                         >
                           <IconifyIcon
                             icon={showConfirmPassword ? "solar:eye-closed-line-duotone" : "solar:eye-line-duotone"}

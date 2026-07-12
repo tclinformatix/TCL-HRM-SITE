@@ -19,29 +19,63 @@ export const PRIORITY_COLORS = {
 
 // ── Statuses and priorities as static option lists ────────────────────────────
 export const REQUISITION_STATUSES = [
-  { value: 'DRAFT',     label: 'Draft' },
-  { value: 'SUBMITTED', label: 'Submitted' },
-  { value: 'APPROVED',  label: 'Approved' },
-  { value: 'REJECTED',  label: 'Rejected' },
-  { value: 'RECIEVED',  label: 'Received' },
+  {
+ value: 'DRAFT',
+label: 'Draft' 
+},
+  {
+ value: 'SUBMITTED',
+label: 'Submitted' 
+},
+  {
+ value: 'APPROVED',
+label: 'Approved' 
+},
+  {
+ value: 'REJECTED',
+label: 'Rejected' 
+},
+  {
+ value: 'RECIEVED',
+label: 'Received' 
+},
 ]
 
 export const PRIORITY_OPTIONS = [
-  { value: 'LOW',    label: 'Low' },
-  { value: 'MEDIUM', label: 'Medium' },
-  { value: 'HIGH',   label: 'High' },
-  { value: 'URGENT', label: 'Urgent' },
+  {
+ value: 'LOW',
+label: 'Low' 
+},
+  {
+ value: 'MEDIUM',
+label: 'Medium' 
+},
+  {
+ value: 'HIGH',
+label: 'High' 
+},
+  {
+ value: 'URGENT',
+label: 'Urgent' 
+},
 ]
 
 // ── Utility helpers ───────────────────────────────────────────────────────────
 export const fmt = (v) => formatAmount(v)
 
 export const toOpt = (arr, getValue, getLabel) =>
-  arr.map((i) => ({ value: getValue(i), label: getLabel(i) }))
+  arr.map((i) => ({
+ value: getValue(i),
+label: getLabel(i) 
+}))
 
 /** Format an ISO date string to a readable local date. */
 export const fmtDate = (v) =>
-  v ? new Date(v).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' }) : '—'
+  v ? new Date(v).toLocaleDateString(undefined, {
+ year: 'numeric',
+month: 'short',
+day: '2-digit' 
+}) : '—'
 
 /** Default empty pagination state (matches PaginationBar expectations). */
 export const EMPTY_PAGINATION = {

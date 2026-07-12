@@ -85,7 +85,11 @@ const DocumentTemplatesPage = () => {
   const [generationLoading, setGenerationLoading] = useState(false)
   const [generationError, setGenerationError] = useState('')
   const [generationSuccess, setGenerationSuccess] = useState(null)
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+})
   const [designations, setDesignations] = useState([])
   const [salaryStructures, setSalaryStructures] = useState([])
   const [salaryStructuresLoading, setSalaryStructuresLoading] = useState(false)
@@ -134,8 +138,16 @@ const DocumentTemplatesPage = () => {
 
   // Alert function
   const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000)
+    setAlert({
+ show: true,
+message,
+type 
+})
+    setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000)
   }, [])
 
   // Fetch templates
@@ -734,7 +746,11 @@ const DocumentTemplatesPage = () => {
 
         {/* Alert */}
         {alert.show && (
-          <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+          <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
             {alert.message}
           </Alert>
         )}
@@ -779,7 +795,10 @@ const DocumentTemplatesPage = () => {
                         <Card
                           className="h-100 cursor-pointer border-2 hover-card"
                           onClick={() => handleTemplateClick(template)}
-                          style={{ cursor: 'pointer', transition: 'all 0.2s' }}>
+                          style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}>
                           <CardBody>
                             <div className="text-center mb-3">
                               <IconifyIcon icon="solar:document-text-broken" className="fs-48 text-primary" />
@@ -949,7 +968,10 @@ const DocumentTemplatesPage = () => {
                     </Row>
 
                     {/* Employee List */}
-                    <div className="border rounded" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                    <div className="border rounded" style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                       {employeesLoading ? (
                         <div className="text-center py-4">
                           <Spinner animation="border" size="sm" />
@@ -1529,7 +1551,10 @@ const DocumentTemplatesPage = () => {
                       <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
                       Some Issues Occurred
                     </h6>
-                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                       {generationSuccess.errors.map((error, index) => (
                         <div key={index} className="small mb-1">
                           • {error}

@@ -7,7 +7,10 @@ import CopyButton from '@/components/ui/CopyButton'
 
 export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -18,7 +21,10 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
       width: 150,
       copyable: true,
       render: (value) => (
-        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -39,7 +45,10 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
       label: 'Warehouse',
       width: 160,
       render: (value, record) => (
-        <div className="d-flex flex-column" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="d-flex flex-column" style={{
+ whiteSpace: 'normal',
+minWidth: '160px' 
+}}>
           <span className="text-dark fw-medium d-block text-wrap">{value || '—'}</span>
           <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
             {record.warehouse_code || '—'}
@@ -55,7 +64,10 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
       label: 'Project',
       width: 180,
       render: (value, record) => (
-        <div className="d-flex flex-column" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+        <div className="d-flex flex-column" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
           <span className="text-dark fw-medium d-block text-wrap">{value || '—'}</span>
           <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
             {record.project || '—'}
@@ -72,7 +84,10 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
       width: 180,
       copyable: true,
       render: (value) => (
-        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+        <div className="text-wrap text-muted font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -170,5 +185,9 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
     },
   ], [can.delete, can.auditView, onView, onDelete, onHistory])
 
-  return { columns, actions, searchPlaceholder: 'search by issue no, status...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by issue no, status...' 
+}
 }

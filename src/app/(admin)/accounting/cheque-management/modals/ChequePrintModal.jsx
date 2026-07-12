@@ -28,7 +28,10 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
 
   const templateOptions = useMemo(() => {
     return [
-      { value: '', label: 'Auto (bank / company default)' },
+      {
+ value: '',
+label: 'Auto (bank / company default)' 
+},
       ...baseOptions
     ]
   }, [baseOptions])

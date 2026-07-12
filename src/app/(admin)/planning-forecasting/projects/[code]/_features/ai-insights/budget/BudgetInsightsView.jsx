@@ -18,9 +18,21 @@ import {
 import InsightInbox from '../../../../../_features/ai/InsightInbox'
 
 const BUDGET_TARGETS = [
-  { value: 'overrun_prob', label: 'Cost-Overrun Probability', icon: 'solar:wallet-money-broken' },
-  { value: 'burn_rate', label: 'Burn Rate', icon: 'solar:fire-broken' },
-  { value: 'cashflow', label: 'Cashflow', icon: 'solar:banknote-2-broken' },
+  {
+ value: 'overrun_prob',
+label: 'Cost-Overrun Probability',
+icon: 'solar:wallet-money-broken' 
+},
+  {
+ value: 'burn_rate',
+label: 'Burn Rate',
+icon: 'solar:fire-broken' 
+},
+  {
+ value: 'cashflow',
+label: 'Cashflow',
+icon: 'solar:banknote-2-broken' 
+},
 ]
 
 const confidenceVariant = (c) => {
@@ -50,7 +62,11 @@ export default function BudgetInsightsView() {
   const pollRef = useRef(null)
 
   const loadPredictions = useCallback(async () => {
-    const d = await predictionApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL, status: 'active' }).catch(() => null)
+    const d = await predictionApi.list({
+ scope: projectCode,
+scope_level: SCOPE_LEVEL,
+status: 'active' 
+}).catch(() => null)
     const rows = d?.results || []
     const byTarget = {}
     rows.forEach((r) => { if (!byTarget[r.target]) byTarget[r.target] = r })
@@ -60,7 +76,10 @@ export default function BudgetInsightsView() {
   const loadInsights = useCallback(async () => {
     setInsightsLoading(true)
     try {
-      const d = await insightApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL }).catch(() => null)
+      const d = await insightApi.list({
+ scope: projectCode,
+scope_level: SCOPE_LEVEL 
+}).catch(() => null)
       const allInsights = d?.results || []
       const budgetInsights = allInsights.filter(
         (ins) =>
@@ -107,7 +126,11 @@ export default function BudgetInsightsView() {
   const runPrediction = useCallback(async (target) => {
     setRunning(target)
     try {
-      await predictionApi.predict({ target, scope_ref: projectCode, scope_level: SCOPE_LEVEL })
+      await predictionApi.predict({
+ target,
+scope_ref: projectCode,
+scope_level: SCOPE_LEVEL 
+})
       showToast('Prediction queued — refreshing shortly…', 'info')
       let tries = 0
       const poll = () => {

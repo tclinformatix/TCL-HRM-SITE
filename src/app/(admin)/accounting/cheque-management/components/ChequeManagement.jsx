@@ -94,14 +94,23 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
     (a) => `${a.account_number || a.id}${a.bank_name ? ` — ${a.bank_name}` : ''}`,
   )
 
-  const onCompany = useCallback((value) => patchUrl({ company: value, bank: '' }, ['page', 'page_size', 'search', 'direction', 'status']), [patchUrl])
+  const onCompany = useCallback((value) => patchUrl({
+ company: value,
+bank: '' 
+}, ['page', 'page_size', 'search', 'direction', 'status']), [patchUrl])
   const onBank = useCallback((value) => patchUrl({ bank: value }, ['page', 'page_size', 'search', 'direction', 'status']), [patchUrl])
 
   if (initLoading) {
     return <LoadingComponent subName="Accounting" title="Cheque Management" message="Loading companies…" />
   }
 
-  const shared = { companyId, bankAccount, bankAccounts, bankAccountOptions, showAlert }
+  const shared = {
+ companyId,
+bankAccount,
+bankAccounts,
+bankAccountOptions,
+showAlert 
+}
 
   return (
     <div>

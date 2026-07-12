@@ -51,7 +51,10 @@ const StructureModal = ({
   } = useModuleUtils(
     isPortfolio ? portfolioApi.utils : programApi.utils,
     {
-      status: { default: {}, deps: [show, 'static'] },
+      status: {
+ default: {},
+deps: [show, 'static'] 
+},
       employees: {
         default: {},
         deps: [show, companyId],
@@ -65,7 +68,11 @@ const StructureModal = ({
         searchParam: 'portfolio_search',
       },
     },
-    { skipMount: true, companyId, useParamsObject: true }
+    {
+ skipMount: true,
+companyId,
+useParamsObject: true 
+}
   )
 
   const statusOptions = useOpt(statusData)
@@ -108,7 +115,10 @@ const StructureModal = ({
         if (isEdit) {
           res = await portfolioApi.update(record.id, body)
         } else {
-          res = await portfolioApi.create({ company: companyId, ...body })
+          res = await portfolioApi.create({
+ company: companyId,
+...body 
+})
         }
       } else {
         const body = {
@@ -121,7 +131,10 @@ const StructureModal = ({
         if (isEdit) {
           res = await programApi.update(record.id, body)
         } else {
-          res = await programApi.create({ company: companyId, ...body })
+          res = await programApi.create({
+ company: companyId,
+...body 
+})
         }
       }
 

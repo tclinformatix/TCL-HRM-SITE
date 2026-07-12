@@ -81,7 +81,11 @@ const CompanyManagementPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // PERMISSIONS: Hook for company permissions
     const {
@@ -105,53 +109,157 @@ const CompanyManagementPage = () => {
 
     // Company types
     const COMPANY_TYPES = [
-        { value: 'PLC', label: 'Private Limited Company' },
-        { value: 'LC', label: 'Limited Company' },
-        { value: 'LLC', label: 'Limited Liability Company' },
-        { value: 'LLP', label: 'Limited Liability Partnership' },
-        { value: 'PART', label: 'Partnership' },
-        { value: 'JV', label: 'Joint Venture' },
-        { value: 'SP', label: 'Sole Proprietorship' },
-        { value: 'COOP', label: 'Cooperative' },
-        { value: 'NPO', label: 'Non-Profit Organization' },
-        { value: 'GOV', label: 'Government Agency' },
-        { value: 'NGO', label: 'Non-Governmental Organization' },
-        { value: 'CORP', label: 'Corporation' },
-        { value: 'INC', label: 'Incorporated' },
-        { value: 'S-CORP', label: 'S Corporation' },
-        { value: 'C-CORP', label: 'C Corporation' },
-        { value: 'B-CORP', label: 'Benefit Corporation' },
-        { value: 'OTHER', label: 'Other' }
+        {
+ value: 'PLC',
+label: 'Private Limited Company' 
+},
+        {
+ value: 'LC',
+label: 'Limited Company' 
+},
+        {
+ value: 'LLC',
+label: 'Limited Liability Company' 
+},
+        {
+ value: 'LLP',
+label: 'Limited Liability Partnership' 
+},
+        {
+ value: 'PART',
+label: 'Partnership' 
+},
+        {
+ value: 'JV',
+label: 'Joint Venture' 
+},
+        {
+ value: 'SP',
+label: 'Sole Proprietorship' 
+},
+        {
+ value: 'COOP',
+label: 'Cooperative' 
+},
+        {
+ value: 'NPO',
+label: 'Non-Profit Organization' 
+},
+        {
+ value: 'GOV',
+label: 'Government Agency' 
+},
+        {
+ value: 'NGO',
+label: 'Non-Governmental Organization' 
+},
+        {
+ value: 'CORP',
+label: 'Corporation' 
+},
+        {
+ value: 'INC',
+label: 'Incorporated' 
+},
+        {
+ value: 'S-CORP',
+label: 'S Corporation' 
+},
+        {
+ value: 'C-CORP',
+label: 'C Corporation' 
+},
+        {
+ value: 'B-CORP',
+label: 'Benefit Corporation' 
+},
+        {
+ value: 'OTHER',
+label: 'Other' 
+}
     ];
 
     // Status choices
     const STATUS_CHOICES = [
-        { value: 'ACTIVE', label: 'Active' },
-        { value: 'INACTIVE', label: 'Inactive' },
-        { value: 'SUSPENDED', label: 'Suspended' },
-        { value: 'DISSOLVED', label: 'Dissolved' },
-        { value: 'PENDING', label: 'Pending Approval' }
+        {
+ value: 'ACTIVE',
+label: 'Active' 
+},
+        {
+ value: 'INACTIVE',
+label: 'Inactive' 
+},
+        {
+ value: 'SUSPENDED',
+label: 'Suspended' 
+},
+        {
+ value: 'DISSOLVED',
+label: 'Dissolved' 
+},
+        {
+ value: 'PENDING',
+label: 'Pending Approval' 
+}
     ];
 
     // Countries list
     const COUNTRIES = [
-        { code: 'US', name: 'United States' },
-        { code: 'CA', name: 'Canada' },
-        { code: 'GB', name: 'United Kingdom' },
-        { code: 'AU', name: 'Australia' },
-        { code: 'DE', name: 'Germany' },
-        { code: 'FR', name: 'France' },
-        { code: 'JP', name: 'Japan' },
-        { code: 'CN', name: 'China' },
-        { code: 'IN', name: 'India' },
-        { code: 'BD', name: 'Bangladesh' },
+        {
+ code: 'US',
+name: 'United States' 
+},
+        {
+ code: 'CA',
+name: 'Canada' 
+},
+        {
+ code: 'GB',
+name: 'United Kingdom' 
+},
+        {
+ code: 'AU',
+name: 'Australia' 
+},
+        {
+ code: 'DE',
+name: 'Germany' 
+},
+        {
+ code: 'FR',
+name: 'France' 
+},
+        {
+ code: 'JP',
+name: 'Japan' 
+},
+        {
+ code: 'CN',
+name: 'China' 
+},
+        {
+ code: 'IN',
+name: 'India' 
+},
+        {
+ code: 'BD',
+name: 'Bangladesh' 
+},
         // Add more countries as needed
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // API Functions
@@ -667,7 +775,10 @@ const CompanyManagementPage = () => {
     const filterOptions = useMemo(() => {
         const statuses = [...new Set(companies.map(company => company.status).filter(Boolean))];
         const types = [...new Set(companies.map(company => company.company_type).filter(Boolean))];
-        return { statuses, types };
+        return {
+ statuses,
+types 
+};
     }, [companies]);
 
     // Filter and search
@@ -779,7 +890,11 @@ const CompanyManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1098,7 +1213,10 @@ const CompanyManagementPage = () => {
                             Add New Company
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Information">
                                 <Form>
@@ -1654,7 +1772,10 @@ const CompanyManagementPage = () => {
                             Edit Company
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same tabs structure as Add modal - content is identical */}
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Information">
@@ -2212,7 +2333,10 @@ const CompanyManagementPage = () => {
                             Company Details
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {selectedCompany && (
                             <div>
                                 {(selectedCompany.logo || selectedCompany.big_logo || selectedCompany.small_logo || selectedCompany.favicon) && (

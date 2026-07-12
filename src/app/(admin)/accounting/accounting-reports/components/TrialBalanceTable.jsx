@@ -39,11 +39,27 @@ const TrialBalanceTable = ({ movement, loading, onDrill, onOpenLedger }) => {
 
   const footerCells = rows.length
     ? [
-        { content: <span className="fw-bold">TOTAL</span>, colSpan: 2, align: 'end' },
-        { content: <span className="fw-bold">{fmt(totals.total_opening_balance)}</span>, align: 'end' },
-        { content: <span className="fw-bold">{fmt(totals.total_debit_balance)}</span>, align: 'end' },
-        { content: <span className="fw-bold">{fmt(totals.total_credit_balance)}</span>, align: 'end' },
-        { content: <span className="fw-bold">{fmt(totals.total_closing_balance)}</span>, align: 'end' },
+        {
+ content: <span className="fw-bold">TOTAL</span>,
+colSpan: 2,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold">{fmt(totals.total_opening_balance)}</span>,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold">{fmt(totals.total_debit_balance)}</span>,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold">{fmt(totals.total_credit_balance)}</span>,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold">{fmt(totals.total_closing_balance)}</span>,
+align: 'end' 
+},
       ]
     : null
 

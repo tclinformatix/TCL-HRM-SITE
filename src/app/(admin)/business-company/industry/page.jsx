@@ -37,7 +37,11 @@ const IndustryManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS: Hook for industry permissions
     const {
@@ -61,30 +65,95 @@ const IndustryManagementPage = () => {
 
     // Industry type options
     const INDUSTRY_TYPES = [
-        { value: 'IT', label: 'Information Technology' },
-        { value: 'Finance', label: 'Finance' },
-        { value: 'Healthcare', label: 'Healthcare' },
-        { value: 'Manufacturing', label: 'Manufacturing' },
-        { value: 'Retail', label: 'Retail' },
-        { value: 'Construction', label: 'Construction' },
-        { value: 'Telecommunications', label: 'Telecommunications' },
-        { value: 'Energy', label: 'Energy' },
-        { value: 'Transportation', label: 'Transportation' },
-        { value: 'Hospitality', label: 'Hospitality' },
-        { value: 'Education', label: 'Education' },
-        { value: 'Agriculture', label: 'Agriculture' },
-        { value: 'Real Estate', label: 'Real Estate' },
-        { value: 'Entertainment', label: 'Entertainment' },
-        { value: 'Media', label: 'Media' },
-        { value: 'Pharmaceuticals', label: 'Pharmaceuticals' },
-        { value: 'Automotive', label: 'Automotive' },
-        { value: 'Food & Beverage', label: 'Food & Beverage' },
-        { value: 'Other', label: 'Other' }
+        {
+ value: 'IT',
+label: 'Information Technology' 
+},
+        {
+ value: 'Finance',
+label: 'Finance' 
+},
+        {
+ value: 'Healthcare',
+label: 'Healthcare' 
+},
+        {
+ value: 'Manufacturing',
+label: 'Manufacturing' 
+},
+        {
+ value: 'Retail',
+label: 'Retail' 
+},
+        {
+ value: 'Construction',
+label: 'Construction' 
+},
+        {
+ value: 'Telecommunications',
+label: 'Telecommunications' 
+},
+        {
+ value: 'Energy',
+label: 'Energy' 
+},
+        {
+ value: 'Transportation',
+label: 'Transportation' 
+},
+        {
+ value: 'Hospitality',
+label: 'Hospitality' 
+},
+        {
+ value: 'Education',
+label: 'Education' 
+},
+        {
+ value: 'Agriculture',
+label: 'Agriculture' 
+},
+        {
+ value: 'Real Estate',
+label: 'Real Estate' 
+},
+        {
+ value: 'Entertainment',
+label: 'Entertainment' 
+},
+        {
+ value: 'Media',
+label: 'Media' 
+},
+        {
+ value: 'Pharmaceuticals',
+label: 'Pharmaceuticals' 
+},
+        {
+ value: 'Automotive',
+label: 'Automotive' 
+},
+        {
+ value: 'Food & Beverage',
+label: 'Food & Beverage' 
+},
+        {
+ value: 'Other',
+label: 'Other' 
+}
     ];
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // API Functions
@@ -399,7 +468,11 @@ const IndustryManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

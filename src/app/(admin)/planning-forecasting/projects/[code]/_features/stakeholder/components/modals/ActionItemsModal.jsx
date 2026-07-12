@@ -116,7 +116,10 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
                 as="textarea"
                 rows={2}
                 value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                onChange={(e) => setForm((f) => ({
+ ...f,
+description: e.target.value 
+}))}
                 placeholder="Describe action..."
               />
             </Col>
@@ -127,7 +130,10 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
                 value={form.owner}
                 label="Owner"
                 placeholder="Select Owner"
-                onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+                onChange={(e) => setForm((f) => ({
+ ...f,
+owner: e.target.value 
+}))}
                 showIcon={false}
               />
             </Col>
@@ -136,7 +142,10 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
               <Form.Control
                 type="date"
                 value={form.due_date}
-                onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
+                onChange={(e) => setForm((f) => ({
+ ...f,
+due_date: e.target.value 
+}))}
               />
             </Col>
 
@@ -145,7 +154,10 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
                 options={statusOptions}
                 value={form.status}
                 label="Status"
-                onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                onChange={(e) => setForm((f) => ({
+ ...f,
+status: e.target.value 
+}))}
                 showIcon={false}
                 hidePlaceholderOption
               />
@@ -156,7 +168,10 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
                 value={form.linked_risk}
                 label="Linked Risk"
                 placeholder="None"
-                onChange={(e) => setForm((f) => ({ ...f, linked_risk: e.target.value }))}
+                onChange={(e) => setForm((f) => ({
+ ...f,
+linked_risk: e.target.value 
+}))}
                 showIcon={false}
               />
             </Col>
@@ -166,7 +181,10 @@ const ActionItemsModal = ({ show, onHide, meeting, projectCode, record, onSucces
                 value={form.linked_issue}
                 label="Linked Issue"
                 placeholder="None"
-                onChange={(e) => setForm((f) => ({ ...f, linked_issue: e.target.value }))}
+                onChange={(e) => setForm((f) => ({
+ ...f,
+linked_issue: e.target.value 
+}))}
                 showIcon={false}
               />
             </Col>

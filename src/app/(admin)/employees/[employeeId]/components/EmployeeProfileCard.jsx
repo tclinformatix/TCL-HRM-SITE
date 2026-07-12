@@ -14,7 +14,13 @@ const EmployeeProfileCard = ({
     departments = [],
     designations = [],
     locations = [],
-    uiPermissions = { canView: false, canUpdate: false, canDelete: false, canExport: false, isReadOnly: true },
+    uiPermissions = {
+ canView: false,
+canUpdate: false,
+canDelete: false,
+canExport: false,
+isReadOnly: true 
+},
     onDeleteEmployee,
     deleteLoading = false,
     onPayrollExport,

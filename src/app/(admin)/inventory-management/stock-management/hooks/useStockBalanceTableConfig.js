@@ -7,7 +7,10 @@ import CopyButton from '@/components/ui/CopyButton'
 
 export const useStockBalanceTableConfig = () => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -15,7 +18,10 @@ export const useStockBalanceTableConfig = () => {
       key: 'item_name',
       label: 'Item Details',
       render: (value, record) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
+        <div className="text-wrap text-dark" style={{
+ minWidth: '180px',
+whiteSpace: 'normal' 
+}}>
           <div className="fw-semibold text-dark lh-sm">{value || '—'}</div>
           <div className="text-muted font-monospace fs-12 mt-0.5">
             SKU: {record.item_sku || '—'} <span className="text-muted-light mx-1">|</span> {record.item_category || 'Uncategorized'}
@@ -27,7 +33,10 @@ export const useStockBalanceTableConfig = () => {
       key: 'warehouse_name',
       label: 'Location Details',
       render: (value, record) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '160px', whiteSpace: 'normal' }}>
+        <div className="text-wrap text-dark" style={{
+ minWidth: '160px',
+whiteSpace: 'normal' 
+}}>
           <div className="fw-semibold lh-sm">{value || '—'}</div>
           <div className="text-muted fs-12 mt-0.5 d-flex align-items-center gap-1 justify-content-between">
             <div>
@@ -108,5 +117,9 @@ export const useStockBalanceTableConfig = () => {
     },
   ], [formatAmount])
 
-  return { columns, actions: [], searchPlaceholder: '' }
+  return {
+ columns,
+actions: [],
+searchPlaceholder: '' 
+}
 }

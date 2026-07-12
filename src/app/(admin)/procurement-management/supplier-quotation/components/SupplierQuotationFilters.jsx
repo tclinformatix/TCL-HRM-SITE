@@ -32,11 +32,31 @@ const SupplierQuotationFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'rfq', label: 'RFQ', options: rfqOptions },
-    { key: 'supplier', label: 'Supplier', options: supplierOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'rfq',
+label: 'RFQ',
+options: rfqOptions 
+},
+    {
+ key: 'supplier',
+label: 'Supplier',
+options: supplierOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {

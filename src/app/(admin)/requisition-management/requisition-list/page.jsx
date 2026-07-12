@@ -57,8 +57,14 @@ const RequisitionListPage = () => {
       companies: [],
       requisition_status: {},
       requisition_priority: {},
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
+      projects: {
+ default: [],
+deps: [company] 
+},
+      employees: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -265,7 +271,10 @@ const RequisitionListPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleRowClick}
               emptyText="No requisitions found."
               selectCompanyText="Select a company to view requisitions."

@@ -11,9 +11,21 @@ import { calendarApi } from '../utils/calendarApi'
 import { useCalendarDetailsTableConfig } from '../hooks/useCalendarDetailsTableConfig'
 
 const SUB_TABS = [
-  { eventKey: 'weekly', label: 'Weekly Template', icon: 'solar:calendar-mark-broken' },
-  { eventKey: 'holidays', label: 'Holidays', icon: 'solar:confetti-broken' },
-  { eventKey: 'shifts', label: 'Shifts', icon: 'solar:clock-circle-broken' },
+  {
+ eventKey: 'weekly',
+label: 'Weekly Template',
+icon: 'solar:calendar-mark-broken' 
+},
+  {
+ eventKey: 'holidays',
+label: 'Holidays',
+icon: 'solar:confetti-broken' 
+},
+  {
+ eventKey: 'shifts',
+label: 'Shifts',
+icon: 'solar:clock-circle-broken' 
+},
 ]
 
 const CalendarTabsSection = ({

@@ -29,8 +29,16 @@ const PhysicalCountFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
+    {
+ key: 'warehouse',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

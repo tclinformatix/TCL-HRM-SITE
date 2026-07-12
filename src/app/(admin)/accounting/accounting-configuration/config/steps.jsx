@@ -64,14 +64,26 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.currency_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} ${count === 1 ? 'currency' : 'currencies'} defined` }
-                    : { status: 'not-started', summary: 'No currency defined yet' };
+                    ? {
+ status: 'configured',
+summary: `${count} ${count === 1 ? 'currency' : 'currencies'} defined` 
+}
+                    : {
+ status: 'not-started',
+summary: 'No currency defined yet' 
+};
             }
             const res = await currencyApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
-                ? { status: 'configured', summary: `${list.length} ${list.length === 1 ? 'currency' : 'currencies'} defined` }
-                : { status: 'not-started', summary: 'No currency defined yet' };
+                ? {
+ status: 'configured',
+summary: `${list.length} ${list.length === 1 ? 'currency' : 'currencies'} defined` 
+}
+                : {
+ status: 'not-started',
+summary: 'No currency defined yet' 
+};
         },
     },
     {
@@ -87,10 +99,16 @@ export const STEPS = [
         getStatus: async (cid) => {
             const res = await accountingConfigApi.getConfigs(cid);
             const list = toArray(res?.results ?? res);
-            if (!list.length) return { status: 'not-started', summary: 'Not configured' };
+            if (!list.length) return {
+ status: 'not-started',
+summary: 'Not configured' 
+};
             const c = list[0];
             const parts = [c.coa_type, c.code_format].filter(Boolean);
-            return { status: 'configured', summary: parts.join(' · ') || 'Configured' };
+            return {
+ status: 'configured',
+summary: parts.join(' · ') || 'Configured' 
+};
         },
     },
     {
@@ -108,14 +126,26 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.fxrate_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} rate(s)` }
-                    : { status: 'optional', summary: 'Optional — for multi-currency postings' };
+                    ? {
+ status: 'configured',
+summary: `${count} rate(s)` 
+}
+                    : {
+ status: 'optional',
+summary: 'Optional — for multi-currency postings' 
+};
             }
             const res = await fxRateApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
-                ? { status: 'configured', summary: `${list.length} rate(s)` }
-                : { status: 'optional', summary: 'Optional — for multi-currency postings' };
+                ? {
+ status: 'configured',
+summary: `${list.length} rate(s)` 
+}
+                : {
+ status: 'optional',
+summary: 'Optional — for multi-currency postings' 
+};
         },
     },
 
@@ -138,11 +168,20 @@ export const STEPS = [
                 const res = await fiscalYearApi.getAll(cid);
                 list = toArray(res?.results ?? res);
             }
-            if (!list.length) return { status: 'not-started', summary: 'No fiscal year' };
+            if (!list.length) return {
+ status: 'not-started',
+summary: 'No fiscal year' 
+};
             const active = list.find((y) => y.is_active);
             return active
-                ? { status: 'configured', summary: `${active.name || 'Active year'} · active` }
-                : { status: 'incomplete', summary: `${list.length} year(s) · none active` };
+                ? {
+ status: 'configured',
+summary: `${active.name || 'Active year'} · active` 
+}
+                : {
+ status: 'incomplete',
+summary: `${list.length} year(s) · none active` 
+};
         },
     },
     {
@@ -164,11 +203,20 @@ export const STEPS = [
                 const res = await fiscalPeriodApi.getAll(cid);
                 list = toArray(res?.results ?? res);
             }
-            if (!list.length) return { status: 'not-started', summary: 'No periods' };
+            if (!list.length) return {
+ status: 'not-started',
+summary: 'No periods' 
+};
             const open = list.filter((p) => p.status === 'OPEN').length;
             return open > 0
-                ? { status: 'configured', summary: `${open}/${list.length} period(s) open` }
-                : { status: 'incomplete', summary: `${list.length} period(s) · none open` };
+                ? {
+ status: 'configured',
+summary: `${open}/${list.length} period(s) open` 
+}
+                : {
+ status: 'incomplete',
+summary: `${list.length} period(s) · none open` 
+};
         },
     },
 
@@ -188,13 +236,25 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.account_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} account(s)` }
-                    : { status: 'not-started', summary: 'No accounts created' };
+                    ? {
+ status: 'configured',
+summary: `${count} account(s)` 
+}
+                    : {
+ status: 'not-started',
+summary: 'No accounts created' 
+};
             }
             const list = toArray(await accountApi.getAll(cid));
             return list.length
-                ? { status: 'configured', summary: `${list.length} account(s)` }
-                : { status: 'not-started', summary: 'No accounts created' };
+                ? {
+ status: 'configured',
+summary: `${list.length} account(s)` 
+}
+                : {
+ status: 'not-started',
+summary: 'No accounts created' 
+};
         },
     },
     {
@@ -212,13 +272,25 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.journal_counts ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} journal(s)` }
-                    : { status: 'not-started', summary: 'No journals created' };
+                    ? {
+ status: 'configured',
+summary: `${count} journal(s)` 
+}
+                    : {
+ status: 'not-started',
+summary: 'No journals created' 
+};
             }
             const list = toArray(await voucherTypeApi.getAll(cid));
             return list.length
-                ? { status: 'configured', summary: `${list.length} journal(s)` }
-                : { status: 'not-started', summary: 'No journals created' };
+                ? {
+ status: 'configured',
+summary: `${list.length} journal(s)` 
+}
+                : {
+ status: 'not-started',
+summary: 'No journals created' 
+};
         },
     },
 
@@ -237,14 +309,26 @@ export const STEPS = [
             if (utilData && utilData.statistics && utilData.statistics.cost_centers_count != null) {
                 const count = utilData.statistics.cost_centers_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} cost center${count === 1 ? '' : 's'}` }
-                    : { status: 'not-started', summary: 'No cost centers' };
+                    ? {
+ status: 'configured',
+summary: `${count} cost center${count === 1 ? '' : 's'}` 
+}
+                    : {
+ status: 'not-started',
+summary: 'No cost centers' 
+};
             }
             const res = await costCenterApi.getAll(cid);
             const list = toArray(res?.data ?? res?.results ?? res);
             return list.length
-                ? { status: 'configured', summary: `${list.length} cost center${list.length === 1 ? '' : 's'}` }
-                : { status: 'not-started', summary: 'No cost centers' };
+                ? {
+ status: 'configured',
+summary: `${list.length} cost center${list.length === 1 ? '' : 's'}` 
+}
+                : {
+ status: 'not-started',
+summary: 'No cost centers' 
+};
         },
     },
     {
@@ -261,14 +345,26 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.sub_ledger_policies_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} active policy${count === 1 ? '' : 's'}` }
-                    : { status: 'not-started', summary: 'No policies configured' };
+                    ? {
+ status: 'configured',
+summary: `${count} active policy${count === 1 ? '' : 's'}` 
+}
+                    : {
+ status: 'not-started',
+summary: 'No policies configured' 
+};
             }
             const res = await subLedgerApi.getAll(cid);
             const list = toArray(res?.results ?? res).filter((p) => p.is_active !== false);
             return list.length
-                ? { status: 'configured', summary: `${list.length} active policy${list.length === 1 ? '' : 's'}` }
-                : { status: 'not-started', summary: 'No policies configured' };
+                ? {
+ status: 'configured',
+summary: `${list.length} active policy${list.length === 1 ? '' : 's'}` 
+}
+                : {
+ status: 'not-started',
+summary: 'No policies configured' 
+};
         },
     },
     {
@@ -286,14 +382,26 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.sub_ledger_entities_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} entit${count === 1 ? 'y' : 'ies'}` }
-                    : { status: 'optional', summary: 'Auto-created with suppliers/customers' };
+                    ? {
+ status: 'configured',
+summary: `${count} entit${count === 1 ? 'y' : 'ies'}` 
+}
+                    : {
+ status: 'optional',
+summary: 'Auto-created with suppliers/customers' 
+};
             }
             const res = await subsidiaryEntityApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
-                ? { status: 'configured', summary: `${list.length} entit${list.length === 1 ? 'y' : 'ies'}` }
-                : { status: 'optional', summary: 'Auto-created with suppliers/customers' };
+                ? {
+ status: 'configured',
+summary: `${list.length} entit${list.length === 1 ? 'y' : 'ies'}` 
+}
+                : {
+ status: 'optional',
+summary: 'Auto-created with suppliers/customers' 
+};
         },
     },
     {
@@ -310,14 +418,26 @@ export const STEPS = [
             if (utilData && utilData.statistics) {
                 const count = utilData.statistics.tax_codes_count ?? 0;
                 return count > 0
-                    ? { status: 'configured', summary: `${count} tax code${count === 1 ? '' : 's'}` }
-                    : { status: 'not-started', summary: 'No tax codes' };
+                    ? {
+ status: 'configured',
+summary: `${count} tax code${count === 1 ? '' : 's'}` 
+}
+                    : {
+ status: 'not-started',
+summary: 'No tax codes' 
+};
             }
             const res = await taxCodeApi.getAll(cid);
             const list = toArray(res?.results ?? res);
             return list.length
-                ? { status: 'configured', summary: `${list.length} tax code${list.length === 1 ? '' : 's'}` }
-                : { status: 'not-started', summary: 'No tax codes' };
+                ? {
+ status: 'configured',
+summary: `${list.length} tax code${list.length === 1 ? '' : 's'}` 
+}
+                : {
+ status: 'not-started',
+summary: 'No tax codes' 
+};
         },
     },
 
@@ -348,9 +468,18 @@ export const STEPS = [
             const proc = results[0].status === 'fulfilled' && !!results[0].value?.data;
             const treasury = results[1].status === 'fulfilled';
             const done = [proc, treasury].filter(Boolean).length;
-            if (done === 0) return { status: 'not-started', summary: 'Procurement · Treasury · Assets' };
-            if (done === 2) return { status: 'configured', summary: 'Procurement & Treasury wired' };
-            return { status: 'incomplete', summary: `${done}/2 module configs set` };
+            if (done === 0) return {
+ status: 'not-started',
+summary: 'Procurement · Treasury · Assets' 
+};
+            if (done === 2) return {
+ status: 'configured',
+summary: 'Procurement & Treasury wired' 
+};
+            return {
+ status: 'incomplete',
+summary: `${done}/2 module configs set` 
+};
         },
     },
 ];

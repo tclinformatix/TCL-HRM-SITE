@@ -23,7 +23,10 @@ const ChangeStatusModal = ({ show, account, onHide, onConfirm, submitting, error
 
   const submit = (e) => {
     e.preventDefault()
-    onConfirm({ status, note })
+    onConfirm({
+ status,
+note 
+})
   }
 
   return (

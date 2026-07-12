@@ -99,7 +99,10 @@ const StockAdjustmentDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {

@@ -58,10 +58,20 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, accounts = [], onChanged
     };
 
     const columns = [
-        { key: 'category_name', header: 'Asset Category', render: (r) => <span className="fw-medium">{r.category_name || r.category}</span> },
-        { key: 'asset_account_name', header: 'Asset Account', render: (r) => r.asset_account_name || '—' },
         {
-            key: 'actions', header: 'Actions', style: { width: 90 },
+ key: 'category_name',
+header: 'Asset Category',
+render: (r) => <span className="fw-medium">{r.category_name || r.category}</span> 
+},
+        {
+ key: 'asset_account_name',
+header: 'Asset Account',
+render: (r) => r.asset_account_name || '—' 
+},
+        {
+            key: 'actions',
+header: 'Actions',
+style: { width: 90 },
             render: (r) => (
                 uiPermissions.canUpdate && (
                     <Button variant="soft-primary" size="sm" title="Edit GL accounts" onClick={() => openEdit(r)}>

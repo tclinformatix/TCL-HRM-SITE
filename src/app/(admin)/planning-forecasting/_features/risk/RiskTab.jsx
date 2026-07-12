@@ -24,17 +24,55 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
 
-const RISK_TYPE = [{ value: 'threat', label: 'Threat' }, { value: 'opportunity', label: 'Opportunity' }]
-const RISK_STATUS = ['identified', 'assessed', 'planned', 'in_treatment', 'mitigated', 'occurred', 'closed'].map((v) => ({ value: v, label: v.replace(/_/g, ' ') }))
-const STRATEGY = ['avoid', 'transfer', 'mitigate', 'accept', 'exploit', 'enhance', 'share'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const LEVELS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))
-const SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
+const RISK_TYPE = [{
+ value: 'threat',
+label: 'Threat' 
+}, {
+ value: 'opportunity',
+label: 'Opportunity' 
+}]
+const RISK_STATUS = ['identified', 'assessed', 'planned', 'in_treatment', 'mitigated', 'occurred', 'closed'].map((v) => ({
+ value: v,
+label: v.replace(/_/g, ' ') 
+}))
+const STRATEGY = ['avoid', 'transfer', 'mitigate', 'accept', 'exploit', 'enhance', 'share'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const LEVELS = [1, 2, 3, 4, 5].map((n) => ({
+ value: String(n),
+label: String(n) 
+}))
+const SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
 const SUB_TABS = [
-  { eventKey: 'register', label: 'Register', icon: 'solar:danger-triangle-broken' },
-  { eventKey: 'matrix', label: 'Matrix & Exposure', icon: 'solar:fire-broken' },
-  { eventKey: 'issues', label: 'Issues', icon: 'solar:bug-broken' },
-  { eventKey: 'logs', label: 'Assumptions / Constraints', icon: 'solar:clipboard-list-broken' },
-  { eventKey: 'lessons', label: 'Lessons', icon: 'solar:lightbulb-broken' },
+  {
+ eventKey: 'register',
+label: 'Register',
+icon: 'solar:danger-triangle-broken' 
+},
+  {
+ eventKey: 'matrix',
+label: 'Matrix & Exposure',
+icon: 'solar:fire-broken' 
+},
+  {
+ eventKey: 'issues',
+label: 'Issues',
+icon: 'solar:bug-broken' 
+},
+  {
+ eventKey: 'logs',
+label: 'Assumptions / Constraints',
+icon: 'solar:clipboard-list-broken' 
+},
+  {
+ eventKey: 'lessons',
+label: 'Lessons',
+icon: 'solar:lightbulb-broken' 
+},
 ]
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
@@ -101,11 +139,26 @@ const RegisterView = ({ projectCode, companyId, can }) => {
                 <td className="text-capitalize">{r.response_strategy || '—'}</td>
                 <td><StatusBadge value={r.status} /></td>
                 <td className="text-end text-nowrap">
-                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => triggerConfirm({ actionName: 'Assess', message: `Are you sure you want to assess risk "${r.title || r.risk_ref}"?`, variant: 'info', onConfirm: () => act(() => riskApi.assess(r.id), 'Risk assessed successfully.') })} />}
+                  {can.update && <AppButton variant="soft-info" size="sm" icon="solar:scale-broken" title="Assess" onClick={() => triggerConfirm({
+ actionName: 'Assess',
+message: `Are you sure you want to assess risk "${r.title || r.risk_ref}"?`,
+variant: 'info',
+onConfirm: () => act(() => riskApi.assess(r.id), 'Risk assessed successfully.') 
+})} />}
                   {can.update && <AppButton variant="soft-primary" size="sm" icon="solar:shield-check-broken" title="Responses" className="ms-1" onClick={() => { setSelected(r); respModal.show() }} />}
                   {can.update && <AppButton variant="soft-secondary" size="sm" icon="solar:pen-2-broken" title="Edit" className="ms-1" onClick={() => { setSelected(r); editModal.show() }} />}
-                  {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => triggerConfirm({ actionName: 'Close', message: `Are you sure you want to close risk "${r.title || r.risk_ref}"?`, variant: 'success', onConfirm: () => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.') })} />}
-                  {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" className="ms-1" onClick={() => triggerConfirm({ actionName: 'Delete', message: `Are you sure you want to permanently delete risk "${r.title || r.risk_ref}"?`, variant: 'danger', onConfirm: () => act(() => riskApi.remove(r.id), 'Risk deleted.') })} />}
+                  {can.update && r.status !== 'closed' && <AppButton variant="soft-success" size="sm" icon="solar:check-circle-broken" title="Close" className="ms-1" onClick={() => triggerConfirm({
+ actionName: 'Close',
+message: `Are you sure you want to close risk "${r.title || r.risk_ref}"?`,
+variant: 'success',
+onConfirm: () => act(() => riskApi.close(r.id, { closure_reason: 'Closed from register' }), 'Risk closed.') 
+})} />}
+                  {can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" title="Delete" className="ms-1" onClick={() => triggerConfirm({
+ actionName: 'Delete',
+message: `Are you sure you want to permanently delete risk "${r.title || r.risk_ref}"?`,
+variant: 'danger',
+onConfirm: () => act(() => riskApi.remove(r.id), 'Risk deleted.') 
+})} />}
                 </td>
               </tr>
             ))}
@@ -123,16 +176,44 @@ const RiskModal = ({ show, onHide, projectCode, companyId, record, onSuccess }) 
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ title: record?.title || '', risk_type: record?.risk_type || 'threat', description: record?.description || '', probability_level: String(record?.probability_level || 3), impact_level: String(record?.impact_level || 3), status: record?.status || 'identified', response_strategy: record?.response_strategy || '', schedule_impact_days: record?.schedule_impact_days ?? '', cost_impact_amount: record?.cost_impact_amount ?? '' }) }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (!show) return; setForm({
+ title: record?.title || '',
+risk_type: record?.risk_type || 'threat',
+description: record?.description || '',
+probability_level: String(record?.probability_level || 3),
+impact_level: String(record?.impact_level || 3),
+status: record?.status || 'identified',
+response_strategy: record?.response_strategy || '',
+schedule_impact_days: record?.schedule_impact_days ?? '',
+cost_impact_amount: record?.cost_impact_amount ?? '' 
+}) }, [show, record])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { title: form.title.trim(), risk_type: form.risk_type, description: form.description, probability_level: Number(form.probability_level), impact_level: Number(form.impact_level), status: form.status, response_strategy: form.response_strategy || null, schedule_impact_days: form.schedule_impact_days === '' ? null : Number(form.schedule_impact_days), cost_impact_amount: form.cost_impact_amount === '' ? null : Number(form.cost_impact_amount) }
+      const body = {
+ title: form.title.trim(),
+risk_type: form.risk_type,
+description: form.description,
+probability_level: Number(form.probability_level),
+impact_level: Number(form.impact_level),
+status: form.status,
+response_strategy: form.response_strategy || null,
+schedule_impact_days: form.schedule_impact_days === '' ? null : Number(form.schedule_impact_days),
+cost_impact_amount: form.cost_impact_amount === '' ? null : Number(form.cost_impact_amount) 
+}
       if (isEdit) await riskApi.update(record.id, body)
-      else await riskApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      else await riskApi.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+...body 
+})
       showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save risk.', 'danger') } finally { setSubmitting(false) }
   }
@@ -388,7 +469,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
               No responses registered for this risk.
             </div>
           ) : (
-            <div className="border rounded" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+            <div className="border rounded" style={{
+ maxHeight: '350px',
+overflowY: 'auto' 
+}}>
               <TableView
                 data={rows}
                 columns={columns}
@@ -411,7 +495,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                   options={kindOptions}
                   value={form.response_kind || ''}
                   label="Kind"
-                  onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+response_kind: e.target.value 
+}))}
                   showIcon={false}
                   hidePlaceholderOption
                 />
@@ -422,7 +509,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                   as="textarea"
                   rows={2}
                   value={form.action_description || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+action_description: e.target.value 
+}))}
                   placeholder="Describe the action to be taken..."
                 />
               </Col>
@@ -431,7 +521,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                   options={employeeOptions}
                   value={form.owner || ''}
                   label="Owner"
-                  onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+owner: e.target.value 
+}))}
                   placeholder="Select Owner"
                   showIcon={false}
                 />
@@ -442,7 +535,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                 <Form.Control
                   type="date"
                   value={form.due_date || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+due_date: e.target.value 
+}))}
                 />
               </Col>
               <Col md={3}>
@@ -450,7 +546,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                   options={statusOptions}
                   value={form.status || ''}
                   label="Status"
-                  onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+status: e.target.value 
+}))}
                   showIcon={false}
                   hidePlaceholderOption
                 />
@@ -461,7 +560,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                   type="number"
                   step="0.001"
                   value={form.cost_estimate || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, cost_estimate: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+cost_estimate: e.target.value 
+}))}
                   placeholder="0.000"
                 />
               </Col>
@@ -470,7 +572,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                   options={effectivenessOptions}
                   value={form.effectiveness || ''}
                   label="Effectiveness"
-                  onChange={(e) => setForm((f) => ({ ...f, effectiveness: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+effectiveness: e.target.value 
+}))}
                   showIcon={false}
                   hidePlaceholderOption
                 />
@@ -483,7 +588,10 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                     as="textarea"
                     rows={2}
                     value={form.trigger_condition || ''}
-                    onChange={(e) => setForm((f) => ({ ...f, trigger_condition: e.target.value }))}
+                    onChange={(e) => setForm((f) => ({
+ ...f,
+trigger_condition: e.target.value 
+}))}
                     placeholder="e.g. Vendor delay confirmed > 7 days"
                   />
                 </Col>
@@ -527,15 +635,48 @@ const MatrixView = ({ projectCode, companyId }) => {
     const grid = {}
     for (let p = 1; p <= 5; p++) { grid[p] = {}; for (let i = 1; i <= 5; i++) grid[p][i] = 0 }
     risks.forEach((r) => { const p = r.probability_level, i = r.impact_level; if (grid[p] && grid[p][i] !== undefined) grid[p][i] += 1 })
-    return [5, 4, 3, 2, 1].map((p) => ({ name: `P${p}`, data: [1, 2, 3, 4, 5].map((i) => ({ x: `I${i}`, y: grid[p][i] })) }))
+    return [5, 4, 3, 2, 1].map((p) => ({
+ name: `P${p}`,
+data: [1, 2, 3, 4, 5].map((i) => ({
+ x: `I${i}`,
+y: grid[p][i] 
+})) 
+}))
   }, [risks])
   const options = useMemo(() => ({
-    chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit' },
+    chart: {
+ type: 'heatmap',
+toolbar: { show: false },
+fontFamily: 'inherit' 
+},
     dataLabels: { enabled: true },
-    plotOptions: { heatmap: { radius: 4, colorScale: { ranges: [
-      { from: 0, to: 0, color: '#eef0f3' }, { from: 1, to: 1, color: '#5cc184' },
-      { from: 2, to: 3, color: '#f0934e' }, { from: 4, to: 999, color: '#e96767' },
-    ] } } },
+    plotOptions: {
+ heatmap: {
+ radius: 4,
+colorScale: {
+ ranges: [
+      {
+ from: 0,
+to: 0,
+color: '#eef0f3' 
+}, {
+ from: 1,
+to: 1,
+color: '#5cc184' 
+},
+      {
+ from: 2,
+to: 3,
+color: '#f0934e' 
+}, {
+ from: 4,
+to: 999,
+color: '#e96767' 
+},
+    ] 
+} 
+} 
+},
     legend: { show: false },
   }), [])
 
@@ -593,15 +734,35 @@ const IssueModal = ({ show, onHide, projectCode, companyId, record, onSuccess })
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ title: record?.title || '', description: record?.description || '', severity: record?.severity || 'medium', status: record?.status || 'open', due_date: record?.due_date || '' }) }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (!show) return; setForm({
+ title: record?.title || '',
+description: record?.description || '',
+severity: record?.severity || 'medium',
+status: record?.status || 'open',
+due_date: record?.due_date || '' 
+}) }, [show, record])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { title: form.title.trim(), description: form.description, severity: form.severity, status: form.status, due_date: form.due_date || null }
-      if (isEdit) await issueApi.update(record.id, body); else await issueApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      const body = {
+ title: form.title.trim(),
+description: form.description,
+severity: form.severity,
+status: form.status,
+due_date: form.due_date || null 
+}
+      if (isEdit) await issueApi.update(record.id, body); else await issueApi.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+...body 
+})
       showToast(`Issue ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save issue.', 'danger') } finally { setSubmitting(false) }
   }
@@ -652,14 +813,32 @@ const ScopedLogModal = ({ show, onHide, kind, projectCode, companyId, onSuccess 
   const isAssumption = kind === 'assumption'
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm(isAssumption ? { statement: '', validity: 'pending', impact_if_false: '', status: 'open' } : { constraint_type: 'time', description: '', severity: 'medium', status: 'active' }) }, [show, isAssumption])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm(isAssumption ? {
+ statement: '',
+validity: 'pending',
+impact_if_false: '',
+status: 'open' 
+} : {
+ constraint_type: 'time',
+description: '',
+severity: 'medium',
+status: 'active' 
+}) }, [show, isAssumption])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
     try {
       const api = isAssumption ? assumptionApi : constraintApi
-      await api.create({ company: companyId, level: 'project', project: projectCode, ...form })
+      await api.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+...form 
+})
       showToast(`${isAssumption ? 'Assumption' : 'Constraint'} added.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save.', 'danger') } finally { setSubmitting(false) }
   }
@@ -718,13 +897,28 @@ const LessonsView = ({ projectCode, companyId, can }) => {
 const LessonModal = ({ show, onHide, projectCode, companyId, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ title: '', what_happened: '', what_to_improve: '', recommendation: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ title: '',
+what_happened: '',
+what_to_improve: '',
+recommendation: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
-    try { await lessonApi.create({ company: companyId, project: projectCode, title: form.title.trim(), what_happened: form.what_happened, what_to_improve: form.what_to_improve, recommendation: form.recommendation }); showToast('Lesson captured.', 'success'); onSuccess(); onHide() }
+    try { await lessonApi.create({
+ company: companyId,
+project: projectCode,
+title: form.title.trim(),
+what_happened: form.what_happened,
+what_to_improve: form.what_to_improve,
+recommendation: form.recommendation 
+}); showToast('Lesson captured.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to save lesson.', 'danger') } finally { setSubmitting(false) }
   }
   return (

@@ -35,7 +35,11 @@ const buildQuery = (params = {}) => {
 };
 
 const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
+const post = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body || {}) 
+}).then(handleApiError);
 
 // ====================================================================
 // Payment Management API — a self-contained AP module surface.
@@ -50,8 +54,15 @@ export const paymentApi = {
     payments: {
         fetch: ({ company, status, paymentType, supplier, bankAccount, dateFrom, dateTo, page, pageSize } = {}) =>
             get(`${ACC}/payment/fetch/?${buildQuery({
-                company, status, payment_type: paymentType, supplier, bank_account: bankAccount,
-                date_from: dateFrom, date_to: dateTo, page, page_size: pageSize,
+                company,
+status,
+payment_type: paymentType,
+supplier,
+bank_account: bankAccount,
+                date_from: dateFrom,
+date_to: dateTo,
+page,
+page_size: pageSize,
             })}`),
         get: (id) => get(`${ACC}/payment/${id}/get/`),
         create: (data) => post(`${ACC}/payment/create/`, data),
@@ -64,28 +75,57 @@ export const paymentApi = {
         reject: (id, rejection_reason) => post(`${ACC}/payment/${id}/reject/`, { rejection_reason }),
         cancel: (id, reason) => post(`${ACC}/payment/${id}/cancel/`, { reason }),
         reverse: (id, { reversal_date, reason } = {}) =>
-            post(`${ACC}/payment/${id}/reverse/`, { reversal_date, reason }),
+            post(`${ACC}/payment/${id}/reverse/`, {
+ reversal_date,
+reason 
+}),
     },
 
     // ---- Open payables (settlement targets) ---------------------------
     payables: {
         open: ({ supplier, company } = {}) =>
-            get(`${ACC}/payment/fetch-open-payables/?${buildQuery({ supplier, company })}`),
+            get(`${ACC}/payment/fetch-open-payables/?${buildQuery({
+ supplier,
+company 
+})}`),
     },
 
     // ---- Lookups (dropdown sources) -----------------------------------
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
         // bank endpoints require company_id; send both keys to be safe across the bank viewsets
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
+        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({
+ company,
+company_id: company,
+status: 'ACTIVE',
+page_size: 200 
+})}`),
         accounts: (company) => get(`${ACC}/account/get-accounts/?${buildQuery({ company_uuid: company })}`),
-        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({ company, is_active: true })}`),
+        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({
+ company,
+is_active: true 
+})}`),
         // Supplier master dropdown → [{ id, supplier_name }] scoped to the selected company.
         suppliers: (company) => get(`${API_BASE_URL}/api/supplier-management/supplier/dropdown/?${buildQuery({ company_id: company })}`),
-        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({ company_id: company, page_size: 200, is_active: true })}`),
-        cheques: (company) => get(`${ACC}/cheque/fetch/?${buildQuery({ company, direction: 'ISSUED', page_size: 200 })}`),
+        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({
+ company_id: company,
+page_size: 200,
+is_active: true 
+})}`),
+        cheques: (company) => get(`${ACC}/cheque/fetch/?${buildQuery({
+ company,
+direction: 'ISSUED',
+page_size: 200 
+})}`),
         projects: () => get(`${PM}/projects/fetch-projects/`),
     },
 
-    _http: { get, post, buildQuery, getHeaders, ACC, API_BASE_URL },
+    _http: {
+ get,
+post,
+buildQuery,
+getHeaders,
+ACC,
+API_BASE_URL 
+},
 };

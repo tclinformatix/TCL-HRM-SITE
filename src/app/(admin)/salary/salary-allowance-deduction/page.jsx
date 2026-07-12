@@ -42,13 +42,21 @@ const SalaryStructureAllowanceDeductionPage = () => {
     const [selectedDeductionIds, setSelectedDeductionIds] = useState([]);
     const [bulkAllowanceData, setBulkAllowanceData] = useState({ allowance_ids: [] });
     const [bulkDeductionData, setBulkDeductionData] = useState({ deduction_ids: [] });
-    const [removeItemData, setRemoveItemData] = useState({ type: '', id: '', name: '' });
+    const [removeItemData, setRemoveItemData] = useState({
+ type: '',
+id: '',
+name: '' 
+});
     const [structureSummary, setStructureSummary] = useState(null);
     const [salaryBreakdown, setSalaryBreakdown] = useState(null);
     const [customBaseSalary, setCustomBaseSalary] = useState('');
     const [submitLoading, setSubmitLoading] = useState(false);
     const [actionLoading, setActionLoading] = useState({});
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -71,8 +79,16 @@ const SalaryStructureAllowanceDeductionPage = () => {
 
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -479,7 +495,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
             return;
         }
 
-        setActionLoading({ ...actionLoading, [`allowance_${allowanceId}`]: true });
+        setActionLoading({
+ ...actionLoading,
+[`allowance_${allowanceId}`]: true 
+});
         try {
             await addAllowanceToStructure(allowanceId);
             await fetchStructureAllowances();
@@ -488,7 +507,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
-            setActionLoading({ ...actionLoading, [`allowance_${allowanceId}`]: false });
+            setActionLoading({
+ ...actionLoading,
+[`allowance_${allowanceId}`]: false 
+});
         }
     };
 
@@ -498,7 +520,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
             return;
         }
 
-        setActionLoading({ ...actionLoading, [`deduction_${deductionId}`]: true });
+        setActionLoading({
+ ...actionLoading,
+[`deduction_${deductionId}`]: true 
+});
         try {
             await addDeductionToStructure(deductionId);
             await fetchStructureDeductions();
@@ -507,7 +532,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
         } catch (error) {
             showAlert(error.message, 'danger');
         } finally {
-            setActionLoading({ ...actionLoading, [`deduction_${deductionId}`]: false });
+            setActionLoading({
+ ...actionLoading,
+[`deduction_${deductionId}`]: false 
+});
         }
     };
 
@@ -516,7 +544,11 @@ const SalaryStructureAllowanceDeductionPage = () => {
             showAlert('You do not have permission to modify salary structures', 'warning');
             return;
         }
-        setRemoveItemData({ type, id, name });
+        setRemoveItemData({
+ type,
+id,
+name 
+});
         setShowRemoveConfirmModal(true);
     };
 
@@ -664,7 +696,11 @@ const SalaryStructureAllowanceDeductionPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1299,7 +1335,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                 </div>
 
                                 <label className="form-label fw-semibold">Available Allowances ({filteredAvailableAllowances.length})</label>
-                                <div className="border rounded p-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                                <div className="border rounded p-3" style={{
+ maxHeight: '350px',
+overflowY: 'auto' 
+}}>
                                     {filteredAvailableAllowances.map((allowance) => (
                                         <div key={allowance.id} className="d-flex justify-content-between align-items-center py-2 border-bottom">
                                             <div className="d-flex align-items-center gap-3">
@@ -1408,7 +1447,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                 </div>
 
                                 <label className="form-label fw-semibold">Available Deductions ({filteredAvailableDeductions.length})</label>
-                                <div className="border rounded p-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                                <div className="border rounded p-3" style={{
+ maxHeight: '350px',
+overflowY: 'auto' 
+}}>
                                     {filteredAvailableDeductions.map((deduction) => (
                                         <div key={deduction.id} className="d-flex justify-content-between align-items-center py-2 border-bottom">
                                             <div className="d-flex align-items-center gap-3">
@@ -1514,7 +1556,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                     </AppButton>
                                 </div>
                             </div>
-                            <div className="border rounded p-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                            <div className="border rounded p-3" style={{
+ maxHeight: '350px',
+overflowY: 'auto' 
+}}>
                                 {[...allowances, ...availableAllowances]
                                     .filter((allowance, index, self) => self.findIndex(a => a.id === allowance.id) === index)
                                     .map((allowance) => (
@@ -1649,7 +1694,10 @@ const SalaryStructureAllowanceDeductionPage = () => {
                                     </AppButton>
                                 </div>
                             </div>
-                            <div className="border rounded p-3" style={{ maxHeight: '350px', overflowY: 'auto' }}>
+                            <div className="border rounded p-3" style={{
+ maxHeight: '350px',
+overflowY: 'auto' 
+}}>
                                 {[...deductions, ...availableDeductions]
                                     .filter((deduction, index, self) => self.findIndex(d => d.id === deduction.id) === index)
                                     .map((deduction) => (

@@ -27,7 +27,11 @@ const handleApiError = async (response) => {
 };
 
 export const signatoryApprovalApi = {
-    taskTypes: {journalentry: 36, boqbudgetingheader: 61, boqbudgetingversion: 63}, 
+    taskTypes: {
+journalentry: 36,
+boqbudgetingheader: 61,
+boqbudgetingversion: 63
+}, 
 
     /**
      * Get content list by model name dynamically

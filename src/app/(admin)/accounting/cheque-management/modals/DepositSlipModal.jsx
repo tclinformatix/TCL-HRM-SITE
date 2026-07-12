@@ -30,7 +30,10 @@ const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccou
   }, [show, defaultBankAccount])
 
   const change = (f, v) => {
-    setForm((p) => ({ ...p, [f]: v }))
+    setForm((p) => ({
+ ...p,
+[f]: v 
+}))
     if (errors[f]) setErrors((p) => { const n = { ...p }; delete n[f]; return n })
   }
 
@@ -48,7 +51,10 @@ const DepositSlipModal = ({ show, companyId, bankAccounts = [], defaultBankAccou
     if (!validate()) return
     try {
       setSubmitting(true)
-      await chequeApi.slips.create({ company: companyId, ...form })
+      await chequeApi.slips.create({
+ company: companyId,
+...form 
+})
       showAlert?.('Deposit slip created', 'success')
       onSaved?.()
     } catch (e) {

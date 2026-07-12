@@ -21,7 +21,11 @@ const PaymentTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
 
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
@@ -37,7 +41,13 @@ const PaymentTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
     if (!companyId) return
     try {
       setLoading(true)
-      const res = await paymentApi.payments.fetch({ company: companyId, status, paymentType, page, pageSize })
+      const res = await paymentApi.payments.fetch({
+ company: companyId,
+status,
+paymentType,
+page,
+pageSize 
+})
       setItems(toArray(res?.results ?? res?.data ?? res))
       setPagination(parsePagination(res))
     } catch (e) {
@@ -74,26 +84,52 @@ const PaymentTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
   }
 
   const handleAction = (payment, act) => {
-    if (act.needs) setAction({ payment, ...act })
+    if (act.needs) setAction({
+ payment,
+...act 
+})
     else runSimpleAction(payment, act.key)
   }
 
   const columns = [
-    { key: 'payment_no', header: 'Payment No', render: (r) => <strong>{r.payment_no}</strong> },
     {
-      key: 'payment_type', header: 'Type',
+ key: 'payment_no',
+header: 'Payment No',
+render: (r) => <strong>{r.payment_no}</strong> 
+},
+    {
+      key: 'payment_type',
+header: 'Type',
       render: (r) => <Badge bg="light" className="text-dark">{r.payment_type_display || r.payment_type}</Badge>,
     },
-    { key: 'payee', header: 'Payee', render: (r) => r.payee_name || '—' },
-    { key: 'bank_account_number', header: 'Bank A/C', render: (r) => r.bank_account_number || '—' },
-    { key: 'amount', header: 'Amount', render: (r) => <span className="fw-semibold">{fmt(r.amount)}</span> },
-    { key: 'payment_date', header: 'Date' },
     {
-      key: 'status', header: 'Status',
+ key: 'payee',
+header: 'Payee',
+render: (r) => r.payee_name || '—' 
+},
+    {
+ key: 'bank_account_number',
+header: 'Bank A/C',
+render: (r) => r.bank_account_number || '—' 
+},
+    {
+ key: 'amount',
+header: 'Amount',
+render: (r) => <span className="fw-semibold">{fmt(r.amount)}</span> 
+},
+    {
+ key: 'payment_date',
+header: 'Date' 
+},
+    {
+      key: 'status',
+header: 'Status',
       render: (r) => <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>{r.status_display || r.status}</Badge>,
     },
     {
-      key: 'actions', header: 'Actions', style: { width: 220 },
+      key: 'actions',
+header: 'Actions',
+style: { width: 220 },
       render: (r) => {
         const acts = uiPermissions.canUpdate ? allowedActions(r) : []
         return (

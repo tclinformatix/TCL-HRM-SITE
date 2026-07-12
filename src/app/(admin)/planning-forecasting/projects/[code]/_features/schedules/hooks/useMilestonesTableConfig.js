@@ -80,5 +80,8 @@ export const useMilestonesTableConfig = ({
     [can?.update, setEditingMilestone, milestoneModal, signOffMilestone, deleteMilestone, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

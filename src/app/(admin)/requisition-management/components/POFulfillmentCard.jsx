@@ -46,7 +46,10 @@ const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }
             {/* Left Side: status, flex-grow, min-w-0 */}
             <div className="text-truncate flex-grow-1 min-w-0 me-2">
               <span className="d-flex align-items-center gap-2 min-w-0">
-                <Badge bg="success" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
+                <Badge bg="success" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{
+ minWidth: '70px',
+fontSize: '9px' 
+}}>
                   PO Raised
                 </Badge>
                 <span className="text-muted fs-10 flex-shrink-0 ms-1">({raisedCount} reqs)</span>
@@ -68,7 +71,10 @@ const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }
                 variant="success"
               />
             </div>
-            <span className="text-muted fw-medium fs-10" style={{ minWidth: '24px', textAlign: 'right' }}>
+            <span className="text-muted fw-medium fs-10" style={{
+ minWidth: '24px',
+textAlign: 'right' 
+}}>
               {poRate}%
             </span>
           </div>
@@ -87,7 +93,10 @@ const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }
             {/* Left Side: status, flex-grow, min-w-0 */}
             <div className="text-truncate flex-grow-1 min-w-0 me-2">
               <span className="d-flex align-items-center gap-2 min-w-0">
-                <Badge bg="warning" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '70px', fontSize: '9px' }}>
+                <Badge bg="warning" className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{
+ minWidth: '70px',
+fontSize: '9px' 
+}}>
                   Pending PO
                 </Badge>
                 <span className="text-muted fs-10 flex-shrink-0 ms-1">({notRaisedCount} reqs)</span>
@@ -109,7 +118,10 @@ const POFulfillmentCard = ({ poStats = {}, animate = false, onRaisedForPOClick }
                 variant="warning"
               />
             </div>
-            <span className="text-muted fw-medium fs-10" style={{ minWidth: '24px', textAlign: 'right' }}>
+            <span className="text-muted fw-medium fs-10" style={{
+ minWidth: '24px',
+textAlign: 'right' 
+}}>
               {100 - poRate}%
             </span>
           </div>

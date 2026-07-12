@@ -62,7 +62,11 @@ const PayPeriodManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -84,8 +88,16 @@ const PayPeriodManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -681,13 +693,28 @@ const PayPeriodManagementPage = () => {
 
     const getStatusBadge = (status) => {
         const statusConfig = {
-            'OPEN': { bg: 'success', text: 'Open' },
-            'PROCESSING': { bg: 'warning', text: 'Processing' },
-            'CLOSED': { bg: 'secondary', text: 'Closed' },
-            'FINALIZED': { bg: 'primary', text: 'Finalized' }
+            'OPEN': {
+ bg: 'success',
+text: 'Open' 
+},
+            'PROCESSING': {
+ bg: 'warning',
+text: 'Processing' 
+},
+            'CLOSED': {
+ bg: 'secondary',
+text: 'Closed' 
+},
+            'FINALIZED': {
+ bg: 'primary',
+text: 'Finalized' 
+}
         };
 
-        const config = statusConfig[status] || { bg: 'secondary', text: status };
+        const config = statusConfig[status] || {
+ bg: 'secondary',
+text: status 
+};
         return <Badge bg={config.bg} className="fs-12">{config.text}</Badge>;
     };
 
@@ -757,7 +784,11 @@ const PayPeriodManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1697,7 +1728,10 @@ const PayPeriodManagementPage = () => {
                             <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                             <Form.Select
                                 value={generateData.company_id}
-                                onChange={(e) => setGenerateData({ ...generateData, company_id: e.target.value })}
+                                onChange={(e) => setGenerateData({
+ ...generateData,
+company_id: e.target.value 
+})}
                             >
                                 <option value="">Select Company</option>
                                 {companies.map(company => (
@@ -1713,7 +1747,10 @@ const PayPeriodManagementPage = () => {
                             <Form.Control
                                 type="date"
                                 value={generateData.start_date}
-                                onChange={(e) => setGenerateData({ ...generateData, start_date: e.target.value })}
+                                onChange={(e) => setGenerateData({
+ ...generateData,
+start_date: e.target.value 
+})}
                             />
                         </Form.Group>
 
@@ -1722,7 +1759,10 @@ const PayPeriodManagementPage = () => {
                             <Form.Control
                                 type="number"
                                 value={generateData.periods_count}
-                                onChange={(e) => setGenerateData({ ...generateData, periods_count: parseInt(e.target.value) })}
+                                onChange={(e) => setGenerateData({
+ ...generateData,
+periods_count: parseInt(e.target.value) 
+})}
                                 min="1"
                                 max="24"
                             />
@@ -1783,7 +1823,10 @@ const PayPeriodManagementPage = () => {
                             <Form.Label>New Status <span className="text-danger">*</span></Form.Label>
                             <Form.Select
                                 value={bulkStatusData.status}
-                                onChange={(e) => setBulkStatusData({ ...bulkStatusData, status: e.target.value })}
+                                onChange={(e) => setBulkStatusData({
+ ...bulkStatusData,
+status: e.target.value 
+})}
                             >
                                 <option value="">Select Status</option>
                                 {statusChoices.map(choice => (

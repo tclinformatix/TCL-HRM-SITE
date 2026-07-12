@@ -52,7 +52,11 @@ const EmployeeIDSettingsManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Preview and generation states
     const [previewData, setPreviewData] = useState(null);
@@ -92,35 +96,97 @@ const EmployeeIDSettingsManagementPage = () => {
 
     // Constants
     const ID_FORMAT_CHOICES = [
-        { value: '{company_prefix}{location_prefix}{department_prefix}{id_number}', label: 'All Prefixes + Number' },
-        { value: '{company_prefix}{location_prefix}{id_number}', label: 'Company + Location + Number' },
-        { value: '{company_prefix}{department_prefix}{id_number}', label: 'Company + Department + Number' },
-        { value: '{company_prefix}{id_number}', label: 'Company + Number' },
-        { value: '{location_prefix}{department_prefix}{id_number}', label: 'Location + Department + Number' },
-        { value: '{location_prefix}{id_number}', label: 'Location + Number' },
-        { value: '{department_prefix}{id_number}', label: 'Department + Number' },
-        { value: '{id_number}', label: 'Number Only' },
-        { value: '{company_prefix}-{location_prefix}-{department_prefix}-{id_number}', label: 'All Prefixes with Hyphens' },
-        { value: '{company_prefix}-{location_prefix}-{id_number}', label: 'Company-Location-Number' },
-        { value: '{company_prefix}-{department_prefix}-{id_number}', label: 'Company-Department-Number' },
-        { value: '{company_prefix}-{id_number}', label: 'Company-Number' }
+        {
+ value: '{company_prefix}{location_prefix}{department_prefix}{id_number}',
+label: 'All Prefixes + Number' 
+},
+        {
+ value: '{company_prefix}{location_prefix}{id_number}',
+label: 'Company + Location + Number' 
+},
+        {
+ value: '{company_prefix}{department_prefix}{id_number}',
+label: 'Company + Department + Number' 
+},
+        {
+ value: '{company_prefix}{id_number}',
+label: 'Company + Number' 
+},
+        {
+ value: '{location_prefix}{department_prefix}{id_number}',
+label: 'Location + Department + Number' 
+},
+        {
+ value: '{location_prefix}{id_number}',
+label: 'Location + Number' 
+},
+        {
+ value: '{department_prefix}{id_number}',
+label: 'Department + Number' 
+},
+        {
+ value: '{id_number}',
+label: 'Number Only' 
+},
+        {
+ value: '{company_prefix}-{location_prefix}-{department_prefix}-{id_number}',
+label: 'All Prefixes with Hyphens' 
+},
+        {
+ value: '{company_prefix}-{location_prefix}-{id_number}',
+label: 'Company-Location-Number' 
+},
+        {
+ value: '{company_prefix}-{department_prefix}-{id_number}',
+label: 'Company-Department-Number' 
+},
+        {
+ value: '{company_prefix}-{id_number}',
+label: 'Company-Number' 
+}
     ];
 
     const PADDING_CHOICES = [
-        { value: '0', label: 'Zero Padding (001, 002, 003)' },
-        { value: 'none', label: 'No Padding (1, 2, 3)' }
+        {
+ value: '0',
+label: 'Zero Padding (001, 002, 003)' 
+},
+        {
+ value: 'none',
+label: 'No Padding (1, 2, 3)' 
+}
     ];
 
     const CASE_FORMAT_CHOICES = [
-        { value: 'upper', label: 'UPPERCASE' },
-        { value: 'lower', label: 'lowercase' },
-        { value: 'title', label: 'Title Case' },
-        { value: 'original', label: 'Original Case' }
+        {
+ value: 'upper',
+label: 'UPPERCASE' 
+},
+        {
+ value: 'lower',
+label: 'lowercase' 
+},
+        {
+ value: 'title',
+label: 'Title Case' 
+},
+        {
+ value: 'original',
+label: 'Original Case' 
+}
     ];
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const handleItemsPerPageChange = (newItemsPerPage) => {
@@ -676,7 +742,11 @@ const EmployeeIDSettingsManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1034,7 +1104,10 @@ const EmployeeIDSettingsManagementPage = () => {
                             Add Employee ID Settings
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Settings">
                                 <Form>
@@ -1293,7 +1366,10 @@ const EmployeeIDSettingsManagementPage = () => {
                             Edit Employee ID Settings
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same tabs as Add modal */}
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Settings">
@@ -1704,7 +1780,10 @@ const EmployeeIDSettingsManagementPage = () => {
                             Employee ID Analysis
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {selectedSettings && analysisData && (
                             <div>
                                 <div className="mb-4">

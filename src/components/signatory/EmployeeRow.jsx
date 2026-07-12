@@ -5,10 +5,26 @@ import { useModal } from '@/hooks/useModalView'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 
 const STATUS_MAP = {
-  Pending: { bg: 'warning', text: 'dark', icon: 'solar:clock-circle-broken' },
-  Approved: { bg: 'success', text: 'white', icon: 'solar:check-circle-broken' },
-  Rejected: { bg: 'danger', text: 'white', icon: 'solar:close-circle-broken' },
-  default: { bg: 'secondary', text: 'white', icon: 'solar:question-circle-broken' },
+  Pending: {
+ bg: 'warning',
+text: 'dark',
+icon: 'solar:clock-circle-broken' 
+},
+  Approved: {
+ bg: 'success',
+text: 'white',
+icon: 'solar:check-circle-broken' 
+},
+  Rejected: {
+ bg: 'danger',
+text: 'white',
+icon: 'solar:close-circle-broken' 
+},
+  default: {
+ bg: 'secondary',
+text: 'white',
+icon: 'solar:question-circle-broken' 
+},
 }
 export const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
@@ -19,7 +35,11 @@ const SignatoryActionButton = ({ variant, icon, label, disabled, onClick }) => (
     className="d-inline-flex align-items-center gap-1"
     disabled={disabled}
     onClick={onClick}
-    style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+    style={{
+ fontSize: 10,
+padding: '2px 6px',
+lineHeight: 1.5 
+}}>
     <IconifyIcon icon={icon} style={{ marginTop: '2px' }} />
     {label}
   </Button>
@@ -78,7 +98,10 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
                 ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium'
                 : 'text-muted bg-light border'
                 }`}
-              style={{ fontSize: 11, width: 'fit-content' }}>
+              style={{
+ fontSize: 11,
+width: 'fit-content' 
+}}>
               <IconifyIcon icon={empStatus === 'Rejected' ? 'solar:info-circle-broken' : 'solar:notes-broken'} className="me-2" width={12} />
               {`Comment: ${approver.comments}`}
             </div>
@@ -145,7 +168,14 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
               onClick={recordHistoryModal.show}
               title="View History"
               className="rounded-pill"
-              style={{ fontSize: 10, padding: '2px 4px', lineHeight: 1.5, backgroundColor: '#C0C0C0', borderColor: '#C0C0C0', color: '#fff' }}>
+              style={{
+ fontSize: 10,
+padding: '2px 4px',
+lineHeight: 1.5,
+backgroundColor: '#C0C0C0',
+borderColor: '#C0C0C0',
+color: '#fff' 
+}}>
               <IconifyIcon icon="solar:info-circle-broken" style={{ color: '#000' }} />
             </Button>
           )}

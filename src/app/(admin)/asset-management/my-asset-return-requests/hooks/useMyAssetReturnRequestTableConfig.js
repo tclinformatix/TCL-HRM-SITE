@@ -47,12 +47,18 @@ export const useMyAssetReturnRequestTableConfig = ({
       {
         key: 'reason',
         label: 'Reason for Return',
-        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{truncateText(value || '—', 100)}</div>,
+        render: (value) => <div className="fs-13 text-dark" style={{
+ minWidth: '150px',
+whiteSpace: 'normal' 
+}}>{truncateText(value || '—', 100)}</div>,
       },
       {
         key: 'condition',
         label: 'Condition',
-        render: (value) => <div className="fs-13 text-muted" style={{ minWidth: '120px', whiteSpace: 'normal' }}>{truncateText(value || '—', 50)}</div>,
+        render: (value) => <div className="fs-13 text-muted" style={{
+ minWidth: '120px',
+whiteSpace: 'normal' 
+}}>{truncateText(value || '—', 50)}</div>,
       },
       {
         key: 'status',
@@ -82,5 +88,8 @@ export const useMyAssetReturnRequestTableConfig = ({
     [onDelete, onView, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

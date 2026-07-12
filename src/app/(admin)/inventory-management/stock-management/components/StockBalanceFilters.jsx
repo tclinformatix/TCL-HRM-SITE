@@ -24,13 +24,32 @@ const StockBalanceFilters = ({
     ).length + (filters.has_stock === 'true' ? 1 : 0)
   }, [filters])
 
-  const hasStockOptions = [{ value: 'true', label: 'In Stock Only' }]
+  const hasStockOptions = [{
+ value: 'true',
+label: 'In Stock Only' 
+}]
 
   const filterFieldMeta = [
-    { key: 'item', label: 'Item', options: itemOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'stock_status', label: 'Stock Status', options: statusOptions },
-    { key: 'has_stock', label: 'In Stock Only', options: hasStockOptions },
+    {
+ key: 'item',
+label: 'Item',
+options: itemOptions 
+},
+    {
+ key: 'warehouse',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'stock_status',
+label: 'Stock Status',
+options: statusOptions 
+},
+    {
+ key: 'has_stock',
+label: 'In Stock Only',
+options: hasStockOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

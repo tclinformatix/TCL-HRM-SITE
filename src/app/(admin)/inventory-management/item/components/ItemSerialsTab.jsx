@@ -86,7 +86,10 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
   // Fetch list whenever company, item, pagination or active filter parameters change
   useEffect(() => {
     if (isActive && companyId && itemId) {
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
+      fetchSerials(companyId, pageNo, pageSize, {
+ ...activeFilters,
+item_id: itemId 
+})
     }
   }, [isActive, companyId, itemId, pageNo, pageSize, activeFilters, fetchSerials])
 
@@ -97,7 +100,10 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
       await serialApi.create(payload)
       showToast('Serial number created successfully.', 'success')
       createModal.hide()
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
+      fetchSerials(companyId, pageNo, pageSize, {
+ ...activeFilters,
+item_id: itemId 
+})
     } catch (err) {
       showToast(err.message || 'Failed to create serial number.', 'danger')
     } finally {
@@ -114,7 +120,10 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
       showToast('Serial number updated successfully.', 'success')
       editModal.hide()
       setSelectedSerial(null)
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
+      fetchSerials(companyId, pageNo, pageSize, {
+ ...activeFilters,
+item_id: itemId 
+})
     } catch (err) {
       showToast(err.message || 'Failed to update serial number.', 'danger')
     } finally {
@@ -137,7 +146,10 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
       })
       showToast('Serial number updated successfully.', 'success')
       setEditingId(null)
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
+      fetchSerials(companyId, pageNo, pageSize, {
+ ...activeFilters,
+item_id: itemId 
+})
     } catch (err) {
       showToast(err.message || 'Failed to update serial number.', 'danger')
     } finally {
@@ -154,7 +166,10 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
       showToast('Serial number deleted successfully.', 'success')
       deleteConfirmModal.hide()
       setSelectedSerial(null)
-      fetchSerials(companyId, pageNo, pageSize, { ...activeFilters, item_id: itemId })
+      fetchSerials(companyId, pageNo, pageSize, {
+ ...activeFilters,
+item_id: itemId 
+})
     } catch (err) {
       showToast(err.message || 'Failed to delete serial number.', 'danger')
     } finally {
@@ -245,7 +260,10 @@ const ItemSerialsTab = ({ companyId, itemId, isActive = true }) => {
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         emptyText="No Serial Numbers Found."

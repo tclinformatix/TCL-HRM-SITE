@@ -8,9 +8,18 @@ import { showToast } from '@/utils/toast'
 import { calendarApi } from '../utils/calendarApi'
 
 const TYPE_OPTIONS = [
-  { value: 'standard', label: 'Standard' },
-  { value: 'shift', label: 'Shift' },
-  { value: 'project', label: 'Project' },
+  {
+ value: 'standard',
+label: 'Standard' 
+},
+  {
+ value: 'shift',
+label: 'Shift' 
+},
+  {
+ value: 'project',
+label: 'Project' 
+},
 ]
 
 /** Create / Edit Calendar. Setting is_default demotes any other default for the company. */
@@ -37,8 +46,17 @@ const CreateCalendarModal = ({ show, onHide, companyId, record = null, onSuccess
     if (!name.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { name: name.trim(), calendar_type: calendarType, timezone: timezone || 'Asia/Dhaka', is_default: !!isDefault, description }
-      const res = isEdit ? await calendarApi.update(record.id, body) : await calendarApi.create({ company: companyId, ...body })
+      const body = {
+ name: name.trim(),
+calendar_type: calendarType,
+timezone: timezone || 'Asia/Dhaka',
+is_default: !!isDefault,
+description 
+}
+      const res = isEdit ? await calendarApi.update(record.id, body) : await calendarApi.create({
+ company: companyId,
+...body 
+})
       showToast(`Calendar ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(res?.data || res)
       onHide()

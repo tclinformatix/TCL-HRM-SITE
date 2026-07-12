@@ -55,7 +55,10 @@ const AssetMeterReadingModal = ({
   }, [reading, assetOptions])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {

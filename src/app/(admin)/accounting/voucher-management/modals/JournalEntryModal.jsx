@@ -94,7 +94,10 @@ const JournalEntryModal = ({
         if (formData.journal && journals.length > 0) {
             const selectedJournal = journals.find(j => j.id === formData.journal);
             if (selectedJournal && selectedJournal.default_currency) {
-                setFormData(prev => ({ ...prev, currency: selectedJournal.default_currency }));
+                setFormData(prev => ({
+ ...prev,
+currency: selectedJournal.default_currency 
+}));
             }
         }
     }, [formData.journal, journals]);
@@ -133,7 +136,10 @@ const JournalEntryModal = ({
         });
 
         if (matchingPeriod) {
-            setFormData(prev => ({ ...prev, period: matchingPeriod.id }));
+            setFormData(prev => ({
+ ...prev,
+period: matchingPeriod.id 
+}));
         }
     };
 
@@ -143,9 +149,16 @@ const JournalEntryModal = ({
         setFormData(prev => {
             if( name === 'coa_entity_id' ){
                 const selectedOption = entityTypeIds.find(opt => opt.value === value);
-                return { ...prev, [name]: value, coa_entity_name: selectedOption ? selectedOption.label : "" };
+                return {
+ ...prev,
+[name]: value,
+coa_entity_name: selectedOption ? selectedOption.label : "" 
+};
             }
-            else return { ...prev, [name]: value };
+            else return {
+ ...prev,
+[name]: value 
+};
         });
         
         if( name === 'coa_entity_type' && value !== "" )

@@ -20,7 +20,10 @@ const PAGE_SIZE = 10
 
 const SkillsTab = ({ companyId, can }) => {
   const { can: moduleCan } = useModulePermissions('resource-skill')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+  const activeCan = useMemo(() => ({
+ ...moduleCan,
+...can 
+}), [moduleCan, can])
 
   const [detail, setDetail] = useState(null)
 
@@ -158,7 +161,10 @@ const SkillsTab = ({ companyId, can }) => {
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={openDetails}

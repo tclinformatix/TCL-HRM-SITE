@@ -4,7 +4,14 @@ import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { TAX_TYPES } from '../../utils/taxCodeApi';
 
-const empty = { code: '', name: '', tax_type: 'VAT_INPUT', rate: '', gl_account: '', is_active: true };
+const empty = {
+ code: '',
+name: '',
+tax_type: 'VAT_INPUT',
+rate: '',
+gl_account: '',
+is_active: true 
+};
 
 const TaxCodeModal = ({ show, mode, taxCode, accounts = [], onHide, onSave, submitting, error = '' }) => {
     const [formData, setFormData] = useState(empty);
@@ -28,7 +35,10 @@ const TaxCodeModal = ({ show, mode, taxCode, accounts = [], onHide, onSave, subm
     }, [show, mode, taxCode]);
 
     const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
+        setFormData((p) => ({
+ ...p,
+[field]: value 
+}));
         if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
     };
 
@@ -47,7 +57,11 @@ const TaxCodeModal = ({ show, mode, taxCode, accounts = [], onHide, onSave, subm
     const submit = (e) => {
         e.preventDefault();
         if (!validate()) return;
-        onSave({ ...formData, rate: Number(formData.rate), gl_account: Number(formData.gl_account) });
+        onSave({
+ ...formData,
+rate: Number(formData.rate),
+gl_account: Number(formData.gl_account) 
+});
     };
 
     const title = mode === 'create' ? 'Add Tax Code' : 'Edit Tax Code';

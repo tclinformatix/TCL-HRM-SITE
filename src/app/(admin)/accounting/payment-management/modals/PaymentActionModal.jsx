@@ -37,7 +37,10 @@ const PaymentActionModal = ({ action, onHide, onDone, showAlert }) => {
       if (key === 'cancel') {
         await paymentApi.payments.cancel(payment.id, reason)
       } else if (key === 'reverse') {
-        await paymentApi.payments.reverse(payment.id, { reversal_date: reversalDate, reason })
+        await paymentApi.payments.reverse(payment.id, {
+ reversal_date: reversalDate,
+reason 
+})
       }
       showAlert?.(`${label} done`, 'success')
       onDone?.()

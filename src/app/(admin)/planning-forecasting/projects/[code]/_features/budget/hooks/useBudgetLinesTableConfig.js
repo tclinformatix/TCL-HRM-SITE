@@ -9,11 +9,28 @@ export const useBudgetLinesTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      { key: 'description', label: 'Description', underlineOnHover:true },
-      { key: 'category_name', label: 'Category' },
-      { key: 'cost_type', label: 'Cost Type', render: (val) => <span className="text-capitalize">{val}</span> },
-      { key: 'cost_center_name', label: 'Cost Center' },
-      { key: 'department_ref', label: 'Dept' },
+      {
+ key: 'description',
+label: 'Description',
+underlineOnHover:true 
+},
+      {
+ key: 'category_name',
+label: 'Category' 
+},
+      {
+ key: 'cost_type',
+label: 'Cost Type',
+render: (val) => <span className="text-capitalize">{val}</span> 
+},
+      {
+ key: 'cost_center_name',
+label: 'Cost Center' 
+},
+      {
+ key: 'department_ref',
+label: 'Dept' 
+},
       {
         key: 'quantity',
         label: 'Qty',
@@ -60,5 +77,8 @@ export const useBudgetLinesTableConfig = ({
     [isDraft, onEdit, onDelete]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

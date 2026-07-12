@@ -106,7 +106,10 @@ export default function TeamDetailsModal({
               )}
             </div>
 
-            <div style={{ maxHeight: '310px', overflowY: 'auto' }} className="pe-1">
+            <div style={{
+ maxHeight: '310px',
+overflowY: 'auto' 
+}} className="pe-1">
               {members.length === 0 ? (
                 <div className="text-center py-4 border border-dashed rounded bg-light-subtle">
                   <span className="text-muted small">No members assigned to this team.</span>

@@ -283,7 +283,10 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             <Form.Control
               as="textarea"
               rows={2}
-              style={{ resize: 'vertical', minWidth: '200px' }}
+              style={{
+ resize: 'vertical',
+minWidth: '200px' 
+}}
               value={lineDesc}
               onChange={(e) => setLineDesc(e.target.value)}
               placeholder="Remarks..."
@@ -292,7 +295,11 @@ export const usePurchaseOrderLineItemsTableConfig = ({
           )
         }
         return (
-          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '200px' }}>
+          <div style={{
+ wordBreak: 'break-word',
+whiteSpace: 'pre-wrap',
+minWidth: '200px' 
+}}>
             {row.description || '—'}
           </div>
         )
@@ -588,7 +595,10 @@ export const usePurchaseOrderLineItemsTableConfig = ({
               <Form.Control
                 as="textarea"
                 rows={2}
-                style={{ resize: 'vertical', minWidth: '200px' }}
+                style={{
+ resize: 'vertical',
+minWidth: '200px' 
+}}
                 value={edit?.description ?? ''}
                 onChange={(e) => handleExcludedRowEdit(row.id, 'description', e.target.value)}
                 disabled={actionLoading}
@@ -597,7 +607,11 @@ export const usePurchaseOrderLineItemsTableConfig = ({
             )
           }
           return (
-            <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '200px' }}>
+            <div style={{
+ wordBreak: 'break-word',
+whiteSpace: 'pre-wrap',
+minWidth: '200px' 
+}}>
               {row.description || '—'}
             </div>
           )
@@ -619,5 +633,9 @@ export const usePurchaseOrderLineItemsTableConfig = ({
     formatCurrency,
   ])
 
-  return { columns, actions, excludedColumns }
+  return {
+ columns,
+actions,
+excludedColumns 
+}
 }

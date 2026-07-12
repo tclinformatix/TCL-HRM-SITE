@@ -70,7 +70,10 @@ const MessFoodingModal = ({
 
   const handleChange = (key, value) => {
     setFormData((prev) => {
-      const next = { ...prev, [key]: value }
+      const next = {
+ ...prev,
+[key]: value 
+}
       if (key === 'company') next.location = ''
       return next
     })
@@ -101,7 +104,10 @@ const MessFoodingModal = ({
               <UniversalSearchableDropdown
                 label="Company"
                 required
-                options={companyOptions.map((c) => ({ value: c.id, label: c.name }))}
+                options={companyOptions.map((c) => ({
+ value: c.id,
+label: c.name 
+}))}
                 value={formData.company}
                 onChange={(e) => handleChange('company', e.target.value)}
                 placeholder="Select Company..."
@@ -112,7 +118,10 @@ const MessFoodingModal = ({
               <UniversalSearchableDropdown
                 label="Location"
                 required
-                options={locations.map((l) => ({ value: l.id, label: l.name }))}
+                options={locations.map((l) => ({
+ value: l.id,
+label: l.name 
+}))}
                 value={formData.location}
                 onChange={(e) => handleChange('location', e.target.value)}
                 placeholder={locationsLoading ? 'Loading locations...' : 'Select Location...'}

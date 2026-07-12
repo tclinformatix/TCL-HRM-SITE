@@ -4,7 +4,10 @@ export { toArray } from '../../../accounting/accounting-configuration/shared/nor
 
 export const fmt = (v) => formatAmount(v);
 
-export const toOpt = (arr, getValue, getLabel) => (arr || []).map((i) => ({ value: getValue(i), label: getLabel(i) }));
+export const toOpt = (arr, getValue, getLabel) => (arr || []).map((i) => ({
+ value: getValue(i),
+label: getLabel(i) 
+}));
 
 /** CustomPageNumberPagination → { pagination:{…}, results:[…] }. */
 export const parsePagination = (data) => {
@@ -18,22 +21,52 @@ export const parsePagination = (data) => {
 
 // ── Enums (mirrored from procurement/vendor_bill/models.py) ───────────────────
 export const BILL_STATUSES = [
-    { value: 'DRAFT', label: 'Draft' },
-    { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-    { value: 'POSTED', label: 'Posted' },
-    { value: 'REJECTED', label: 'Rejected' },
-    { value: 'REVERSED', label: 'Reversed' },
+    {
+ value: 'DRAFT',
+label: 'Draft' 
+},
+    {
+ value: 'PENDING_APPROVAL',
+label: 'Pending Approval' 
+},
+    {
+ value: 'POSTED',
+label: 'Posted' 
+},
+    {
+ value: 'REJECTED',
+label: 'Rejected' 
+},
+    {
+ value: 'REVERSED',
+label: 'Reversed' 
+},
 ];
 
 export const MATCH_STATUSES = [
-    { value: 'MATCHED', label: 'Matched' },
-    { value: 'VARIANCE', label: 'Variance (within tolerance)' },
-    { value: 'EXCEPTION', label: 'Exception (over tolerance)' },
+    {
+ value: 'MATCHED',
+label: 'Matched' 
+},
+    {
+ value: 'VARIANCE',
+label: 'Variance (within tolerance)' 
+},
+    {
+ value: 'EXCEPTION',
+label: 'Exception (over tolerance)' 
+},
 ];
 
 export const BILL_TYPES = [
-    { value: 'GOODS', label: 'Goods (clears GR-IR / supplier AP)' },
-    { value: 'FREIGHT', label: 'Freight / Landed cost' },
+    {
+ value: 'GOODS',
+label: 'Goods (clears GR-IR / supplier AP)' 
+},
+    {
+ value: 'FREIGHT',
+label: 'Freight / Landed cost' 
+},
 ];
 
 export const STATUS_COLORS = {
@@ -60,14 +93,37 @@ export const allowedActions = (bill) => {
     const s = bill.status;
     const out = [];
     if (s === 'DRAFT') {
-        out.push({ key: 'submitApproval', label: 'Submit for Approval', variant: 'primary', icon: 'solar:arrow-right-up-broken' });
-        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
+        out.push({
+ key: 'submitApproval',
+label: 'Submit for Approval',
+variant: 'primary',
+icon: 'solar:arrow-right-up-broken' 
+});
+        out.push({
+ key: 'reject',
+label: 'Reject',
+variant: 'soft-danger',
+icon: 'solar:close-circle-broken',
+needs: 'reject' 
+});
     }
     if (s === 'PENDING_APPROVAL') {
-        out.push({ key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reject' });
+        out.push({
+ key: 'reject',
+label: 'Reject',
+variant: 'soft-danger',
+icon: 'solar:close-circle-broken',
+needs: 'reject' 
+});
     }
     if (s === 'POSTED') {
-        out.push({ key: 'reverse', label: 'Reverse', variant: 'soft-danger', icon: 'solar:undo-left-round-broken', needs: 'reverse' });
+        out.push({
+ key: 'reverse',
+label: 'Reverse',
+variant: 'soft-danger',
+icon: 'solar:undo-left-round-broken',
+needs: 'reverse' 
+});
     }
     return out;
 };

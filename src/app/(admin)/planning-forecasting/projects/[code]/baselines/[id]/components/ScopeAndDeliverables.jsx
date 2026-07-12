@@ -51,7 +51,10 @@ export default function ScopeAndDeliverables({ detail, can, loadDetail, delivera
 
   const handleDeleteConfirm = async () => {
     const { type, record } = deleteConfirm
-    setDeleteConfirm((prev) => ({ ...prev, show: false }))
+    setDeleteConfirm((prev) => ({
+ ...prev,
+show: false 
+}))
     if (!record) return
 
     if (type === 'deliverable') {
@@ -188,7 +191,11 @@ export default function ScopeAndDeliverables({ detail, can, loadDetail, delivera
       {/* Delete Confirmation Modal */}
       <ActionConfirmModal
         show={deleteConfirm.show}
-        onHide={() => setDeleteConfirm({ show: false, type: null, record: null })}
+        onHide={() => setDeleteConfirm({
+ show: false,
+type: null,
+record: null 
+})}
         onConfirm={handleDeleteConfirm}
         actionName="Delete"
         variant="danger"
@@ -219,7 +226,10 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
     }
   }, [show, record, deliverableTypeOptions])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -238,7 +248,10 @@ const DeliverableModal = ({ show, onHide, baselineId, record, deliverableTypeOpt
       if (record) {
         await scopeApi.updateDeliverable(record.id, body)
       } else {
-        await scopeApi.createDeliverable({ scope_baseline: baselineId, ...body })
+        await scopeApi.createDeliverable({
+ scope_baseline: baselineId,
+...body 
+})
       }
       showToast(record ? 'Deliverable updated.' : 'Deliverable added.', 'success')
       onSuccess()
@@ -322,14 +335,23 @@ const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], del
     }
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const parentOptions = useMemo(
-    () => scopeItems.filter((x) => x.id !== record?.id).map((x) => ({ value: x.id, label: `${x.name} (${x.code || 'No Code'})` })),
+    () => scopeItems.filter((x) => x.id !== record?.id).map((x) => ({
+ value: x.id,
+label: `${x.name} (${x.code || 'No Code'})` 
+})),
     [scopeItems, record],
   )
 
-  const delOptions = useMemo(() => deliverables.map((x) => ({ value: x.id, label: `${x.name} (${x.code || 'No Code'})` })), [deliverables])
+  const delOptions = useMemo(() => deliverables.map((x) => ({
+ value: x.id,
+label: `${x.name} (${x.code || 'No Code'})` 
+})), [deliverables])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -348,7 +370,10 @@ const ScopeItemModal = ({ show, onHide, baselineId, record, scopeItems = [], del
       if (record) {
         await scopeApi.updateScopeItem(record.id, body)
       } else {
-        await scopeApi.createScopeItem({ scope_baseline: baselineId, ...body })
+        await scopeApi.createScopeItem({
+ scope_baseline: baselineId,
+...body 
+})
       }
       showToast(record ? 'Scope item updated.' : 'Scope item added.', 'success')
       onSuccess()

@@ -246,7 +246,10 @@ const EmailVerification = () => {
                                                 label="Verification Code"
                                                 disabled={loading}
                                                 maxLength={6}
-                                                style={{ fontSize: '1.5rem', letterSpacing: '0.5rem' }}
+                                                style={{
+ fontSize: '1.5rem',
+letterSpacing: '0.5rem' 
+}}
                                             />
                                         </div>
 

@@ -51,7 +51,11 @@ const QuickAccountForm = ({ companyId, onCreated, onCancel, showAlert }) => {
       const created = res?.data ?? res
       if (!created?.id) throw new Error('Account was created but no id was returned.')
       showAlert?.('Account created', 'success')
-      onCreated?.({ id: created.id, code: created.code || '', name: created.name || name.trim() })
+      onCreated?.({
+ id: created.id,
+code: created.code || '',
+name: created.name || name.trim() 
+})
     } catch (err) {
       setError(err.message || 'Failed to create account')
     } finally {

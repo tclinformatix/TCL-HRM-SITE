@@ -548,7 +548,10 @@ const SupplierQuotationDetailsPage = () => {
                 )}
                 <DetailsField label="VAT %" value={`${Number(record.value_added_tax_percentage || 0).toFixed(2)}%`} fontMonospace />
                 <DetailsField label="AIT %" value={`${Number(record.advance_income_tax_percentage || 0).toFixed(2)}%`} fontMonospace />
-                <DetailsField label="Discount Amount" value={Number(record.discount_amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} fontMonospace />
+                <DetailsField label="Discount Amount" value={Number(record.discount_amount || 0).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})} fontMonospace />
                 {record.notes && (
                   <DetailsField label="Notes" xl={12} lg={12} sm={12} value={record.notes} />
                 )}
@@ -610,7 +613,10 @@ const SupplierQuotationDetailsPage = () => {
                           ),
                           align: 'end',
                         },
-                        { content: '', align: 'end' },
+                        {
+ content: '',
+align: 'end' 
+},
                         {
                           content: (
                             <span className="fw-semibold text-muted font-monospace">
@@ -622,7 +628,10 @@ const SupplierQuotationDetailsPage = () => {
                           ),
                           align: 'end',
                         },
-                        { content: '', align: 'end' },
+                        {
+ content: '',
+align: 'end' 
+},
                         {
                           content: (
                             <span className="fw-semibold text-muted font-monospace">
@@ -656,7 +665,10 @@ const SupplierQuotationDetailsPage = () => {
                           ),
                           align: 'end',
                         },
-                        { content: '', colSpan: 2 },
+                        {
+ content: '',
+colSpan: 2 
+},
                       ] : null}
                     />
                   </CardBody>

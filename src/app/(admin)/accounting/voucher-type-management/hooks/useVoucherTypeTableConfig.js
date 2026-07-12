@@ -76,5 +76,8 @@ export const useVoucherTypeTableConfig = ({
     [onView, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

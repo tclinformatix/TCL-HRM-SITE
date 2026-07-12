@@ -30,23 +30,86 @@ const DEFAULT_FIELDS = {
     box_gap: 0.8,
     box_height: 7,
   },
-  payee_name: { x_mm: 32, y_mm: 36, font_size: 11, align: 'left', enabled: true },
-  amount_words_line1: { x_mm: 38, y_mm: 46, font_size: 10, align: 'left', enabled: true },
-  amount_words_line2: { x_mm: 16, y_mm: 54, font_size: 10, align: 'left', enabled: true },
-  amount_figures: { x_mm: 133, y_mm: 49, font_size: 12, align: 'left', enabled: true },
-  ac_payee_crossing: { x_mm: 18, y_mm: 14, font_size: 8, align: 'left', enabled: true },
-  signatory: { x_mm: 150, y_mm: 72, font_size: 9, align: 'left', enabled: false },
-  memo: { x_mm: 18, y_mm: 64, font_size: 8, align: 'left', enabled: false },
+  payee_name: {
+ x_mm: 32,
+y_mm: 36,
+font_size: 11,
+align: 'left',
+enabled: true 
+},
+  amount_words_line1: {
+ x_mm: 38,
+y_mm: 46,
+font_size: 10,
+align: 'left',
+enabled: true 
+},
+  amount_words_line2: {
+ x_mm: 16,
+y_mm: 54,
+font_size: 10,
+align: 'left',
+enabled: true 
+},
+  amount_figures: {
+ x_mm: 133,
+y_mm: 49,
+font_size: 12,
+align: 'left',
+enabled: true 
+},
+  ac_payee_crossing: {
+ x_mm: 18,
+y_mm: 14,
+font_size: 8,
+align: 'left',
+enabled: true 
+},
+  signatory: {
+ x_mm: 150,
+y_mm: 72,
+font_size: 9,
+align: 'left',
+enabled: false 
+},
+  memo: {
+ x_mm: 18,
+y_mm: 64,
+font_size: 8,
+align: 'left',
+enabled: false 
+},
 }
 
 // Static outlines of the pre-printed cheque (mm, top-left origin) drawn under the
 // fields so the user can see content lands in place. The date cells outline is
 // derived separately from the live `date` field geometry.
 const STANDARD_GUIDES = [
-  { type: 'rect', x: 127.5, y: 39.5, w: 57.5, h: 14 }, // amount-in-figures (Tk) box
-  { type: 'line', x: 16, y: 37, len: 92.5 }, // Pay-to line
-  { type: 'line', x: 16, y: 46, len: 119.5 }, // Sum-of-Taka line 1
-  { type: 'line', x: 16, y: 55, len: 119.5 }, // Sum-of-Taka line 2
+  {
+ type: 'rect',
+x: 127.5,
+y: 39.5,
+w: 57.5,
+h: 14 
+}, // amount-in-figures (Tk) box
+  {
+ type: 'line',
+x: 16,
+y: 37,
+len: 92.5 
+}, // Pay-to line
+  {
+ type: 'line',
+x: 16,
+y: 46,
+len: 119.5 
+}, // Sum-of-Taka line 1
+  {
+ type: 'line',
+x: 16,
+y: 55,
+len: 119.5 
+}, // Sum-of-Taka line 2
 ]
 
 const SAMPLE = {
@@ -84,13 +147,25 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
   const baseOptions = useOpt(banks, 'id', 'name')
 
   const bankOptions = useMemo(() => {
-    return [{ value: '', label: 'Company-wide' }, ...baseOptions]
+    return [{
+ value: '',
+label: 'Company-wide' 
+}, ...baseOptions]
   }, [baseOptions])
 
   const alignOptions = [
-    { value: 'left', label: 'Left' },
-    { value: 'center', label: 'Center' },
-    { value: 'right', label: 'Right' },
+    {
+ value: 'left',
+label: 'Left' 
+},
+    {
+ value: 'center',
+label: 'Center' 
+},
+    {
+ value: 'right',
+label: 'Right' 
+},
   ]
 
   useEffect(() => {
@@ -121,27 +196,66 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
         crossing_text: template.crossing_text || 'A/C PAYEE ONLY',
         is_default: !!template.is_default,
         is_active: template.is_active !== false,
-        fields: { ...structuredClone(DEFAULT_FIELDS), ...(template.fields || {}) },
+        fields: {
+ ...structuredClone(DEFAULT_FIELDS),
+...(template.fields || {}) 
+},
       })
     } else {
       setForm(emptyForm())
     }
   }, [show, template])
 
-  const set = (k, v) => setForm((p) => ({ ...p, [k]: v }))
-  const setField = (key, attr, value) => setForm((p) => ({ ...p, fields: { ...p.fields, [key]: { ...p.fields[key], [attr]: value } } }))
-  const onDrag = (key, x_mm, y_mm) => setForm((p) => ({ ...p, fields: { ...p.fields, [key]: { ...p.fields[key], x_mm, y_mm } } }))
+  const set = (k, v) => setForm((p) => ({
+ ...p,
+[k]: v 
+}))
+  const setField = (key, attr, value) => setForm((p) => ({
+ ...p,
+fields: {
+ ...p.fields,
+[key]: {
+ ...p.fields[key],
+[attr]: value 
+} 
+} 
+}))
+  const onDrag = (key, x_mm, y_mm) => setForm((p) => ({
+ ...p,
+fields: {
+ ...p.fields,
+[key]: {
+ ...p.fields[key],
+x_mm,
+y_mm 
+} 
+} 
+}))
 
   // Set a date-box dimension and keep box_spacing (the digit pitch) = width + gap.
   const setDateBox = (attr, value) =>
     setForm((p) => {
-      const d = { ...p.fields.date, [attr]: value }
+      const d = {
+ ...p.fields.date,
+[attr]: value 
+}
       d.box_spacing = (Number(d.box_width) || 0) + (Number(d.box_gap) || 0)
-      return { ...p, fields: { ...p.fields, date: d } }
+      return {
+ ...p,
+fields: {
+ ...p.fields,
+date: d 
+} 
+}
     })
 
   // One-click back to the known-good standard cheque layout.
-  const resetToStandard = () => setForm((p) => ({ ...p, fields: structuredClone(DEFAULT_FIELDS), page_width_mm: 191, page_height_mm: 90.5 }))
+  const resetToStandard = () => setForm((p) => ({
+ ...p,
+fields: structuredClone(DEFAULT_FIELDS),
+page_width_mm: 191,
+page_height_mm: 90.5 
+}))
 
   const dateField = form.fields.date || {}
 
@@ -185,7 +299,11 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
             },
           ]
         : []
-    return [...STANDARD_GUIDES.map((g) => ({ ...g, x: g.x + ox, y: g.y + oy })), ...cells]
+    return [...STANDARD_GUIDES.map((g) => ({
+ ...g,
+x: g.x + ox,
+y: g.y + oy 
+})), ...cells]
   }, [form])
 
   const save = async (e) => {
@@ -194,7 +312,10 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
       showToast('Template name is required', 'danger')
       return
     }
-    const payload = { ...form, bank: form.bank || null }
+    const payload = {
+ ...form,
+bank: form.bank || null 
+}
     try {
       setSubmitting(true)
       if (template) await chequePrintApi.templates.update(template.id, payload, companyId)
@@ -235,15 +356,24 @@ const ChequeTemplateModal = ({ show, template, companyId, onHide, onSaved, showA
       <Form onSubmit={save}>
         {/* Explicit height cap so the body always scrolls internally (some themes
             override Bootstrap's .modal-dialog-scrollable height). */}
-        <Modal.Body style={{ maxHeight: '68vh', overflowY: 'auto' }}>
+        <Modal.Body style={{
+ maxHeight: '68vh',
+overflowY: 'auto' 
+}}>
           {/* Preview on top so it stays visible while editing fields below */}
           <div className="text-muted small mb-1">
             Drag a field to position it on the cheque. Pre-printed parts (bank name, account no, MICR) come from the paper — you only place the
             variable fields.
           </div>
-          <div className="d-flex justify-content-start bg-light-subtle p-2 rounded mb-3" style={{ overflow: 'auto', maxHeight: 260 }}>
+          <div className="d-flex justify-content-start bg-light-subtle p-2 rounded mb-3" style={{
+ overflow: 'auto',
+maxHeight: 260 
+}}>
             <ChequePreview
-              page={{ page_width_mm: Number(form.page_width_mm), page_height_mm: Number(form.page_height_mm) }}
+              page={{
+ page_width_mm: Number(form.page_width_mm),
+page_height_mm: Number(form.page_height_mm) 
+}}
               fields={previewFields}
               guides={guides}
               onDrag={onDrag}

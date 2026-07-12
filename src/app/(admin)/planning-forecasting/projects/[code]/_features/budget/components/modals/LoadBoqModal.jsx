@@ -27,8 +27,14 @@ export default function LoadBoqModal({
   } = useModuleUtils(
     lineApi.utils,
     {
-      boq_budgeting_header: { default: [], deps: [projectCode] },
-      boq_budgeting_versions: { default: [], deps: [projectCode, undefined, form.boq_budgeting_header_id] },
+      boq_budgeting_header: {
+ default: [],
+deps: [projectCode] 
+},
+      boq_budgeting_versions: {
+ default: [],
+deps: [projectCode, undefined, form.boq_budgeting_header_id] 
+},
     },
     { skipMount: true }
   )
@@ -45,7 +51,10 @@ export default function LoadBoqModal({
     }
   }, [show])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const handleHeaderChange = (e) => {
     const val = e.target.value

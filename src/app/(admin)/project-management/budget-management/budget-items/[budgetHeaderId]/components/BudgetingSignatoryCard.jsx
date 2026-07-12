@@ -13,20 +13,56 @@ import { showToast } from '@/utils/toast'
 const TASK_ID = signatoryApprovalApi.taskTypes.boqbudgetingversion
 
 const SIGNATORY_ACTIONS = [
-  { key: 'approve', actionName: 'Approve', variant: 'success', label: 'approved' },
-  { key: 'reject', actionName: 'Reject', variant: 'danger', label: 'rejected' },
-  { key: 'overrideApprove', actionName: 'Override Approve', variant: 'success', label: 'override approved' },
-  { key: 'overrideReject', actionName: 'Override Reject', variant: 'danger', label: 'override rejected' },
+  {
+ key: 'approve',
+actionName: 'Approve',
+variant: 'success',
+label: 'approved' 
+},
+  {
+ key: 'reject',
+actionName: 'Reject',
+variant: 'danger',
+label: 'rejected' 
+},
+  {
+ key: 'overrideApprove',
+actionName: 'Override Approve',
+variant: 'success',
+label: 'override approved' 
+},
+  {
+ key: 'overrideReject',
+actionName: 'Override Reject',
+variant: 'danger',
+label: 'override rejected' 
+},
 ]
 
 const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
 const SIGNATORY_KEYS = new Set(SIGNATORY_ACTIONS.map((a) => a.key))
 
 const STATUS_MAP = {
-  Pending: { bg: 'warning', text: 'dark', icon: 'solar:clock-circle-broken' },
-  Approved: { bg: 'success', text: 'white', icon: 'solar:check-circle-broken' },
-  Rejected: { bg: 'danger', text: 'white', icon: 'solar:close-circle-broken' },
-  default: { bg: 'secondary', text: 'white', icon: 'solar:question-circle-broken' },
+  Pending: {
+ bg: 'warning',
+text: 'dark',
+icon: 'solar:clock-circle-broken' 
+},
+  Approved: {
+ bg: 'success',
+text: 'white',
+icon: 'solar:check-circle-broken' 
+},
+  Rejected: {
+ bg: 'danger',
+text: 'white',
+icon: 'solar:close-circle-broken' 
+},
+  default: {
+ bg: 'secondary',
+text: 'white',
+icon: 'solar:question-circle-broken' 
+},
 }
 const getStatus = (s) => STATUS_MAP[s] ?? STATUS_MAP.default
 
@@ -69,7 +105,11 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               variant="success"
               disabled={actionLoading}
               onClick={() => onAction('approve', emp.pk)}
-              style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+              style={{
+ fontSize: 10,
+padding: '2px 6px',
+lineHeight: 1.5 
+}}>
               <IconifyIcon icon="solar:check-circle-broken" className="" />
               Approve
             </AppButton>
@@ -81,7 +121,11 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               variant="danger"
               disabled={actionLoading}
               onClick={() => onAction('reject', emp.pk)}
-              style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+              style={{
+ fontSize: 10,
+padding: '2px 6px',
+lineHeight: 1.5 
+}}>
               <IconifyIcon icon="solar:close-circle-broken" className="" />
               Reject
             </AppButton>
@@ -96,7 +140,11 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   variant="success"
                   disabled={actionLoading}
                   onClick={() => onAction('overrideApprove', null)}
-                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                  style={{
+ fontSize: 10,
+padding: '2px 6px',
+lineHeight: 1.5 
+}}>
                   <IconifyIcon icon="solar:check-circle-broken" className="" />
                   Override Approve
                 </AppButton>
@@ -107,7 +155,11 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
                   variant="danger"
                   disabled={actionLoading}
                   onClick={() => onAction('overrideReject', null)}
-                  style={{ fontSize: 10, padding: '2px 6px', lineHeight: 1.5 }}>
+                  style={{
+ fontSize: 10,
+padding: '2px 6px',
+lineHeight: 1.5 
+}}>
                   <IconifyIcon icon="solar:close-circle-broken" className="" />
                   Override Reject
                 </AppButton>
@@ -132,7 +184,14 @@ const EmployeeRow = ({ emp, layerStatus, canAct, actionMessage, canOverride, uiP
               onClick={recordHistoryModal.show}
               title="View History"
               className="rounded-pill"
-              style={{ fontSize: 10, padding: '2px 4px', lineHeight: 1.5, backgroundColor: '#C0C0C0', borderColor: '#C0C0C0', color: '#fff' }}>
+              style={{
+ fontSize: 10,
+padding: '2px 4px',
+lineHeight: 1.5,
+backgroundColor: '#C0C0C0',
+borderColor: '#C0C0C0',
+color: '#fff' 
+}}>
               <IconifyIcon icon="solar:info-circle-broken" style={{ color: '#000' }} />
             </AppButton>
           )}
@@ -161,7 +220,11 @@ const LayerCard = ({ seq, employees, actionablePkMap, canOverride, uiPermissions
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
           <span
             className={`rounded-circle bg-${bg} text-${text} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
-            style={{ width: 22, height: 22, fontSize: 11 }}>
+            style={{
+ width: 22,
+height: 22,
+fontSize: 11 
+}}>
             {seq}
           </span>
           Layer {seq}

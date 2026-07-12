@@ -171,12 +171,18 @@ const BatchManager = ({
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         emptyText="No Batch Records Found."
         selectCompanyText="Select A Company To Load Batch Records."
-        searchActions={renderSearchActions?.({ createModal, modelHistoryModal })}
+        searchActions={renderSearchActions?.({
+ createModal,
+modelHistoryModal 
+})}
         label="Batch List"
       />
 

@@ -28,7 +28,10 @@ export default function AvailabilityTab({ resourceId, companyId, can }) {
   } = useModuleUtils(
     resourceApi.availabilityUtils,
     {
-      reason_choice: { default: {}, deps: [companyId] },
+      reason_choice: {
+ default: {},
+deps: [companyId] 
+},
     },
     {
       companyId,
@@ -73,7 +76,10 @@ export default function AvailabilityTab({ resourceId, companyId, can }) {
     if (typeof availability === 'object') {
       return Object.entries(availability)
         .filter(([k]) => /\d{4}-\d{2}-\d{2}/.test(k))
-        .map(([date, v]) => ({ date, hours: Array.isArray(v) ? v[0] : v }))
+        .map(([date, v]) => ({
+ date,
+hours: Array.isArray(v) ? v[0] : v 
+}))
     }
     return []
   }, [availability])

@@ -9,15 +9,36 @@ import { showToast } from '@/utils/toast'
 import { planningProfileApi } from '../utils/planningProfileApi'
 
 const PRIORITY_OPTIONS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
+  {
+ value: 'low',
+label: 'Low' 
+},
+  {
+ value: 'medium',
+label: 'Medium' 
+},
+  {
+ value: 'high',
+label: 'High' 
+},
+  {
+ value: 'critical',
+label: 'Critical' 
+},
 ]
 const HEALTH_OPTIONS = [
-  { value: 'green', label: 'Green — On Track' },
-  { value: 'amber', label: 'Amber — At Risk' },
-  { value: 'red', label: 'Red — Off Track' },
+  {
+ value: 'green',
+label: 'Green — On Track' 
+},
+  {
+ value: 'amber',
+label: 'Amber — At Risk' 
+},
+  {
+ value: 'red',
+label: 'Red — Off Track' 
+},
 ]
 
 /**

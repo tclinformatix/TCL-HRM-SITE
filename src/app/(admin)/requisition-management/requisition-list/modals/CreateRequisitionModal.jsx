@@ -23,7 +23,10 @@ const EMPTY_FORM = {
   expected_delivery_date: '',
 }
 
-const toWarehouseOpt = (w) => ({ value: w.id, label: `${w.name} (${w.code})` })
+const toWarehouseOpt = (w) => ({
+ value: w.id,
+label: `${w.name} (${w.code})` 
+})
 const toCostCenterOpt = (c) => ({
   value: c.id,
   label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
@@ -53,7 +56,10 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   const { can: ccPerms } = useModulePermissions('accounting-configuration', ['create'])
   const { can: whPerms } = useModulePermissions('warehouse-management', ['create'])
 
-  const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
+  const set = (key, val) => setForm((f) => ({
+ ...f,
+[key]: val 
+}))
 
   // ── Load base dropdowns when modal opens (employees are search-driven) ─────
   useEffect(() => {
@@ -287,8 +293,18 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 addButtonTitle="Create cost center"
                 entityLabel="cost center"
                 fields={[
-                  { name: 'cost_center_name', label: 'Name', placeholder: 'e.g. Site Office', required: true },
-                  { name: 'short_name', label: 'Short Name', placeholder: 'e.g. SO', required: false },
+                  {
+ name: 'cost_center_name',
+label: 'Name',
+placeholder: 'e.g. Site Office',
+required: true 
+},
+                  {
+ name: 'short_name',
+label: 'Short Name',
+placeholder: 'e.g. SO',
+required: false 
+},
                 ]}
                 onCreate={handleCreateCostCenter}
               />
@@ -310,7 +326,12 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 createTitle="New Warehouse"
                 addButtonTitle="Create warehouse"
                 entityLabel="warehouse"
-                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                fields={[{
+ name: 'name',
+label: 'Warehouse Name',
+placeholder: 'e.g. Main Site Store',
+required: true 
+}]}
                 onCreate={handleCreateWarehouse}
               />
             </Col>
@@ -331,7 +352,12 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 createTitle="New Warehouse"
                 addButtonTitle="Create warehouse"
                 entityLabel="warehouse"
-                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                fields={[{
+ name: 'name',
+label: 'Warehouse Name',
+placeholder: 'e.g. Main Site Store',
+required: true 
+}]}
                 onCreate={handleCreateWarehouse}
               />
             </Col>

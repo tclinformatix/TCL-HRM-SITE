@@ -132,7 +132,10 @@ const LoanAnalyticsPage = () => {
                         {selectedEmployee && !disabled && (
                             <span
                                 onClick={handleClear}
-                                style={{ cursor: 'pointer', padding: '2px' }}
+                                style={{
+ cursor: 'pointer',
+padding: '2px' 
+}}
                                 className="text-muted"
                                 title="Clear selection"
                             >
@@ -218,7 +221,11 @@ const LoanAnalyticsPage = () => {
         daysOverdue: 30,
         employeeId: ''
     });
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -239,8 +246,16 @@ const LoanAnalyticsPage = () => {
     }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -264,7 +279,10 @@ const LoanAnalyticsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, portfolioSummary: data }));
+                setAnalyticsData(prev => ({
+ ...prev,
+portfolioSummary: data 
+}));
             }
         } catch (error) {
             // console.error('Error fetching portfolio summary:', error);
@@ -291,7 +309,10 @@ const LoanAnalyticsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, disbursementTrend: data.trend_data || [] }));
+                setAnalyticsData(prev => ({
+ ...prev,
+disbursementTrend: data.trend_data || [] 
+}));
             }
         } catch (error) {
             // console.error('Error fetching disbursement trend:', error);
@@ -354,7 +375,10 @@ const LoanAnalyticsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, repaymentPerformance: data }));
+                setAnalyticsData(prev => ({
+ ...prev,
+repaymentPerformance: data 
+}));
             }
         } catch (error) {
             // console.error('Error fetching repayment performance:', error);
@@ -380,7 +404,10 @@ const LoanAnalyticsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, loanTypeAnalysis: data }));
+                setAnalyticsData(prev => ({
+ ...prev,
+loanTypeAnalysis: data 
+}));
             }
         } catch (error) {
             // console.error('Error fetching loan type analysis:', error);
@@ -406,7 +433,10 @@ const LoanAnalyticsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, overduePayments: data.overdue_loans || [] }));
+                setAnalyticsData(prev => ({
+ ...prev,
+overduePayments: data.overdue_loans || [] 
+}));
             }
         } catch (error) {
             // console.error('Error fetching overdue payments:', error);
@@ -433,7 +463,10 @@ const LoanAnalyticsPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setAnalyticsData(prev => ({ ...prev, monthlyCollections: data.collections_data || [] }));
+                setAnalyticsData(prev => ({
+ ...prev,
+monthlyCollections: data.collections_data || [] 
+}));
             }
         } catch (error) {
             // console.error('Error fetching monthly collections:', error);
@@ -518,7 +551,10 @@ const LoanAnalyticsPage = () => {
     }, [employees, filters.companyId]);
 
     const clearEmployeeFilter = () => {
-        setFilters(prev => ({ ...prev, employeeId: '' }));
+        setFilters(prev => ({
+ ...prev,
+employeeId: '' 
+}));
         fetchEmployeeLoanSummary();
     };
 
@@ -543,7 +579,10 @@ const LoanAnalyticsPage = () => {
                 const data = await response.json();
                 setIndividualEmployeeData(data);
                 setIsViewingIndividualEmployee(true);
-                setFilters(prev => ({ ...prev, employeeId }));
+                setFilters(prev => ({
+ ...prev,
+employeeId 
+}));
             }
         } catch (error) {
             console.error('Error fetching individual employee data:', error);
@@ -555,7 +594,10 @@ const LoanAnalyticsPage = () => {
     const goBackToAllEmployees = () => {
         setIsViewingIndividualEmployee(false);
         setIndividualEmployeeData(null);
-        setFilters(prev => ({ ...prev, employeeId: '' }));
+        setFilters(prev => ({
+ ...prev,
+employeeId: '' 
+}));
         fetchEmployeeLoanSummary();
     };
 
@@ -566,7 +608,10 @@ const LoanAnalyticsPage = () => {
             // Check if selected employee still belongs to the new company
             const employeeInCompany = filteredEmployees.find(emp => emp.employee_id === filters.employeeId);
             if (!employeeInCompany) {
-                setFilters(prev => ({ ...prev, employeeId: '' }));
+                setFilters(prev => ({
+ ...prev,
+employeeId: '' 
+}));
             }
         }
     }, [filters.companyId, filteredEmployees, filters.employeeId]);
@@ -737,7 +782,11 @@ const LoanAnalyticsPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -807,7 +856,10 @@ const LoanAnalyticsPage = () => {
                                                 value={filters.employeeId}
                                                 onChange={(e) => {
                                                     const employeeId = e.target.value;
-                                                    setFilters(prev => ({ ...prev, employeeId }));
+                                                    setFilters(prev => ({
+ ...prev,
+employeeId 
+}));
 
                                                     // If employee is selected, view individual employee
                                                     if (employeeId) {
@@ -993,7 +1045,12 @@ const LoanAnalyticsPage = () => {
                                         <CardTitle as={'h5'}>Loan Type Distribution</CardTitle>
                                     </CardHeader>
                                     <CardBody>
-                                        <div style={{ height: '300px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                                        <div style={{
+ height: '300px',
+display: 'flex',
+justifyContent: 'center',
+alignItems: 'center' 
+}}>
                                             <Pie data={loanTypePieData} options={{ maintainAspectRatio: false }} />
                                         </div>
                                     </CardBody>
@@ -1025,7 +1082,10 @@ const LoanAnalyticsPage = () => {
                                                                 <div className="d-flex align-items-center">
                                                                     <ProgressBar
                                                                         now={loanType.completion_rate}
-                                                                        style={{ width: '60px', height: '8px' }}
+                                                                        style={{
+ width: '60px',
+height: '8px' 
+}}
                                                                         className="me-2"
                                                                     />
                                                                     <span className="fs-12">{formatPercentage(loanType.completion_rate)}</span>
@@ -1053,7 +1113,10 @@ const LoanAnalyticsPage = () => {
                                 </CardHeader>
                                 <CardBody>
                                     <div style={{ height: '300px' }}>
-                                        <Line data={disbursementChartData} options={{ ...chartOptions, maintainAspectRatio: false }} />
+                                        <Line data={disbursementChartData} options={{
+ ...chartOptions,
+maintainAspectRatio: false 
+}} />
                                     </div>
                                 </CardBody>
                             </Card>
@@ -1065,7 +1128,10 @@ const LoanAnalyticsPage = () => {
                                 </CardHeader>
                                 <CardBody>
                                     <div style={{ height: '300px' }}>
-                                        <Bar data={collectionsChartData} options={{ ...chartOptions, maintainAspectRatio: false }} />
+                                        <Bar data={collectionsChartData} options={{
+ ...chartOptions,
+maintainAspectRatio: false 
+}} />
                                     </div>
                                 </CardBody>
                             </Card>
@@ -1277,7 +1343,10 @@ const LoanAnalyticsPage = () => {
                                                                                     <div className="d-flex align-items-center">
                                                                                         <ProgressBar
                                                                                             now={(loan.total_paid / loan.loan_amount) * 100}
-                                                                                            style={{ width: '60px', height: '8px' }}
+                                                                                            style={{
+ width: '60px',
+height: '8px' 
+}}
                                                                                             className="me-2"
                                                                                             variant={loan.status === 'COMPLETED' ? 'success' : 'primary'}
                                                                                         />

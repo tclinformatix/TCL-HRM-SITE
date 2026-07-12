@@ -90,7 +90,13 @@ const CockpitPage = () => {
       const t4 = await dashboardApi.portfolioHealth(compId).catch(() => null)
       if (t4?.portfolios) {
         setTier4(true)
-        setPortfolios(t4.portfolios.map((p) => ({ portfolio: { id: p.portfolio_id, name: p.name }, health: p.health })))
+        setPortfolios(t4.portfolios.map((p) => ({
+ portfolio: {
+ id: p.portfolio_id,
+name: p.name 
+},
+health: p.health 
+})))
         return
       }
       // Tier 1 fallback — list portfolios + structure-only health rollup.
@@ -100,7 +106,11 @@ const CockpitPage = () => {
       const withHealth = await Promise.all(
         rows.map(async (pf) => {
           const h = await portfolioApi.health(pf.id).catch(() => null)
-          return { portfolio: pf, health: h?.composite || h?.health || 'not_planned', rag: h?.rag }
+          return {
+ portfolio: pf,
+health: h?.composite || h?.health || 'not_planned',
+rag: h?.rag 
+}
         }),
       )
       setPortfolios(withHealth)
@@ -123,7 +133,12 @@ const CockpitPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const kpis = useMemo(() => {
-    const agg = { green: 0, amber: 0, red: 0, unknown: 0 }
+    const agg = {
+ green: 0,
+amber: 0,
+red: 0,
+unknown: 0 
+}
     portfolios.forEach(({ rag }) => {
       if (rag) ['green', 'amber', 'red', 'unknown'].forEach((k) => (agg[k] += rag[k] || 0))
     })

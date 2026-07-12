@@ -98,7 +98,10 @@ export default function LessonModal({
     }
   }, [show, isEdit, record, projectCode, propUtilsData])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   // Convert utils options to dropdown options using useOpt
   const sourceTypeOptions = useOpt(utilsData?.source_type)

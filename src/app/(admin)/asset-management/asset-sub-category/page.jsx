@@ -51,7 +51,10 @@ const AssetSubCategoryPage = () => {
     fetchUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
+      categories: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -246,7 +249,10 @@ const AssetSubCategoryPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"

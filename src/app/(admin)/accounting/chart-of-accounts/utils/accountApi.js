@@ -75,7 +75,10 @@ export const accountApi = {
      * Lazy load: get the direct children of a node. Returns a flat array.
      */
     getChildren: async (companyId, parentId, extraFilters = {}) => {
-        const params = new URLSearchParams({ lazy: 'true', parent_id: parentId });
+        const params = new URLSearchParams({
+ lazy: 'true',
+parent_id: parentId 
+});
         if (companyId) params.set('company_uuid', companyId);
         Object.entries(extraFilters).forEach(([k, v]) => params.set(k, String(v)));
         const response = await fetch(

@@ -142,7 +142,10 @@ const CalendarDetailPage = () => {
   }, [load])
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {
@@ -197,7 +200,10 @@ const CalendarDetailPage = () => {
     router.push(`/planning-forecasting/calendars?company_id=${defaultCompany}`)
   }
 
-  const setWd = (i, key, val) => setWorkdays((rows) => rows.map((r, idx) => (idx === i ? { ...r, [key]: val } : r)))
+  const setWd = (i, key, val) => setWorkdays((rows) => rows.map((r, idx) => (idx === i ? {
+ ...r,
+[key]: val 
+} : r)))
 
   const copyToWorking = () => {
     const first = workdays.find((w) => w.is_working)
@@ -448,7 +454,10 @@ const CalendarDetailPage = () => {
                 {probeResult != null && probeResult.dates && probeResult.dates.length > 0 && (
                   <Collapse in={showProbeDates}>
                     <div>
-                      <div className="bg-white border rounded p-3 mt-2" style={{ maxHeight: 240, overflowY: 'auto' }}>
+                      <div className="bg-white border rounded p-3 mt-2" style={{
+ maxHeight: 240,
+overflowY: 'auto' 
+}}>
                         {(() => {
                           const grouped = groupDatesByMonth(probeResult.dates)
                           const years = Object.keys(grouped).sort()
@@ -480,7 +489,11 @@ const CalendarDetailPage = () => {
                                             <span
                                               key={day}
                                               className="bg-light border text-dark rounded-circle d-inline-flex align-items-center justify-content-center fw-medium"
-                                              style={{ width: '22px', height: '22px', fontSize: '10px' }}
+                                              style={{
+ width: '22px',
+height: '22px',
+fontSize: '10px' 
+}}
                                             >
                                               {day}
                                             </span>
@@ -667,7 +680,10 @@ const ImportHolidaysModal = ({ show, onHide, calendarId, onSuccess }) => {
           .filter(Boolean)
           .map((l) => {
             const [d, ...rest] = l.split(',')
-            return { date: d.trim(), name: rest.join(',').trim() || 'Holiday' }
+            return {
+ date: d.trim(),
+name: rest.join(',').trim() || 'Holiday' 
+}
           })
         if (!holidays.length) return showToast('Paste at least one "YYYY-MM-DD, Name" line.', 'danger')
       }

@@ -5,7 +5,10 @@ import { formatNumber } from '@/utils/numberFormatter'
 
 export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -15,7 +18,10 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       underlineOnHover: true,
       width: 150,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+        <div className="text-wrap fw-semibold text-dark font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -36,7 +42,10 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       label: 'QC Ref No',
       width: 150,
       render: (value) => (
-        <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+        <div className="text-wrap text-dark font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -46,7 +55,10 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       label: 'GRN No',
       width: 150,
       render: (value) => (
-        <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+        <div className="text-wrap text-dark font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -101,5 +113,9 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
     }
   ], [onView, onHistory])
 
-  return { columns, actions, searchPlaceholder: 'search by debit note no, qc no...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by debit note no, qc no...' 
+}
 }

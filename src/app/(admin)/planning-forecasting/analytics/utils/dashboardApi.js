@@ -18,23 +18,53 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
 
 export const dashboardApi = {
   /** Portfolio cockpit. No `portfolio` → list of {portfolio_id,name,health}; with → envelope+grid. */
   portfolioHealth: (companyId, portfolioId, refresh) =>
-    GET(`${COCKPIT}/portfolio-health/${qs({ company_id: companyId, portfolio: portfolioId, refresh: refresh ? 'true' : '' })}`),
+    GET(`${COCKPIT}/portfolio-health/${qs({
+ company_id: companyId,
+portfolio: portfolioId,
+refresh: refresh ? 'true' : '' 
+})}`),
   programHealth: (programId, refresh) => GET(`${COCKPIT}/${programId}/program-health/${qs({ refresh: refresh ? 'true' : '' })}`),
   projectHealth: (projectCode, refresh) => GET(`${COCKPIT}/${projectCode}/project-health/${qs({ refresh: refresh ? 'true' : '' })}`),
-  kpis: (scopeLevel, scopeRef, refresh) => GET(`${COCKPIT}/kpis/${qs({ scope_level: scopeLevel, scope_ref: scopeRef, refresh: refresh ? 'true' : '' })}`),
+  kpis: (scopeLevel, scopeRef, refresh) => GET(`${COCKPIT}/kpis/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef,
+refresh: refresh ? 'true' : '' 
+})}`),
 
   /** Domain cockpits over the shared filter contract (scope_level + scope_ref). */
-  financial: (scopeLevel, scopeRef) => GET(`${COCKPIT}/financial/${qs({ scope_level: scopeLevel, scope_ref: scopeRef })}`),
-  riskQuality: (scopeLevel, scopeRef) => GET(`${COCKPIT}/risk-quality/${qs({ scope_level: scopeLevel, scope_ref: scopeRef })}`),
-  resourceLoad: (scopeLevel, scopeRef) => GET(`${COCKPIT}/resource-load/${qs({ scope_level: scopeLevel, scope_ref: scopeRef })}`),
-  forecast: (scopeLevel, scopeRef) => GET(`${COCKPIT}/forecast/${qs({ scope_level: scopeLevel, scope_ref: scopeRef })}`),
+  financial: (scopeLevel, scopeRef) => GET(`${COCKPIT}/financial/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef 
+})}`),
+  riskQuality: (scopeLevel, scopeRef) => GET(`${COCKPIT}/risk-quality/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef 
+})}`),
+  resourceLoad: (scopeLevel, scopeRef) => GET(`${COCKPIT}/resource-load/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef 
+})}`),
+  forecast: (scopeLevel, scopeRef) => GET(`${COCKPIT}/forecast/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef 
+})}`),
   /** Single-widget drill-down slice (1:1 with a bundle section). */
-  widget: (widgetCode, scopeLevel, scopeRef) => GET(`${COCKPIT}/${widgetCode}/widget/${qs({ scope_level: scopeLevel, scope_ref: scopeRef })}`),
+  widget: (widgetCode, scopeLevel, scopeRef) => GET(`${COCKPIT}/${widgetCode}/widget/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef 
+})}`),
 
-  refresh: (scopeLevel, scopeRef) => POST(`${COCKPIT}/refresh/${qs({ scope_level: scopeLevel, scope_ref: scopeRef })}`, {}),
+  refresh: (scopeLevel, scopeRef) => POST(`${COCKPIT}/refresh/${qs({
+ scope_level: scopeLevel,
+scope_ref: scopeRef 
+})}`, {}),
 }

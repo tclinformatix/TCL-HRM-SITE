@@ -28,9 +28,18 @@ export default function BudgetCategoryModal({ show, onHide, record, projectCode,
   } = useModuleUtils(
     fetchUtils,
     {
-      cost_nature: { default: {}, deps: [show, projectCode] },
-      budget_categories: { default: [], deps: [show, projectCode] },
-      accounts: { default: [], deps: [show, projectCode] },
+      cost_nature: {
+ default: {},
+deps: [show, projectCode] 
+},
+      budget_categories: {
+ default: [],
+deps: [show, projectCode] 
+},
+      accounts: {
+ default: [],
+deps: [show, projectCode] 
+},
     },
     { skipMount: true }
   )
@@ -64,7 +73,10 @@ export default function BudgetCategoryModal({ show, onHide, record, projectCode,
     }
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

@@ -38,10 +38,19 @@ const StockTransferPage = () => {
     stockTransferApi.getUtils,
     {
       companies: [],
-      statuses: { default: {}, key: 'stock_transfer_status' },
-      warehouses: { default: [], deps: [selectedCompany] },
+      statuses: {
+ default: {},
+key: 'stock_transfer_status' 
+},
+      warehouses: {
+ default: [],
+deps: [selectedCompany] 
+},
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    {
+ companyId: selectedCompany,
+setCompanyId: setSelectedCompany 
+}
   )
 
   // Filters and URL state using global hook
@@ -160,7 +169,10 @@ const StockTransferPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={selectedCompany}
               onRowClick={recordActions.handleView}

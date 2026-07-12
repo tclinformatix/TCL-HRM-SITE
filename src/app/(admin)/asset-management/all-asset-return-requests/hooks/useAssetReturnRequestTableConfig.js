@@ -59,12 +59,18 @@ export const useAssetReturnRequestTableConfig = ({
       {
         key: 'reason',
         label: 'Reason',
-        render: (val) => <div className="fs-13 text-dark" style={{ minWidth: '150px', whiteSpace: 'normal' }}>{toText(val)}</div>,
+        render: (val) => <div className="fs-13 text-dark" style={{
+ minWidth: '150px',
+whiteSpace: 'normal' 
+}}>{toText(val)}</div>,
       },
       {
         key: 'condition',
         label: 'Condition',
-        render: (val) => <div className="fs-13 text-muted" style={{ minWidth: '120px', whiteSpace: 'normal' }}>{toText(val)}</div>,
+        render: (val) => <div className="fs-13 text-muted" style={{
+ minWidth: '120px',
+whiteSpace: 'normal' 
+}}>{toText(val)}</div>,
       },
       {
         key: 'status',
@@ -100,5 +106,8 @@ export const useAssetReturnRequestTableConfig = ({
     [onView, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

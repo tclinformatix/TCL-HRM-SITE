@@ -60,7 +60,11 @@ const LineItemsTable = ({
   const [lineToDelete, setLineToDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [tableLoading, setTableLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -353,7 +357,10 @@ const LineItemsTable = ({
         colSpan: 1,
         content: '',
       },
-      ...(showActions ? [{ colSpan: 1, content: '' }] : []),
+      ...(showActions ? [{
+ colSpan: 1,
+content: '' 
+}] : []),
     ]
   }, [lines.length, totals.total_cost, showActions])
 

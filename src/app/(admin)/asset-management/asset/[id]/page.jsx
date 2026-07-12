@@ -80,42 +80,144 @@ const toStatusOptionsFromUtils = (utils) => {
     return raw
       .map((item) => {
         if (!item) return null
-        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
-        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
+        if (typeof item === 'string') return {
+ value: item,
+label: toStatusLabel(item) 
+}
+        if (typeof item === 'object' && item.value) return {
+ value: String(item.value),
+label: item.label || toStatusLabel(item.value) 
+}
         return null
       })
       .filter(Boolean)
   }
 
   if (typeof raw === 'object') {
-    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
+    return Object.entries(raw).map(([value, label]) => ({
+ value: String(value),
+label: String(label || toStatusLabel(value)) 
+}))
   }
 
   return []
 }
 
 const UPDATE_FIELDS = [
-  { key: 'name', label: 'Name', type: 'text', alwaysVisible: true, required: true },
-  { key: 'current_location', label: 'Current Location', alwaysVisible: true, required: true },
-  { key: 'project', label: 'Project', alwaysVisible: true, required: true },
-  { key: 'custodian', label: 'Custodian', alwaysVisible: true, required: true },
-  { key: 'brand', label: 'Brand', type: 'text' },
-  { key: 'model', label: 'Model', type: 'text' },
-  { key: 'serial_no', label: 'Serial No', type: 'text' },
-  { key: 'engine_no', label: 'Engine No', type: 'text' },
-  { key: 'chassis_no', label: 'Chassis No', type: 'text' },
-  { key: 'registration_no', label: 'Registration No', type: 'text' },
-  { key: 'registration_expiry', label: 'Registration Expiry', type: 'date' },
-  { key: 'ip_address', label: 'IP Address', type: 'text' },
-  { key: 'mac_address', label: 'MAC Address', type: 'text' },
-  { key: 'hostname', label: 'Hostname', type: 'text' },
-  { key: 'os_version', label: 'OS Version', type: 'text' },
-  { key: 'purchase_date', label: 'Purchase Date', type: 'date' },
-  { key: 'purchase_cost', label: 'Purchase Cost', type: 'number', step: '0.01', min: '0' },
-  { key: 'warranty_end_date', label: 'Warranty End Date', type: 'date' },
-  { key: 'insurance_policy_no', label: 'Insurance Policy No', type: 'text' },
-  { key: 'insurance_expiry', label: 'Insurance Expiry', type: 'date' },
-  { key: 'insured_value', label: 'Insured Value', type: 'number', step: '0.01', min: '0' },
+  {
+ key: 'name',
+label: 'Name',
+type: 'text',
+alwaysVisible: true,
+required: true 
+},
+  {
+ key: 'current_location',
+label: 'Current Location',
+alwaysVisible: true,
+required: true 
+},
+  {
+ key: 'project',
+label: 'Project',
+alwaysVisible: true,
+required: true 
+},
+  {
+ key: 'custodian',
+label: 'Custodian',
+alwaysVisible: true,
+required: true 
+},
+  {
+ key: 'brand',
+label: 'Brand',
+type: 'text' 
+},
+  {
+ key: 'model',
+label: 'Model',
+type: 'text' 
+},
+  {
+ key: 'serial_no',
+label: 'Serial No',
+type: 'text' 
+},
+  {
+ key: 'engine_no',
+label: 'Engine No',
+type: 'text' 
+},
+  {
+ key: 'chassis_no',
+label: 'Chassis No',
+type: 'text' 
+},
+  {
+ key: 'registration_no',
+label: 'Registration No',
+type: 'text' 
+},
+  {
+ key: 'registration_expiry',
+label: 'Registration Expiry',
+type: 'date' 
+},
+  {
+ key: 'ip_address',
+label: 'IP Address',
+type: 'text' 
+},
+  {
+ key: 'mac_address',
+label: 'MAC Address',
+type: 'text' 
+},
+  {
+ key: 'hostname',
+label: 'Hostname',
+type: 'text' 
+},
+  {
+ key: 'os_version',
+label: 'OS Version',
+type: 'text' 
+},
+  {
+ key: 'purchase_date',
+label: 'Purchase Date',
+type: 'date' 
+},
+  {
+ key: 'purchase_cost',
+label: 'Purchase Cost',
+type: 'number',
+step: '0.01',
+min: '0' 
+},
+  {
+ key: 'warranty_end_date',
+label: 'Warranty End Date',
+type: 'date' 
+},
+  {
+ key: 'insurance_policy_no',
+label: 'Insurance Policy No',
+type: 'text' 
+},
+  {
+ key: 'insurance_expiry',
+label: 'Insurance Expiry',
+type: 'date' 
+},
+  {
+ key: 'insured_value',
+label: 'Insured Value',
+type: 'number',
+step: '0.01',
+min: '0' 
+},
 ]
 
 const normalizeRequirement = (value) =>
@@ -143,8 +245,14 @@ const isBooleanFieldKey = (key) => {
 }
 
 const NUMBER_FIELD_CONFIGS = {
-  purchase_cost: { step: '0.01', min: '0' },
-  land_area: { step: '0.01', min: '0' },
+  purchase_cost: {
+ step: '0.01',
+min: '0' 
+},
+  land_area: {
+ step: '0.01',
+min: '0' 
+},
   year_of_manufacture: { min: '0' },
 }
 
@@ -257,7 +365,14 @@ const AssetDetailsPage = () => {
   // Work Log States
   const [workLogs, setWorkLogs] = useState([])
   const [workLogsLoading, setWorkLogsLoading] = useState(false)
-  const [workLogsPagination, setWorkLogsPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [workLogsPagination, setWorkLogsPagination] = useState({
+ count: 0,
+total_pages: 1,
+current_page: 1,
+page_size: 10,
+next: null,
+previous: null 
+})
   const [workLogsPage, setWorkLogsPage] = useState(1)
   const [workLogsPageSize, setWorkLogsPageSize] = useState(10)
   const [workLogsSearch, setWorkLogsSearch] = useState('')
@@ -287,22 +402,34 @@ const AssetDetailsPage = () => {
 
   // Format dropdown options
   const workLogAssetOptions = useMemo(
-    () => workLogAssets.map((item) => ({ value: String(item.id), label: `${item.name} (${item.asset_code})` })),
+    () => workLogAssets.map((item) => ({
+ value: String(item.id),
+label: `${item.name} (${item.asset_code})` 
+})),
     [workLogAssets],
   )
 
   const workLogProjectOptions = useMemo(
-    () => workLogProjects.map((item) => ({ value: String(item.project_code), label: item.project_name })),
+    () => workLogProjects.map((item) => ({
+ value: String(item.project_code),
+label: item.project_name 
+})),
     [workLogProjects],
   )
 
   const workLogCostCenterOptions = useMemo(
-    () => workLogCostCenters.map((item) => ({ value: String(item.id), label: item.cost_center_name })),
+    () => workLogCostCenters.map((item) => ({
+ value: String(item.id),
+label: item.cost_center_name 
+})),
     [workLogCostCenters],
   )
 
   const workLogOperatorOptions = useMemo(
-    () => workLogOperators.map((item) => ({ value: String(item.id), label: item.operator_name || `Operator ID: ${item.id}` })),
+    () => workLogOperators.map((item) => ({
+ value: String(item.id),
+label: item.operator_name || `Operator ID: ${item.id}` 
+})),
     [workLogOperators],
   )
 
@@ -501,7 +628,14 @@ const AssetDetailsPage = () => {
   // Meter Readings States
   const [meterReadings, setMeterReadings] = useState([])
   const [meterReadingsLoading, setMeterReadingsLoading] = useState(false)
-  const [meterReadingsPagination, setMeterReadingsPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [meterReadingsPagination, setMeterReadingsPagination] = useState({
+ count: 0,
+total_pages: 1,
+current_page: 1,
+page_size: 10,
+next: null,
+previous: null 
+})
   const [meterReadingsPage, setMeterReadingsPage] = useState(1)
   const [meterReadingsPageSize, setMeterReadingsPageSize] = useState(10)
   const [meterReadingsSearch, setMeterReadingsSearch] = useState('')
@@ -519,7 +653,10 @@ const AssetDetailsPage = () => {
 
   // Format dropdown options for standalone Meter Creation
   const meterAssetOptions = useMemo(
-    () => (asset ? [{ value: String(asset.id), label: `${asset.name} (${asset.asset_code})` }] : []),
+    () => (asset ? [{
+ value: String(asset.id),
+label: `${asset.name} (${asset.asset_code})` 
+}] : []),
     [asset],
   )
 
@@ -671,7 +808,14 @@ const AssetDetailsPage = () => {
   // Fuel Logs States
   const [fuelLogs, setFuelLogs] = useState([])
   const [fuelLogsLoading, setFuelLogsLoading] = useState(false)
-  const [fuelLogsPagination, setFuelLogsPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [fuelLogsPagination, setFuelLogsPagination] = useState({
+ count: 0,
+total_pages: 1,
+current_page: 1,
+page_size: 10,
+next: null,
+previous: null 
+})
   const [fuelLogsPage, setFuelLogsPage] = useState(1)
   const [fuelLogsPageSize, setFuelLogsPageSize] = useState(10)
   const [fuelLogsSearch, setFuelLogsSearch] = useState('')
@@ -689,7 +833,10 @@ const AssetDetailsPage = () => {
 
   // Format dropdown options for standalone Fuel Creation
   const fuelAssetOptions = useMemo(
-    () => (asset ? [{ value: String(asset.id), label: `${asset.name} (${asset.asset_code})` }] : []),
+    () => (asset ? [{
+ value: String(asset.id),
+label: `${asset.name} (${asset.asset_code})` 
+}] : []),
     [asset],
   )
 
@@ -842,7 +989,14 @@ const AssetDetailsPage = () => {
   // Maintenance Plan States
   const [maintenancePlans, setMaintenancePlans] = useState([])
   const [maintenancePlansLoading, setMaintenancePlansLoading] = useState(false)
-  const [maintenancePlansPagination, setMaintenancePlansPagination] = useState({ count: 0, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null })
+  const [maintenancePlansPagination, setMaintenancePlansPagination] = useState({
+ count: 0,
+total_pages: 1,
+current_page: 1,
+page_size: 10,
+next: null,
+previous: null 
+})
   const [maintenancePlansPage, setMaintenancePlansPage] = useState(1)
   const [maintenancePlansPageSize, setMaintenancePlansPageSize] = useState(10)
   const [maintenancePlansSearch, setMaintenancePlansSearch] = useState('')
@@ -859,7 +1013,10 @@ const AssetDetailsPage = () => {
 
   // Format asset options for maintenance plan modal
   const maintAssetOptions = useMemo(
-    () => (asset ? [{ value: String(asset.id), label: `${asset.name} (${asset.asset_code})` }] : []),
+    () => (asset ? [{
+ value: String(asset.id),
+label: `${asset.name} (${asset.asset_code})` 
+}] : []),
     [asset],
   )
 
@@ -1126,12 +1283,36 @@ const AssetDetailsPage = () => {
   const identityRows = useMemo(
     () =>
       filterHiddenRows([
-        { label: 'Asset Code', value: asset?.asset_code, alwaysVisible: true },
-        { label: 'Name', value: asset?.name, alwaysVisible: true },
-        { label: 'Company', value: asset?.company_name, alwaysVisible: true },
-        { label: 'Category', value: asset?.category_name, alwaysVisible: true },
-        { label: 'Sub Category', value: asset?.sub_category_name, alwaysVisible: true },
-        { label: 'Status', value: asset?.status_display, alwaysVisible: true },
+        {
+ label: 'Asset Code',
+value: asset?.asset_code,
+alwaysVisible: true 
+},
+        {
+ label: 'Name',
+value: asset?.name,
+alwaysVisible: true 
+},
+        {
+ label: 'Company',
+value: asset?.company_name,
+alwaysVisible: true 
+},
+        {
+ label: 'Category',
+value: asset?.category_name,
+alwaysVisible: true 
+},
+        {
+ label: 'Sub Category',
+value: asset?.sub_category_name,
+alwaysVisible: true 
+},
+        {
+ label: 'Status',
+value: asset?.status_display,
+alwaysVisible: true 
+},
       ]),
     [asset, filterHiddenRows],
   )
@@ -1234,7 +1415,10 @@ const AssetDetailsPage = () => {
   }, [asset, editableFields, updateForm])
 
   const handleUpdateFormChange = useCallback((key, value) => {
-    setUpdateForm((prev) => ({ ...prev, [key]: value }))
+    setUpdateForm((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }, [])
 
   const handleStartEdit = useCallback(() => {
@@ -1899,7 +2083,10 @@ const AssetDetailsPage = () => {
             show={showNestedMeterModal}
             companyName={asset.company_name}
             assetOptions={workLogAssetOptions}
-            meterTypeOptions={nestedMeterUtils?.meter_type ? Object.entries(nestedMeterUtils.meter_type).map(([value, label]) => ({ value, label })) : []}
+            meterTypeOptions={nestedMeterUtils?.meter_type ? Object.entries(nestedMeterUtils.meter_type).map(([value, label]) => ({
+ value,
+label 
+})) : []}
             reading={null}
             defaultAssetId={nestedAssetId}
             onHide={() => {
@@ -1916,9 +2103,18 @@ const AssetDetailsPage = () => {
           <AssetFuelLogModal
             show={showNestedFuelModal}
             assetOptions={workLogAssetOptions}
-            fuelTypeOptions={nestedFuelUtils?.fuel_type ? Object.entries(nestedFuelUtils.fuel_type).map(([value, label]) => ({ value, label })) : []}
-            fuelUnitOptions={nestedFuelUtils?.fuel_unit ? Object.entries(nestedFuelUtils.fuel_unit).map(([value, label]) => ({ value, label })) : []}
-            supplierOptions={nestedFuelUtils?.suppliers ? nestedFuelUtils.suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })) : []}
+            fuelTypeOptions={nestedFuelUtils?.fuel_type ? Object.entries(nestedFuelUtils.fuel_type).map(([value, label]) => ({
+ value,
+label 
+})) : []}
+            fuelUnitOptions={nestedFuelUtils?.fuel_unit ? Object.entries(nestedFuelUtils.fuel_unit).map(([value, label]) => ({
+ value,
+label 
+})) : []}
+            supplierOptions={nestedFuelUtils?.suppliers ? nestedFuelUtils.suppliers.map((item) => ({
+ value: String(item.id),
+label: item.supplier_name 
+})) : []}
             log={null}
             defaultAssetId={nestedAssetId}
             onHide={() => {
@@ -1965,7 +2161,10 @@ const AssetDetailsPage = () => {
             show={showMeterCreateModal}
             companyName={asset.company_name}
             assetOptions={meterAssetOptions}
-            meterTypeOptions={meterUtils?.meter_type ? Object.entries(meterUtils.meter_type).map(([value, label]) => ({ value, label })) : []}
+            meterTypeOptions={meterUtils?.meter_type ? Object.entries(meterUtils.meter_type).map(([value, label]) => ({
+ value,
+label 
+})) : []}
             reading={null}
             defaultAssetId={String(asset.id)}
             onHide={() => {
@@ -2010,9 +2209,18 @@ const AssetDetailsPage = () => {
           <AssetFuelLogModal
             show={showFuelCreateModal}
             assetOptions={fuelAssetOptions}
-            fuelTypeOptions={fuelUtils?.fuel_type ? Object.entries(fuelUtils.fuel_type).map(([value, label]) => ({ value, label })) : []}
-            fuelUnitOptions={fuelUtils?.fuel_unit ? Object.entries(fuelUtils.fuel_unit).map(([value, label]) => ({ value, label })) : []}
-            supplierOptions={fuelUtils?.suppliers ? fuelUtils.suppliers.map((item) => ({ value: String(item.id), label: item.supplier_name })) : []}
+            fuelTypeOptions={fuelUtils?.fuel_type ? Object.entries(fuelUtils.fuel_type).map(([value, label]) => ({
+ value,
+label 
+})) : []}
+            fuelUnitOptions={fuelUtils?.fuel_unit ? Object.entries(fuelUtils.fuel_unit).map(([value, label]) => ({
+ value,
+label 
+})) : []}
+            supplierOptions={fuelUtils?.suppliers ? fuelUtils.suppliers.map((item) => ({
+ value: String(item.id),
+label: item.supplier_name 
+})) : []}
             log={null}
             defaultAssetId={String(asset.id)}
             onHide={() => {

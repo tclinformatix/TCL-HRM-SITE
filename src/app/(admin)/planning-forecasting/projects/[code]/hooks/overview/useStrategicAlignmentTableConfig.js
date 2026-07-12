@@ -37,7 +37,10 @@ export const useStrategicAlignmentTableConfig = ({ can, onHistory, onUnalign }) 
     }
   ], [onUnalign, onHistory])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useStrategicAlignmentTableConfig

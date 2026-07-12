@@ -27,7 +27,10 @@ export const useGrnLineItemsTableConfig = ({
         label: 'PO Line',
         width: 75,
         render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '75px' }}>
+          <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '75px' 
+}}>
             <span className="font-monospace text-dark d-block">{value || '—'}</span>
             <small className="text-muted fs-11">Line #{record.po_line_no || '—'}</small>
           </div>
@@ -38,7 +41,10 @@ export const useGrnLineItemsTableConfig = ({
         label: 'Item Description',
         width: 200,
         render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+          <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '200px' 
+}}>
             <span className="fw-semibold text-dark d-block">{value || '—'}</span>
             <span className="fs-11 text-muted d-block">
               SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span> | Cat: {record.item_category || '—'}
@@ -63,7 +69,10 @@ export const useGrnLineItemsTableConfig = ({
         width: 80,
         render: (value) => (
           <span className="font-monospace text-muted">
-            {value != null ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '0.000'}
+            {value != null ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '0.000'}
           </span>
         ),
       },
@@ -74,7 +83,10 @@ export const useGrnLineItemsTableConfig = ({
         width: 80,
         render: (value) => (
           <span className="font-monospace text-muted">
-            {value != null ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '0.000'}
+            {value != null ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '0.000'}
           </span>
         ),
       },
@@ -85,7 +97,10 @@ export const useGrnLineItemsTableConfig = ({
         width: 80,
         render: (value) => (
           <span className="font-monospace text-muted">
-            {value != null ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '0.000'}
+            {value != null ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '0.000'}
           </span>
         ),
       },
@@ -108,7 +123,10 @@ export const useGrnLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end px-1"
                   value={lineFormData.received_quantity}
-                  onChange={(e) => setLineFormData((prev) => ({ ...prev, received_quantity: e.target.value }))}
+                  onChange={(e) => setLineFormData((prev) => ({
+ ...prev,
+received_quantity: e.target.value 
+}))}
                   disabled={submitting}
                   placeholder="Qty"
                   required
@@ -118,7 +136,10 @@ export const useGrnLineItemsTableConfig = ({
           }
           return (
             <span className="font-monospace fw-semibold text-dark">
-              {value != null ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '0.000'}
+              {value != null ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '0.000'}
             </span>
           )
         },
@@ -157,7 +178,10 @@ export const useGrnLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end px-1"
                   value={lineFormData.transport_cost}
-                  onChange={(e) => setLineFormData((prev) => ({ ...prev, transport_cost: e.target.value }))}
+                  onChange={(e) => setLineFormData((prev) => ({
+ ...prev,
+transport_cost: e.target.value 
+}))}
                   disabled={submitting}
                   placeholder="0.000"
                 />
@@ -166,7 +190,10 @@ export const useGrnLineItemsTableConfig = ({
           }
           return (
             <span className="font-monospace text-muted">
-              {value != null ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '0.000'}
+              {value != null ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '0.000'}
             </span>
           )
         },
@@ -188,7 +215,10 @@ export const useGrnLineItemsTableConfig = ({
                   size="sm"
                   className="font-monospace text-end px-1"
                   value={lineFormData.load_unload_cost}
-                  onChange={(e) => setLineFormData((prev) => ({ ...prev, load_unload_cost: e.target.value }))}
+                  onChange={(e) => setLineFormData((prev) => ({
+ ...prev,
+load_unload_cost: e.target.value 
+}))}
                   disabled={submitting}
                   placeholder="0.000"
                 />
@@ -197,7 +227,10 @@ export const useGrnLineItemsTableConfig = ({
           }
           return (
             <span className="font-monospace text-muted">
-              {value != null ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '0.000'}
+              {value != null ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '0.000'}
             </span>
           )
         },
@@ -215,7 +248,10 @@ export const useGrnLineItemsTableConfig = ({
                   type="text"
                   size="sm"
                   value={lineFormData.remarks}
-                  onChange={(e) => setLineFormData((prev) => ({ ...prev, remarks: e.target.value }))}
+                  onChange={(e) => setLineFormData((prev) => ({
+ ...prev,
+remarks: e.target.value 
+}))}
                   disabled={submitting}
                   placeholder="Remarks"
                 />
@@ -223,7 +259,11 @@ export const useGrnLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-wrap text-muted fs-12 text-truncate" style={{ whiteSpace: 'normal', minWidth: '90px', maxWidth: '120px' }} title={value}>
+            <div className="text-wrap text-muted fs-12 text-truncate" style={{
+ whiteSpace: 'normal',
+minWidth: '90px',
+maxWidth: '120px' 
+}} title={value}>
               {value || '—'}
             </div>
           )
@@ -281,5 +321,8 @@ export const useGrnLineItemsTableConfig = ({
     [editingLineItemId, isDraft, can.update, can.auditView, onStartEditLine, onDeleteLine, onLineHistory, submitting],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

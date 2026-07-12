@@ -48,9 +48,17 @@ export const getMenuItemFromURL = (items, url) => {
       if (menuItem.url) {
         const itemUrl = menuItem.url.replace(/\/+$/, '') || '/';
         if (itemUrl === cleanUrl) {
-          matches.push({ item: menuItem, score: 2, len: itemUrl.length });
+          matches.push({
+ item: menuItem,
+score: 2,
+len: itemUrl.length 
+});
         } else if (itemUrl !== '/' && cleanUrl.startsWith(itemUrl + '/')) {
-          matches.push({ item: menuItem, score: 1, len: itemUrl.length });
+          matches.push({
+ item: menuItem,
+score: 1,
+len: itemUrl.length 
+});
         }
       }
 

@@ -26,7 +26,10 @@ export const useBatchTableConfig = ({
             label: 'Item',
             width: 250,
             render: (value, record) => (
-              <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+              <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '200px' 
+}}>
                 {record.item_sku ? (
                   <span className="fw-semibold text-dark d-block font-monospace fs-12">{record.item_sku}</span>
                 ) : null}
@@ -82,5 +85,9 @@ export const useBatchTableConfig = ({
     [onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'search by item name, item sku' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by item name, item sku' 
+}
 }

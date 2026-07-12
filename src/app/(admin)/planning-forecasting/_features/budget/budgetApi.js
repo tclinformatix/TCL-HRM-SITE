@@ -15,9 +15,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const BUDGETS = `${BP}/budgets`
 const VERSIONS = `${BP}/versions`
@@ -27,7 +38,11 @@ const CASHFLOW = `${BP}/cashflow`
 const FORECAST = `${BP}/rolling-forecast`
 
 export const budgetApi = {
-  list: (companyId, projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ company_id: companyId, project: projectCode, ...filters })}`),
+  list: (companyId, projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({
+ company_id: companyId,
+project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${BUDGETS}/${id}/get-budget/`),
   create: (data) => POST(`${BUDGETS}/create-budget/`, data),
   update: (id, data) => PATCH(`${BUDGETS}/${id}/update-budget/`, data),
@@ -60,7 +75,10 @@ export const lineApi = {
 }
 
 export const budgetCategoryApi = {
-  list: (companyId, filters = {}) => GET(`${CATS}/fetch-categories/${qs({ company_id: companyId, ...filters })}`),
+  list: (companyId, filters = {}) => GET(`${CATS}/fetch-categories/${qs({
+ company_id: companyId,
+...filters 
+})}`),
   create: (data) => POST(`${CATS}/create-category/`, data),
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),

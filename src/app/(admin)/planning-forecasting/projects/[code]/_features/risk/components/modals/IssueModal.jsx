@@ -47,7 +47,10 @@ export default function IssueModal({
     loadUtils()
   }, [show, projectCode])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

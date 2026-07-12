@@ -33,11 +33,41 @@ const BudgetItemFilters = ({
     itemLoading = false,
 }) => {
     const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'boqHeader', label: 'BOQ Header', value: boqHeader, options: boqHeaderOptions, onChange: onBoqHeaderChange },
-        { key: 'boqItem', label: 'BOQ Item', value: boqItem, options: boqItemOptions, onChange: onBoqItemChange },
-        { key: 'budgetHeader', label: 'Budget Header', value: budgetHeader, options: budgetHeaderOptions, onChange: onBudgetHeaderChange },
-        { key: 'version', label: 'Version', value: version, options: versionOptions, onChange: onVersionChange },
+        {
+ key: 'project',
+label: 'Project',
+value: project,
+options: projectOptions,
+onChange: onProjectChange 
+},
+        {
+ key: 'boqHeader',
+label: 'BOQ Header',
+value: boqHeader,
+options: boqHeaderOptions,
+onChange: onBoqHeaderChange 
+},
+        {
+ key: 'boqItem',
+label: 'BOQ Item',
+value: boqItem,
+options: boqItemOptions,
+onChange: onBoqItemChange 
+},
+        {
+ key: 'budgetHeader',
+label: 'Budget Header',
+value: budgetHeader,
+options: budgetHeaderOptions,
+onChange: onBudgetHeaderChange 
+},
+        {
+ key: 'version',
+label: 'Version',
+value: version,
+options: versionOptions,
+onChange: onVersionChange 
+},
     ];
 
     const appliedFilters = useMemo(() => {

@@ -73,21 +73,45 @@ const SalaryAdvanceApproval = () => {
   const [comments, setComments] = useState('')
 
   // Alert State
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+})
   const [modalError, setModalError] = useState('')
 
   // Status options
   const statusOptions = [
-    { value: '', label: 'All Status' },
-    { value: 'Pending', label: 'Pending' },
-    { value: 'Approved', label: 'Approved' },
-    { value: 'Rejected', label: 'Rejected' },
+    {
+ value: '',
+label: 'All Status' 
+},
+    {
+ value: 'Pending',
+label: 'Pending' 
+},
+    {
+ value: 'Approved',
+label: 'Approved' 
+},
+    {
+ value: 'Rejected',
+label: 'Rejected' 
+},
   ]
 
   // Helper Functions
   const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000)
+    setAlert({
+ show: true,
+message,
+type 
+})
+    setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000)
   }, [])
 
   const formatCurrency = (amount) => {
@@ -117,13 +141,22 @@ const SalaryAdvanceApproval = () => {
       try {
         const [canApproveReject, canUpdate, canOverride] = await Promise.all([
           fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-approve-or-reject/`, {
-            headers: { Authorization: `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' },
+            headers: {
+ Authorization: `Bearer ${API_TOKEN}`,
+'Content-Type': 'application/json' 
+},
           }).then((r) => r.json()),
           fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/${approvalId}/can-update/`, {
-            headers: { Authorization: `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' },
+            headers: {
+ Authorization: `Bearer ${API_TOKEN}`,
+'Content-Type': 'application/json' 
+},
           }).then((r) => r.json()),
           fetch(`${API_BASE_URL}/api/service_payroll/salary-advances/can-override/`, {
-            headers: { Authorization: `Bearer ${API_TOKEN}`, 'Content-Type': 'application/json' },
+            headers: {
+ Authorization: `Bearer ${API_TOKEN}`,
+'Content-Type': 'application/json' 
+},
           }).then((r) => r.json()),
         ])
         //console.log(approvalId, canApproveReject, canUpdate, canOverride);
@@ -135,7 +168,11 @@ const SalaryAdvanceApproval = () => {
         }
       } catch (error) {
         console.error('Error checking permissions:', error)
-        return { canApproveReject: false, canUpdate: false, canOverride: false }
+        return {
+ canApproveReject: false,
+canUpdate: false,
+canOverride: false 
+}
       }
     },
     [API_BASE_URL, API_TOKEN],
@@ -263,7 +300,10 @@ const SalaryAdvanceApproval = () => {
         // Load permissions for this approval
         if (!approvalPermissions[approval.id]) {
           checkApprovalPermissions(approval.salary_advance).then((perms) => {
-            setApprovalPermissions((prev) => ({ ...prev, [approval.id]: perms }))
+            setApprovalPermissions((prev) => ({
+ ...prev,
+[approval.id]: perms 
+}))
           })
         }
       } else if (allApprovals.length > 0) {
@@ -276,7 +316,10 @@ const SalaryAdvanceApproval = () => {
             setApprovalNotFound(false)
             // Load permissions for this approval
             const perms = await checkApprovalPermissions(data.salary_advance)
-            setApprovalPermissions((prev) => ({ ...prev, [data.id]: perms }))
+            setApprovalPermissions((prev) => ({
+ ...prev,
+[data.id]: perms 
+}))
           } else {
             setApprovalNotFound(true)
           }
@@ -477,7 +520,10 @@ const SalaryAdvanceApproval = () => {
                   type="number"
                   step="0.01"
                   value={editFormData.advance_amount}
-                  onChange={(e) => setEditFormData({ ...editFormData, advance_amount: e.target.value })}
+                  onChange={(e) => setEditFormData({
+ ...editFormData,
+advance_amount: e.target.value 
+})}
                   placeholder="Enter advance amount"
                   required
                 />
@@ -489,7 +535,10 @@ const SalaryAdvanceApproval = () => {
                 <Form.Control
                   type="date"
                   value={editFormData.advance_date}
-                  onChange={(e) => setEditFormData({ ...editFormData, advance_date: e.target.value })}
+                  onChange={(e) => setEditFormData({
+ ...editFormData,
+advance_date: e.target.value 
+})}
                   required
                 />
               </Form.Group>
@@ -499,7 +548,10 @@ const SalaryAdvanceApproval = () => {
                   as="textarea"
                   rows={3}
                   value={editFormData.reason}
-                  onChange={(e) => setEditFormData({ ...editFormData, reason: e.target.value })}
+                  onChange={(e) => setEditFormData({
+ ...editFormData,
+reason: e.target.value 
+})}
                   placeholder="Enter reason for advance"
                 />
               </Form.Group>
@@ -509,7 +561,10 @@ const SalaryAdvanceApproval = () => {
                   as="textarea"
                   rows={2}
                   value={editFormData.remarks}
-                  onChange={(e) => setEditFormData({ ...editFormData, remarks: e.target.value })}
+                  onChange={(e) => setEditFormData({
+ ...editFormData,
+remarks: e.target.value 
+})}
                   placeholder="Additional remarks"
                 />
               </Form.Group>
@@ -880,7 +935,11 @@ const SalaryAdvanceApproval = () => {
           </Row>
 
           {alert.show && (
-            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
               {alert.message}
             </Alert>
           )}
@@ -1369,7 +1428,11 @@ const SalaryAdvanceApproval = () => {
         <PageTitle title="Salary Advance Approvals" subName="Salary Advance" />
 
         {alert.show && (
-          <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+          <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
             {alert.message}
           </Alert>
         )}
@@ -1770,7 +1833,10 @@ const SalaryAdvanceApproval = () => {
                     type="number"
                     step="0.01"
                     value={editFormData.advance_amount}
-                    onChange={(e) => setEditFormData({ ...editFormData, advance_amount: e.target.value })}
+                    onChange={(e) => setEditFormData({
+ ...editFormData,
+advance_amount: e.target.value 
+})}
                     placeholder="Enter advance amount"
                     required
                   />
@@ -1783,7 +1849,10 @@ const SalaryAdvanceApproval = () => {
                   <Form.Control
                     type="date"
                     value={editFormData.advance_date}
-                    onChange={(e) => setEditFormData({ ...editFormData, advance_date: e.target.value })}
+                    onChange={(e) => setEditFormData({
+ ...editFormData,
+advance_date: e.target.value 
+})}
                     required
                   />
                 </Form.Group>
@@ -1794,7 +1863,10 @@ const SalaryAdvanceApproval = () => {
                     as="textarea"
                     rows={3}
                     value={editFormData.reason}
-                    onChange={(e) => setEditFormData({ ...editFormData, reason: e.target.value })}
+                    onChange={(e) => setEditFormData({
+ ...editFormData,
+reason: e.target.value 
+})}
                     placeholder="Enter reason for advance"
                   />
                 </Form.Group>
@@ -1805,7 +1877,10 @@ const SalaryAdvanceApproval = () => {
                     as="textarea"
                     rows={2}
                     value={editFormData.remarks}
-                    onChange={(e) => setEditFormData({ ...editFormData, remarks: e.target.value })}
+                    onChange={(e) => setEditFormData({
+ ...editFormData,
+remarks: e.target.value 
+})}
                     placeholder="Additional remarks"
                   />
                 </Form.Group>

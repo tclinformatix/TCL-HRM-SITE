@@ -22,7 +22,10 @@ export const useLineItemsTable = ({
   handleStartHistory,
 }) => {
   const formatVal = (v) => {
-    return formatNumber(v, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(v, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }
 
   const columns = useMemo(() => [
@@ -40,7 +43,10 @@ export const useLineItemsTable = ({
       label: 'Item Details',
       width: 180,
       render: (_, record) => (
-        <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+        <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '140px' 
+}}>
           <span className="fw-semibold text-dark d-block fs-12">{record.item_name}</span>
           <small className="text-muted font-monospace fs-10">{record.item_sku}</small>
         </div>
@@ -89,7 +95,10 @@ export const useLineItemsTable = ({
                 step="0.001"
                 min="0.001"
                 value={editingData.entered_quantity}
-                onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
+                onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+entered_quantity: e.target.value 
+}))}
                 className="font-monospace text-end border-primary fw-medium px-1"
               />
             </div>
@@ -123,7 +132,10 @@ export const useLineItemsTable = ({
                 size="sm"
                 options={binOptions}
                 value={editingData.bin_id}
-                onChange={(e) => setEditingData((prev) => ({ ...prev, bin_id: e.target.value }))}
+                onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+bin_id: e.target.value 
+}))}
                 placeholder="Bin"
                 showIcon={false}
               />
@@ -164,7 +176,10 @@ export const useLineItemsTable = ({
                 step="0.001"
                 min="0"
                 value={editingData.unit_cost}
-                onChange={(e) => setEditingData((prev) => ({ ...prev, unit_cost: e.target.value }))}
+                onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+unit_cost: e.target.value 
+}))}
                 className="font-monospace text-end border-primary fw-medium px-1"
               />
             </div>
@@ -207,7 +222,10 @@ export const useLineItemsTable = ({
                 as="textarea"
                 rows={1}
                 value={editingData.remarks}
-                onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
+                onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+remarks: e.target.value 
+}))}
                 placeholder="Remarks"
                 className="border-primary"
               />
@@ -291,5 +309,8 @@ export const useLineItemsTable = ({
     handleStartHistory,
   ])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

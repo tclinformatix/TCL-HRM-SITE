@@ -118,5 +118,8 @@ export const useWbsTableConfig = ({
     [isLocked, can?.create, can?.update, setEditingTask, setParentForNew, taskModal, setProgressTask, progressModal, deleteTask, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

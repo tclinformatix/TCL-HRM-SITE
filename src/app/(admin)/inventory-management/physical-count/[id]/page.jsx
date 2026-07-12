@@ -155,7 +155,10 @@ const PhysicalCountDetailPage = () => {
   }
 
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -219,7 +222,11 @@ const PhysicalCountDetailPage = () => {
     {
       key: 'remarks',
       label: 'Remarks',
-      render: (val) => <span className="text-muted text-wrap fs-12" style={{ wordBreak: 'break-word', whiteSpace: 'normal', minWidth: '150px' }}>{val || '—'}</span>,
+      render: (val) => <span className="text-muted text-wrap fs-12" style={{
+ wordBreak: 'break-word',
+whiteSpace: 'normal',
+minWidth: '150px' 
+}}>{val || '—'}</span>,
     },
   ], [formatAmount])
 

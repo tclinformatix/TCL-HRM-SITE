@@ -20,18 +20,43 @@ import AllocationTab from './components/AllocationTab'
 import OptimiserTab from './components/OptimiserTab'
 
 const SUB_TABS = [
-  { eventKey: 'resources', label: 'Resources', icon: 'solar:users-group-rounded-broken' },
-  { eventKey: 'teams', label: 'Teams', icon: 'solar:users-group-two-rounded-broken' },
-  { eventKey: 'skills', label: 'Skills', icon: 'solar:medal-star-broken' },
-  { eventKey: 'allocation', label: 'Allocation', icon: 'solar:fire-broken' },
-  { eventKey: 'optimiser', label: 'Optimiser', icon: 'solar:magic-stick-3-broken' },
+  {
+ eventKey: 'resources',
+label: 'Resources',
+icon: 'solar:users-group-rounded-broken' 
+},
+  {
+ eventKey: 'teams',
+label: 'Teams',
+icon: 'solar:users-group-two-rounded-broken' 
+},
+  {
+ eventKey: 'skills',
+label: 'Skills',
+icon: 'solar:medal-star-broken' 
+},
+  {
+ eventKey: 'allocation',
+label: 'Allocation',
+icon: 'solar:fire-broken' 
+},
+  {
+ eventKey: 'optimiser',
+label: 'Optimiser',
+icon: 'solar:magic-stick-3-broken' 
+},
 ]
 
 const ResourcePoolPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
   const [activeTab, setActiveTab] = useTabState('tab', 'resources')
-  const can = { view: true, create: true, update: true, delete: true } // TEMP (design review)
+  const can = {
+ view: true,
+create: true,
+update: true,
+delete: true 
+} // TEMP (design review)
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
@@ -54,7 +79,10 @@ const ResourcePoolPage = () => {
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCompanyChange = useCallback((id) => { setCompany(id); patchUrl('company_id', id) }, [patchUrl])
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
+  const companyOptions = useMemo(() => companies.map((c) => ({
+ value: String(c.id),
+label: c.company_name 
+})), [companies])
 
   if (initLoading) return <LoadingComponent message="Loading resource pool…" />
 

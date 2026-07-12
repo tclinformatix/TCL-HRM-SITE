@@ -5,13 +5,25 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import formatDateText from '@/utils/formatDateText';
 
 const STATUS_BADGE = {
-    draft: { bg: 'secondary', label: 'Draft' },
-    pending: { bg: 'warning', label: 'Pending' },
-    approved: { bg: 'success', label: 'Approved' },
+    draft: {
+ bg: 'secondary',
+label: 'Draft' 
+},
+    pending: {
+ bg: 'warning',
+label: 'Pending' 
+},
+    approved: {
+ bg: 'success',
+label: 'Approved' 
+},
 };
 
 const BoqInfoSection = ({ data, isEditing, formData, onChange, statuses = [] }) => {
-    const statusCfg = STATUS_BADGE[data?.status] ?? { bg: 'secondary', label: data?.status_display ?? '—' };
+    const statusCfg = STATUS_BADGE[data?.status] ?? {
+ bg: 'secondary',
+label: data?.status_display ?? '—' 
+};
 
     const editContent = (
         <Row className="g-3">

@@ -131,7 +131,10 @@ const AccountingConfigModal = ({
     };
 
     const handleChange = (field, value) => {
-        let newFormData = { ...formData, [field]: value };
+        let newFormData = {
+ ...formData,
+[field]: value 
+};
 
         // If COA type is SINGLE, clear entity type and set sync_depth to 0
         if (field === 'coa_type' && value === 'SINGLE') {
@@ -180,30 +183,84 @@ const AccountingConfigModal = ({
     }));
 
     const codeFormatOptions = [
-        { value: 'HIERARCHICAL', label: 'Hierarchical (1000, 1100, 1110)' },
-        { value: 'SEQUENTIAL', label: 'Sequential (1000, 1001, 1002)' },
+        {
+ value: 'HIERARCHICAL',
+label: 'Hierarchical (1000, 1100, 1110)' 
+},
+        {
+ value: 'SEQUENTIAL',
+label: 'Sequential (1000, 1001, 1002)' 
+},
     ];
 
     const spacingStrategyOptions = [
-        { value: 'SMALL', label: 'Small Spacing (10)' },
-        { value: 'MEDIUM', label: 'Medium Spacing (100)' },
-        { value: 'LARGE', label: 'Large Spacing (1000)' },
-        { value: 'INTELLIGENT', label: 'Intelligent (Auto-adjust)' },
+        {
+ value: 'SMALL',
+label: 'Small Spacing (10)' 
+},
+        {
+ value: 'MEDIUM',
+label: 'Medium Spacing (100)' 
+},
+        {
+ value: 'LARGE',
+label: 'Large Spacing (1000)' 
+},
+        {
+ value: 'INTELLIGENT',
+label: 'Intelligent (Auto-adjust)' 
+},
     ];
 
     const startMonthOptions = [
-        { value: 1, label: 'January' },
-        { value: 2, label: 'February' },
-        { value: 3, label: 'March' },
-        { value: 4, label: 'April' },
-        { value: 5, label: 'May' },
-        { value: 6, label: 'June' },
-        { value: 7, label: 'July' },
-        { value: 8, label: 'August' },
-        { value: 9, label: 'September' },
-        { value: 10, label: 'October' },
-        { value: 11, label: 'November' },
-        { value: 12, label: 'December' },
+        {
+ value: 1,
+label: 'January' 
+},
+        {
+ value: 2,
+label: 'February' 
+},
+        {
+ value: 3,
+label: 'March' 
+},
+        {
+ value: 4,
+label: 'April' 
+},
+        {
+ value: 5,
+label: 'May' 
+},
+        {
+ value: 6,
+label: 'June' 
+},
+        {
+ value: 7,
+label: 'July' 
+},
+        {
+ value: 8,
+label: 'August' 
+},
+        {
+ value: 9,
+label: 'September' 
+},
+        {
+ value: 10,
+label: 'October' 
+},
+        {
+ value: 11,
+label: 'November' 
+},
+        {
+ value: 12,
+label: 'December' 
+},
     ];
 
     return (

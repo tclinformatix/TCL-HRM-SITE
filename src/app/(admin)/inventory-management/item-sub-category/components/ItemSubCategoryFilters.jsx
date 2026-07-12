@@ -25,7 +25,11 @@ const ItemSubCategoryFilters = ({
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
   }, [filters])
 
-  const filterFieldMeta = [{ key: 'category_id', label: 'Category', options: categoryOptions }]
+  const filterFieldMeta = [{
+ key: 'category_id',
+label: 'Category',
+options: categoryOptions 
+}]
 
   const appliedFilters = useMemo(() => {
     return filterFieldMeta
@@ -82,7 +86,10 @@ const ItemSubCategoryFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Subcategory

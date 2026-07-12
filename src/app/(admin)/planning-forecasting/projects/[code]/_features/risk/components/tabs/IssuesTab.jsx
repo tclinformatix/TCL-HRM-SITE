@@ -132,7 +132,10 @@ export default function IssuesTab({ projectCode, can }) {
         pagination={pagination}
         tableLoading={loading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={projectCode}
         emptyText="No issues logged."

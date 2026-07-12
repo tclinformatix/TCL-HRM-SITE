@@ -70,7 +70,10 @@ const JournalManagementPage = () => {
     {
       companies: [],
       statuses: [],
-      journals: { default: [], deps: [company] },
+      journals: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -107,7 +110,11 @@ const JournalManagementPage = () => {
 
   // 4. Fetch Paginated List
   const fetchVouchersList = useCallback(async (companyId, size, pageNum, filters) => {
-    return voucherApi.getAll(companyId, { ...filters, pageNo: pageNum, pageSize: size })
+    return voucherApi.getAll(companyId, {
+ ...filters,
+pageNo: pageNum,
+pageSize: size 
+})
   }, [])
 
   const {
@@ -199,7 +206,10 @@ const JournalManagementPage = () => {
       submit: () => voucherApi.submitJournal(selectedRecord.id), 
       resubmit: () => voucherApi.resubmit(selectedRecord.id) 
     }[action]
-    const label = { submit: 'posted', resubmit: 'resubmitted' }[action]
+    const label = {
+ submit: 'posted',
+resubmit: 'resubmitted' 
+}[action]
 
     setSubmitting(true)
     try {
@@ -302,7 +312,10 @@ const JournalManagementPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={(r) => handleRecordClick(r.id, company)}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Voucher Entries Found."

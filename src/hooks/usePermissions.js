@@ -36,12 +36,22 @@ export const usePermissions = () => {
             const companyId = localStorage.getItem('company_id');
             const accessToken = secureTokenManager.getToken('access_token');
 
-            const userData = { userId, companyId, accessToken, super_user };
+            const userData = {
+ userId,
+companyId,
+accessToken,
+super_user 
+};
             userDataRef.current = userData;
 
             return userData;
         } catch (error) {
-            const fallback = { userId: null, companyId: null, accessToken: null, super_user: false };
+            const fallback = {
+ userId: null,
+companyId: null,
+accessToken: null,
+super_user: false 
+};
             userDataRef.current = fallback;
             return fallback;
         }
@@ -52,7 +62,10 @@ export const usePermissions = () => {
         const { userId, companyId: defaultCompanyId, accessToken, super_user } = getUserData();
 
         if (!userId || !accessToken) {
-            return actionNames.reduce((acc, action) => ({ ...acc, [action]: false }), {});
+            return actionNames.reduce((acc, action) => ({
+ ...acc,
+[action]: false 
+}), {});
         }
 
         // ✅ SUPERUSER: Auto-grant without API call
@@ -87,7 +100,10 @@ export const usePermissions = () => {
                     const checkInterval = setInterval(() => {
                         if (!ongoingRequestsRef.current.has(permissionKey)) {
                             clearInterval(checkInterval);
-                            resolve({ actionName, result: permissionsRef.current[permissionKey] || false });
+                            resolve({
+ actionName,
+result: permissionsRef.current[permissionKey] || false 
+});
                         }
                     }, 100);
                 });
@@ -206,7 +222,10 @@ export const usePermissions = () => {
         if (!userId || !accessToken) {
             const results = {};
             Object.entries(featuresConfig).forEach(([feature, actions]) => {
-                results[feature] = actions.reduce((acc, act) => ({ ...acc, [act]: false }), {});
+                results[feature] = actions.reduce((acc, act) => ({
+ ...acc,
+[act]: false 
+}), {});
             });
             return results;
         }
@@ -245,13 +264,20 @@ export const usePermissions = () => {
                         const checkInterval = setInterval(() => {
                             if (!ongoingRequestsRef.current.has(permissionKey)) {
                                 clearInterval(checkInterval);
-                                resolve({ featureName, actionName, result: permissionsRef.current[permissionKey] || false });
+                                resolve({
+ featureName,
+actionName,
+result: permissionsRef.current[permissionKey] || false 
+});
                             }
                         }, 100);
                     });
                     ongoingPromises.push(waitPromise);
                 } else {
-                    missingChecks.push({ featureName, actionName });
+                    missingChecks.push({
+ featureName,
+actionName 
+});
                 }
             });
         });

@@ -72,10 +72,23 @@ export default function ChangeRequestDetailsPage() {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      scope_change_requests: { default: {}, deps: [projectCode] },
-      scope_change_line_actions: { default: {}, deps: [projectCode] },
-      scope_items: { default: {}, deps: [projectCode] },
-      scopeItemsList: { default: [], key: 'scope_items', deps: [projectCode] },
+      scope_change_requests: {
+ default: {},
+deps: [projectCode] 
+},
+      scope_change_line_actions: {
+ default: {},
+deps: [projectCode] 
+},
+      scope_items: {
+ default: {},
+deps: [projectCode] 
+},
+      scopeItemsList: {
+ default: [],
+key: 'scope_items',
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )
@@ -98,7 +111,10 @@ export default function ChangeRequestDetailsPage() {
     }
   }, [isEditing, detail])
 
-  const setFormVal = (k, v) => setFormData((f) => ({ ...f, [k]: v }))
+  const setFormVal = (k, v) => setFormData((f) => ({
+ ...f,
+[k]: v 
+}))
 
   // Save changes
   const handleSave = async (e) => {

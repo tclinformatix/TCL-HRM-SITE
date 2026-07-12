@@ -102,10 +102,16 @@ const AssetSubCategorySignatoryModal = ({
   const handleSelectAll = (ids, select) => {
     if (select) {
       const newSelection = Array.from(new Set([...formData.signatory_employee_ids, ...ids]))
-      setFormData((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+      setFormData((prev) => ({
+ ...prev,
+signatory_employee_ids: newSelection 
+}))
     } else {
       const newSelection = formData.signatory_employee_ids.filter((id) => !ids.includes(id))
-      setFormData((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+      setFormData((prev) => ({
+ ...prev,
+signatory_employee_ids: newSelection 
+}))
     }
   }
 
@@ -183,7 +189,10 @@ const AssetSubCategorySignatoryModal = ({
                   type="number"
                   min="1"
                   value={formData.level_number}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, level_number: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({
+ ...prev,
+level_number: e.target.value 
+}))}
                   placeholder="Example: 1"
                   disabled={submitting}
                 />
@@ -198,7 +207,10 @@ const AssetSubCategorySignatoryModal = ({
                 <Form.Control
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({
+ ...prev,
+name: e.target.value 
+}))}
                   placeholder="e.g. First Layer"
                   disabled={submitting}
                 />

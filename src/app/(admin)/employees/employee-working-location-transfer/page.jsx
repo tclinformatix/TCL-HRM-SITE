@@ -169,7 +169,11 @@ const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApproval
                                                 <div className="d-flex align-items-center">
                                                     <div
                                                         className="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2"
-                                                        style={{ width: '32px', height: '32px', minWidth: '32px' }}
+                                                        style={{
+ width: '32px',
+height: '32px',
+minWidth: '32px' 
+}}
                                                     >
                                                         <span className="text-primary fw-semibold small">
                                                             {approval.layer_number}
@@ -303,8 +307,15 @@ const EmployeeWorkingLocationTransferPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selectedRequest, setSelectedRequest] = useState(null);
-    const [modalError, setModalError] = useState({ show: false, message: '', errors: {} });
-    const [deleteModalError, setDeleteModalError] = useState({ show: false, message: '' });
+    const [modalError, setModalError] = useState({
+ show: false,
+message: '',
+errors: {} 
+});
+    const [deleteModalError, setDeleteModalError] = useState({
+ show: false,
+message: '' 
+});
     const [showApprovalDetails, setShowApprovalDetails] = useState(false);
 
     // Dropdown Data
@@ -323,28 +334,54 @@ const EmployeeWorkingLocationTransferPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const showModalError = useCallback((message, errors = {}) => {
-        setModalError({ show: true, message, errors });
+        setModalError({
+ show: true,
+message,
+errors 
+});
     }, []);
 
     const clearModalError = useCallback(() => {
-        setModalError({ show: false, message: '', errors: {} });
+        setModalError({
+ show: false,
+message: '',
+errors: {} 
+});
     }, []);
 
     const showDeleteModalError = useCallback((message) => {
-        setDeleteModalError({ show: true, message });
+        setDeleteModalError({
+ show: true,
+message 
+});
     }, []);
 
     const clearDeleteModalError = useCallback(() => {
-        setDeleteModalError({ show: false, message: '' });
+        setDeleteModalError({
+ show: false,
+message: '' 
+});
     }, []);
 
     // Toggle approval details
@@ -378,12 +415,30 @@ const EmployeeWorkingLocationTransferPage = () => {
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'In Progress', label: 'In Progress' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' },
-        { value: 'Cancelled', label: 'Cancelled' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'In Progress',
+label: 'In Progress' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'Cancelled',
+label: 'Cancelled' 
+}
     ];
 
     // Year options
@@ -391,7 +446,10 @@ const EmployeeWorkingLocationTransferPage = () => {
         const currentYear = new Date().getFullYear();
         const years = [];
         for (let i = currentYear - 2; i <= currentYear + 1; i++) {
-            years.push({ value: i.toString(), label: i.toString() });
+            years.push({
+ value: i.toString(),
+label: i.toString() 
+});
         }
         return years;
     }, []);
@@ -548,7 +606,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                     'Authorization': `Bearer ${API_TOKEN}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ ...formData, initiated_by: userName }),
+                body: JSON.stringify({
+ ...formData,
+initiated_by: userName 
+}),
             });
 
             const data = await response.json();
@@ -771,7 +832,11 @@ const EmployeeWorkingLocationTransferPage = () => {
                 />
 
                 {alert.show && (
-                    <Alert variant={alert.type} onClose={() => setAlert({ show: false, message: '', type: '' })} dismissible>
+                    <Alert variant={alert.type} onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})} dismissible>
                         {alert.message}
                     </Alert>
                 )}
@@ -1411,7 +1476,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.company}
-                                            onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+company: e.target.value 
+})}
                                             required
                                         >
                                             <option value="">Select Company</option>
@@ -1428,7 +1496,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <SearchableEmployeeDropdown
                                             employees={employees}
                                             value={formData.employee}
-                                            onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+employee: e.target.value 
+})}
                                             placeholder="Select Employee"
                                             name="employee"
                                             disabled={!formData.company}
@@ -1439,7 +1510,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                         <Form.Label>Current Location <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.current_location}
-                                            onChange={(e) => setFormData({ ...formData, current_location: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+current_location: e.target.value 
+})}
                                             required
                                             disabled={true}
                                         >
@@ -1494,7 +1568,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                 <Form.Label>Requested Location <span className="text-danger">*</span></Form.Label>
                                 <Form.Select
                                     value={formData.transferred_location}
-                                    onChange={(e) => setFormData({ ...formData, transferred_location: e.target.value })}
+                                    onChange={(e) => setFormData({
+ ...formData,
+transferred_location: e.target.value 
+})}
                                     required
                                 >
                                     <option value="">Select Requested Location</option>
@@ -1519,7 +1596,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                 <Form.Control
                                     type="date"
                                     value={formData.transfer_date}
-                                    onChange={(e) => setFormData({ ...formData, transfer_date: e.target.value })}
+                                    onChange={(e) => setFormData({
+ ...formData,
+transfer_date: e.target.value 
+})}
                                     required
                                 />
                                 <Form.Text className="text-muted">
@@ -1534,7 +1614,10 @@ const EmployeeWorkingLocationTransferPage = () => {
                                     rows={4}
                                     placeholder="Enter reason for location transfer..."
                                     value={formData.reason}
-                                    onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
+                                    onChange={(e) => setFormData({
+ ...formData,
+reason: e.target.value 
+})}
                                     maxLength={500}
                                 />
                                 <Form.Text className="text-muted">

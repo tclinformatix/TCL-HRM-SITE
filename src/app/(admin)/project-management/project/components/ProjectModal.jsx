@@ -21,7 +21,15 @@ const ProjectModal = ({
     utilsLoading     = false,
     canCreateProjectType = false,
 }) => {
-    const [formData,      setFormData]      = useState({ company: '', project_type: '', project_name: '', short_name: '', project_value: '', project_location: '', manager: '' });
+    const [formData,      setFormData]      = useState({
+ company: '',
+project_type: '',
+project_name: '',
+short_name: '',
+project_value: '',
+project_location: '',
+manager: '' 
+});
     const [projectTypes,  setProjectTypes]  = useState([]);
     const [locations,     setLocations]     = useState([]);
     const [managers,      setManagers]      = useState([]);
@@ -141,7 +149,10 @@ const ProjectModal = ({
                     setManagers([]);
                     setSelectedManagerOpt(
                         mgr && mgr.employee_id
-                            ? { value: mgr.employee_id, label: mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id) }
+                            ? {
+ value: mgr.employee_id,
+label: mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id) 
+}
                             : null
                     );
 
@@ -167,7 +178,10 @@ const ProjectModal = ({
     }, [show, mode, project, preselectedCompany]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const set = (key, val) => {
-        setFormData(f => ({ ...f, [key]: val }));
+        setFormData(f => ({
+ ...f,
+[key]: val 
+}));
         if (key === 'project_type' && val) {
             setLocalError('');
         }
@@ -194,9 +208,15 @@ const ProjectModal = ({
         if (!formData.company || name.length < 2) return;
         setCreatingType(true);
         try {
-            const res = await projectTypeApi.create({ company: formData.company, type_name: name });
+            const res = await projectTypeApi.create({
+ company: formData.company,
+type_name: name 
+});
             const created = res?.data ?? res;
-            const option = { id: created.id, type_name: created.type_name || name };
+            const option = {
+ id: created.id,
+type_name: created.type_name || name 
+};
             setProjectTypes(prev => [...prev, option]);
             set('project_type', option.id);
             setShowTypeCreate(false);
@@ -236,14 +256,23 @@ const ProjectModal = ({
     };
 
     useEffect(() => {
-        if (localError) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (localError) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     }, [localError]);
 
     const isEdit = mode === 'edit';
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Create Project' },
-        edit:   { icon: 'solar:pen-2-broken',       label: 'Edit Project'   },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Create Project' 
+},
+        edit:   {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Project'   
+},
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 

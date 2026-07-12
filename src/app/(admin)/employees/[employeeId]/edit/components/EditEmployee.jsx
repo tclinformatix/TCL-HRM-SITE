@@ -187,7 +187,10 @@ const SearchableDropdown = ({
     <div className="position-relative">
       <div
         className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''} ${disabled ? 'bg-light' : ''}`}
-        style={{ cursor: disabled ? 'not-allowed' : 'pointer', minHeight: '38px' }}
+        style={{
+ cursor: disabled ? 'not-allowed' : 'pointer',
+minHeight: '38px' 
+}}
         onClick={() => !disabled && setIsOpen(!isOpen)}>
         <span className={selectedOption ? 'text-dark' : 'text-muted'}>{getDisplayText()}</span>
         <div className="d-flex align-items-center gap-1">
@@ -257,7 +260,12 @@ const EditEmployee = ({
   workShifts = [],
   currentWorkSchedule = null,
   currentSalaryAssignment = null,
-  uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true },
+  uiPermissions = {
+ canView: false,
+canUpdate: false,
+canDelete: false,
+isReadOnly: true 
+},
 }) => {
   const [activeTab, setActiveTab] = useState('basic')
   const [loading, setLoading] = useState(false)
@@ -522,7 +530,11 @@ const EditEmployee = ({
   })
 
   const showErrorMessage = (message) => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' })
+    window.scrollTo({
+ top: 0,
+left: 0,
+behavior: 'smooth' 
+})
     setError(message)
     setTimeout(() => setError(''), 3000)
   }
@@ -560,7 +572,10 @@ const EditEmployee = ({
     }
 
     setEmergencyContacts((prev) =>
-      Array.isArray(prev) ? prev.map((contact) => (contact.id === contactId ? { ...contact, [field]: value } : contact)) : [],
+      Array.isArray(prev) ? prev.map((contact) => (contact.id === contactId ? {
+ ...contact,
+[field]: value 
+} : contact)) : [],
     )
   }
 
@@ -3361,17 +3376,72 @@ const EditEmployee = ({
   )
 
   const tabs = [
-    { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
-    { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
-    { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation },
-    { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
-    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
-    { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
-    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
-    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
-    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
-    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule },
+    {
+ key: 'basic',
+label: 'Basic Info',
+icon: 'solar:user-broken',
+content: renderBasicInformation 
+},
+    {
+ key: 'personal',
+label: 'Personal',
+icon: 'solar:heart-broken',
+content: renderPersonalInformation 
+},
+    {
+ key: 'contact',
+label: 'Contact',
+icon: 'solar:phone-broken',
+content: renderContactInformation 
+},
+    {
+ key: 'education',
+label: 'Education',
+icon: 'solar:book-broken',
+content: renderEducationalInformation 
+},
+    {
+ key: 'work_experience',
+label: 'Experience',
+icon: 'solar:case-broken',
+content: renderWorkExperience 
+},
+    {
+ key: 'nationality',
+label: 'Nationality',
+icon: 'solar:flag-broken',
+content: renderNationalityInformation 
+},
+    {
+ key: 'medical',
+label: 'Medical History',
+icon: 'solar:medical-kit-broken',
+content: renderMedicalHistory 
+},
+    {
+ key: 'police_case',
+label: 'Police Case',
+icon: 'solar:shield-broken',
+content: renderPoliceCaseInformation 
+},
+    {
+ key: 'bank',
+label: 'Bank Info',
+icon: 'solar:card-broken',
+content: renderBankInformation 
+},
+    {
+ key: 'salary_structure',
+label: 'Salary Structure',
+icon: 'solar:dollar-broken',
+content: renderSalaryStructure 
+},
+    {
+ key: 'work_schedule',
+label: 'Work Schedule',
+icon: 'solar:clock-circle-broken',
+content: renderWorkSchedule 
+},
   ]
 
   return (

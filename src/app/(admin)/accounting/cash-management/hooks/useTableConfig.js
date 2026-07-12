@@ -54,5 +54,8 @@ export const useTableConfig = ({
     [onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

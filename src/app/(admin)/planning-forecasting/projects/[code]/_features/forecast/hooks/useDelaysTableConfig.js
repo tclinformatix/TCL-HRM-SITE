@@ -72,7 +72,10 @@ export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory 
     [edit, remove, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useDelaysTableConfig

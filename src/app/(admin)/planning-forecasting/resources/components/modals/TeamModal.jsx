@@ -32,7 +32,10 @@ export default function TeamModal({
     }
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -49,7 +52,10 @@ export default function TeamModal({
       if (isEdit) {
         await teamApi.update(record.id, body)
       } else {
-        await teamApi.create({ company: companyId, ...body })
+        await teamApi.create({
+ company: companyId,
+...body 
+})
       }
       showToast(`Team ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()

@@ -4,7 +4,10 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { formatNumber } from '@/utils/numberFormatter'
 
-const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 })
+const formatFxRate = (value) => formatNumber(value, {
+ minimumFractionDigits: 6,
+maximumFractionDigits: 6 
+})
 
 const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submitting }) => {
   // Form State
@@ -63,7 +66,10 @@ const FxRateModal = ({ show, mode, fxRate, currencies, onHide, onSave, submittin
   }
 
   const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[field]: value 
+}))
     // Clear error for this field
     if (validationErrors[field]) {
       setValidationErrors((prev) => {

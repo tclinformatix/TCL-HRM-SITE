@@ -15,9 +15,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const BUDGETS = `${BP}/budgets`
 const VERSIONS = `${BP}/versions`
@@ -27,7 +38,10 @@ const CASHFLOW = `${BP}/cashflow`
 const FORECAST = `${BP}/rolling-forecast`
 
 export const budgetApi = {
-  list: (projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${BUDGETS}/fetch-budgets/${qs({
+ project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${BUDGETS}/${id}/get-budget/`),
   fetchByProject: (projectCode) => GET(`${BUDGETS}/fetch-budget-by-project/${qs({ project_id: projectCode })}`),
   utils: (projectCode) => GET(`${BUDGETS}/utils/${qs({ project: projectCode })}`),
@@ -58,12 +72,19 @@ export const versionApi = {
 }
 
 export const lineApi = {
-  list: (versionId, params = {}) => GET(`${LINES}/fetch-lines/${qs({ version: versionId, ...params })}`),
+  list: (versionId, params = {}) => GET(`${LINES}/fetch-lines/${qs({
+ version: versionId,
+...params 
+})}`),
   utils: (project, project_schedule_id, boq_budgeting_header_id) => {
     if (typeof project === 'object' && project !== null) {
       return GET(`${LINES}/utils/${qs(project)}`)
     }
-    return GET(`${LINES}/utils/${qs({ project, project_schedule_id, boq_budgeting_header_id })}`)
+    return GET(`${LINES}/utils/${qs({
+ project,
+project_schedule_id,
+boq_budgeting_header_id 
+})}`)
   },
   create: (data) => POST(`${LINES}/create-line/`, data),
   update: (id, data) => PATCH(`${LINES}/${id}/update-line/`, data),
@@ -71,7 +92,10 @@ export const lineApi = {
 }
 
 export const budgetCategoryApi = {
-  list: (projectCode, filters = {}) => GET(`${CATS}/fetch-categories/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${CATS}/fetch-categories/${qs({
+ project: projectCode,
+...filters 
+})}`),
   create: (data) => POST(`${CATS}/create-category/`, data),
   update: (id, data) => PATCH(`${CATS}/${id}/update-category/`, data),
   remove: (id) => DELETE(`${CATS}/${id}/delete-category/`),

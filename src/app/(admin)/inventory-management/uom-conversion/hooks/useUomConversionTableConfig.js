@@ -9,7 +9,10 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
         underlineOnHover: true,
         width: 180,
         render: (value, row) => (
-          <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap fw-semibold text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}{' '}
             {row.from_uom_symbol ? (
               <span className="text-muted font-monospace fs-12">({row.from_uom_symbol})</span>
@@ -22,7 +25,10 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
         label: 'To UOM',
         width: 180,
         render: (value, row) => (
-          <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}{' '}
             {row.to_uom_symbol ? (
               <span className="text-muted font-monospace fs-12">({row.to_uom_symbol})</span>
@@ -35,7 +41,10 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
         label: 'Conversion Type',
         width: 140,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '140px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -48,13 +57,19 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
           if (row.conversion_type === 'FACTOR') {
             const numFactor = parseFloat(row.factor)
             return (
-              <div className="text-wrap text-dark fw-medium" style={{ whiteSpace: 'normal', minWidth: '250px' }}>
+              <div className="text-wrap text-dark fw-medium" style={{
+ whiteSpace: 'normal',
+minWidth: '250px' 
+}}>
                 Factor: <span className="font-monospace text-primary">{isNaN(numFactor) ? row.factor : numFactor}</span>
               </div>
             )
           } else if (row.conversion_type === 'FORMULA') {
             return (
-              <div className="text-wrap fs-13 text-muted" style={{ whiteSpace: 'normal', minWidth: '250px' }}>
+              <div className="text-wrap fs-13 text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '250px' 
+}}>
                 <div>Formula: <span className="font-monospace text-dark fw-medium">{row.formula || '—'}</span></div>
                 <div>Inverse: <span className="font-monospace text-dark fw-medium">{row.inverse_formula || '—'}</span></div>
               </div>
@@ -91,5 +106,9 @@ export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => 
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by uom name...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by uom name...' 
+}
 }

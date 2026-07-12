@@ -20,13 +20,25 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 
 const REQUEST_TYPE_OPTIONS = [
-  { value: 'PERSONAL', label: 'Personal' },
-  { value: 'PROJECT', label: 'Project' },
+  {
+ value: 'PERSONAL',
+label: 'Personal' 
+},
+  {
+ value: 'PROJECT',
+label: 'Project' 
+},
 ]
 
 const DURATION_TYPE_OPTIONS = [
-  { value: 'PERMANENT', label: 'Permanent' },
-  { value: 'TEMPORARY', label: 'Temporary' },
+  {
+ value: 'PERMANENT',
+label: 'Permanent' 
+},
+  {
+ value: 'TEMPORARY',
+label: 'Temporary' 
+},
 ]
 
 import { toText, formatDate, toStatusLabel } from '@/utils/text'
@@ -104,7 +116,10 @@ const AssetRequestDetailsPage = () => {
       try {
         const utils = await assetRequestApi.getUtils(companyId, categoryId)
         setSubCategoryOptions(
-          Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
+          Array.isArray(utils?.sub_categories) ? utils.sub_categories.map((s) => ({
+ value: String(s.id),
+label: s.sub_category_name 
+})) : [],
         )
       } catch (err) {
         setSubCategoryOptions([])
@@ -140,14 +155,23 @@ const AssetRequestDetailsPage = () => {
       const companyId = details?.company_information?.company_pk || details?.company || searchParams.get('company')
       if (companyId) {
         const utils = await assetRequestApi.getUtils(companyId)
-        setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories.map((c) => ({ value: String(c.id), label: c.name })) : [])
-        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects.map((p) => ({ value: String(p.project_code), label: p.project_name })) : [])
+        setCategoryOptions(Array.isArray(utils?.categories) ? utils.categories.map((c) => ({
+ value: String(c.id),
+label: c.name 
+})) : [])
+        setProjectOptions(Array.isArray(utils?.projects) ? utils.projects.map((p) => ({
+ value: String(p.project_code),
+label: p.project_name 
+})) : [])
 
         const categoryId = details?.sub_category?.category?.id || details?.category
         if (categoryId) {
           const subUtils = await assetRequestApi.getUtils(companyId, categoryId)
           setSubCategoryOptions(
-            Array.isArray(subUtils?.sub_categories) ? subUtils.sub_categories.map((s) => ({ value: String(s.id), label: s.sub_category_name })) : [],
+            Array.isArray(subUtils?.sub_categories) ? subUtils.sub_categories.map((s) => ({
+ value: String(s.id),
+label: s.sub_category_name 
+})) : [],
           )
         }
 
@@ -157,7 +181,10 @@ const AssetRequestDetailsPage = () => {
             const returnUtils = await assetReturnRequestApi.getUtils(companyId)
             setReturnCategories(
               Array.isArray(returnUtils?.categories)
-                ? returnUtils.categories.map((c) => ({ value: String(c.id), label: c.name }))
+                ? returnUtils.categories.map((c) => ({
+ value: String(c.id),
+label: c.name 
+}))
                 : []
             )
           } catch (err) {
@@ -186,7 +213,10 @@ const AssetRequestDetailsPage = () => {
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => {
-      const next = { ...prev, [key]: value }
+      const next = {
+ ...prev,
+[key]: value 
+}
       if (key === 'category_id') {
         next.sub_category_id = ''
       }

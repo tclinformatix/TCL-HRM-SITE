@@ -110,7 +110,10 @@ const GrnDetailsPage = () => {
   }, [router, searchParams])
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {
@@ -317,24 +320,36 @@ const GrnDetailsPage = () => {
               <DetailsField label="Total Transport Cost" value={details?.total_transport_cost} fontMonospace />
               <DetailsField label="Total Transport Cost (Base)" fontMonospace>
                 <span className="text-dark fw-semibold fs-13 font-monospace">
-                  {details?.total_transport_cost_base ? Number(details.total_transport_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                  {details?.total_transport_cost_base ? Number(details.total_transport_cost_base).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '—'}
                 </span>
               </DetailsField>
               <DetailsField label="Total Load/Unload Cost" value={details?.total_load_unload_cost} fontMonospace />
               <DetailsField label="Total Load/Unload Cost (Base)" fontMonospace>
                 <span className="text-dark fw-semibold fs-13 font-monospace">
-                  {details?.total_load_unload_cost_base ? Number(details.total_load_unload_cost_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                  {details?.total_load_unload_cost_base ? Number(details.total_load_unload_cost_base).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '—'}
                 </span>
               </DetailsField>
               <DetailsField label="GRN Value (Base)" fontMonospace>
                 <span className="text-primary fw-semibold fs-13 font-monospace">
-                  {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '—'}
+                  {details?.grn_value_base ? Number(details.grn_value_base).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}) : '—'}
                 </span>
               </DetailsField>
               <DetailsField label="Landed Cost Summary" fontMonospace>
                 <span className="text-dark fw-semibold fs-13 font-monospace">
                   {details?.landed_cost_summary != null && !isNaN(Number(details.landed_cost_summary))
-                  ? Number(details.landed_cost_summary).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+                  ? Number(details.landed_cost_summary).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
                   : details?.landed_cost_summary || '—'}
                 </span>
               </DetailsField>

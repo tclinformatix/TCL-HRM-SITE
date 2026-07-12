@@ -27,9 +27,27 @@ const ProjectFilters = ({
     managersLoading = false,
 }) => {
     const filterFieldMeta = [
-        { key: 'location', label: 'Location', value: location, options: locationOptions, onChange: onLocationChange },
-        { key: 'projectType', label: 'Project Type', value: projectType, options: projectTypeOptions, onChange: onProjectTypeChange },
-        { key: 'manager', label: 'Manager', value: manager, options: managerOptions, onChange: onManagerChange },
+        {
+ key: 'location',
+label: 'Location',
+value: location,
+options: locationOptions,
+onChange: onLocationChange 
+},
+        {
+ key: 'projectType',
+label: 'Project Type',
+value: projectType,
+options: projectTypeOptions,
+onChange: onProjectTypeChange 
+},
+        {
+ key: 'manager',
+label: 'Manager',
+value: manager,
+options: managerOptions,
+onChange: onManagerChange 
+},
     ];
 
     const appliedFilters = useMemo(() => {

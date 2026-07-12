@@ -45,5 +45,9 @@ export const usePageSetup = () => {
         showToast(message, type);
     }, []);
 
-    return { uiPermissions, permissionsLoading, showAlert };
+    return {
+ uiPermissions,
+permissionsLoading,
+showAlert 
+};
 };

@@ -69,7 +69,10 @@ const CreateTermsAndConditionsModal = ({
   }, [show])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const toggleSupplier = (supplierId) => {

@@ -23,7 +23,10 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
 
   const templateOptions = useMemo(() => {
     return [
-      { value: '', label: 'Auto (bank / company default)' },
+      {
+ value: '',
+label: 'Auto (bank / company default)' 
+},
       ...baseOptions
     ]
   }, [baseOptions])
@@ -55,7 +58,10 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
     if (!reason.trim()) { showToast('A reason is required to reprint.', 'danger'); return }
     try {
       setBusy(true)
-      const blob = await chequePrintApi.cheque.reprint(cheque.id, { reason: reason.trim(), template: templateId || undefined })
+      const blob = await chequePrintApi.cheque.reprint(cheque.id, {
+ reason: reason.trim(),
+template: templateId || undefined 
+})
       openPdfBlob(blob)
       showAlert?.('Cheque reprinted', 'success')
       onReprinted?.()

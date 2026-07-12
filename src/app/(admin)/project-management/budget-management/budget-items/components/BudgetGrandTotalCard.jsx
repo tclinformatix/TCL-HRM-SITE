@@ -4,8 +4,14 @@ import { Card, CardBody, Badge } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatNumber } from '@/utils/numberFormatter';
 
-const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatQuantity = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
+const formatCost = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
 
 const BudgetGrandTotalCard = ({ grandTotal, loading = false }) => {
     if (loading || !grandTotal) return null;
@@ -18,7 +24,10 @@ const BudgetGrandTotalCard = ({ grandTotal, loading = false }) => {
                         Budget Items Summary
                     </span>
                     <div className="vr mx-1" />
-                    <span className="text-uppercase text-muted fw-semibold" style={{ fontSize: '0.72rem', letterSpacing: '0.07em' }}>
+                    <span className="text-uppercase text-muted fw-semibold" style={{
+ fontSize: '0.72rem',
+letterSpacing: '0.07em' 
+}}>
                         Grand Total
                     </span>
                     <span className="text-muted" style={{ fontSize: '0.92rem' }}>

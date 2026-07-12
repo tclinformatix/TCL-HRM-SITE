@@ -21,7 +21,10 @@ import { recommendationApi } from '../utils/resourceApi'
 /** Optimiser — resource recommendations (generate / accept / dismiss). */
 const OptimiserTab = ({ companyId, can }) => {
   const { can: moduleCan } = useModulePermissions('resource-optimiser')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+  const activeCan = useMemo(() => ({
+ ...moduleCan,
+...can 
+}), [moduleCan, can])
 
   // 1. Fetch Lookups (Utils) using useModuleUtils
   const {
@@ -31,8 +34,14 @@ const OptimiserTab = ({ companyId, can }) => {
   } = useModuleUtils(
     recommendationApi.utils,
     {
-      status: { default: {}, deps: [companyId] },
-      schedule_task: { default: [], deps: [companyId] },
+      status: {
+ default: {},
+deps: [companyId] 
+},
+      schedule_task: {
+ default: [],
+deps: [companyId] 
+},
     },
     {
       companyId,
@@ -71,8 +80,14 @@ const OptimiserTab = ({ companyId, can }) => {
     onConfirm: () => {},
   })
 
-  const closeConfirm = () => setConfirmConfig((prev) => ({ ...prev, show: false }))
-  const triggerConfirm = (cfg) => setConfirmConfig({ ...cfg, show: true })
+  const closeConfirm = () => setConfirmConfig((prev) => ({
+ ...prev,
+show: false 
+}))
+  const triggerConfirm = (cfg) => setConfirmConfig({
+ ...cfg,
+show: true 
+})
 
   // 3. Load function
   const load = useCallback(async () => {

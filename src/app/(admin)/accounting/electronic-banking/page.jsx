@@ -142,7 +142,10 @@ const ElectronicBankingPage = () => {
 
   const runAction = useCallback(async (inst, act) => {
     if (act.needs) {
-      setAction({ inst, ...act })
+      setAction({
+ inst,
+...act 
+})
       return
     }
     try {
@@ -209,7 +212,10 @@ const ElectronicBankingPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+              onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={(r) => setDetailId(r.id)}
               rowClassName="entity-list-row cursor-pointer"

@@ -76,7 +76,10 @@ const BudgetItemsPage = () => {
 
     const [submitting, setSubmitting] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
-    const [formData, setFormData] = useState({ title: '', vat: '' });
+    const [formData, setFormData] = useState({
+ title: '',
+vat: '' 
+});
 
     useEffect(() => {
         if (data) {
@@ -160,7 +163,10 @@ const BudgetItemsPage = () => {
     }, [budgetHeaderId, fetchData]);
 
     const handleFormChange = useCallback((key, value) => {
-        setFormData((prev) => ({ ...prev, [key]: value }));
+        setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     const handleCancelEdit = useCallback(() => {

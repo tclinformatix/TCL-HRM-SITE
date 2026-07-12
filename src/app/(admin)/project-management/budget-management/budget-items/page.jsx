@@ -26,8 +26,14 @@ import useModuleUtils from '@/hooks/useModuleUtils';
 import useModulePermissions from '@/hooks/useModulePermissions';
 import GroupedSmartTableSection from '@/components/table/GroupedSmartTableSection';
 
-const formatQuantity = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const formatQuantity = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
+const formatCost = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 const BudgetItemsAllPage = () => {
@@ -109,16 +115,43 @@ const BudgetItemsAllPage = () => {
         fetchUtils,
         {
             companies: [],
-            projects: { default: [], deps: [selectedCompanyId] },
-            boq_headers: { default: [], deps: [selectedProjectCode ? selectedCompanyId : '', selectedProjectCode] },
-            boq_header_line_items: { default: [], deps: [selectedBoqHeaderPk ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk] },
-            boq_budgeting_headers: { default: [], deps: [selectedBoqItemPk ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk] },
-            boq_budgeting_versions: { default: [], deps: [selectedBudgetHeaderId ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId] },
-            boq_item_types: { default: {}, deps: [selectedCompanyId] },
-            item_category: { default: [], deps: [selectedCompanyId] },
-            units: { default: [], deps: [selectedCompanyId] },
+            projects: {
+ default: [],
+deps: [selectedCompanyId] 
+},
+            boq_headers: {
+ default: [],
+deps: [selectedProjectCode ? selectedCompanyId : '', selectedProjectCode] 
+},
+            boq_header_line_items: {
+ default: [],
+deps: [selectedBoqHeaderPk ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk] 
+},
+            boq_budgeting_headers: {
+ default: [],
+deps: [selectedBoqItemPk ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk] 
+},
+            boq_budgeting_versions: {
+ default: [],
+deps: [selectedBudgetHeaderId ? selectedCompanyId : '', selectedProjectCode, selectedBoqHeaderPk, selectedBoqItemPk, selectedBudgetHeaderId] 
+},
+            boq_item_types: {
+ default: {},
+deps: [selectedCompanyId] 
+},
+            item_category: {
+ default: [],
+deps: [selectedCompanyId] 
+},
+            units: {
+ default: [],
+deps: [selectedCompanyId] 
+},
         },
-        { companyId: selectedCompanyId, setCompanyId: setSelectedCompanyId }
+        {
+ companyId: selectedCompanyId,
+setCompanyId: setSelectedCompanyId 
+}
     );
 
     // ── Options mappings using useOpt ─────────────────────────────────────────
@@ -160,7 +193,10 @@ const BudgetItemsAllPage = () => {
                 const hasSelected = filterVersions.some(v => String(v.boq_budget_version_pk) === String(selectedVersionId));
                 if (!selectedVersionId || !hasSelected) {
                     const latest = filterVersions.reduce((a, b) => (b.version_no > a.version_no ? b : a), filterVersions[0]);
-                    patchUrl({ version: String(latest.boq_budget_version_pk), page: '1' });
+                    patchUrl({
+ version: String(latest.boq_budget_version_pk),
+page: '1' 
+});
                 }
             }
         }
@@ -212,9 +248,18 @@ const BudgetItemsAllPage = () => {
                 if (!typeKey) continue;
                 const categories = itemTypeObj[typeKey].map(catObj => {
                     const [catName, catData] = Object.entries(catObj)[0];
-                    return { name: catName, data: catData.data || [], total_cost: catData.total_cost, total_quantity: catData.total_quantity };
+                    return {
+ name: catName,
+data: catData.data || [],
+total_cost: catData.total_cost,
+total_quantity: catData.total_quantity 
+};
                 });
-                sectionData[typeKey] = { categories, total_cost: itemTypeObj.total_cost, total_quantity: itemTypeObj.total_quantity };
+                sectionData[typeKey] = {
+ categories,
+total_cost: itemTypeObj.total_cost,
+total_quantity: itemTypeObj.total_quantity 
+};
             }
 
             setSections(sectionData);
@@ -264,7 +309,10 @@ const BudgetItemsAllPage = () => {
                     return false;
                 }),
             })).filter(cat => cat.data.length > 0);
-            if (filteredCats.length > 0) result[typeKey] = { ...typeData, categories: filteredCats };
+            if (filteredCats.length > 0) result[typeKey] = {
+ ...typeData,
+categories: filteredCats 
+};
         });
         return Object.keys(result).length > 0 ? result : sections;
     }, [sections, activeFilters.search]);
@@ -287,7 +335,10 @@ const BudgetItemsAllPage = () => {
     };
 
     const handleVersionChange = (v) => {
-        patchUrl({ version: v, page: '1' });
+        patchUrl({
+ version: v,
+page: '1' 
+});
     };
 
     // ── Row Actions using recordActions ───────────────────────────────────────
@@ -351,7 +402,10 @@ const BudgetItemsAllPage = () => {
                 const versionPayload = budgetHeaderData?.boq_budget_latest_version_pk
                     ? { version_id: String(budgetHeaderData.boq_budget_latest_version_pk) }
                     : {};
-                await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
+                await boqBudgetingLineApi.update(selected.id, {
+ ...versionPayload,
+...payload 
+});
                 showToast('Budget item updated successfully.', 'success');
             }
             closeItemModal();
@@ -441,14 +495,20 @@ const BudgetItemsAllPage = () => {
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={selectedCompanyId}
                             emptyText="No budget items found."
                             selectCompanyText="Select a company to view budget items."
                             pageTotalComponent={
                                 pageTotal && (
-                                    <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light" style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}>
+                                    <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light" style={{
+ fontSize: '0.8rem',
+letterSpacing: '0.06em' 
+}}>
                                         <small className="text-uppercase text-muted fw-semibold">
                                             Page {pagination.currentPage} Total
                                         </small>

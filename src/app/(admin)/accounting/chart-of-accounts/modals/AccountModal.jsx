@@ -250,7 +250,10 @@ const AccountModal = ({
 
     const handleChange = (field, value) => {
         setFormData(prev => {
-            const newData = { ...prev, [field]: value };
+            const newData = {
+ ...prev,
+[field]: value 
+};
 
             // Reset coa_entity_id when coa_entity_type changes
             if (field === 'coa_entity_type') {

@@ -199,7 +199,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -221,7 +224,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -245,7 +251,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -269,7 +278,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -293,7 +305,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -317,7 +332,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -341,7 +359,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">
@@ -365,7 +386,10 @@ const AttendanceStatistics = ({
             >
               <CardBody className="p-3">
                 <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{
+ width: '36px',
+height: '36px' 
+}}>
                     <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
                   </div>
                   <div className="overflow-hidden">

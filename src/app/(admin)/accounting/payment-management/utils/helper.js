@@ -4,7 +4,10 @@ export { toArray } from '../../accounting-configuration/shared/normalize';
 
 export const fmt = (v) => formatAmount(v);
 
-export const toOpt = (arr, getValue, getLabel) => (arr || []).map((i) => ({ value: getValue(i), label: getLabel(i) }));
+export const toOpt = (arr, getValue, getLabel) => (arr || []).map((i) => ({
+ value: getValue(i),
+label: getLabel(i) 
+}));
 
 /** CustomPageNumberPagination → { pagination:{…}, results:[…] }. */
 export const parsePagination = (data) => {
@@ -18,32 +21,92 @@ export const parsePagination = (data) => {
 
 // ── Enums (mirrored from accounting/payment_management/models.py) ─────────────
 export const PAYMENT_STATUSES = [
-    { value: 'DRAFT', label: 'Draft' },
-    { value: 'SUBMITTED', label: 'Submitted' },
-    { value: 'APPROVED', label: 'Approved' },
-    { value: 'RELEASED', label: 'Released' },
-    { value: 'POSTED', label: 'Posted' },
-    { value: 'REVERSED', label: 'Reversed' },
-    { value: 'REJECTED', label: 'Rejected' },
-    { value: 'CANCELLED', label: 'Cancelled' },
+    {
+ value: 'DRAFT',
+label: 'Draft' 
+},
+    {
+ value: 'SUBMITTED',
+label: 'Submitted' 
+},
+    {
+ value: 'APPROVED',
+label: 'Approved' 
+},
+    {
+ value: 'RELEASED',
+label: 'Released' 
+},
+    {
+ value: 'POSTED',
+label: 'Posted' 
+},
+    {
+ value: 'REVERSED',
+label: 'Reversed' 
+},
+    {
+ value: 'REJECTED',
+label: 'Rejected' 
+},
+    {
+ value: 'CANCELLED',
+label: 'Cancelled' 
+},
 ];
 
 export const PAYMENT_TYPES = [
-    { value: 'VENDOR', label: 'Vendor Payment' },
-    { value: 'EMPLOYEE', label: 'Employee Payment' },
-    { value: 'TAX', label: 'Tax Payment' },
-    { value: 'UTILITY', label: 'Utility Payment' },
-    { value: 'PROJECT', label: 'Project Payment' },
-    { value: 'MISC', label: 'Miscellaneous Payment' },
+    {
+ value: 'VENDOR',
+label: 'Vendor Payment' 
+},
+    {
+ value: 'EMPLOYEE',
+label: 'Employee Payment' 
+},
+    {
+ value: 'TAX',
+label: 'Tax Payment' 
+},
+    {
+ value: 'UTILITY',
+label: 'Utility Payment' 
+},
+    {
+ value: 'PROJECT',
+label: 'Project Payment' 
+},
+    {
+ value: 'MISC',
+label: 'Miscellaneous Payment' 
+},
 ];
 
 export const PAYMENT_METHODS = [
-    { value: 'EFT', label: 'Electronic Funds Transfer' },
-    { value: 'CHEQUE', label: 'Cheque' },
-    { value: 'CASH', label: 'Cash' },
-    { value: 'RTGS', label: 'RTGS' },
-    { value: 'BEFTN', label: 'BEFTN' },
-    { value: 'WIRE', label: 'Wire Transfer' },
+    {
+ value: 'EFT',
+label: 'Electronic Funds Transfer' 
+},
+    {
+ value: 'CHEQUE',
+label: 'Cheque' 
+},
+    {
+ value: 'CASH',
+label: 'Cash' 
+},
+    {
+ value: 'RTGS',
+label: 'RTGS' 
+},
+    {
+ value: 'BEFTN',
+label: 'BEFTN' 
+},
+    {
+ value: 'WIRE',
+label: 'Wire Transfer' 
+},
 ];
 
 export const STATUS_COLORS = {
@@ -76,21 +139,60 @@ export const allowedActions = (payment) => {
     const s = payment.status;
     const out = [];
     if (s === 'DRAFT') {
-        out.push({ key: 'submit', label: 'Submit', variant: 'primary', icon: 'solar:arrow-right-up-broken' });
-        out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
+        out.push({
+ key: 'submit',
+label: 'Submit',
+variant: 'primary',
+icon: 'solar:arrow-right-up-broken' 
+});
+        out.push({
+ key: 'cancel',
+label: 'Cancel',
+variant: 'soft-secondary',
+icon: 'solar:close-circle-broken',
+needs: 'reason' 
+});
     }
     if (s === 'SUBMITTED') {
-        out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
+        out.push({
+ key: 'cancel',
+label: 'Cancel',
+variant: 'soft-secondary',
+icon: 'solar:close-circle-broken',
+needs: 'reason' 
+});
     }
     if (s === 'APPROVED') {
-        out.push({ key: 'release', label: 'Release', variant: 'info', icon: 'solar:hand-money-broken' });
-        out.push({ key: 'cancel', label: 'Cancel', variant: 'soft-secondary', icon: 'solar:close-circle-broken', needs: 'reason' });
+        out.push({
+ key: 'release',
+label: 'Release',
+variant: 'info',
+icon: 'solar:hand-money-broken' 
+});
+        out.push({
+ key: 'cancel',
+label: 'Cancel',
+variant: 'soft-secondary',
+icon: 'solar:close-circle-broken',
+needs: 'reason' 
+});
     }
     if (s === 'RELEASED') {
-        out.push({ key: 'post', label: 'Post', variant: 'success', icon: 'solar:check-circle-broken' });
+        out.push({
+ key: 'post',
+label: 'Post',
+variant: 'success',
+icon: 'solar:check-circle-broken' 
+});
     }
     if (s === 'POSTED') {
-        out.push({ key: 'reverse', label: 'Reverse', variant: 'soft-danger', icon: 'solar:undo-left-round-broken', needs: 'reverse' });
+        out.push({
+ key: 'reverse',
+label: 'Reverse',
+variant: 'soft-danger',
+icon: 'solar:undo-left-round-broken',
+needs: 'reverse' 
+});
     }
     return out;
 };

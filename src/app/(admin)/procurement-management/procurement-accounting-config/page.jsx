@@ -46,7 +46,10 @@ const ProcurementAccountingConfigPage = () => {
 
   const [companies, setCompanies] = useState([])
   const [company, setCompany] = useState('')
-  const [utilsData, setUtilsData] = useState({ accounts: [], journal: [] })
+  const [utilsData, setUtilsData] = useState({
+ accounts: [],
+journal: [] 
+})
   const [config, setConfig] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
 
@@ -147,7 +150,10 @@ const ProcurementAccountingConfigPage = () => {
       })
     } catch (err) {
       showToast(err.message || 'Failed to load company dropdown values.', 'danger')
-      setUtilsData({ accounts: [], journal: [] })
+      setUtilsData({
+ accounts: [],
+journal: [] 
+})
     } finally {
       setUtilsLoading(false)
     }
@@ -202,7 +208,10 @@ const ProcurementAccountingConfigPage = () => {
   )
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {

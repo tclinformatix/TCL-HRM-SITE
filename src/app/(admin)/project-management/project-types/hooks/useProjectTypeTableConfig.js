@@ -78,5 +78,8 @@ export const useProjectTypeTableConfig = ({
         [can.delete, can.auditView, onView, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

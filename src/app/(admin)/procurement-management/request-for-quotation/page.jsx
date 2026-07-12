@@ -62,9 +62,18 @@ const RfqsPage = () => {
     {
       companies: [],
       status: {},
-      suppliers: { default: [], deps: [company] },
-      raised_requisitions_for_po: { default: [], deps: [company] },
-      purchase_orders: { default: [], deps: [company] },
+      suppliers: {
+ default: [],
+deps: [company] 
+},
+      raised_requisitions_for_po: {
+ default: [],
+deps: [company] 
+},
+      purchase_orders: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -198,7 +207,10 @@ const RfqsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleViewDetails}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No RFQs Found."

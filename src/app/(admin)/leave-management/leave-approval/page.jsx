@@ -47,7 +47,10 @@ const DocumentViewer = ({ documents }) => {
                                 <div className="text-center mb-2">
                                     <div
                                         className="bg-primary bg-opacity-10 rounded d-inline-flex align-items-center justify-content-center"
-                                        style={{ width: '50px', height: '50px' }}
+                                        style={{
+ width: '50px',
+height: '50px' 
+}}
                                     >
                                         <IconifyIcon
                                             icon={getFileIcon(doc.document)}
@@ -170,16 +173,35 @@ const LeaveApprovalsPage = () => {
     const [recentlyFailedIds, setRecentlyFailedIds] = useState(new Set());
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState('');
 
     // Status options
     const statusOptions = [
-        { value: 'pending', label: 'Pending' },
-        { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' },
-        { value: 'cancelled', label: 'Cancelled' },
-        { value: 'bypassed', label: 'Bypassed' }
+        {
+ value: 'pending',
+label: 'Pending' 
+},
+        {
+ value: 'approved',
+label: 'Approved' 
+},
+        {
+ value: 'rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'cancelled',
+label: 'Cancelled' 
+},
+        {
+ value: 'bypassed',
+label: 'Bypassed' 
+}
     ];
 
     // Date formatting helper - converts YYYY-MM-DD to DD/MM/YYYY
@@ -194,8 +216,16 @@ const LeaveApprovalsPage = () => {
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const toggleLeaveHistorySection = (section) => {
@@ -303,7 +333,10 @@ const LeaveApprovalsPage = () => {
                 }
 
                 setShowEditModal(false);
-                setEditLeaveData({ startDate: '', endDate: '' });
+                setEditLeaveData({
+ startDate: '',
+endDate: '' 
+});
                 setSelectedApproval(null);
             } else {
                 const errorData = await response.json();
@@ -640,7 +673,10 @@ const LeaveApprovalsPage = () => {
     const handleCloseEditModal = () => {
         setShowEditModal(false);
         setSelectedApproval(null);
-        setEditLeaveData({ startDate: '', endDate: '' });
+        setEditLeaveData({
+ startDate: '',
+endDate: '' 
+});
         setDetailedApprovalData(null);
         setModalError('');
     };
@@ -662,14 +698,22 @@ const LeaveApprovalsPage = () => {
         setSelectedApproval(null);
         setCancelReason('');
         setDetailedApprovalData(null);
-        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowLeaveHistory({
+ allEmployeeLeaves: false,
+employeeLeaveBalance: false,
+latestApprovedLeave: false 
+});
         setShowAllLayerStatus(false);
         setModalError('');
     };
 
     const handleCloseDetailsModal = () => {
         setShowDetailsModal(false);
-        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowLeaveHistory({
+ allEmployeeLeaves: false,
+employeeLeaveBalance: false,
+latestApprovedLeave: false 
+});
         setShowAllLayerStatus(false);
         setSelectedApproval(null);
         setDetailedApprovalData(null);
@@ -780,7 +824,11 @@ const LeaveApprovalsPage = () => {
     const handleOverrideCancelled = () => {
         setShowOverrideModal(false);
         setPendingOverrideAction(null);
-        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowLeaveHistory({
+ allEmployeeLeaves: false,
+employeeLeaveBalance: false,
+latestApprovedLeave: false 
+});
         setShowAllLayerStatus(false);
     };
 
@@ -789,7 +837,11 @@ const LeaveApprovalsPage = () => {
         setSelectedApproval(null);
         setApprovalAction('');
         setComments('');
-        setShowLeaveHistory({ allEmployeeLeaves: false, employeeLeaveBalance: false, latestApprovedLeave: false });
+        setShowLeaveHistory({
+ allEmployeeLeaves: false,
+employeeLeaveBalance: false,
+latestApprovedLeave: false 
+});
         setShowAllLayerStatus(false);
         setDetailedApprovalData(null);
         setModalError('');
@@ -949,7 +1001,13 @@ const LeaveApprovalsPage = () => {
 
         // UPDATED SORTING LOGIC
         filtered.sort((a, b) => {
-            const statusOrder = { 'pending': 0, 'approved': 1, 'rejected': 2, 'cancelled': 3, 'bypassed': 4 };
+            const statusOrder = {
+ 'pending': 0,
+'approved': 1,
+'rejected': 2,
+'cancelled': 3,
+'bypassed': 4 
+};
             const aOrder = statusOrder[a.status?.toLowerCase()] ?? 3;
             const bOrder = statusOrder[b.status?.toLowerCase()] ?? 3;
 
@@ -1407,7 +1465,11 @@ const LeaveApprovalsPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -2968,7 +3030,10 @@ const LeaveApprovalsPage = () => {
 
                         <div className="mb-3">
                             <h6 className="mb-3">Selected Leave Requests:</h6>
-                            <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                            <div className="table-responsive" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                 <Table striped bordered size="sm">
                                     <thead className="sticky-top bg-light">
                                         <tr>
@@ -3068,7 +3133,10 @@ const LeaveApprovalsPage = () => {
                             Processed {bulkActionResults.length} leave request{bulkActionResults.length > 1 ? 's' : ''}
                         </Alert>
 
-                        <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                        <div className="table-responsive" style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                             <Table striped bordered size="sm">
                                 <thead className="sticky-top bg-light">
                                     <tr>
@@ -3150,7 +3218,10 @@ const LeaveApprovalsPage = () => {
                                 <Col md={6}>
                                     <div className="d-flex align-items-center mb-2">
                                         <div className="me-3">
-                                            <Badge bg="success" style={{ fontSize: '16px', padding: '8px 12px' }}>
+                                            <Badge bg="success" style={{
+ fontSize: '16px',
+padding: '8px 12px' 
+}}>
                                                 {bulkActionResults.filter(r => r[1] === 200).length}
                                             </Badge>
                                         </div>
@@ -3163,7 +3234,10 @@ const LeaveApprovalsPage = () => {
                                 <Col md={6}>
                                     <div className="d-flex align-items-center mb-2">
                                         <div className="me-3">
-                                            <Badge bg="danger" style={{ fontSize: '16px', padding: '8px 12px' }}>
+                                            <Badge bg="danger" style={{
+ fontSize: '16px',
+padding: '8px 12px' 
+}}>
                                                 {bulkActionResults.filter(r => r[1] !== 200).length}
                                             </Badge>
                                         </div>
@@ -3333,7 +3407,10 @@ const LeaveApprovalsPage = () => {
                         <div className="mb-4">
                             <div
                                 className="rounded-circle bg-danger bg-opacity-10 d-inline-flex align-items-center justify-content-center"
-                                style={{ width: '80px', height: '80px' }}
+                                style={{
+ width: '80px',
+height: '80px' 
+}}
                             >
                                 <IconifyIcon
                                     icon="solar:forbidden-circle-broken"

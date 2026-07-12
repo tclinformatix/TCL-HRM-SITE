@@ -170,7 +170,11 @@ const ChangePassword = () => {
 
     const PasswordStrengthIndicator = ({ password }) => {
         const getStrength = (pwd) => {
-            if (!pwd) return { score: 0, text: '', color: '' };
+            if (!pwd) return {
+ score: 0,
+text: '',
+color: '' 
+};
 
             let score = 0;
             const checks = {
@@ -183,10 +187,26 @@ const ChangePassword = () => {
 
             score = Object.values(checks).filter(Boolean).length;
 
-            if (score < 2) return { score, text: 'Weak', color: 'danger' };
-            if (score < 4) return { score, text: 'Medium', color: 'warning' };
-            if (score < 5) return { score, text: 'Strong', color: 'success' };
-            return { score, text: 'Very Strong', color: 'success' };
+            if (score < 2) return {
+ score,
+text: 'Weak',
+color: 'danger' 
+};
+            if (score < 4) return {
+ score,
+text: 'Medium',
+color: 'warning' 
+};
+            if (score < 5) return {
+ score,
+text: 'Strong',
+color: 'success' 
+};
+            return {
+ score,
+text: 'Very Strong',
+color: 'success' 
+};
         };
 
         const strength = getStrength(password);

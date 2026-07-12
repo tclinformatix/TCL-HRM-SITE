@@ -60,7 +60,11 @@ const TerminationApprovalAdminPage = () => {
         action: 'approve' // 'approve', 'reject', 'reverse'
     });
     const [formErrors, setFormErrors] = useState({});
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
@@ -72,26 +76,58 @@ const TerminationApprovalAdminPage = () => {
 
     // Options
     const APPROVAL_TYPES = [
-        { value: 'department_head', label: 'Department Head' },
-        { value: 'hr', label: 'HR' },
-        { value: 'management', label: 'Management' }
+        {
+ value: 'department_head',
+label: 'Department Head' 
+},
+        {
+ value: 'hr',
+label: 'HR' 
+},
+        {
+ value: 'management',
+label: 'Management' 
+}
     ];
 
     const APPROVAL_STATUSES = [
-        { value: 'pending', label: 'Pending' },
-        { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' }
+        {
+ value: 'pending',
+label: 'Pending' 
+},
+        {
+ value: 'approved',
+label: 'Approved' 
+},
+        {
+ value: 'rejected',
+label: 'Rejected' 
+}
     ];
 
     const TERMINATION_TYPES = [
-        { value: 'resignation', label: 'Employee Resignation' },
-        { value: 'company_termination', label: 'Company Termination' }
+        {
+ value: 'resignation',
+label: 'Employee Resignation' 
+},
+        {
+ value: 'company_termination',
+label: 'Company Termination' 
+}
     ];
 
     // Helper functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const getEmployeeId = (employee) => {
@@ -314,7 +350,10 @@ const TerminationApprovalAdminPage = () => {
         }));
 
         if (formErrors[name]) {
-            setFormErrors(prev => ({ ...prev, [name]: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+[name]: '' 
+}));
         }
     };
 
@@ -529,7 +568,11 @@ const TerminationApprovalAdminPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

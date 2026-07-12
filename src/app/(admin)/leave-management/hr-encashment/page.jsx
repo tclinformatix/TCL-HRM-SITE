@@ -71,26 +71,56 @@ const HREncashmentPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' },
-        { value: 'Cancelled', label: 'Cancelled' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'Cancelled',
+label: 'Cancelled' 
+}
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // Confirmation Modal Handlers
     const handleConfirmAction = (action, request) => {
-        setConfirmAction({ type: action, request });
+        setConfirmAction({
+ type: action,
+request 
+});
         setShowConfirmModal(true);
     };
 
@@ -559,10 +589,22 @@ const HREncashmentPage = () => {
     // Status badge helper
     const getStatusBadge = (status) => {
         const statusConfig = {
-            'Pending': { bg: 'warning', icon: 'solar:clock-circle-broken' },
-            'Approved': { bg: 'success', icon: 'solar:check-circle-broken' },
-            'Rejected': { bg: 'danger', icon: 'solar:close-circle-broken' },
-            'Cancelled': { bg: 'secondary', icon: 'solar:forbidden-circle-broken' }
+            'Pending': {
+ bg: 'warning',
+icon: 'solar:clock-circle-broken' 
+},
+            'Approved': {
+ bg: 'success',
+icon: 'solar:check-circle-broken' 
+},
+            'Rejected': {
+ bg: 'danger',
+icon: 'solar:close-circle-broken' 
+},
+            'Cancelled': {
+ bg: 'secondary',
+icon: 'solar:forbidden-circle-broken' 
+}
         };
 
         const config = statusConfig[status] || statusConfig['Pending'];
@@ -595,7 +637,11 @@ const HREncashmentPage = () => {
 
                 {/* Alert */}
                 {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                    <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                         <div className="d-flex align-items-center">
                             <IconifyIcon
                                 icon={alert.type === 'success' ? 'solar:check-circle-broken' : 'solar:danger-circle-broken'}

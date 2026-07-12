@@ -65,12 +65,24 @@ const SalaryAdvanceSignatoryLayer = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const resetForm = () => {
@@ -502,7 +514,11 @@ const SalaryAdvanceSignatoryLayer = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -784,7 +800,10 @@ const SalaryAdvanceSignatoryLayer = () => {
                     }))}
                     submitting={submitting}
                     companies={companies}
-                    handleLayerChange={(e) => setFormData(prev => ({ ...prev, signatory_layer: e.target.value }))}
+                    handleLayerChange={(e) => setFormData(prev => ({
+ ...prev,
+signatory_layer: e.target.value 
+}))}
                     employeeSearch={employeeSearch}
                     handleEmployeeSearch={(e) => setEmployeeSearch(e.target.value)}
                     loadingEmployees={loadingEmployees}
@@ -818,7 +837,10 @@ const SalaryAdvanceSignatoryLayer = () => {
                     showEditModal={showEditModal}
                     setShowEditModal={(value) => setShowEditModal(value)}
                     selectedLayer={selectedLayer}
-                    handleLayerChange={(e) => setFormData(prev => ({ ...prev, signatory_layer: e.target.value }))}
+                    handleLayerChange={(e) => setFormData(prev => ({
+ ...prev,
+signatory_layer: e.target.value 
+}))}
                     formData={formData}
                     submitting={submitting}
                     editEmployeeSearch={editEmployeeSearch}

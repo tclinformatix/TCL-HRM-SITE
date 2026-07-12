@@ -179,7 +179,10 @@ export default function CashflowView({ budget, versionId, cashflow, reload, can,
   const generate = async () => {
     setGenerating(true)
     try {
-      await cashflowApi.generate({ budget: budget.id, version: versionId })
+      await cashflowApi.generate({
+ budget: budget.id,
+version: versionId 
+})
       showToast('Cashflow generated.', 'success')
       reload()
     } catch (err) {

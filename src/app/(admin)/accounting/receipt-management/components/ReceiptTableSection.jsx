@@ -20,7 +20,11 @@ const ReceiptTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
 
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
@@ -36,7 +40,13 @@ const ReceiptTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
     if (!companyId) return
     try {
       setLoading(true)
-      const res = await receiptApi.receipts.fetch({ company: companyId, status, receiptType, page, pageSize })
+      const res = await receiptApi.receipts.fetch({
+ company: companyId,
+status,
+receiptType,
+page,
+pageSize 
+})
       setItems(toArray(res?.results ?? res?.data ?? res))
       setPagination(parsePagination(res))
     } catch (e) {
@@ -73,26 +83,52 @@ const ReceiptTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
   }
 
   const handleAction = (receipt, act) => {
-    if (act.needs) setAction({ receipt, ...act })
+    if (act.needs) setAction({
+ receipt,
+...act 
+})
     else runSimpleAction(receipt, act.key)
   }
 
   const columns = [
-    { key: 'receipt_no', header: 'Receipt No', render: (r) => <strong>{r.receipt_no}</strong> },
     {
-      key: 'receipt_type', header: 'Type',
+ key: 'receipt_no',
+header: 'Receipt No',
+render: (r) => <strong>{r.receipt_no}</strong> 
+},
+    {
+      key: 'receipt_type',
+header: 'Type',
       render: (r) => <Badge bg="light" className="text-dark">{r.receipt_type_display || r.receipt_type}</Badge>,
     },
-    { key: 'payer', header: 'Payer', render: (r) => r.payer_name || '—' },
-    { key: 'bank_account_number', header: 'Bank A/C', render: (r) => r.bank_account_number || '—' },
-    { key: 'amount', header: 'Amount', render: (r) => <span className="fw-semibold">{fmt(r.amount)}</span> },
-    { key: 'receipt_date', header: 'Date' },
     {
-      key: 'status', header: 'Status',
+ key: 'payer',
+header: 'Payer',
+render: (r) => r.payer_name || '—' 
+},
+    {
+ key: 'bank_account_number',
+header: 'Bank A/C',
+render: (r) => r.bank_account_number || '—' 
+},
+    {
+ key: 'amount',
+header: 'Amount',
+render: (r) => <span className="fw-semibold">{fmt(r.amount)}</span> 
+},
+    {
+ key: 'receipt_date',
+header: 'Date' 
+},
+    {
+      key: 'status',
+header: 'Status',
       render: (r) => <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>{r.status_display || r.status}</Badge>,
     },
     {
-      key: 'actions', header: 'Actions', style: { width: 220 },
+      key: 'actions',
+header: 'Actions',
+style: { width: 220 },
       render: (r) => {
         const acts = uiPermissions.canUpdate ? allowedActions(r) : []
         return (

@@ -30,7 +30,10 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
   } = useModuleUtils(
     fetchUtils,
     {
-      banks: { default: [], deps: [companyId] },
+      banks: {
+ default: [],
+deps: [companyId] 
+},
       status: {},
     },
     {
@@ -145,7 +148,10 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     setSubmitting(true)
     setModalError('')
     try {
-      await bankApi.accounts.changeStatus(selected.id, { status: to, note })
+      await bankApi.accounts.changeStatus(selected.id, {
+ status: to,
+note 
+})
       showAlert('Status updated', 'success')
       setShowStatusModal(false)
       fetchAccountsList(companyId, pageNo, pageSize, activeFilters)
@@ -239,7 +245,10 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
           searchText={searchText}
           onSearchChange={setSearchText}
           pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={onViewDetails}
           rowClassName="entity-list-row cursor-pointer"

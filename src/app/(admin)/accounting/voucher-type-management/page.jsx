@@ -217,7 +217,10 @@ const JournalTypeManagementPage = () => {
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onRowClick={(record) => router.push(`/accounting/voucher-management?company=${company}&journal_id=${record.id}`)}
                             rowClassName="entity-list-row cursor-pointer"
                             emptyText="No Voucher Types Found."

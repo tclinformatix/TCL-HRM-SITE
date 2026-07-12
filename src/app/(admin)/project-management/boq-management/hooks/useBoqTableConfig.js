@@ -3,9 +3,18 @@ import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 const STATUS_BADGE = {
-    draft: { bg: 'secondary', label: 'Draft' },
-    pending: { bg: 'warning', label: 'Pending' },
-    approved: { bg: 'success', label: 'Approved' },
+    draft: {
+ bg: 'secondary',
+label: 'Draft' 
+},
+    pending: {
+ bg: 'warning',
+label: 'Pending' 
+},
+    approved: {
+ bg: 'success',
+label: 'Approved' 
+},
 }
 
 export const useBoqTableConfig = ({
@@ -39,7 +48,10 @@ export const useBoqTableConfig = ({
                 key: 'status_display',
                 label: 'Status',
                 render: (val, row) => {
-                    const cfg = STATUS_BADGE[row?.status] ?? { bg: 'secondary', label: val };
+                    const cfg = STATUS_BADGE[row?.status] ?? {
+ bg: 'secondary',
+label: val 
+};
                     return <Badge className="fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
                 },
             },
@@ -75,5 +87,8 @@ export const useBoqTableConfig = ({
         [onView, onDelete, onHistory]
     )
 
-    return { columns, actions }
+    return {
+ columns,
+actions 
+}
 }

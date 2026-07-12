@@ -17,10 +17,26 @@ import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi
 import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
-  { eventKey: 'dpr', label: 'Daily Progress', icon: 'solar:notebook-broken' },
-  { eventKey: 'equipment', label: 'Equipment', icon: 'solar:wheel-broken' },
-  { eventKey: 'reconciliation', label: 'Material Recon', icon: 'solar:scale-broken' },
-  { eventKey: 'norms', label: 'Productivity', icon: 'solar:graph-new-broken' },
+  {
+ eventKey: 'dpr',
+label: 'Daily Progress',
+icon: 'solar:notebook-broken' 
+},
+  {
+ eventKey: 'equipment',
+label: 'Equipment',
+icon: 'solar:wheel-broken' 
+},
+  {
+ eventKey: 'reconciliation',
+label: 'Material Recon',
+icon: 'solar:scale-broken' 
+},
+  {
+ eventKey: 'norms',
+label: 'Productivity',
+icon: 'solar:graph-new-broken' 
+},
 ]
 const WEATHER = ['clear', 'cloudy', 'rain', 'storm', 'extreme_heat']
 
@@ -30,7 +46,10 @@ const SiteTab = ({ companyId, projectOptions, can }) => {
   return (
     <>
       <Row className="g-2 align-items-end mb-3">
-        <Col xs={12} sm={6} md={4}><Form.Label className="mb-1 small">Project filter</Form.Label><UniversalSearchableDropdown options={[{ value: '', label: 'All projects' }, ...projectOptions]} value={project} onChange={(e) => setProject(e.target.value)} placeholder="All projects" showIcon={false} /></Col>
+        <Col xs={12} sm={6} md={4}><Form.Label className="mb-1 small">Project filter</Form.Label><UniversalSearchableDropdown options={[{
+ value: '',
+label: 'All projects' 
+}, ...projectOptions]} value={project} onChange={(e) => setProject(e.target.value)} placeholder="All projects" showIcon={false} /></Col>
       </Row>
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
@@ -50,7 +69,10 @@ const DprView = ({ companyId, project, projectOptions, can }) => {
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(false)
   const createModal = useModal()
-  const load = useCallback(async () => { setLoading(true); try { const d = await dprApi.list({ company_id: companyId, project_code: project }); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, project])
+  const load = useCallback(async () => { setLoading(true); try { const d = await dprApi.list({
+ company_id: companyId,
+project_code: project 
+}); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, project])
   useEffect(() => { load() }, [load])
   const act = async (fn, msg) => { setActing(true); try { await fn(); showToast(msg, 'success'); load() } catch (err) { showToast(err.message || 'Action failed.', 'danger') } finally { setActing(false) } }
   return (
@@ -78,13 +100,28 @@ const DprView = ({ companyId, project, projectOptions, can }) => {
 const CreateDprModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ weather: 'clear', report_date: new Date().toISOString().slice(0, 10) }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ weather: 'clear',
+report_date: new Date().toISOString().slice(0, 10) 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.project || !form.report_date) { showToast('Project and date are required.', 'warning'); return }
     setSubmitting(true)
-    try { await dprApi.create({ company: companyId, project: form.project, report_date: form.report_date, location_ref: form.location_ref || '', weather: form.weather, weather_lost_hours: form.weather_lost_hours ? Number(form.weather_lost_hours) : 0, summary: form.summary || '', issues: form.issues || '' }); showToast('DPR created.', 'success'); onSaved(); onHide() }
+    try { await dprApi.create({
+ company: companyId,
+project: form.project,
+report_date: form.report_date,
+location_ref: form.location_ref || '',
+weather: form.weather,
+weather_lost_hours: form.weather_lost_hours ? Number(form.weather_lost_hours) : 0,
+summary: form.summary || '',
+issues: form.issues || '' 
+}); showToast('DPR created.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to create DPR.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -113,7 +150,10 @@ const EquipmentView = ({ companyId, project, projectOptions, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const createModal = useModal()
-  const load = useCallback(async () => { setLoading(true); try { const d = await equipmentLogApi.list({ company_id: companyId, project_code: project }); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, project])
+  const load = useCallback(async () => { setLoading(true); try { const d = await equipmentLogApi.list({
+ company_id: companyId,
+project_code: project 
+}); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, project])
   useEffect(() => { load() }, [load])
   const remove = async (r) => { try { await equipmentLogApi.remove(r.id); showToast('Log deleted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
   const avgUtil = rows.length ? (rows.reduce((s, r) => s + (Number(r.utilisation_pct) || 0), 0) / rows.length).toFixed(1) : null
@@ -134,12 +174,28 @@ const CreateEquipmentModal = ({ show, onHide, companyId, projectOptions, onSaved
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ log_date: new Date().toISOString().slice(0, 10) }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.project || !form.resource) { showToast('Project and resource are required.', 'warning'); return }
     setSubmitting(true)
-    try { await equipmentLogApi.create({ company: companyId, project: form.project, resource: form.resource, log_date: form.log_date, working_hours: form.working_hours ? Number(form.working_hours) : 0, idle_hours: form.idle_hours ? Number(form.idle_hours) : 0, breakdown_hours: form.breakdown_hours ? Number(form.breakdown_hours) : 0, fuel_qty: form.fuel_qty ? Number(form.fuel_qty) : null, fuel_cost: form.fuel_cost ? Number(form.fuel_cost) : null, hire_cost: form.hire_cost ? Number(form.hire_cost) : null, operator_ref: form.operator_ref || '', location_ref: form.location_ref || '' }); showToast('Equipment log created.', 'success'); onSaved(); onHide() }
+    try { await equipmentLogApi.create({
+ company: companyId,
+project: form.project,
+resource: form.resource,
+log_date: form.log_date,
+working_hours: form.working_hours ? Number(form.working_hours) : 0,
+idle_hours: form.idle_hours ? Number(form.idle_hours) : 0,
+breakdown_hours: form.breakdown_hours ? Number(form.breakdown_hours) : 0,
+fuel_qty: form.fuel_qty ? Number(form.fuel_qty) : null,
+fuel_cost: form.fuel_cost ? Number(form.fuel_cost) : null,
+hire_cost: form.hire_cost ? Number(form.hire_cost) : null,
+operator_ref: form.operator_ref || '',
+location_ref: form.location_ref || '' 
+}); showToast('Equipment log created.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to create log.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -169,7 +225,10 @@ const ReconView = ({ companyId, project, projectOptions, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const createModal = useModal()
-  const load = useCallback(async () => { setLoading(true); try { const d = await materialReconciliationApi.list({ company_id: companyId, project_code: project }); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, project])
+  const load = useCallback(async () => { setLoading(true); try { const d = await materialReconciliationApi.list({
+ company_id: companyId,
+project_code: project 
+}); setRows(d?.results || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [companyId, project])
   useEffect(() => { load() }, [load])
   const remove = async (r) => { try { await materialReconciliationApi.remove(r.id); showToast('Record deleted.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
   return (
@@ -189,12 +248,26 @@ const CreateReconModal = ({ show, onHide, companyId, projectOptions, onSaved }) 
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({}) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.project || !form.issued_qty) { showToast('Project and issued qty are required.', 'warning'); return }
     setSubmitting(true)
-    try { await materialReconciliationApi.create({ company: companyId, project: form.project, boq_line: form.boq_line || null, item_ref: form.item_ref || '', theoretical_qty: form.theoretical_qty ? Number(form.theoretical_qty) : null, issued_qty: Number(form.issued_qty), consumed_qty: form.consumed_qty ? Number(form.consumed_qty) : null, measured_output_qty: form.measured_output_qty ? Number(form.measured_output_qty) : null, period_from: form.period_from || null, period_to: form.period_to || null }); showToast('Reconciliation recorded.', 'success'); onSaved(); onHide() }
+    try { await materialReconciliationApi.create({
+ company: companyId,
+project: form.project,
+boq_line: form.boq_line || null,
+item_ref: form.item_ref || '',
+theoretical_qty: form.theoretical_qty ? Number(form.theoretical_qty) : null,
+issued_qty: Number(form.issued_qty),
+consumed_qty: form.consumed_qty ? Number(form.consumed_qty) : null,
+measured_output_qty: form.measured_output_qty ? Number(form.measured_output_qty) : null,
+period_from: form.period_from || null,
+period_to: form.period_to || null 
+}); showToast('Reconciliation recorded.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to record.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -242,13 +315,27 @@ const NormsView = ({ companyId, projectOptions, can }) => {
 const CreateNormModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ is_active: true, project: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ is_active: true,
+project: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.crew_definition || !form.expected_output_per_day) { showToast('Crew and expected output are required.', 'warning'); return }
     setSubmitting(true)
-    try { await productivityNormApi.create({ company: companyId, boq_line: form.boq_line || null, work_breakdown: form.work_breakdown || null, crew_definition: form.crew_definition, expected_output_per_day: Number(form.expected_output_per_day), unit: form.unit || '', is_active: !!form.is_active }); showToast('Norm created.', 'success'); onSaved(); onHide() }
+    try { await productivityNormApi.create({
+ company: companyId,
+boq_line: form.boq_line || null,
+work_breakdown: form.work_breakdown || null,
+crew_definition: form.crew_definition,
+expected_output_per_day: Number(form.expected_output_per_day),
+unit: form.unit || '',
+is_active: !!form.is_active 
+}); showToast('Norm created.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to create norm.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -260,7 +347,10 @@ const CreateNormModal = ({ show, onHide, companyId, projectOptions, onSaved }) =
             <Col md={12}><Form.Label>Crew Definition <span className="text-danger">*</span></Form.Label><Form.Control value={form.crew_definition || ''} onChange={(e) => set('crew_definition', e.target.value)} placeholder="e.g. 1 mason + 2 helpers" /></Col>
             <Col md={6}><Form.Label>Expected Output / Day <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.expected_output_per_day || ''} onChange={(e) => set('expected_output_per_day', e.target.value)} /></Col>
             <Col md={6}><Form.Label>Unit</Form.Label><Form.Control value={form.unit || ''} onChange={(e) => set('unit', e.target.value)} placeholder="e.g. m³" /></Col>
-            <Col md={6}><Form.Label>Project (for BOQ)</Form.Label><UniversalSearchableDropdown options={[{ value: '', label: '—' }, ...(projectOptions || [])]} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
+            <Col md={6}><Form.Label>Project (for BOQ)</Form.Label><UniversalSearchableDropdown options={[{
+ value: '',
+label: '—' 
+}, ...(projectOptions || [])]} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
             <Col md={6}><LookupSelect label="BOQ Line (optional)" fetcher={form.project ? () => lookupApi.boqLines(form.project) : null} fetchKey={`boq-${form.project}-${show}`} value={form.boq_line} onChange={(v) => set('boq_line', v)} placeholder="Select BOQ line" disabledHint="Select a project first" /></Col>
             <Col md={12}><Form.Check label="Active" checked={!!form.is_active} onChange={(e) => set('is_active', e.target.checked)} /></Col>
           </Row>

@@ -120,15 +120,27 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
                           {i !== cheque.status_history.length - 1 && (
                             <div 
                               className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-light" 
-                              style={{ left: '9px', top: '24px' }}
+                              style={{
+ left: '9px',
+top: '24px' 
+}}
                             />
                           )}
                           
                           <div 
                             className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white border border-2 border-${color}`}
-                            style={{ left: '0px', top: '4px', width: '20px', height: '20px', zIndex: 1 }}
+                            style={{
+ left: '0px',
+top: '4px',
+width: '20px',
+height: '20px',
+zIndex: 1 
+}}
                           >
-                            <div className={`rounded-circle bg-${color}`} style={{ width: '8px', height: '8px' }} />
+                            <div className={`rounded-circle bg-${color}`} style={{
+ width: '8px',
+height: '8px' 
+}} />
                           </div>
 
                           <div className="ps-2">
@@ -187,12 +199,21 @@ const ChequeDetailModal = ({ chequeId, onHide }) => {
                             {idx !== printLogs.length - 1 && (
                               <div 
                                 className="position-absolute start-0 top-0 bottom-0 border-start border-2 border-dashed border-light" 
-                                style={{ left: '9px', top: '24px' }}
+                                style={{
+ left: '9px',
+top: '24px' 
+}}
                               />
                             )}
                             <div 
                               className={`position-absolute rounded-circle d-flex align-items-center justify-content-center bg-white border border-2 border-${color}`}
-                              style={{ left: '0px', top: '4px', width: '20px', height: '20px', zIndex: 1 }}
+                              style={{
+ left: '0px',
+top: '4px',
+width: '20px',
+height: '20px',
+zIndex: 1 
+}}
                             >
                               <IconifyIcon icon={p.is_reprint ? 'solar:refresh-square-broken' : 'solar:printer-broken'} className={`text-${color}`} style={{ fontSize: '10px' }} />
                             </div>

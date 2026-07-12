@@ -55,7 +55,10 @@ export default function BudgetVersionDetailPage() {
   } = useModuleUtils(
     versionApi.utils,
     {
-      version_type: { default: {}, deps: [projectCode] },
+      version_type: {
+ default: {},
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )
@@ -64,7 +67,10 @@ export default function BudgetVersionDetailPage() {
 
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(true)
-  const [lines, setLines] = useState({ results: [], count: 0 })
+  const [lines, setLines] = useState({
+ results: [],
+count: 0 
+})
   const [linesLoading, setLinesLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -109,7 +115,10 @@ export default function BudgetVersionDetailPage() {
     if (!id) return
     setLinesLoading(true)
     try {
-      const data = await lineApi.list(id, { page, page_size: pageSize })
+      const data = await lineApi.list(id, {
+ page,
+page_size: pageSize 
+})
       setLines(data)
     } catch (err) {
       showToast(err.message || 'Failed to load lines.', 'danger')
@@ -153,7 +162,10 @@ export default function BudgetVersionDetailPage() {
     }
   }, [isEditing, detail])
 
-  const setFormVal = (k, v) => setFormData((f) => ({ ...f, [k]: v }))
+  const setFormVal = (k, v) => setFormData((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const handleBack = () => {
     router.push(`/planning-forecasting/projects/${projectCode}?tab=budget`)
@@ -194,7 +206,10 @@ export default function BudgetVersionDetailPage() {
 
   const handleConfirmAction = async () => {
     const { action, payload } = confirmConfig
-    setConfirmConfig((prev) => ({ ...prev, show: false }))
+    setConfirmConfig((prev) => ({
+ ...prev,
+show: false 
+}))
     setActing(true)
     try {
       if (action === 'freeze') {
@@ -483,7 +498,10 @@ export default function BudgetVersionDetailPage() {
 
         <ActionConfirmModal
           show={confirmConfig.show}
-          onHide={() => setConfirmConfig((prev) => ({ ...prev, show: false }))}
+          onHide={() => setConfirmConfig((prev) => ({
+ ...prev,
+show: false 
+}))}
           onConfirm={handleConfirmAction}
           actionName={confirmConfig.title}
           variant={confirmConfig.variant}

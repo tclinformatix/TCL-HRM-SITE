@@ -120,7 +120,10 @@ export const useResponsesTableConfig = ({
     [onView, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useResponsesTableConfig

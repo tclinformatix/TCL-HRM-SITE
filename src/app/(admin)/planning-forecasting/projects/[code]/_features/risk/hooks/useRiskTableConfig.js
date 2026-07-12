@@ -86,7 +86,10 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
     [can?.update, onView, onAssess, onClose, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useRiskTableConfig

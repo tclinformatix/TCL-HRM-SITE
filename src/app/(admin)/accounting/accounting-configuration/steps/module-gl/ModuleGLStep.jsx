@@ -9,9 +9,21 @@ import TreasuryConfigForm from './TreasuryConfigForm';
 import AssetGLConfigPanel from './AssetGLConfigPanel';
 
 const SUB_TABS = [
-    { key: 'procurement', label: 'Procurement', icon: 'solar:cart-large-broken' },
-    { key: 'treasury', label: 'Treasury', icon: 'solar:wallet-money-broken' },
-    { key: 'assets', label: 'Assets', icon: 'solar:buildings-3-broken' },
+    {
+ key: 'procurement',
+label: 'Procurement',
+icon: 'solar:cart-large-broken' 
+},
+    {
+ key: 'treasury',
+label: 'Treasury',
+icon: 'solar:wallet-money-broken' 
+},
+    {
+ key: 'assets',
+label: 'Assets',
+icon: 'solar:buildings-3-broken' 
+},
 ];
 
 const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
@@ -36,7 +48,14 @@ const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         return () => { alive = false; };
     }, [companyId]);
 
-    const shared = { uiPermissions, showAlert, companyId, accounts, journals, onChanged };
+    const shared = {
+ uiPermissions,
+showAlert,
+companyId,
+accounts,
+journals,
+onChanged 
+};
 
     return (
         <>

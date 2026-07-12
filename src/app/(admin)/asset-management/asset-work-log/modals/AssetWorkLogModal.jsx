@@ -158,20 +158,29 @@ const AssetWorkLogModal = ({
   }, [formData.asset, formData.asset_meter_reading, formData.asset_fuel_reading, formData.work_date, submitting, isEdit])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   // Pre-select recently created reading
   useEffect(() => {
     if (meterReadings.length > 0 && !formData.asset_meter_reading && !isEdit) {
-      setFormData((prev) => ({ ...prev, asset_meter_reading: String(meterReadings[0].id) }))
+      setFormData((prev) => ({
+ ...prev,
+asset_meter_reading: String(meterReadings[0].id) 
+}))
     }
   }, [meterReadings, formData.asset_meter_reading, isEdit])
 
   // Pre-select recently created fuel log
   useEffect(() => {
     if (fuelReadings.length > 0 && !formData.asset_fuel_reading && !isEdit) {
-      setFormData((prev) => ({ ...prev, asset_fuel_reading: String(fuelReadings[0].id) }))
+      setFormData((prev) => ({
+ ...prev,
+asset_fuel_reading: String(fuelReadings[0].id) 
+}))
     }
   }, [fuelReadings, formData.asset_fuel_reading, isEdit])
 

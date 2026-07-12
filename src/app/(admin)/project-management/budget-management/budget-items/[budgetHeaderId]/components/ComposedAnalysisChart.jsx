@@ -135,7 +135,10 @@ const ComposedAnalysisChart = ({
                     colors: labelColor,
                     fontFamily: CHART_EXPORT_FONT_FAMILY
                 },
-                formatter: (val) => Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+                formatter: (val) => Number(val).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
             }
         },
         tooltip: {
@@ -143,7 +146,10 @@ const ComposedAnalysisChart = ({
             shared: true,
             intersect: false,
             y: {
-                formatter: (val) => Number(val).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+                formatter: (val) => Number(val).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
             }
         },
         legend: {
@@ -157,7 +163,10 @@ const ComposedAnalysisChart = ({
     };
 
     return (
-        <div className="budget-analysis-chart p-3 rounded-3" style={{ background: bgColor, border: `1px solid ${borderColor}` }}>
+        <div className="budget-analysis-chart p-3 rounded-3" style={{
+ background: bgColor,
+border: `1px solid ${borderColor}` 
+}}>
             <style>{`
                 .budget-analysis-chart .apexcharts-text,
                 .budget-analysis-chart .apexcharts-title-text,

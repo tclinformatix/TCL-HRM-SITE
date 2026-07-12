@@ -74,7 +74,10 @@ const AssetSubCategorySignatoryPage = () => {
     fetchUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
+      categories: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -107,7 +110,10 @@ const AssetSubCategorySignatoryPage = () => {
   // Intercept category change to clear sub category from URL
   const handleCategoryFilterChange = useCallback(
     (value) => {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      patchUrl({
+ category_id: value,
+page: '1' 
+}, ['sub_category_id'])
     },
     [patchUrl]
   )
@@ -283,7 +289,10 @@ const AssetSubCategorySignatoryPage = () => {
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={handleView}
               rowClassName="entity-list-row cursor-pointer"

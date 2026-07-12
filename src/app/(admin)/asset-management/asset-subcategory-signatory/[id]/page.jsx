@@ -60,7 +60,11 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const [pageLoading, setPageLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
   const [savingEdit, setSavingEdit] = useState(false)
-  const [editForm, setEditForm] = useState({ level_number: '', name: '', signatory_employee_ids: [] })
+  const [editForm, setEditForm] = useState({
+ level_number: '',
+name: '',
+signatory_employee_ids: [] 
+})
   const [employeeOptions, setEmployeeOptions] = useState([])
   const [loadingChoices, setLoadingChoices] = useState(false)
   const [excludedEmployeeIds, setExcludedEmployeeIds] = useState(new Set())
@@ -146,7 +150,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
       const subCategoryId = data?.sub_category_id ?? data?.sub_category?.id ?? data?.sub_category ?? data?.sub_category_details?.id ?? ''
 
       if (resolvedCompanyId && resolvedCategoryId && (!searchParams.get('company_id') || !searchParams.get('category_id'))) {
-        patchUrl({ company_id: resolvedCompanyId, category_id: resolvedCategoryId })
+        patchUrl({
+ company_id: resolvedCompanyId,
+category_id: resolvedCategoryId 
+})
       }
 
       const companyId = resolvedCompanyId
@@ -200,10 +207,16 @@ const AssetSubCategorySignatoryDetailsPage = () => {
   const handleSelectAll = useCallback((ids, select) => {
     if (select) {
       const newSelection = Array.from(new Set([...editForm.signatory_employee_ids, ...ids]))
-      setEditForm((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+      setEditForm((prev) => ({
+ ...prev,
+signatory_employee_ids: newSelection 
+}))
     } else {
       const newSelection = editForm.signatory_employee_ids.filter((id) => !ids.includes(id))
-      setEditForm((prev) => ({ ...prev, signatory_employee_ids: newSelection }))
+      setEditForm((prev) => ({
+ ...prev,
+signatory_employee_ids: newSelection 
+}))
     }
   }, [editForm.signatory_employee_ids])
 
@@ -327,7 +340,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                       min="1"
                       placeholder="Example: 1"
                       value={editForm.level_number}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, level_number: e.target.value }))}
+                      onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+level_number: e.target.value 
+}))}
                       disabled={savingEdit}
                       xl={3}
                       lg={3}
@@ -339,7 +355,10 @@ const AssetSubCategorySignatoryDetailsPage = () => {
                       type="text"
                       placeholder="e.g. First Layer"
                       value={editForm.name}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                      onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+name: e.target.value 
+}))}
                       disabled={savingEdit}
                       xl={9}
                       lg={9}

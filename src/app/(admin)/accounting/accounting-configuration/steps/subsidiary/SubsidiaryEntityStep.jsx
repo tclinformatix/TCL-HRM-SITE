@@ -27,7 +27,11 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+});
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -92,7 +96,10 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     const handleSave = async (data) => {
         try {
             setSubmitting(true); setModalError('');
-            const payload = { ...data, company: companyId };
+            const payload = {
+ ...data,
+company: companyId 
+};
             if (modalMode === 'create') {
                 await subsidiaryEntityApi.create(payload, companyId);
                 showAlert('Subsidiary entity created successfully', 'success');
@@ -127,17 +134,28 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const columns = [
         {
-            key: 'entity_type', header: 'Type',
+            key: 'entity_type',
+header: 'Type',
             render: (r) => <Badge bg={TYPE_BADGE[r.entity_type] || 'secondary'}>{r.entity_type_display || typeLabel(r.entity_type)}</Badge>,
         },
-        { key: 'code', header: 'Code' },
-        { key: 'display_name', header: 'Name', render: (r) => <span className="fw-medium">{r.display_name}</span> },
         {
-            key: 'is_active', header: 'Status',
+ key: 'code',
+header: 'Code' 
+},
+        {
+ key: 'display_name',
+header: 'Name',
+render: (r) => <span className="fw-medium">{r.display_name}</span> 
+},
+        {
+            key: 'is_active',
+header: 'Status',
             render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
         {
-            key: 'actions', header: 'Actions', style: { width: 110 },
+            key: 'actions',
+header: 'Actions',
+style: { width: 110 },
             render: (r) => (
                 <div className="d-flex gap-1">
                     {uiPermissions.canUpdate && (

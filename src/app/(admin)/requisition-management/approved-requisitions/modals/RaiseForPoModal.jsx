@@ -126,7 +126,10 @@ const RaiseForPoModal = ({
                 Loading line items...
               </div>
             ) : lineItems.length > 0 ? (
-              <div className="table-responsive border rounded bg-white" style={{ maxHeight: '220px', overflowY: 'auto' }}>
+              <div className="table-responsive border rounded bg-white" style={{
+ maxHeight: '220px',
+overflowY: 'auto' 
+}}>
                 <table className="table table-sm table-hover mb-0 fs-12">
                   <thead className="table-light sticky-top" style={{ zIndex: 1 }}>
                     <tr>

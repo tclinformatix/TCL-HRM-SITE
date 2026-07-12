@@ -69,22 +69,53 @@ const DeductionTypeManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Constants
     const calculationTypeChoices = [
-        { value: 'FIXED', label: 'Fixed Amount' },
-        { value: 'PERCENTAGE', label: 'Percentage of Gross Salary' }
+        {
+ value: 'FIXED',
+label: 'Fixed Amount' 
+},
+        {
+ value: 'PERCENTAGE',
+label: 'Percentage of Gross Salary' 
+}
     ];
 
     const categoryChoices = [
-        { value: 'TAX', label: 'Tax' },
-        { value: 'STATUTORY', label: 'Statutory Deduction' },
-        { value: 'INSURANCE', label: 'Insurance' },
-        { value: 'LOAN', label: 'Loan Repayment' },
-        { value: 'ADVANCE', label: 'Salary Advance' },
-        { value: 'VOLUNTARY', label: 'Voluntary Deduction' },
-        { value: 'OTHER', label: 'Other' }
+        {
+ value: 'TAX',
+label: 'Tax' 
+},
+        {
+ value: 'STATUTORY',
+label: 'Statutory Deduction' 
+},
+        {
+ value: 'INSURANCE',
+label: 'Insurance' 
+},
+        {
+ value: 'LOAN',
+label: 'Loan Repayment' 
+},
+        {
+ value: 'ADVANCE',
+label: 'Salary Advance' 
+},
+        {
+ value: 'VOLUNTARY',
+label: 'Voluntary Deduction' 
+},
+        {
+ value: 'OTHER',
+label: 'Other' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -107,8 +138,16 @@ const DeductionTypeManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -602,7 +641,10 @@ const DeductionTypeManagementPage = () => {
 
     const handleBulkInputChange = (index, field, value) => {
         setBulkFormData(prev => prev.map((item, i) =>
-            i === index ? { ...item, [field]: value } : item
+            i === index ? {
+ ...item,
+[field]: value 
+} : item
         ));
     };
 
@@ -881,7 +923,11 @@ const DeductionTypeManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1853,7 +1899,10 @@ const DeductionTypeManagementPage = () => {
                             Bulk Create Deduction Types
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <div className="mb-3">
                             <Form.Group>
                                 <Form.Label>Company <span className="text-danger">*</span></Form.Label>
@@ -1861,7 +1910,10 @@ const DeductionTypeManagementPage = () => {
                                     value={bulkFormData[0]?.company || ''}
                                     onChange={(e) => {
                                         const company = e.target.value;
-                                        setBulkFormData(prev => prev.map(item => ({ ...item, company })));
+                                        setBulkFormData(prev => prev.map(item => ({
+ ...item,
+company 
+})));
                                     }}
                                 >
                                     <option value="">Select Company</option>
@@ -2044,14 +2096,20 @@ const DeductionTypeManagementPage = () => {
                                 label="Active"
                                 name="status"
                                 checked={bulkStatusData.is_active === true}
-                                onChange={() => setBulkStatusData({ ...bulkStatusData, is_active: true })}
+                                onChange={() => setBulkStatusData({
+ ...bulkStatusData,
+is_active: true 
+})}
                             />
                             <Form.Check
                                 type="radio"
                                 label="Inactive"
                                 name="status"
                                 checked={bulkStatusData.is_active === false}
-                                onChange={() => setBulkStatusData({ ...bulkStatusData, is_active: false })}
+                                onChange={() => setBulkStatusData({
+ ...bulkStatusData,
+is_active: false 
+})}
                             />
                         </Form.Group>
 
@@ -2110,14 +2168,20 @@ const DeductionTypeManagementPage = () => {
                                 label="Mandatory"
                                 name="mandatory"
                                 checked={bulkMandatoryData.is_mandatory === true}
-                                onChange={() => setBulkMandatoryData({ ...bulkMandatoryData, is_mandatory: true })}
+                                onChange={() => setBulkMandatoryData({
+ ...bulkMandatoryData,
+is_mandatory: true 
+})}
                             />
                             <Form.Check
                                 type="radio"
                                 label="Optional"
                                 name="mandatory"
                                 checked={bulkMandatoryData.is_mandatory === false}
-                                onChange={() => setBulkMandatoryData({ ...bulkMandatoryData, is_mandatory: false })}
+                                onChange={() => setBulkMandatoryData({
+ ...bulkMandatoryData,
+is_mandatory: false 
+})}
                             />
                         </Form.Group>
 

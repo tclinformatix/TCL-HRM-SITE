@@ -45,7 +45,10 @@ const AssetGLConfigModal = ({ show, config, accounts = [], onHide, onSave, submi
                                     </Form.Label>
                                     <Form.Select
                                         value={form[key] || ''}
-                                        onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
+                                        onChange={(e) => setForm((p) => ({
+ ...p,
+[key]: e.target.value 
+}))}
                                     >
                                         <option value="">{required ? '-- Select account --' : '— none —'}</option>
                                         {accounts.map((a) => (

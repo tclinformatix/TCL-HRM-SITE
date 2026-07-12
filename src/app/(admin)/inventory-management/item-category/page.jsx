@@ -41,11 +41,23 @@ const ItemCategoryPage = () => {
     itemCategoryApi.getUtils,
     {
       companies: [],
-      item_categories: { default: [], deps: [company] },
-      valuation_method: { default: {}, deps: [company] },
-      accounts: { default: [], deps: [company] },
+      item_categories: {
+ default: [],
+deps: [company] 
+},
+      valuation_method: {
+ default: {},
+deps: [company] 
+},
+      accounts: {
+ default: [],
+deps: [company] 
+},
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // Data List, Pagination, Loading & Fetch using global hook
@@ -171,7 +183,10 @@ const ItemCategoryPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={recordActions.handleView}

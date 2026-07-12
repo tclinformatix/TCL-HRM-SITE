@@ -25,7 +25,11 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+});
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -88,7 +92,10 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const handleSave = async (data) => {
         try {
             setSubmitting(true); setModalError('');
-            const payload = { ...data, company: companyId };
+            const payload = {
+ ...data,
+company: companyId 
+};
             if (modalMode === 'create') {
                 await taxCodeApi.create(payload, companyId);
                 showAlert('Tax code created successfully', 'success');
@@ -122,23 +129,39 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     };
 
     const columns = [
-        { key: 'code', header: 'Code', render: (r) => <Badge bg="primary">{r.code}</Badge> },
-        { key: 'name', header: 'Name' },
         {
-            key: 'tax_type', header: 'Type',
+ key: 'code',
+header: 'Code',
+render: (r) => <Badge bg="primary">{r.code}</Badge> 
+},
+        {
+ key: 'name',
+header: 'Name' 
+},
+        {
+            key: 'tax_type',
+header: 'Type',
             render: (r) => <Badge bg={TYPE_BADGE[r.tax_type] || 'secondary'}>{r.tax_type_display || r.tax_type}</Badge>,
         },
-        { key: 'rate', header: 'Rate', render: (r) => `${r.rate}%` },
         {
-            key: 'gl_account', header: 'GL Account',
+ key: 'rate',
+header: 'Rate',
+render: (r) => `${r.rate}%` 
+},
+        {
+            key: 'gl_account',
+header: 'GL Account',
             render: (r) => r.gl_account_code ? `${r.gl_account_code} — ${r.gl_account_name || ''}` : (r.gl_account_name || '—'),
         },
         {
-            key: 'is_active', header: 'Status',
+            key: 'is_active',
+header: 'Status',
             render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
         {
-            key: 'actions', header: 'Actions', style: { width: 110 },
+            key: 'actions',
+header: 'Actions',
+style: { width: 110 },
             render: (r) => (
                 <div className="d-flex gap-1">
                     {uiPermissions.canUpdate && (

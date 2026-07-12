@@ -153,12 +153,18 @@ export default function ComparisonGridTable({
               <th
                 colSpan={6}
                 key={q.id}
-                style={{ ...thStyle, borderBottom: '1px solid var(--bs-border-color)' }}
+                style={{
+ ...thStyle,
+borderBottom: '1px solid var(--bs-border-color)' 
+}}
                 className="text-center">
                 <div className="d-flex flex-column align-items-center justify-content-center p-1">
                   <span
                     className="text-primary fw-bold fs-12 text-uppercase text-wrap"
-                    style={{ maxWidth: '300px', letterSpacing: '0.03em' }}
+                    style={{
+ maxWidth: '300px',
+letterSpacing: '0.03em' 
+}}
                     title={q.supplier_name}>
                     {q.supplier_name}
                   </span>
@@ -172,22 +178,42 @@ export default function ComparisonGridTable({
           <tr>
             {suppliers.map((q) => (
               <Fragment key={`sub_hdr_${q.id}`}>
-                <th style={{ ...thStyle, fontSize: '0.72rem', minWidth: '50px' }} className="text-end">
+                <th style={{
+ ...thStyle,
+fontSize: '0.72rem',
+minWidth: '50px' 
+}} className="text-end">
                   Rate
                 </th>
-                <th style={{ ...thStyle, fontSize: '0.72rem' }} className="text-end">
+                <th style={{
+ ...thStyle,
+fontSize: '0.72rem' 
+}} className="text-end">
                   VAT (%)
                 </th>
-                <th style={{ ...thStyle, fontSize: '0.72rem' }} className="text-end">
+                <th style={{
+ ...thStyle,
+fontSize: '0.72rem' 
+}} className="text-end">
                   AIT (%)
                 </th>
-                <th style={{ ...thStyle, fontSize: '0.72rem' }} className="text-end">
+                <th style={{
+ ...thStyle,
+fontSize: '0.72rem' 
+}} className="text-end">
                   Discount
                 </th>
-                <th style={{ ...thStyle, fontSize: '0.72rem' }} className="text-end">
+                <th style={{
+ ...thStyle,
+fontSize: '0.72rem' 
+}} className="text-end">
                   Total
                 </th>
-                <th style={{ ...thStyle, fontSize: '0.72rem', minWidth: '50px' }} className="text-center">
+                <th style={{
+ ...thStyle,
+fontSize: '0.72rem',
+minWidth: '50px' 
+}} className="text-center">
                   Status
                 </th>
               </Fragment>
@@ -203,7 +229,10 @@ export default function ComparisonGridTable({
                 <td className="text-muted text-center fw-semibold font-monospace" style={{ width: 50 }}>
                   {row.line_no}
                 </td>
-                <td className="fw-semibold text-dark text-wrap fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+                <td className="fw-semibold text-dark text-wrap fs-13" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
                   {row.item_name}
                 </td>
                 <td className="fw-bold text-dark font-monospace text-end" style={{ width: 90 }}>
@@ -232,7 +261,10 @@ export default function ComparisonGridTable({
 
                   if (!details) {
                     return (
-                      <td key={q.id} colSpan={6} className="text-muted text-center py-2" style={{ ...cellBg, fontStyle: 'italic' }}>
+                      <td key={q.id} colSpan={6} className="text-muted text-center py-2" style={{
+ ...cellBg,
+fontStyle: 'italic' 
+}}>
                         —
                       </td>
                     )

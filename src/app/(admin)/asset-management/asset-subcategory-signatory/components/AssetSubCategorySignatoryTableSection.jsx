@@ -8,7 +8,11 @@ const AssetSubCategorySignatoryTableSection = ({
   data = [],
   columns = [],
   actions = [],
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+},
   tableLoading = false,
   pageSize = 20,
   onPageSizeChange = () => {},

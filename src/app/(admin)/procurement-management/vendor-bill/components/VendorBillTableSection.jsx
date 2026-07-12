@@ -19,7 +19,11 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
 
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
@@ -34,7 +38,12 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
   const fetchData = useCallback(async () => {
     try {
       setLoading(true)
-      const res = await vendorBillApi.bills.fetch({ status, matchStatus, page, pageSize })
+      const res = await vendorBillApi.bills.fetch({
+ status,
+matchStatus,
+page,
+pageSize 
+})
       setItems(toArray(res?.results ?? res?.data ?? res))
       setPagination(parsePagination(res))
     } catch (e) {
@@ -57,24 +66,51 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
     )
   }, [items, search])
 
-  const handleAction = (bill, act) => setAction({ bill, ...act })
+  const handleAction = (bill, act) => setAction({
+ bill,
+...act 
+})
 
   const columns = [
-    { key: 'bill_no', header: 'Bill No', render: (r) => <strong>{r.bill_no}</strong> },
-    { key: 'supplier_invoice_no', header: 'Invoice No', render: (r) => r.supplier_invoice_no || '—' },
-    { key: 'supplier_name', header: 'Supplier', render: (r) => r.supplier_name || '—' },
-    { key: 'po_no', header: 'PO', render: (r) => r.po_no || '—' },
-    { key: 'total_payable', header: 'Payable', render: (r) => <span className="fw-semibold">{fmt(r.total_payable)}</span> },
     {
-      key: 'match_status', header: 'Match',
+ key: 'bill_no',
+header: 'Bill No',
+render: (r) => <strong>{r.bill_no}</strong> 
+},
+    {
+ key: 'supplier_invoice_no',
+header: 'Invoice No',
+render: (r) => r.supplier_invoice_no || '—' 
+},
+    {
+ key: 'supplier_name',
+header: 'Supplier',
+render: (r) => r.supplier_name || '—' 
+},
+    {
+ key: 'po_no',
+header: 'PO',
+render: (r) => r.po_no || '—' 
+},
+    {
+ key: 'total_payable',
+header: 'Payable',
+render: (r) => <span className="fw-semibold">{fmt(r.total_payable)}</span> 
+},
+    {
+      key: 'match_status',
+header: 'Match',
       render: (r) => <Badge bg={MATCH_COLORS[r.match_status] || 'secondary'}>{r.match_status_display || r.match_status || '—'}</Badge>,
     },
     {
-      key: 'status', header: 'Status',
+      key: 'status',
+header: 'Status',
       render: (r) => <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>{r.status_display || r.status}</Badge>,
     },
     {
-      key: 'actions', header: 'Actions', style: { width: 200 },
+      key: 'actions',
+header: 'Actions',
+style: { width: 200 },
       render: (r) => {
         const acts = uiPermissions.canUpdate ? allowedActions(r) : []
         return (

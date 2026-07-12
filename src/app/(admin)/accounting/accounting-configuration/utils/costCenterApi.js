@@ -48,7 +48,12 @@ export const costCenterApi = {
 
     // ---- Cost center master ----
     getAll: async (companyId, { type, isActive, search } = {}) => {
-        const q = buildQuery({ company: companyId, cost_center_type: type, is_active: isActive, search });
+        const q = buildQuery({
+ company: companyId,
+cost_center_type: type,
+is_active: isActive,
+search 
+});
         const response = await fetch(`${BASE}/cost-center/fetch/?${q}`, { headers: getHeaders() });
         return handleApiError(response);
     },
@@ -58,25 +63,31 @@ export const costCenterApi = {
     },
     create: async (data, companyId) => {
         const response = await fetch(`${BASE}/cost-center/create/?${buildQuery({ company: companyId })}`, {
-            method: 'POST', headers: getHeaders(), body: JSON.stringify(data),
+            method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data),
         });
         return handleApiError(response);
     },
     update: async (id, data, companyId) => {
         const response = await fetch(`${BASE}/cost-center/${id}/update/?${buildQuery({ company: companyId })}`, {
-            method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data),
+            method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(data),
         });
         return handleApiError(response);
     },
     delete: async (id, companyId) => {
         const response = await fetch(`${BASE}/cost-center/${id}/delete/?${buildQuery({ company: companyId })}`, {
-            method: 'DELETE', headers: getHeaders(),
+            method: 'DELETE',
+headers: getHeaders(),
         });
         return handleApiError(response);
     },
     deactivate: async (id, companyId) => {
         const response = await fetch(`${BASE}/cost-center/${id}/deactivate/?${buildQuery({ company: companyId })}`, {
-            method: 'POST', headers: getHeaders(),
+            method: 'POST',
+headers: getHeaders(),
         });
         return handleApiError(response);
     },
@@ -89,19 +100,24 @@ export const costCenterApi = {
         },
         create: async (data, companyId) => {
             const response = await fetch(`${BASE}/cost-center-type/create/?${buildQuery({ company: companyId })}`, {
-                method: 'POST', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
         update: async (id, data, companyId) => {
             const response = await fetch(`${BASE}/cost-center-type/${id}/update/?${buildQuery({ company: companyId })}`, {
-                method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
         delete: async (id, companyId) => {
             const response = await fetch(`${BASE}/cost-center-type/${id}/delete/?${buildQuery({ company: companyId })}`, {
-                method: 'DELETE', headers: getHeaders(),
+                method: 'DELETE',
+headers: getHeaders(),
             });
             return handleApiError(response);
         },

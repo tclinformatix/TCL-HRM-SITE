@@ -88,12 +88,18 @@ const PaymentModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
     [suppliers],
   )
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
+  const set = (field) => (e) => setForm((f) => ({
+ ...f,
+[field]: e.target.value 
+}))
 
   const onSupplierChange = (e) => {
     const id = e.target.value
     const name = supplierOptions.find((o) => String(o.value) === String(id))?.label
-    setSupplier(id ? { id, name } : null)
+    setSupplier(id ? {
+ id,
+name 
+} : null)
     setAllocations([]) // payables are supplier-specific; reset when the supplier changes
   }
 
@@ -276,7 +282,10 @@ const PaymentModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
         initialAllocations={allocations}
         onHide={() => setShowAlloc(false)}
         onApply={({ supplierId, supplierName, allocations: allocs }) => {
-          setSupplier({ id: supplierId, name: supplierName })
+          setSupplier({
+ id: supplierId,
+name: supplierName 
+})
           setAllocations(allocs)
           setShowAlloc(false)
         }}

@@ -141,17 +141,32 @@ const WorkShiftsManagementPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Optimized loading state setter
     const updateLoadingState = useCallback((key, value) => {
-        setLoadingStates(prev => ({ ...prev, [key]: value }));
+        setLoadingStates(prev => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     // Optimized alert function
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // Optimized companies fetching with caching
@@ -184,8 +199,14 @@ const WorkShiftsManagementPage = () => {
             // console.error('Error fetching companies:', error);
             showAlert('Failed to load companies', 'danger');
             const fallbackData = [
-                { id: 1, name: 'TechCorp Ltd' },
-                { id: 2, name: 'InnovateHub Inc' }
+                {
+ id: 1,
+name: 'TechCorp Ltd' 
+},
+                {
+ id: 2,
+name: 'InnovateHub Inc' 
+}
             ];
             setCompanies(fallbackData);
             return fallbackData;
@@ -224,8 +245,16 @@ const WorkShiftsManagementPage = () => {
             // console.error('Error fetching departments:', error);
             showAlert('Failed to load departments', 'danger');
             const fallbackData = [
-                { id: 1, name: 'IT Department', company: 1 },
-                { id: 2, name: 'Operations', company: 1 }
+                {
+ id: 1,
+name: 'IT Department',
+company: 1 
+},
+                {
+ id: 2,
+name: 'Operations',
+company: 1 
+}
             ];
             setDepartments(fallbackData);
             return fallbackData;
@@ -264,8 +293,16 @@ const WorkShiftsManagementPage = () => {
             // console.error('Error fetching locations:', error);
             showAlert('Failed to load locations', 'danger');
             const fallbackData = [
-                { id: 1, name: 'Head Office', company: 1 },
-                { id: 2, name: 'Branch Office', company: 1 }
+                {
+ id: 1,
+name: 'Head Office',
+company: 1 
+},
+                {
+ id: 2,
+name: 'Branch Office',
+company: 1 
+}
             ];
             setLocations(fallbackData);
             return fallbackData;
@@ -1335,7 +1372,11 @@ const WorkShiftsManagementPage = () => {
             })
         )].sort();
 
-        return { companyNames, departmentNames, locationNames };
+        return {
+ companyNames,
+departmentNames,
+locationNames 
+};
     }, [workshifts, companies, departments, locations]);
 
     const CompletionSummary = () => {
@@ -1449,7 +1490,11 @@ const WorkShiftsManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1848,7 +1893,10 @@ const WorkShiftsManagementPage = () => {
                             Select Employees for Work Shift Assignment
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {selectedWorkshift && (
                             <div>
                                 <div className="mb-4 p-3 bg-light rounded">
@@ -1972,7 +2020,10 @@ const WorkShiftsManagementPage = () => {
                                                         <Form.Label className="fw-semibold mb-2">Filter by Status</Form.Label>
                                                         <Form.Select
                                                             value={employeeFilter.status}
-                                                            onChange={(e) => setEmployeeFilter({ ...employeeFilter, status: e.target.value })}
+                                                            onChange={(e) => setEmployeeFilter({
+ ...employeeFilter,
+status: e.target.value 
+})}
                                                             className="form-select"
                                                         >
                                                             <option value="">All Employees</option>
@@ -2064,7 +2115,10 @@ const WorkShiftsManagementPage = () => {
                                                                 <IconifyIcon
                                                                     icon="solar:close-circle-broken"
                                                                     className="fs-12 cursor-pointer"
-                                                                    onClick={() => setEmployeeFilter({ ...employeeFilter, status: '' })}
+                                                                    onClick={() => setEmployeeFilter({
+ ...employeeFilter,
+status: '' 
+})}
                                                                     style={{ cursor: 'pointer' }}
                                                                 />
                                                             </span>
@@ -2155,7 +2209,11 @@ const WorkShiftsManagementPage = () => {
                                                 </div>
                                             ) : (
                                                 <div className="employee-list-container">
-                                                    <div className="row g-3" style={{ maxHeight: '450px', overflowY: 'auto', paddingRight: '8px' }}>
+                                                    <div className="row g-3" style={{
+ maxHeight: '450px',
+overflowY: 'auto',
+paddingRight: '8px' 
+}}>
                                                         {filteredEmployees.map((emp) => {
                                                             const isSelected = selectedEmployees.includes(emp.employee.employee_id);
                                                             const fullName = emp.employee.employee_full_name ||
@@ -2413,7 +2471,10 @@ const WorkShiftsManagementPage = () => {
                             Confirm Work Shift Assignment
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {selectedWorkshift && (
                             <div>
                                 {/* Work Shift Details */}
@@ -2502,7 +2563,10 @@ const WorkShiftsManagementPage = () => {
                                         </AppButton>
                                     </div>
 
-                                    <div className="border rounded p-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                    <div className="border rounded p-2" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                         {selectedEmployees.map((employeeId) => {
                                             const empData = employees.find(emp => emp.employee.employee_id === employeeId);
                                             if (!empData) return null;
@@ -2641,7 +2705,10 @@ const WorkShiftsManagementPage = () => {
                             Add Work Shift
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Information">
                                 <Form>
@@ -2872,7 +2939,10 @@ const WorkShiftsManagementPage = () => {
                                                                     : 'border-light-subtle hover-border-success'
                                                                     }`}
                                                                 onClick={() => handleMultiSelectChange('selected_location', loc.id)}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                                style={{
+ cursor: 'pointer',
+transition: 'all 0.2s ease' 
+}}
                                                             >
                                                                 <div className="d-flex align-items-center">
                                                                     <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.selected_location?.includes(loc.id)
@@ -2961,7 +3031,10 @@ const WorkShiftsManagementPage = () => {
                                                                         handleMultiSelectChange('location', dept.location);
                                                                     }
                                                                 }}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                                style={{
+ cursor: 'pointer',
+transition: 'all 0.2s ease' 
+}}
                                                             >
                                                                 <div className="d-flex align-items-center">
                                                                     <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.department?.includes(dept.id)
@@ -3047,7 +3120,10 @@ const WorkShiftsManagementPage = () => {
                             Edit Work Shift
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title={
                                 <TabHeader
@@ -3302,7 +3378,10 @@ const WorkShiftsManagementPage = () => {
                                                                     : 'border-light-subtle hover-border-success'
                                                                     }`}
                                                                 onClick={() => handleMultiSelectChange('selected_location', loc.id)}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                                style={{
+ cursor: 'pointer',
+transition: 'all 0.2s ease' 
+}}
                                                             >
                                                                 <div className="d-flex align-items-center">
                                                                     <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.selected_location?.includes(loc.id)
@@ -3399,7 +3478,10 @@ const WorkShiftsManagementPage = () => {
                                                                         handleMultiSelectChange('location', dept.location);
                                                                     }
                                                                 }}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                                                                style={{
+ cursor: 'pointer',
+transition: 'all 0.2s ease' 
+}}
                                                             >
                                                                 <div className="d-flex align-items-center">
                                                                     <div className={`avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 ${formData.department?.includes(dept.id)

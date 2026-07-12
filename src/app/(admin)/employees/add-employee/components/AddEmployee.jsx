@@ -35,7 +35,11 @@ const AddEmployee = ({
   locations = [],
   allSalaryStructures = [], // Accept the full list
   workShifts = [], // Add this prop
-  uiPermissions = { canView: false, canCreate: false, isReadOnly: true }
+  uiPermissions = {
+ canView: false,
+canCreate: false,
+isReadOnly: true 
+}
 }) => {
   const [activeTab, setActiveTab] = useState('basic');
   const [loading, setLoading] = useState(false);
@@ -408,7 +412,10 @@ const AddEmployee = ({
     setEmergencyContacts(prev =>
       prev.map(contact =>
         contact.id === contactId
-          ? { ...contact, [field]: value }
+          ? {
+ ...contact,
+[field]: value 
+}
           : contact
       )
     );
@@ -506,7 +513,10 @@ const AddEmployee = ({
       completed.work_schedule = true;
     }
 
-    return { errors, completed };
+    return {
+ errors,
+completed 
+};
   };
 
   // Watch form changes and update parent
@@ -2587,17 +2597,72 @@ const AddEmployee = ({
   );
 
   const tabs = [
-    { key: 'basic', label: 'Basic Info', icon: 'solar:user-broken', content: renderBasicInformation },
-    { key: 'personal', label: 'Personal', icon: 'solar:heart-broken', content: renderPersonalInformation },
-    { key: 'contact', label: 'Contact', icon: 'solar:phone-broken', content: renderContactInformation },
-    { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInformation },
-    { key: 'work_experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience },
-    { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInformation },
-    { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalHistory },
-    { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInformation },
-    { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInformation },
-    { key: 'salary_structure', label: 'Salary Structure', icon: 'solar:dollar-broken', content: renderSalaryStructure },
-    { key: 'work_schedule', label: 'Work Schedule', icon: 'solar:clock-circle-broken', content: renderWorkSchedule }
+    {
+ key: 'basic',
+label: 'Basic Info',
+icon: 'solar:user-broken',
+content: renderBasicInformation 
+},
+    {
+ key: 'personal',
+label: 'Personal',
+icon: 'solar:heart-broken',
+content: renderPersonalInformation 
+},
+    {
+ key: 'contact',
+label: 'Contact',
+icon: 'solar:phone-broken',
+content: renderContactInformation 
+},
+    {
+ key: 'education',
+label: 'Education',
+icon: 'solar:book-broken',
+content: renderEducationalInformation 
+},
+    {
+ key: 'work_experience',
+label: 'Experience',
+icon: 'solar:case-broken',
+content: renderWorkExperience 
+},
+    {
+ key: 'nationality',
+label: 'Nationality',
+icon: 'solar:flag-broken',
+content: renderNationalityInformation 
+},
+    {
+ key: 'medical',
+label: 'Medical History',
+icon: 'solar:medical-kit-broken',
+content: renderMedicalHistory 
+},
+    {
+ key: 'police_case',
+label: 'Police Case',
+icon: 'solar:shield-broken',
+content: renderPoliceCaseInformation 
+},
+    {
+ key: 'bank',
+label: 'Bank Info',
+icon: 'solar:card-broken',
+content: renderBankInformation 
+},
+    {
+ key: 'salary_structure',
+label: 'Salary Structure',
+icon: 'solar:dollar-broken',
+content: renderSalaryStructure 
+},
+    {
+ key: 'work_schedule',
+label: 'Work Schedule',
+icon: 'solar:clock-circle-broken',
+content: renderWorkSchedule 
+}
   ];
 
   return (

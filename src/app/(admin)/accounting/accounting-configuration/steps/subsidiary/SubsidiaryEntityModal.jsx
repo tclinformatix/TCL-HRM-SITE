@@ -3,7 +3,12 @@ import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-const empty = { entity_type: '', code: '', display_name: '', is_active: true };
+const empty = {
+ entity_type: '',
+code: '',
+display_name: '',
+is_active: true 
+};
 
 const SubsidiaryEntityModal = ({ show, mode, entity, entityTypes = [], onHide, onSave, submitting, error = '' }) => {
     const [formData, setFormData] = useState(empty);
@@ -19,13 +24,19 @@ const SubsidiaryEntityModal = ({ show, mode, entity, entityTypes = [], onHide, o
                 is_active: entity.is_active ?? true,
             });
         } else {
-            setFormData({ ...empty, entity_type: entityTypes[0]?.value || '' });
+            setFormData({
+ ...empty,
+entity_type: entityTypes[0]?.value || '' 
+});
         }
         setErrors({});
     }, [show, mode, entity, entityTypes]);
 
     const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
+        setFormData((p) => ({
+ ...p,
+[field]: value 
+}));
         if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
     };
 

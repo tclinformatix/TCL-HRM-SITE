@@ -16,20 +16,72 @@ import { stakeholderApi, meetingApi, actionItemApi, decisionApi, escalationApi }
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const KIND = [{ value: 'internal', label: 'Internal' }, { value: 'external', label: 'External' }]
-const ROLE = ['sponsor', 'client', 'end_user', 'regulator', 'supplier', 'team', 'pmo', 'executive', 'other'].map((v) => ({ value: v, label: v.replace(/_/g, ' ') }))
-const LMH = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }]
-const ENGAGEMENT = ['unaware', 'resistant', 'neutral', 'supportive', 'leading'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const SENTIMENT = ['positive', 'neutral', 'negative'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const MEETING_TYPE = ['kickoff', 'status', 'review', 'steering', 'retrospective', 'adhoc'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const MEETING_STATUS = ['scheduled', 'held', 'cancelled'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const DECISION_TYPE = ['scope', 'schedule', 'budget', 'resource', 'risk', 'technical', 'other'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
-const SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))
+const KIND = [{
+ value: 'internal',
+label: 'Internal' 
+}, {
+ value: 'external',
+label: 'External' 
+}]
+const ROLE = ['sponsor', 'client', 'end_user', 'regulator', 'supplier', 'team', 'pmo', 'executive', 'other'].map((v) => ({
+ value: v,
+label: v.replace(/_/g, ' ') 
+}))
+const LMH = [{
+ value: 'low',
+label: 'Low' 
+}, {
+ value: 'medium',
+label: 'Medium' 
+}, {
+ value: 'high',
+label: 'High' 
+}]
+const ENGAGEMENT = ['unaware', 'resistant', 'neutral', 'supportive', 'leading'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const SENTIMENT = ['positive', 'neutral', 'negative'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const MEETING_TYPE = ['kickoff', 'status', 'review', 'steering', 'retrospective', 'adhoc'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const MEETING_STATUS = ['scheduled', 'held', 'cancelled'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const DECISION_TYPE = ['scope', 'schedule', 'budget', 'resource', 'risk', 'technical', 'other'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
+const SEVERITY = ['low', 'medium', 'high', 'critical'].map((v) => ({
+ value: v,
+label: v[0].toUpperCase() + v.slice(1) 
+}))
 const SUB_TABS = [
-  { eventKey: 'register', label: 'Register & Matrix', icon: 'solar:users-group-two-rounded-broken' },
-  { eventKey: 'meetings', label: 'Meetings', icon: 'solar:videocamera-broken' },
-  { eventKey: 'decisions', label: 'Decisions', icon: 'solar:gavel-broken' },
-  { eventKey: 'escalations', label: 'Escalations', icon: 'solar:siren-broken' },
+  {
+ eventKey: 'register',
+label: 'Register & Matrix',
+icon: 'solar:users-group-two-rounded-broken' 
+},
+  {
+ eventKey: 'meetings',
+label: 'Meetings',
+icon: 'solar:videocamera-broken' 
+},
+  {
+ eventKey: 'decisions',
+label: 'Decisions',
+icon: 'solar:gavel-broken' 
+},
+  {
+ eventKey: 'escalations',
+label: 'Escalations',
+icon: 'solar:siren-broken' 
+},
 ]
 const StakeholdersTab = ({ projectCode, companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('project-stakeholder', [
@@ -59,7 +111,12 @@ const StakeholdersTab = ({ projectCode, companyId }) => {
 }
 
 // ── Register + power/interest grid ──
-const QUAD_LABEL = { manage_closely: 'Manage Closely', keep_satisfied: 'Keep Satisfied', keep_informed: 'Keep Informed', monitor: 'Monitor' }
+const QUAD_LABEL = {
+ manage_closely: 'Manage Closely',
+keep_satisfied: 'Keep Satisfied',
+keep_informed: 'Keep Informed',
+monitor: 'Monitor' 
+}
 const RegisterView = ({ projectCode, companyId, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
@@ -71,7 +128,11 @@ const RegisterView = ({ projectCode, companyId, can }) => {
 
   // 3x3 grid: rows = influence high→low, cols = interest low→high
   const grid = useMemo(() => {
-    const order = { high: 2, medium: 1, low: 0 }
+    const order = {
+ high: 2,
+medium: 1,
+low: 0 
+}
     const cells = {}
     rows.forEach((s) => {
       const key = `${order[s.influence] ?? 0}-${order[s.interest] ?? 0}`
@@ -106,9 +167,17 @@ const RegisterView = ({ projectCode, companyId, can }) => {
         <Col lg={5}>
           <h6 className="fw-semibold d-flex align-items-center gap-2"><IconifyIcon icon="solar:widget-5-broken" className="text-primary" />Power / Interest grid</h6>
           <div className="d-flex">
-            <div className="d-flex flex-column justify-content-around pe-1 text-muted" style={{ fontSize: 10, writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>Influence →</div>
+            <div className="d-flex flex-column justify-content-around pe-1 text-muted" style={{
+ fontSize: 10,
+writingMode: 'vertical-rl',
+transform: 'rotate(180deg)' 
+}}>Influence →</div>
             <div className="flex-grow-1">
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 4 }}>
+              <div style={{
+ display: 'grid',
+gridTemplateColumns: '1fr 1fr 1fr',
+gap: 4 
+}}>
                 {[2, 1, 0].map((inf) => [0, 1, 2].map((intr) => {
                   const items = grid[`${inf}-${intr}`] || []
                   const isManage = inf === 2 && intr === 2
@@ -134,15 +203,43 @@ const StakeholderModal = ({ show, onHide, projectCode, companyId, record, onSucc
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ stakeholder_kind: record?.stakeholder_kind || 'external', external_name: record?.external_name || '', external_org: record?.external_org || '', role: record?.role || 'other', influence: record?.influence || 'medium', interest: record?.interest || 'medium', engagement_current: record?.engagement_current || 'neutral', engagement_desired: record?.engagement_desired || 'supportive', sentiment: record?.sentiment || 'neutral' }) }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (!show) return; setForm({
+ stakeholder_kind: record?.stakeholder_kind || 'external',
+external_name: record?.external_name || '',
+external_org: record?.external_org || '',
+role: record?.role || 'other',
+influence: record?.influence || 'medium',
+interest: record?.interest || 'medium',
+engagement_current: record?.engagement_current || 'neutral',
+engagement_desired: record?.engagement_desired || 'supportive',
+sentiment: record?.sentiment || 'neutral' 
+}) }, [show, record])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.external_name?.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { stakeholder_kind: form.stakeholder_kind, external_name: form.external_name.trim(), external_org: form.external_org, role: form.role, influence: form.influence, interest: form.interest, engagement_current: form.engagement_current, engagement_desired: form.engagement_desired, sentiment: form.sentiment }
-      if (isEdit) await stakeholderApi.update(record.id, body); else await stakeholderApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      const body = {
+ stakeholder_kind: form.stakeholder_kind,
+external_name: form.external_name.trim(),
+external_org: form.external_org,
+role: form.role,
+influence: form.influence,
+interest: form.interest,
+engagement_current: form.engagement_current,
+engagement_desired: form.engagement_desired,
+sentiment: form.sentiment 
+}
+      if (isEdit) await stakeholderApi.update(record.id, body); else await stakeholderApi.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+...body 
+})
       showToast(`Stakeholder ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save.', 'danger') } finally { setSubmitting(false) }
   }
@@ -197,15 +294,39 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ title: record?.title || '', meeting_type: record?.meeting_type || 'status', scheduled_at: record?.scheduled_at ? record.scheduled_at.slice(0, 16) : '', duration_min: record?.duration_min ?? 60, status: record?.status || 'scheduled', agenda: record?.agenda || '', minutes: record?.minutes || '' }) }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (!show) return; setForm({
+ title: record?.title || '',
+meeting_type: record?.meeting_type || 'status',
+scheduled_at: record?.scheduled_at ? record.scheduled_at.slice(0, 16) : '',
+duration_min: record?.duration_min ?? 60,
+status: record?.status || 'scheduled',
+agenda: record?.agenda || '',
+minutes: record?.minutes || '' 
+}) }, [show, record])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { title: form.title.trim(), meeting_type: form.meeting_type, scheduled_at: form.scheduled_at || null, duration_min: form.duration_min === '' ? null : Number(form.duration_min), status: form.status, agenda: form.agenda, minutes: form.minutes }
-      if (isEdit) await meetingApi.update(record.id, body); else await meetingApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      const body = {
+ title: form.title.trim(),
+meeting_type: form.meeting_type,
+scheduled_at: form.scheduled_at || null,
+duration_min: form.duration_min === '' ? null : Number(form.duration_min),
+status: form.status,
+agenda: form.agenda,
+minutes: form.minutes 
+}
+      if (isEdit) await meetingApi.update(record.id, body); else await meetingApi.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+...body 
+})
       showToast(`Meeting ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save meeting.', 'danger') } finally { setSubmitting(false) }
   }
@@ -233,11 +354,22 @@ const MeetingModal = ({ show, onHide, projectCode, companyId, record, onSuccess 
 const ActionItemsModal = ({ show, onHide, meeting, can }) => {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({ description: '', due_date: '' })
+  const [form, setForm] = useState({
+ description: '',
+due_date: '' 
+})
   const [adding, setAdding] = useState(false)
   const load = useCallback(async () => { if (!meeting) return; setLoading(true); try { const d = await actionItemApi.list(meeting.id); setRows(d?.results || d || []) } catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) } }, [meeting])
   useEffect(() => { if (show) load() }, [show, load])
-  const add = async (e) => { e.preventDefault(); if (!form.description.trim()) return showToast('Describe the action.', 'danger'); setAdding(true); try { await actionItemApi.create({ meeting: meeting.id, description: form.description.trim(), due_date: form.due_date || null, status: 'open' }); showToast('Action item added.', 'success'); setForm({ description: '', due_date: '' }); load() } catch (err) { showToast(err.message, 'danger') } finally { setAdding(false) } }
+  const add = async (e) => { e.preventDefault(); if (!form.description.trim()) return showToast('Describe the action.', 'danger'); setAdding(true); try { await actionItemApi.create({
+ meeting: meeting.id,
+description: form.description.trim(),
+due_date: form.due_date || null,
+status: 'open' 
+}); showToast('Action item added.', 'success'); setForm({
+ description: '',
+due_date: '' 
+}); load() } catch (err) { showToast(err.message, 'danger') } finally { setAdding(false) } }
   const remove = async (r) => { try { await actionItemApi.remove(r.id); showToast('Removed.', 'success'); load() } catch (err) { showToast(err.message, 'danger') } }
   return (
     <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
@@ -249,7 +381,13 @@ const ActionItemsModal = ({ show, onHide, meeting, can }) => {
           </tbody></Table>
         )}
         {can.create && (
-          <Form onSubmit={add} className="border-top pt-3"><Row className="g-2 align-items-end"><Col md={7}><Form.Label>Action</Form.Label><Form.Control value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} /></Col><Col md={3}><Form.Label>Due</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))} /></Col><Col md={2}><AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>Add</AppButton></Col></Row></Form>
+          <Form onSubmit={add} className="border-top pt-3"><Row className="g-2 align-items-end"><Col md={7}><Form.Label>Action</Form.Label><Form.Control value={form.description} onChange={(e) => setForm((f) => ({
+ ...f,
+description: e.target.value 
+}))} /></Col><Col md={3}><Form.Label>Due</Form.Label><Form.Control type="date" value={form.due_date} onChange={(e) => setForm((f) => ({
+ ...f,
+due_date: e.target.value 
+}))} /></Col><Col md={2}><AppButton variant="primary" size="sm" type="submit" icon="solar:add-circle-broken" loading={adding}>Add</AppButton></Col></Row></Form>
         )}
       </Modal.Body>
       <Modal.Footer className="bg-light py-2"><Button variant="light" onClick={onHide}>Close</Button></Modal.Footer>
@@ -283,16 +421,38 @@ const DecisionModal = ({ show, onHide, projectCode, companyId, record, onSuccess
   const isEdit = Boolean(record)
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (!show) return; setForm({ title: record?.title || '', decision_type: record?.decision_type || 'other', description: record?.description || '', rationale: record?.rationale || '', decision_date: record?.decision_date || '', impact: record?.impact || '' }) }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (!show) return; setForm({
+ title: record?.title || '',
+decision_type: record?.decision_type || 'other',
+description: record?.description || '',
+rationale: record?.rationale || '',
+decision_date: record?.decision_date || '',
+impact: record?.impact || '' 
+}) }, [show, record])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { title: form.title.trim(), decision_type: form.decision_type, description: form.description, rationale: form.rationale, decision_date: form.decision_date || null, impact: form.impact }
+      const body = {
+ title: form.title.trim(),
+decision_type: form.decision_type,
+description: form.description,
+rationale: form.rationale,
+decision_date: form.decision_date || null,
+impact: form.impact 
+}
       let res
-      if (isEdit) res = await decisionApi.update(record.id, body); else res = await decisionApi.create({ company: companyId, level: 'project', project: projectCode, ...body })
+      if (isEdit) res = await decisionApi.update(record.id, body); else res = await decisionApi.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+...body 
+})
       showToast(`Decision ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(res); onHide()
     } catch (err) { showToast(err.message || 'Failed to save decision.', 'danger') } finally { setSubmitting(false) }
   }
@@ -339,13 +499,25 @@ const EscalationsView = ({ projectCode, companyId, can }) => {
 const EscalationModal = ({ show, onHide, projectCode, companyId, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ reason: '', severity: 'medium' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ reason: '',
+severity: 'medium' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.reason?.trim()) return showToast('Reason is required.', 'danger')
     setSubmitting(true)
-    try { await escalationApi.create({ company: companyId, level: 'project', project: projectCode, reason: form.reason.trim(), severity: form.severity }); showToast('Escalation raised.', 'success'); onSuccess(); onHide() }
+    try { await escalationApi.create({
+ company: companyId,
+level: 'project',
+project: projectCode,
+reason: form.reason.trim(),
+severity: form.severity 
+}); showToast('Escalation raised.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to raise escalation.', 'danger') } finally { setSubmitting(false) }
   }
   return (

@@ -43,7 +43,10 @@ export default function MatrixTab({ projectCode }) {
     })
     return [5, 4, 3, 2, 1].map((p) => ({
       name: `P${p}`,
-      data: [1, 2, 3, 4, 5].map((i) => ({ x: `I${i}`, y: grid[p][i] })),
+      data: [1, 2, 3, 4, 5].map((i) => ({
+ x: `I${i}`,
+y: grid[p][i] 
+})),
     }))
   }, [risks])
 
@@ -70,10 +73,30 @@ export default function MatrixTab({ projectCode }) {
           enableShades: false,
           colorScale: {
             ranges: [
-              { from: 0, to: 0, color: '#f8f9fa', foreColor: '#a1a8b3' },
-              { from: 1, to: 1, color: '#d1e7dd', foreColor: '#0f5132' },
-              { from: 2, to: 3, color: '#fff3cd', foreColor: '#664d03' },
-              { from: 4, to: 999, color: '#f8d7da', foreColor: '#842029' },
+              {
+ from: 0,
+to: 0,
+color: '#f8f9fa',
+foreColor: '#a1a8b3' 
+},
+              {
+ from: 1,
+to: 1,
+color: '#d1e7dd',
+foreColor: '#0f5132' 
+},
+              {
+ from: 2,
+to: 3,
+color: '#fff3cd',
+foreColor: '#664d03' 
+},
+              {
+ from: 4,
+to: 999,
+color: '#f8d7da',
+foreColor: '#842029' 
+},
             ],
           },
         },

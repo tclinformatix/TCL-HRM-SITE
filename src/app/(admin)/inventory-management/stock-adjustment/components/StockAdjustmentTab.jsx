@@ -31,8 +31,15 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
     warehouses,
     statuses,
   } = useModuleUtils(stockAdjustmentApi.getUtils, {
-    statuses: { default: {}, key: 'stock_adjustment_status', deps: [selectedCompany] },
-    warehouses: { default: [], deps: [selectedCompany] },
+    statuses: {
+ default: {},
+key: 'stock_adjustment_status',
+deps: [selectedCompany] 
+},
+    warehouses: {
+ default: [],
+deps: [selectedCompany] 
+},
   }, { skipMount: true })
 
   // Data List, Pagination, Loading & Fetch using global hook
@@ -134,7 +141,10 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
           searchText={searchText}
           onSearchChange={setSearchText}
           pageSize={pageSize}
-          onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+          onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           company={selectedCompany}
           onRowClick={recordActions.handleView}

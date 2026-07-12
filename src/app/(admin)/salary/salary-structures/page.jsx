@@ -91,7 +91,11 @@ const SalaryStructureManagementPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Employee Assignment States
     const [showAssignModal, setShowAssignModal] = useState(false);
@@ -152,8 +156,16 @@ const SalaryStructureManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -1151,7 +1163,11 @@ const SalaryStructureManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1632,7 +1648,10 @@ const SalaryStructureManagementPage = () => {
                                         <div className="spinner-border spinner-border-sm text-primary" />
                                     </div>
                                 ) : salaryStructureEmployees.length > 0 ? (
-                                    <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                    <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                         <table className="table table-sm table-hover">
                                             <thead className="table-light">
                                                 <tr>
@@ -2139,7 +2158,10 @@ const SalaryStructureManagementPage = () => {
                                     <Form.Control
                                         type="text"
                                         value={copyData.new_name}
-                                        onChange={(e) => setCopyData({ ...copyData, new_name: e.target.value })}
+                                        onChange={(e) => setCopyData({
+ ...copyData,
+new_name: e.target.value 
+})}
                                         placeholder="Enter new structure name"
                                     />
                                 </Form.Group>
@@ -2148,7 +2170,10 @@ const SalaryStructureManagementPage = () => {
                                     <Form.Label>Target Company</Form.Label>
                                     <Form.Select
                                         value={copyData.company_id}
-                                        onChange={(e) => setCopyData({ ...copyData, company_id: e.target.value })}
+                                        onChange={(e) => setCopyData({
+ ...copyData,
+company_id: e.target.value 
+})}
                                     >
                                         <option value="">Same Company</option>
                                         {companies
@@ -2170,13 +2195,19 @@ const SalaryStructureManagementPage = () => {
                                         type="checkbox"
                                         label="Copy Allowances"
                                         checked={copyData.copy_allowances}
-                                        onChange={(e) => setCopyData({ ...copyData, copy_allowances: e.target.checked })}
+                                        onChange={(e) => setCopyData({
+ ...copyData,
+copy_allowances: e.target.checked 
+})}
                                     />
                                     <Form.Check
                                         type="checkbox"
                                         label="Copy Deductions"
                                         checked={copyData.copy_deductions}
-                                        onChange={(e) => setCopyData({ ...copyData, copy_deductions: e.target.checked })}
+                                        onChange={(e) => setCopyData({
+ ...copyData,
+copy_deductions: e.target.checked 
+})}
                                     />
                                 </div>
 
@@ -2658,7 +2689,10 @@ const SalaryStructureManagementPage = () => {
 
                                 <Form.Group>
                                     <Form.Label className="fw-semibold">Available Allowances</Form.Label>
-                                    <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                    <div className="border rounded p-3" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                         {allowanceTypes.length > 0 ? (
                                             allowanceTypes.map(allowance => (
                                                 <Form.Check
@@ -2751,7 +2785,10 @@ const SalaryStructureManagementPage = () => {
 
                                 <Form.Group>
                                     <Form.Label className="fw-semibold">Available Deductions</Form.Label>
-                                    <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                    <div className="border rounded p-3" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                         {deductionTypes.length > 0 ? (
                                             deductionTypes.map(deduction => (
                                                 <Form.Check
@@ -3143,7 +3180,10 @@ const SalaryStructureManagementPage = () => {
                             Assign Employees to {selectedSalaryStructureForAssign?.structure_name}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Already Assigned Employees Section */}
                         {salaryStructureEmployees.length > 0 && (
                             <Card className="mb-3 border-info">
@@ -3156,9 +3196,16 @@ const SalaryStructureManagementPage = () => {
                                     </div>
                                 </Card.Header>
                                 <Card.Body className="p-0">
-                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                         <table className="table table-sm table-hover mb-0">
-                                            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                                            <thead className="table-light" style={{
+ position: 'sticky',
+top: 0,
+zIndex: 1 
+}}>
                                                 <tr>
                                                     <th>Employee ID</th>
                                                     <th>Name</th>
@@ -3342,9 +3389,16 @@ const SalaryStructureManagementPage = () => {
                                             </div>
                                         </div>
 
-                                        <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                        <div style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                                             <table className="table table-hover table-sm">
-                                                <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 1 }}>
+                                                <thead className="table-light" style={{
+ position: 'sticky',
+top: 0,
+zIndex: 1 
+}}>
                                                     <tr>
                                                         <th style={{ width: '50px' }}>
 

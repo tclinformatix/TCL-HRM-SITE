@@ -14,9 +14,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const SCOPE = `${PLANNING_BASE}/scope`
 const DELIVERABLES = `${PLANNING_BASE}/deliverables`
@@ -26,7 +37,10 @@ const CRS = `${PLANNING_BASE}/scope-change-requests`
 export const scopeApi = {
   // Baselines
   getUtils: (projectCode) => GET(`${SCOPE}/utils/${qs({ project: projectCode })}`),
-  listBaselines: (projectCode, filters = {}) => GET(`${SCOPE}/fetch-baselines/${qs({ project: projectCode, ...filters })}`),
+  listBaselines: (projectCode, filters = {}) => GET(`${SCOPE}/fetch-baselines/${qs({
+ project: projectCode,
+...filters 
+})}`),
   getBaseline: (id) => GET(`${SCOPE}/${id}/get-baseline/`),
   createBaseline: (data) => POST(`${SCOPE}/create-baseline/`, data),
   updateBaseline: (id, data) => PATCH(`${SCOPE}/${id}/update-baseline/`, data),
@@ -52,7 +66,10 @@ export const scopeApi = {
   scopeItemModelHistory: () => GET(`${ITEMS}/get-scope-item-model-history/`),
 
   // Change requests
-  listCRs: (projectCode, filters = {}) => GET(`${CRS}/fetch-change-requests/${qs({ project: projectCode, ...filters })}`),
+  listCRs: (projectCode, filters = {}) => GET(`${CRS}/fetch-change-requests/${qs({
+ project: projectCode,
+...filters 
+})}`),
   getCR: (id) => GET(`${CRS}/${id}/get-change-request/`),
   createCR: (data) => POST(`${CRS}/create-change-request/`, data),
   updateCR: (id, data) => PATCH(`${CRS}/${id}/update-change-request/`, data),

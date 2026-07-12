@@ -25,8 +25,14 @@ export default function SkillsTab({ resourceId, companyId, can }) {
   } = useModuleUtils(
     resourceApi.skillUtils,
     {
-      proficiency_choice: { default: {}, deps: [companyId] },
-      skill: { default: [], deps: [companyId] },
+      proficiency_choice: {
+ default: {},
+deps: [companyId] 
+},
+      skill: {
+ default: [],
+deps: [companyId] 
+},
     },
     {
       companyId,

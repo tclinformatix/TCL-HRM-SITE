@@ -64,10 +64,19 @@ export default function ProjectWorksPage() {
         {
             companies: [],
             project_work_status: {},
-            projects: { default: [], deps: [company] },
-            project_works: { default: [], deps: [company, urlProjectCode] },
+            projects: {
+ default: [],
+deps: [company] 
+},
+            project_works: {
+ default: [],
+deps: [company, urlProjectCode] 
+},
         },
-        { companyId: company, setCompanyId: setCompany }
+        {
+ companyId: company,
+setCompanyId: setCompany 
+}
     )
 
     // 2. Sync Filters and Pagination with URL
@@ -227,11 +236,17 @@ export default function ProjectWorksPage() {
     const projectOptions = useOpt(projects, 'project_code', (p) => `${p.project_name} (${p.project_code})`)
 
     const parentWorkOptions = useMemo(() => {
-        return parentWorks.map(w => ({ value: w.project_work_id, label: `${w.project_work_name} (${w.project_work_id})` }))
+        return parentWorks.map(w => ({
+ value: w.project_work_id,
+label: `${w.project_work_name} (${w.project_work_id})` 
+}))
     }, [parentWorks])
 
     const statusOptions = useMemo(() => {
-        return Object.entries(rawStatusOptions || {}).map(([value, label]) => ({ value, label }))
+        return Object.entries(rawStatusOptions || {}).map(([value, label]) => ({
+ value,
+label 
+}))
     }, [rawStatusOptions])
 
     return (
@@ -281,7 +296,10 @@ export default function ProjectWorksPage() {
                             tableLoading={tableLoading}
                             activeFilterCount={activeFilterCount}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={handleRowClick}
@@ -290,7 +308,10 @@ export default function ProjectWorksPage() {
                             onSearchChange={setSearchText}
                             onClearSearch={() => {
                                 setSearchText('')
-                                patchUrl({ search: '', page: '1' })
+                                patchUrl({
+ search: '',
+page: '1' 
+})
                             }}
                             emptyText="No project works found."
                             selectCompanyText="Select a company to load project works."

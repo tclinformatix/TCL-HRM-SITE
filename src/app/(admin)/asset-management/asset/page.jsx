@@ -37,15 +37,24 @@ const toStatusOptionsFromUtils = (utils) => {
     return raw
       .map((item) => {
         if (!item) return null
-        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
-        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
+        if (typeof item === 'string') return {
+ value: item,
+label: toStatusLabel(item) 
+}
+        if (typeof item === 'object' && item.value) return {
+ value: String(item.value),
+label: item.label || toStatusLabel(item.value) 
+}
         return null
       })
       .filter(Boolean)
   }
 
   if (typeof raw === 'object') {
-    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
+    return Object.entries(raw).map(([value, label]) => ({
+ value: String(value),
+label: String(label || toStatusLabel(value)) 
+}))
   }
 
   return []
@@ -84,11 +93,26 @@ const AssetPage = () => {
     fetchUtils,
     {
       companies: [],
-      asset_categories: { default: [], deps: [company] },
-      asset_sub_categories: { default: [], deps: [company, categoryId] },
-      locations: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
+      asset_categories: {
+ default: [],
+deps: [company] 
+},
+      asset_sub_categories: {
+ default: [],
+deps: [company, categoryId] 
+},
+      locations: {
+ default: [],
+deps: [company] 
+},
+      projects: {
+ default: [],
+deps: [company] 
+},
+      employees: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -103,28 +127,46 @@ const AssetPage = () => {
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusFilterOptions = useMemo(() => toStatusOptionsFromUtils(rawUtils), [rawUtils])
-  const filterCategoryOptions = useMemo(() => asset_categories.map((item) => ({ value: String(item.id), label: item.name })), [asset_categories])
+  const filterCategoryOptions = useMemo(() => asset_categories.map((item) => ({
+ value: String(item.id),
+label: item.name 
+})), [asset_categories])
 
   const filterSubCategoryOptions = useMemo(() => {
     if (!categoryId) {
-      return asset_sub_categories.map((item) => ({ value: String(item.id), label: item.name }))
+      return asset_sub_categories.map((item) => ({
+ value: String(item.id),
+label: item.name 
+}))
     }
 
     return asset_sub_categories
       .filter((item) => String(item.category_id ?? item.category) === String(categoryId))
-      .map((item) => ({ value: String(item.id), label: item.name }))
+      .map((item) => ({
+ value: String(item.id),
+label: item.name 
+}))
   }, [asset_sub_categories, categoryId])
 
   const locationFilterOptions = useMemo(() => {
-    return locations.map((item) => ({ value: String(item.id), label: item.location_name }))
+    return locations.map((item) => ({
+ value: String(item.id),
+label: item.location_name 
+}))
   }, [locations])
   
   const projectFilterOptions = useMemo(() => {
-    return projects.map((item) => ({ value: String(item.code), label: `${item.name} (${item.code})` }))
+    return projects.map((item) => ({
+ value: String(item.code),
+label: `${item.name} (${item.code})` 
+}))
   }, [projects])
 
   const employeeFilterOptions = useMemo(() => {
-    return employees.map((item) => ({ value: String(item.employee_id), label: `${item.employee_full_name} (${item.employee_id})` }))
+    return employees.map((item) => ({
+ value: String(item.employee_id),
+label: `${item.employee_full_name} (${item.employee_id})` 
+}))
   }, [employees])
 
   // 3. Filters setup
@@ -150,7 +192,10 @@ const AssetPage = () => {
   // Override to handle sub_category clearing when category changes
   const handleFilterChange = useCallback((key, value) => {
     if (key === 'category_id') {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      patchUrl({
+ category_id: value,
+page: '1' 
+}, ['sub_category_id'])
     } else {
       baseHandleFilterChange(key, value)
     }
@@ -301,7 +346,10 @@ const AssetPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Assets Found."

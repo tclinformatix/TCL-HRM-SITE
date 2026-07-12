@@ -90,7 +90,12 @@ const MultiSelectEmployeeDropdown = ({
         <div className="position-relative" ref={dropdownRef}>
             <div
                 className={`form-control ${isInvalid ? 'is-invalid' : ''}`}
-                style={{ cursor: 'pointer', minHeight: '38px', maxHeight: '120px', overflowY: 'auto' }}
+                style={{
+ cursor: 'pointer',
+minHeight: '38px',
+maxHeight: '120px',
+overflowY: 'auto' 
+}}
                 onClick={() => setIsOpen(!isOpen)}
             >
                 {selectedEmployees.length === 0 ? (
@@ -253,11 +258,23 @@ const SignatoryLayersPage = () => {
     const [searchLayer, setSearchLayer] = useState('');
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ===== API Functions =====
@@ -709,7 +726,10 @@ const SignatoryLayersPage = () => {
                             <Card
                                 className="h-100 cursor-pointer hover-shadow transition"
                                 onClick={() => handleCompanySelect(company)}
-                                style={{ cursor: 'pointer', transition: 'all 0.3s' }}
+                                style={{
+ cursor: 'pointer',
+transition: 'all 0.3s' 
+}}
                             >
                                 <CardBody>
                                     <div className="d-flex align-items-start">
@@ -786,7 +806,10 @@ const SignatoryLayersPage = () => {
                             <Card
                                 className="h-100 cursor-pointer hover-shadow transition"
                                 onClick={() => handleLocationSelect(location)}
-                                style={{ cursor: 'pointer', transition: 'all 0.3s' }}
+                                style={{
+ cursor: 'pointer',
+transition: 'all 0.3s' 
+}}
                             >
                                 <CardBody>
                                     <div className="d-flex align-items-start">
@@ -870,7 +893,10 @@ const SignatoryLayersPage = () => {
                                 <Card
                                     className="cursor-pointer hover-shadow transition"
                                     onClick={() => handlePolicySelect(policy)}
-                                    style={{ cursor: 'pointer', transition: 'all 0.3s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.3s' 
+}}
                                 >
                                     <CardBody>
                                         <div className="d-flex align-items-start">
@@ -1100,7 +1126,11 @@ const SignatoryLayersPage = () => {
                 />
 
                 {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                    <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                         {alert.message}
                     </Alert>
                 )}

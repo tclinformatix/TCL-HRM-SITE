@@ -8,9 +8,21 @@ import RatesTab from './RatesTab'
 import AvailabilityTab from './AvailabilityTab'
 
 const SUB_TABS = [
-  { eventKey: 'skills', label: 'Skills', icon: 'solar:medal-star-broken' },
-  { eventKey: 'rates', label: 'Rates', icon: 'solar:money-bag-broken' },
-  { eventKey: 'availability', label: 'Availability', icon: 'solar:calendar-broken' },
+  {
+ eventKey: 'skills',
+label: 'Skills',
+icon: 'solar:medal-star-broken' 
+},
+  {
+ eventKey: 'rates',
+label: 'Rates',
+icon: 'solar:money-bag-broken' 
+},
+  {
+ eventKey: 'availability',
+label: 'Availability',
+icon: 'solar:calendar-broken' 
+},
 ]
 
 export default function ResourceTabsSection({ resource, can }) {

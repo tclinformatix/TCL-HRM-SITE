@@ -197,7 +197,10 @@ function MessFoodingHeaderDetailsPage() {
                     <Col md={4}>
                       <UniversalSearchableDropdown
                         label="Company"
-                        options={companies.map(c => ({ value: c.id, label: c.name }))}
+                        options={companies.map(c => ({
+ value: c.id,
+label: c.name 
+}))}
                         value={payPeriodInfo.company}
                         disabled={true}
                         placeholder="Select Company"
@@ -208,9 +211,15 @@ function MessFoodingHeaderDetailsPage() {
                       <UniversalSearchableDropdown
                         label="Mess Fooding Setup"
                         required
-                        options={messFoodingSetups.map(m => ({ value: m.pk, label: m.location_name }))}
+                        options={messFoodingSetups.map(m => ({
+ value: m.pk,
+label: m.location_name 
+}))}
                         value={editForm.mess_fooding}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, mess_fooding: e.target.value }))}
+                        onChange={(e) => setEditForm(prev => ({
+ ...prev,
+mess_fooding: e.target.value 
+}))}
                         placeholder={utilsLoading ? 'Loading setups...' : 'Select Setup'}
                         disabled={utilsLoading}
                         showIcon={false}
@@ -220,9 +229,15 @@ function MessFoodingHeaderDetailsPage() {
                       <UniversalSearchableDropdown
                         label="Pay Period"
                         required
-                        options={payPeriods.map(p => ({ value: p.id, label: p.period_name }))}
+                        options={payPeriods.map(p => ({
+ value: p.id,
+label: p.period_name 
+}))}
                         value={editForm.pay_period}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, pay_period: e.target.value }))}
+                        onChange={(e) => setEditForm(prev => ({
+ ...prev,
+pay_period: e.target.value 
+}))}
                         placeholder={utilsLoading ? 'Loading periods...' : 'Select Period'}
                         disabled={utilsLoading}
                         showIcon={false}

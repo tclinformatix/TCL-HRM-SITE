@@ -21,7 +21,10 @@ export default function BaselineModal({ show, onHide, projectCode, onSuccess }) 
     if (!title.trim()) return showToast('Title is required.', 'danger')
     setSubmitting(true)
     try {
-      const res = await scopeApi.createBaseline({ project: projectCode, title: title.trim() })
+      const res = await scopeApi.createBaseline({
+ project: projectCode,
+title: title.trim() 
+})
       showToast('Baseline created successfully.', 'success')
       onSuccess(res?.data || res)
       onHide()

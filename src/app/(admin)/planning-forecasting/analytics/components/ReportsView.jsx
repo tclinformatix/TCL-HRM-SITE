@@ -24,9 +24,18 @@ const ResultTable = ({ result }) => {
   const rows = result?.rows || []
   const columns = useMemo(() => {
     if (Array.isArray(result?.columns) && result.columns.length) {
-      return result.columns.map((c) => (typeof c === 'string' ? { key: c, label: TITLE(c) } : { key: c.key || c.field || c.name, label: c.label || TITLE(c.key || c.field || c.name) }))
+      return result.columns.map((c) => (typeof c === 'string' ? {
+ key: c,
+label: TITLE(c) 
+} : {
+ key: c.key || c.field || c.name,
+label: c.label || TITLE(c.key || c.field || c.name) 
+}))
     }
-    if (rows.length) return Object.keys(rows[0]).map((k) => ({ key: k, label: TITLE(k) }))
+    if (rows.length) return Object.keys(rows[0]).map((k) => ({
+ key: k,
+label: TITLE(k) 
+}))
     return []
   }, [result, rows])
 
@@ -49,7 +58,10 @@ const ResultTable = ({ result }) => {
       {rows.length === 0 ? (
         <InfoAlert variant="info" className="mb-0">Report produced no rows for these parameters.</InfoAlert>
       ) : (
-        <div style={{ maxHeight: 420, overflow: 'auto' }}>
+        <div style={{
+ maxHeight: 420,
+overflow: 'auto' 
+}}>
           <Table responsive bordered hover size="sm" className="align-middle mb-0">
             <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.74rem' }}>{columns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
             <tbody>
@@ -82,7 +94,11 @@ const ReportsView = ({ companyId }) => {
   const loadCatalogue = useCallback(async () => {
     setLoadingCat(true)
     try {
-      const d = await reportApi.catalogue({ company_id: companyId, category, search })
+      const d = await reportApi.catalogue({
+ company_id: companyId,
+category,
+search 
+})
       setCatalogue(d?.results || [])
     } catch (err) {
       showToast(err.message || 'Failed to load catalogue.', 'danger')
@@ -129,7 +145,10 @@ const ReportsView = ({ companyId }) => {
     setRunning(true)
     setSnapshot(null)
     try {
-      const snap = await reportApi.run({ code: selected.code, params })
+      const snap = await reportApi.run({
+ code: selected.code,
+params 
+})
       setSnapshot(snap)
       if (snap?.status === 'queued' || snap?.status === 'running') { showToast('Report queued…', 'info'); pollSnapshot(snap.id) }
       else setRunning(false)
@@ -163,7 +182,10 @@ const ReportsView = ({ companyId }) => {
     return g
   }, [catalogue])
 
-  const setParam = (k, v) => setParams((p) => ({ ...p, [k]: v }))
+  const setParam = (k, v) => setParams((p) => ({
+ ...p,
+[k]: v 
+}))
   const schemaFields = useMemo(() => Object.entries(schema?.params_schema || {}), [schema])
   const done = snapshot?.status === 'done'
   const formats = selected?.output_formats || ['json', 'csv']
@@ -189,7 +211,10 @@ const ReportsView = ({ companyId }) => {
         ) : catalogue.length === 0 ? (
           <InfoAlert variant="info" className="mb-0">No reports available. (Reports filter to those you can run — pick a company you have report access to.)</InfoAlert>
         ) : (
-          <div style={{ maxHeight: 520, overflow: 'auto' }} className="d-flex flex-column gap-2">
+          <div style={{
+ maxHeight: 520,
+overflow: 'auto' 
+}} className="d-flex flex-column gap-2">
             {Object.entries(grouped).map(([cat, reps]) => (
               <div key={cat}>
                 <div className="text-muted text-uppercase fw-semibold mb-1" style={{ fontSize: '0.62rem' }}>{TITLE(cat)}</div>

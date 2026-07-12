@@ -35,19 +35,56 @@ const PurchaseOrderFilters = ({
   }, [filters])
 
   const creationTypeOptions = [
-    { value: 'direct', label: 'Direct' },
-    { value: 'from_raised_po', label: 'From Raised PO' },
-    { value: 'from_requisition', label: 'From Requisition' },
+    {
+ value: 'direct',
+label: 'Direct' 
+},
+    {
+ value: 'from_raised_po',
+label: 'From Raised PO' 
+},
+    {
+ value: 'from_requisition',
+label: 'From Requisition' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'supplier', label: 'Supplier', options: supplierOptions },
-    { key: 'rfq', label: 'RFQ', options: rfqOptions },
-    { key: 'raised_for_po', label: 'Raised For PO', options: raisedForPoOptions },
-    { key: 'po_creation_type', label: 'Creation Type', options: creationTypeOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'supplier',
+label: 'Supplier',
+options: supplierOptions 
+},
+    {
+ key: 'rfq',
+label: 'RFQ',
+options: rfqOptions 
+},
+    {
+ key: 'raised_for_po',
+label: 'Raised For PO',
+options: raisedForPoOptions 
+},
+    {
+ key: 'po_creation_type',
+label: 'Creation Type',
+options: creationTypeOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -188,7 +225,10 @@ const PurchaseOrderFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />

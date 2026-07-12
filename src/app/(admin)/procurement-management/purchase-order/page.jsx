@@ -64,9 +64,18 @@ const PurchaseOrdersPage = () => {
     {
       companies: [],
       purchase_order_status: {},
-      suppliers: { default: [], deps: [company] },
-      rfq: { default: [], deps: [company] },
-      raised_for_po: { default: [], deps: [company] },
+      suppliers: {
+ default: [],
+deps: [company] 
+},
+      rfq: {
+ default: [],
+deps: [company] 
+},
+      raised_for_po: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -217,7 +226,10 @@ const PurchaseOrdersPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleViewDetails}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Purchase Orders Found."

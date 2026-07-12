@@ -84,7 +84,10 @@ const PayrollRunManagementPage = () => {
     const [showOutstandingModal, setShowOutstandingModal] = useState(false);
     const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
     const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
-    const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+    const [sortConfig, setSortConfig] = useState({
+ key: null,
+direction: 'asc' 
+});
     const [systemGenerated, setSystemGenerated] = useState(false);
     const [includeZeroTaxEmployees, setIncludeZeroTaxEmployees] = useState(false);
 
@@ -192,7 +195,11 @@ const PayrollRunManagementPage = () => {
     const [editingBaseSalary, setEditingBaseSalary] = useState('');
 
     // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Active tab
     const [activeTab, setActiveTab] = useState('list');
@@ -202,8 +209,16 @@ const PayrollRunManagementPage = () => {
     const [itemsPerPage] = useState(10);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const filteredExcelData = useMemo(() => {
@@ -275,7 +290,10 @@ const PayrollRunManagementPage = () => {
         if (sortConfig.key === key && sortConfig.direction === 'asc') {
             direction = 'desc';
         }
-        setSortConfig({ key, direction });
+        setSortConfig({
+ key,
+direction 
+});
     };
 
     // Filter employees for loan skip based on payroll run
@@ -1500,7 +1518,10 @@ const PayrollRunManagementPage = () => {
 
     // Update validation errors state with enhanced validation
     const updateValidationErrorsEnhanced = (recordId, field, value, additionalData = {}) => {
-        const updatedData = { [field]: value, ...additionalData };
+        const updatedData = {
+ [field]: value,
+...additionalData 
+};
         const validation = validateAttendanceAndLeaveEquation(recordId, updatedData);
 
         setValidationErrors(prev => {
@@ -1716,7 +1737,10 @@ const PayrollRunManagementPage = () => {
                 fetchPayrollRuns();
                 // Update current payroll run if in excel view
                 if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
-                    const updatedRun = { ...currentPayrollRun, status: 'APPROVED' };
+                    const updatedRun = {
+ ...currentPayrollRun,
+status: 'APPROVED' 
+};
                     setCurrentPayrollRun(updatedRun);
                 }
             } else {
@@ -1753,7 +1777,10 @@ const PayrollRunManagementPage = () => {
                 fetchPayrollRuns();
                 // Update current payroll run if in excel view
                 if (currentView === 'excel' && currentPayrollRun?.id === payrollRunId) {
-                    const updatedRun = { ...currentPayrollRun, status: 'FINALIZED' };
+                    const updatedRun = {
+ ...currentPayrollRun,
+status: 'FINALIZED' 
+};
                     setCurrentPayrollRun(updatedRun);
                 }
             } else {
@@ -1821,7 +1848,10 @@ const PayrollRunManagementPage = () => {
                     );
 
                     if (allPaid && !employeeIds) {
-                        const updatedRun = { ...currentPayrollRun, status: 'PAID' };
+                        const updatedRun = {
+ ...currentPayrollRun,
+status: 'PAID' 
+};
                         setCurrentPayrollRun(updatedRun);
                     }
                 }
@@ -2109,7 +2139,10 @@ const PayrollRunManagementPage = () => {
             setExcelData(prev => {
                 return prev.map(record => {
                     if (record.id === recordId) {
-                        return { ...record, remarks: value };
+                        return {
+ ...record,
+remarks: value 
+};
                     }
                     return record;
                 });
@@ -2138,7 +2171,10 @@ const PayrollRunManagementPage = () => {
             });
 
             const currentLeave = currentRecord.leave || {};
-            const updatedLeaveData = { ...currentLeave, [subcategory]: parseFloat(value) || 0 };
+            const updatedLeaveData = {
+ ...currentLeave,
+[subcategory]: parseFloat(value) || 0 
+};
             updateValidationErrorsEnhanced(recordId, 'leave', updatedLeaveData);
             setHasExcelChanges(true);
             return;
@@ -2573,11 +2609,24 @@ const PayrollRunManagementPage = () => {
                 totalOutstandingThisMonth: totals.totalOutstandingThisMonth + outstandingThisMonthTotal,
             };
         }, {
-            totalGross: 0, totalNet: 0, totalBenefits: 0, totalAllowances: 0, totalOvertime: 0,
-            totalBonuses: 0, totalRemainingTax: 0, totalAttendanceDeductions: 0, totalAbsentDeductions: 0,
-            totalLateDeductions: 0, totalIncome: 0, totalRegularDeductions: 0, totalTaxDeductions: 0,
-            totalLoanDeductions: 0, totalAdvanceDeductions: 0, totalOutstandingDeductions: 0,
-            totalOtherDeductions: 0, totalOutstandingThisMonth: 0
+            totalGross: 0,
+totalNet: 0,
+totalBenefits: 0,
+totalAllowances: 0,
+totalOvertime: 0,
+            totalBonuses: 0,
+totalRemainingTax: 0,
+totalAttendanceDeductions: 0,
+totalAbsentDeductions: 0,
+            totalLateDeductions: 0,
+totalIncome: 0,
+totalRegularDeductions: 0,
+totalTaxDeductions: 0,
+            totalLoanDeductions: 0,
+totalAdvanceDeductions: 0,
+totalOutstandingDeductions: 0,
+            totalOtherDeductions: 0,
+totalOutstandingThisMonth: 0
         });
     };
 
@@ -2896,8 +2945,15 @@ const PayrollRunManagementPage = () => {
                 <>
                     {/* Alert */}
                     {alert.show && (
-                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{ zIndex: 9999, marginTop: '20px' }}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{
+ zIndex: 9999,
+marginTop: '20px' 
+}}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </div>
@@ -2905,7 +2961,10 @@ const PayrollRunManagementPage = () => {
 
                     {/* Back Confirmation Alert */}
                     {showBackConfirmAlert && (
-                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{ zIndex: 9999, marginTop: '60px' }}>
+                        <div className="position-fixed top-0 start-50 translate-middle-x" style={{
+ zIndex: 9999,
+marginTop: '60px' 
+}}>
                             <Alert variant="warning" className="d-flex align-items-center justify-content-between" style={{ minWidth: '400px' }}>
                                 <div>
                                     <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />
@@ -3116,7 +3175,10 @@ const PayrollRunManagementPage = () => {
                                                         variant="link"
                                                         size="sm"
                                                         className="position-absolute top-50 translate-middle-y p-0 text-muted"
-                                                        style={{ right: '0.5rem', fontSize: '14px' }}
+                                                        style={{
+ right: '0.5rem',
+fontSize: '14px' 
+}}
                                                         onClick={() => setSearchTerm('')}
                                                         title="Clear search"
                                                     >
@@ -3851,7 +3913,10 @@ const PayrollRunManagementPage = () => {
                                                             verticalAlign: 'middle',
                                                             boxShadow: '1px 0 0 var(--bs-border-color)'
                                                         }}>
-                                                            <div className="fw-medium" style={{ fontSize: '13px', lineHeight: '1.3' }}>
+                                                            <div className="fw-medium" style={{
+ fontSize: '13px',
+lineHeight: '1.3' 
+}}>
                                                                 {record.employee_name}
                                                             </div>
                                                         </td>
@@ -3967,7 +4032,11 @@ const PayrollRunManagementPage = () => {
                                                                 {record.total_days_in_the_month || 0}
                                                             </div>
                                                             {validationErrors[`${record.id}_total_days`] && (
-                                                                <div style={{ fontSize: '10px', color: '#dc3545', marginTop: '2px' }}>
+                                                                <div style={{
+ fontSize: '10px',
+color: '#dc3545',
+marginTop: '2px' 
+}}>
                                                                     Exceeds total days in month
                                                                 </div>
                                                             )}
@@ -3982,7 +4051,10 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center',
                                                             backgroundColor: '#fff8e1'
                                                         }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                            <div style={{
+ fontSize: '13px',
+color: 'var(--bs-body-color)' 
+}}>
                                                                 {record.total_working_days || 0}
                                                             </div>
                                                         </td>
@@ -4117,11 +4189,18 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center',
                                                             backgroundColor: 'var(--bs-secondary-bg)'
                                                         }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                            <div style={{
+ fontSize: '13px',
+color: 'var(--bs-body-color)' 
+}}>
                                                                 {(record.weekly_holidays || 0) + (record.special_holidays || 0)}
                                                             </div>
                                                             {validationErrors[`${record.id}_total_days`] && (
-                                                                <div style={{ fontSize: '10px', color: '#dc3545', marginTop: '2px' }}>
+                                                                <div style={{
+ fontSize: '10px',
+color: '#dc3545',
+marginTop: '2px' 
+}}>
                                                                     Exceeds total days in month
                                                                 </div>
                                                             )}
@@ -4136,7 +4215,10 @@ const PayrollRunManagementPage = () => {
                                                             textAlign: 'center',
                                                             backgroundColor: '#fff8e1'
                                                         }}>
-                                                            <div style={{ fontSize: '13px', color: 'var(--bs-body-color)' }}>
+                                                            <div style={{
+ fontSize: '13px',
+color: 'var(--bs-body-color)' 
+}}>
                                                                 {record.overtime_hours ? formatOvertimeHours(record.overtime_hours) : '0 hours'}
                                                             </div>
                                                         </td>
@@ -4151,7 +4233,10 @@ const PayrollRunManagementPage = () => {
                                                                 textAlign: 'center',
                                                                 backgroundColor: 'var(--bs-info-bg-subtle)'
                                                             }}>
-                                                                <div style={{ fontSize: '13px', color: 'var(--bs-info-text-emphasis)' }}>
+                                                                <div style={{
+ fontSize: '13px',
+color: 'var(--bs-info-text-emphasis)' 
+}}>
                                                                     {getLeaveValue(record, key)}
                                                                 </div>
                                                             </td>
@@ -4173,7 +4258,11 @@ const PayrollRunManagementPage = () => {
                                                                 })()}
                                                             </div>
                                                             {validationErrors[`${record.id}_total_days`] && (
-                                                                <div style={{ fontSize: '10px', color: '#dc3545', marginTop: '2px' }}>
+                                                                <div style={{
+ fontSize: '10px',
+color: '#dc3545',
+marginTop: '2px' 
+}}>
                                                                     Exceeds total days in month
                                                                 </div>
                                                             )}
@@ -4312,7 +4401,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: '#f0f8ff',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#0066cc' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: '#0066cc' 
+}}>
                                                                 {formatCurrency(
                                                                     Object.values(record.allowances || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
                                                                     Object.values(record.overtime || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
@@ -4331,7 +4423,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: 'var(--bs-primary-bg-subtle)',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-primary-text-emphasis)' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: 'var(--bs-primary-text-emphasis)' 
+}}>
                                                                 {formatCurrency(Math.max(0, parseFloat(record.gross_salary) || 0))}
                                                             </div>
                                                         </td>
@@ -4397,7 +4492,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: '#e2f4ff',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#004085' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: '#004085' 
+}}>
                                                                 {formatCurrency(Math.max(0,
                                                                     (parseFloat(record.gross_salary) || 0) -
                                                                     (Math.max(0, getSubcategoryValue(record, 'attendance_deductions', 'Absent Deduction') || 0)) -
@@ -4547,7 +4645,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: '#f8d7da',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#721c24' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: '#721c24' 
+}}>
                                                                 {formatCurrency(Math.max(0,
                                                                     Object.values(record.outstanding_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0)
                                                                 ))}
@@ -4563,7 +4664,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: '#ffe7e7',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#cc0000' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: '#cc0000' 
+}}>
                                                                 {formatCurrency(Math.max(0,
                                                                     Object.values(record.regular_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
                                                                     Object.values(record.tax_deductions || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0) +
@@ -4583,7 +4687,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: 'var(--bs-success-bg-subtle)',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: 'var(--bs-success-text-emphasis)' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: 'var(--bs-success-text-emphasis)' 
+}}>
                                                                 {formatCurrency(Math.max(0, parseFloat(record.net_salary) || 0))}
                                                             </div>
                                                         </td>
@@ -4625,7 +4732,10 @@ const PayrollRunManagementPage = () => {
                                                             backgroundColor: '#fff2cc',
                                                             textAlign: 'right'
                                                         }}>
-                                                            <div className="fw-bold" style={{ fontSize: '13px', color: '#b45309' }}>
+                                                            <div className="fw-bold" style={{
+ fontSize: '13px',
+color: '#b45309' 
+}}>
                                                                 {formatCurrency(Math.max(0,
                                                                     Object.values(record.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + Math.max(0, parseFloat(val) || 0), 0)
                                                                 ))}
@@ -4658,7 +4768,10 @@ const PayrollRunManagementPage = () => {
                                                                                 size="sm"
                                                                                 onClick={() => handleShowOutstandingItems(record)}
                                                                                 title="View Outstanding Items"
-                                                                                style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                                style={{
+ fontSize: '11px',
+padding: '4px 8px' 
+}}
                                                                             >
                                                                                 <IconifyIcon icon="solar:clipboard-list-broken" className="me-1" />
                                                                                 {record.outstanding_items ? record.outstanding_items.length : 0}
@@ -4674,7 +4787,10 @@ const PayrollRunManagementPage = () => {
                                                                                 setShowOutstandingModal(true);
                                                                             }}
                                                                             title="View Outstanding Items"
-                                                                            style={{ fontSize: '11px', padding: '4px 8px' }}
+                                                                            style={{
+ fontSize: '11px',
+padding: '4px 8px' 
+}}
                                                                         >
                                                                             <IconifyIcon icon="solar:clipboard-broken" className="me-1" />
                                                                             0
@@ -4697,7 +4813,10 @@ const PayrollRunManagementPage = () => {
                                                                 size="sm"
                                                                 onClick={() => handleShowLineItems(record)}
                                                                 title="View Line Items"
-                                                                style={{ fontSize: '12px', padding: '4px 8px' }}
+                                                                style={{
+ fontSize: '12px',
+padding: '4px 8px' 
+}}
                                                                 disabled={submitting}
                                                             >
                                                                 <IconifyIcon icon="solar:list-broken" className="me-1" />
@@ -4732,7 +4851,10 @@ const PayrollRunManagementPage = () => {
                                                                                     icon="solar:check-circle-bold"
                                                                                     style={{ fontSize: '24px' }}
                                                                                 />
-                                                                                <small className="text-success mt-1" style={{ fontSize: '9px', fontWeight: '600' }}>
+                                                                                <small className="text-success mt-1" style={{
+ fontSize: '9px',
+fontWeight: '600' 
+}}>
                                                                                     PAID
                                                                                 </small>
                                                                             </div>
@@ -4919,7 +5041,10 @@ const PayrollRunManagementPage = () => {
                                                 <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                 Failed Updates ({updateErrorData.failed_updates.length})
                                             </h6>
-                                            <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                            <div className="table-responsive" style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                                                 <Table striped size="sm" className="mb-0">
                                                     <thead className="table-danger">
                                                         <tr>
@@ -5709,7 +5834,10 @@ const PayrollRunManagementPage = () => {
                                     {bulkUpdateResults.errors && bulkUpdateResults.errors.length > 0 && (
                                         <div className="mt-3">
                                             <h6>Errors:</h6>
-                                            <div className="bg-light p-2 rounded" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                            <div className="bg-light p-2 rounded" style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                 {bulkUpdateResults.errors.map((error, index) => (
                                                     <div key={index} className="small text-danger mb-1">
                                                         {error}
@@ -5722,7 +5850,10 @@ const PayrollRunManagementPage = () => {
                                     {bulkUpdateResults.updated_records && bulkUpdateResults.updated_records.length > 0 && (
                                         <div className="mt-3">
                                             <h6>Updated Records:</h6>
-                                            <div className="bg-light p-2 rounded" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                            <div className="bg-light p-2 rounded" style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                 {bulkUpdateResults.updated_records.map((record, index) => (
                                                     <div key={index} className="small text-success mb-1">
                                                         Employee {record.employee_id}: {record.employee_name} - {record.updated_fields?.length || 0} fields updated
@@ -5820,7 +5951,10 @@ const PayrollRunManagementPage = () => {
                                                 <IconifyIcon icon="solar:check-circle-broken" className="me-2" />
                                                 Successfully Updated Records ({detailedBulkResults.updated_records.length})
                                             </h6>
-                                            <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                            <div className="table-responsive" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                                 <table className="table table-sm table-striped">
                                                     <thead className="table-success">
                                                         <tr>
@@ -5861,7 +5995,10 @@ const PayrollRunManagementPage = () => {
                                                 <IconifyIcon icon="solar:close-circle-broken" className="me-2" />
                                                 Errors ({detailedBulkResults.errors.length})
                                             </h6>
-                                            <div className="bg-danger bg-opacity-10 p-3 rounded" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                                            <div className="bg-danger bg-opacity-10 p-3 rounded" style={{
+ maxHeight: '250px',
+overflowY: 'auto' 
+}}>
                                                 {detailedBulkResults.errors.map((error, index) => (
                                                     <div key={index} className="d-flex align-items-start mb-2">
                                                         <IconifyIcon icon="solar:danger-triangle-broken" className="text-danger me-2 mt-1 flex-shrink-0" />
@@ -5954,7 +6091,10 @@ const PayrollRunManagementPage = () => {
                                             <tr>
                                                 <th style={{ width: '150px' }}>Type</th>
                                                 <th>Description</th>
-                                                <th style={{ width: '120px', textAlign: 'right' }}>Amount</th>
+                                                <th style={{
+ width: '120px',
+textAlign: 'right' 
+}}>Amount</th>
                                                 <th style={{ width: '200px' }}>Details</th>
                                             </tr>
                                         </thead>
@@ -5978,7 +6118,10 @@ const PayrollRunManagementPage = () => {
                                                         </Badge>
                                                     </td>
                                                     <td>
-                                                        <div style={{ fontSize: '13px', lineHeight: '1.4' }}>
+                                                        <div style={{
+ fontSize: '13px',
+lineHeight: '1.4' 
+}}>
                                                             {item.line_item_type === 'PROGRESSIVE TAX' && item.description.includes('Total breakdown') ? (
                                                                 <div>
                                                                     <div className="mb-2">
@@ -6051,7 +6194,10 @@ const PayrollRunManagementPage = () => {
                                                         </div>
                                                     </td>
                                                     <td>
-                                                        <div style={{ fontSize: '12px', lineHeight: '1.3' }}>
+                                                        <div style={{
+ fontSize: '12px',
+lineHeight: '1.3' 
+}}>
                                                             {/* Show Explanation if not null */}
                                                             {item.explanation && (
                                                                 <div className="mb-2">
@@ -6201,7 +6347,10 @@ const PayrollRunManagementPage = () => {
                                                     <IconifyIcon icon="solar:clipboard-list-broken" className="me-2" />
                                                     Employees to be Disbursed ({eligibleEmployees.length})
                                                 </h6>
-                                                <div style={{ maxHeight: '300px', overflowY: 'auto' }} className="mb-3">
+                                                <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}} className="mb-3">
                                                     <Table striped bordered hover size="sm">
                                                         <thead className="sticky-top bg-light">
                                                             <tr>
@@ -6255,7 +6404,10 @@ const PayrollRunManagementPage = () => {
                                                     <summary className="text-muted small" style={{ cursor: 'pointer' }}>
                                                         View already paid employees ({alreadyPaidEmployees.length})
                                                     </summary>
-                                                    <div className="mt-2" style={{ maxHeight: '150px', overflowY: 'auto' }}>
+                                                    <div className="mt-2" style={{
+ maxHeight: '150px',
+overflowY: 'auto' 
+}}>
                                                         <Table striped size="sm">
                                                             <thead>
                                                                 <tr>
@@ -6340,7 +6492,11 @@ const PayrollRunManagementPage = () => {
                         <Col xl={12}>
                             <Alert variant={alert.type}
                                 dismissible
-                                onClose={() => setAlert({ show: false, message: '', type: '' })}
+                                onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}
                             >
                                 {alert.message}
                             </Alert>
@@ -6697,7 +6853,11 @@ const PayrollRunManagementPage = () => {
                                                                     {run.status === 'CALCULATED' && uiPermissions.canFinalize && (
                                                                         <AppButton
                                                                             variant="soft-warning"
-                                                                            onClick={() => handleConfirmAction({ type: 'finalize', title: 'Finalize Payroll', message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' }, run)}
+                                                                            onClick={() => handleConfirmAction({
+ type: 'finalize',
+title: 'Finalize Payroll',
+message: 'Are you sure you want to finalize this payroll? This will lock all changes and prepare for payment.' 
+}, run)}
                                                                             disabled={submitting}
                                                                             title="Finalize Payroll"
                                                                         >
@@ -6784,7 +6944,11 @@ const PayrollRunManagementPage = () => {
                                                                     {run.status === 'DRAFT' && uiPermissions.canDelete && (
                                                                         <AppButton
                                                                             variant="soft-danger"
-                                                                            onClick={() => handleConfirmAction({ type: 'delete', title: 'Delete Payroll Run', message: 'Are you sure you want to delete this payroll run? This action cannot be undone.' }, run)}
+                                                                            onClick={() => handleConfirmAction({
+ type: 'delete',
+title: 'Delete Payroll Run',
+message: 'Are you sure you want to delete this payroll run? This action cannot be undone.' 
+}, run)}
                                                                             disabled={submitting}
                                                                             title="Delete"
                                                                         >
@@ -7353,7 +7517,10 @@ const PayrollRunManagementPage = () => {
                                                         </Row>
 
                                                         {/* Employee List */}
-                                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }} className="border rounded p-2">
+                                                        <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                                             {filteredRebateEmployees.length > 0 ? (
                                                                 filteredRebateEmployees.map(employee => (
                                                                     <div key={employee.employee_id} className="form-check mb-2">
@@ -7507,7 +7674,10 @@ const PayrollRunManagementPage = () => {
                                                             </div>
 
                                                             {/* Employee List */}
-                                                            <div style={{ maxHeight: '400px', overflowY: 'auto' }} className="border rounded p-2">
+                                                            <div style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                                                 {filteredLoanSkipEmployees.length > 0 ? (
                                                                     filteredLoanSkipEmployees.map(employee => {
                                                                         const empId = employee.emloyee_id || employee.employee_id;
@@ -8112,7 +8282,10 @@ const PayrollRunManagementPage = () => {
                                             />
                                         </div>
 
-                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                             {filteredIncludedEmployees.length > 0 ? (
                                                 <div className="list-group list-group-flush">
                                                     {filteredIncludedEmployees.map((employee, index) => (
@@ -8182,7 +8355,10 @@ const PayrollRunManagementPage = () => {
                                             />
                                         </div>
 
-                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                             {filteredExcludedEmployees.length > 0 ? (
                                                 <div className="list-group list-group-flush">
                                                     {filteredExcludedEmployees.map((employee, index) => (

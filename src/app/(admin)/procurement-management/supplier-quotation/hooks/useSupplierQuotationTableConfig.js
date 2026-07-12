@@ -54,7 +54,10 @@ export const useSupplierQuotationTableConfig = ({
         align: 'end',
         render: (value) => {
           const formatted = typeof value === 'number' || !isNaN(Number(value)) 
-            ? Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            ? Number(value).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})
             : '—'
           return <span className="fw-bold text-dark font-monospace">{formatted}</span>
         },
@@ -113,5 +116,8 @@ export const useSupplierQuotationTableConfig = ({
     [recordHistory, setSelectedRecord, onView],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

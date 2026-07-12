@@ -43,7 +43,10 @@ export default function AddRateModal({ show, onHide, resourceId, resourceRate, c
     }
   }, [show, editingRecord])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

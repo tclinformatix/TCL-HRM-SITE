@@ -30,17 +30,47 @@ const companyQuery = (companyId, extra = '') => {
 
 // Entity types that a control account may be tagged with (drives allow_* flags)
 export const SUBLEDGER_ENTITY_FLAGS = [
-    { key: 'allow_supplier', label: 'Supplier', icon: 'solar:box-broken' },
-    { key: 'allow_customer', label: 'Customer', icon: 'solar:user-rounded-broken' },
-    { key: 'allow_employee', label: 'Employee', icon: 'solar:user-id-broken' },
-    { key: 'allow_project', label: 'Project', icon: 'solar:folder-broken' },
-    { key: 'allow_equipment', label: 'Equipment', icon: 'solar:wrench-broken' },
-    { key: 'allow_fixed_asset', label: 'Fixed Asset', icon: 'solar:buildings-3-broken' },
+    {
+ key: 'allow_supplier',
+label: 'Supplier',
+icon: 'solar:box-broken' 
+},
+    {
+ key: 'allow_customer',
+label: 'Customer',
+icon: 'solar:user-rounded-broken' 
+},
+    {
+ key: 'allow_employee',
+label: 'Employee',
+icon: 'solar:user-id-broken' 
+},
+    {
+ key: 'allow_project',
+label: 'Project',
+icon: 'solar:folder-broken' 
+},
+    {
+ key: 'allow_equipment',
+label: 'Equipment',
+icon: 'solar:wrench-broken' 
+},
+    {
+ key: 'allow_fixed_asset',
+label: 'Fixed Asset',
+icon: 'solar:buildings-3-broken' 
+},
 ];
 
 export const STRICTNESS_OPTIONS = [
-    { value: 'OPTIONAL', label: 'Optional — tag allowed, not required' },
-    { value: 'REQUIRED', label: 'Required — tag mandatory for posting' },
+    {
+ value: 'OPTIONAL',
+label: 'Optional — tag allowed, not required' 
+},
+    {
+ value: 'REQUIRED',
+label: 'Required — tag mandatory for posting' 
+},
 ];
 
 export const subLedgerApi = {
@@ -78,7 +108,10 @@ export const subLedgerApi = {
 
     deactivate: async (id, companyId = null) => {
         const url = `${API_BASE_URL}/api/accounting/subledger-policy/${id}/deactivate-policy/${companyQuery(companyId)}`;
-        const response = await fetch(url, { method: 'POST', headers: getHeaders() });
+        const response = await fetch(url, {
+ method: 'POST',
+headers: getHeaders() 
+});
         return handleApiError(response);
     },
 };

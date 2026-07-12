@@ -19,7 +19,13 @@ const BudgetingModal = ({
     error,
     preselectedCompany = '',
 }) => {
-    const [formData,      setFormData]      = useState({ project: '', boqHeader: '', boqItem: '', title: '', vat: '' });
+    const [formData,      setFormData]      = useState({
+ project: '',
+boqHeader: '',
+boqItem: '',
+title: '',
+vat: '' 
+});
     const [projects,      setProjects]      = useState([]);
     const [boqHeaders,    setBoqHeaders]    = useState([]);
     const [boqItems,      setBoqItems]      = useState([]);
@@ -36,7 +42,13 @@ const BudgetingModal = ({
         if (!show) return;
 
         if (mode === 'create') {
-            setFormData({ project: '', boqHeader: '', boqItem: '', title: '', vat: '' });
+            setFormData({
+ project: '',
+boqHeader: '',
+boqItem: '',
+title: '',
+vat: '' 
+});
             setBoqHeaders([]);
             setBoqItems([]);
             autoFilledTitleRef.current = '';
@@ -75,7 +87,10 @@ const BudgetingModal = ({
         setBoqHeaders([]);
         setBoqItems([]);
         try {
-            const data = await boqBudgetingApi.getUtils({ companyId, projectCode });
+            const data = await boqBudgetingApi.getUtils({
+ companyId,
+projectCode 
+});
             setBoqHeaders(data.boq_headers || []);
         } catch {
             setBoqHeaders([]);
@@ -88,7 +103,11 @@ const BudgetingModal = ({
         setBoqItemLoading(true);
         setBoqItems([]);
         try {
-            const data = await boqBudgetingApi.getUtils({ companyId, projectCode, boqHeaderPk });
+            const data = await boqBudgetingApi.getUtils({
+ companyId,
+projectCode,
+boqHeaderPk 
+});
             setBoqItems(data.boq_header_items || []);
         } catch {
             setBoqItems([]);
@@ -97,12 +116,21 @@ const BudgetingModal = ({
         }
     };
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => setFormData(f => ({
+ ...f,
+[key]: val 
+}));
 
     const handleProjectChange = (val) => {
         setFormData(f => {
             const shouldClearTitle = !f.title || f.title === autoFilledTitleRef.current;
-            return { ...f, project: val, boqHeader: '', boqItem: '', title: shouldClearTitle ? '' : f.title };
+            return {
+ ...f,
+project: val,
+boqHeader: '',
+boqItem: '',
+title: shouldClearTitle ? '' : f.title 
+};
         });
         autoFilledTitleRef.current = '';
         setBoqHeaders([]);
@@ -113,7 +141,12 @@ const BudgetingModal = ({
     const handleBoqHeaderChange = (val) => {
         setFormData(f => {
             const shouldClearTitle = !f.title || f.title === autoFilledTitleRef.current;
-            return { ...f, boqHeader: val, boqItem: '', title: shouldClearTitle ? '' : f.title };
+            return {
+ ...f,
+boqHeader: val,
+boqItem: '',
+title: shouldClearTitle ? '' : f.title 
+};
         });
         autoFilledTitleRef.current = '';
         setBoqItems([]);
@@ -127,7 +160,11 @@ const BudgetingModal = ({
         const itemTitle = boqItem?.item_name || boqItem?.code || '';
         setFormData(f => {
             const shouldAutoFill = !f.title || f.title === autoFilledTitleRef.current;
-            return { ...f, boqItem: val, title: shouldAutoFill ? itemTitle : f.title };
+            return {
+ ...f,
+boqItem: val,
+title: shouldAutoFill ? itemTitle : f.title 
+};
         });
         autoFilledTitleRef.current = itemTitle;
     };
@@ -149,14 +186,23 @@ const BudgetingModal = ({
     };
 
     useEffect(() => {
-        if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (error) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     }, [error]);
 
     const isEdit = mode === 'edit';
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken',  label: 'Create Budgeting Header' },
-        edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Budgeting Header'   },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Create Budgeting Header' 
+},
+        edit:   {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Budgeting Header'   
+},
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 

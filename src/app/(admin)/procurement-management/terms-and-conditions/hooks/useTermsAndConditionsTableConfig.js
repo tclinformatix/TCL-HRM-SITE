@@ -10,7 +10,10 @@ export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }
         underlineOnHover: true,
         width: 250,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '250px' }}>
+          <div className="text-wrap fw-semibold text-dark fs-13" style={{
+ whiteSpace: 'normal',
+minWidth: '250px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -20,7 +23,10 @@ export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }
         label: 'Company',
         width: 200,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+          <div className="text-wrap fs-12 text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '200px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -36,7 +42,10 @@ export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }
         label: 'Created At',
         width: 130,
         render: (value) => (
-          <div className="text-wrap fs-12 text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
+          <div className="text-wrap fs-12 text-muted font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '130px' 
+}}>
             {value ? formatDate(value) : '—'}
           </div>
         ),
@@ -63,5 +72,8 @@ export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

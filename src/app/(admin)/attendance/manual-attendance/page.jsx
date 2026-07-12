@@ -147,7 +147,11 @@ const ManualAttendancePage = () => {
     const [originalData, setOriginalData] = useState([]);
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Notes Modal States
     const [showNotesModal, setShowNotesModal] = useState(false);
@@ -179,8 +183,16 @@ const ManualAttendancePage = () => {
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
 
@@ -355,9 +367,17 @@ const ManualAttendancePage = () => {
                         leave_link = attendanceRecord.leave_details.link
                         status = attendanceRecord.status || 'absent';
                         checkInTime = attendanceRecord.check_in_time ?
-                            new Date(attendanceRecord.check_in_time).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : '';
+                            new Date(attendanceRecord.check_in_time).toLocaleTimeString('en-US', {
+ hour12: false,
+hour: '2-digit',
+minute: '2-digit' 
+}) : '';
                         checkOutTime = attendanceRecord.check_out_time ?
-                            new Date(attendanceRecord.check_out_time).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }) : '';
+                            new Date(attendanceRecord.check_out_time).toLocaleTimeString('en-US', {
+ hour12: false,
+hour: '2-digit',
+minute: '2-digit' 
+}) : '';
                         manually_attendance_notes = attendanceRecord.manually_attendance_notes || '';
                         checkInLocation = attendanceRecord.check_in_location || '';
                         checkOutLocation = attendanceRecord.check_out_location || '';
@@ -711,7 +731,10 @@ const ManualAttendancePage = () => {
                         }));
                     }
 
-                    return { ...emp, status: newStatus };
+                    return {
+ ...emp,
+status: newStatus 
+};
                 }
                 return emp;
             });
@@ -733,7 +756,10 @@ const ManualAttendancePage = () => {
         setAttendanceData(prev => {
             const updated = prev.map(emp => {
                 if (emp.employee_id === employeeId) {
-                    const updatedEmp = { ...emp, [field]: value };
+                    const updatedEmp = {
+ ...emp,
+[field]: value 
+};
 
                     if (field === 'check_in_time' || field === 'check_out_time') {
                         if (updatedEmp.check_in_time && updatedEmp.check_out_time) {
@@ -1042,7 +1068,11 @@ const ManualAttendancePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1052,7 +1082,10 @@ const ManualAttendancePage = () => {
                 {/* Main Content with sticky footer */}
                 <Row>
                     <Col xl={12}>
-                        <Card style={{ position: 'relative', minHeight: '70vh' }}>
+                        <Card style={{
+ position: 'relative',
+minHeight: '70vh' 
+}}>
                             <CardHeader className="border-bottom">
                                 <div className="d-flex justify-content-between align-items-center mb-3">
                                     <CardTitle as={'h4'} className="mb-0">
@@ -1276,23 +1309,59 @@ const ManualAttendancePage = () => {
                                         <Table className="manual-attendance-table align-middle text-nowrap table-hover">
                                             <thead>
                                                 <tr>
-                                                    <th style={{ width: '60px', minWidth: '60px' }}>#</th>
-                                                    <th style={{ width: '200px', minWidth: '200px' }}>Employee</th>
-                                                    <th style={{ width: '180px', minWidth: '180px' }}>Department & Location</th>
-                                                    <th style={{ width: '120px', minWidth: '120px' }}>Status</th>
+                                                    <th style={{
+ width: '60px',
+minWidth: '60px' 
+}}>#</th>
+                                                    <th style={{
+ width: '200px',
+minWidth: '200px' 
+}}>Employee</th>
+                                                    <th style={{
+ width: '180px',
+minWidth: '180px' 
+}}>Department & Location</th>
+                                                    <th style={{
+ width: '120px',
+minWidth: '120px' 
+}}>Status</th>
 
                                                     {/* Conditionally show Leave Type column if any employee has "on leave" status */}
                                                     {allFilteredRecords.some(emp => emp.status === 'on leave') && (
-                                                        <th style={{ width: '150px', minWidth: '150px' }}>Leave Type</th>
+                                                        <th style={{
+ width: '150px',
+minWidth: '150px' 
+}}>Leave Type</th>
                                                     )}
 
-                                                    <th style={{ width: '110px', minWidth: '110px' }}>Check In</th>
-                                                    <th style={{ width: '110px', minWidth: '110px' }}>Check Out</th>
-                                                    <th style={{ width: '140px', minWidth: '140px' }}>Check In Location</th>
-                                                    <th style={{ width: '140px', minWidth: '140px' }}>Check Out Location</th>
-                                                    <th style={{ width: '80px', minWidth: '80px' }}>Hours</th>
-                                                    <th style={{ width: '80px', minWidth: '80px' }}>Overtime</th>
-                                                    <th style={{ width: '200px', minWidth: '200px' }}>Remarks</th>
+                                                    <th style={{
+ width: '110px',
+minWidth: '110px' 
+}}>Check In</th>
+                                                    <th style={{
+ width: '110px',
+minWidth: '110px' 
+}}>Check Out</th>
+                                                    <th style={{
+ width: '140px',
+minWidth: '140px' 
+}}>Check In Location</th>
+                                                    <th style={{
+ width: '140px',
+minWidth: '140px' 
+}}>Check Out Location</th>
+                                                    <th style={{
+ width: '80px',
+minWidth: '80px' 
+}}>Hours</th>
+                                                    <th style={{
+ width: '80px',
+minWidth: '80px' 
+}}>Overtime</th>
+                                                    <th style={{
+ width: '200px',
+minWidth: '200px' 
+}}>Remarks</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1584,7 +1653,10 @@ const ManualAttendancePage = () => {
                     <Modal.Body>
                         <div className="p-3">
                             <div className="border rounded p-3 bg-light">
-                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                                <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit' 
+}}>
                                     {selectedNotes}
                                 </pre>
                             </div>

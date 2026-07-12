@@ -89,7 +89,10 @@ const ConflictRegisterCard = ({
                         {severityLabel}
                       </Badge>
                     </td>
-                    <td style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+                    <td style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
                       <div className="small text-muted">{c.detail || '—'}</div>
                       {c.resolved_at && (
                         <div className="xsmall text-success mt-1" style={{ fontSize: '0.72rem' }}>

@@ -49,7 +49,10 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
       .finally(() => setLoadingRows(false))
   }, [show, supplierId])
 
-  const set = (field) => (e) => setHeader((h) => ({ ...h, [field]: e.target.value }))
+  const set = (field) => (e) => setHeader((h) => ({
+ ...h,
+[field]: e.target.value 
+}))
 
   const supplierOptions = useMemo(
     () => toOpt(suppliers, (s) => String(s.id), (s) => s.supplier_name || s.name || s.id),
@@ -60,7 +63,10 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
   const poOptions = useMemo(() => {
     const map = new Map()
     rows.forEach((r) => { if (r.purchase_order && !map.has(r.purchase_order)) map.set(r.purchase_order, r.po_no || r.purchase_order) })
-    return Array.from(map, ([value, label]) => ({ value, label }))
+    return Array.from(map, ([value, label]) => ({
+ value,
+label 
+}))
   }, [rows])
 
   const poRows = useMemo(
@@ -86,7 +92,13 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
   })
 
   const setLine = (id, field, value) =>
-    setSelected((prev) => ({ ...prev, [id]: { ...prev[id], [field]: value } }))
+    setSelected((prev) => ({
+ ...prev,
+[id]: {
+ ...prev[id],
+[field]: value 
+} 
+}))
 
   const chosen = useMemo(
     () => poRows.filter((r) => selected[r.grn_line]?.include),

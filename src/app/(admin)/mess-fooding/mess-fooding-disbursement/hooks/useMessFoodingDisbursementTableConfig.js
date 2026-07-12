@@ -77,5 +77,8 @@ export const useMessFoodingDisbursementTableConfig = ({
     [can, deleteConfirmModal, setSelected, setDeleteError, router],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

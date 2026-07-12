@@ -44,24 +44,49 @@ const fetchByParams = (params = {}) => {
   ).then(handleResponse)
 }
 
-const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 }
-const EMPTY_SUMMARY = {
-  total_quantity: 0, total_amount: 0, requisition_count: 0, unit_symbol: '',
-  by_status: [], by_project_work: [],
+const EMPTY_PAGINATION = {
+ currentPage: 1,
+totalPage: 1,
+previousPage: null,
+nextPage: null,
+totalData: 0 
 }
-const EMPTY_FACETS = { statuses: [], project_works: [], boq_items: [], budget_items: [] }
+const EMPTY_SUMMARY = {
+  total_quantity: 0,
+total_amount: 0,
+requisition_count: 0,
+unit_symbol: '',
+  by_status: [],
+by_project_work: [],
+}
+const EMPTY_FACETS = {
+ statuses: [],
+project_works: [],
+boq_items: [],
+budget_items: [] 
+}
 const PAGE_SIZE = 10
 
 // ── Stat card ────────────────────────────────────────────────────────────────
 const StatCard = ({ label, value, sub, icon, color }) => (
   <div className="flex-fill">
-    <div className="d-flex align-items-center gap-3 rounded-3 p-3 h-100" style={{ backgroundColor: `${color}14`, border: `1px solid ${color}33` }}>
+    <div className="d-flex align-items-center gap-3 rounded-3 p-3 h-100" style={{
+ backgroundColor: `${color}14`,
+border: `1px solid ${color}33` 
+}}>
       <div className="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0"
-        style={{ width: 44, height: 44, backgroundColor: color }}>
+        style={{
+ width: 44,
+height: 44,
+backgroundColor: color 
+}}>
         <IconifyIcon icon={icon} className="fs-22 text-white" />
       </div>
       <div className="min-w-0">
-        <div className="text-muted small text-uppercase" style={{ letterSpacing: '0.04em', fontSize: '0.68rem' }}>{label}</div>
+        <div className="text-muted small text-uppercase" style={{
+ letterSpacing: '0.04em',
+fontSize: '0.68rem' 
+}}>{label}</div>
         <div className="fw-bold fs-18 text-dark text-truncate">{value}</div>
         {sub && <div className="text-muted small">{sub}</div>}
       </div>
@@ -79,7 +104,12 @@ const ItemRequisitionHistoryModal = ({
   const router = useRouter()
 
   const makeInitialFilters = () => ({
-    status: '', project_work: '', boq_item: '', budget_item: '', date_from: '', date_to: '',
+    status: '',
+project_work: '',
+boq_item: '',
+budget_item: '',
+date_from: '',
+date_to: '',
   })
 
   const [filters, setFilters] = useState(makeInitialFilters)
@@ -97,7 +127,10 @@ const ItemRequisitionHistoryModal = ({
   const [exporting, setExporting] = useState('') // '' | 'pdf' | 'excel'
 
   const setFilter = (key, val) => {
-    setFilters((f) => ({ ...f, [key]: val }))
+    setFilters((f) => ({
+ ...f,
+[key]: val 
+}))
     setPage(1)
   }
 
@@ -132,7 +165,11 @@ const ItemRequisitionHistoryModal = ({
     let cancelled = false
     setTableLoading(true)
     setFetchError('')
-    fetchByParams({ ...baseParams, page, page_size: PAGE_SIZE })
+    fetchByParams({
+ ...baseParams,
+page,
+page_size: PAGE_SIZE 
+})
       .then((result) => {
         if (cancelled) return
         const pg = result.pagination || {}
@@ -164,9 +201,15 @@ const ItemRequisitionHistoryModal = ({
     detailsApi.fetchItemHistorySummary(baseParams)
       .then((res) => {
         if (cancelled) return
-        setSummary({ ...EMPTY_SUMMARY, ...(res.summary || {}) })
+        setSummary({
+ ...EMPTY_SUMMARY,
+...(res.summary || {}) 
+})
         // Facets are item+project scoped (stable); only set when populated.
-        if (res.facets) setFacets((prev) => ({ ...EMPTY_FACETS, ...res.facets }))
+        if (res.facets) setFacets((prev) => ({
+ ...EMPTY_FACETS,
+...res.facets 
+}))
       })
       .catch(() => { if (!cancelled) setSummary(EMPTY_SUMMARY) })
       .finally(() => { if (!cancelled) setSummaryLoading(false) })
@@ -186,15 +229,24 @@ const ItemRequisitionHistoryModal = ({
   // ── Facet dropdown option shaping ──────────────────────────────────────────
   const statusOptions = facets.statuses || []
   const projectWorkOptions = useMemo(
-    () => (facets.project_works || []).map((o) => ({ ...o, display_label: o.label })),
+    () => (facets.project_works || []).map((o) => ({
+ ...o,
+display_label: o.label 
+})),
     [facets.project_works],
   )
   const boqItemOptions = useMemo(
-    () => (facets.boq_items || []).map((o) => ({ ...o, display_label: o.label })),
+    () => (facets.boq_items || []).map((o) => ({
+ ...o,
+display_label: o.label 
+})),
     [facets.boq_items],
   )
   const budgetItemOptions = useMemo(
-    () => (facets.budget_items || []).map((o) => ({ ...o, display_label: o.label })),
+    () => (facets.budget_items || []).map((o) => ({
+ ...o,
+display_label: o.label 
+})),
     [facets.budget_items],
   )
 
@@ -203,9 +255,18 @@ const ItemRequisitionHistoryModal = ({
     chart: { type: 'donut' },
     labels,
     colors: CHART_PALETTE,
-    legend: { position: 'bottom', fontSize: '11px' },
-    dataLabels: { enabled: true, formatter: (val) => `${Number(val).toFixed(0)}%` },
-    stroke: { width: 1, colors: ['#fff'] },
+    legend: {
+ position: 'bottom',
+fontSize: '11px' 
+},
+    dataLabels: {
+ enabled: true,
+formatter: (val) => `${Number(val).toFixed(0)}%` 
+},
+    stroke: {
+ width: 1,
+colors: ['#fff'] 
+},
     tooltip: { y: { formatter: (val) => formatAmount(val) } },
     plotOptions: { pie: { donut: { size: '62%' } } },
     noData: { text: 'No data' },
@@ -213,12 +274,18 @@ const ItemRequisitionHistoryModal = ({
 
   const statusChart = useMemo(() => {
     const rows = (summary.by_status || []).filter((r) => Number(r.amount) > 0)
-    return { series: rows.map((r) => Number(r.amount || 0)), options: donutOptions(rows.map((r) => r.label)) }
+    return {
+ series: rows.map((r) => Number(r.amount || 0)),
+options: donutOptions(rows.map((r) => r.label)) 
+}
   }, [summary.by_status]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const projectWorkChart = useMemo(() => {
     const rows = (summary.by_project_work || []).filter((r) => Number(r.amount) > 0)
-    return { series: rows.map((r) => Number(r.amount || 0)), options: donutOptions(rows.map((r) => r.name)) }
+    return {
+ series: rows.map((r) => Number(r.amount || 0)),
+options: donutOptions(rows.map((r) => r.name)) 
+}
   }, [summary.by_project_work]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Table config + row click ───────────────────────────────────────────────
@@ -231,11 +298,27 @@ const ItemRequisitionHistoryModal = ({
 
   const unit = summary.unit_symbol || ''
   const footerCells = data.length > 0 ? [
-    { content: <span className="fw-bold">Grand Total</span>, colSpan: 5, align: 'end' },
-    { content: <span className="fw-bold">{formatAmount(summary.total_quantity)} {unit && <small className="text-muted">({unit})</small>}</span>, align: 'end' },
-    { content: '', align: 'end' },
-    { content: <span className="fw-bold font-monospace">{formatAmount(summary.total_amount)}</span>, align: 'end' },
-    { content: '', align: 'center' },
+    {
+ content: <span className="fw-bold">Grand Total</span>,
+colSpan: 5,
+align: 'end' 
+},
+    {
+ content: <span className="fw-bold">{formatAmount(summary.total_quantity)} {unit && <small className="text-muted">({unit})</small>}</span>,
+align: 'end' 
+},
+    {
+ content: '',
+align: 'end' 
+},
+    {
+ content: <span className="fw-bold font-monospace">{formatAmount(summary.total_amount)}</span>,
+align: 'end' 
+},
+    {
+ content: '',
+align: 'center' 
+},
   ] : null
 
   // ── Exports ────────────────────────────────────────────────────────────────

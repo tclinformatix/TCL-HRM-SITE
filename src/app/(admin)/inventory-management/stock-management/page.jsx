@@ -125,11 +125,18 @@ const StockManagementPage = () => {
   }
 
   const handleItemSelectFromBalance = (itemId) => {
-    patchUrl({ tab: 'ledger', item: itemId, page: '1' })
+    patchUrl({
+ tab: 'ledger',
+item: itemId,
+page: '1' 
+})
   }
 
   const handleInvestigateFromAnalytics = () => {
-    patchUrl({ tab: 'ledger', page: '1' })
+    patchUrl({
+ tab: 'ledger',
+page: '1' 
+})
   }
 
   const showAlert = useCallback((message, type = 'success') => {

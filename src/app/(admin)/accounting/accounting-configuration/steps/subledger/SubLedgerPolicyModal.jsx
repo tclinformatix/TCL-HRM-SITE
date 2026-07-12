@@ -31,7 +31,10 @@ const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSav
     }, [show, mode, policy]);
 
     const change = (field, value) => {
-        setFormData((p) => ({ ...p, [field]: value }));
+        setFormData((p) => ({
+ ...p,
+[field]: value 
+}));
         if (errors[field]) setErrors((p) => { const n = { ...p }; delete n[field]; return n; });
     };
 
@@ -47,7 +50,10 @@ const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSav
     const submit = (e) => {
         e.preventDefault();
         if (!validate()) return;
-        onSave({ ...formData, account: Number(formData.account) });
+        onSave({
+ ...formData,
+account: Number(formData.account) 
+});
     };
 
     const title = mode === 'create' ? 'Add Sub-ledger Policy' : 'Edit Sub-ledger Policy';

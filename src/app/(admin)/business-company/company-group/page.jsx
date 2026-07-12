@@ -48,7 +48,11 @@ const CompanyGroupManagementPage = () => {
     const [faviconPreview, setFaviconPreview] = useState('');
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // PERMISSIONS: Hook for company-group permissions
     const {
@@ -72,22 +76,60 @@ const CompanyGroupManagementPage = () => {
 
     // Countries list (you might want to import this from a separate file)
     const COUNTRIES = [
-        { code: 'US', name: 'United States' },
-        { code: 'CA', name: 'Canada' },
-        { code: 'GB', name: 'United Kingdom' },
-        { code: 'AU', name: 'Australia' },
-        { code: 'DE', name: 'Germany' },
-        { code: 'FR', name: 'France' },
-        { code: 'JP', name: 'Japan' },
-        { code: 'CN', name: 'China' },
-        { code: 'IN', name: 'India' },
-        { code: 'BD', name: 'Bangladesh' },
+        {
+ code: 'US',
+name: 'United States' 
+},
+        {
+ code: 'CA',
+name: 'Canada' 
+},
+        {
+ code: 'GB',
+name: 'United Kingdom' 
+},
+        {
+ code: 'AU',
+name: 'Australia' 
+},
+        {
+ code: 'DE',
+name: 'Germany' 
+},
+        {
+ code: 'FR',
+name: 'France' 
+},
+        {
+ code: 'JP',
+name: 'Japan' 
+},
+        {
+ code: 'CN',
+name: 'China' 
+},
+        {
+ code: 'IN',
+name: 'India' 
+},
+        {
+ code: 'BD',
+name: 'Bangladesh' 
+},
         // Add more countries as needed
     ];
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
 
@@ -595,7 +637,11 @@ const CompanyGroupManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

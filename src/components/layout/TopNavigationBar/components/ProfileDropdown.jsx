@@ -60,7 +60,10 @@ const ProfileDropdown = () => {
           ) : (
             <div
               className="rounded-circle bg-primary d-flex align-items-center justify-content-center"
-              style={{ width: '32px', height: '32px' }}
+              style={{
+ width: '32px',
+height: '32px' 
+}}
             >
               <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '16px' }} />
             </div>

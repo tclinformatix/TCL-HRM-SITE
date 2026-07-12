@@ -14,7 +14,10 @@ export const useQcLineItemsTableConfig = ({
     setLineItemsData((prev) => {
       return prev.map((item) => {
         if (item.line_id === lineId) {
-          const updatedItem = { ...item, [field]: value }
+          const updatedItem = {
+ ...item,
+[field]: value 
+}
 
           // Auto calculate rejected_quantity = inspected_quantity - accepted_quantity
           if (field === 'inspected_quantity' || field === 'accepted_quantity') {
@@ -53,7 +56,10 @@ export const useQcLineItemsTableConfig = ({
         label: 'Item',
         width: 160,
         render: (_, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '140px' 
+}}>
             <span className="fw-semibold text-dark d-block">{record.item_name || '—'}</span>
             <span className="fs-11 text-muted d-block">
               SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span>
@@ -72,10 +78,16 @@ export const useQcLineItemsTableConfig = ({
           return (
             <div className="text-end font-monospace fs-12">
               <span className="text-dark fw-semibold d-block">
-                {Number(qty).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                {Number(qty).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
               </span>
               <span className="text-muted d-block small">
-                Cost: {Number(cost).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                Cost: {Number(cost).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
               </span>
             </div>
           )
@@ -95,7 +107,10 @@ export const useQcLineItemsTableConfig = ({
           return (
             <div className="text-end font-monospace fs-12">
               <span className="fw-semibold text-dark d-block">
-                Total: {Number(total).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                Total: {Number(total).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
               </span>
               <span className="text-muted d-block small" style={{ fontSize: '10px' }}>
                 G: {Number(gross).toFixed(2)} | T: {Number(tax).toFixed(2)}
@@ -121,7 +136,10 @@ export const useQcLineItemsTableConfig = ({
                   max={maxVal}
                   size="sm"
                   className="font-monospace text-end px-1"
-                  style={{ height: '24px', fontSize: '11px' }}
+                  style={{
+ height: '24px',
+fontSize: '11px' 
+}}
                   value={record.inspected_quantity}
                   onChange={(e) => handleCellChange(record.line_id, 'inspected_quantity', e.target.value)}
                   disabled={submitting}
@@ -136,7 +154,10 @@ export const useQcLineItemsTableConfig = ({
                     max={Number(record.inspected_quantity || 0)}
                     size="sm"
                     className="font-monospace text-end px-1 w-50"
-                    style={{ height: '24px', fontSize: '11px' }}
+                    style={{
+ height: '24px',
+fontSize: '11px' 
+}}
                     value={record.accepted_quantity}
                     onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
                     disabled={submitting}
@@ -149,7 +170,10 @@ export const useQcLineItemsTableConfig = ({
                     min="0"
                     size="sm"
                     className="font-monospace text-end px-1 w-50"
-                    style={{ height: '24px', fontSize: '11px' }}
+                    style={{
+ height: '24px',
+fontSize: '11px' 
+}}
                     value={record.rejected_quantity}
                     onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
                     disabled={submitting}
@@ -192,7 +216,10 @@ export const useQcLineItemsTableConfig = ({
                   step="0.001"
                   size="sm"
                   className="font-monospace text-end px-1"
-                  style={{ height: '24px', fontSize: '11px' }}
+                  style={{
+ height: '24px',
+fontSize: '11px' 
+}}
                   value={record.price_adjustment}
                   onChange={(e) => handleCellChange(record.line_id, 'price_adjustment', e.target.value)}
                   disabled={submitting}
@@ -210,7 +237,10 @@ export const useQcLineItemsTableConfig = ({
             else if (upper.includes('REJECT')) bg = 'danger'
             else if (upper.includes('REWORK')) bg = 'warning'
             badge = (
-              <Badge bg={bg} className="fw-semibold mb-0.5" style={{ fontSize: '10px', padding: '2px 6px' }}>
+              <Badge bg={bg} className="fw-semibold mb-0.5" style={{
+ fontSize: '10px',
+padding: '2px 6px' 
+}}>
                 {dispVal}
               </Badge>
             )
@@ -259,7 +289,11 @@ export const useQcLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-wrap text-muted fs-11" style={{ whiteSpace: 'normal', minWidth: '100px', maxWidth: '180px' }}>
+            <div className="text-wrap text-muted fs-11" style={{
+ whiteSpace: 'normal',
+minWidth: '100px',
+maxWidth: '180px' 
+}}>
               {record.defect_reason && (
                 <div className="text-truncate" title={record.defect_reason}>
                   <strong>Reason:</strong> {record.defect_reason}
@@ -293,5 +327,8 @@ export const useQcLineItemsTableConfig = ({
     [isEditing, canAuditView, onLineHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

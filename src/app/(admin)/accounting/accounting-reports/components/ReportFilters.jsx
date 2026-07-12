@@ -26,14 +26,26 @@ const ReportFilters = ({
   canExport = false,
 }) => {
   const filterFieldMeta = [
-    { key: 'start_date', label: 'Date From', value: startDate },
-    { key: 'end_date', label: 'Date To', value: endDate },
+    {
+ key: 'start_date',
+label: 'Date From',
+value: startDate 
+},
+    {
+ key: 'end_date',
+label: 'Date To',
+value: endDate 
+},
   ]
 
   const appliedFilters = useMemo(() => {
     return filterFieldMeta
       .filter(({ value }) => value !== '' && value !== null && value !== undefined)
-      .map(({ key, label, value }) => ({ key, label, value }))
+      .map(({ key, label, value }) => ({
+ key,
+label,
+value 
+}))
   }, [startDate, endDate])
 
   const activeFilterCount = appliedFilters.length

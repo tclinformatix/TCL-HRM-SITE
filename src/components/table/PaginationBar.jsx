@@ -24,7 +24,10 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
           <UniversalSearchableDropdown
             size="sm"
             compact={compact}
-            style={{ width: '80px', minHeight: compact ? '28px' : '31px' }}
+            style={{
+ width: '80px',
+minHeight: compact ? '28px' : '31px' 
+}}
             options={dropdownOptions}
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}

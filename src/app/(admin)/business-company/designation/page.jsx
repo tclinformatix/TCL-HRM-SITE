@@ -106,7 +106,10 @@ const DesignationManagementPage = () => {
                         {selectedOption && !disabled && (
                             <span
                                 onClick={handleClear}
-                                style={{ cursor: 'pointer', padding: '2px' }}
+                                style={{
+ cursor: 'pointer',
+padding: '2px' 
+}}
                                 className="text-muted"
                                 title="Clear selection"
                             >
@@ -252,7 +255,11 @@ const DesignationManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Filtered departments based on selected company
     const [filteredDepartments, setFilteredDepartments] = useState([]);
@@ -285,8 +292,16 @@ const DesignationManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // API Functions
@@ -1132,7 +1147,12 @@ const DesignationManagementPage = () => {
         const departmentNames = [...new Set(availableDepartments.map(dept => dept.name).filter(Boolean))];
 
         const levels = ['Executive', 'Management', 'Staff'];
-        return { companyNames, locationNames, departmentNames, levels };
+        return {
+ companyNames,
+locationNames,
+departmentNames,
+levels 
+};
     }, [designations, departments, locations, companies, companyFilter, locationFilter]);
 
     // Filter and search
@@ -1301,11 +1321,20 @@ const DesignationManagementPage = () => {
         setBulkDesignations(prev => {
             const updated = [...prev];
             if (field === 'designation_weight') {
-                updated[index] = { ...updated[index], [field]: parseInt(value) || 0 };
+                updated[index] = {
+ ...updated[index],
+[field]: parseInt(value) || 0 
+};
             } else if (field === 'is_management' || field === 'is_executive') {
-                updated[index] = { ...updated[index], [field]: value };
+                updated[index] = {
+ ...updated[index],
+[field]: value 
+};
             } else {
-                updated[index] = { ...updated[index], [field]: value };
+                updated[index] = {
+ ...updated[index],
+[field]: value 
+};
             }
             return updated;
         });
@@ -1653,7 +1682,11 @@ const DesignationManagementPage = () => {
                     hasErrors: Object.keys(bulkErrors).length > 0
                 };
             default:
-                return { count: 0, method: 'Unknown', hasErrors: true };
+                return {
+ count: 0,
+method: 'Unknown',
+hasErrors: true 
+};
         }
     };
 
@@ -1666,7 +1699,10 @@ const DesignationManagementPage = () => {
                     <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
                     {title} ({errors.length})
                 </Alert.Heading>
-                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                     {errors.map((error, index) => (
                         <div key={index} className="d-flex align-items-start gap-2 mb-1">
                             <IconifyIcon icon="solar:close-circle-broken" className="text-danger mt-1 flex-shrink-0" />
@@ -1782,7 +1818,11 @@ const DesignationManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -2189,7 +2229,10 @@ const DesignationManagementPage = () => {
                             Add New Designation
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={4}>
@@ -2390,7 +2433,10 @@ const DesignationManagementPage = () => {
                             Edit Designation
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same form as Add modal */}
                         <Form>
                             <Row>
@@ -2595,7 +2641,10 @@ const DesignationManagementPage = () => {
                             Assign Employees to {selectedDesignationForAssign?.title}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Search and Filters */}
                         <Row className="mb-3">
                             <Col md={8}>
@@ -2913,7 +2962,11 @@ const DesignationManagementPage = () => {
                             Bulk Employee Designation Assignment
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ height: '70vh', maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ height: '70vh',
+maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Company Selection */}
                         <Row className="mb-3">
                             <Col md={12}>
@@ -3037,9 +3090,18 @@ const DesignationManagementPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="table-responsive" style={{ height: '50vh', maxHeight: '50vh', overflowY: 'auto' }}>
+                                    <div className="table-responsive" style={{
+ height: '50vh',
+maxHeight: '50vh',
+overflowY: 'auto' 
+}}>
                                         <table className="table table-hover table-sm align-middle">
-                                            <thead className="table-light" style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#f8f9fa' }}>
+                                            <thead className="table-light" style={{
+ position: 'sticky',
+top: 0,
+zIndex: 10,
+backgroundColor: '#f8f9fa' 
+}}>
                                                 <tr>
                                                     <th style={{ width: '40px' }}>Select</th>
                                                     <th>Employee ID</th>
@@ -3161,7 +3223,10 @@ const DesignationManagementPage = () => {
                             Designation Details - {selectedDesignation?.title}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {selectedDesignation && (
                             <div>
                                 {/* Basic Information */}
@@ -3518,7 +3583,10 @@ const DesignationManagementPage = () => {
                             Bulk Add Designations
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             {/* Input Method Selection */}
                             <Card className="mb-4">
@@ -3719,7 +3787,10 @@ const DesignationManagementPage = () => {
                                                 </h6>
                                             </CardHeader>
                                             <CardBody>
-                                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <div className="table-responsive" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                                     <table className="table table-sm table-hover">
                                                         <thead className="table-light sticky-top">
                                                             <tr>
@@ -4029,7 +4100,11 @@ const DesignationManagementPage = () => {
                         {/* Error Display at Bottom */}
                         {alert.show && alert.type === 'danger' && (
                             <div className="px-3 pb-3">
-                                <Alert variant="danger" dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                                <Alert variant="danger" dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                     <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
                                     {alert.message}
                                 </Alert>

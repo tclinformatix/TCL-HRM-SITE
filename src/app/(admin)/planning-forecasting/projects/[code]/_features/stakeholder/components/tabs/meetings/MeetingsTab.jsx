@@ -34,11 +34,26 @@ const MeetingsTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     meetingApi.utils,
     {
-      meeting_type: { default: {}, deps: [projectCode] },
-      meeting_status: { default: {}, deps: [projectCode] },
-      risk_level: { default: {}, deps: [projectCode] },
-      portfolio: { default: [], deps: [projectCode] },
-      program: { default: [], deps: [projectCode] }
+      meeting_type: {
+ default: {},
+deps: [projectCode] 
+},
+      meeting_status: {
+ default: {},
+deps: [projectCode] 
+},
+      risk_level: {
+ default: {},
+deps: [projectCode] 
+},
+      portfolio: {
+ default: [],
+deps: [projectCode] 
+},
+      program: {
+ default: [],
+deps: [projectCode] 
+}
     },
     { skipMount: true }
   )
@@ -48,7 +63,10 @@ const MeetingsTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     stakeholderApi.utils,
     {
-      employee: { default: [], deps: [projectCode] }
+      employee: {
+ default: [],
+deps: [projectCode] 
+}
     },
     { skipMount: true }
   )
@@ -176,7 +194,10 @@ const MeetingsTab = ({ projectCode, can }) => {
         pagination={pagination}
         tableLoading={loading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={projectCode}
         onRowClick={(r) => router.push(`/planning-forecasting/projects/${projectCode}/meetings/${r.id}`)}

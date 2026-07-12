@@ -44,13 +44,33 @@ const MaterialIssuePage = () => {
     materialIssueApi.getUtils,
     {
       companies: [],
-      statuses: { default: {}, key: 'material_issue_status' },
-      projects: { default: [], deps: [selectedCompany] },
-      warehouses: { default: [], deps: [selectedCompany, project, requisition] },
-      requisitions: { default: [], deps: [selectedCompany, project, requisition], keepIf: requisition },
-      costCenters: { default: [], deps: [selectedCompany, project, requisition], key: 'cost_centers' },
+      statuses: {
+ default: {},
+key: 'material_issue_status' 
+},
+      projects: {
+ default: [],
+deps: [selectedCompany] 
+},
+      warehouses: {
+ default: [],
+deps: [selectedCompany, project, requisition] 
+},
+      requisitions: {
+ default: [],
+deps: [selectedCompany, project, requisition],
+keepIf: requisition 
+},
+      costCenters: {
+ default: [],
+deps: [selectedCompany, project, requisition],
+key: 'cost_centers' 
+},
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    {
+ companyId: selectedCompany,
+setCompanyId: setSelectedCompany 
+}
   )
 
   // Filters and URL state using global hook
@@ -122,7 +142,10 @@ const MaterialIssuePage = () => {
   }
 
   const { columns, actions, searchPlaceholder } = useMaterialIssueTable({
-    can: { auditView: can.auditView, delete: can.delete },
+    can: {
+ auditView: can.auditView,
+delete: can.delete 
+},
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
@@ -177,7 +200,10 @@ const MaterialIssuePage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={selectedCompany}
               onRowClick={recordActions.handleView}

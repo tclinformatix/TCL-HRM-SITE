@@ -32,9 +32,27 @@ const ProjectWorksFilters = ({
     onOpenHistory,
 }) => {
     const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'parentWork', label: 'Parent Work', value: parentWork, options: parentWorkOptions, onChange: onParentWorkChange },
-        { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
+        {
+ key: 'project',
+label: 'Project',
+value: project,
+options: projectOptions,
+onChange: onProjectChange 
+},
+        {
+ key: 'parentWork',
+label: 'Parent Work',
+value: parentWork,
+options: parentWorkOptions,
+onChange: onParentWorkChange 
+},
+        {
+ key: 'status',
+label: 'Status',
+value: status,
+options: statusOptions,
+onChange: onStatusChange 
+},
     ];
 
     const appliedFilters = useMemo(() => {

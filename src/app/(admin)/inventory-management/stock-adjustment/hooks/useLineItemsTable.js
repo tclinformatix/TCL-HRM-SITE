@@ -26,7 +26,10 @@ export const useLineItemsTable = ({
   handleDeleteClick,
 }) => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => {
@@ -38,7 +41,10 @@ export const useLineItemsTable = ({
         width: 220,
         render: (_, record) => {
           return (
-            <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+            <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
               <span className="fw-semibold text-dark d-block fs-12">{record.item_name || record.item}</span>
               <small className="text-muted font-monospace fs-10">{record.item_sku}</small>
             </div>
@@ -113,7 +119,10 @@ export const useLineItemsTable = ({
                   step="0.001"
                   min="0.001"
                   value={editingData.entered_quantity}
-                  onChange={(e) => setEditingData((prev) => ({ ...prev, entered_quantity: e.target.value }))}
+                  onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+entered_quantity: e.target.value 
+}))}
                   className="font-monospace text-end border-primary fw-medium"
                 />
               </div>
@@ -140,7 +149,10 @@ export const useLineItemsTable = ({
                   size="sm"
                   options={uomOptions}
                   value={editingData.entered_uom_id}
-                  onChange={(e) => setEditingData((prev) => ({ ...prev, entered_uom_id: e.target.value }))}
+                  onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+entered_uom_id: e.target.value 
+}))}
                   placeholder="Select UOM"
                   showIcon={false}
                 />
@@ -168,7 +180,10 @@ export const useLineItemsTable = ({
                   size="sm"
                   options={binOptions}
                   value={editingData.bin_id}
-                  onChange={(e) => setEditingData((prev) => ({ ...prev, bin_id: e.target.value }))}
+                  onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+bin_id: e.target.value 
+}))}
                   placeholder="Bin"
                   showIcon={false}
                 />
@@ -197,7 +212,10 @@ export const useLineItemsTable = ({
                   size="sm"
                   options={editingBatchOptions}
                   value={editingData.batch_id}
-                  onChange={(e) => setEditingData((prev) => ({ ...prev, batch_id: e.target.value }))}
+                  onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+batch_id: e.target.value 
+}))}
                   placeholder="Batch"
                   showIcon={false}
                   disabled={!editingData.item_id}
@@ -229,7 +247,10 @@ export const useLineItemsTable = ({
                   step="0.01"
                   min="0.01"
                   value={isOUT ? '' : editingData.unit_cost}
-                  onChange={(e) => setEditingData((prev) => ({ ...prev, unit_cost: e.target.value }))}
+                  onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+unit_cost: e.target.value 
+}))}
                   className="font-monospace text-end border-primary fw-medium"
                   disabled={isOUT}
                   placeholder={isOUT ? 'WAVG' : 'Cost'}
@@ -272,7 +293,10 @@ export const useLineItemsTable = ({
                   type="text"
                   size="sm"
                   value={editingData.remarks}
-                  onChange={(e) => setEditingData((prev) => ({ ...prev, remarks: e.target.value }))}
+                  onChange={(e) => setEditingData((prev) => ({
+ ...prev,
+remarks: e.target.value 
+}))}
                 />
               </div>
             )
@@ -365,5 +389,8 @@ export const useLineItemsTable = ({
     handleDeleteClick,
   ])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

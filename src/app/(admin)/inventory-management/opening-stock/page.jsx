@@ -56,8 +56,15 @@ const OpeningStockPage = () => {
     openingStockApi.getUtils,
     {
       companies: [],
-      statuses: { default: {}, key: 'opening_stock_status' },
-      costCenters: { default: [], deps: [selectedCompany], key: 'cost_centers' },
+      statuses: {
+ default: {},
+key: 'opening_stock_status' 
+},
+      costCenters: {
+ default: [],
+deps: [selectedCompany],
+key: 'cost_centers' 
+},
       warehouses: {
         default: [],
         deps: [
@@ -68,13 +75,20 @@ const OpeningStockPage = () => {
         key: 'warehouses'
       },
     },
-    { companyId: selectedCompany, setCompanyId: setSelectedCompany }
+    {
+ companyId: selectedCompany,
+setCompanyId: setSelectedCompany 
+}
   )
 
   // Custom filter change to clear warehouse when cost center changes
   const handleCustomFilterChange = (key, value) => {
     if (key === 'cost_center') {
-      patchUrl({ cost_center: value, warehouse: '', page: '1' })
+      patchUrl({
+ cost_center: value,
+warehouse: '',
+page: '1' 
+})
     } else {
       handleFilterChange(key, value)
     }
@@ -166,7 +180,10 @@ const OpeningStockPage = () => {
                 searchText={searchText}
                 onSearchChange={setSearchText}
                 pageSize={pageSize}
-                onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                 onPageChange={(p) => patchUrl({ page: String(p) })}
                 company={selectedCompany}
                 onRowClick={recordActions.handleView}

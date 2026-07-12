@@ -88,7 +88,10 @@ const EditSignatoryModal = ({
                                     <span className="ms-2">Loading employees...</span>
                                 </div>
                             ) : (
-                                <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                     {availableEmployees.length === 0 && formData.company_id && (
                                         <small className="text-muted">No available employees found</small>
                                     )}

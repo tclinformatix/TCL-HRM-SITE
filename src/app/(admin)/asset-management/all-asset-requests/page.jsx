@@ -39,15 +39,24 @@ const toStatusOptionsFromUtils = (utils) => {
     return raw
       .map((item) => {
         if (!item) return null
-        if (typeof item === 'string') return { value: item, label: toStatusLabel(item) }
-        if (typeof item === 'object' && item.value) return { value: String(item.value), label: item.label || toStatusLabel(item.value) }
+        if (typeof item === 'string') return {
+ value: item,
+label: toStatusLabel(item) 
+}
+        if (typeof item === 'object' && item.value) return {
+ value: String(item.value),
+label: item.label || toStatusLabel(item.value) 
+}
         return null
       })
       .filter(Boolean)
   }
 
   if (typeof raw === 'object') {
-    return Object.entries(raw).map(([value, label]) => ({ value: String(value), label: String(label || toStatusLabel(value)) }))
+    return Object.entries(raw).map(([value, label]) => ({
+ value: String(value),
+label: String(label || toStatusLabel(value)) 
+}))
   }
 
   return []
@@ -83,10 +92,22 @@ const AllAssetRequestsPage = () => {
     fetchUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company, categoryId] },
+      categories: {
+ default: [],
+deps: [company] 
+},
+      projects: {
+ default: [],
+deps: [company] 
+},
+      employees: {
+ default: [],
+deps: [company] 
+},
+      sub_categories: {
+ default: [],
+deps: [company, categoryId] 
+},
     },
     {
       companyId: company,
@@ -104,8 +125,14 @@ const AllAssetRequestsPage = () => {
   const filterProjectOptions = useOpt(projects, 'project_code', 'project_name')
   const filterEmployeeOptions = useOpt(employees, 'employee_id', (emp) => `${emp.employee_full_name} (${emp.employee_id})`)
   const requestTypeOptions = [
-    { value: 'PERSONAL', label: 'Personal' },
-    { value: 'PROJECT', label: 'Project' },
+    {
+ value: 'PERSONAL',
+label: 'Personal' 
+},
+    {
+ value: 'PROJECT',
+label: 'Project' 
+},
   ]
 
   // 3. Filters setup
@@ -131,7 +158,10 @@ const AllAssetRequestsPage = () => {
   // Override to handle sub_category clearing when category changes
   const handleFilterChange = useCallback((key, value) => {
     if (key === 'category_id') {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      patchUrl({
+ category_id: value,
+page: '1' 
+}, ['sub_category_id'])
     } else {
       baseHandleFilterChange(key, value)
     }
@@ -267,7 +297,10 @@ const AllAssetRequestsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Asset Requests Found."

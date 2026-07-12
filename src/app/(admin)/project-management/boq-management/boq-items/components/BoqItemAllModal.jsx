@@ -92,7 +92,10 @@ const BoqItemAllModal = ({
         }
     }, [show, mode, item]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => setFormData(f => ({
+ ...f,
+[key]: val 
+}));
 
     // ── Load BOQ headers when project changes ─────────────────────────────────
     useEffect(() => {
@@ -119,7 +122,11 @@ const BoqItemAllModal = ({
     }, [formData.project_code, companyId]);
 
     const handleProjectChange = (projectCode) => {
-        setFormData(f => ({ ...f, project_code: projectCode, boq_header: '' }));
+        setFormData(f => ({
+ ...f,
+project_code: projectCode,
+boq_header: '' 
+}));
     };
 
     const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0));
@@ -148,7 +155,10 @@ const BoqItemAllModal = ({
     const handleWtCreate = async () => {
         setWtCreating(true); setWtCreateError('');
         try {
-            const created = await workTypeApi.create({ company: companyId, work_type: wtCreateName.trim() });
+            const created = await workTypeApi.create({
+ company: companyId,
+work_type: wtCreateName.trim() 
+});
             await onRefreshUtils();
             setWbCreateWorkType(String(created.id));
             setShowWtCreate(false);
@@ -163,7 +173,10 @@ const BoqItemAllModal = ({
     const handleWbCreate = async (e) => {
         setWbCreating(true); setWbCreateError('');
         try {
-            const created = await workBreakdownApi.create({ work_type: Number(wbCreateWorkType), name: wbCreateName.trim() });
+            const created = await workBreakdownApi.create({
+ work_type: Number(wbCreateWorkType),
+name: wbCreateName.trim() 
+});
             await onRefreshUtils();
             set('work_breakdown', String(created.id));
             setShowWbCreate(false);
@@ -428,7 +441,10 @@ const BoqItemAllModal = ({
                                     onChange={e => set('unit', e.target.value)}
                                     placeholder="Select Unit"
                                     label={
-                                        <span style={{ marginBottom: 6, display: 'inline-block' }}>
+                                        <span style={{
+ marginBottom: 6,
+display: 'inline-block' 
+}}>
                                             Unit <span className="text-danger">*</span>
                                         </span>
                                     }

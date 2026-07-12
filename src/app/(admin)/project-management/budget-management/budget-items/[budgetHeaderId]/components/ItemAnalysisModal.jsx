@@ -35,7 +35,10 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
     }, [show, itemName, budgetHeaderId]);
 
     const chartData = React.useMemo(() => {
-        if (!data || !data.versions || !data.item_types) return { qtyData: [], costData: [] };
+        if (!data || !data.versions || !data.item_types) return {
+ qtyData: [],
+costData: [] 
+};
 
         // Find the specific item we queried for
         let foundItem = null;
@@ -47,7 +50,10 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
             }
         }
 
-        if (!foundItem) return { qtyData: [], costData: [] };
+        if (!foundItem) return {
+ qtyData: [],
+costData: [] 
+};
 
         const qtyData = [];
         const costData = [];
@@ -66,7 +72,10 @@ const ItemAnalysisModal = ({ show, onHide, itemName, budgetHeaderId }) => {
             });
         });
 
-        return { qtyData, costData };
+        return {
+ qtyData,
+costData 
+};
     }, [data, itemName]);
 
     const handleDownloadAll = async () => {

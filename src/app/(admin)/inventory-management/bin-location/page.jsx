@@ -45,9 +45,15 @@ const BinLocationPage = () => {
     binLocationApi.getUtils,
     {
       companies: [],
-      warehouse: { default: [], deps: [company] },
+      warehouse: {
+ default: [],
+deps: [company] 
+},
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // 3. Fetch list hook
@@ -186,7 +192,10 @@ const BinLocationPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={(row) => router.push(`/inventory-management/bin-location/${row.id}?company=${company}`)}

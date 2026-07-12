@@ -59,10 +59,22 @@ const AssetCategoryPage = () => {
     fetchUtils,
     {
       companies: [],
-      asset_depreciation_method: { default: {}, deps: [company] },
-      asset_depreciation_convention: { default: {}, deps: [company] },
-      asset_field_choices: { default: {}, deps: [company] },
-      asset_field_requirement_level: { default: {}, deps: [company] },
+      asset_depreciation_method: {
+ default: {},
+deps: [company] 
+},
+      asset_depreciation_convention: {
+ default: {},
+deps: [company] 
+},
+      asset_field_choices: {
+ default: {},
+deps: [company] 
+},
+      asset_field_requirement_level: {
+ default: {},
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -151,7 +163,10 @@ const AssetCategoryPage = () => {
         throw new Error('You do not have permission to update field requirements.')
       }
       await assetCategoryApi.updateFieldRequirement(requirementsCategory.id, requirementId, { requirement: data.requirement })
-      setRequirementsList((prev) => prev.map((r) => (r.id === requirementId ? { ...r, ...data } : r)))
+      setRequirementsList((prev) => prev.map((r) => (r.id === requirementId ? {
+ ...r,
+...data 
+} : r)))
     },
     [requirementsCategory, fieldReqCan.update],
   )
@@ -309,7 +324,10 @@ const AssetCategoryPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"

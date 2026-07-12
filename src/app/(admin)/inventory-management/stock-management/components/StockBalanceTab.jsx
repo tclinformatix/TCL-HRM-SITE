@@ -17,9 +17,19 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
     warehouses,
     items,
   } = useModuleUtils(stockManagementApi.getBalanceUtils, {
-    statuses: { default: {}, key: 'stock_statuses', deps: [companyId] },
-    warehouses: { default: [], deps: [companyId] },
-    items: { default: [], deps: [companyId] },
+    statuses: {
+ default: {},
+key: 'stock_statuses',
+deps: [companyId] 
+},
+    warehouses: {
+ default: [],
+deps: [companyId] 
+},
+    items: {
+ default: [],
+deps: [companyId] 
+},
   }, {
     skipMount: true,
     companyId,
@@ -94,7 +104,10 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
         pagination={pagination}
         tableLoading={tableLoading}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={(row) => {

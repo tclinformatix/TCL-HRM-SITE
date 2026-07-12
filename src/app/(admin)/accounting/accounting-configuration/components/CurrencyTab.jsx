@@ -19,7 +19,11 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+});
 
     // Modal States
     const [showModal, setShowModal] = useState(false);

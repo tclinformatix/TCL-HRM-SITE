@@ -117,7 +117,13 @@ const useCompanyFilter = (fetchFn, options = {}) => {
     // ── Derived ──────────────────────────────────────────────────────────────
     const selectedCompany = companies.find(c => String(c.id) === companyId) ?? null;
 
-    return { companies, companyId, selectedCompany, loading, handleCompanyChange };
+    return {
+ companies,
+companyId,
+selectedCompany,
+loading,
+handleCompanyChange 
+};
 };
 
 export default useCompanyFilter;

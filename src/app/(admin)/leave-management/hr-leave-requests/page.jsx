@@ -66,8 +66,14 @@ const HRLeaveRequestsPage = () => {
   const [confirmAction, setConfirmAction] = useState(null) // { type: 'approve'|'reject'|'delete', request: leaveRequest }
   const [rejectReason, setRejectReason] = useState('') // For reject confirmation
   const [selectedStatuses, setSelectedStatuses] = useState(['Pending']) // Default to Approved
-  const [modalError, setModalError] = useState({ show: false, message: '' })
-  const [bulkDownloadError, setBulkDownloadError] = useState({ show: false, message: '' })
+  const [modalError, setModalError] = useState({
+ show: false,
+message: '' 
+})
+  const [bulkDownloadError, setBulkDownloadError] = useState({
+ show: false,
+message: '' 
+})
 
   const [showLeaveHistory, setShowLeaveHistory] = useState(true)
   const [showAllLayerStatus, setShowAllLayerStatus] = useState(true)
@@ -129,14 +135,30 @@ const HRLeaveRequestsPage = () => {
   })
 
   // Alert State
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+})
 
   // Status options
   const statusOptions = [
-    { value: 'Pending', label: 'Pending' },
-    { value: 'Approved', label: 'Approved' },
-    { value: 'Rejected', label: 'Rejected' },
-    { value: 'Cancelled', label: 'Cancelled' },
+    {
+ value: 'Pending',
+label: 'Pending' 
+},
+    {
+ value: 'Approved',
+label: 'Approved' 
+},
+    {
+ value: 'Rejected',
+label: 'Rejected' 
+},
+    {
+ value: 'Cancelled',
+label: 'Cancelled' 
+},
   ]
 
   // Helper Functions
@@ -152,8 +174,16 @@ const HRLeaveRequestsPage = () => {
   }
 
   const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000)
+    setAlert({
+ show: true,
+message,
+type 
+})
+    setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000)
   }, [])
 
   // Date formatting helper - converts YYYY-MM-DD to DD/MM/YYYY
@@ -168,7 +198,10 @@ const HRLeaveRequestsPage = () => {
 
   // Confirmation Modal Handlers
   const handleConfirmAction = useCallback((action, request) => {
-    setConfirmAction({ type: action, request })
+    setConfirmAction({
+ type: action,
+request 
+})
     setShowConfirmModal(true)
   }, [])
 
@@ -746,7 +779,10 @@ const HRLeaveRequestsPage = () => {
 
   const handleLeavePolicyChange = useCallback(
     async (policyId) => {
-      setFormData((prev) => ({ ...prev, leave_policy: policyId }))
+      setFormData((prev) => ({
+ ...prev,
+leave_policy: policyId 
+}))
 
       try {
         const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
@@ -857,7 +893,10 @@ const HRLeaveRequestsPage = () => {
 
     try {
       setSubmitting(true)
-      setModalError({ show: false, message: '' }) // ADD THIS
+      setModalError({
+ show: false,
+message: '' 
+}) // ADD THIS
 
       // Create FormData for multipart/form-data
       const formDataToSend = new FormData()
@@ -893,10 +932,16 @@ const HRLeaveRequestsPage = () => {
         setValidationErrors({})
       } else {
         const error = await response.json()
-        setModalError({ show: true, message: `${error.error || 'Unknown error'}` }) // CHANGE THIS
+        setModalError({
+ show: true,
+message: `${error.error || 'Unknown error'}` 
+}) // CHANGE THIS
       }
     } catch (error) {
-      setModalError({ show: true, message: 'Failed to create leave request' }) // CHANGE THIS
+      setModalError({
+ show: true,
+message: 'Failed to create leave request' 
+}) // CHANGE THIS
     } finally {
       setSubmitting(false)
     }
@@ -955,7 +1000,10 @@ const HRLeaveRequestsPage = () => {
 
     try {
       setSubmitting(true)
-      setModalError({ show: false, message: '' }) // ADD THIS
+      setModalError({
+ show: false,
+message: '' 
+}) // ADD THIS
 
       // Create FormData for multipart/form-data
       const formDataToSend = new FormData()
@@ -998,10 +1046,16 @@ const HRLeaveRequestsPage = () => {
         setValidationErrors({})
       } else {
         const error = await response.json()
-        setModalError({ show: true, message: `${error.error || 'Unknown error'}` }) // CHANGE THIS
+        setModalError({
+ show: true,
+message: `${error.error || 'Unknown error'}` 
+}) // CHANGE THIS
       }
     } catch (error) {
-      setModalError({ show: true, message: 'Failed to update leave request' }) // CHANGE THIS
+      setModalError({
+ show: true,
+message: 'Failed to update leave request' 
+}) // CHANGE THIS
     } finally {
       setSubmitting(false)
     }
@@ -1109,7 +1163,10 @@ const HRLeaveRequestsPage = () => {
     setEndDate('')
     setBulkDownloadType('selected')
     setSelectedStatuses(['Pending'])
-    setBulkDownloadError({ show: false, message: '' })
+    setBulkDownloadError({
+ show: false,
+message: '' 
+})
     setShowBulkDownloadModal(true)
   }
 
@@ -1120,28 +1177,46 @@ const HRLeaveRequestsPage = () => {
     setEndDate('')
     setBulkDownloadType('selected')
     setSelectedStatuses(['Pending'])
-    setBulkDownloadError({ show: false, message: '' })
+    setBulkDownloadError({
+ show: false,
+message: '' 
+})
   }
 
   // Bulk download PDF
   const handleBulkDownloadPDF = async () => {
     // Clear previous errors
-    setBulkDownloadError({ show: false, message: '' }) // ADD THIS
+    setBulkDownloadError({
+ show: false,
+message: '' 
+}) // ADD THIS
 
     if (bulkDownloadType === 'selected' && !selectedDate) {
-      setBulkDownloadError({ show: true, message: 'Please select a date' }) // CHANGE THIS
+      setBulkDownloadError({
+ show: true,
+message: 'Please select a date' 
+}) // CHANGE THIS
       return
     }
     if (bulkDownloadType === 'range' && (!startDate || !endDate)) {
-      setBulkDownloadError({ show: true, message: 'Please select both start and end dates' }) // CHANGE THIS
+      setBulkDownloadError({
+ show: true,
+message: 'Please select both start and end dates' 
+}) // CHANGE THIS
       return
     }
     if (bulkDownloadType === 'range' && new Date(startDate) > new Date(endDate)) {
-      setBulkDownloadError({ show: true, message: 'Start date cannot be after end date' }) // CHANGE THIS
+      setBulkDownloadError({
+ show: true,
+message: 'Start date cannot be after end date' 
+}) // CHANGE THIS
       return
     }
     if (selectedStatuses.length === 0) {
-      setBulkDownloadError({ show: true, message: 'Please select at least one status' }) // CHANGE THIS
+      setBulkDownloadError({
+ show: true,
+message: 'Please select at least one status' 
+}) // CHANGE THIS
       return
     }
 
@@ -1185,11 +1260,17 @@ const HRLeaveRequestsPage = () => {
         handleCloseBulkDownloadModal()
       } else {
         const error = await response.json()
-        setBulkDownloadError({ show: true, message: `Failed to download PDF: ${error.error || 'Unknown error'}` }) // CHANGE THIS
+        setBulkDownloadError({
+ show: true,
+message: `Failed to download PDF: ${error.error || 'Unknown error'}` 
+}) // CHANGE THIS
       }
     } catch (error) {
       console.error('Error downloading bulk PDF:', error)
-      setBulkDownloadError({ show: true, message: 'Failed to download PDF. Please try again.' }) // CHANGE THIS
+      setBulkDownloadError({
+ show: true,
+message: 'Failed to download PDF. Please try again.' 
+}) // CHANGE THIS
     } finally {
       setDownloadingBulkPDF(false)
     }
@@ -1395,7 +1476,10 @@ const HRLeaveRequestsPage = () => {
     setValidationErrors({})
     setSelectedLeavePolicy(null)
     setModalDataLoading(false)
-    setModalError({ show: false, message: '' })
+    setModalError({
+ show: false,
+message: '' 
+})
   }
 
   const handleRemoveExistingDocument = (docId) => {
@@ -1761,7 +1845,11 @@ const HRLeaveRequestsPage = () => {
         {alert.show && (
           <Row>
             <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+              <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                 {alert.message}
               </Alert>
             </Col>
@@ -1799,12 +1887,18 @@ const HRLeaveRequestsPage = () => {
               }}
               startDate={dateRange.start}
               onStartDateChange={(val) => {
-                setDateRange((prev) => ({ ...prev, start: val }))
+                setDateRange((prev) => ({
+ ...prev,
+start: val 
+}))
                 setCurrentPage(1)
               }}
               endDate={dateRange.end}
               onEndDateChange={(val) => {
-                setDateRange((prev) => ({ ...prev, end: val }))
+                setDateRange((prev) => ({
+ ...prev,
+end: val 
+}))
                 setCurrentPage(1)
               }}
               onResetFilter={() => {
@@ -1816,7 +1910,10 @@ const HRLeaveRequestsPage = () => {
                 setSelectedRequestId('')
                 setSearchTerm('')
                 setSearchInput('')
-                setDateRange({ start: '', end: '' })
+                setDateRange({
+ start: '',
+end: '' 
+})
                 setCurrentPage(1)
               }}
               canResetFilter={Boolean(
@@ -1927,7 +2024,10 @@ const HRLeaveRequestsPage = () => {
           </Modal.Header>
           <Modal.Body>
             {modalError.show && (
-              <Alert variant="danger" dismissible onClose={() => setModalError({ show: false, message: '' })} className="mb-3">
+              <Alert variant="danger" dismissible onClose={() => setModalError({
+ show: false,
+message: '' 
+})} className="mb-3">
                 {modalError.message}
               </Alert>
             )}
@@ -1944,7 +2044,10 @@ const HRLeaveRequestsPage = () => {
                   </Form.Label>
                   <Form.Select
                     value={formData.company}
-                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                    onChange={(e) => setFormData({
+ ...formData,
+company: e.target.value 
+})}
                     disabled={modalMode === 'edit' || submitting}
                     required>
                     <option value="">Select Company</option>
@@ -1966,7 +2069,10 @@ const HRLeaveRequestsPage = () => {
                       <SearchableEmployeeDropdown
                         employees={filteredEmployees}
                         value={formData.employee}
-                        onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
+                        onChange={(e) => setFormData({
+ ...formData,
+employee: e.target.value 
+})}
                         placeholder={formData.company ? 'Select Employee' : 'Select Company First'}
                         isInvalid={false}
                         disabled={modalMode === 'edit' || !formData.company || submitting}
@@ -2012,9 +2118,15 @@ const HRLeaveRequestsPage = () => {
                         type="date"
                         value={formData.leave_start_date}
                         onChange={(e) => {
-                          setFormData({ ...formData, leave_start_date: e.target.value })
+                          setFormData({
+ ...formData,
+leave_start_date: e.target.value 
+})
                           if (validationErrors.leave_start_date) {
-                            setValidationErrors({ ...validationErrors, leave_start_date: null })
+                            setValidationErrors({
+ ...validationErrors,
+leave_start_date: null 
+})
                           }
                         }}
                         isInvalid={!!validationErrors.leave_start_date}
@@ -2033,9 +2145,15 @@ const HRLeaveRequestsPage = () => {
                         type="date"
                         value={formData.leave_end_date}
                         onChange={(e) => {
-                          setFormData({ ...formData, leave_end_date: e.target.value })
+                          setFormData({
+ ...formData,
+leave_end_date: e.target.value 
+})
                           if (validationErrors.leave_end_date) {
-                            setValidationErrors({ ...validationErrors, leave_end_date: null })
+                            setValidationErrors({
+ ...validationErrors,
+leave_end_date: null 
+})
                           }
                         }}
                         min={formData.leave_start_date}
@@ -2135,7 +2253,10 @@ const HRLeaveRequestsPage = () => {
                     as="textarea"
                     rows={3}
                     value={formData.leave_reason}
-                    onChange={(e) => setFormData({ ...formData, leave_reason: e.target.value })}
+                    onChange={(e) => setFormData({
+ ...formData,
+leave_reason: e.target.value 
+})}
                     disabled={submitting}
                     placeholder="Enter reason for leave..."
                   />
@@ -2473,7 +2594,10 @@ const HRLeaveRequestsPage = () => {
           <Modal.Body className="pt-2">
             {/* Error Alert */}
             {bulkDownloadError.show && (
-              <Alert variant="danger" dismissible onClose={() => setBulkDownloadError({ show: false, message: '' })} className="mb-3">
+              <Alert variant="danger" dismissible onClose={() => setBulkDownloadError({
+ show: false,
+message: '' 
+})} className="mb-3">
                 <div className="d-flex align-items-center">
                   <IconifyIcon icon="solar:danger-circle-broken" className="me-2 fs-20" />
                   <div>{bulkDownloadError.message}</div>
@@ -2504,7 +2628,10 @@ const HRLeaveRequestsPage = () => {
                   <div className="d-flex gap-3">
                     <div
                       className={`flex-fill p-3 border rounded cursor-pointer ${bulkDownloadType === 'selected' ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'}`}
-                      style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                      style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                       onClick={() => setBulkDownloadType('selected')}>
                       <Form.Check
                         type="radio"
@@ -2522,7 +2649,10 @@ const HRLeaveRequestsPage = () => {
                     </div>
                     <div
                       className={`flex-fill p-3 border rounded cursor-pointer ${bulkDownloadType === 'range' ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'}`}
-                      style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                      style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                       onClick={() => setBulkDownloadType('range')}>
                       <Form.Check
                         type="radio"
@@ -2627,7 +2757,11 @@ const HRLeaveRequestsPage = () => {
                         key={status}
                         className={`p-2 rounded cursor-pointer ${selectedStatuses.includes(status) ? 'bg-primary bg-opacity-10' : 'border-secondary'
                           }`}
-                        style={{ cursor: 'pointer', transition: 'all 0.2s', minWidth: '120px' }}
+                        style={{
+ cursor: 'pointer',
+transition: 'all 0.2s',
+minWidth: '120px' 
+}}
                         onClick={() => {
                           if (selectedStatuses.includes(status)) {
                             setSelectedStatuses(selectedStatuses.filter((s) => s !== status))

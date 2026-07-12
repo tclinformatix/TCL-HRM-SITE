@@ -15,12 +15,38 @@ export const usePrintTemplateTableConfig = ({
 }) => {
   const columns = useMemo(
     () => [
-      { key: 'name', label: 'Template', underlineOnHover: true, render: (v, r) => <strong>{r.name}</strong> },
-      { key: 'bank_name', label: 'Bank', render: (v, r) => r.bank_name || <span className="text-muted">Company-wide</span> },
-      { key: 'size', label: 'Size (mm)', render: (v, r) => `${r.page_width_mm} × ${r.page_height_mm}` },
-      { key: 'cal', label: 'Calibration', render: (v, r) => `${r.calibration_offset_x}, ${r.calibration_offset_y}` },
-      { key: 'is_default', label: 'Default', align: 'center', render: (v, r) => r.is_default ? <Badge bg="success">Default</Badge> : '—' },
-      { key: 'is_active', label: 'Status', align: 'center' },
+      {
+ key: 'name',
+label: 'Template',
+underlineOnHover: true,
+render: (v, r) => <strong>{r.name}</strong> 
+},
+      {
+ key: 'bank_name',
+label: 'Bank',
+render: (v, r) => r.bank_name || <span className="text-muted">Company-wide</span> 
+},
+      {
+ key: 'size',
+label: 'Size (mm)',
+render: (v, r) => `${r.page_width_mm} × ${r.page_height_mm}` 
+},
+      {
+ key: 'cal',
+label: 'Calibration',
+render: (v, r) => `${r.calibration_offset_x}, ${r.calibration_offset_y}` 
+},
+      {
+ key: 'is_default',
+label: 'Default',
+align: 'center',
+render: (v, r) => r.is_default ? <Badge bg="success">Default</Badge> : '—' 
+},
+      {
+ key: 'is_active',
+label: 'Status',
+align: 'center' 
+},
     ],
     []
   )
@@ -63,5 +89,8 @@ export const usePrintTemplateTableConfig = ({
     [canUpdate, canExport, canDelete, busy, testPrint, setDefault, setEditing, setShowModal, setToDelete, setDeleteError]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

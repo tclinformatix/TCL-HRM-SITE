@@ -33,8 +33,18 @@ const BankFilters = ({
 
   const appliedFilters = useMemo(() => {
     const fields = [
-      { key: 'status', label: 'Status', value: status, options: statusOptions },
-      ...(bankOptions ? [{ key: 'bank', label: 'Bank', value: bank, options: bankOptions }] : []),
+      {
+ key: 'status',
+label: 'Status',
+value: status,
+options: statusOptions 
+},
+      ...(bankOptions ? [{
+ key: 'bank',
+label: 'Bank',
+value: bank,
+options: bankOptions 
+}] : []),
     ]
     return fields
       .filter(({ value }) => value !== '' && value !== null && value !== undefined)

@@ -58,7 +58,11 @@ const EmployeeSalaryManagementPage = () => {
     const [salaryAnalysis, setSalaryAnalysis] = useState(null);
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS - Based on Action model choices
     const {
@@ -78,8 +82,16 @@ const EmployeeSalaryManagementPage = () => {
     }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchCompanies = useCallback(async () => {
@@ -554,7 +566,11 @@ const EmployeeSalaryManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -819,7 +835,10 @@ const EmployeeSalaryManagementPage = () => {
                                                                         <AppButton
                                                                             variant="outline-primary"
                                                                             size="sm"
-                                                                            onClick={() => setBulkAssignData(prev => ({ ...prev, employee_ids: [employee.employee_id] })) || setShowBulkAssignModal(true)}
+                                                                            onClick={() => setBulkAssignData(prev => ({
+ ...prev,
+employee_ids: [employee.employee_id] 
+})) || setShowBulkAssignModal(true)}
                                                                             className="d-flex align-items-center"
                                                                             title="Assign Structure"
                                                                         >
@@ -1076,7 +1095,10 @@ const EmployeeSalaryManagementPage = () => {
                                 <div className="text-danger small mb-2">{formErrors.employee_ids}</div>
                             )}
 
-                            <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                            <div className="border rounded p-3" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                 {employeesWithoutStructure.length > 0 ? (
                                     employeesWithoutStructure.map(employee => (
                                         <div key={employee.employee_id} className="form-check py-2">
@@ -1252,7 +1274,10 @@ const EmployeeSalaryManagementPage = () => {
                             <Form.Select
                                 name="export_type"
                                 value={exportData.export_type}
-                                onChange={(e) => setExportData(prev => ({ ...prev, export_type: e.target.value }))}
+                                onChange={(e) => setExportData(prev => ({
+ ...prev,
+export_type: e.target.value 
+}))}
                             >
                                 <option value="salary_breakdown">Salary Breakdown</option>
                                 <option value="employee_list">Employee List</option>
@@ -1265,7 +1290,10 @@ const EmployeeSalaryManagementPage = () => {
                             <Form.Select
                                 name="date_range"
                                 value={exportData.date_range}
-                                onChange={(e) => setExportData(prev => ({ ...prev, date_range: e.target.value }))}
+                                onChange={(e) => setExportData(prev => ({
+ ...prev,
+date_range: e.target.value 
+}))}
                             >
                                 <option value="current_month">Current Month</option>
                                 <option value="last_month">Last Month</option>
@@ -1279,7 +1307,10 @@ const EmployeeSalaryManagementPage = () => {
                                 type="checkbox"
                                 name="include_inactive"
                                 checked={exportData.include_inactive}
-                                onChange={(e) => setExportData(prev => ({ ...prev, include_inactive: e.target.checked }))}
+                                onChange={(e) => setExportData(prev => ({
+ ...prev,
+include_inactive: e.target.checked 
+}))}
                                 label="Include inactive employees"
                             />
                         </Form.Group>

@@ -44,7 +44,10 @@ const VoucherLineDropdown = ({
     const hasValue = value !== undefined && value !== null && value !== ''
     if (hasValue && !options.some((opt) => String(opt.value) === String(value))) {
       const cachedLabel = labelCache[value] || initialLabel || `ID: ${value}`
-      return [{ value, label: cachedLabel }, ...options]
+      return [{
+ value,
+label: cachedLabel 
+}, ...options]
     }
     return options
   }, [value, initialLabel, options, labelCache])
@@ -147,7 +150,14 @@ const VoucherLineDropdown = ({
 const isLineValid = (d) => !!d.account && !!d.cost_center
 
 // Reusable props for small square icon-only buttons
-const ICON_BTN = { style: { width: 30, height: 30, padding: 0 }, className: 'd-inline-flex align-items-center justify-content-center' }
+const ICON_BTN = {
+ style: {
+ width: 30,
+height: 30,
+padding: 0 
+},
+className: 'd-inline-flex align-items-center justify-content-center' 
+}
 
 const LineRow = ({
   mode = 'read',
@@ -187,13 +197,22 @@ const LineRow = ({
         <td>
           <span className="text-muted small">{line.cost_center_name || '—'}</span>
         </td>
-        <td style={{ minWidth: 200, width: '45%' }}>
+        <td style={{
+ minWidth: 200,
+width: '45%' 
+}}>
           <span className="text-muted small">{line.description || '—'}</span>
         </td>
-        <td className="text-end text-success fw-medium" style={{ whiteSpace: 'nowrap', width: 90 }}>
+        <td className="text-end text-success fw-medium" style={{
+ whiteSpace: 'nowrap',
+width: 90 
+}}>
           {fmt(line.debit)}
         </td>
-        <td className="text-end text-danger  fw-medium" style={{ whiteSpace: 'nowrap', width: 90 }}>
+        <td className="text-end text-danger  fw-medium" style={{
+ whiteSpace: 'nowrap',
+width: 90 
+}}>
           {fmt(line.credit)}
         </td>
         {shouldShowActionCell && (
@@ -263,10 +282,22 @@ const LineRow = ({
 
   return (
     <tr className={isNew ? 'table-light' : 'table-warning'}>
-      <td className="text-muted text-center align-middle small" style={{ width: 36, padding: '6px 8px' }}>{serialNo}</td>
-      <td style={{ minWidth: 180, padding: '6px 8px' }}>{selectField('account', 'account', '-- Account')}</td>
-      <td style={{ minWidth: 160, padding: '6px 8px' }}>{selectField('cost_center', 'cost_center', '-- Cost Center')}</td>
-      <td style={{ width: '40%', padding: '6px 8px' }}>
+      <td className="text-muted text-center align-middle small" style={{
+ width: 36,
+padding: '6px 8px' 
+}}>{serialNo}</td>
+      <td style={{
+ minWidth: 180,
+padding: '6px 8px' 
+}}>{selectField('account', 'account', '-- Account')}</td>
+      <td style={{
+ minWidth: 160,
+padding: '6px 8px' 
+}}>{selectField('cost_center', 'cost_center', '-- Cost Center')}</td>
+      <td style={{
+ width: '40%',
+padding: '6px 8px' 
+}}>
         <Form.Control
           size="sm"
           value={formData.description}
@@ -277,7 +308,10 @@ const LineRow = ({
       </td>
 
       {['debit', 'credit'].map((field) => (
-        <td key={field} style={{ width: 100, padding: '4px 6px' }}>
+        <td key={field} style={{
+ width: 100,
+padding: '4px 6px' 
+}}>
           <Form.Control
             size="sm"
             type="number"
@@ -292,7 +326,10 @@ const LineRow = ({
         </td>
       ))}
 
-      <td className="text-center" style={{ width: 90, padding: '4px 6px' }}>
+      <td className="text-center" style={{
+ width: 90,
+padding: '4px 6px' 
+}}>
         {actionLoading ? (
           <Spinner animation="border" variant="primary" size="sm" />
         ) : (

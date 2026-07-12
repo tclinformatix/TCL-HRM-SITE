@@ -14,9 +14,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const REG = `${SH}/register`
 const MEET = `${SH}/meetings`
@@ -25,7 +36,10 @@ const DEC = `${SH}/decisions`
 const ESC = `${SH}/escalations`
 
 export const stakeholderApi = {
-  list: (projectCode, filters = {}) => GET(`${REG}/fetch-stakeholders/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${REG}/fetch-stakeholders/${qs({
+ project: projectCode,
+...filters 
+})}`),
   create: (data) => POST(`${REG}/create-stakeholder/`, data),
   update: (id, data) => PATCH(`${REG}/${id}/update-stakeholder/`, data),
   remove: (id) => DELETE(`${REG}/${id}/delete-stakeholder/`),
@@ -37,7 +51,10 @@ export const stakeholderApi = {
 }
 
 export const meetingApi = {
-  list: (projectCode, filters = {}) => GET(`${MEET}/fetch-meetings/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${MEET}/fetch-meetings/${qs({
+ project: projectCode,
+...filters 
+})}`),
   utils: (projectCode) => GET(`${MEET}/utils/${qs({ project: projectCode })}`),
   get: (id) => GET(`${MEET}/${id}/get-meeting/`),
   create: (data) => POST(`${MEET}/create-meeting/`, data),
@@ -59,7 +76,10 @@ export const actionItemApi = {
 }
 
 export const decisionApi = {
-  list: (projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${DEC}/fetch-decisions/${qs({
+ project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${DEC}/${id}/get-decision/`),
   utils: (projectCode) => GET(`${DEC}/utils/${qs({ project: projectCode })}`),
   create: (data) => POST(`${DEC}/create-decision/`, data),
@@ -72,9 +92,15 @@ export const decisionApi = {
 }
 
 export const escalationApi = {
-  list: (projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${ESC}/fetch-escalations/${qs({
+ project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${ESC}/${id}/get-escalation/`),
-  utils: (projectCode, meetingId) => GET(`${ESC}/utils/${qs({ project: projectCode, ...(meetingId ? { meeting_id: meetingId } : {}) })}`),
+  utils: (projectCode, meetingId) => GET(`${ESC}/utils/${qs({
+ project: projectCode,
+...(meetingId ? { meeting_id: meetingId } : {}) 
+})}`),
   create: (data) => POST(`${ESC}/create-escalation/`, data),
   update: (id, data) => PATCH(`${ESC}/${id}/update-escalation/`, data),
   remove: (id) => DELETE(`${ESC}/${id}/delete-escalation/`),

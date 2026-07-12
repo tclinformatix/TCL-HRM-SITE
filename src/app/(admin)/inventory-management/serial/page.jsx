@@ -46,9 +46,15 @@ const SerialPage = () => {
     {
       companies: [],
       status: {},
-      items: { default: [], deps: [company] },
+      items: {
+ default: [],
+deps: [company] 
+},
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // Format companies, statuses and items using useOpt helper hook
@@ -245,7 +251,10 @@ const SerialPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               emptyText="No Serial Numbers Found."

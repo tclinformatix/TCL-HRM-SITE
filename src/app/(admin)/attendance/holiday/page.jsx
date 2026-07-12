@@ -50,7 +50,11 @@ const HolidayManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // PERMISSIONS: Hook for holiday permissions
     const {
@@ -74,21 +78,54 @@ const HolidayManagementPage = () => {
 
     // Holiday types for filtering
     const HOLIDAY_TYPES = [
-        { value: 'weekly', label: 'Weekly Recurring' },
-        { value: 'monthly', label: 'Monthly Recurring' },
-        { value: 'yearly', label: 'Yearly Recurring' },
-        { value: 'non_recurring', label: 'Non-Recurring' }
+        {
+ value: 'weekly',
+label: 'Weekly Recurring' 
+},
+        {
+ value: 'monthly',
+label: 'Monthly Recurring' 
+},
+        {
+ value: 'yearly',
+label: 'Yearly Recurring' 
+},
+        {
+ value: 'non_recurring',
+label: 'Non-Recurring' 
+}
     ];
 
     // Days of week for weekly holidays
     const DAYS_OF_WEEK = [
-        { value: 'monday', label: 'Monday' },
-        { value: 'tuesday', label: 'Tuesday' },
-        { value: 'wednesday', label: 'Wednesday' },
-        { value: 'thursday', label: 'Thursday' },
-        { value: 'friday', label: 'Friday' },
-        { value: 'saturday', label: 'Saturday' },
-        { value: 'sunday', label: 'Sunday' }
+        {
+ value: 'monday',
+label: 'Monday' 
+},
+        {
+ value: 'tuesday',
+label: 'Tuesday' 
+},
+        {
+ value: 'wednesday',
+label: 'Wednesday' 
+},
+        {
+ value: 'thursday',
+label: 'Thursday' 
+},
+        {
+ value: 'friday',
+label: 'Friday' 
+},
+        {
+ value: 'saturday',
+label: 'Saturday' 
+},
+        {
+ value: 'sunday',
+label: 'Sunday' 
+}
     ];
 
     const fetchHolidays = useCallback(async () => {
@@ -229,8 +266,16 @@ const HolidayManagementPage = () => {
 
     // Helper Functions
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const resetForm = () => {
@@ -354,7 +399,10 @@ const HolidayManagementPage = () => {
 
         if (type === 'checkbox') {
             setFormData(prev => {
-                const newData = { ...prev, [name]: checked };
+                const newData = {
+ ...prev,
+[name]: checked 
+};
 
                 // If checking a recurring type, uncheck others
                 if (checked && name.startsWith('is_recurring_')) {
@@ -468,7 +516,10 @@ const HolidayManagementPage = () => {
     const filterOptions = useMemo(() => {
         const companyIds = [...new Set(holidays.map(holiday => holiday.company).filter(Boolean))];
         const locationIds = [...new Set(holidays.map(holiday => holiday.location).filter(Boolean))];
-        return { companyIds, locationIds };
+        return {
+ companyIds,
+locationIds 
+};
     }, [holidays]);
 
     // Filter and search
@@ -613,7 +664,11 @@ const HolidayManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -937,7 +992,10 @@ const HolidayManagementPage = () => {
                             Add New Holiday
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>
@@ -1141,7 +1199,10 @@ const HolidayManagementPage = () => {
                             Edit Holiday
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same form structure as Add modal */}
                         <Form>
                             <Row>
@@ -1346,7 +1407,10 @@ const HolidayManagementPage = () => {
                             Holiday Details
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {selectedHoliday && (
                             <div>
                                 <div className="text-center mb-4">

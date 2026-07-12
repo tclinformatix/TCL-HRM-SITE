@@ -13,7 +13,10 @@ import { fmt } from '../../../requisition-list/utils/helper'
 // lives in AddEditLineItemModal; the items-by-type endpoint rejects budgeted lookups
 // without a boq_header_line_item. (This component is currently unused.)
 const ITEM_TYPE_OPTIONS = [
-  { value: 'GENERAL_ITEMS', label: 'General Items' },
+  {
+ value: 'GENERAL_ITEMS',
+label: 'General Items' 
+},
 ]
 
 const EMPTY_ROW = {
@@ -61,7 +64,10 @@ const LineItemFormRow = ({
   const [showSpec,     setShowSpec]     = useState(false)
   const [selectedItem, setSelectedItem] = useState(null)
 
-  const set = (k, v) => setRow((r) => ({ ...r, [k]: v }))
+  const set = (k, v) => setRow((r) => ({
+ ...r,
+[k]: v 
+}))
 
   // ── Re-initialise if rowKey changes (new row triggered from parent) ─────────
   useEffect(() => {
@@ -77,7 +83,11 @@ const LineItemFormRow = ({
     let cancelled = false
     const load = async () => {
       setLoadingItems(true)
-      setRow((r) => ({ ...r, requisition_item: '', unit: '' }))
+      setRow((r) => ({
+ ...r,
+requisition_item: '',
+unit: '' 
+}))
       setSelectedItem(null)
       setItemSearch('')
       try {
@@ -145,7 +155,10 @@ const LineItemFormRow = ({
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <>
-      <tr style={{ backgroundColor: 'var(--bs-primary-bg-subtle)', verticalAlign: 'middle' }}>
+      <tr style={{
+ backgroundColor: 'var(--bs-primary-bg-subtle)',
+verticalAlign: 'middle' 
+}}>
         {/* # placeholder */}
         <td className="text-muted ps-2" style={{ width: 36 }}>
           <IconifyIcon icon="solar:add-circle-broken" className="text-primary" />
@@ -304,14 +317,21 @@ const LineItemFormRow = ({
         </td>
 
         {/* Spec toggle + Save/Cancel actions */}
-        <td style={{ whiteSpace: 'nowrap', minWidth: 110 }}>
+        <td style={{
+ whiteSpace: 'nowrap',
+minWidth: 110 
+}}>
           <div className="d-flex gap-1 align-items-center">
             <AppButton
               variant="outline-secondary"
               size="sm"
               title={showSpec ? 'Hide specification' : 'Add specification'}
               onClick={() => setShowSpec((s) => !s)}
-              style={{ width: 28, height: 28, padding: 0 }}>
+              style={{
+ width: 28,
+height: 28,
+padding: 0 
+}}>
               <IconifyIcon icon={showSpec ? 'solar:eye-closed-broken' : 'solar:document-add-broken'} className="fs-16" />
             </AppButton>
             <AppButton
@@ -320,9 +340,16 @@ const LineItemFormRow = ({
               title="Save line item"
               onClick={handleSave}
               disabled={!canSave}
-              style={{ width: 28, height: 28, padding: 0 }}>
+              style={{
+ width: 28,
+height: 28,
+padding: 0 
+}}>
               {submitting
-                ? <Spinner size="sm" style={{ width: 12, height: 12 }} />
+                ? <Spinner size="sm" style={{
+ width: 12,
+height: 12 
+}} />
                 : <IconifyIcon icon="solar:check-circle-broken" className="fs-16" />}
             </AppButton>
             <AppButton
@@ -331,7 +358,11 @@ const LineItemFormRow = ({
               title="Cancel"
               onClick={onCancel}
               disabled={submitting}
-              style={{ width: 28, height: 28, padding: 0 }}>
+              style={{
+ width: 28,
+height: 28,
+padding: 0 
+}}>
               <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
             </AppButton>
           </div>
@@ -350,7 +381,10 @@ const LineItemFormRow = ({
               placeholder="Technical specification (optional)…"
               value={row.specification}
               onChange={(e) => set('specification', e.target.value)}
-              style={{ fontSize: '0.78rem', resize: 'vertical' }}
+              style={{
+ fontSize: '0.78rem',
+resize: 'vertical' 
+}}
             />
           </td>
         </tr>

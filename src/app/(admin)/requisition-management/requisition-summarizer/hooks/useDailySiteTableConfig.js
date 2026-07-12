@@ -173,7 +173,10 @@ export const useDailySiteTableConfig = ({
                   value={editRemarks}
                   onChange={(e) => setEditRemarks(e.target.value)}
                   disabled={rowUpdating}
-                  style={{ fontSize: '0.78rem', minHeight: '2.6rem' }}
+                  style={{
+ fontSize: '0.78rem',
+minHeight: '2.6rem' 
+}}
                 />
               </div>
             )
@@ -221,7 +224,11 @@ export const useDailySiteTableConfig = ({
               onClick={() => handleSaveRow(row.id)}
               disabled={rowUpdating}
               className="d-inline-flex align-items-center justify-content-center"
-              style={{ width: '32px', height: '32px', padding: 0 }}>
+              style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}>
               {rowUpdating ? (
                 <span className="spinner-border spinner-border-sm" />
               ) : (
@@ -235,7 +242,11 @@ export const useDailySiteTableConfig = ({
               onClick={handleCancelEdit}
               disabled={rowUpdating}
               className="d-inline-flex align-items-center justify-content-center"
-              style={{ width: '32px', height: '32px', padding: 0 }}>
+              style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}>
               <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
             </Button>
           </div>
@@ -278,6 +289,9 @@ export const useDailySiteTableConfig = ({
     ],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 export default useDailySiteTableConfig

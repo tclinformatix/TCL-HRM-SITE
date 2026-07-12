@@ -76,6 +76,9 @@ export const useChequeBookTableConfig = ({
     [canUpdate, canAuditView, setLeavesBook, setEditBook, setBookToClose, handleShowRecordHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 

@@ -58,7 +58,11 @@ const TerminationSignatoryPage = () => {
         is_management: false
     });
     const [formErrors, setFormErrors] = useState({});
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Search states for dropdowns
     const [createEmployeeSearch, setCreateEmployeeSearch] = useState('');
@@ -77,23 +81,55 @@ const TerminationSignatoryPage = () => {
 
 
     const SIGNATORY_LAYER_CHOICES = [
-        { value: 1, label: 'Layer 1' },
-        { value: 2, label: 'Layer 2' },
-        { value: 3, label: 'Layer 3' },
-        { value: 4, label: 'Layer 4' },
-        { value: 5, label: 'Layer 5' }
+        {
+ value: 1,
+label: 'Layer 1' 
+},
+        {
+ value: 2,
+label: 'Layer 2' 
+},
+        {
+ value: 3,
+label: 'Layer 3' 
+},
+        {
+ value: 4,
+label: 'Layer 4' 
+},
+        {
+ value: 5,
+label: 'Layer 5' 
+}
     ];
 
     const ROLE_FILTER_CHOICES = [
-        { value: 'dept_head', label: 'Department Head' },
-        { value: 'hr', label: 'HR' },
-        { value: 'management', label: 'Management' }
+        {
+ value: 'dept_head',
+label: 'Department Head' 
+},
+        {
+ value: 'hr',
+label: 'HR' 
+},
+        {
+ value: 'management',
+label: 'Management' 
+}
     ];
 
     // Helper functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const formatDate = (dateString) => {
@@ -251,12 +287,18 @@ const TerminationSignatoryPage = () => {
         });
 
         if (formErrors[name]) {
-            setFormErrors(prev => ({ ...prev, [name]: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+[name]: '' 
+}));
         }
 
         // Clear roles error when any role is selected
         if ((name === 'is_dept_head' || name === 'is_hr' || name === 'is_management') && checked) {
-            setFormErrors(prev => ({ ...prev, roles: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+roles: '' 
+}));
         }
     };
 
@@ -511,7 +553,11 @@ const TerminationSignatoryPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -808,9 +854,15 @@ const TerminationSignatoryPage = () => {
                                         data={employees}
                                         value={formData.signatory}
                                         onChange={(value, item) => {
-                                            setFormData(prev => ({ ...prev, signatory: value }));
+                                            setFormData(prev => ({
+ ...prev,
+signatory: value 
+}));
                                             if (formErrors.signatory) {
-                                                setFormErrors(prev => ({ ...prev, signatory: '' }));
+                                                setFormErrors(prev => ({
+ ...prev,
+signatory: '' 
+}));
                                             }
                                         }}
                                         searchValue={createEmployeeSearch}
@@ -857,9 +909,15 @@ const TerminationSignatoryPage = () => {
                                         data={departments}
                                         value={formData.signatory_department}
                                         onChange={(value, item) => {
-                                            setFormData(prev => ({ ...prev, signatory_department: value }));
+                                            setFormData(prev => ({
+ ...prev,
+signatory_department: value 
+}));
                                             if (formErrors.signatory_department) {
-                                                setFormErrors(prev => ({ ...prev, signatory_department: '' }));
+                                                setFormErrors(prev => ({
+ ...prev,
+signatory_department: '' 
+}));
                                             }
                                         }}
                                         searchValue={createDepartmentSearch}
@@ -986,9 +1044,15 @@ const TerminationSignatoryPage = () => {
                                         data={employees}
                                         value={formData.signatory}
                                         onChange={(value, item) => {
-                                            setFormData(prev => ({ ...prev, signatory: value }));
+                                            setFormData(prev => ({
+ ...prev,
+signatory: value 
+}));
                                             if (formErrors.signatory) {
-                                                setFormErrors(prev => ({ ...prev, signatory: '' }));
+                                                setFormErrors(prev => ({
+ ...prev,
+signatory: '' 
+}));
                                             }
                                         }}
                                         searchValue={editEmployeeSearch}
@@ -1035,9 +1099,15 @@ const TerminationSignatoryPage = () => {
                                         data={departments}
                                         value={formData.signatory_department}
                                         onChange={(value, item) => {
-                                            setFormData(prev => ({ ...prev, signatory_department: value }));
+                                            setFormData(prev => ({
+ ...prev,
+signatory_department: value 
+}));
                                             if (formErrors.signatory_department) {
-                                                setFormErrors(prev => ({ ...prev, signatory_department: '' }));
+                                                setFormErrors(prev => ({
+ ...prev,
+signatory_department: '' 
+}));
                                             }
                                         }}
                                         searchValue={editDepartmentSearch}

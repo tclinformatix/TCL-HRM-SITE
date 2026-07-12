@@ -45,7 +45,10 @@ const UomPage = () => {
     {
       companies: [],
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // 3. Fetch list hook
@@ -180,7 +183,10 @@ const UomPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={(row) => router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${company}`)}

@@ -49,19 +49,41 @@ const LoanTypePage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Constants for choices
     const REPAYMENT_TYPE_CHOICES = [
-        { value: 'MONTHLY', label: 'Monthly Installments' },
-        { value: 'QUARTERLY', label: 'Quarterly Installments' },
-        { value: 'LUMP_SUM', label: 'Lump Sum' },
-        { value: 'DEDUCTION', label: 'Salary Deduction' }
+        {
+ value: 'MONTHLY',
+label: 'Monthly Installments' 
+},
+        {
+ value: 'QUARTERLY',
+label: 'Quarterly Installments' 
+},
+        {
+ value: 'LUMP_SUM',
+label: 'Lump Sum' 
+},
+        {
+ value: 'DEDUCTION',
+label: 'Salary Deduction' 
+}
     ];
 
     const MAX_LOAN_CALCULATION_CHOICES = [
-        { value: 'FIXED', label: 'Fixed Amount' },
-        { value: 'PERCENTAGE', label: 'Percentage of Salary' }
+        {
+ value: 'FIXED',
+label: 'Fixed Amount' 
+},
+        {
+ value: 'PERCENTAGE',
+label: 'Percentage of Salary' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -88,8 +110,16 @@ const LoanTypePage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -479,7 +509,11 @@ const LoanTypePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

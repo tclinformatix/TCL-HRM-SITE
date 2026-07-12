@@ -184,7 +184,10 @@ export default function ResponsesModal({
                   options={kindOptions}
                   value={form.response_kind || ''}
                   label="Kind"
-                  onChange={(e) => setForm((f) => ({ ...f, response_kind: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+response_kind: e.target.value 
+}))}
                   showIcon={false}
                   hidePlaceholderOption
                 />
@@ -195,7 +198,10 @@ export default function ResponsesModal({
                   as="textarea"
                   rows={2}
                   value={form.action_description || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, action_description: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+action_description: e.target.value 
+}))}
                   placeholder="Describe the action to be taken..."
                 />
               </Col>
@@ -204,7 +210,10 @@ export default function ResponsesModal({
                   options={employeeOptions}
                   value={form.owner || ''}
                   label="Owner"
-                  onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+owner: e.target.value 
+}))}
                   placeholder="Select Owner"
                   showIcon={false}
                 />
@@ -215,7 +224,10 @@ export default function ResponsesModal({
                 <Form.Control
                   type="date"
                   value={form.due_date || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, due_date: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+due_date: e.target.value 
+}))}
                 />
               </Col>
               <Col md={3}>
@@ -223,7 +235,10 @@ export default function ResponsesModal({
                   options={statusOptions}
                   value={form.status || ''}
                   label="Status"
-                  onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+status: e.target.value 
+}))}
                   showIcon={false}
                   hidePlaceholderOption
                 />
@@ -234,7 +249,10 @@ export default function ResponsesModal({
                   type="number"
                   step="0.001"
                   value={form.cost_estimate || ''}
-                  onChange={(e) => setForm((f) => ({ ...f, cost_estimate: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+cost_estimate: e.target.value 
+}))}
                   placeholder="0.000"
                 />
               </Col>
@@ -243,7 +261,10 @@ export default function ResponsesModal({
                   options={effectivenessOptions}
                   value={form.effectiveness || ''}
                   label="Effectiveness"
-                  onChange={(e) => setForm((f) => ({ ...f, effectiveness: e.target.value }))}
+                  onChange={(e) => setForm((f) => ({
+ ...f,
+effectiveness: e.target.value 
+}))}
                   showIcon={false}
                   hidePlaceholderOption
                 />
@@ -256,7 +277,10 @@ export default function ResponsesModal({
                     as="textarea"
                     rows={2}
                     value={form.trigger_condition || ''}
-                    onChange={(e) => setForm((f) => ({ ...f, trigger_condition: e.target.value }))}
+                    onChange={(e) => setForm((f) => ({
+ ...f,
+trigger_condition: e.target.value 
+}))}
                     placeholder="e.g. Vendor delay confirmed > 7 days"
                   />
                 </Col>

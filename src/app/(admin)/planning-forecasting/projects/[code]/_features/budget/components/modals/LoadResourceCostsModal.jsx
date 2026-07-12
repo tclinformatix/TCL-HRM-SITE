@@ -29,7 +29,10 @@ export default function LoadResourceCostsModal({
   } = useModuleUtils(
     fetchUtils,
     {
-      project_schedule: { default: [], deps: [projectCode] },
+      project_schedule: {
+ default: [],
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )

@@ -103,5 +103,8 @@ export const useHrLeaveRequestsTableConfig = ({
         }
     ], [uiPermissions, submitting, downloadingPDF, handleConfirmAction, handleDownloadIndividualPDF, router, searchParams]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

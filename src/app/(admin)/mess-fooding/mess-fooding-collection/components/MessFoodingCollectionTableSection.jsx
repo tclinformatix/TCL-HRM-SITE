@@ -58,12 +58,18 @@ function MessFoodingCollectionTableSection({
 
   useEffect(() => {
     if (showQuickAdd && !quickAddData.date && selectedPeriodDetails?.start_date) {
-      setQuickAddData(prev => ({ ...prev, date: selectedPeriodDetails.start_date }))
+      setQuickAddData(prev => ({
+ ...prev,
+date: selectedPeriodDetails.start_date 
+}))
     }
   }, [showQuickAdd, selectedPeriodDetails, quickAddData.date])
 
   const handleQuickAddChange = (field, value) => {
-    setQuickAddData(prev => ({ ...prev, [field]: value }))
+    setQuickAddData(prev => ({
+ ...prev,
+[field]: value 
+}))
   }
 
   const handleSave = async (e) => {
@@ -71,7 +77,11 @@ function MessFoodingCollectionTableSection({
     if (!quickAddData.employee || !quickAddData.date || !quickAddData.amount) return
     const success = await onSaveQuickAdd(quickAddData)
     if (success) {
-      setQuickAddData({ employee: '', date: selectedPeriodDetails?.start_date || '', amount: '' })
+      setQuickAddData({
+ employee: '',
+date: selectedPeriodDetails?.start_date || '',
+amount: '' 
+})
     }
   }
 

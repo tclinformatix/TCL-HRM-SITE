@@ -34,12 +34,36 @@ const RfqFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'supplier', label: 'Supplier', options: supplierOptions },
-    { key: 'raised_requisition_for_po', label: 'Raised Requisition', options: raisedRequisitionOptions },
-    { key: 'po', label: 'Purchase Order', options: purchaseOrderOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'supplier',
+label: 'Supplier',
+options: supplierOptions 
+},
+    {
+ key: 'raised_requisition_for_po',
+label: 'Raised Requisition',
+options: raisedRequisitionOptions 
+},
+    {
+ key: 'po',
+label: 'Purchase Order',
+options: purchaseOrderOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -167,7 +191,10 @@ const RfqFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />

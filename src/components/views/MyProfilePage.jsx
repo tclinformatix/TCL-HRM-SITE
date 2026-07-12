@@ -50,7 +50,11 @@ const MyProfilePage = () => {
   });
 
   // Alerts
-  const [alert, setAlert] = useState({ show: false, type: '', message: '' });
+  const [alert, setAlert] = useState({
+ show: false,
+type: '',
+message: '' 
+});
 
   const formatDate = (dateString) => {
     if (!dateString) return 'N/A';
@@ -77,8 +81,16 @@ const MyProfilePage = () => {
   };
 
   const showAlert = (type, message) => {
-    setAlert({ show: true, type, message });
-    setTimeout(() => setAlert({ show: false, type: '', message: '' }), 5000);
+    setAlert({
+ show: true,
+type,
+message 
+});
+    setTimeout(() => setAlert({
+ show: false,
+type: '',
+message: '' 
+}), 5000);
   };
 
   const handleEditProfile = () => {
@@ -131,7 +143,11 @@ const MyProfilePage = () => {
       );
 
       setShowPasswordModal(false);
-      setPasswordForm({ current_password: '', new_password: '', confirm_password: '' });
+      setPasswordForm({
+ current_password: '',
+new_password: '',
+confirm_password: '' 
+});
       showAlert('success', 'Password changed successfully!');
 
     } catch (error) {
@@ -172,7 +188,11 @@ const MyProfilePage = () => {
     <div className="container-fluid">
       {/* Alert */}
       {alert.show && (
-        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, type: '', message: '' })}>
+        <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+type: '',
+message: '' 
+})}>
           {alert.message}
         </Alert>
       )}
@@ -228,7 +248,10 @@ const MyProfilePage = () => {
                 ) : (
                   <div
                     className="rounded-circle border border-3 border-light shadow bg-primary d-flex align-items-center justify-content-center mx-auto"
-                    style={{ width: '120px', height: '120px' }}
+                    style={{
+ width: '120px',
+height: '120px' 
+}}
                   >
                     <IconifyIcon icon="solar:user-broken" className="text-white" style={{ fontSize: '60px' }} />
                   </div>
@@ -524,7 +547,10 @@ const MyProfilePage = () => {
                   <Form.Control
                     type="text"
                     value={editForm.employee_first_name}
-                    onChange={(e) => setEditForm({ ...editForm, employee_first_name: e.target.value })}
+                    onChange={(e) => setEditForm({
+ ...editForm,
+employee_first_name: e.target.value 
+})}
                     required
                   />
                 </Form.Group>
@@ -535,7 +561,10 @@ const MyProfilePage = () => {
                   <Form.Control
                     type="text"
                     value={editForm.employee_last_name}
-                    onChange={(e) => setEditForm({ ...editForm, employee_last_name: e.target.value })}
+                    onChange={(e) => setEditForm({
+ ...editForm,
+employee_last_name: e.target.value 
+})}
                     required
                   />
                 </Form.Group>
@@ -546,7 +575,10 @@ const MyProfilePage = () => {
                   <Form.Control
                     type="text"
                     value={editForm.employee_middle_name}
-                    onChange={(e) => setEditForm({ ...editForm, employee_middle_name: e.target.value })}
+                    onChange={(e) => setEditForm({
+ ...editForm,
+employee_middle_name: e.target.value 
+})}
                   />
                 </Form.Group>
               </Col>
@@ -556,7 +588,10 @@ const MyProfilePage = () => {
                   <Form.Control
                     type="file"
                     accept="image/*"
-                    onChange={(e) => setEditForm({ ...editForm, employee_profile_picture: e.target.files[0] })}
+                    onChange={(e) => setEditForm({
+ ...editForm,
+employee_profile_picture: e.target.files[0] 
+})}
                   />
                   <Form.Text className="text-muted">
                     Choose a new profile picture to update your current photo.
@@ -595,7 +630,10 @@ const MyProfilePage = () => {
               <Form.Control
                 type="password"
                 value={passwordForm.current_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, current_password: e.target.value })}
+                onChange={(e) => setPasswordForm({
+ ...passwordForm,
+current_password: e.target.value 
+})}
                 required
               />
             </Form.Group>
@@ -604,7 +642,10 @@ const MyProfilePage = () => {
               <Form.Control
                 type="password"
                 value={passwordForm.new_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, new_password: e.target.value })}
+                onChange={(e) => setPasswordForm({
+ ...passwordForm,
+new_password: e.target.value 
+})}
                 required
                 minLength={8}
               />
@@ -614,7 +655,10 @@ const MyProfilePage = () => {
               <Form.Control
                 type="password"
                 value={passwordForm.confirm_password}
-                onChange={(e) => setPasswordForm({ ...passwordForm, confirm_password: e.target.value })}
+                onChange={(e) => setPasswordForm({
+ ...passwordForm,
+confirm_password: e.target.value 
+})}
                 required
                 minLength={8}
               />

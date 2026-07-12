@@ -91,7 +91,10 @@ export const useLessonTableConfig = ({
     [onView, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useLessonTableConfig

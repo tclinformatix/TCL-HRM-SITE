@@ -70,21 +70,48 @@ const PayrollApprovalPage = () => {
     const [pendingOverrideAction, setPendingOverrideAction] = useState(null);
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' },
-        { value: 'Bypassed', label: 'Bypassed' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'Bypassed',
+label: 'Bypassed' 
+}
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // API Functions
@@ -509,7 +536,12 @@ const PayrollApprovalPage = () => {
         }));
 
         filtered.sort((a, b) => {
-            const statusOrder = { 'Pending': 0, 'Approved': 1, 'Rejected': 2, 'Bypassed': 3 };
+            const statusOrder = {
+ 'Pending': 0,
+'Approved': 1,
+'Rejected': 2,
+'Bypassed': 3 
+};
             const aOrder = statusOrder[a.status] ?? 2;
             const bOrder = statusOrder[b.status] ?? 2;
             return aOrder - bOrder;
@@ -612,7 +644,11 @@ const PayrollApprovalPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1300,7 +1336,10 @@ const PayrollApprovalPage = () => {
                             Payroll Run View (Read Only)
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {loadingPayrollData && (
                             <div className="text-center py-3">
                                 <Spinner animation="border" size="sm" variant="primary" />

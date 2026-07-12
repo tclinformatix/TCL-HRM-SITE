@@ -28,15 +28,37 @@ const WarehouseFilters = ({
   }, [filters])
 
   const activeOptions = [
-    { value: 'true', label: 'Active' },
-    { value: 'false', label: 'Inactive' },
+    {
+ value: 'true',
+label: 'Active' 
+},
+    {
+ value: 'false',
+label: 'Inactive' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'warehouse_type', label: 'Warehouse Type', options: warehouseTypeOptions },
-    { key: 'project_id', label: 'Project', options: projectOptions },
-    { key: 'cost_center_id', label: 'Cost Center', options: costCenterOptions },
-    { key: 'is_active', label: 'Status', options: activeOptions },
+    {
+ key: 'warehouse_type',
+label: 'Warehouse Type',
+options: warehouseTypeOptions 
+},
+    {
+ key: 'project_id',
+label: 'Project',
+options: projectOptions 
+},
+    {
+ key: 'cost_center_id',
+label: 'Cost Center',
+options: costCenterOptions 
+},
+    {
+ key: 'is_active',
+label: 'Status',
+options: activeOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -135,7 +157,10 @@ const WarehouseFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Warehouse

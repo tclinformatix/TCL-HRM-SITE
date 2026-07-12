@@ -69,7 +69,11 @@ const CompanyTerminationPage = () => {
         employee_comments: ''
     });
     const [formErrors, setFormErrors] = useState({});
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
@@ -80,58 +84,168 @@ const CompanyTerminationPage = () => {
 
     // Options
     const TERMINATION_TYPES = [
-        { value: 'termination_by_company', label: 'Termination by Company' },
-        { value: 'mutual_agreement', label: 'Mutual Agreement' },
-        { value: 'early_retirement', label: 'Early Retirement' },
-        { value: 'voluntary_redundancy', label: 'Voluntary Redundancy' },
-        { value: 'end_of_contract', label: 'End of Contract' }
+        {
+ value: 'termination_by_company',
+label: 'Termination by Company' 
+},
+        {
+ value: 'mutual_agreement',
+label: 'Mutual Agreement' 
+},
+        {
+ value: 'early_retirement',
+label: 'Early Retirement' 
+},
+        {
+ value: 'voluntary_redundancy',
+label: 'Voluntary Redundancy' 
+},
+        {
+ value: 'end_of_contract',
+label: 'End of Contract' 
+}
     ];
 
     const TERMINATION_REASONS = [
-        { value: 'performance_issues', label: 'Performance Issues' },
-        { value: 'misconduct', label: 'Misconduct' },
-        { value: 'violation_of_policy', label: 'Violation of Company Policy' },
-        { value: 'redundancy', label: 'Redundancy' },
-        { value: 'cost_cutting', label: 'Cost Cutting' },
-        { value: 'restructuring', label: 'Company Restructuring' },
-        { value: 'attendance_issues', label: 'Attendance Issues' },
-        { value: 'insubordination', label: 'Insubordination' },
-        { value: 'breach_of_contract', label: 'Breach of Contract' },
-        { value: 'mutual_agreement', label: 'Mutual Agreement' },
-        { value: 'early_retirement_mutual', label: 'Early Retirement (Mutual)' },
-        { value: 'voluntary_redundancy_mutual', label: 'Voluntary Redundancy' },
-        { value: 'settlement', label: 'Settlement' },
-        { value: 'contract_completion', label: 'Contract Completion' },
-        { value: 'other', label: 'Other' }
+        {
+ value: 'performance_issues',
+label: 'Performance Issues' 
+},
+        {
+ value: 'misconduct',
+label: 'Misconduct' 
+},
+        {
+ value: 'violation_of_policy',
+label: 'Violation of Company Policy' 
+},
+        {
+ value: 'redundancy',
+label: 'Redundancy' 
+},
+        {
+ value: 'cost_cutting',
+label: 'Cost Cutting' 
+},
+        {
+ value: 'restructuring',
+label: 'Company Restructuring' 
+},
+        {
+ value: 'attendance_issues',
+label: 'Attendance Issues' 
+},
+        {
+ value: 'insubordination',
+label: 'Insubordination' 
+},
+        {
+ value: 'breach_of_contract',
+label: 'Breach of Contract' 
+},
+        {
+ value: 'mutual_agreement',
+label: 'Mutual Agreement' 
+},
+        {
+ value: 'early_retirement_mutual',
+label: 'Early Retirement (Mutual)' 
+},
+        {
+ value: 'voluntary_redundancy_mutual',
+label: 'Voluntary Redundancy' 
+},
+        {
+ value: 'settlement',
+label: 'Settlement' 
+},
+        {
+ value: 'contract_completion',
+label: 'Contract Completion' 
+},
+        {
+ value: 'other',
+label: 'Other' 
+}
     ];
 
     const INITIATED_BY_CHOICES = [
-        { value: 'department_head', label: 'Department Head' },
-        { value: 'hr_department', label: 'HR Department' },
-        { value: 'management', label: 'Management' }
+        {
+ value: 'department_head',
+label: 'Department Head' 
+},
+        {
+ value: 'hr_department',
+label: 'HR Department' 
+},
+        {
+ value: 'management',
+label: 'Management' 
+}
     ];
 
     const STATUS_CHOICES = [
-        { value: 'initiated', label: 'Initiated' },
-        { value: 'pending_approval', label: 'Pending Approval' },
-        { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' },
-        { value: 'completed', label: 'Completed' },
-        { value: 'cancelled', label: 'Cancelled' }
+        {
+ value: 'initiated',
+label: 'Initiated' 
+},
+        {
+ value: 'pending_approval',
+label: 'Pending Approval' 
+},
+        {
+ value: 'approved',
+label: 'Approved' 
+},
+        {
+ value: 'rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'completed',
+label: 'Completed' 
+},
+        {
+ value: 'cancelled',
+label: 'Cancelled' 
+}
     ];
 
     const NOTICE_PERIOD_TYPES = [
-        { value: 'standard', label: 'Standard Notice Period' },
-        { value: 'payment_in_lieu', label: 'Payment in Lieu of Notice' },
-        { value: 'immediate', label: 'Immediate Termination' },
-        { value: 'extended', label: 'Extended Notice Period' },
-        { value: 'negotiated', label: 'Negotiated Notice Period' }
+        {
+ value: 'standard',
+label: 'Standard Notice Period' 
+},
+        {
+ value: 'payment_in_lieu',
+label: 'Payment in Lieu of Notice' 
+},
+        {
+ value: 'immediate',
+label: 'Immediate Termination' 
+},
+        {
+ value: 'extended',
+label: 'Extended Notice Period' 
+},
+        {
+ value: 'negotiated',
+label: 'Negotiated Notice Period' 
+}
     ];
 
     // Helper functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const getStatusBadge = (status) => {
@@ -328,11 +442,18 @@ const CompanyTerminationPage = () => {
 
         // Clear payment amount when notice type changes from payment_in_lieu
         if (name === 'notice_period_type' && value !== 'payment_in_lieu') {
-            setFormData(prev => ({ ...prev, [name]: processedValue, payment_in_lieu_amount: '' }));
+            setFormData(prev => ({
+ ...prev,
+[name]: processedValue,
+payment_in_lieu_amount: '' 
+}));
         }
 
         if (formErrors[name]) {
-            setFormErrors(prev => ({ ...prev, [name]: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+[name]: '' 
+}));
         }
     };
 
@@ -582,7 +703,11 @@ const CompanyTerminationPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -825,7 +950,10 @@ const CompanyTerminationPage = () => {
                             Create Company Termination Request
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>
@@ -840,7 +968,10 @@ const CompanyTerminationPage = () => {
                                                     setEmployeeSearch(e.target.value);
                                                     setShowEmployeeDropdown(true);
                                                     if (formData.employee) {
-                                                        setFormData(prev => ({ ...prev, employee: '' }));
+                                                        setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                     }
                                                 }}
                                                 onFocus={() => setShowEmployeeDropdown(true)}
@@ -849,7 +980,11 @@ const CompanyTerminationPage = () => {
                                             {showEmployeeDropdown && (
                                                 <div
                                                     className="position-absolute w-100 bg-white border rounded shadow-sm mt-1"
-                                                    style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}
+                                                    style={{
+ zIndex: 1050,
+maxHeight: '200px',
+overflowY: 'auto' 
+}}
                                                 >
                                                     {filteredEmployees.length > 0 ? (
                                                         filteredEmployees.map(employee => (
@@ -860,11 +995,17 @@ const CompanyTerminationPage = () => {
                                                                 onClick={() => {
                                                                     const employeeId = employee.employee_id || employee.id;
                                                                     const employeeName = `${employee.employee_full_name || ''}`.trim();
-                                                                    setFormData(prev => ({ ...prev, employee: employeeId }));
+                                                                    setFormData(prev => ({
+ ...prev,
+employee: employeeId 
+}));
                                                                     setEmployeeSearch(`${employeeName} (${employeeId})`);
                                                                     setShowEmployeeDropdown(false);
                                                                     if (formErrors.employee) {
-                                                                        setFormErrors(prev => ({ ...prev, employee: '' }));
+                                                                        setFormErrors(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                                     }
                                                                 }}
                                                                 onMouseEnter={(e) => e.target.style.backgroundColor = '#f8f9fa'}
@@ -1118,7 +1259,10 @@ const CompanyTerminationPage = () => {
                             Edit Company Termination Request
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>

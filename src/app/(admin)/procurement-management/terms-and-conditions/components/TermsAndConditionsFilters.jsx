@@ -27,11 +27,21 @@ const TermsAndConditionsFilters = ({
   }, [filters])
 
   const statusOptions = [
-    { label: 'Active', value: 'true' },
-    { label: 'Inactive', value: 'false' },
+    {
+ label: 'Active',
+value: 'true' 
+},
+    {
+ label: 'Inactive',
+value: 'false' 
+},
   ]
 
-  const filterFieldMeta = [{ key: 'is_active', label: 'Status', options: statusOptions }]
+  const filterFieldMeta = [{
+ key: 'is_active',
+label: 'Status',
+options: statusOptions 
+}]
 
   const appliedFilters = useMemo(() => {
     return filterFieldMeta
@@ -87,7 +97,10 @@ const TermsAndConditionsFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />

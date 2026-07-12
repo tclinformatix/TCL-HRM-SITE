@@ -58,7 +58,10 @@ const AssetMaintenancePlanModal = ({
   }, [log, assetOptions])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   // 6. Live Service Date Warning calculation

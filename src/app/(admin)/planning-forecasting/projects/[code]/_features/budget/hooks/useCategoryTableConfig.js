@@ -66,7 +66,10 @@ export const useCategoryTableConfig = ({
     [onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useCategoryTableConfig

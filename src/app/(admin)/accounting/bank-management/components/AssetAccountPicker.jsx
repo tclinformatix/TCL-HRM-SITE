@@ -110,11 +110,18 @@ const AssetAccountPicker = ({
               onFocus={() => setOpen(true)}
               style={{ minHeight: 42 }}
             />
-            {loading && <Spinner animation="border" size="sm" className="position-absolute" style={{ right: 10, top: 12 }} />}
+            {loading && <Spinner animation="border" size="sm" className="position-absolute" style={{
+ right: 10,
+top: 12 
+}} />}
           </div>
 
           {open && query.trim().length >= 1 && (
-            <ListGroup className="position-absolute w-100 shadow-sm" style={{ zIndex: 1056, maxHeight: 240, overflowY: 'auto' }}>
+            <ListGroup className="position-absolute w-100 shadow-sm" style={{
+ zIndex: 1056,
+maxHeight: 240,
+overflowY: 'auto' 
+}}>
               {results.length === 0 && !loading ? (
                 <ListGroup.Item className="text-muted small">No matching ASSET accounts for “{query}”.</ListGroup.Item>
               ) : (

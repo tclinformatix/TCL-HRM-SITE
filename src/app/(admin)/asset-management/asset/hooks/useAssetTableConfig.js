@@ -64,7 +64,10 @@ export const useAssetTableConfig = ({
           if (value === null || value === undefined || value === '') return '—'
           return (
             <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)}
+              {new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+}).format(value)}
             </span>
           )
         },
@@ -104,5 +107,8 @@ export const useAssetTableConfig = ({
     [recordHistory, setSelectedAsset, setDeleteError, setShowDeleteModal],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

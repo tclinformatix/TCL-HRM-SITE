@@ -37,7 +37,10 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
       const y = Math.max(0, Math.min((ev.clientY - board.top) / scale, ph))
       const rx = Math.round(x * 10) / 10
       const ry = Math.round(y * 10) / 10
-      setDrag({ x: rx, y: ry })
+      setDrag({
+ x: rx,
+y: ry 
+})
       onDrag(f.key, rx, ry)
     }
     const up = () => {
@@ -53,8 +56,12 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
   return (
     <div
       style={{
-        position: 'relative', width: w, height: h, flex: '0 0 auto',
-        border: '1px solid #cfd4da', borderRadius: 6,
+        position: 'relative',
+width: w,
+height: h,
+flex: '0 0 auto',
+        border: '1px solid #cfd4da',
+borderRadius: 6,
         background: '#fff',
         overflow: 'hidden',
       }}
@@ -63,26 +70,44 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
       {guides.map((g, i) => {
         if (g.type === 'rect') {
           return <div key={`g${i}`} style={{
-            position: 'absolute', left: g.x * scale, top: g.y * scale,
-            width: g.w * scale, height: g.h * scale,
-            border: '1px dashed #c9ccd1', borderRadius: 2, pointerEvents: 'none',
+            position: 'absolute',
+left: g.x * scale,
+top: g.y * scale,
+            width: g.w * scale,
+height: g.h * scale,
+            border: '1px dashed #c9ccd1',
+borderRadius: 2,
+pointerEvents: 'none',
           }} />
         }
         if (g.type === 'line') {
           return <div key={`g${i}`} style={{
-            position: 'absolute', left: g.x * scale, top: g.y * scale,
-            width: g.len * scale, height: 0,
-            borderBottom: '1px dashed #c9ccd1', pointerEvents: 'none',
+            position: 'absolute',
+left: g.x * scale,
+top: g.y * scale,
+            width: g.len * scale,
+height: 0,
+            borderBottom: '1px dashed #c9ccd1',
+pointerEvents: 'none',
           }} />
         }
         if (g.type === 'cells') {
           return (
-            <div key={`g${i}`} style={{ position: 'absolute', left: g.x * scale, top: g.y * scale, pointerEvents: 'none' }}>
+            <div key={`g${i}`} style={{
+ position: 'absolute',
+left: g.x * scale,
+top: g.y * scale,
+pointerEvents: 'none' 
+}}>
               {Array.from({ length: g.count }).map((_, c) => (
                 <div key={c} style={{
-                  position: 'absolute', left: c * (g.box_w + g.gap) * scale, top: 0,
-                  width: g.box_w * scale, height: g.box_h * scale,
-                  border: '1px dashed #c9ccd1', borderRadius: 2,
+                  position: 'absolute',
+left: c * (g.box_w + g.gap) * scale,
+top: 0,
+                  width: g.box_w * scale,
+height: g.box_h * scale,
+                  border: '1px dashed #c9ccd1',
+borderRadius: 2,
                 }} />
               ))}
             </div>
@@ -94,21 +119,77 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
       {/* Live edge measurements while dragging (distance to all 4 sides) */}
       {drag && (() => {
         const lx = drag.x * scale, ly = drag.y * scale
-        const lineStyle = { position: 'absolute', background: ACCENT, opacity: 0.6, pointerEvents: 'none' }
+        const lineStyle = {
+ position: 'absolute',
+background: ACCENT,
+opacity: 0.6,
+pointerEvents: 'none' 
+}
         const tagStyle = {
-          position: 'absolute', background: ACCENT, color: '#fff', fontSize: 9, lineHeight: '12px',
-          padding: '0 3px', borderRadius: 2, pointerEvents: 'none', whiteSpace: 'nowrap',
+          position: 'absolute',
+background: ACCENT,
+color: '#fff',
+fontSize: 9,
+lineHeight: '12px',
+          padding: '0 3px',
+borderRadius: 2,
+pointerEvents: 'none',
+whiteSpace: 'nowrap',
         }
         return (
           <>
-            <div style={{ ...lineStyle, left: 0, top: ly, width: lx, height: 1 }} />
-            <div style={{ ...lineStyle, left: lx, top: ly, width: w - lx, height: 1 }} />
-            <div style={{ ...lineStyle, left: lx, top: 0, width: 1, height: ly }} />
-            <div style={{ ...lineStyle, left: lx, top: ly, width: 1, height: h - ly }} />
-            <div style={{ ...tagStyle, left: lx / 2, top: ly, transform: 'translate(-50%,-50%)' }}>{dimLabel(drag.x)}</div>
-            <div style={{ ...tagStyle, left: lx + (w - lx) / 2, top: ly, transform: 'translate(-50%,-50%)' }}>{dimLabel(pw - drag.x)}</div>
-            <div style={{ ...tagStyle, left: lx, top: ly / 2, transform: 'translate(-50%,-50%)' }}>{dimLabel(drag.y)}</div>
-            <div style={{ ...tagStyle, left: lx, top: ly + (h - ly) / 2, transform: 'translate(-50%,-50%)' }}>{dimLabel(ph - drag.y)}</div>
+            <div style={{
+ ...lineStyle,
+left: 0,
+top: ly,
+width: lx,
+height: 1 
+}} />
+            <div style={{
+ ...lineStyle,
+left: lx,
+top: ly,
+width: w - lx,
+height: 1 
+}} />
+            <div style={{
+ ...lineStyle,
+left: lx,
+top: 0,
+width: 1,
+height: ly 
+}} />
+            <div style={{
+ ...lineStyle,
+left: lx,
+top: ly,
+width: 1,
+height: h - ly 
+}} />
+            <div style={{
+ ...tagStyle,
+left: lx / 2,
+top: ly,
+transform: 'translate(-50%,-50%)' 
+}}>{dimLabel(drag.x)}</div>
+            <div style={{
+ ...tagStyle,
+left: lx + (w - lx) / 2,
+top: ly,
+transform: 'translate(-50%,-50%)' 
+}}>{dimLabel(pw - drag.x)}</div>
+            <div style={{
+ ...tagStyle,
+left: lx,
+top: ly / 2,
+transform: 'translate(-50%,-50%)' 
+}}>{dimLabel(drag.y)}</div>
+            <div style={{
+ ...tagStyle,
+left: lx,
+top: ly + (h - ly) / 2,
+transform: 'translate(-50%,-50%)' 
+}}>{dimLabel(ph - drag.y)}</div>
           </>
         )
       })()}
@@ -134,9 +215,16 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
           const gap = Number(f.group_gap) || 0
           return (
             <div key={f.key} onMouseDown={(e) => startDrag(e, f)} onClick={() => onSelect?.(f.key)} title={f.key}
-              style={{ ...common, padding: 0 }}>
+              style={{
+ ...common,
+padding: 0 
+}}>
               {digits.split('').map((ch, i) => (
-                <span key={i} style={{ position: 'absolute', left: boxOffsetMm(i, spacing, gap) * scale, top: 0 }}>{ch}</span>
+                <span key={i} style={{
+ position: 'absolute',
+left: boxOffsetMm(i, spacing, gap) * scale,
+top: 0 
+}}>{ch}</span>
               ))}
             </div>
           )

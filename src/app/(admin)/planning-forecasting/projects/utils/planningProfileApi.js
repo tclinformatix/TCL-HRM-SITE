@@ -2,7 +2,11 @@ import { PLANNING_BASE, getHeaders, handleApiError } from '../../_shared/plannin
 
 const PROJECTS = `${PLANNING_BASE}/projects`
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
 
 export const planningProfileApi = {
   /** Returns the profile or throws (404) when none exists yet — caller treats 404 as "no profile". */

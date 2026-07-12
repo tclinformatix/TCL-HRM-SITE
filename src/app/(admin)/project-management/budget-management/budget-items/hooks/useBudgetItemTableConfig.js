@@ -108,6 +108,9 @@ export const useBudgetItemTableConfig = ({
         },
     ].filter(action => action.visible !== false), [uiPermissions, itemLoading, loadingItemId, openEditModal, openDeleteModal, openRecordConsumption, openRecordHistory]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };
 export default useBudgetItemTableConfig;

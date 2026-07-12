@@ -26,9 +26,27 @@ const BoqItemFilters = ({
     utilsLoading = false,
 }) => {
     const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'boqHeader', label: 'BOQ Header', value: boqHeader, options: boqHeaderOptions, onChange: onBoqHeaderChange },
-        { key: 'workBreakdown', label: 'Work Breakdown', value: workBreakdown, options: workBreakdownOptions, onChange: onWorkBreakdownChange },
+        {
+ key: 'project',
+label: 'Project',
+value: project,
+options: projectOptions,
+onChange: onProjectChange 
+},
+        {
+ key: 'boqHeader',
+label: 'BOQ Header',
+value: boqHeader,
+options: boqHeaderOptions,
+onChange: onBoqHeaderChange 
+},
+        {
+ key: 'workBreakdown',
+label: 'Work Breakdown',
+value: workBreakdown,
+options: workBreakdownOptions,
+onChange: onWorkBreakdownChange 
+},
     ];
 
     const appliedFilters = useMemo(() => {

@@ -12,7 +12,10 @@ export const formatNumber = (value, options = {}) => {
   }).format(getSafeNumber(value))
 }
 
-export const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+export const formatAmount = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
 
 export const ceilTo3Decimals = (value) => {
   const parsed = Number(value);
@@ -20,5 +23,8 @@ export const ceilTo3Decimals = (value) => {
 };
 
 export const formatCeil3Decimals = (value) => {
-  return formatNumber(ceilTo3Decimals(value), { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  return formatNumber(ceilTo3Decimals(value), {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
 };

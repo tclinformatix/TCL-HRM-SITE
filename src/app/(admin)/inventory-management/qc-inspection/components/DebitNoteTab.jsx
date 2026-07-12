@@ -27,10 +27,25 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     grns,
     suppliers,
   } = useModuleUtils(debitNoteApi.getUtils, {
-    statuses: { default: {}, key: 'debit_note_status', deps: [company] },
-    reasons: { default: {}, key: 'debit_note_reason_type', deps: [company] },
-    grns: { default: [], key: 'grn', deps: [company] },
-    suppliers: { default: [], deps: [company] },
+    statuses: {
+ default: {},
+key: 'debit_note_status',
+deps: [company] 
+},
+    reasons: {
+ default: {},
+key: 'debit_note_reason_type',
+deps: [company] 
+},
+    grns: {
+ default: [],
+key: 'grn',
+deps: [company] 
+},
+    suppliers: {
+ default: [],
+deps: [company] 
+},
   }, { skipMount: true })
 
   // Data List, Pagination, Loading & Fetch using global hook

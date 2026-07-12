@@ -132,5 +132,8 @@ export const useRfqDetailTableConfig = ({
     }
   ], [editingLineId, submitting, canEdit, can?.auditView, handleSaveLine, handleCancelEditLine, handleStartEditLine, setHistoryLineItemId, lineItemHistoryModal])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

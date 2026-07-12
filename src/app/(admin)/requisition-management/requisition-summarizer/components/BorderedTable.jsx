@@ -25,7 +25,11 @@ const ActionButton = memo(({ action, record }) => {
       onClick={() => onClick?.(record)}
       disabled={typeof disabled === 'function' ? disabled(record) : disabled}
       className="d-inline-flex align-items-center justify-content-center"
-      style={{ width: '32px', height: '32px', padding: 0 }}>
+      style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}>
       {icon && <IconifyIcon icon={icon} className="fs-18" />}
     </Button>
   )
@@ -82,7 +86,12 @@ const BorderedTable = ({
                   {col.label}
                 </th>
               ))}
-              {hasActions && <th style={{ ...thStyle, textAlign: 'end', width: 96, minWidth: 96 }}>Actions</th>}
+              {hasActions && <th style={{
+ ...thStyle,
+textAlign: 'end',
+width: 96,
+minWidth: 96 
+}}>Actions</th>}
             </tr>
           </thead>
         )}
@@ -104,7 +113,10 @@ const BorderedTable = ({
             data.map((record, idx) => (
               <tr
                 key={record.id ?? idx}
-                style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
+                style={{
+ verticalAlign: 'middle',
+cursor: onRowClick ? 'pointer' : 'default' 
+}}
                 onClick={(e) => onRowClick?.(record, e)}>
                 {columns.map((col) => {
                   const value = col.key != null ? record[col.key] : undefined
@@ -123,7 +135,11 @@ const BorderedTable = ({
                 })}
                 {hasActions && (
                   <td
-                    style={{ whiteSpace: 'nowrap', width: 96, minWidth: 96 }}
+                    style={{
+ whiteSpace: 'nowrap',
+width: 96,
+minWidth: 96 
+}}
                     onClick={(e) => e.stopPropagation?.()}>
                     <div className="d-flex gap-1 align-items-center justify-content-end">
                       {actions.map((action) => (

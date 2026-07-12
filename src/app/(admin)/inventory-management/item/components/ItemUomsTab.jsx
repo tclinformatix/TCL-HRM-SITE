@@ -171,7 +171,10 @@ const ItemUomsTab = ({ companyId, isActive = true }) => {
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={(row) => router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${companyId}`)}

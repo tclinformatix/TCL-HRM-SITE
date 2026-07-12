@@ -132,7 +132,10 @@ const HierarchyTab = ({ companyId }) => {
     if (!companyId) return
     setLoading(true)
     try {
-      const pf = await portfolioApi.list(companyId, { page, page_size: pageSize })
+      const pf = await portfolioApi.list(companyId, {
+ page,
+page_size: pageSize 
+})
       setPortfolios(pf?.results || [])
       setPortfolioPagination({
         currentPage: pf?.current_page ?? 1,
@@ -151,24 +154,48 @@ const HierarchyTab = ({ companyId }) => {
 
   useEffect(() => { load() }, [load])
 
-  const portfolioOptions = useMemo(() => portfolios.map((p) => ({ value: String(p.id), label: p.name })), [portfolios])
+  const portfolioOptions = useMemo(() => portfolios.map((p) => ({
+ value: String(p.id),
+label: p.name 
+})), [portfolios])
 
   const loadProgramProjects = useCallback(async (programId) => {
-    setProgramDetails((d) => ({ ...d, [programId]: { loading: true, projects: d[programId]?.projects || [] } }))
+    setProgramDetails((d) => ({
+ ...d,
+[programId]: {
+ loading: true,
+projects: d[programId]?.projects || [] 
+} 
+}))
     try {
       const detail = await programApi.get(programId)
       const data = detail?.data || detail
       const projects = data.projects || data.program_projects || data.attached_projects || []
-      setProgramDetails((d) => ({ ...d, [programId]: { loading: false, projects } }))
+      setProgramDetails((d) => ({
+ ...d,
+[programId]: {
+ loading: false,
+projects 
+} 
+}))
     } catch (err) {
       showToast(err.message || 'Failed to load projects.', 'danger')
-      setProgramDetails((d) => ({ ...d, [programId]: { loading: false, projects: [] } }))
+      setProgramDetails((d) => ({
+ ...d,
+[programId]: {
+ loading: false,
+projects: [] 
+} 
+}))
     }
   }, [])
 
   const togglePortfolio = (id) => {
     setExpandedPortfolios((s) => {
-      const next = { ...s, [id]: !s[id] }
+      const next = {
+ ...s,
+[id]: !s[id] 
+}
       if (next[id] && !portfolioPrograms[id]) {
         loadPortfolioPrograms(id, 1)
       }
@@ -178,7 +205,10 @@ const HierarchyTab = ({ companyId }) => {
 
   const toggleProgram = (id) => {
     setExpandedPrograms((s) => {
-      const next = { ...s, [id]: !s[id] }
+      const next = {
+ ...s,
+[id]: !s[id] 
+}
       if (next[id] && !programDetails[id]) loadProgramProjects(id)
       return next
     })
@@ -196,17 +226,31 @@ const HierarchyTab = ({ companyId }) => {
   const attachProject = (pg) => { setAttachTarget(pg); attachModal.show() }
 
   const viewHealth = async (pf) => {
-    setHealthData({ loading: true, portfolio: pf })
+    setHealthData({
+ loading: true,
+portfolio: pf 
+})
     healthModal.show()
     try {
       const h = await portfolioApi.health(pf.id)
-      setHealthData({ loading: false, portfolio: pf, data: h })
+      setHealthData({
+ loading: false,
+portfolio: pf,
+data: h 
+})
     } catch (err) {
-      setHealthData({ loading: false, portfolio: pf, error: err.message })
+      setHealthData({
+ loading: false,
+portfolio: pf,
+error: err.message 
+})
     }
   }
 
-  const askDelete = (kind, record) => { setDeleteTarget({ kind, record }); deleteModal.show() }
+  const askDelete = (kind, record) => { setDeleteTarget({
+ kind,
+record 
+}); deleteModal.show() }
   const confirmDelete = async () => {
     if (!deleteTarget) return
     setDeleting(true)
@@ -232,7 +276,10 @@ const HierarchyTab = ({ companyId }) => {
   }
 
   const askDetach = (program, project) => {
-    setDetachTarget({ program, project })
+    setDetachTarget({
+ program,
+project 
+})
     detachConfirmModal.show()
   }
 

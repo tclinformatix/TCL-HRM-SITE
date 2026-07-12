@@ -120,5 +120,8 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
     [onSubmit, onDelete, onHistory, onRaiseForPo],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

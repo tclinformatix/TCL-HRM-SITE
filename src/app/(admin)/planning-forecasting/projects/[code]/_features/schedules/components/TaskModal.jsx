@@ -26,7 +26,10 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, task
     })
   }, [show, record, parent])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -46,7 +49,10 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, task
       if (isEdit) {
         await taskApi.update(record.id, body)
       } else {
-        await taskApi.create({ schedule: scheduleId, ...body })
+        await taskApi.create({
+ schedule: scheduleId,
+...body 
+})
       }
       showToast(`Task ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess()

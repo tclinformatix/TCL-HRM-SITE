@@ -15,25 +15,73 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter'
 
 const FUEL_TYPE_OPTIONS = [
-  { value: 'GASOLINE_PETROL', label: 'Gasoline / Petrol' },
-  { value: 'DIESEL', label: 'Diesel' },
-  { value: 'KEROSINE', label: 'Kerosene' },
-  { value: 'LPG', label: 'Liquid Petroleum Gas (LPG)' },
-  { value: 'CNG', label: 'Compressed Natural Gas (CNG)' },
-  { value: 'BIODIESEL', label: 'Bio-Diesel' },
-  { value: 'HYDROGEN', label: 'Hydrogen Fuel' },
-  { value: 'COAL', label: 'Coal' },
-  { value: 'WOOD', label: 'Wood' },
-  { value: 'ELECTRICITY', label: 'Electricity' },
+  {
+ value: 'GASOLINE_PETROL',
+label: 'Gasoline / Petrol' 
+},
+  {
+ value: 'DIESEL',
+label: 'Diesel' 
+},
+  {
+ value: 'KEROSINE',
+label: 'Kerosene' 
+},
+  {
+ value: 'LPG',
+label: 'Liquid Petroleum Gas (LPG)' 
+},
+  {
+ value: 'CNG',
+label: 'Compressed Natural Gas (CNG)' 
+},
+  {
+ value: 'BIODIESEL',
+label: 'Bio-Diesel' 
+},
+  {
+ value: 'HYDROGEN',
+label: 'Hydrogen Fuel' 
+},
+  {
+ value: 'COAL',
+label: 'Coal' 
+},
+  {
+ value: 'WOOD',
+label: 'Wood' 
+},
+  {
+ value: 'ELECTRICITY',
+label: 'Electricity' 
+},
 ]
 
 const FUEL_UNIT_OPTIONS = [
-  { value: 'LTR', label: 'Ltr' },
-  { value: 'GAL', label: 'Gallons' },
-  { value: 'BBL', label: 'Barrels (BBL)' },
-  { value: 'CFT', label: 'CFT' },
-  { value: 'KG', label: 'Kilograms (KG)' },
-  { value: 'KWH', label: 'KWh' },
+  {
+ value: 'LTR',
+label: 'Ltr' 
+},
+  {
+ value: 'GAL',
+label: 'Gallons' 
+},
+  {
+ value: 'BBL',
+label: 'Barrels (BBL)' 
+},
+  {
+ value: 'CFT',
+label: 'CFT' 
+},
+  {
+ value: 'KG',
+label: 'Kilograms (KG)' 
+},
+  {
+ value: 'KWH',
+label: 'KWh' 
+},
 ]
 
 const AssetFuelLogDetailsPage = () => {
@@ -104,7 +152,10 @@ const AssetFuelLogDetailsPage = () => {
   }, [log])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSave = useCallback(async () => {

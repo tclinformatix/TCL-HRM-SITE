@@ -69,14 +69,30 @@ const OvertimeRecordPage = () => {
     const [formErrors, setFormErrors] = useState({});
     const [apiErrors, setApiErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Status choices from model
     const STATUS_CHOICES = [
-        { value: 'PENDING', label: 'Pending Approval' },
-        { value: 'APPROVED', label: 'Approved' },
-        { value: 'REJECTED', label: 'Rejected' },
-        { value: 'PAID', label: 'Paid' }
+        {
+ value: 'PENDING',
+label: 'Pending Approval' 
+},
+        {
+ value: 'APPROVED',
+label: 'Approved' 
+},
+        {
+ value: 'REJECTED',
+label: 'Rejected' 
+},
+        {
+ value: 'PAID',
+label: 'Paid' 
+}
     ];
 
     // Helper functions for data mapping
@@ -302,7 +318,10 @@ const OvertimeRecordPage = () => {
 
             if (response.status === 400) {
                 // Handle validation errors
-                throw { type: 'validation', errors: errorData };
+                throw {
+ type: 'validation',
+errors: errorData 
+};
             } else {
                 throw new Error(errorData.error || errorData.message || 'Failed to create overtime record');
             }
@@ -312,7 +331,10 @@ const OvertimeRecordPage = () => {
     };
 
     const updateOvertimeRecord = async (id, recordData) => {
-        console.log('Updating overtime record with data:', { id, recordData });
+        console.log('Updating overtime record with data:', {
+ id,
+recordData 
+});
 
         const response = await fetch(`${API_BASE_URL}/api/service_payroll/overtime-records/${id}/update/`, {
             method: 'PUT',
@@ -329,7 +351,10 @@ const OvertimeRecordPage = () => {
 
             if (response.status === 400) {
                 // Handle validation errors
-                throw { type: 'validation', errors: errorData };
+                throw {
+ type: 'validation',
+errors: errorData 
+};
             } else {
                 throw new Error(errorData.error || errorData.message || 'Failed to update overtime record');
             }
@@ -373,8 +398,16 @@ const OvertimeRecordPage = () => {
     // ==================== HELPER FUNCTIONS ====================
 
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const formatTimeHours = (decimalHours) => {
@@ -920,7 +953,11 @@ const OvertimeRecordPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1192,7 +1229,10 @@ const OvertimeRecordPage = () => {
                                                     {showEmployeeFilterDropdown && filteredEmployeesForFilterDropdown.length > 0 && (
                                                         <div
                                                             className="position-absolute w-100 border rounded shadow-lg mt-1 z-3"
-                                                            style={{ maxHeight: '250px', overflowY: 'auto' }}
+                                                            style={{
+ maxHeight: '250px',
+overflowY: 'auto' 
+}}
                                                         >
                                                             <div className="list-group list-group-flush">
                                                                 {/* All Employees Option */}
@@ -1265,7 +1305,10 @@ const OvertimeRecordPage = () => {
                                                     {employeeFilter && !showEmployeeFilterDropdown && (
                                                         <div className="position-absolute w-100 mt-1">
                                                             <div className="bg-light rounded p-2 d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
-                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{
+ width: '24px',
+height: '24px' 
+}}>
                                                                     <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '12px' }} />
                                                                 </div>
                                                                 <div className="flex-grow-1">
@@ -1611,7 +1654,10 @@ const OvertimeRecordPage = () => {
                                             value={selectedCompanyForFilter}
                                             onChange={(e) => {
                                                 setSelectedCompanyForFilter(e.target.value);
-                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                 setEmployeeSearch('');
                                             }}
                                             size="sm"
@@ -1652,7 +1698,10 @@ const OvertimeRecordPage = () => {
                                                         variant="outline-secondary"
                                                         onClick={() => {
                                                             setEmployeeSearch('');
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                             setShowEmployeeDropdown(false);
                                                         }}
                                                     >
@@ -1668,7 +1717,10 @@ const OvertimeRecordPage = () => {
                                             {showEmployeeDropdown && filteredEmployees.length > 0 && (
                                                 <div
                                                     className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
-                                                    style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                    style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}
                                                 >
                                                     <div className="list-group list-group-flush">
                                                         {filteredEmployees.map((employee) => (
@@ -1742,7 +1794,10 @@ const OvertimeRecordPage = () => {
                                                         size="sm"
                                                         className="text-danger p-0"
                                                         onClick={() => {
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                             setEmployeeSearch('');
                                                         }}
                                                     >
@@ -2244,7 +2299,10 @@ const OvertimeRecordPage = () => {
                                             value={selectedCompanyForFilter}
                                             onChange={(e) => {
                                                 setSelectedCompanyForFilter(e.target.value);
-                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                 setEmployeeSearch('');
                                             }}
                                             size="sm"
@@ -2285,7 +2343,10 @@ const OvertimeRecordPage = () => {
                                                         variant="outline-secondary"
                                                         onClick={() => {
                                                             setEmployeeSearch('');
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                             setShowEmployeeDropdown(false);
                                                         }}
                                                     >
@@ -2301,7 +2362,10 @@ const OvertimeRecordPage = () => {
                                             {showEmployeeDropdown && filteredEmployees.length > 0 && (
                                                 <div
                                                     className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
-                                                    style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                    style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}
                                                 >
                                                     <div className="list-group list-group-flush">
                                                         {filteredEmployees.map((employee) => (
@@ -2375,7 +2439,10 @@ const OvertimeRecordPage = () => {
                                                         size="sm"
                                                         className="text-danger p-0"
                                                         onClick={() => {
-                                                            setFormData(prev => ({ ...prev, employee: '' }));
+                                                            setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                             setEmployeeSearch('');
                                                         }}
                                                     >

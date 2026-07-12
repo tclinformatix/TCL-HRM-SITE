@@ -11,7 +11,10 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       width: 160,
       copyable: true,
       render: (value) => (
-        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '160px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -21,7 +24,10 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
       label: 'Warehouse',
       width: 200,
       render: (value) => (
-        <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+        <div className="text-wrap text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -72,5 +78,9 @@ export const usePhysicalCountTableConfig = ({ can, onView, onHistory, onDelete }
     },
   ], [can.canDelete, can.delete, can.canAuditView, can.auditView, onView, onDelete, onHistory])
 
-  return { columns, actions, searchPlaceholder: 'Search by count no...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'Search by count no...' 
+}
 }

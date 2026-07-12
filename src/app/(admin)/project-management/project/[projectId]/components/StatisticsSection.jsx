@@ -5,14 +5,38 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import useUrlFilter from '@/hooks/useUrlFilter';
 
 const WORK_STATUS = {
-    pending:     { bg: 'warning',   label: 'Pending'     },
-    planned:     { bg: 'info',      label: 'Planned'     },
-    in_progress: { bg: 'primary',   label: 'In Progress' },
-    paused:      { bg: 'secondary', label: 'Paused'      },
-    delayed:     { bg: 'danger',    label: 'Delayed'     },
-    cancelled:   { bg: 'dark',      label: 'Cancelled'   },
-    completed:   { bg: 'success',   label: 'Completed'   },
-    closed:      { bg: 'success',   label: 'Closed'      },
+    pending:     {
+ bg: 'warning',
+label: 'Pending'     
+},
+    planned:     {
+ bg: 'info',
+label: 'Planned'     
+},
+    in_progress: {
+ bg: 'primary',
+label: 'In Progress' 
+},
+    paused:      {
+ bg: 'secondary',
+label: 'Paused'      
+},
+    delayed:     {
+ bg: 'danger',
+label: 'Delayed'     
+},
+    cancelled:   {
+ bg: 'dark',
+label: 'Cancelled'   
+},
+    completed:   {
+ bg: 'success',
+label: 'Completed'   
+},
+    closed:      {
+ bg: 'success',
+label: 'Closed'      
+},
 };
 
 const StatTile = ({ label, value, bg, onClick }) => (
@@ -21,7 +45,10 @@ const StatTile = ({ label, value, bg, onClick }) => (
             className="border rounded text-center py-2 px-1 h-100 stat-tile-clickable"
             onClick={onClick}
             title={label === 'Total' ? 'Clear filter' : `Filter by ${label}`}
-            style={{ cursor: 'pointer', transition: 'all 0.15s ease-in-out' }}
+            style={{
+ cursor: 'pointer',
+transition: 'all 0.15s ease-in-out' 
+}}
         >
             <div className={`fw-bold fs-4 text-${bg}`}>{value}</div>
             <small className="text-muted">{label}</small>
@@ -33,7 +60,10 @@ const StatisticsSection = ({ breakdown, total, done, progress }) => {
     const patchUrl = useUrlFilter();
 
     const handleStatusClick = (status) => {
-        patchUrl({ status: status || '', page: '1' });
+        patchUrl({
+ status: status || '',
+page: '1' 
+});
     };
 
     return (
@@ -70,14 +100,20 @@ const StatisticsSection = ({ breakdown, total, done, progress }) => {
                     {/* ── Full breakdown ───────────────────────────────── */}
                     <Row className="g-2 mb-4">
                         {Object.entries(breakdown).map(([key, val]) => {
-                            const s   = WORK_STATUS[key] ?? { bg: 'secondary', label: key };
+                            const s   = WORK_STATUS[key] ?? {
+ bg: 'secondary',
+label: key 
+};
                             const pct = total > 0 ? Math.round((val / total) * 100) : 0;
                             return (
                                 <Col md={6} key={key}>
                                     <div 
                                         className="stat-row-clickable p-1 rounded" 
                                         onClick={() => handleStatusClick(key)}
-                                        style={{ cursor: 'pointer', transition: 'background-color 0.15s' }}
+                                        style={{
+ cursor: 'pointer',
+transition: 'background-color 0.15s' 
+}}
                                         title={`Filter by ${s.label}`}
                                     >
                                         <div className="d-flex align-items-center justify-content-between mb-1">

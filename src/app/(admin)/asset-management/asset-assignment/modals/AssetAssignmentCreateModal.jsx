@@ -58,7 +58,10 @@ function AssetAssignmentCreateModal({
   const canSubmit = useMemo(() => Boolean(String(form.asset).trim() && String(form.operator).trim()), [form])
 
   const handleChange = (key, value) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+    setForm((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = async (e) => {

@@ -9,7 +9,13 @@ import { bankApi } from '../utils/bankApi'
 import { toArray } from '../utils/helper'
 import { useBranchesTableConfig } from '../hooks/useBranchesTableConfig'
 
-const EMPTY = { branch_code: '', branch_name: '', bank_routing: '', address: '', contact_information: '' }
+const EMPTY = {
+ branch_code: '',
+branch_name: '',
+bank_routing: '',
+address: '',
+contact_information: '' 
+}
 
 
 /**
@@ -45,14 +51,20 @@ const BranchesModal = ({ show, bank, onHide, showAlert }) => {
     }
   }, [show, load])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const addBranch = async (e) => {
     e.preventDefault()
     setAdding(true)
     setError('')
     try {
-      await bankApi.branches.create({ ...form, bank: bank.id })
+      await bankApi.branches.create({
+ ...form,
+bank: bank.id 
+})
       showAlert?.('Branch added', 'success')
       setForm(EMPTY)
       load()

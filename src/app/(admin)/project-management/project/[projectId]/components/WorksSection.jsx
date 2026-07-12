@@ -24,14 +24,38 @@ import formatDateText from '@/utils/formatDateText';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const WORK_STATUS = {
-    pending: { bg: 'warning', label: 'Pending' },
-    planned: { bg: 'info', label: 'Planned' },
-    in_progress: { bg: 'primary', label: 'In Progress' },
-    paused: { bg: 'secondary', label: 'Paused' },
-    delayed: { bg: 'danger', label: 'Delayed' },
-    cancelled: { bg: 'dark', label: 'Cancelled' },
-    completed: { bg: 'success', label: 'Completed' },
-    closed: { bg: 'success', label: 'Closed' },
+    pending: {
+ bg: 'warning',
+label: 'Pending' 
+},
+    planned: {
+ bg: 'info',
+label: 'Planned' 
+},
+    in_progress: {
+ bg: 'primary',
+label: 'In Progress' 
+},
+    paused: {
+ bg: 'secondary',
+label: 'Paused' 
+},
+    delayed: {
+ bg: 'danger',
+label: 'Delayed' 
+},
+    cancelled: {
+ bg: 'dark',
+label: 'Cancelled' 
+},
+    completed: {
+ bg: 'success',
+label: 'Completed' 
+},
+    closed: {
+ bg: 'success',
+label: 'Closed' 
+},
 };
 
 
@@ -71,7 +95,10 @@ const WorksSection = ({
     useEffect(() => {
         const handler = setTimeout(() => {
             if (searchText !== urlSearch) {
-                patchUrl({ search: searchText, page: '1' });
+                patchUrl({
+ search: searchText,
+page: '1' 
+});
             }
         }, 450);
         return () => clearTimeout(handler);
@@ -85,7 +112,10 @@ const WorksSection = ({
         projectWorkApi.getUtils({ companyId }).then(data => {
             if (data.project_work_status) {
                 setStatusOptions(
-                    Object.entries(data.project_work_status).map(([value, label]) => ({ value, label }))
+                    Object.entries(data.project_work_status).map(([value, label]) => ({
+ value,
+label 
+}))
                 );
             }
         }).catch(() => { });
@@ -264,7 +294,8 @@ const WorksSection = ({
     // ── Table columns ─────────────────────────────────────────────────────────
     const columns = useMemo(() => [
         {
-            key: 'project_work_id', label: 'Work ID',
+            key: 'project_work_id',
+label: 'Work ID',
             underlineOnHover: true,
             copyable: true,
             render: val => (
@@ -292,20 +323,38 @@ const WorksSection = ({
                 </span>
             )
         },
-        { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
-        { key: 'created_at', label: 'Created', render: formatDateText },
         {
-            key: 'project_work_status', label: 'Status',
+ key: 'expected_delivery_date',
+label: 'Expected Delivery',
+render: formatDateText 
+},
+        {
+ key: 'created_at',
+label: 'Created',
+render: formatDateText 
+},
+        {
+            key: 'project_work_status',
+label: 'Status',
             render: val => {
-                const s = WORK_STATUS[val] ?? { bg: 'secondary', label: val ?? '—' };
+                const s = WORK_STATUS[val] ?? {
+ bg: 'secondary',
+label: val ?? '—' 
+};
                 return (
                     <Badge
                         bg={s.bg}
                         className="bg-opacity-10 fw-normal"
-                        style={{ color: `var(--bs-${s.bg})`, cursor: 'pointer' }}
+                        style={{
+ color: `var(--bs-${s.bg})`,
+cursor: 'pointer' 
+}}
                         onClick={(e) => {
                             e.stopPropagation();
-                            patchUrl({ status: val || '', page: '1' });
+                            patchUrl({
+ status: val || '',
+page: '1' 
+});
                         }}
                         title={`Filter by ${s.label}`}
                     >
@@ -318,9 +367,19 @@ const WorksSection = ({
 
     // ── Table row actions ─────────────────────────────────────────────────────
     const actions = useMemo(() => [
-        { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: uiPermissions.canUpdate, onClick: openEditModal },
         {
-            key: 'boq-item-view', label: 'BOQ Items', icon: 'solar:document-text-broken', variant: 'soft-info',
+ key: 'edit',
+label: 'Edit',
+icon: 'solar:pen-2-broken',
+variant: 'soft-warning',
+visible: uiPermissions.canUpdate,
+onClick: openEditModal 
+},
+        {
+            key: 'boq-item-view',
+label: 'BOQ Items',
+icon: 'solar:document-text-broken',
+variant: 'soft-info',
             visible: hasBoqItemsPerm('view'),
             visibleWhen: row => row.boq_header_pk != null,
             onClick: row => router.push(
@@ -328,13 +387,30 @@ const WorksSection = ({
             ),
         },
         {
-            key: 'boq-item-create', label: 'Create BOQ', icon: 'solar:add-square-broken', variant: 'soft-success',
+            key: 'boq-item-create',
+label: 'Create BOQ',
+icon: 'solar:add-square-broken',
+variant: 'soft-success',
             visible: hasBoqMgmtPerm('create'),
             visibleWhen: row => row.boq_header_pk == null,
             onClick: handleAutoCreateBoq,
         },
-        { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger', visible: uiPermissions.canDelete, onClick: openDeleteModal },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken', variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory }
+        {
+ key: 'delete',
+label: 'Delete',
+icon: 'solar:trash-bin-minimalistic-broken',
+variant: 'soft-danger',
+visible: uiPermissions.canDelete,
+onClick: openDeleteModal 
+},
+        {
+ key: 'history',
+label: 'View History',
+icon: 'solar:history-broken',
+variant: 'soft-secondary',
+visible: uiPermissions.canAuditView,
+onClick: openRecordHistory 
+}
     ], [uiPermissions, companyId, router, handleAutoCreateBoq, hasBoqItemsPerm, hasBoqMgmtPerm]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -380,7 +456,10 @@ const WorksSection = ({
                                 label="Status"
                                 options={statusOptions}
                                 value={urlStatus}
-                                onChange={e => patchUrl({ status: e.target.value || '', page: '1' })}
+                                onChange={e => patchUrl({
+ status: e.target.value || '',
+page: '1' 
+})}
                                 placeholder="All statuses"
                                 showIcon={false}
                             />
@@ -401,7 +480,10 @@ const WorksSection = ({
                                 />
                                 {/* Clear search only when search has a value */}
                                 {searchText && (
-                                    <AppButton variant="outline-secondary" onClick={() => { setSearchText(''); patchUrl({ search: '', page: '1' }); }}>
+                                    <AppButton variant="outline-secondary" onClick={() => { setSearchText(''); patchUrl({
+ search: '',
+page: '1' 
+}); }}>
                                         <IconifyIcon icon="solar:close-circle-broken" />
                                     </AppButton>
                                 )}
@@ -464,7 +546,10 @@ const WorksSection = ({
                                 info={pagination}
                                 onPage={pg => patchUrl({ page: String(pg) })}
                                 pageSize={pageSize}
-                                onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
+                                onPageSizeChange={size => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             />
                         </div>
                     )}

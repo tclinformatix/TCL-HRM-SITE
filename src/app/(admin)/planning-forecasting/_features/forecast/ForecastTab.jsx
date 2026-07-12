@@ -23,11 +23,31 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler)
 
 const SUB_TABS = [
-  { eventKey: 'evm', label: 'EVM & Critical Path', icon: 'solar:speedometer-middle-broken' },
-  { eventKey: 'burn', label: 'Burn / S-Curve', icon: 'solar:chart-2-broken' },
-  { eventKey: 'prediction', label: 'Prediction', icon: 'solar:crown-star-broken' },
-  { eventKey: 'delays', label: 'Delays', icon: 'solar:hourglass-broken' },
-  { eventKey: 'montecarlo', label: 'Monte-Carlo', icon: 'solar:dice-broken' },
+  {
+ eventKey: 'evm',
+label: 'EVM & Critical Path',
+icon: 'solar:speedometer-middle-broken' 
+},
+  {
+ eventKey: 'burn',
+label: 'Burn / S-Curve',
+icon: 'solar:chart-2-broken' 
+},
+  {
+ eventKey: 'prediction',
+label: 'Prediction',
+icon: 'solar:crown-star-broken' 
+},
+  {
+ eventKey: 'delays',
+label: 'Delays',
+icon: 'solar:hourglass-broken' 
+},
+  {
+ eventKey: 'montecarlo',
+label: 'Monte-Carlo',
+icon: 'solar:dice-broken' 
+},
 ]
 const daysBetween = (a, b) => { if (!a || !b) return 0; return Math.round((new Date(b) - new Date(a)) / 86400000) }
 
@@ -159,7 +179,10 @@ const BurnView = ({ scheduleId }) => {
   const [loading, setLoading] = useState(false)
   const run = useCallback(async () => {
     setLoading(true)
-    try { const d = await forecastScheduleApi.burn(scheduleId, { type, period }); setBurn(d?.data || d) }
+    try { const d = await forecastScheduleApi.burn(scheduleId, {
+ type,
+period 
+}); setBurn(d?.data || d) }
     catch (err) { showToast(err.message || 'Burn failed.', 'danger') } finally { setLoading(false) }
   }, [scheduleId, type, period])
   useEffect(() => { run() }, [run])
@@ -440,12 +463,26 @@ const DelaysView = ({ scheduleId, can }) => {
 const DelayModal = ({ show, onHide, scheduleId, onSuccess }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ delay_type: 'external', start_date: '', expected_days: '', description: '' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ delay_type: 'external',
+start_date: '',
+expected_days: '',
+description: '' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
-    try { await delayEventApi.create({ schedule: scheduleId, delay_type: form.delay_type, start_date: form.start_date || null, expected_days: form.expected_days === '' ? null : Number(form.expected_days), description: form.description }); showToast('Delay logged.', 'success'); onSuccess(); onHide() }
+    try { await delayEventApi.create({
+ schedule: scheduleId,
+delay_type: form.delay_type,
+start_date: form.start_date || null,
+expected_days: form.expected_days === '' ? null : Number(form.expected_days),
+description: form.description 
+}); showToast('Delay logged.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to log delay.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -495,7 +532,10 @@ const MonteCarloView = ({ scheduleId, can }) => {
   const simulate = async () => {
     setRunning(true)
     try {
-      const d = await forecastScheduleApi.simulate(scheduleId, { iterations: 1000, method: 'pert_3point' })
+      const d = await forecastScheduleApi.simulate(scheduleId, {
+ iterations: 1000,
+method: 'pert_3point' 
+})
       const run = d?.data || d
       setSim(run)
       showToast('Simulation queued…', 'info')

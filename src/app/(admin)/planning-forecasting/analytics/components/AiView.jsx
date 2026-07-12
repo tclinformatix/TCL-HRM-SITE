@@ -30,7 +30,10 @@ const AiView = () => {
   const loadInsights = useCallback(async () => {
     setLoading(true)
     try {
-      const d = await insightApi.list({ severity, status }).catch(() => null)
+      const d = await insightApi.list({
+ severity,
+status 
+}).catch(() => null)
       setInsights(d?.results || [])
     } finally {
       setLoading(false)
@@ -85,7 +88,10 @@ const AiView = () => {
             ) : accuracy.length === 0 ? (
               <InfoAlert variant="info" className="mb-0">No accuracy records yet. Accuracy accrues as predictions are evaluated against actuals.</InfoAlert>
             ) : (
-              <div style={{ maxHeight: 460, overflow: 'auto' }}>
+              <div style={{
+ maxHeight: 460,
+overflow: 'auto' 
+}}>
                 <Table responsive hover size="sm" className="align-middle mb-0">
                   <thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.72rem' }}><th>Target</th><th>Hit-rate</th><th>MAE</th><th>Evaluated</th></tr></thead>
                   <tbody>

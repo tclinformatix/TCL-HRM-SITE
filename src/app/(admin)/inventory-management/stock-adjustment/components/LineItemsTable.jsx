@@ -42,7 +42,10 @@ const LineItemsTable = ({
   }
   const [bins, setBins] = useState([])
   const [uoms, setUoms] = useState([])
-  const [directions, setDirections] = useState({ IN: 'Write-on', OUT: 'Write-off' })
+  const [directions, setDirections] = useState({
+ IN: 'Write-on',
+OUT: 'Write-off' 
+})
 
   const [editingLineId, setEditingLineId] = useState(null)
   const [editingData, setEditingData] = useState(null)
@@ -59,7 +62,11 @@ const LineItemsTable = ({
   const [lineToDelete, setLineToDelete] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [tableLoading, setTableLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
@@ -137,7 +144,10 @@ const LineItemsTable = ({
       try {
         const utils = await stockAdjustmentApi.getUtils(companyId)
         setUoms(utils?.uom || utils?.uoms || [])
-        setDirections(utils?.adjustment_direction || { IN: 'Write-on', OUT: 'Write-off' })
+        setDirections(utils?.adjustment_direction || {
+ IN: 'Write-on',
+OUT: 'Write-off' 
+})
       } catch (err) {
         console.error('Failed to fetch UOM/Directions utils', err)
       }
@@ -314,7 +324,10 @@ const LineItemsTable = ({
         colSpan: 1,
         content: '',
       },
-      ...(showActions ? [{ colSpan: 1, content: '' }] : []),
+      ...(showActions ? [{
+ colSpan: 1,
+content: '' 
+}] : []),
     ]
   }, [lines.length, totals.total_cost, showActions])
 

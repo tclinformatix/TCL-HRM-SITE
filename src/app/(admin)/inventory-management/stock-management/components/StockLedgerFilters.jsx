@@ -26,17 +26,52 @@ const StockLedgerFilters = ({
     ).length + (filters.is_reversal === 'true' ? 1 : 0)
   }, [filters])
 
-  const reversalOptions = [{ value: 'true', label: 'Reversals Only' }]
+  const reversalOptions = [{
+ value: 'true',
+label: 'Reversals Only' 
+}]
 
   const filterFieldMeta = [
-    { key: 'item', label: 'Item', options: itemOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'movement_type', label: 'Movement Type', options: movementTypeOptions },
-    { key: 'stock_status', label: 'Stock Status', options: statusOptions },
-    { key: 'grn', label: 'GRN', options: grnOptions },
-    { key: 'date_from', label: 'Date From', options: [] },
-    { key: 'date_to', label: 'Date To', options: [] },
-    { key: 'is_reversal', label: 'Reversals Only', options: reversalOptions },
+    {
+ key: 'item',
+label: 'Item',
+options: itemOptions 
+},
+    {
+ key: 'warehouse',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'movement_type',
+label: 'Movement Type',
+options: movementTypeOptions 
+},
+    {
+ key: 'stock_status',
+label: 'Stock Status',
+options: statusOptions 
+},
+    {
+ key: 'grn',
+label: 'GRN',
+options: grnOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: [] 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: [] 
+},
+    {
+ key: 'is_reversal',
+label: 'Reversals Only',
+options: reversalOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

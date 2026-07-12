@@ -37,9 +37,15 @@ const VendorBillActionModal = ({ action, onHide, onDone, showAlert }) => {
     try {
       setBusy(true); setError('')
       if (key === 'reject') {
-        await vendorBillApi.bills.reject(bill.id, { rejection_reason: reason, reason })
+        await vendorBillApi.bills.reject(bill.id, {
+ rejection_reason: reason,
+reason 
+})
       } else if (key === 'reverse') {
-        await vendorBillApi.bills.reverse(bill.id, { reversal_date: reversalDate, reason })
+        await vendorBillApi.bills.reverse(bill.id, {
+ reversal_date: reversalDate,
+reason 
+})
       }
       showAlert?.(`${label} done`, 'success')
       onDone?.()

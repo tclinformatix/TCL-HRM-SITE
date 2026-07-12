@@ -11,7 +11,10 @@ import { useModulePermissions } from '@/hooks/useModulePermissions'
 import { costCenterApi } from '../../../../accounting/accounting-configuration/utils/costCenterApi'
 import { warehouseApi } from '../../../../inventory-management/warehouse-management/utils/warehouseApi'
 
-const toWarehouseOpt = (w) => ({ value: w.id, label: `${w.name} (${w.code})` })
+const toWarehouseOpt = (w) => ({
+ value: w.id,
+label: `${w.name} (${w.code})` 
+})
 const toCostCenterOpt = (c) => ({
   value: c.id,
   label: c.cost_center_name + (c.short_name ? ` (${c.short_name})` : ''),
@@ -92,7 +95,10 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
   }, [show, requisition, companyId])
 
   // ── Helpers ──────────────────────────────────────────────────────
-  const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
+  const set = (key, val) => setForm((f) => ({
+ ...f,
+[key]: val 
+}))
 
   const handleCreateCostCenter = async (values) => {
     const payload = {
@@ -154,7 +160,11 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
 
           {/* Read-only project info */}
           <div className="p-2 rounded border bg-light mb-3">
-            <small className="text-muted d-block mb-1" style={{ fontSize: '0.7rem', textTransform: 'uppercase', fontWeight: 600 }}>
+            <small className="text-muted d-block mb-1" style={{
+ fontSize: '0.7rem',
+textTransform: 'uppercase',
+fontWeight: 600 
+}}>
               Project
             </small>
             <span className="fw-medium">{requisition?.project_name || '—'}</span>
@@ -192,8 +202,18 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
                 addButtonTitle="Create cost center"
                 entityLabel="cost center"
                 fields={[
-                  { name: 'cost_center_name', label: 'Name', placeholder: 'e.g. Site Office', required: true },
-                  { name: 'short_name', label: 'Short Name', placeholder: 'e.g. SO', required: false },
+                  {
+ name: 'cost_center_name',
+label: 'Name',
+placeholder: 'e.g. Site Office',
+required: true 
+},
+                  {
+ name: 'short_name',
+label: 'Short Name',
+placeholder: 'e.g. SO',
+required: false 
+},
                 ]}
                 onCreate={handleCreateCostCenter}
               />
@@ -215,7 +235,12 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
                 createTitle="New Warehouse"
                 addButtonTitle="Create warehouse"
                 entityLabel="warehouse"
-                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                fields={[{
+ name: 'name',
+label: 'Warehouse Name',
+placeholder: 'e.g. Main Site Store',
+required: true 
+}]}
                 onCreate={handleCreateWarehouse}
               />
             </div>
@@ -236,7 +261,12 @@ const EditRequisitionModal = ({ show, onHide, onSave, requisition, submitting, e
                 createTitle="New Warehouse"
                 addButtonTitle="Create warehouse"
                 entityLabel="warehouse"
-                fields={[{ name: 'name', label: 'Warehouse Name', placeholder: 'e.g. Main Site Store', required: true }]}
+                fields={[{
+ name: 'name',
+label: 'Warehouse Name',
+placeholder: 'e.g. Main Site Store',
+required: true 
+}]}
                 onCreate={handleCreateWarehouse}
               />
             </div>

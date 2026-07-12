@@ -13,13 +13,27 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 export const calendarApi = {
   utils: () => GET(`${BASE}/utils/`),
-  list: (companyId, filters = {}) => GET(`${BASE}/fetch-calendars/${qs({ company_id: companyId, ...filters })}`),
+  list: (companyId, filters = {}) => GET(`${BASE}/fetch-calendars/${qs({
+ company_id: companyId,
+...filters 
+})}`),
   get: (id) => GET(`${BASE}/${id}/get-calendar/`),
   create: (data) => POST(`${BASE}/create-calendar/`, data),
   update: (id, data) => PATCH(`${BASE}/${id}/update-calendar/`, data),
@@ -38,7 +52,10 @@ export const calendarApi = {
   deleteShift: (id, shiftId) => DELETE(`${BASE}/${id}/delete-shift/${shiftId}/`),
 
   // Working-days probe
-  workingDays: (id, from, to) => GET(`${BASE}/${id}/working-days/${qs({ from, to })}`),
+  workingDays: (id, from, to) => GET(`${BASE}/${id}/working-days/${qs({
+ from,
+to 
+})}`),
 
   history: (id) => GET(`${BASE}/${id}/get-calendar-history/`),
   modelHistory: () => GET(`${BASE}/get-calendar-model-history/`),

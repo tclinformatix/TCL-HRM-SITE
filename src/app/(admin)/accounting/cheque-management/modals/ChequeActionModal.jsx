@@ -39,7 +39,11 @@ const ChequeActionModal = ({ action, onHide, onDone, showAlert }) => {
       if (needs === 'clear') {
         await chequeApi.cheques.clear(cheque.id, clearDate)
       } else if (needs === 'bounce') {
-        await chequeApi.cheques.bounce(cheque.id, { reason: bounceReason, note, fee_amount: feeAmount ? Number(feeAmount) : 0 })
+        await chequeApi.cheques.bounce(cheque.id, {
+ reason: bounceReason,
+note,
+fee_amount: feeAmount ? Number(feeAmount) : 0 
+})
       } else if (key === 'stop') {
         await chequeApi.cheques.stop(cheque.id, reason)
       } else if (key === 'cancel') {

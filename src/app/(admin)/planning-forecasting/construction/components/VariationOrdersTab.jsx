@@ -45,7 +45,10 @@ const VariationOrdersTab = ({ companyId, can }) => {
       <Col lg={4}>
         <div className="d-flex align-items-center justify-content-between mb-2"><h6 className="mb-0 fw-semibold">Variation Orders</h6>{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>New VO</AppButton>}</div>
         {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No variation orders yet.</InfoAlert> : (
-          <div className="d-flex flex-column gap-1" style={{ maxHeight: 540, overflow: 'auto' }}>
+          <div className="d-flex flex-column gap-1" style={{
+ maxHeight: 540,
+overflow: 'auto' 
+}}>
             {rows.map((r) => (
               <Card key={r.id} className={`border ${selectedId === r.id ? 'border-primary' : ''}`} role="button" onClick={() => setSelectedId(r.id)}><CardBody className="p-2 px-3">
                 <div className="d-flex justify-content-between align-items-center"><span className="fw-semibold fs-13">{r.vo_no}</span><StatusBadge value={r.status} status_display={r.status_display} /></div>
@@ -105,19 +108,38 @@ const CreateVoModal = ({ show, onHide, companyId, onSaved }) => {
   const [contracts, setContracts] = useState([])
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) { setForm({ vo_type: 'addition' }); contractApi.list({ company_id: companyId, status: 'active' }).then((d) => setContracts(d?.results || [])).catch(() => {}) } }, [show, companyId])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) { setForm({ vo_type: 'addition' }); contractApi.list({
+ company_id: companyId,
+status: 'active' 
+}).then((d) => setContracts(d?.results || [])).catch(() => {}) } }, [show, companyId])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.contract || !form.title) { showToast('Contract and title are required.', 'warning'); return }
     setSubmitting(true)
     try {
       const c = contracts.find((x) => String(x.id) === String(form.contract))
-      const created = await variationOrderApi.create({ contract: form.contract, project: c?.project_code || null, title: form.title, description: form.description || '', justification: form.justification || '', vo_type: form.vo_type, contract_value_impact: form.contract_value_impact ? Number(form.contract_value_impact) : 0, time_impact_days: form.time_impact_days ? Number(form.time_impact_days) : 0, scope_change_request: form.scope_change_request || null })
+      const created = await variationOrderApi.create({
+ contract: form.contract,
+project: c?.project_code || null,
+title: form.title,
+description: form.description || '',
+justification: form.justification || '',
+vo_type: form.vo_type,
+contract_value_impact: form.contract_value_impact ? Number(form.contract_value_impact) : 0,
+time_impact_days: form.time_impact_days ? Number(form.time_impact_days) : 0,
+scope_change_request: form.scope_change_request || null 
+})
       showToast('Variation order created.', 'success'); onSaved((created?.data || created)?.id); onHide()
     } catch (err) { showToast(err.message || 'Failed to create VO.', 'danger') } finally { setSubmitting(false) }
   }
-  const contractOptions = contracts.map((c) => ({ value: String(c.id), label: `${c.contract_no} — ${c.title}` }))
+  const contractOptions = contracts.map((c) => ({
+ value: String(c.id),
+label: `${c.contract_no} — ${c.title}` 
+}))
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">New Variation Order</Modal.Title></Modal.Header>
@@ -144,13 +166,25 @@ const VoLineModal = ({ show, onHide, voId, project, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ action: 'add' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
     try {
-      const payload = { action: form.action, boq_line: form.boq_line || null, quantity: form.quantity ? Number(form.quantity) : null, rate: form.rate ? Number(form.rate) : null, amount: form.amount ? Number(form.amount) : null }
-      if (form.action === 'new_item' && form.new_item_code) payload.new_item_payload = { code: form.new_item_code, description: form.new_item_desc || '' }
+      const payload = {
+ action: form.action,
+boq_line: form.boq_line || null,
+quantity: form.quantity ? Number(form.quantity) : null,
+rate: form.rate ? Number(form.rate) : null,
+amount: form.amount ? Number(form.amount) : null 
+}
+      if (form.action === 'new_item' && form.new_item_code) payload.new_item_payload = {
+ code: form.new_item_code,
+description: form.new_item_desc || '' 
+}
       await variationOrderApi.addLine(voId, payload)
       showToast('Line added.', 'success'); onSaved(); onHide()
     } catch (err) { showToast(err.message || 'Failed to add line.', 'danger') } finally { setSubmitting(false) }

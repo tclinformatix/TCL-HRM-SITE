@@ -47,13 +47,26 @@ const OvertimeTypePage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Calculation type choices from model
     const CALCULATION_TYPE_CHOICES = [
-        { value: 'HOURLY', label: 'Hourly Rate' },
-        { value: 'DAILY', label: 'Daily Rate' },
-        { value: 'MULTIPLIER', label: 'Salary Multiplier' }
+        {
+ value: 'HOURLY',
+label: 'Hourly Rate' 
+},
+        {
+ value: 'DAILY',
+label: 'Daily Rate' 
+},
+        {
+ value: 'MULTIPLIER',
+label: 'Salary Multiplier' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -221,8 +234,16 @@ const OvertimeTypePage = () => {
     // ==================== HELPER FUNCTIONS ====================
 
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const resetForm = () => {
@@ -503,7 +524,11 @@ const OvertimeTypePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

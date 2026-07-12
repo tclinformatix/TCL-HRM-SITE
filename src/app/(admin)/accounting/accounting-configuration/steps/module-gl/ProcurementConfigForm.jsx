@@ -13,7 +13,10 @@ const ProcurementConfigForm = ({ uiPermissions, showAlert, accounts = [], journa
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [config, setConfig] = useState(null);
-    const [form, setForm] = useState({ default_ap_account_id: '', default_grn_journal_id: '' });
+    const [form, setForm] = useState({
+ default_ap_account_id: '',
+default_grn_journal_id: '' 
+});
 
     const load = async () => {
         try {
@@ -71,7 +74,10 @@ const ProcurementConfigForm = ({ uiPermissions, showAlert, accounts = [], journa
                         <Form.Label>GR-IR Clearing / AP Account <span className="text-danger">*</span></Form.Label>
                         <Form.Select
                             value={form.default_ap_account_id}
-                            onChange={(e) => setForm((p) => ({ ...p, default_ap_account_id: e.target.value }))}
+                            onChange={(e) => setForm((p) => ({
+ ...p,
+default_ap_account_id: e.target.value 
+}))}
                             disabled={readOnly}
                         >
                             <option value="">-- Select account --</option>
@@ -85,7 +91,10 @@ const ProcurementConfigForm = ({ uiPermissions, showAlert, accounts = [], journa
                         <Form.Label>GRN Journal</Form.Label>
                         <Form.Select
                             value={form.default_grn_journal_id}
-                            onChange={(e) => setForm((p) => ({ ...p, default_grn_journal_id: e.target.value }))}
+                            onChange={(e) => setForm((p) => ({
+ ...p,
+default_grn_journal_id: e.target.value 
+}))}
                             disabled={readOnly}
                         >
                             <option value="">-- Select journal --</option>

@@ -28,14 +28,32 @@ const AssetMaintenancePlanFilters = ({
   }, [filters])
 
   const activeStateOptions = [
-    { value: 'true', label: 'Active Only' },
-    { value: 'false', label: 'Inactive Only' },
+    {
+ value: 'true',
+label: 'Active Only' 
+},
+    {
+ value: 'false',
+label: 'Inactive Only' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'asset_id', label: 'Asset', options: assetOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'active', label: 'Active State', options: activeStateOptions },
+    {
+ key: 'asset_id',
+label: 'Asset',
+options: assetOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'active',
+label: 'Active State',
+options: activeStateOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

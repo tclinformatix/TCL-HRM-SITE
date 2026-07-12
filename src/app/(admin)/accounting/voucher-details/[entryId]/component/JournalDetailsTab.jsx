@@ -16,12 +16,33 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
-const EMPTY_LINE = { account: '', cost_center: '', description: '', debit: '0.00', credit: '0.00' }
+const EMPTY_LINE = {
+ account: '',
+cost_center: '',
+description: '',
+debit: '0.00',
+credit: '0.00' 
+}
 
 const ENTRY_ACTIONS = {
-  submit: { icon: 'solar:check-circle-broken', actionName: 'Submit', variant: 'success', label: 'posted' },
-  resubmit: { icon: 'solar:restart-circle-broken', actionName: 'Resubmit', variant: 'primary', label: 'resubmitted' },
-  reverse: { icon: 'solar:arrow-to-down-left-broken', actionName: 'Reverse', variant: 'info', label: 'reversed' },
+  submit: {
+ icon: 'solar:check-circle-broken',
+actionName: 'Submit',
+variant: 'success',
+label: 'posted' 
+},
+  resubmit: {
+ icon: 'solar:restart-circle-broken',
+actionName: 'Resubmit',
+variant: 'primary',
+label: 'resubmitted' 
+},
+  reverse: {
+ icon: 'solar:arrow-to-down-left-broken',
+actionName: 'Reverse',
+variant: 'info',
+label: 'reversed' 
+},
 }
 
 const BASE_TABLE_COLS = [
@@ -57,7 +78,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     downloadTemplate: false,
     bulkUpload: false,
   })
-  const [lineOp, setLineOp] = useState({ saving: null, deleting: null })
+  const [lineOp, setLineOp] = useState({
+ saving: null,
+deleting: null 
+})
 
   // ── Modal state ────────────────────────────────────────────────────────
   const [activeModal, setActiveModal] = useState(null)
@@ -71,7 +95,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const [bulkError, setBulkError] = useState('')
 
   // ── Helpers ────────────────────────────────────────────────────────────
-  const setLoad = (key, val) => setLoading((p) => ({ ...p, [key]: val }))
+  const setLoad = (key, val) => setLoading((p) => ({
+ ...p,
+[key]: val 
+}))
   const closeModal = () => {
     setActiveModal(null)
     setModalError('')
@@ -79,7 +106,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
 
   const refreshLines = useCallback(async () => {
     const data = await voucherLineApi.get(entryId)
-    if (data?.journal_lines) setEntry((prev) => ({ ...prev, lines: data.journal_lines }))
+    if (data?.journal_lines) setEntry((prev) => ({
+ ...prev,
+lines: data.journal_lines 
+}))
   }, [entryId])
 
   const handleDownloadTemplate = async () => {
@@ -208,12 +238,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       return
     }
 
-    const d = { ...editingData, debit: editingData.debit || '0', credit: editingData.credit || '0' }
+    const d = {
+ ...editingData,
+debit: editingData.debit || '0',
+credit: editingData.credit || '0' 
+}
     if (Number(d.debit) === 0 && Number(d.credit) === 0) {
       showAlert('Either Debit or Credit must be greater than zero', 'warning')
       return
     }
-    setLineOp((p) => ({ ...p, saving: line.id }))
+    setLineOp((p) => ({
+ ...p,
+saving: line.id 
+}))
     try {
       await voucherLineApi.update(line.id, {
         account_id: d.account,
@@ -228,7 +265,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     } catch (err) {
       showAlert(err.message || 'Failed to update line', 'danger')
     } finally {
-      setLineOp((p) => ({ ...p, saving: null }))
+      setLineOp((p) => ({
+ ...p,
+saving: null 
+}))
     }
   }
 
@@ -238,7 +278,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       return
     }
 
-    setLineOp((p) => ({ ...p, deleting: lineToDelete.id }))
+    setLineOp((p) => ({
+ ...p,
+deleting: lineToDelete.id 
+}))
     try {
       await voucherLineApi.delete(lineToDelete.id)
       showAlert('Line deleted successfully', 'success')
@@ -247,7 +290,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     } catch (err) {
       showAlert(err.message || 'Failed to delete line', 'danger')
     } finally {
-      setLineOp((p) => ({ ...p, deleting: null }))
+      setLineOp((p) => ({
+ ...p,
+deleting: null 
+}))
       setLineToDelete(null)
       closeModal()
     }
@@ -277,7 +323,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       const apiMap = {
         submit: () => voucherApi.submitJournal(entry.id),
         resubmit: () => voucherApi.resubmit(entry.id),
-        reverse: () => voucherApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString('en-CA'), reason: reversalReason }),
+        reverse: () => voucherApi.reverse(entry.id, {
+ reversal_date: new Date().toLocaleDateString('en-CA'),
+reason: reversalReason 
+}),
       }
 
       setLoad('action', true)
@@ -331,9 +380,15 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           credit: acc.credit + parseFloat(live ? editingData.credit || 0 : l.credit || 0),
         }
       },
-      { debit: 0, credit: 0 },
+      {
+ debit: 0,
+credit: 0 
+},
     )
-    return { debit: base.debit + parseFloat(newLine.debit || 0), credit: base.credit + parseFloat(newLine.credit || 0) }
+    return {
+ debit: base.debit + parseFloat(newLine.debit || 0),
+credit: base.credit + parseFloat(newLine.credit || 0) 
+}
   }, [entry?.lines, editingLineId, editingData, newLine])
 
   const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2)
@@ -473,7 +528,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     <thead className="bg-light-subtle">
                       <tr>
                         {tableCols.map(([h, align]) => (
-                          <th key={h} className="small fw-semibold text-muted py-2" style={{ whiteSpace: 'nowrap', textAlign: align }}>
+                          <th key={h} className="small fw-semibold text-muted py-2" style={{
+ whiteSpace: 'nowrap',
+textAlign: align 
+}}>
                             {h}
                           </th>
                         ))}
@@ -489,7 +547,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                             compId={compId}
                             coaEntityId={entry?.coa_entity_id ?? null}
                             formData={editingData}
-                            onChange={(f, v) => setEditingData((p) => ({ ...p, [f]: v }))}
+                            onChange={(f, v) => setEditingData((p) => ({
+ ...p,
+[f]: v 
+}))}
                             onSubmit={() => handleSaveLine(line)}
                             onCancel={cancelEdit}
                             actionLoading={lineOp.saving === line.id}
@@ -523,7 +584,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                           compId={compId}
                           coaEntityId={entry?.coa_entity_id ?? null}
                           formData={newLine}
-                          onChange={(f, v) => setNewLine((p) => ({ ...p, [f]: v }))}
+                          onChange={(f, v) => setNewLine((p) => ({
+ ...p,
+[f]: v 
+}))}
                           onSubmit={handleAddLine}
                           actionLoading={loading.adding}
                           serialNo={filteredLines.length + 1}
@@ -560,7 +624,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
               objectId={entryId}
               modelName="journalentry"
               status={entry.status}
-              uiPermissions={{ ...uiPermissions, canResubmit: resubmitable }}
+              uiPermissions={{
+ ...uiPermissions,
+canResubmit: resubmitable 
+}}
               onActionSuccess={loadEntry}
             />
           </Col>

@@ -205,7 +205,10 @@ const TermsAndConditionsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Terms & Conditions Found."

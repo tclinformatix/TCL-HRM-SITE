@@ -35,7 +35,10 @@ const CopyButton = memo(({ text, label }) => {
       className="btn btn-link p-0 border-0 shadow-none d-inline-flex align-items-center text-muted"
       onClick={handleCopy}
       title={copied ? 'Copied!' : `Copy ${label || 'value'}`}
-      style={{ cursor: 'pointer', transition: 'color 0.15s' }}
+      style={{
+ cursor: 'pointer',
+transition: 'color 0.15s' 
+}}
       onMouseOver={(e) => {
         e.currentTarget.style.color = 'var(--bs-primary)'
       }}

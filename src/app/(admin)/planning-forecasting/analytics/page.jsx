@@ -19,9 +19,21 @@ import ReportsView from './components/ReportsView'
 import AiView from './components/AiView'
 
 const TABS = [
-  { eventKey: 'cockpits', label: 'Cockpits', icon: 'solar:chart-square-broken' },
-  { eventKey: 'reports', label: 'Reports', icon: 'solar:document-text-broken' },
-  { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken' },
+  {
+ eventKey: 'cockpits',
+label: 'Cockpits',
+icon: 'solar:chart-square-broken' 
+},
+  {
+ eventKey: 'reports',
+label: 'Reports',
+icon: 'solar:document-text-broken' 
+},
+  {
+ eventKey: 'ai',
+label: 'AI Insights',
+icon: 'solar:magic-stick-3-broken' 
+},
 ]
 
 const AnalyticsPage = () => {
@@ -58,7 +70,10 @@ const AnalyticsPage = () => {
 
   const handleCompanyChange = useCallback((id) => { setCompany(id); patchUrl('company_id', id) }, [patchUrl])
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
+  const companyOptions = useMemo(() => companies.map((c) => ({
+ value: String(c.id),
+label: c.company_name 
+})), [companies])
 
   if (permissionsLoading || initLoading) {
     return <LoadingComponent message={permissionsLoading ? 'Checking permissions…' : 'Loading…'} />

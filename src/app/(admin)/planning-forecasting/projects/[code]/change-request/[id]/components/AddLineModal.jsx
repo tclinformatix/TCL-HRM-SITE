@@ -47,7 +47,10 @@ export default function AddLineModal({
     try {
       const body = { action }
       if (action === 'add') {
-        body.proposed_payload = { name: name.trim(), inclusion }
+        body.proposed_payload = {
+ name: name.trim(),
+inclusion 
+}
       } else {
         body.target_scope_item = target || null
         if (action === 'modify') {

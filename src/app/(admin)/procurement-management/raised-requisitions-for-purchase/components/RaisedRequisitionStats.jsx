@@ -115,7 +115,10 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onStatusClick }) => {
                           <div className="d-flex justify-content-between align-items-start mb-1 breakdown-item-header">
                             <div className="text-truncate flex-grow-1 min-w-0 me-2">
                               <span className="d-flex align-items-center gap-2 min-w-0">
-                                <Badge bg={badgeBg} className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{ minWidth: '55px', fontSize: '9px' }}>
+                                <Badge bg={badgeBg} className="px-1.5 py-0.5 text-uppercase fw-semibold flex-shrink-0" style={{
+ minWidth: '55px',
+fontSize: '9px' 
+}}>
                                   {item.label || key}
                                 </Badge>
                                 <span className="text-muted fs-10 flex-shrink-0 ms-1">({sCount})</span>
@@ -136,7 +139,10 @@ const RaisedRequisitionStats = ({ stats, show, onToggle, onStatusClick }) => {
                                 variant={badgeBg}
                               />
                             </div>
-                            <span className="text-muted fw-medium fs-10" style={{ minWidth: '24px', textAlign: 'right' }}>
+                            <span className="text-muted fw-medium fs-10" style={{
+ minWidth: '24px',
+textAlign: 'right' 
+}}>
                               {pct}%
                             </span>
                           </div>

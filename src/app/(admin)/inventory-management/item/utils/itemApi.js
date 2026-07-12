@@ -187,7 +187,10 @@ export const itemApi = {
     const response = await fetch(`${API_BASE_URL}/api/inventory-management/item/${itemId}/set-preferred-supplier/`, {
       method: 'POST',
       headers: getHeaders(),
-      body: JSON.stringify({ supplier: supplierId, link_id: supplierId }),
+      body: JSON.stringify({
+ supplier: supplierId,
+link_id: supplierId 
+}),
     })
     return handleApiError(response)
   },

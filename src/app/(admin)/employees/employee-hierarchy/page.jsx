@@ -48,9 +48,18 @@ const EmployeeHierarchyManagementPage = () => {
 
     // Add these pan-related state variables
     const [isPanning, setIsPanning] = useState(false);
-    const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
-    const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-    const [lastPanOffset, setLastPanOffset] = useState({ x: 0, y: 0 });
+    const [panOffset, setPanOffset] = useState({
+ x: 0,
+y: 0 
+});
+    const [dragStart, setDragStart] = useState({
+ x: 0,
+y: 0 
+});
+    const [lastPanOffset, setLastPanOffset] = useState({
+ x: 0,
+y: 0 
+});
 
 
     // Pan event handlers
@@ -87,8 +96,14 @@ const EmployeeHierarchyManagementPage = () => {
 
     // Reset pan position
     const resetPan = () => {
-        setPanOffset({ x: 0, y: 0 });
-        setLastPanOffset({ x: 0, y: 0 });
+        setPanOffset({
+ x: 0,
+y: 0 
+});
+        setLastPanOffset({
+ x: 0,
+y: 0 
+});
     };
 
     // Zoom functions (optional)
@@ -152,7 +167,10 @@ const EmployeeHierarchyManagementPage = () => {
             <div className="position-relative">
                 <div
                     className={`form-control d-flex align-items-center justify-content-between ${isInvalid ? 'is-invalid' : ''}`}
-                    style={{ cursor: 'pointer', minHeight: '38px' }}
+                    style={{
+ cursor: 'pointer',
+minHeight: '38px' 
+}}
                     onClick={() => setIsOpen(!isOpen)}
                 >
                     <span className={selectedEmployee ? 'text-dark' : 'text-muted'}>
@@ -286,19 +304,34 @@ const EmployeeHierarchyManagementPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Cache refs
     const initialDataFetched = useRef(false);
 
     // Helper Functions
     const updateLoadingState = useCallback((key, value) => {
-        setLoadingStates(prev => ({ ...prev, [key]: value }));
+        setLoadingStates(prev => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // API Functions
@@ -1271,7 +1304,10 @@ const EmployeeHierarchyManagementPage = () => {
         };
 
         const buildTreeLayout = (nodes) => {
-            if (!nodes.length) return { nodePositions: [], connections: [] };
+            if (!nodes.length) return {
+ nodePositions: [],
+connections: [] 
+};
 
             const nodePositions = [];
             const connections = [];
@@ -1389,7 +1425,10 @@ const EmployeeHierarchyManagementPage = () => {
                 positionNode(node, 0, null, index, nodes.length);
             });
 
-            return { nodePositions, connections };
+            return {
+ nodePositions,
+connections 
+};
         };
 
         const { nodePositions, connections } = buildTreeLayout(treeData);
@@ -1566,7 +1605,11 @@ const EmployeeHierarchyManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -2433,7 +2476,10 @@ const EmployeeHierarchyManagementPage = () => {
                             Bulk Update Employee Hierarchies
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         <div className="mb-3">
                             <Alert variant="info">
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
@@ -2593,7 +2639,10 @@ const EmployeeHierarchyManagementPage = () => {
                             Organization Hierarchy Tree
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         <div className="mb-4">
                             {/* View Mode Selection */}
                             <Row className="g-3 mb-3">

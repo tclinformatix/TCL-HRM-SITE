@@ -152,7 +152,10 @@ const CreatePurchaseOrderModal = ({
       const data = await purchaseOrderApi.getUtils(
         mode === 'from_raised_po'
           ? { company_id: companyId }
-          : { company_id: companyId, po_creation_type: mode }
+          : {
+ company_id: companyId,
+po_creation_type: mode 
+}
       )
 
       // Map suppliers
@@ -323,7 +326,10 @@ const CreatePurchaseOrderModal = ({
 
       if (sourceId && sourceLabel) {
         setRaisedForPoOptions([
-          { value: String(sourceId), label: sourceLabel }
+          {
+ value: String(sourceId),
+label: sourceLabel 
+}
         ])
       } else {
         setRaisedForPoOptions([])
@@ -398,21 +404,30 @@ const CreatePurchaseOrderModal = ({
 
   const updateLineItem = (index, key, val) => {
     setLineItems((prev) =>
-      prev.map((item, idx) => (idx === index ? { ...item, [key]: val } : item))
+      prev.map((item, idx) => (idx === index ? {
+ ...item,
+[key]: val 
+} : item))
     )
   }
 
   // Apply default tax values to all lines
   const applyDefaultVatToAll = () => {
     setLineItems((prev) =>
-      prev.map((item) => ({ ...item, value_added_tax_percentage: defaultVatPercent }))
+      prev.map((item) => ({
+ ...item,
+value_added_tax_percentage: defaultVatPercent 
+}))
     )
     showToast('Applied VAT % to all items.', 'success')
   }
 
   const applyDefaultAitToAll = () => {
     setLineItems((prev) =>
-      prev.map((item) => ({ ...item, advance_income_tax_percentage: defaultAitPercent }))
+      prev.map((item) => ({
+ ...item,
+advance_income_tax_percentage: defaultAitPercent 
+}))
     )
     showToast('Applied AIT % to all items.', 'success')
   }
@@ -640,7 +655,10 @@ const CreatePurchaseOrderModal = ({
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
-        <Modal.Body style={{ maxHeight: '78vh', overflowY: 'auto' }}>
+        <Modal.Body style={{
+ maxHeight: '78vh',
+overflowY: 'auto' 
+}}>
 
 
           {/* PO Creation Mode Dropdown */}
@@ -650,9 +668,18 @@ const CreatePurchaseOrderModal = ({
                 <Form.Group className="mb-0">
                   <UniversalSearchableDropdown
                     options={[
-                      { label: 'Direct Purchase', value: 'direct' },
-                      { label: 'From Requisition', value: 'from_requisition' },
-                      { label: 'From Raised PO', value: 'from_raised_po' }
+                      {
+ label: 'Direct Purchase',
+value: 'direct' 
+},
+                      {
+ label: 'From Requisition',
+value: 'from_requisition' 
+},
+                      {
+ label: 'From Raised PO',
+value: 'from_raised_po' 
+}
                     ]}
                     value={creationType}
                     onChange={(e) => {
@@ -1054,11 +1081,26 @@ const CreatePurchaseOrderModal = ({
                       <thead className="table-light">
                         <tr>
                           <th style={{ minWidth: '280px' }}>Item Details & Specs <span className="text-danger">*</span></th>
-                          <th style={{ width: '230px', minWidth: '230px' }}>Qty & UOM <span className="text-danger">*</span></th>
-                          <th style={{ width: '180px', minWidth: '180px' }}>Price & Discount <span className="text-danger">*</span></th>
-                          <th style={{ width: '140px', minWidth: '140px' }}>Taxes (VAT / AIT)</th>
-                          <th style={{ width: '120px', minWidth: '120px' }}>Total</th>
-                          <th style={{ width: '60px', minWidth: '60px' }} className="text-center">Action</th>
+                          <th style={{
+ width: '230px',
+minWidth: '230px' 
+}}>Qty & UOM <span className="text-danger">*</span></th>
+                          <th style={{
+ width: '180px',
+minWidth: '180px' 
+}}>Price & Discount <span className="text-danger">*</span></th>
+                          <th style={{
+ width: '140px',
+minWidth: '140px' 
+}}>Taxes (VAT / AIT)</th>
+                          <th style={{
+ width: '120px',
+minWidth: '120px' 
+}}>Total</th>
+                          <th style={{
+ width: '60px',
+minWidth: '60px' 
+}} className="text-center">Action</th>
                         </tr>
                       </thead>
                       <tbody>

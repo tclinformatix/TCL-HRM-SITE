@@ -36,7 +36,10 @@ export const usePurchaseOrderLineItems = (id, companyId, record, fetchDetails) =
   useEffect(() => {
     if (!companyId) return
     purchaseOrderApi
-      .getUtils({ company_id: companyId, po_creation_type: 'direct' })
+      .getUtils({
+ company_id: companyId,
+po_creation_type: 'direct' 
+})
       .then((data) => {
         const rawItems = data?.items || []
         setItemOptions(

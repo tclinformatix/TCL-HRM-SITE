@@ -123,14 +123,26 @@ const AssetReturnRequestModal = ({
 
   const handleChange = (key, value) => {
     if (key === 'category_id') {
-      setFormData((prev) => ({ ...prev, category_id: value, sub_category_id: '', assignment: '' }))
+      setFormData((prev) => ({
+ ...prev,
+category_id: value,
+sub_category_id: '',
+assignment: '' 
+}))
       return
     }
     if (key === 'sub_category_id') {
-      setFormData((prev) => ({ ...prev, sub_category_id: value, assignment: '' }))
+      setFormData((prev) => ({
+ ...prev,
+sub_category_id: value,
+assignment: '' 
+}))
       return
     }
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {

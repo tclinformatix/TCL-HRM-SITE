@@ -39,7 +39,10 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
   } = useModuleUtils(
     budgetCategoryApi.utils,
     {
-      accounts: { default: [], deps: [projectCode] },
+      accounts: {
+ default: [],
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )
@@ -177,7 +180,10 @@ export default function CategoriesView({ projectCode, can, openHistory }) {
         pagination={pagination}
         tableLoading={loading || utilsLoading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: sz, page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: sz,
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: p })}
         company="all"
         emptyText="No budget categories found."

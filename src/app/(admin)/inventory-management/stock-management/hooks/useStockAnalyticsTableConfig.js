@@ -6,7 +6,10 @@ import { formatNumber } from '@/utils/numberFormatter'
 
 export const useStockAnalyticsTableConfig = () => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(Number(value || 0), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(Number(value || 0), {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   // 1. Warehouse Valuation Table Columns
@@ -34,7 +37,10 @@ export const useStockAnalyticsTableConfig = () => {
       key: 'item_name',
       label: 'Item Details',
       render: (value, record) => (
-        <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
+        <div className="text-wrap" style={{
+ minWidth: '220px',
+whiteSpace: 'normal' 
+}}>
           <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
           <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
         </div>
@@ -88,7 +94,10 @@ export const useStockAnalyticsTableConfig = () => {
       key: 'item_name',
       label: 'Item Details',
       render: (value, record) => (
-        <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
+        <div className="text-wrap" style={{
+ minWidth: '220px',
+whiteSpace: 'normal' 
+}}>
           <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
           <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
         </div>
@@ -160,7 +169,10 @@ export const useStockAnalyticsTableConfig = () => {
       key: 'item_name',
       label: 'Item Details',
       render: (value, record) => (
-        <div className="text-wrap" style={{ minWidth: '220px', whiteSpace: 'normal' }}>
+        <div className="text-wrap" style={{
+ minWidth: '220px',
+whiteSpace: 'normal' 
+}}>
           <div className="fw-bold text-dark lh-sm">{value || '—'}</div>
           <small className="text-muted font-monospace fs-11 mt-0.5 d-block">SKU: {record.item_sku || '—'}</small>
         </div>
@@ -187,7 +199,10 @@ export const useStockAnalyticsTableConfig = () => {
       label: 'Cumulative %',
       align: 'end',
       render: (value) => (
-        <span className="font-monospace text-muted">{formatNumber(Number(value || 0), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span>
+        <span className="font-monospace text-muted">{formatNumber(Number(value || 0), {
+ minimumFractionDigits: 1,
+maximumFractionDigits: 1 
+})}%</span>
       ),
     },
   ], [formatAmount])

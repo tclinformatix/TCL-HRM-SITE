@@ -43,7 +43,11 @@ const groupRoots = (nodes) => {
             motherRootIds.push(id);
         }
     });
-    return { motherRootIds, entityRootIds, nodesById };
+    return {
+ motherRootIds,
+entityRootIds,
+nodesById 
+};
 };
 
 const reducer = (state, action) => {
@@ -64,7 +68,10 @@ const reducer = (state, action) => {
         case 'SET_LOADING':
             return {
                 ...state,
-                loading: { ...state.loading, [action.id]: action.value },
+                loading: {
+ ...state.loading,
+[action.id]: action.value 
+},
             };
 
         case 'SET_CHILDREN': {
@@ -80,7 +87,10 @@ const reducer = (state, action) => {
             return {
                 ...state,
                 nodesById,
-                childrenByParent: { ...state.childrenByParent, [parentId]: childIds },
+                childrenByParent: {
+ ...state.childrenByParent,
+[parentId]: childIds 
+},
                 loading,
                 // a parent we just loaded reflects whether it truly has children
                 ...(state.nodesById[parentId]
@@ -102,11 +112,17 @@ const reducer = (state, action) => {
             const expanded = { ...state.expanded };
             if (expanded[id]) delete expanded[id];
             else expanded[id] = true;
-            return { ...state, expanded };
+            return {
+ ...state,
+expanded 
+};
         }
 
         case 'SET_EXPANDED':
-            return { ...state, expanded: action.expanded };
+            return {
+ ...state,
+expanded: action.expanded 
+};
 
         case 'SET_ALL_NODES': {
             const results = action.nodes || [];
@@ -204,7 +220,11 @@ const reducer = (state, action) => {
 export const useLazyAccountTree = () => {
     const [state, dispatch] = useReducer(reducer, initialState);
     // Active query context (company + filters) reused for every level fetch.
-    const queryRef = useRef({ companyId: null, accountType: '', showInactive: false });
+    const queryRef = useRef({
+ companyId: null,
+accountType: '',
+showInactive: false 
+});
     // Latest state, for async recursion that must read fresh values (expandAll).
     const stateRef = useRef(state);
     stateRef.current = state;
@@ -221,7 +241,10 @@ export const useLazyAccountTree = () => {
         );
         const mother = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
         const entity = data?.entity_coa ? Object.values(data.entity_coa).flat() : [];
-        dispatch({ type: 'SET_ROOTS', nodes: [...mother, ...entity] });
+        dispatch({
+ type: 'SET_ROOTS',
+nodes: [...mother, ...entity] 
+});
     }, []);
 
     const fetchChildren = useCallback(async (parentId) => {
@@ -238,28 +261,49 @@ export const useLazyAccountTree = () => {
         const isOpen = !!stateRef.current.expanded[id];
         // Collapsing is always instant.
         if (isOpen) {
-            dispatch({ type: 'TOGGLE', id });
+            dispatch({
+ type: 'TOGGLE',
+id 
+});
             return;
         }
         // Expanding: load children once, then keep them cached.
         const alreadyLoaded = stateRef.current.childrenByParent[id] !== undefined;
         if (!alreadyLoaded && account.has_children) {
-            dispatch({ type: 'SET_LOADING', id, value: true });
+            dispatch({
+ type: 'SET_LOADING',
+id,
+value: true 
+});
             try {
                 const children = await fetchChildren(id);
-                dispatch({ type: 'SET_CHILDREN', parentId: id, nodes: children });
+                dispatch({
+ type: 'SET_CHILDREN',
+parentId: id,
+nodes: children 
+});
             } catch (e) {
                 // Keep the node collapsed on failure; surface via console rather than crash.
                 console.error('Failed to load account children:', e);
-                dispatch({ type: 'SET_LOADING', id, value: false });
+                dispatch({
+ type: 'SET_LOADING',
+id,
+value: false 
+});
                 return;
             }
         }
-        dispatch({ type: 'TOGGLE', id });
+        dispatch({
+ type: 'TOGGLE',
+id 
+});
     }, [fetchChildren]);
 
     const collapseAll = useCallback(() => {
-        dispatch({ type: 'SET_EXPANDED', expanded: {} });
+        dispatch({
+ type: 'SET_EXPANDED',
+expanded: {} 
+});
     }, []);
 
     const expandingRef = useRef(false);
@@ -275,7 +319,10 @@ export const useLazyAccountTree = () => {
             );
             const mother = Array.isArray(data?.mother_coa) ? data.mother_coa : [];
             const entity = data?.entity_coa ? Object.values(data.entity_coa).flat() : [];
-            dispatch({ type: 'SET_ALL_NODES', nodes: [...mother, ...entity] });
+            dispatch({
+ type: 'SET_ALL_NODES',
+nodes: [...mother, ...entity] 
+});
         } finally {
             expandingRef.current = false;
         }
@@ -283,7 +330,10 @@ export const useLazyAccountTree = () => {
 
     const search = useCallback(async (q) => {
         const results = await accountApi.searchAccounts(queryRef.current.companyId, q);
-        dispatch({ type: 'APPLY_SEARCH', results: Array.isArray(results) ? results : [] });
+        dispatch({
+ type: 'APPLY_SEARCH',
+results: Array.isArray(results) ? results : [] 
+});
     }, []);
 
     const clearSearch = useCallback(async () => {
@@ -298,7 +348,11 @@ export const useLazyAccountTree = () => {
         }
         const id = sid(parentId);
         const children = await fetchChildren(id);
-        dispatch({ type: 'SET_CHILDREN', parentId: id, nodes: children });
+        dispatch({
+ type: 'SET_CHILDREN',
+parentId: id,
+nodes: children 
+});
     }, [loadRoots, fetchChildren]);
 
     // Selectors

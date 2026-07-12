@@ -166,7 +166,10 @@ const BulkUploadModal = ({
                             {uploadResult.created_loans && uploadResult.created_loans.length > 0 && (
                                 <div className="mb-3">
                                     <h6 className="text-success">Successfully Created Loans:</h6>
-                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                         <Table size="sm" bordered hover>
                                             <thead className="bg-light sticky-top">
                                                 <tr>
@@ -195,7 +198,10 @@ const BulkUploadModal = ({
                             {uploadResult.failed_rows && uploadResult.failed_rows.length > 0 && (
                                 <div>
                                     <h6 className="text-danger">Failed Rows:</h6>
-                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                         <Table size="sm" bordered hover>
                                             <thead className="bg-light sticky-top">
                                                 <tr>

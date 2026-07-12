@@ -36,7 +36,10 @@ export default function BurnTab({ scheduleId, seriesOptions, periodOptions }) {
     if (!type || !period) return
     setLoading(true)
     try {
-      const d = await forecastScheduleApi.burn(scheduleId, { type, period })
+      const d = await forecastScheduleApi.burn(scheduleId, {
+ type,
+period 
+})
       setBurn(d?.data || d)
     } catch (err) {
       showToast(err.message || 'Burn failed.', 'danger')

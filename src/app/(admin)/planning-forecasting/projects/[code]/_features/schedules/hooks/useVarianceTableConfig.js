@@ -49,5 +49,8 @@ export const useVarianceTableConfig = () => {
 
   const actions = useMemo(() => [], [])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

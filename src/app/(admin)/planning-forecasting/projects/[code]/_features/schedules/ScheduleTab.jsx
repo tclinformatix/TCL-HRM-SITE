@@ -36,11 +36,31 @@ import MilestonesTab from './components/MilestonesTab'
 import VarianceTab from './components/VarianceTab'
 
 const SUB_TABS = [
-  { eventKey: 'wbs', label: 'WBS Tree', icon: 'solar:sidebar-broken' },
-  { eventKey: 'gantt', label: 'Gantt', icon: 'solar:chart-broken' },
-  { eventKey: 'deps', label: 'Dependencies', icon: 'solar:link-broken' },
-  { eventKey: 'milestones', label: 'Milestones', icon: 'solar:flag-broken' },
-  { eventKey: 'variance', label: 'Baseline & Variance', icon: 'solar:graph-up-broken' },
+  {
+ eventKey: 'wbs',
+label: 'WBS Tree',
+icon: 'solar:sidebar-broken' 
+},
+  {
+ eventKey: 'gantt',
+label: 'Gantt',
+icon: 'solar:chart-broken' 
+},
+  {
+ eventKey: 'deps',
+label: 'Dependencies',
+icon: 'solar:link-broken' 
+},
+  {
+ eventKey: 'milestones',
+label: 'Milestones',
+icon: 'solar:flag-broken' 
+},
+  {
+ eventKey: 'variance',
+label: 'Baseline & Variance',
+icon: 'solar:graph-up-broken' 
+},
 ]
 
 const ScheduleTab = ({ projectCode }) => {
@@ -130,12 +150,30 @@ const ScheduleTab = ({ projectCode }) => {
   } = useModuleUtils(
     fetchUtilsWithScheduleFirst,
     {
-      dependency_type: { default: {}, deps: [selectedId, projectCode] },
-      milestone_type: { default: {}, deps: [selectedId, projectCode] },
-      task_type_choice: { default: {}, deps: [selectedId, projectCode] },
-      schedule_task: { default: [], deps: [selectedId, projectCode] },
-      calendars: { default: [], deps: [selectedId, projectCode] },
-      programs: { default: [], deps: [selectedId, projectCode] },
+      dependency_type: {
+ default: {},
+deps: [selectedId, projectCode] 
+},
+      milestone_type: {
+ default: {},
+deps: [selectedId, projectCode] 
+},
+      task_type_choice: {
+ default: {},
+deps: [selectedId, projectCode] 
+},
+      schedule_task: {
+ default: [],
+deps: [selectedId, projectCode] 
+},
+      calendars: {
+ default: [],
+deps: [selectedId, projectCode] 
+},
+      programs: {
+ default: [],
+deps: [selectedId, projectCode] 
+},
     },
     {
       skipMount: true,
@@ -272,7 +310,10 @@ const ScheduleTab = ({ projectCode }) => {
   const runVariance = async (persist = false) => {
     setVarLoading(true)
     try {
-      const data = await schedulesApi.variance(selectedId, { as_of: asOf || undefined, persist: persist ? 'true' : undefined })
+      const data = await schedulesApi.variance(selectedId, {
+ as_of: asOf || undefined,
+persist: persist ? 'true' : undefined 
+})
       setVariance(data?.data || data)
       if (persist) showToast('Variance persisted.', 'success')
     } catch (err) {
@@ -297,7 +338,10 @@ const ScheduleTab = ({ projectCode }) => {
     }
     return [...tasks]
       .sort((a, b) => (a.wbs_code || '').localeCompare(b.wbs_code || '', undefined, { numeric: true }))
-      .map((t) => ({ ...t, _depth: depth(t) }))
+      .map((t) => ({
+ ...t,
+_depth: depth(t) 
+}))
   }, [tasks])
 
   if (permissionsLoading) {

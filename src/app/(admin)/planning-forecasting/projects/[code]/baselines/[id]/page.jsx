@@ -48,8 +48,14 @@ export default function BaselineDetailPage() {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      deliverables: { default: {}, deps: [projectCode] },
-      scope_items: { default: {}, deps: [projectCode] },
+      deliverables: {
+ default: {},
+deps: [projectCode] 
+},
+      scope_items: {
+ default: {},
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )
@@ -121,7 +127,10 @@ export default function BaselineDetailPage() {
 
   const handleConfirmAction = async () => {
     const { action } = confirmConfig
-    setConfirmConfig((prev) => ({ ...prev, show: false }))
+    setConfirmConfig((prev) => ({
+ ...prev,
+show: false 
+}))
     setActing(true)
     try {
       if (action === 'submit') {
@@ -301,7 +310,10 @@ export default function BaselineDetailPage() {
         {/* Confirm Modal */}
         <ActionConfirmModal
           show={confirmConfig.show}
-          onHide={() => setConfirmConfig((prev) => ({ ...prev, show: false }))}
+          onHide={() => setConfirmConfig((prev) => ({
+ ...prev,
+show: false 
+}))}
           onConfirm={handleConfirmAction}
           actionName={confirmConfig.title}
           variant={confirmConfig.variant}
@@ -332,7 +344,10 @@ const BaselineModal = ({ show, onHide, projectCode, editRecord, onSuccess }) => 
     try {
       const res = await (editRecord
         ? scopeApi.updateBaseline(editRecord.id, { title: title.trim() })
-        : scopeApi.createBaseline({ project: projectCode, title: title.trim() }))
+        : scopeApi.createBaseline({
+ project: projectCode,
+title: title.trim() 
+}))
       showToast(editRecord ? 'Baseline updated.' : 'Baseline created.', 'success')
       onSuccess(res?.data || res)
       onHide()

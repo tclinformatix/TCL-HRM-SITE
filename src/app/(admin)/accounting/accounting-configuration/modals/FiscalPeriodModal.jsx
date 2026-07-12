@@ -51,7 +51,10 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSa
     const handleFiscalYearChange = (fiscalYearId) => {
         const fy = fyList.find(y => y.id === fiscalYearId);
         setSelectedFiscalYear(fy);
-        setFormData(prev => ({ ...prev, fiscal_year: fiscalYearId }));
+        setFormData(prev => ({
+ ...prev,
+fiscal_year: fiscalYearId 
+}));
     };
 
     // Validation
@@ -109,7 +112,10 @@ const FiscalPeriodModal = ({ show, mode, fiscalPeriod, fiscalYears, onHide, onSa
     };
 
     const handleChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        setFormData(prev => ({
+ ...prev,
+[field]: value 
+}));
         // Clear error for this field
         if (validationErrors[field]) {
             setValidationErrors(prev => {

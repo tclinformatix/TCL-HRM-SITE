@@ -35,7 +35,10 @@ const TreasuryConfigForm = ({ uiPermissions, showAlert, companyId, accounts = []
 
     useEffect(() => { load(); }, [companyId]);
 
-    const change = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+    const change = (k, v) => setForm((p) => ({
+ ...p,
+[k]: v 
+}));
 
     const save = async (e) => {
         e.preventDefault();
@@ -75,7 +78,10 @@ const TreasuryConfigForm = ({ uiPermissions, showAlert, companyId, accounts = []
                 const options = group.type === 'journal' ? journals : accounts;
                 return (
                     <div key={group.title} className="mb-3">
-                        <h6 className="fw-semibold text-uppercase text-muted mb-2" style={{ fontSize: '.72rem', letterSpacing: '.04em' }}>
+                        <h6 className="fw-semibold text-uppercase text-muted mb-2" style={{
+ fontSize: '.72rem',
+letterSpacing: '.04em' 
+}}>
                             {group.title}
                         </h6>
                         <Row>

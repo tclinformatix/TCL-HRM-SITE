@@ -51,8 +51,14 @@ const AssetMaintenancePlanPage = () => {
     fetchUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      asset_maintainance_plan_status: { default: {}, deps: [company] },
+      assets: {
+ default: [],
+deps: [company] 
+},
+      asset_maintainance_plan_status: {
+ default: {},
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -139,7 +145,10 @@ const AssetMaintenancePlanPage = () => {
           await assetMaintenancePlanApi.update(selectedPlan.id, payload)
           showToast('Maintenance plan updated successfully.', 'success')
         } else {
-          await assetMaintenancePlanApi.create({ ...payload, company })
+          await assetMaintenancePlanApi.create({
+ ...payload,
+company 
+})
           showToast('Maintenance plan created successfully.', 'success')
         }
         setShowFormModal(false)
@@ -164,7 +173,11 @@ const AssetMaintenancePlanPage = () => {
     const total = pagination.totalRecords
     const active = plans.filter((p) => p.active).length
     const inactive = plans.filter((p) => !p.active).length
-    return { total, active, inactive }
+    return {
+ total,
+active,
+inactive 
+}
   }, [plans, pagination])
 
   // Table Columns & Actions
@@ -232,7 +245,10 @@ const AssetMaintenancePlanPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"

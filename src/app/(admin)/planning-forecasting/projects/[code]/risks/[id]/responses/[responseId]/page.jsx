@@ -45,10 +45,22 @@ export default function RiskResponseDetailPage() {
   } = useModuleUtils(
     riskResponseApi.utils,
     {
-      response_kinds: { default: {}, deps: [projectCode] },
-      effectiveness: { default: {}, deps: [projectCode] },
-      status: { default: {}, deps: [projectCode] },
-      employee: { default: [], deps: [projectCode] },
+      response_kinds: {
+ default: {},
+deps: [projectCode] 
+},
+      effectiveness: {
+ default: {},
+deps: [projectCode] 
+},
+      status: {
+ default: {},
+deps: [projectCode] 
+},
+      employee: {
+ default: [],
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )
@@ -101,7 +113,10 @@ export default function RiskResponseDetailPage() {
     loadDetail()
   }, [loadDetail])
 
-  const setFormVal = (k, v) => setFormData((f) => ({ ...f, [k]: v }))
+  const setFormVal = (k, v) => setFormData((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const handleBack = () => {
     router.push(`/planning-forecasting/projects/${projectCode}/risks/${riskId}`)

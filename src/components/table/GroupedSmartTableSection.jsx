@@ -10,7 +10,11 @@ const GroupedSmartTableSection = ({
   sections = {},
   renderSectionTable,
   labelMap = {},
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+},
   tableLoading = false,
   searchPlaceholder = 'Search...',
   searchText = '',
@@ -85,7 +89,10 @@ const GroupedSmartTableSection = ({
                 <div
                   className="px-3 py-2 bg-light d-flex align-items-center gap-2"
                   onClick={() => toggleSection(typeKey)}
-                  style={{ cursor: 'pointer', userSelect: 'none' }}
+                  style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}
                 >
                   <IconifyIcon
                     icon={isCollapsed ? 'solar:alt-arrow-right-bold' : 'solar:alt-arrow-down-bold'}

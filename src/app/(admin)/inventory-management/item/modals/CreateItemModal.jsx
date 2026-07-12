@@ -10,11 +10,26 @@ import { itemApi } from '../utils/itemApi'
 import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal'
 
 const TYPE_FLAG_OPTIONS = [
-  { key: 'is_stock_item', label: 'Stock Item' },
-  { key: 'is_consumable', label: 'Consumable' },
-  { key: 'is_service', label: 'Service' },
-  { key: 'is_producible', label: 'Producible' },
-  { key: 'is_tool', label: 'Tool' },
+  {
+ key: 'is_stock_item',
+label: 'Stock Item' 
+},
+  {
+ key: 'is_consumable',
+label: 'Consumable' 
+},
+  {
+ key: 'is_service',
+label: 'Service' 
+},
+  {
+ key: 'is_producible',
+label: 'Producible' 
+},
+  {
+ key: 'is_tool',
+label: 'Tool' 
+},
 ]
 
 const CreateItemModal = ({
@@ -155,7 +170,10 @@ const CreateItemModal = ({
   }, [show])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const toCategoryOption = (item) => {
@@ -335,7 +353,12 @@ const CreateItemModal = ({
                 createTitle="New Item Subcategory"
                 addButtonTitle="Create subcategory"
                 entityLabel="subcategory"
-                fields={[{ name: 'name', label: 'Name', placeholder: 'e.g. Raw Materials', required: true }]}
+                fields={[{
+ name: 'name',
+label: 'Name',
+placeholder: 'e.g. Raw Materials',
+required: true 
+}]}
                 onCreate={handleSubCategoryCreated}
               />
             </Col>

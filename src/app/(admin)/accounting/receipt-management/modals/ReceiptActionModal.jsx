@@ -42,7 +42,10 @@ const ReceiptActionModal = ({ action, onHide, onDone, showAlert }) => {
       } else if (key === 'reject') {
         await receiptApi.receipts.reject(receipt.id, reason)
       } else if (key === 'reverse') {
-        await receiptApi.receipts.reverse(receipt.id, { reversal_date: reversalDate, reason })
+        await receiptApi.receipts.reverse(receipt.id, {
+ reversal_date: reversalDate,
+reason 
+})
       }
       showAlert?.(`${label} done`, 'success')
       onDone?.()

@@ -50,8 +50,14 @@ const AssetMeterReadingPage = () => {
     fetchUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      meter_type: { default: {}, deps: [company] },
+      assets: {
+ default: [],
+deps: [company] 
+},
+      meter_type: {
+ default: {},
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -211,7 +217,10 @@ const AssetMeterReadingPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"

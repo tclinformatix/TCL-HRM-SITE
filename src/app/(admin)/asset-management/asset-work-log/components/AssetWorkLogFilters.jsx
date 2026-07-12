@@ -29,11 +29,31 @@ const AssetWorkLogFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'asset_id', label: 'Asset', options: assetOptions },
-    { key: 'project_id', label: 'Project', options: projectOptions },
-    { key: 'operator_id', label: 'Operator', options: operatorOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'asset_id',
+label: 'Asset',
+options: assetOptions 
+},
+    {
+ key: 'project_id',
+label: 'Project',
+options: projectOptions 
+},
+    {
+ key: 'operator_id',
+label: 'Operator',
+options: operatorOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {

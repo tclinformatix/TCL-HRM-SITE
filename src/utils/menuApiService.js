@@ -93,11 +93,17 @@ const makeSecureApiCall = async (url, data) => {
         }
 
         const result = await response.json();
-        return { success: true, data: result };
+        return {
+ success: true,
+data: result 
+};
 
     } catch (error) {
         // console.error('API call failed:', error);
-        return { success: false, error: error.message };
+        return {
+ success: false,
+error: error.message 
+};
     }
 };
 
@@ -393,7 +399,10 @@ export const getMenuItemPath = (menuKey) => {
     const findPath = (items, targetKey, currentPath = []) => {
         for (const item of items) {
             if (!item.isTitle) {
-                const newPath = [...currentPath, { key: item.key, label: item.label }];
+                const newPath = [...currentPath, {
+ key: item.key,
+label: item.label 
+}];
                 if (item.key === targetKey) {
                     path.push(...newPath);
                     return true;

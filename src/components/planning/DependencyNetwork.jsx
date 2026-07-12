@@ -52,13 +52,32 @@ const DependencyNetwork = ({ tasks = [], dependencies = [] }) => {
     const rowH = 80
     const pos = {}
     Object.entries(byLevel).forEach(([lv, ids]) => {
-      ids.forEach((id, i) => { pos[id] = { x: Number(lv) * colW + 30, y: i * rowH + 30 } })
+      ids.forEach((id, i) => { pos[id] = {
+ x: Number(lv) * colW + 30,
+y: i * rowH + 30 
+} })
     })
-    const nodeList = tasks.map((t) => ({ ...t, id: String(t.id), ...(pos[String(t.id)] || { x: 30, y: 30 }) }))
+    const nodeList = tasks.map((t) => ({
+ ...t,
+id: String(t.id),
+...(pos[String(t.id)] || {
+ x: 30,
+y: 30 
+}) 
+}))
     const edgeList = dependencies
-      .map((d) => ({ from: pos[String(d.predecessor)], to: pos[String(d.successor)], type: d.dependency_type, lag: d.lag_days }))
+      .map((d) => ({
+ from: pos[String(d.predecessor)],
+to: pos[String(d.successor)],
+type: d.dependency_type,
+lag: d.lag_days 
+}))
       .filter((e) => e.from && e.to)
-    return { nodes: nodeList, edges: edgeList, hasCycle: cyc }
+    return {
+ nodes: nodeList,
+edges: edgeList,
+hasCycle: cyc 
+}
   }, [tasks, dependencies])
 
   if (tasks.length === 0) return <InfoAlert variant="info" className="mb-0">No tasks to map.</InfoAlert>
@@ -126,8 +145,16 @@ const DependencyNetwork = ({ tasks = [], dependencies = [] }) => {
         }
       `}</style>
       {hasCycle && <InfoAlert variant="danger">A dependency cycle was detected — some tasks could not be ordered. Review the links.</InfoAlert>}
-      <div style={{ overflowX: 'auto', border: '1px solid var(--bs-border-color)', borderRadius: 6, backgroundColor: '#f8fafc' }}>
-        <svg width={width} height={height} style={{ minWidth: '100%', display: 'block' }}>
+      <div style={{
+ overflowX: 'auto',
+border: '1px solid var(--bs-border-color)',
+borderRadius: 6,
+backgroundColor: '#f8fafc' 
+}}>
+        <svg width={width} height={height} style={{
+ minWidth: '100%',
+display: 'block' 
+}}>
           <defs>
             <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
               <circle cx="2" cy="2" r="1.5" fill="#e2e8f0" />

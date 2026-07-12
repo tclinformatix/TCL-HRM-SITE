@@ -7,9 +7,18 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const PERMISSION_LEVELS = {
-  NONE: { label: 'None', color: 'secondary' },
-  READ: { label: 'Read', color: 'info' },
-  WRITE: { label: 'Write', color: 'warning' },
+  NONE: {
+ label: 'None',
+color: 'secondary' 
+},
+  READ: {
+ label: 'Read',
+color: 'info' 
+},
+  WRITE: {
+ label: 'Write',
+color: 'warning' 
+},
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -35,7 +44,10 @@ const AssetCategoryFieldPermissionsModal = ({ show, category, onHide, fields = [
   const updateRow = useCallback((index, updates) => {
     setRows((prev) => {
       const updated = [...prev]
-      updated[index] = { ...updated[index], ...updates }
+      updated[index] = {
+ ...updated[index],
+...updates 
+}
       return updated
     })
   }, [])

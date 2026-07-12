@@ -30,7 +30,10 @@ const buildQuery = (params = {}) => {
 const fetchPdf = async (url, { method = 'GET', body } = {}) => {
     const res = await fetch(url, {
         method,
-        headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        headers: {
+ Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+...(body ? { 'Content-Type': 'application/json' } : {}) 
+},
         body: body ? JSON.stringify(body) : undefined,
     });
     if (!res.ok) {
@@ -56,18 +59,63 @@ export const openPdfBlob = (blob) => {
 
 export const chequePrintApi = {
     templates: {
-        fetch: ({ company, bank, page, page_size, search } = {}) => fetch(`${ACC}/cheque-print-template/fetch/?${buildQuery({ company, company_id: company, bank, page, page_size, search })}`, { headers: getHeaders() }).then(handleApiError),
-        get: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/get/?${buildQuery({ company, company_id: company })}`, { headers: getHeaders() }).then(handleApiError),
-        create: (data, company) => fetch(`${ACC}/cheque-print-template/create/?${buildQuery({ company, company_id: company })}`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
-        update: (id, data, company) => fetch(`${ACC}/cheque-print-template/${id}/update/?${buildQuery({ company, company_id: company })}`, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data) }).then(handleApiError),
-        delete: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/delete/?${buildQuery({ company, company_id: company })}`, { method: 'DELETE', headers: getHeaders() }).then(handleApiError),
-        setDefault: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/set-default/?${buildQuery({ company, company_id: company })}`, { method: 'POST', headers: getHeaders() }).then(handleApiError),
-        testPrint: (id, company) => fetchPdf(`${ACC}/cheque-print-template/${id}/test-print/?${buildQuery({ company, company_id: company })}`),
+        fetch: ({ company, bank, page, page_size, search } = {}) => fetch(`${ACC}/cheque-print-template/fetch/?${buildQuery({
+ company,
+company_id: company,
+bank,
+page,
+page_size,
+search 
+})}`, { headers: getHeaders() }).then(handleApiError),
+        get: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/get/?${buildQuery({
+ company,
+company_id: company 
+})}`, { headers: getHeaders() }).then(handleApiError),
+        create: (data, company) => fetch(`${ACC}/cheque-print-template/create/?${buildQuery({
+ company,
+company_id: company 
+})}`, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data) 
+}).then(handleApiError),
+        update: (id, data, company) => fetch(`${ACC}/cheque-print-template/${id}/update/?${buildQuery({
+ company,
+company_id: company 
+})}`, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(data) 
+}).then(handleApiError),
+        delete: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/delete/?${buildQuery({
+ company,
+company_id: company 
+})}`, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError),
+        setDefault: (id, company) => fetch(`${ACC}/cheque-print-template/${id}/set-default/?${buildQuery({
+ company,
+company_id: company 
+})}`, {
+ method: 'POST',
+headers: getHeaders() 
+}).then(handleApiError),
+        testPrint: (id, company) => fetchPdf(`${ACC}/cheque-print-template/${id}/test-print/?${buildQuery({
+ company,
+company_id: company 
+})}`),
     },
     cheque: {
         preview: (chequeId, template) => fetch(`${ACC}/cheque/${chequeId}/print-preview/?${buildQuery({ template })}`, { headers: getHeaders() }).then(handleApiError),
         print: (chequeId, template) => fetchPdf(`${ACC}/cheque/${chequeId}/print/?${buildQuery({ template })}`),
-        reprint: (chequeId, { reason, template }) => fetchPdf(`${ACC}/cheque/${chequeId}/reprint/`, { method: 'POST', body: { reason, template } }),
+        reprint: (chequeId, { reason, template }) => fetchPdf(`${ACC}/cheque/${chequeId}/reprint/`, {
+ method: 'POST',
+body: {
+ reason,
+template 
+} 
+}),
         printLog: (chequeId) => fetch(`${ACC}/cheque/${chequeId}/print-log/`, { headers: getHeaders() }).then(handleApiError),
     },
 };

@@ -66,7 +66,10 @@ export const useResourceSkillTableConfig = ({ can, onEdit, onDelete, onHistory }
     [onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useResourceSkillTableConfig

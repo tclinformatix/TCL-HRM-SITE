@@ -21,8 +21,6 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import AssetAssignmentCreateModal from './modals/AssetAssignmentCreateModal'
 import { useAssetAssignmentTableConfig } from './hooks/useAssetAssignmentTableConfig'
 
-import { useRouter } from 'next/navigation'
-
 const FEATURE_NAME = 'asset-assignment'
 
 const AssetAssignmentPage = () => {
@@ -52,10 +50,22 @@ const AssetAssignmentPage = () => {
     fetchUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      employees: { default: [], deps: [company] },
-      locations: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
+      assets: {
+ default: [],
+deps: [company] 
+},
+      employees: {
+ default: [],
+deps: [company] 
+},
+      locations: {
+ default: [],
+deps: [company] 
+},
+      projects: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -67,7 +77,10 @@ const AssetAssignmentPage = () => {
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useMemo(() => {
-    return Object.entries(rawStatuses || {}).map(([value, label]) => ({ value, label }))
+    return Object.entries(rawStatuses || {}).map(([value, label]) => ({
+ value,
+label 
+}))
   }, [rawStatuses])
   const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
   const operatorOptions = useOpt(employees, 'employee_id', (emp) => emp.employee_id ? `${emp.employee_full_name} (${emp.employee_id})` : emp.employee_full_name)
@@ -242,7 +255,10 @@ const AssetAssignmentPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={(row) => router.push(`/asset-management/asset-assignment/${row.pk}?company=${company}`)}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Asset Assignments Found."

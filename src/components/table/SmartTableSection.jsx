@@ -47,7 +47,11 @@ const SmartTableSection = ({
   columns = [],
   actions = [],
   searchPlaceholder = 'Search...',
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+},
   tableLoading = false,
   searchText = '',
   onSearchChange,
@@ -135,7 +139,10 @@ const SmartTableSection = ({
         e.stopPropagation()
         toggleCollapsed()
       }}
-      style={{ width: 24, height: 24 }}
+      style={{
+ width: 24,
+height: 24 
+}}
     >
       <IconifyIcon
         icon={isCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}

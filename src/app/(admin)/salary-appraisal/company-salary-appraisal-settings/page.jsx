@@ -82,12 +82,24 @@ const CompanySalaryAppraisalSettingsPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const resetForm = () => {
@@ -427,7 +439,11 @@ const CompanySalaryAppraisalSettingsPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -717,7 +733,10 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                 </Form.Label>
                                 <Form.Select
                                     value={formData.company}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value }))}
+                                    onChange={(e) => setFormData(prev => ({
+ ...prev,
+company: e.target.value 
+}))}
                                     disabled={submitting}
                                 >
                                     <option value="">Select Company</option>
@@ -747,13 +766,19 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                             setModalError('Policy percentage cannot have more than 2 decimal places');
                                         } else {
                                             setModalError('');
-                                            setFormData(prev => ({ ...prev, policy: value }));
+                                            setFormData(prev => ({
+ ...prev,
+policy: value 
+}));
                                         }
                                     }}
                                     onBlur={(e) => {
                                         const value = parseFloat(e.target.value);
                                         if (!isNaN(value)) {
-                                            setFormData(prev => ({ ...prev, policy: value.toFixed(2) }));
+                                            setFormData(prev => ({
+ ...prev,
+policy: value.toFixed(2) 
+}));
                                         }
                                     }}
                                     disabled={submitting}
@@ -809,7 +834,10 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                         </Form.Label>
                                         <Form.Select
                                             value={formData.date}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+date: e.target.value 
+}))}
                                             disabled={submitting}
                                         >
                                             {Array.from({ length: getDaysInMonth(parseInt(formData.month)) }, (_, i) => i + 1).map(day => (
@@ -923,13 +951,19 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                                 setModalError('Policy percentage cannot have more than 2 decimal places');
                                             } else {
                                                 setModalError('');
-                                                setFormData(prev => ({ ...prev, policy: value }));
+                                                setFormData(prev => ({
+ ...prev,
+policy: value 
+}));
                                             }
                                         }}
                                         onBlur={(e) => {
                                             const value = parseFloat(e.target.value);
                                             if (!isNaN(value)) {
-                                                setFormData(prev => ({ ...prev, policy: value.toFixed(2) }));
+                                                setFormData(prev => ({
+ ...prev,
+policy: value.toFixed(2) 
+}));
                                             }
                                         }}
                                         disabled={submitting}
@@ -979,7 +1013,10 @@ const CompanySalaryAppraisalSettingsPage = () => {
                                             </Form.Label>
                                             <Form.Select
                                                 value={formData.date}
-                                                onChange={(e) => setFormData(prev => ({ ...prev, date: e.target.value }))}
+                                                onChange={(e) => setFormData(prev => ({
+ ...prev,
+date: e.target.value 
+}))}
                                                 disabled={submitting}
                                             >
                                                 {Array.from({ length: getDaysInMonth(parseInt(formData.month)) }, (_, i) => i + 1).map(day => (

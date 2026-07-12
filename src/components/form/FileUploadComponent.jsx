@@ -62,7 +62,10 @@ const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['ima
         let progress = 0;
         const interval = setInterval(() => {
             progress += 10;
-            setUploadProgress(prev => ({ ...prev, [fileId]: progress }));
+            setUploadProgress(prev => ({
+ ...prev,
+[fileId]: progress 
+}));
             if (progress >= 100) {
                 clearInterval(interval);
                 setTimeout(() => {
@@ -138,7 +141,10 @@ const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['ima
                     id="file-upload-input"
                     disabled={files.length >= maxFiles}
                 />
-                <label htmlFor="file-upload-input" style={{ cursor: 'pointer', margin: 0 }}>
+                <label htmlFor="file-upload-input" style={{
+ cursor: 'pointer',
+margin: 0 
+}}>
                     <IconifyIcon icon="solar:cloud-upload-bold-duotone" className="fs-48 text-primary mb-2" />
                     <p className="mb-2 fw-semibold">
                         Click to upload or drag and drop
@@ -165,7 +171,11 @@ const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['ima
                                             {/* File Icon/Preview */}
                                             <div className="me-3">
                                                 {file.preview ? (
-                                                    <div style={{ position: 'relative', width: '50px', height: '50px' }}>
+                                                    <div style={{
+ position: 'relative',
+width: '50px',
+height: '50px' 
+}}>
                                                         <Image
                                                             src={file.preview}
                                                             alt={file.name}
@@ -180,7 +190,10 @@ const FileUploadComponent = ({ onFilesChange, maxFiles = 5, allowedTypes = ['ima
                                                 ) : (
                                                     <div
                                                         className="bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center"
-                                                        style={{ width: '50px', height: '50px' }}
+                                                        style={{
+ width: '50px',
+height: '50px' 
+}}
                                                     >
                                                         <IconifyIcon
                                                             icon={getFileIcon(file.type)}

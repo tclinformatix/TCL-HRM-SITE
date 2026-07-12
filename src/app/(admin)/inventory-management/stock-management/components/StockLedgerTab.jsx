@@ -19,11 +19,28 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
     items,
     grns,
   } = useModuleUtils(stockManagementApi.getLedgerUtils, {
-    statuses: { default: {}, key: 'stock_statuses', deps: [companyId] },
-    movementTypes: { default: {}, key: 'movement_types', deps: [companyId] },
-    warehouses: { default: [], deps: [companyId] },
-    items: { default: [], deps: [companyId] },
-    grns: { default: [], deps: [companyId] },
+    statuses: {
+ default: {},
+key: 'stock_statuses',
+deps: [companyId] 
+},
+    movementTypes: {
+ default: {},
+key: 'movement_types',
+deps: [companyId] 
+},
+    warehouses: {
+ default: [],
+deps: [companyId] 
+},
+    items: {
+ default: [],
+deps: [companyId] 
+},
+    grns: {
+ default: [],
+deps: [companyId] 
+},
   }, {
     skipMount: true,
     companyId,
@@ -105,7 +122,10 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
         pagination={pagination}
         tableLoading={tableLoading}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={(row) => {

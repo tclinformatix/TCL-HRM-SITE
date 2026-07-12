@@ -72,7 +72,10 @@ export const subsidiaryEntityApi = {
 
     deactivate: async (id, companyId = null) => {
         const url = `${API_BASE_URL}/api/accounting/subsidiary-entity/${id}/deactivate-entity/${companyQuery(companyId)}`;
-        const response = await fetch(url, { method: 'POST', headers: getHeaders() });
+        const response = await fetch(url, {
+ method: 'POST',
+headers: getHeaders() 
+});
         return handleApiError(response);
     },
 };

@@ -61,7 +61,10 @@ const ApprovedRequisitionsPage = () => {
     {
       companies: [],
       requisition_priority: {},
-      projects: { default: [], deps: [company] },
+      projects: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -298,7 +301,10 @@ const ApprovedRequisitionsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleRowClick}
               emptyText="No approved requisitions found."
               selectCompanyText="Select a company to view approved requisitions."

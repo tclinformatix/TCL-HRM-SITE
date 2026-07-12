@@ -22,15 +22,50 @@ import SiteTab from './components/SiteTab'
 import WipTab from './components/WipTab'
 
 const TABS = [
-  { eventKey: 'contracts', label: 'Contracts', icon: 'solar:document-broken' },
-  { eventKey: 'measurements', label: 'Measurement', icon: 'solar:ruler-pen-broken' },
-  { eventKey: 'billing', label: 'Billing (IPC / RA)', icon: 'solar:bill-list-broken' },
-  { eventKey: 'vo', label: 'Variations', icon: 'solar:diagram-up-broken' },
-  { eventKey: 'subcontracts', label: 'Subcontracts', icon: 'solar:users-group-rounded-broken' },
-  { eventKey: 'site', label: 'Site Execution', icon: 'solar:buildings-2-broken' },
-  { eventKey: 'wip', label: 'WIP', icon: 'solar:wallet-money-broken' },
+  {
+ eventKey: 'contracts',
+label: 'Contracts',
+icon: 'solar:document-broken' 
+},
+  {
+ eventKey: 'measurements',
+label: 'Measurement',
+icon: 'solar:ruler-pen-broken' 
+},
+  {
+ eventKey: 'billing',
+label: 'Billing (IPC / RA)',
+icon: 'solar:bill-list-broken' 
+},
+  {
+ eventKey: 'vo',
+label: 'Variations',
+icon: 'solar:diagram-up-broken' 
+},
+  {
+ eventKey: 'subcontracts',
+label: 'Subcontracts',
+icon: 'solar:users-group-rounded-broken' 
+},
+  {
+ eventKey: 'site',
+label: 'Site Execution',
+icon: 'solar:buildings-2-broken' 
+},
+  {
+ eventKey: 'wip',
+label: 'WIP',
+icon: 'solar:wallet-money-broken' 
+},
 ]
-const CAN = { view: true, create: true, update: true, delete: true, certify: true, post: true }
+const CAN = {
+ view: true,
+create: true,
+update: true,
+delete: true,
+certify: true,
+post: true 
+}
 
 const ConstructionPage = () => {
   const searchParams = useSearchParams()
@@ -79,12 +114,22 @@ const ConstructionPage = () => {
     patchUrl('company_id', id)
   }, [loadProjects, patchUrl])
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
-  const projectOptions = useMemo(() => projects.map((p) => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` })), [projects])
+  const companyOptions = useMemo(() => companies.map((c) => ({
+ value: String(c.id),
+label: c.company_name 
+})), [companies])
+  const projectOptions = useMemo(() => projects.map((p) => ({
+ value: p.project_code,
+label: `${p.project_name} (${p.project_code})` 
+})), [projects])
 
   if (permissionsLoading || initLoading) return <LoadingComponent message="Loading…" />
 
-  const tabProps = { companyId: company, projectOptions, can: CAN }
+  const tabProps = {
+ companyId: company,
+projectOptions,
+can: CAN 
+}
 
   return (
     /* TEMP: <PageAccessGuard featureName="construction-contract" requiredAction="view"> disabled for design review */

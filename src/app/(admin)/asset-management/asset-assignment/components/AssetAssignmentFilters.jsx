@@ -42,13 +42,55 @@ function AssetAssignmentFilters({
   }, [status, asset, operator, location, project, assignedFrom, assignedTo])
 
   const filterFieldMeta = [
-    { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
-    { key: 'asset', label: 'Asset', value: asset, options: assetOptions, onChange: onAssetChange },
-    { key: 'operator', label: 'Operator', value: operator, options: operatorOptions, onChange: onOperatorChange },
-    { key: 'location', label: 'Location', value: location, options: locationOptions, onChange: onLocationChange },
-    { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-    { key: 'assignedFrom', label: 'Assigned From', value: assignedFrom, options: null, onChange: onAssignedFromChange },
-    { key: 'assignedTo', label: 'Assigned To', value: assignedTo, options: null, onChange: onAssignedToChange },
+    {
+ key: 'status',
+label: 'Status',
+value: status,
+options: statusOptions,
+onChange: onStatusChange 
+},
+    {
+ key: 'asset',
+label: 'Asset',
+value: asset,
+options: assetOptions,
+onChange: onAssetChange 
+},
+    {
+ key: 'operator',
+label: 'Operator',
+value: operator,
+options: operatorOptions,
+onChange: onOperatorChange 
+},
+    {
+ key: 'location',
+label: 'Location',
+value: location,
+options: locationOptions,
+onChange: onLocationChange 
+},
+    {
+ key: 'project',
+label: 'Project',
+value: project,
+options: projectOptions,
+onChange: onProjectChange 
+},
+    {
+ key: 'assignedFrom',
+label: 'Assigned From',
+value: assignedFrom,
+options: null,
+onChange: onAssignedFromChange 
+},
+    {
+ key: 'assignedTo',
+label: 'Assigned To',
+value: assignedTo,
+options: null,
+onChange: onAssignedToChange 
+},
   ]
 
   const appliedFilters = useMemo(() => {

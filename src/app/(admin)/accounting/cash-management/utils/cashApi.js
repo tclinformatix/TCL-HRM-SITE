@@ -25,7 +25,11 @@ const buildQuery = (params = {}) => {
 };
 
 const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
+const post = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body || {}) 
+}).then(handleApiError);
 
 export const cashApi = {
     utils: (companyId) => get(`${ACC}/cash-management/utils/${companyId ? `?company_id=${companyId}` : ''}`),

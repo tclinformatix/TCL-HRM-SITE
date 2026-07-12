@@ -51,7 +51,10 @@ const UomFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create UOM

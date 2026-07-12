@@ -629,7 +629,10 @@ const ChartOfAccountsPage = () => {
                                     )}
                                 </span>
 
-                                <div style={{ maxWidth: 320, width: '100%' }}>
+                                <div style={{
+ maxWidth: 320,
+width: '100%' 
+}}>
                                     <InputGroup size="sm">
                                         <InputGroup.Text className="bg-light border-end-0">
                                             <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
@@ -670,7 +673,10 @@ const ChartOfAccountsPage = () => {
                                                             <div className="d-flex align-items-center justify-content-between">
                                                                 <div className="d-flex align-items-center">
                                                                     <div className="icon-wrapper">
-                                                                        <IconifyIcon icon="solar:folder-bold-duotone" className="me-2 text-warning" style={{ fontSize: '1.5rem', color: '#ffc107' }} />
+                                                                        <IconifyIcon icon="solar:folder-bold-duotone" className="me-2 text-warning" style={{
+ fontSize: '1.5rem',
+color: '#ffc107' 
+}} />
                                                                     </div>
                                                                     <div>
                                                                         <h5 className="mb-0">
@@ -777,7 +783,10 @@ const ChartOfAccountsPage = () => {
                                                                         <Accordion.Header>
                                                                             <div className="d-flex align-items-center w-100 me-3">
                                                                                 <div className="icon-wrapper me-2">
-                                                                                    <IconifyIcon icon="solar:document-bold-duotone" style={{ fontSize: '1.3rem', color: '#0dcaf0' }} />
+                                                                                    <IconifyIcon icon="solar:document-bold-duotone" style={{
+ fontSize: '1.3rem',
+color: '#0dcaf0' 
+}} />
                                                                                 </div>
                                                                                 <div className="flex-grow-1">
                                                                                     <div className="entity-title">{entityLabel}</div>
@@ -981,7 +990,11 @@ const ChartOfAccountsPage = () => {
                                                                                 variant="soft-success"
                                                                                 size="sm"
                                                                                 className="d-inline-flex align-items-center justify-content-center"
-                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                                                                 onClick={() => handleShowModal('create', null, account)}
                                                                                 title="Add Child"
                                                                             >
@@ -992,7 +1005,11 @@ const ChartOfAccountsPage = () => {
                                                                             variant="soft-info"
                                                                             size="sm"
                                                                             className="d-inline-flex align-items-center justify-content-center"
-                                                                            style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                            style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                                                             onClick={() => handleShowModal('view', account)}
                                                                             title="View"
                                                                         >
@@ -1003,7 +1020,11 @@ const ChartOfAccountsPage = () => {
                                                                                 variant="soft-warning"
                                                                                 size="sm"
                                                                                 className="d-inline-flex align-items-center justify-content-center"
-                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                                                                 onClick={() => handleShowModal('edit', account)}
                                                                                 disabled={submitting}
                                                                                 title="Edit"
@@ -1016,7 +1037,11 @@ const ChartOfAccountsPage = () => {
                                                                                 variant="soft-danger"
                                                                                 size="sm"
                                                                                 className="d-inline-flex align-items-center justify-content-center"
-                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                                                                 onClick={() => handleShowDeleteModal(account)}
                                                                                 disabled={submitting}
                                                                                 title="Delete"
@@ -1029,7 +1054,11 @@ const ChartOfAccountsPage = () => {
                                                                                 variant="soft-secondary"
                                                                                 size="sm"
                                                                                 className="d-inline-flex align-items-center justify-content-center"
-                                                                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                                                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                                                                 onClick={() => handleShowRecordHistoryModal(account)}
                                                                                 title="View Edit History"
                                                                             >

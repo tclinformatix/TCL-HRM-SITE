@@ -11,9 +11,18 @@ const FallbackLoading = ({
     ? "d-flex justify-content-center align-items-center min-vh-100 bg-light"
     : "d-flex justify-content-center align-items-center py-5";
 
-  const spinnerSize = size === 'lg' ? { width: '3rem', height: '3rem' } :
-    size === 'md' ? { width: '2rem', height: '2rem' } :
-      { width: '1.5rem', height: '1.5rem' };
+  const spinnerSize = size === 'lg' ? {
+ width: '3rem',
+height: '3rem' 
+} :
+    size === 'md' ? {
+ width: '2rem',
+height: '2rem' 
+} :
+      {
+ width: '1.5rem',
+height: '1.5rem' 
+};
 
   return (
     <Container fluid className={containerClass}>
@@ -57,7 +66,10 @@ export const PageLoading = ({ title = "Loading Page...", subtitle = null }) => {
       <Row>
         <Col className="text-center">
           <div className="mb-4">
-            <div className="spinner-grow text-primary" style={{ width: '3rem', height: '3rem' }} role="status">
+            <div className="spinner-grow text-primary" style={{
+ width: '3rem',
+height: '3rem' 
+}} role="status">
               <span className="visually-hidden">Loading...</span>
             </div>
           </div>

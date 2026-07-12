@@ -81,11 +81,17 @@ const postMenuToExternalAPI = async (menuDictionary) => {
         }
 
         const result = await response.json();
-        return { success: true, data: result };
+        return {
+ success: true,
+data: result 
+};
 
     } catch (error) {
         // console.error('External API call failed:', error);
-        return { success: false, error: error.message };
+        return {
+ success: false,
+error: error.message 
+};
     }
 };
 

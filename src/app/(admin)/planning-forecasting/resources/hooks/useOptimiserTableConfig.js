@@ -77,7 +77,10 @@ export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
     [can.update, onAccept, onDismiss]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useOptimiserTableConfig

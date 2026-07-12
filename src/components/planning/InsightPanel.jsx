@@ -17,10 +17,22 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * @param {boolean} [hideWhenEmpty] - render nothing at all when there are no insights
  */
 const SEVERITY = {
-  high: { variant: 'danger', icon: 'solar:danger-triangle-broken' },
-  critical: { variant: 'danger', icon: 'solar:danger-triangle-broken' },
-  medium: { variant: 'warning', icon: 'solar:bell-broken' },
-  low: { variant: 'info', icon: 'solar:info-circle-broken' },
+  high: {
+ variant: 'danger',
+icon: 'solar:danger-triangle-broken' 
+},
+  critical: {
+ variant: 'danger',
+icon: 'solar:danger-triangle-broken' 
+},
+  medium: {
+ variant: 'warning',
+icon: 'solar:bell-broken' 
+},
+  low: {
+ variant: 'info',
+icon: 'solar:info-circle-broken' 
+},
 }
 
 const InsightPanel = ({

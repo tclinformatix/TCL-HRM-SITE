@@ -26,7 +26,10 @@ const CreateUomModal = ({
   }, [show])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {

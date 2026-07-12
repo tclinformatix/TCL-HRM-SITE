@@ -5,7 +5,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { cashApi } from '../utils/cashApi'
 
-const empty = { bank_account: '', amount: '', reason: '', release_date: '' }
+const empty = {
+ bank_account: '',
+amount: '',
+reason: '',
+release_date: '' 
+}
 
 /** Tag part of a bank account's balance as restricted (reduces available cash). */
 const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert }) => {
@@ -16,7 +21,10 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
   useEffect(() => { if (show) { setForm(empty); setErrors({}); } }, [show])
 
   const change = (f, v) => {
-    setForm((p) => ({ ...p, [f]: v }))
+    setForm((p) => ({
+ ...p,
+[f]: v 
+}))
     if (errors[f]) setErrors((p) => { const n = { ...p }; delete n[f]; return n })
   }
 
@@ -29,7 +37,11 @@ const RestrictCashModal = ({ show, bankAccounts = [], onHide, onSaved, showAlert
     if (Object.keys(er).length) return
     try {
       setSubmitting(true)
-      await cashApi.restrict({ ...form, amount: Number(form.amount), release_date: form.release_date || null })
+      await cashApi.restrict({
+ ...form,
+amount: Number(form.amount),
+release_date: form.release_date || null 
+})
       showAlert?.('Restricted cash tag created', 'success')
       onSaved?.()
     } catch (err) {

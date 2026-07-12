@@ -64,7 +64,11 @@ const StatCard = ({ icon, label, value, variant = 'primary' }) => {
               <IconifyIcon icon={icon} className="fs-22" />
             </div>
             <div>
-              <div className="text-uppercase text-muted" style={{ fontSize: '10px', letterSpacing: '1px', fontWeight: '600' }}>
+              <div className="text-uppercase text-muted" style={{
+ fontSize: '10px',
+letterSpacing: '1px',
+fontWeight: '600' 
+}}>
                 {label}
               </div>
               <h4 className="mb-0 mt-1 fw-bold text-dark" style={{ letterSpacing: '-0.5px' }}>
@@ -117,7 +121,10 @@ const CashManagementPage = () => {
     fetchCashUtils,
     {
       companies: [],
-      bank_accounts: { default: [], deps: [company] },
+      bank_accounts: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -197,7 +204,10 @@ const CashManagementPage = () => {
 
   const { columns, actions } = useTableConfig({
     onHistory: (r) => {
-      const recordWithBankAccountId = { ...r, id: r.bank_account }
+      const recordWithBankAccountId = {
+ ...r,
+id: r.bank_account 
+}
       recordActions.setSelectedRecord(recordWithBankAccountId)
       recordActions.recordHistoryModal.show()
     },
@@ -259,7 +269,10 @@ const CashManagementPage = () => {
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}
-              onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+              onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               emptyText="No Cash Positions Found."
               selectCompanyText="Select A Company To Load Cash Positions."

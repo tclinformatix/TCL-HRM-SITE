@@ -128,7 +128,10 @@ export default function BaselineTab({
             pagination={pagination}
             tableLoading={tableLoading}
             pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company="true"
             onRowClick={handleView}

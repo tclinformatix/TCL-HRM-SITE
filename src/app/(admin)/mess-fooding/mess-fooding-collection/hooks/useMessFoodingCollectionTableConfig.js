@@ -122,5 +122,8 @@ export const useMessFoodingCollectionTableConfig = ({
     [can, deleteConfirmModal, setSelected, setDeleteError, onOpenDetails, setEditingId, setEditingAmount, editingId],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

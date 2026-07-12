@@ -71,8 +71,14 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
   } = useModuleUtils(
     delayEventApi.utils,
     {
-      delay_type: { default: {}, deps: [scheduleId] },
-      schedule_task: { default: [], deps: [scheduleId] },
+      delay_type: {
+ default: {},
+deps: [scheduleId] 
+},
+      schedule_task: {
+ default: [],
+deps: [scheduleId] 
+},
     },
     {
       skipMount: true,
@@ -179,7 +185,10 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
         hideSubHeader={true}
         pagination={pagination}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
       />
       <DelayModal show={modal.open} onHide={handleHideModal} editingRow={editingRow} scheduleId={scheduleId} onSuccess={load} delayTypeOptions={delayTypeOptions} taskOptions={taskOptions} />

@@ -362,7 +362,11 @@ const KanbanBoard = ({
             overflowY: 'auto',
             flexGrow: 1
           }
-          let wrapperStyle = { minWidth: 310, width: 310, transition: 'all 0.2s ease-in-out' }
+          let wrapperStyle = {
+ minWidth: 310,
+width: 310,
+transition: 'all 0.2s ease-in-out' 
+}
 
           if (draggingItem) {
             if (isValidTarget) {

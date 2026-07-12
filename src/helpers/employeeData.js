@@ -845,7 +845,10 @@ export const getSalaryStructureRelatedData = async (companyId = null) => {
     return await response.json()
   } catch (error) {
     console.error('Error fetching salary structure related data:', error)
-    return { employees: [], salary_structures: [] }
+    return {
+ employees: [],
+salary_structures: [] 
+}
   }
 }
 

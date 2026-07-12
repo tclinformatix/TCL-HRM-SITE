@@ -26,7 +26,10 @@ const UpdateSerialModal = ({
   }, [show, serial])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {
@@ -38,11 +41,26 @@ const UpdateSerialModal = ({
   }
 
   const statusOptions = [
-    { value: 'AVAILABLE', label: 'Available' },
-    { value: 'RESERVED', label: 'Reserved' },
-    { value: 'SOLD', label: 'Sold' },
-    { value: 'DAMAGED', label: 'Damaged' },
-    { value: 'SCRAPPED', label: 'Scrapped' },
+    {
+ value: 'AVAILABLE',
+label: 'Available' 
+},
+    {
+ value: 'RESERVED',
+label: 'Reserved' 
+},
+    {
+ value: 'SOLD',
+label: 'Sold' 
+},
+    {
+ value: 'DAMAGED',
+label: 'Damaged' 
+},
+    {
+ value: 'SCRAPPED',
+label: 'Scrapped' 
+},
   ]
 
   return (

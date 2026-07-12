@@ -70,7 +70,11 @@ const LoanSettings = () => {
     const [selectedSetting, setSelectedSetting] = useState(null);
 
     // Alert States
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState('');
 
     // Form State
@@ -91,8 +95,16 @@ const LoanSettings = () => {
      * @param {string} type - Alert type (success, danger, warning, info)
      */
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     /**
@@ -543,7 +555,11 @@ const LoanSettings = () => {
                             <Alert
                                 variant={alert.type}
                                 dismissible
-                                onClose={() => setAlert({ show: false, message: '', type: '' })}
+                                onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}
                             >
                                 {alert.message}
                             </Alert>

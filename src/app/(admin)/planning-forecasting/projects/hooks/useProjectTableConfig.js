@@ -92,7 +92,11 @@ export const useProjectTableConfig = ({ onView }) => {
     [onView]
   )
 
-  return { columns, actions, searchPlaceholder: 'search by project code, project name' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by project code, project name' 
+}
 }
 
 export default useProjectTableConfig

@@ -53,10 +53,22 @@ const AssetFuelLogPage = () => {
     fetchUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      fuel_type: { default: {}, deps: [company] },
-      fuel_unit: { default: {}, deps: [company] },
-      suppliers: { default: [], deps: [company] },
+      assets: {
+ default: [],
+deps: [company] 
+},
+      fuel_type: {
+ default: {},
+deps: [company] 
+},
+      fuel_unit: {
+ default: {},
+deps: [company] 
+},
+      suppliers: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -224,7 +236,10 @@ const AssetFuelLogPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"

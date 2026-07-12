@@ -27,7 +27,10 @@ const PAGE_SIZE = 10
 const ResourcesTab = ({ companyId, can }) => {
   const router = useRouter()
   const { can: moduleCan } = useModulePermissions('resource-planning')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+  const activeCan = useMemo(() => ({
+ ...moduleCan,
+...can 
+}), [moduleCan, can])
 
   // 1. Fetch Lookups (Utils) using useModuleUtils
   const {
@@ -43,14 +46,38 @@ const ResourcesTab = ({ companyId, can }) => {
   } = useModuleUtils(
     resourceApi.utils,
     {
-      resource_type: { default: {}, deps: [companyId] },
-      resource_reference_source: { default: {}, deps: [companyId] },
-      status: { default: {}, deps: [companyId] },
-      locations: { default: [], deps: [companyId] },
-      employees: { default: [], deps: [companyId] },
-      department: { default: [], deps: [companyId] },
-      uom: { default: [], deps: [companyId] },
-      calendar: { default: [], deps: [companyId] },
+      resource_type: {
+ default: {},
+deps: [companyId] 
+},
+      resource_reference_source: {
+ default: {},
+deps: [companyId] 
+},
+      status: {
+ default: {},
+deps: [companyId] 
+},
+      locations: {
+ default: [],
+deps: [companyId] 
+},
+      employees: {
+ default: [],
+deps: [companyId] 
+},
+      department: {
+ default: [],
+deps: [companyId] 
+},
+      uom: {
+ default: [],
+deps: [companyId] 
+},
+      calendar: {
+ default: [],
+deps: [companyId] 
+},
     },
     {
       companyId,
@@ -200,7 +227,10 @@ const ResourcesTab = ({ companyId, can }) => {
                   editModal.show()
                 }}
                 className="d-inline-flex align-items-center gap-1"
-                style={{ height: 38, whiteSpace: 'nowrap' }}
+                style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
                 disabled={!companyId || initLoading}
               >
                 <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
@@ -241,7 +271,10 @@ const ResourcesTab = ({ companyId, can }) => {
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={recordActions.handleView}
@@ -320,7 +353,10 @@ const ResourceModal = ({
     })
   }, [show, record, resourceTypeOptions, statusOptions, referenceSourceOptions])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -347,7 +383,10 @@ const ResourceModal = ({
         showToast('Resource updated.', 'success')
         onSuccess()
       } else {
-        const response = await resourceApi.create({ company: companyId, ...body })
+        const response = await resourceApi.create({
+ company: companyId,
+...body 
+})
         const createdObj = response?.data || response
         showToast('Resource created.', 'success')
         if (createdObj?.id) {

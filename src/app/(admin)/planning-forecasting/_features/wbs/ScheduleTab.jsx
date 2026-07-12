@@ -22,30 +22,89 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const TASK_TYPES = [
-  { value: 'summary', label: 'Summary' },
-  { value: 'work_package', label: 'Work Package' },
-  { value: 'activity', label: 'Activity' },
-  { value: 'milestone', label: 'Milestone' },
+  {
+ value: 'summary',
+label: 'Summary' 
+},
+  {
+ value: 'work_package',
+label: 'Work Package' 
+},
+  {
+ value: 'activity',
+label: 'Activity' 
+},
+  {
+ value: 'milestone',
+label: 'Milestone' 
+},
 ]
 const DEP_TYPES = [
-  { value: 'FS', label: 'Finish → Start' },
-  { value: 'SS', label: 'Start → Start' },
-  { value: 'FF', label: 'Finish → Finish' },
-  { value: 'SF', label: 'Start → Finish' },
+  {
+ value: 'FS',
+label: 'Finish → Start' 
+},
+  {
+ value: 'SS',
+label: 'Start → Start' 
+},
+  {
+ value: 'FF',
+label: 'Finish → Finish' 
+},
+  {
+ value: 'SF',
+label: 'Start → Finish' 
+},
 ]
 const MILESTONE_TYPES = [
-  { value: 'contractual', label: 'Contractual' },
-  { value: 'internal', label: 'Internal' },
-  { value: 'regulatory', label: 'Regulatory' },
-  { value: 'payment', label: 'Payment' },
-  { value: 'delivery', label: 'Delivery' },
+  {
+ value: 'contractual',
+label: 'Contractual' 
+},
+  {
+ value: 'internal',
+label: 'Internal' 
+},
+  {
+ value: 'regulatory',
+label: 'Regulatory' 
+},
+  {
+ value: 'payment',
+label: 'Payment' 
+},
+  {
+ value: 'delivery',
+label: 'Delivery' 
+},
 ]
 const SUB_TABS = [
-  { eventKey: 'wbs', label: 'WBS Tree', icon: 'solar:siderbar-broken' },
-  { eventKey: 'gantt', label: 'Gantt', icon: 'solar:chart-broken' },
-  { eventKey: 'deps', label: 'Dependencies', icon: 'solar:link-broken' },
-  { eventKey: 'milestones', label: 'Milestones', icon: 'solar:flag-broken' },
-  { eventKey: 'variance', label: 'Baseline & Variance', icon: 'solar:graph-up-broken' },
+  {
+ eventKey: 'wbs',
+label: 'WBS Tree',
+icon: 'solar:siderbar-broken' 
+},
+  {
+ eventKey: 'gantt',
+label: 'Gantt',
+icon: 'solar:chart-broken' 
+},
+  {
+ eventKey: 'deps',
+label: 'Dependencies',
+icon: 'solar:link-broken' 
+},
+  {
+ eventKey: 'milestones',
+label: 'Milestones',
+icon: 'solar:flag-broken' 
+},
+  {
+ eventKey: 'variance',
+label: 'Baseline & Variance',
+icon: 'solar:graph-up-broken' 
+},
 ]
 const ScheduleTab = ({ projectCode, companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('project-schedule', [
@@ -132,7 +191,10 @@ const ScheduleTab = ({ projectCode, companyId }) => {
   const runVariance = async (persist = false) => {
     setVarLoading(true)
     try {
-      const data = await scheduleApi.variance(selectedId, { as_of: asOf || undefined, persist: persist ? 'true' : undefined })
+      const data = await scheduleApi.variance(selectedId, {
+ as_of: asOf || undefined,
+persist: persist ? 'true' : undefined 
+})
       setVariance(data?.data || data)
       if (persist) showToast('Variance persisted.', 'success')
     } catch (err) {
@@ -147,10 +209,16 @@ const ScheduleTab = ({ projectCode, companyId }) => {
     const byId = {}
     tasks.forEach((t) => (byId[t.id] = t))
     const depth = (t) => { let d = 0, p = t.parent_task; while (p && byId[p]) { d += 1; p = byId[p].parent_task } return d }
-    return [...tasks].sort((a, b) => (a.wbs_code || '').localeCompare(b.wbs_code || '', undefined, { numeric: true })).map((t) => ({ ...t, _depth: depth(t) }))
+    return [...tasks].sort((a, b) => (a.wbs_code || '').localeCompare(b.wbs_code || '', undefined, { numeric: true })).map((t) => ({
+ ...t,
+_depth: depth(t) 
+}))
   }, [tasks])
 
-  const taskOptions = useMemo(() => tasks.map((t) => ({ value: String(t.id), label: `${t.wbs_code ? t.wbs_code + ' ' : ''}${t.task_name}` })), [tasks])
+  const taskOptions = useMemo(() => tasks.map((t) => ({
+ value: String(t.id),
+label: `${t.wbs_code ? t.wbs_code + ' ' : ''}${t.task_name}` 
+})), [tasks])
 
   const deleteTask = (t) => act(() => taskApi.remove(t.id), 'Task deleted.')
   const deleteDependency = (d) => act(() => dependencyApi.remove(d.id), 'Dependency removed.')
@@ -377,18 +445,40 @@ const ScheduleModal = ({ show, onHide, projectCode, companyId, onSuccess }) => {
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => {
     if (!show) return
-    setForm({ title: '', calendar: '', planning_start_date: '', planning_end_date: '', program: '' })
-    calendarApi.list(companyId).then((d) => setCalendars((d?.results || []).map((c) => ({ value: String(c.id), label: c.name })))).catch(() => {})
-    programApi.list(companyId).then((d) => setPrograms((d?.results || []).map((p) => ({ value: String(p.id), label: p.name })))).catch(() => {})
+    setForm({
+ title: '',
+calendar: '',
+planning_start_date: '',
+planning_end_date: '',
+program: '' 
+})
+    calendarApi.list(companyId).then((d) => setCalendars((d?.results || []).map((c) => ({
+ value: String(c.id),
+label: c.name 
+})))).catch(() => {})
+    programApi.list(companyId).then((d) => setPrograms((d?.results || []).map((p) => ({
+ value: String(p.id),
+label: p.name 
+})))).catch(() => {})
   }, [show, companyId])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.title?.trim()) return showToast('Title is required.', 'danger')
     if (!form.calendar) return showToast('A calendar is required (drives date math).', 'danger')
     setSubmitting(true)
     try {
-      const res = await scheduleApi.create({ project: projectCode, title: form.title.trim(), calendar: form.calendar, planning_start_date: form.planning_start_date || null, planning_end_date: form.planning_end_date || null, program: form.program || null })
+      const res = await scheduleApi.create({
+ project: projectCode,
+title: form.title.trim(),
+calendar: form.calendar,
+planning_start_date: form.planning_start_date || null,
+planning_end_date: form.planning_end_date || null,
+program: form.program || null 
+})
       showToast('Schedule created.', 'success'); onSuccess(res?.data || res); onHide()
     } catch (err) { showToast(err.message || 'Failed to create schedule.', 'danger') } finally { setSubmitting(false) }
   }
@@ -418,7 +508,10 @@ const InstantiateTemplateModal = ({ show, onHide, scheduleId, companyId, onSucce
   useEffect(() => {
     if (!show) return
     setTpl('')
-    templateApi.list(companyId).then((d) => setTemplates((d?.results || []).map((t) => ({ value: String(t.id), label: t.name })))).catch(() => {})
+    templateApi.list(companyId).then((d) => setTemplates((d?.results || []).map((t) => ({
+ value: String(t.id),
+label: t.name 
+})))).catch(() => {})
   }, [show, companyId])
   const submit = async (e) => {
     e.preventDefault()
@@ -446,20 +539,29 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, onSu
   useEffect(() => {
     if (!show) return
     setForm({
-      task_name: record?.task_name || '', task_type: record?.task_type || 'activity',
+      task_name: record?.task_name || '',
+task_type: record?.task_type || 'activity',
       parent_task: record?.parent_task ? String(record.parent_task) : parent ? String(parent.id) : '',
-      planned_start: record?.planned_start || '', planned_duration_days: record?.planned_duration_days ?? '',
-      weight: record?.weight ?? '', budget_at_completion: record?.budget_at_completion ?? '', is_milestone: record?.is_milestone ?? false,
+      planned_start: record?.planned_start || '',
+planned_duration_days: record?.planned_duration_days ?? '',
+      weight: record?.weight ?? '',
+budget_at_completion: record?.budget_at_completion ?? '',
+is_milestone: record?.is_milestone ?? false,
     })
   }, [show, record, parent])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.task_name?.trim()) return showToast('Task name is required.', 'danger')
     setSubmitting(true)
     try {
       const body = {
-        task_name: form.task_name.trim(), task_type: form.task_type, parent_task: form.parent_task || null,
+        task_name: form.task_name.trim(),
+task_type: form.task_type,
+parent_task: form.parent_task || null,
         planned_start: form.planned_start || null,
         planned_duration_days: form.planned_duration_days === '' ? null : Number(form.planned_duration_days),
         weight: form.weight === '' ? null : Number(form.weight),
@@ -467,7 +569,10 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, onSu
         is_milestone: form.task_type === 'milestone' ? true : !!form.is_milestone,
       }
       if (isEdit) await taskApi.update(record.id, body)
-      else await taskApi.create({ schedule: scheduleId, ...body })
+      else await taskApi.create({
+ schedule: scheduleId,
+...body 
+})
       showToast(`Task ${isEdit ? 'updated' : 'created'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save task.', 'danger') } finally { setSubmitting(false) }
   }
@@ -504,7 +609,11 @@ const ProgressModal = ({ show, onHide, task, onSuccess }) => {
     e.preventDefault()
     if (pct === '') return showToast('Enter a progress %.', 'danger')
     setSubmitting(true)
-    try { await taskApi.logProgress(task.id, { log_date: logDate, progress_percentage: Number(pct), remarks }); showToast('Progress logged.', 'success'); onSuccess(); onHide() }
+    try { await taskApi.logProgress(task.id, {
+ log_date: logDate,
+progress_percentage: Number(pct),
+remarks 
+}); showToast('Progress logged.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to log progress.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -537,7 +646,12 @@ const DependencyModal = ({ show, onHide, taskOptions, onSuccess }) => {
     if (!pred || !succ) return showToast('Pick predecessor and successor.', 'danger')
     if (pred === succ) return showToast('A task cannot depend on itself.', 'danger')
     setSubmitting(true)
-    try { await dependencyApi.create({ predecessor: pred, successor: succ, dependency_type: type, lag_days: lag === '' ? 0 : Number(lag) }); showToast('Dependency added.', 'success'); onSuccess(); onHide() }
+    try { await dependencyApi.create({
+ predecessor: pred,
+successor: succ,
+dependency_type: type,
+lag_days: lag === '' ? 0 : Number(lag) 
+}); showToast('Dependency added.', 'success'); onSuccess(); onHide() }
     catch (err) { showToast(err.message || 'Failed to add dependency.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -564,17 +678,39 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, onSucce
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => {
     if (!show) return
-    setForm({ name: record?.name || '', milestone_type: record?.milestone_type || 'internal', task: record?.task ? String(record.task) : '', target_date: record?.target_date || '', is_contractual: record?.is_contractual ?? false, requires_sign_off: record?.requires_sign_off ?? false, penalty_clause: record?.penalty_clause || '' })
+    setForm({
+ name: record?.name || '',
+milestone_type: record?.milestone_type || 'internal',
+task: record?.task ? String(record.task) : '',
+target_date: record?.target_date || '',
+is_contractual: record?.is_contractual ?? false,
+requires_sign_off: record?.requires_sign_off ?? false,
+penalty_clause: record?.penalty_clause || '' 
+})
   }, [show, record])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.name?.trim()) return showToast('Name is required.', 'danger')
     setSubmitting(true)
     try {
-      const body = { name: form.name.trim(), milestone_type: form.milestone_type, task: form.task || null, target_date: form.target_date || null, is_contractual: !!form.is_contractual, requires_sign_off: !!form.requires_sign_off, penalty_clause: form.penalty_clause }
+      const body = {
+ name: form.name.trim(),
+milestone_type: form.milestone_type,
+task: form.task || null,
+target_date: form.target_date || null,
+is_contractual: !!form.is_contractual,
+requires_sign_off: !!form.requires_sign_off,
+penalty_clause: form.penalty_clause 
+}
       if (isEdit) await milestoneApi.update(record.id, body)
-      else await milestoneApi.create({ schedule: scheduleId, ...body })
+      else await milestoneApi.create({
+ schedule: scheduleId,
+...body 
+})
       showToast(`Milestone ${isEdit ? 'updated' : 'added'}.`, 'success'); onSuccess(); onHide()
     } catch (err) { showToast(err.message || 'Failed to save milestone.', 'danger') } finally { setSubmitting(false) }
   }

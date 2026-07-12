@@ -83,7 +83,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const [statuses, setStatuses] = useState({})
 
   const formatAmount = useCallback((value) => {
-    return formatNumber(Number(value || 0), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(Number(value || 0), {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const formatCompact = useCallback((value) => {
@@ -255,7 +258,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     return count
   }, [warehouse, stockStatus, hasStock, dateFrom, dateTo, subTab])
 
-  const hasStockOptions = [{ value: 'true', label: 'In Stock Only' }]
+  const hasStockOptions = [{
+ value: 'true',
+label: 'In Stock Only' 
+}]
 
   const appliedFilters = useMemo(() => {
     const applied = []
@@ -283,8 +289,16 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
       }
     }
     if (subTab === 'abc') {
-      if (dateFrom) applied.push({ key: 'date_from', label: 'Date From', value: dateFrom })
-      if (dateTo) applied.push({ key: 'date_to', label: 'Date To', value: dateTo })
+      if (dateFrom) applied.push({
+ key: 'date_from',
+label: 'Date From',
+value: dateFrom 
+})
+      if (dateTo) applied.push({
+ key: 'date_to',
+label: 'Date To',
+value: dateTo 
+})
     }
     return applied
   }, [warehouse, stockStatus, hasStock, dateFrom, dateTo, subTab, warehouseOptions, statusOptions])
@@ -393,7 +407,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     const values = valuationData.by_category.map(c => Number(c.value))
 
     return {
-      series: [{ name: 'Valuation', data: values }],
+      series: [{
+ name: 'Valuation',
+data: values 
+}],
       options: {
         chart: {
           type: 'bar',
@@ -471,7 +488,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     ]
 
     return {
-      series: [{ name: 'Aging Value', data: seriesData }],
+      series: [{
+ name: 'Aging Value',
+data: seriesData 
+}],
       options: {
         chart: {
           type: 'bar',
@@ -905,11 +925,17 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                       <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
                           <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Total Inventory Value</span>
-                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{ fontSize: '32px', fontFamily: 'Outfit, sans-serif' }}>
+                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{
+ fontSize: '32px',
+fontFamily: 'Outfit, sans-serif' 
+}}>
                             {formatAmount(valuationData.total_value)}
                           </h2>
                         </div>
-                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
+                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{
+ width: '60px',
+height: '60px' 
+}}>
                           <IconifyIcon icon="solar:chart-bold" className="fs-32 text-primary" />
                         </div>
                       </CardBody>
@@ -920,7 +946,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Row className="g-4 mb-4">
                   {/* Status Chart */}
                   <Col lg={6}>
-                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4 h-100" style={{
+ background: cardBg,
+borderColor 
+}}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Status</h5>
                         {valuationStatusDonutConfig && valuationData.by_status?.length > 0 ? (
@@ -941,7 +970,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                   {/* Category Chart */}
                   <Col lg={6}>
-                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4 h-100" style={{
+ background: cardBg,
+borderColor 
+}}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Category</h5>
                         {valuationCategoryBarConfig && valuationData.by_category?.length > 0 ? (
@@ -964,7 +996,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Row className="g-4 mb-4">
                   {/* Warehouse Breakdown */}
                   <Col lg={12}>
-                    <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4" style={{
+ background: cardBg,
+borderColor 
+}}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Warehouse</h5>
                         <TableView
@@ -981,7 +1016,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* Item-level Valuation Table */}
-                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                <Card className="border shadow-none rounded-4" style={{
+ background: cardBg,
+borderColor 
+}}>
                   <CardBody className="p-4">
                     <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Valuation Breakdown</h5>
                     <TableView
@@ -1009,7 +1047,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <h5 className="fw-bold text-dark mb-4 analytics-card-title">Inventory Aging Analysis</h5>
                 <Row className="g-4 mb-4">
                   <Col lg={8}>
-                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4 h-100" style={{
+ background: cardBg,
+borderColor 
+}}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Value Distribution by Age</h5>
                         {agingColumnConfig ? (
@@ -1044,11 +1085,18 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                               <CardBody className="p-3 d-flex align-items-center justify-content-between">
                                 <div className="text-start">
                                   <span className="text-muted fs-11 uppercase fw-bold tracking-wider">{meta.label}</span>
-                                  <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{ fontSize: '20px', fontFamily: 'Outfit, sans-serif' }}>
+                                  <h3 className="mb-0 mt-1 fw-extrabold text-dark font-monospace" style={{
+ fontSize: '20px',
+fontFamily: 'Outfit, sans-serif' 
+}}>
                                     {formatAmount(value)}
                                   </h3>
                                 </div>
-                                <div className="p-2.5 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '44px', height: '44px', backgroundColor: meta.iconBg }}>
+                                <div className="p-2.5 rounded-4 d-flex align-items-center justify-content-center" style={{
+ width: '44px',
+height: '44px',
+backgroundColor: meta.iconBg 
+}}>
                                   <IconifyIcon icon={meta.icon} className="fs-22" style={{ color: meta.iconColor }} />
                                 </div>
                               </CardBody>
@@ -1061,7 +1109,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* Item-level Aging Table */}
-                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                <Card className="border shadow-none rounded-4" style={{
+ background: cardBg,
+borderColor 
+}}>
                   <CardBody className="p-4">
                     <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Aging Records</h5>
                     <TableView
@@ -1092,14 +1143,20 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                       <CardBody className="p-4 d-flex align-items-center justify-content-between">
                         <div>
                           <span className="text-muted fs-11 uppercase fw-bold tracking-wider">Total Consumption Value</span>
-                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{ fontSize: '32px', fontFamily: 'Outfit, sans-serif' }}>
+                          <h2 className="mb-0 mt-1 fw-extrabold text-primary font-monospace" style={{
+ fontSize: '32px',
+fontFamily: 'Outfit, sans-serif' 
+}}>
                             {formatAmount(abcData.total_consumption_value)}
                           </h2>
                           <span className="text-muted fs-11 mt-2 d-block">
                             Reporting Period: {abcData.period?.from ? new Date(abcData.period.from).toLocaleDateString('en-GB') : ''} to {abcData.period?.to ? new Date(abcData.period.to).toLocaleDateString('en-GB') : ''}
                           </span>
                         </div>
-                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{ width: '60px', height: '60px' }}>
+                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{
+ width: '60px',
+height: '60px' 
+}}>
                           <IconifyIcon icon="solar:ranking-bold" className="fs-32 text-primary" />
                         </div>
                       </CardBody>
@@ -1109,7 +1166,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
 
                 <Row className="mb-4">
                   <Col md={12}>
-                    <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4" style={{
+ background: cardBg,
+borderColor 
+}}>
                       <CardBody className="p-4">
                         <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Consumption Analysis & Pareto Distribution</h5>
                         {abcParetoConfig ? (
@@ -1130,7 +1190,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* ABC Ranked Table */}
-                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
+                <Card className="border shadow-none rounded-4" style={{
+ background: cardBg,
+borderColor 
+}}>
                   <CardBody className="p-4">
                     <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Inventory ABC Classification List</h5>
                     <TableView
@@ -1156,7 +1219,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
             ) : glReconData ? (
               <>
                 {/* Visual Reconciliation Bridge centerpiece */}
-                <Card className="border shadow-none rounded-4 mb-4" style={{ background: cardBg, borderColor }}>
+                <Card className="border shadow-none rounded-4 mb-4" style={{
+ background: cardBg,
+borderColor 
+}}>
                   <CardBody className="p-4">
                     <h5 className="fw-bold text-dark mb-4 analytics-card-title">Valuation Reconciliation Bridge</h5>
 
@@ -1247,7 +1313,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                         const subledgerPct = total > 0 ? (Number(glReconData.subledger_value || 0) / total) * 100 : 50
                         const glPct = total > 0 ? (Number(glReconData.gl_inventory_value || 0) / total) * 100 : 50
                         return (
-                          <div className="progress rounded-pill overflow-hidden" style={{ height: '8px', background: isDark ? '#374151' : '#f3f4f6' }}>
+                          <div className="progress rounded-pill overflow-hidden" style={{
+ height: '8px',
+background: isDark ? '#374151' : '#f3f4f6' 
+}}>
                             <div className="progress-bar bg-primary" role="progressbar" style={{ width: `${subledgerPct}%` }} />
                             <div className="progress-bar bg-success" role="progressbar" style={{ width: `${glPct}%` }} />
                           </div>
@@ -1270,7 +1339,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 {/* Audit status and discrepancy details */}
                 <Row className="g-4">
                   <Col lg={7}>
-                    <Card className="border shadow-none rounded-4 h-100" style={{ background: cardBg, borderColor }}>
+                    <Card className="border shadow-none rounded-4 h-100" style={{
+ background: cardBg,
+borderColor 
+}}>
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
                         <div>
                           <h5 className="fw-bold text-dark mb-4 analytics-card-title">General Ledger Audit Profile</h5>
@@ -1303,7 +1375,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Col lg={5}>
                     <Card
                       className={`border shadow-none border-start border-4 rounded-4 h-100 ${!glReconData.reconciled ? 'border-start-danger' : 'border-start-success'}`}
-                      style={{ background: cardBg, borderColor }}
+                      style={{
+ background: cardBg,
+borderColor 
+}}
                     >
                       <CardBody className="p-4 d-flex flex-column justify-content-between">
                         <div>

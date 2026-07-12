@@ -34,13 +34,34 @@ const RegisterTab = ({ projectCode, can }) => {
   } = useModuleUtils(
     stakeholderApi.utils,
     {
-      stakeholder_kind: { default: {}, deps: [projectCode] },
-      stakeholder_role: { default: {}, deps: [projectCode] },
-      stakeholder_influence: { default: {}, deps: [projectCode] },
-      stakeholder_interest: { default: {}, deps: [projectCode] },
-      stakeholder_engagement: { default: {}, deps: [projectCode] },
-      stakeholder_sentiment: { default: {}, deps: [projectCode] },
-      employee: { default: [], deps: [projectCode] }
+      stakeholder_kind: {
+ default: {},
+deps: [projectCode] 
+},
+      stakeholder_role: {
+ default: {},
+deps: [projectCode] 
+},
+      stakeholder_influence: {
+ default: {},
+deps: [projectCode] 
+},
+      stakeholder_interest: {
+ default: {},
+deps: [projectCode] 
+},
+      stakeholder_engagement: {
+ default: {},
+deps: [projectCode] 
+},
+      stakeholder_sentiment: {
+ default: {},
+deps: [projectCode] 
+},
+      employee: {
+ default: [],
+deps: [projectCode] 
+}
     },
     {
       skipMount: true
@@ -191,7 +212,10 @@ const RegisterTab = ({ projectCode, can }) => {
             pagination={pagination}
             tableLoading={loading}
             pageSize={pageSize}
-            onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+            onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={projectCode}
             emptyText="No stakeholders registered."

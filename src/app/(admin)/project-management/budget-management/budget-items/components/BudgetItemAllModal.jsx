@@ -74,7 +74,10 @@ const BudgetItemAllModal = ({
         const rate = parseFloat(formData.planned_rate) || 0;
         return (qty * rate).toFixed(3);
     }, [formData.planned_quantity, formData.planned_rate]);
-    const plannedCostText = formatNumber(plannedCost, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const plannedCostText = formatNumber(plannedCost, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
 
     const isEdit = mode === 'edit';
     const isBlocked = isEdit && canUpdateCheck && canUpdateCheck.can_update === false;
@@ -95,7 +98,10 @@ const BudgetItemAllModal = ({
         if (!selectedProjectCode || !companyId || isEdit) { setBoqHeaders([]); return; }
         setBoqHLoading(true);
         boqBudgetingLineApi
-            .getUtils({ companyId, projectCode: selectedProjectCode })
+            .getUtils({
+ companyId,
+projectCode: selectedProjectCode 
+})
             .then(data => setBoqHeaders(data.boq_headers || []))
             .catch(() => setBoqHeaders([]))
             .finally(() => setBoqHLoading(false));
@@ -106,7 +112,11 @@ const BudgetItemAllModal = ({
         if (!selectedBoqHeaderPk || !companyId || isEdit) { setBoqItems([]); return; }
         setBoqILoading(true);
         boqBudgetingLineApi
-            .getUtils({ companyId, projectCode: selectedProjectCode, boqHeaderPk: selectedBoqHeaderPk })
+            .getUtils({
+ companyId,
+projectCode: selectedProjectCode,
+boqHeaderPk: selectedBoqHeaderPk 
+})
             .then(data => setBoqItems(data.boq_header_line_items || []))
             .catch(() => setBoqItems([]))
             .finally(() => setBoqILoading(false));
@@ -160,7 +170,10 @@ const BudgetItemAllModal = ({
         if (!selectedCategory || !companyId) { setSubCategories([]); return; }
         setSubCatLoading(true);
         boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory })
+            .getUtils({
+ companyId,
+itemCategoryPk: selectedCategory 
+})
             .then(data => setSubCategories(data.item_sub_category || []))
             .catch(() => setSubCategories([]))
             .finally(() => setSubCatLoading(false));
@@ -171,7 +184,11 @@ const BudgetItemAllModal = ({
         if (!selectedSubCategory || !companyId) { setModalItems([]); return; }
         setItemsLoading(true);
         boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory, itemSubcategoryPk: selectedSubCategory })
+            .getUtils({
+ companyId,
+itemCategoryPk: selectedCategory,
+itemSubcategoryPk: selectedSubCategory 
+})
             .then(data => setModalItems(data.items || []))
             .catch(() => setModalItems([]))
             .finally(() => setItemsLoading(false));
@@ -222,7 +239,10 @@ const BudgetItemAllModal = ({
             } else if (categoryId) {
                 (async () => {
                     try {
-                        const data = await boqBudgetingLineApi.getUtils({ companyId, itemCategoryPk: categoryId });
+                        const data = await boqBudgetingLineApi.getUtils({
+ companyId,
+itemCategoryPk: categoryId 
+});
                         setSubCategories(data.item_sub_category || []);
                     } catch { /* silent */ }
                 })();
@@ -231,10 +251,16 @@ const BudgetItemAllModal = ({
     }, [show, mode, item, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
-        if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (error) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     }, [error]);
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => setFormData(f => ({
+ ...f,
+[key]: val 
+}));
 
     // ── Context change handlers ───────────────────────────────────────────────
     const handleProjectChange = (code) => {
@@ -266,18 +292,28 @@ const BudgetItemAllModal = ({
     const handleCategoryChange = (categoryId) => {
         setSelectedCategory(categoryId);
         setSelectedSubCategory(''); setSubCategories([]); setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
+        setFormData(f => ({
+ ...f,
+boq_item: '' 
+}));
     };
 
     const handleSubCategoryChange = (subCatId) => {
         setSelectedSubCategory(subCatId);
         setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
+        setFormData(f => ({
+ ...f,
+boq_item: '' 
+}));
     };
 
     const handleItemChange = (itemId) => {
         const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
-        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+        setFormData(f => ({
+ ...f,
+boq_item: itemId,
+unit: selectedItem?.base_uom ?? f.unit 
+}));
     };
 
     const handleSubmit = (e) => {
@@ -299,8 +335,14 @@ const BudgetItemAllModal = ({
     };
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Add Budget Item' },
-        edit: { icon: 'solar:pen-2-broken', label: 'Edit Budget Item' },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Add Budget Item' 
+},
+        edit: {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Budget Item' 
+},
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
@@ -349,7 +391,11 @@ const BudgetItemAllModal = ({
                         {/* ── Context selectors (create only) ─────────── */}
                         {!isEdit && (
                             <>
-                                <p className="text-muted fw-semibold mb-2" style={{ fontSize: '0.8rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                                <p className="text-muted fw-semibold mb-2" style={{
+ fontSize: '0.8rem',
+letterSpacing: '0.05em',
+textTransform: 'uppercase' 
+}}>
                                     Budget Context
                                 </p>
                                 <Row className="g-3 mb-3">
@@ -435,7 +481,11 @@ const BudgetItemAllModal = ({
                                     )}
                                 </Row>
                                 <hr className="my-3" />
-                                <p className="text-muted fw-semibold mb-2" style={{ fontSize: '0.8rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                                <p className="text-muted fw-semibold mb-2" style={{
+ fontSize: '0.8rem',
+letterSpacing: '0.05em',
+textTransform: 'uppercase' 
+}}>
                                     Item Details
                                 </p>
                             </>

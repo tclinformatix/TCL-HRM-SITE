@@ -82,7 +82,10 @@ const WorkBreakdownDetailsPage = () => {
     };
 
     const handleFormChange = (key, value) => {
-        setFormData((prev) => ({ ...prev, [key]: value }));
+        setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}));
     };
 
     const handleCancelEdit = () => {
@@ -121,7 +124,10 @@ const WorkBreakdownDetailsPage = () => {
     };
 
     const workTypeOptions = useMemo(() => {
-        return workTypes.map(w => ({ value: w.id, label: w.work_type }));
+        return workTypes.map(w => ({
+ value: w.id,
+label: w.work_type 
+}));
     }, [workTypes]);
 
     if (permissionsLoading || pageLoading) {

@@ -14,11 +14,31 @@ import LogsTab from './components/tabs/LogsTab'
 import LessonsTab from './components/tabs/LessonsTab'
 
 const SUB_TABS = [
-  { eventKey: 'register', label: 'Register', icon: 'solar:danger-triangle-broken' },
-  { eventKey: 'matrix', label: 'Matrix & Exposure', icon: 'solar:fire-broken' },
-  { eventKey: 'issues', label: 'Issues', icon: 'solar:bug-broken' },
-  { eventKey: 'logs', label: 'Assumptions / Constraints', icon: 'solar:clipboard-list-broken' },
-  { eventKey: 'lessons', label: 'Lessons', icon: 'solar:lightbulb-broken' },
+  {
+ eventKey: 'register',
+label: 'Register',
+icon: 'solar:danger-triangle-broken' 
+},
+  {
+ eventKey: 'matrix',
+label: 'Matrix & Exposure',
+icon: 'solar:fire-broken' 
+},
+  {
+ eventKey: 'issues',
+label: 'Issues',
+icon: 'solar:bug-broken' 
+},
+  {
+ eventKey: 'logs',
+label: 'Assumptions / Constraints',
+icon: 'solar:clipboard-list-broken' 
+},
+  {
+ eventKey: 'lessons',
+label: 'Lessons',
+icon: 'solar:lightbulb-broken' 
+},
 ]
 
 export default function RiskTab({ projectCode }) {

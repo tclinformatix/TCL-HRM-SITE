@@ -66,7 +66,11 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete,
     [can.update, onView, onAddMember, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'Search teams by name...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'Search teams by name...' 
+}
 }
 
 export default useTeamTableConfig

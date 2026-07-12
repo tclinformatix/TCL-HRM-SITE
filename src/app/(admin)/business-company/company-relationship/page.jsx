@@ -43,7 +43,11 @@ const CompanyRelationshipManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // PERMISSIONS: Hook for company relationship permissions
     const {
@@ -67,18 +71,47 @@ const CompanyRelationshipManagementPage = () => {
 
     // Relationship types
     const RELATIONSHIP_TYPES = [
-        { value: 'SUBSIDIARY', label: 'Subsidiary' },
-        { value: 'SISTER', label: 'Sister Concern' },
-        { value: 'PARTNER', label: 'Business Partner' },
-        { value: 'VENDOR', label: 'Vendor' },
-        { value: 'CLIENT', label: 'Client' },
-        { value: 'COMPETITOR', label: 'Competitor' },
-        { value: 'OTHER', label: 'Other' }
+        {
+ value: 'SUBSIDIARY',
+label: 'Subsidiary' 
+},
+        {
+ value: 'SISTER',
+label: 'Sister Concern' 
+},
+        {
+ value: 'PARTNER',
+label: 'Business Partner' 
+},
+        {
+ value: 'VENDOR',
+label: 'Vendor' 
+},
+        {
+ value: 'CLIENT',
+label: 'Client' 
+},
+        {
+ value: 'COMPETITOR',
+label: 'Competitor' 
+},
+        {
+ value: 'OTHER',
+label: 'Other' 
+}
     ];
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const handleItemsPerPageChange = (newItemsPerPage) => {
@@ -399,7 +432,10 @@ const CompanyRelationshipManagementPage = () => {
             ...relationships.map(rel => rel.from_company_name),
             ...relationships.map(rel => rel.to_company_name)
         ].filter(Boolean))];
-        return { types, companyNames };
+        return {
+ types,
+companyNames 
+};
     }, [relationships]);
 
     // Filter and search
@@ -493,7 +529,11 @@ const CompanyRelationshipManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -856,7 +896,10 @@ const CompanyRelationshipManagementPage = () => {
                             Add Company Relationship
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>
@@ -1023,7 +1066,10 @@ const CompanyRelationshipManagementPage = () => {
                             Edit Company Relationship
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same form as Add modal */}
                         <Form>
                             <Row>

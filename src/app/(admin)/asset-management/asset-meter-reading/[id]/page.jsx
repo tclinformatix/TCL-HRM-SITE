@@ -22,8 +22,14 @@ const formatDateTime = (value) => {
 }
 
 const METER_TYPE_OPTIONS = [
-  { value: 'HOUR_METER', label: 'Hour Meter' },
-  { value: 'ODOMETER', label: 'Odometer' },
+  {
+ value: 'HOUR_METER',
+label: 'Hour Meter' 
+},
+  {
+ value: 'ODOMETER',
+label: 'Odometer' 
+},
 ]
 
 const AssetMeterReadingDetailsPage = () => {
@@ -82,7 +88,10 @@ const AssetMeterReadingDetailsPage = () => {
   }, [reading])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSave = useCallback(async () => {

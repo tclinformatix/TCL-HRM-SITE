@@ -5,7 +5,11 @@ import { toArray } from '../utils/helper'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
 
-const LEAF_COLORS = { AVAILABLE: 'success', USED: 'secondary', VOID: 'danger' }
+const LEAF_COLORS = {
+ AVAILABLE: 'success',
+USED: 'secondary',
+VOID: 'danger' 
+}
 
 /** Read-only list of a cheque book's leaves and their status. */
 const ChequeLeavesModal = ({ book, onHide }) => {

@@ -18,7 +18,10 @@ const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) =>
   }, [show, item])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {

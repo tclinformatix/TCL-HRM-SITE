@@ -47,7 +47,10 @@ export const useBoqItemTableConfig = ({
                 const headerCode = row.boq_header_code;
                 const headerPk = row.boq_header_pk ?? row.boq_header;
                 return (
-                    <div className="fs-13" style={{ minWidth: 90, whiteSpace: 'normal' }}>
+                    <div className="fs-13" style={{
+ minWidth: 90,
+whiteSpace: 'normal' 
+}}>
                         {headerCode && (
                             <div
                                 className="text-primary fw-semibold cursor-pointer"
@@ -69,7 +72,10 @@ export const useBoqItemTableConfig = ({
             label: 'Work Breakdown',
             width: 160,
             render: (val, row) => (
-                <div className="fs-13" style={{ minWidth: 100, whiteSpace: 'normal' }}>
+                <div className="fs-13" style={{
+ minWidth: 100,
+whiteSpace: 'normal' 
+}}>
                     <span className="fw-medium cursor-pointer">{val}</span>
                     {row.work_breakdown_code && (
                         <div className="d-flex align-items-center gap-1 mt-1">
@@ -219,5 +225,8 @@ export const useBoqItemTableConfig = ({
         },
     ], [uiPermissions, onEdit, onBudget, onCreateBudget, onDelete, onHistory, onExportPdf, exportingRowId])
 
-    return { columns, actions }
+    return {
+ columns,
+actions 
+}
 }

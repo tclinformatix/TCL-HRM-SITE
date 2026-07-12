@@ -23,7 +23,10 @@ export default function SkillModal({ show, onHide, companyId, record, onSuccess 
     }
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

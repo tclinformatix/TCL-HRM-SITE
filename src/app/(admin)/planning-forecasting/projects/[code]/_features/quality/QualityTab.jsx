@@ -11,9 +11,21 @@ import NcrsTab from './components/tabs/NcrsTab'
 import KpisTab from './components/tabs/KpisTab'
 
 const SUB_TABS = [
-  { eventKey: 'defects', label: 'Defects', icon: 'solar:bug-broken' },
-  { eventKey: 'ncrs', label: 'NCR / CAPA', icon: 'solar:clipboard-remove-broken' },
-  { eventKey: 'kpis', label: 'KPIs', icon: 'solar:chart-square-broken' },
+  {
+ eventKey: 'defects',
+label: 'Defects',
+icon: 'solar:bug-broken' 
+},
+  {
+ eventKey: 'ncrs',
+label: 'NCR / CAPA',
+icon: 'solar:clipboard-remove-broken' 
+},
+  {
+ eventKey: 'kpis',
+label: 'KPIs',
+icon: 'solar:chart-square-broken' 
+},
 ]
 
 const QualityTab = ({ projectCode }) => {

@@ -166,7 +166,10 @@ const WarehousePage = () => {
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -186,7 +189,10 @@ const WarehousePage = () => {
 
   const handleFilterChange = useCallback(
     (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
+      patchUrl({
+ [key]: value,
+page: '1' 
+})
     },
     [patchUrl],
   )
@@ -310,7 +316,10 @@ const WarehousePage = () => {
             searchText={searchText}
             onSearchChange={setSearchText}
             pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
             onPageChange={(p) => patchUrl({ page: String(p) })}
             company={company}
             onRowClick={(row) => router.push(`/inventory-management/warehouse-management/${row.id}?company=${company}`)}

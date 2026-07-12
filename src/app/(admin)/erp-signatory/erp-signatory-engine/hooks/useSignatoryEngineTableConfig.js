@@ -74,5 +74,8 @@ export const useSignatoryEngineTableConfig = ({
         },
     ], [fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

@@ -8,10 +8,30 @@ import { showToast } from '@/utils/toast'
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const SIGNATORY_ACTIONS = [
-  { key: 'approve', actionName: 'Approve', variant: 'success', label: 'approved' },
-  { key: 'reject', actionName: 'Reject', variant: 'danger', label: 'rejected' },
-  { key: 'overrideApprove', actionName: 'Override Approve', variant: 'success', label: 'override approved' },
-  { key: 'overrideReject', actionName: 'Override Reject', variant: 'danger', label: 'override rejected' },
+  {
+ key: 'approve',
+actionName: 'Approve',
+variant: 'success',
+label: 'approved' 
+},
+  {
+ key: 'reject',
+actionName: 'Reject',
+variant: 'danger',
+label: 'rejected' 
+},
+  {
+ key: 'overrideApprove',
+actionName: 'Override Approve',
+variant: 'success',
+label: 'override approved' 
+},
+  {
+ key: 'overrideReject',
+actionName: 'Override Reject',
+variant: 'danger',
+label: 'override rejected' 
+},
 ]
 
 const COMMENT_REQUIRED = new Set(['reject', 'overrideReject'])
@@ -153,13 +173,19 @@ const SignatoryCard = ({
                 variant="soft-secondary" 
                 size="sm" 
                 className="rounded-pill px-2 py-0 border-0 d-inline-flex align-items-center" 
-                style={{ fontSize: 10, height: 20 }}
+                style={{
+ fontSize: 10,
+height: 20 
+}}
                 onClick={(e) => {
                   e.stopPropagation()
                   setHistoryModalOpen(true)
                 }}
               >
-                <IconifyIcon icon="solar:history-broken" className="" style={{ marginRight: '2px', marginTop: '1px' }}/>
+                <IconifyIcon icon="solar:history-broken" className="" style={{
+ marginRight: '2px',
+marginTop: '1px' 
+}}/>
                 History
               </Button>
             </div>

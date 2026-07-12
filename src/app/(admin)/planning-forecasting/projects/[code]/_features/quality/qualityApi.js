@@ -14,9 +14,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const DEFECTS = `${QL}/defects`
 const INSPECTIONS = `${QL}/inspections`
@@ -24,7 +35,10 @@ const NCRS = `${QL}/ncrs`
 const KPIS = `${QL}/kpis`
 
 export const defectApi = {
-  list: (projectCode, filters = {}) => GET(`${DEFECTS}/fetch-defects/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${DEFECTS}/fetch-defects/${qs({
+ project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${DEFECTS}/${id}/get-defect/`),
   create: (data) => POST(`${DEFECTS}/create-defect/`, data),
   update: (id, data) => PATCH(`${DEFECTS}/${id}/update-defect/`, data),
@@ -36,12 +50,18 @@ export const defectApi = {
 }
 
 export const inspectionApi = {
-  list: (companyId, filters = {}) => GET(`${INSPECTIONS}/fetch-inspections/${qs({ company_id: companyId, ...filters })}`),
+  list: (companyId, filters = {}) => GET(`${INSPECTIONS}/fetch-inspections/${qs({
+ company_id: companyId,
+...filters 
+})}`),
   create: (data) => POST(`${INSPECTIONS}/create-inspection/`, data),
 }
 
 export const ncrApi = {
-  list: (projectCode, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${NCRS}/fetch-ncrs/${qs({
+ project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${NCRS}/${id}/get-ncr/`),
   create: (data) => POST(`${NCRS}/create-ncr/`, data),
   update: (id, data) => PATCH(`${NCRS}/${id}/update-ncr/`, data),
@@ -54,7 +74,13 @@ export const ncrApi = {
 }
 
 export const qualityKpiApi = {
-  fetch: (projectCode, filters = {}) => GET(`${KPIS}/fetch-kpis/${qs({ project: projectCode, ...filters })}`),
+  fetch: (projectCode, filters = {}) => GET(`${KPIS}/fetch-kpis/${qs({
+ project: projectCode,
+...filters 
+})}`),
   compute: (data) => POST(`${KPIS}/compute/`, data),
-  costOfNonconformance: (companyId, projectCode) => GET(`${KPIS}/cost-of-nonconformance/${qs({ company_id: companyId, project: projectCode })}`),
+  costOfNonconformance: (companyId, projectCode) => GET(`${KPIS}/cost-of-nonconformance/${qs({
+ company_id: companyId,
+project: projectCode 
+})}`),
 }

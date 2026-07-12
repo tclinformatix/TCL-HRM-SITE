@@ -9,12 +9,24 @@ import { showToast } from '@/utils/toast'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 
 const REQUIREMENT_LEVELS = {
-  OPTIONAL: { label: 'Optional', color: 'secondary' },
-  REQUIRED: { label: 'Required', color: 'danger' },
-  HIDDEN: { label: 'Hidden', color: 'dark' },
+  OPTIONAL: {
+ label: 'Optional',
+color: 'secondary' 
+},
+  REQUIRED: {
+ label: 'Required',
+color: 'danger' 
+},
+  HIDDEN: {
+ label: 'Hidden',
+color: 'dark' 
+},
 }
 
-const EMPTY_ROW = { field: '', requirement: 'OPTIONAL' }
+const EMPTY_ROW = {
+ field: '',
+requirement: 'OPTIONAL' 
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 const AssetCategoryFieldRequirementsModal = ({
@@ -30,7 +42,13 @@ const AssetCategoryFieldRequirementsModal = ({
   requirementLevels = {},
   loading = false,
   error = '',
-  can = { view: true, create: true, update: true, delete: true, auditView: true },
+  can = {
+ view: true,
+create: true,
+update: true,
+delete: true,
+auditView: true 
+},
 }) => {
   const [rows, setRows] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
@@ -65,7 +83,11 @@ const AssetCategoryFieldRequirementsModal = ({
   }, [fields])
 
   const requirementValueByLabel = useMemo(() => {
-    const source = Object.keys(requirementLevels).length > 0 ? requirementLevels : { OPTIONAL: 'Optional', REQUIRED: 'Required', HIDDEN: 'Hidden' }
+    const source = Object.keys(requirementLevels).length > 0 ? requirementLevels : {
+ OPTIONAL: 'Optional',
+REQUIRED: 'Required',
+HIDDEN: 'Hidden' 
+}
     const map = {}
     Object.entries(source).forEach(([key, label]) => {
       const normalizedKey = String(key).trim()
@@ -176,7 +198,10 @@ const AssetCategoryFieldRequirementsModal = ({
   const updateRow = useCallback((index, updates) => {
     setRows((prev) => {
       const updated = [...prev]
-      updated[index] = { ...updated[index], ...updates }
+      updated[index] = {
+ ...updated[index],
+...updates 
+}
       return updated
     })
   }, [])
@@ -240,7 +265,10 @@ const AssetCategoryFieldRequirementsModal = ({
         if (row.id) {
           await onUpdateRequirement(row.id, { requirement: row.requirement })
         } else {
-          const saved = await onAddRequirement({ field_name: row.field, requirement: row.requirement })
+          const saved = await onAddRequirement({
+ field_name: row.field,
+requirement: row.requirement 
+})
           setRows((prev) =>
             ensureTrailingEmptyRow(
               prev.map((currentRow, currentIndex) =>

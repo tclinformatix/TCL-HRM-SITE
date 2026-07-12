@@ -42,17 +42,50 @@ export default function RegisterTab({
   } = useModuleUtils(
     riskApi.utils,
     {
-      threat_type: { default: {}, deps: [projectCode] },
-      response_strategy: { default: {}, deps: [projectCode] },
-      risk_status: { default: {}, deps: [projectCode] },
-      probability_levels: { default: {}, deps: [projectCode] },
-      impact_levels: { default: {}, deps: [projectCode] },
-      companies: { default: [], deps: [projectCode] },
-      portfolio: { default: [], deps: [projectCode] },
-      risk_categories: { default: [], deps: [projectCode] },
-      employee: { default: [], deps: [projectCode] },
-      project_schedules: { default: [], deps: [projectCode] },
-      schedule_task: { default: [], deps: scheduleId ? [projectCode, scheduleId] : [] },
+      threat_type: {
+ default: {},
+deps: [projectCode] 
+},
+      response_strategy: {
+ default: {},
+deps: [projectCode] 
+},
+      risk_status: {
+ default: {},
+deps: [projectCode] 
+},
+      probability_levels: {
+ default: {},
+deps: [projectCode] 
+},
+      impact_levels: {
+ default: {},
+deps: [projectCode] 
+},
+      companies: {
+ default: [],
+deps: [projectCode] 
+},
+      portfolio: {
+ default: [],
+deps: [projectCode] 
+},
+      risk_categories: {
+ default: [],
+deps: [projectCode] 
+},
+      employee: {
+ default: [],
+deps: [projectCode] 
+},
+      project_schedules: {
+ default: [],
+deps: [projectCode] 
+},
+      schedule_task: {
+ default: [],
+deps: scheduleId ? [projectCode, scheduleId] : [] 
+},
     },
     {
       skipMount: true,
@@ -218,7 +251,10 @@ export default function RegisterTab({
         pagination={pagination}
         tableLoading={loading}
         pageSize={pageSize}
-        onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+        onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         onRowClick={handleView}
         company={projectCode}

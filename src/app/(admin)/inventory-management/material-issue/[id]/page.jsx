@@ -118,7 +118,11 @@ const MaterialIssueDetailsPage = () => {
 
   // Watch project code in header form and update child filters
   const handleProjectChange = async (projCode) => {
-    setFormData((prev) => ({ ...prev, project_code: projCode, requisition_id: '' }))
+    setFormData((prev) => ({
+ ...prev,
+project_code: projCode,
+requisition_id: '' 
+}))
     const companyId = details?.company || searchParams.get('company')
     if (companyId) {
       await loadDropdownOptions(companyId, projCode, '')
@@ -127,7 +131,10 @@ const MaterialIssueDetailsPage = () => {
 
   // Watch requisition ID in header form and update dropdown options
   const handleRequisitionChange = async (reqId) => {
-    setFormData((prev) => ({ ...prev, requisition_id: reqId }))
+    setFormData((prev) => ({
+ ...prev,
+requisition_id: reqId 
+}))
     const companyId = details?.company || searchParams.get('company')
     if (companyId) {
       await loadDropdownOptions(companyId, formData.project_code || '', reqId)
@@ -140,7 +147,10 @@ const MaterialIssueDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {

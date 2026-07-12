@@ -18,7 +18,11 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
         label: 'Number',
         render: (v) => <small className="text-muted font-monospace">{v}</small>,
       },
-      { key: 'bank_name', label: 'Bank', render: (v) => v || '—' },
+      {
+ key: 'bank_name',
+label: 'Bank',
+render: (v) => v || '—' 
+},
       {
         key: 'account_type_display',
         label: 'Type',
@@ -65,5 +69,8 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
     [canUpdate, openEdit, onViewDetails, onChangeStatus],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

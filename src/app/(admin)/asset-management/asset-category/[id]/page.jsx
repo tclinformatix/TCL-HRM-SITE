@@ -85,7 +85,10 @@ const AssetCategoryDetailsPage = () => {
   const [deletingRequirementId, setDeletingRequirementId] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM)
-  const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
+  const [newRequirement, setNewRequirement] = useState({
+ field_name: '',
+requirement: 'OPTIONAL' 
+})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
@@ -233,7 +236,10 @@ const AssetCategoryDetailsPage = () => {
       if (!companyId || !categoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetApi.get(companyId, size, page, { search: search || undefined, category_id: categoryId })
+        const data = await assetApi.get(companyId, size, page, {
+ search: search || undefined,
+category_id: categoryId 
+})
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
@@ -374,7 +380,10 @@ const AssetCategoryDetailsPage = () => {
       const companyId = parentCompanyId || resolvedCompanyId
       if (companyId) {
         const utils = await assetCategoryApi.getUtils(companyId)
-        const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({ value, label }))
+        const choices = Object.entries(utils.asset_field_choices || {}).map(([value, label]) => ({
+ value,
+label 
+}))
         setDepreciationMethods(utils.asset_depreciation_method || {})
         setConventionChoices(utils.asset_depreciation_convention || {})
         setRequirementLevels(utils.asset_field_requirement_level || {})
@@ -399,14 +408,20 @@ const AssetCategoryDetailsPage = () => {
     setNewRequirement((prev) => {
       if (prev.requirement) return prev
       const [firstLevel] = Object.keys(requirementLevels)
-      return { ...prev, requirement: firstLevel || 'OPTIONAL' }
+      return {
+ ...prev,
+requirement: firstLevel || 'OPTIONAL' 
+}
     })
   }, [requirementLevels])
 
   // Clear rate if method changes to one that doesn't require it
   useEffect(() => {
     if (!isRateRequired && editForm.default_depreciation_rate !== '') {
-      setEditForm((prev) => ({ ...prev, default_depreciation_rate: '' }))
+      setEditForm((prev) => ({
+ ...prev,
+default_depreciation_rate: '' 
+}))
     }
   }, [editForm.default_depreciation_method, isRateRequired]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -497,7 +512,10 @@ const AssetCategoryDetailsPage = () => {
   const handleUpdateFieldRequirement = useCallback(
     async (requirementId, data) => {
       await assetCategoryApi.updateFieldRequirement(categoryId, requirementId, { requirement: data.requirement })
-      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...data } : item)))
+      setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? {
+ ...item,
+...data 
+} : item)))
     },
     [categoryId],
   )
@@ -555,7 +573,10 @@ const AssetCategoryDetailsPage = () => {
     try {
       await handleAddFieldRequirement(newRequirement)
       const [firstLevel] = Object.keys(requirementLevels)
-      setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
+      setNewRequirement({
+ field_name: '',
+requirement: firstLevel || 'OPTIONAL' 
+})
       showToast('Field requirement added.', 'success')
     } catch (err) {
       showToast(err.message || 'Failed to add field requirement.', 'danger')
@@ -621,7 +642,10 @@ const AssetCategoryDetailsPage = () => {
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
-    return Object.entries(levels).map(([value, label]) => ({ value, label }))
+    return Object.entries(levels).map(([value, label]) => ({
+ value,
+label 
+}))
   }, [requirementLevels])
 
   // ── Render loading state ───────────────────────────────────────────────────
@@ -672,7 +696,10 @@ const AssetCategoryDetailsPage = () => {
                     required
                     type="text"
                     value={editForm.name}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+name: e.target.value 
+}))}
                     disabled={savingEdit}
                     xl={isEditing ? 6 : 12}
                     lg={isEditing ? 6 : 12}
@@ -682,7 +709,10 @@ const AssetCategoryDetailsPage = () => {
                   <DetailsFormField label="Depreciation Method" xl={isEditing ? 6 : 12} lg={isEditing ? 6 : 12} sm={12}>
                     <Form.Select
                       value={editForm.default_depreciation_method}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_method: e.target.value }))}
+                      onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+default_depreciation_method: e.target.value 
+}))}
                       disabled={savingEdit}
                       size="sm">
                       {Object.entries(depreciationMethods).map(([key, label]) => (
@@ -698,7 +728,10 @@ const AssetCategoryDetailsPage = () => {
                     type="number"
                     min={1}
                     value={editForm.default_useful_life_months}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, default_useful_life_months: e.target.value }))}
+                    onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+default_useful_life_months: e.target.value 
+}))}
                     disabled={savingEdit}
                     xl={isEditing ? 4 : 12}
                     lg={isEditing ? 4 : 12}
@@ -713,7 +746,10 @@ const AssetCategoryDetailsPage = () => {
                     max={100}
                     step="0.01"
                     value={editForm.default_residual_percent}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, default_residual_percent: e.target.value }))}
+                    onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+default_residual_percent: e.target.value 
+}))}
                     disabled={savingEdit}
                     xl={isEditing ? 4 : 12}
                     lg={isEditing ? 4 : 12}
@@ -727,7 +763,10 @@ const AssetCategoryDetailsPage = () => {
                     min={0}
                     step="0.01"
                     value={editForm.default_depreciation_rate}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, default_depreciation_rate: e.target.value }))}
+                    onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+default_depreciation_rate: e.target.value 
+}))}
                     disabled={savingEdit || !isRateRequired}
                     placeholder={isRateRequired ? 'e.g. 10' : 'N/A'}
                     xl={isEditing ? 4 : 12}
@@ -739,7 +778,10 @@ const AssetCategoryDetailsPage = () => {
                   <DetailsFormField label="Default Convention" xl={isEditing ? 6 : 12} lg={isEditing ? 6 : 12} sm={12}>
                     <Form.Select
                       value={editForm.default_convention}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, default_convention: e.target.value }))}
+                      onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+default_convention: e.target.value 
+}))}
                       disabled={savingEdit}
                       size="sm">
                       {Object.entries(conventionChoices).map(([key, label]) => (
@@ -756,7 +798,10 @@ const AssetCategoryDetailsPage = () => {
                       id="edit-default-is-depreciable"
                       label="Default Is Depreciable"
                       checked={editForm.default_is_depreciable}
-                      onChange={(e) => setEditForm((prev) => ({ ...prev, default_is_depreciable: e.target.checked }))}
+                      onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+default_is_depreciable: e.target.checked 
+}))}
                       disabled={savingEdit}
                     />
                   </Col>
@@ -768,7 +813,10 @@ const AssetCategoryDetailsPage = () => {
                         as="textarea"
                         rows={3}
                         value={editForm.description}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+                        onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+description: e.target.value 
+}))}
                         disabled={savingEdit}
                       />
                     </Form.Group>
@@ -875,7 +923,10 @@ const AssetCategoryDetailsPage = () => {
                             <UniversalSearchableDropdown
                               options={filteredRequirementFields}
                               value={newRequirement.field_name}
-                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
+                              onChange={(e) => setNewRequirement((prev) => ({
+ ...prev,
+field_name: e.target.value 
+}))}
                               placeholder="Select field..."
                               showIcon={false}
                               compact
@@ -884,7 +935,10 @@ const AssetCategoryDetailsPage = () => {
                           <td className="py-2">
                             <Form.Select
                               value={newRequirement.requirement}
-                              onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
+                              onChange={(e) => setNewRequirement((prev) => ({
+ ...prev,
+requirement: e.target.value 
+}))}
                               disabled={addingRequirement}
                               size="sm">
                               {requirementOptions.map((option) => (

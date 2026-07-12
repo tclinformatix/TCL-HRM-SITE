@@ -26,7 +26,11 @@ const DeleteButton = React.forwardRef(({
       className={className}
       icon="solar:trash-bin-trash-broken"
       title={title}
-      style={isIconOnly ? { width: '32px', height: '32px', padding: 0 } : undefined}
+      style={isIconOnly ? {
+ width: '32px',
+height: '32px',
+padding: 0 
+} : undefined}
       {...props}
     >
       {!isIconOnly && <span>{label || title}</span>}

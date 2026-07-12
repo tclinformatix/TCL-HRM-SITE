@@ -25,7 +25,10 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
     })
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -44,7 +47,10 @@ const MilestoneModal = ({ show, onHide, scheduleId, record, taskOptions, milesto
       if (isEdit) {
         await milestoneApi.update(record.id, body)
       } else {
-        await milestoneApi.create({ schedule: scheduleId, ...body })
+        await milestoneApi.create({
+ schedule: scheduleId,
+...body 
+})
       }
       showToast(`Milestone ${isEdit ? 'updated' : 'added'}.`, 'success')
       onSuccess()

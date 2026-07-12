@@ -72,7 +72,10 @@ const SearchableEmployeeDropdown = ({
             }
         });
 
-        return { withPaymentMethods, withoutPaymentMethods };
+        return {
+ withPaymentMethods,
+withoutPaymentMethods 
+};
     }, [filteredEmployees, hasActivePaymentMethod]);
 
     return (
@@ -224,12 +227,24 @@ const PaymentMethodManagementPage = () => {
     });
 
     const [modalErrors, setModalErrors] = useState({});
-    const [modalAlert, setModalAlert] = useState({ show: false, message: '', type: '' });
+    const [modalAlert, setModalAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Add this function to show alerts specifically in modals
     const showModalAlert = useCallback((message, type) => {
-        setModalAlert({ show: true, message, type });
-        setTimeout(() => setModalAlert({ show: false, message: '', type: '' }), 5000);
+        setModalAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // Modal states
@@ -264,7 +279,11 @@ const PaymentMethodManagementPage = () => {
     const [submitting, setSubmitting] = useState(false);
 
     // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -275,12 +294,36 @@ const PaymentMethodManagementPage = () => {
 
     // Method Type Options
     const methodTypes = [
-        { value: 'BANK', label: 'Bank Transfer', icon: 'solar:card-broken' },
-        { value: 'CASH', label: 'Cash', icon: 'solar:banknote-2-broken' },
-        { value: 'CHEQUE', label: 'Cheque', icon: 'solar:document-broken' },
-        { value: 'MOBILE', label: 'Mobile Money', icon: 'solar:smartphone-broken' },
-        { value: 'E_WALLET', label: 'Digital Wallet', icon: 'solar:wallet-broken' },
-        { value: 'OTHER', label: 'Other', icon: 'solar:question-circle-broken' }
+        {
+ value: 'BANK',
+label: 'Bank Transfer',
+icon: 'solar:card-broken' 
+},
+        {
+ value: 'CASH',
+label: 'Cash',
+icon: 'solar:banknote-2-broken' 
+},
+        {
+ value: 'CHEQUE',
+label: 'Cheque',
+icon: 'solar:document-broken' 
+},
+        {
+ value: 'MOBILE',
+label: 'Mobile Money',
+icon: 'solar:smartphone-broken' 
+},
+        {
+ value: 'E_WALLET',
+label: 'Digital Wallet',
+icon: 'solar:wallet-broken' 
+},
+        {
+ value: 'OTHER',
+label: 'Other',
+icon: 'solar:question-circle-broken' 
+}
     ];
 
     // Required fields mapping
@@ -296,8 +339,16 @@ const PaymentMethodManagementPage = () => {
     // ==================== API FUNCTIONS ====================
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
 
@@ -415,7 +466,11 @@ const PaymentMethodManagementPage = () => {
 
         // Clear previous errors
         setModalErrors({});
-        setModalAlert({ show: false, message: '', type: '' });
+        setModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
 
         if (!validateForm()) {
             showModalAlert('Please fix the errors below and try again', 'danger');
@@ -481,7 +536,11 @@ const PaymentMethodManagementPage = () => {
 
         // Clear previous errors
         setModalErrors({});
-        setModalAlert({ show: false, message: '', type: '' });
+        setModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
 
         if (!validateForm()) {
             showModalAlert('Please fix the errors below and try again', 'danger');
@@ -621,7 +680,11 @@ const PaymentMethodManagementPage = () => {
             provider_name: ''
         });
         setModalErrors({});
-        setModalAlert({ show: false, message: '', type: '' });
+        setModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
     };
 
     const handleCreateModalOpen = () => {
@@ -654,7 +717,11 @@ const PaymentMethodManagementPage = () => {
         });
 
         setModalErrors({});
-        setModalAlert({ show: false, message: '', type: '' });
+        setModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
         setShowEditModal(true);
     };
 
@@ -1247,7 +1314,11 @@ const PaymentMethodManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1517,7 +1588,11 @@ const PaymentMethodManagementPage = () => {
                     <Modal.Body>
                         {/* Modal Alert */}
                         {modalAlert.show && (
-                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+})} className="mb-3">
                                 {modalAlert.message}
                             </Alert>
                         )}
@@ -1630,7 +1705,11 @@ const PaymentMethodManagementPage = () => {
                     <Modal.Body>
                         {/* Modal Alert */}
                         {modalAlert.show && (
-                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+})} className="mb-3">
                                 {modalAlert.message}
                             </Alert>
                         )}
@@ -1640,7 +1719,10 @@ const PaymentMethodManagementPage = () => {
                                 <Col md={12}>
                                     <Form.Group>
                                         <Form.Label>Employee</Form.Label>
-                                        <div style={{ pointerEvents: 'none', opacity: 0.6 }}>
+                                        <div style={{
+ pointerEvents: 'none',
+opacity: 0.6 
+}}>
                                             <SearchableEmployeeDropdown
                                                 employees={employees}
                                                 value={formData.employee}

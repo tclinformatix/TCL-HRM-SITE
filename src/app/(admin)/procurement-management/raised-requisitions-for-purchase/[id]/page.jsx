@@ -428,7 +428,10 @@ const RaisedRequisitionDetailsPage = () => {
                                   <div>{itemName}</div>
                                   <div className="d-flex flex-wrap gap-1 align-items-center mt-1">
                                     {item.item_type_display && (
-                                      <Badge bg="light" text="dark" className="border fw-normal" style={{ fontSize: '9px', padding: '2px 4px' }}>
+                                      <Badge bg="light" text="dark" className="border fw-normal" style={{
+ fontSize: '9px',
+padding: '2px 4px' 
+}}>
                                         {item.item_type_display}
                                       </Badge>
                                     )}

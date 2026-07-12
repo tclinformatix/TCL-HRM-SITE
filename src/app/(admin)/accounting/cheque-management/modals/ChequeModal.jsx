@@ -37,7 +37,13 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  const [lookups, setLookups] = useState({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
+  const [lookups, setLookups] = useState({
+ accounts: [],
+journals: [],
+costCenters: [],
+projects: [],
+subsidiaries: [] 
+})
   const [books, setBooks] = useState([])
   const [loadingLookups, setLoadingLookups] = useState(false)
   const [isFirstLoad, setIsFirstLoad] = useState(false)
@@ -45,7 +51,10 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   const [loadingLeaves, setLoadingLeaves] = useState(false)
 
   const change = (field, value) => {
-    setForm((p) => ({ ...p, [field]: value }))
+    setForm((p) => ({
+ ...p,
+[field]: value 
+}))
     if (errors[field])
       setErrors((p) => {
         const n = { ...p }
@@ -90,7 +99,13 @@ const ChequeModal = ({ show, direction, cheque = null, companyId, bankAccounts =
   useEffect(() => {
     if (!show || !companyId || !form.bank_account) {
       setBooks([])
-      setLookups({ accounts: [], journals: [], costCenters: [], projects: [], subsidiaries: [] })
+      setLookups({
+ accounts: [],
+journals: [],
+costCenters: [],
+projects: [],
+subsidiaries: [] 
+})
       if (show) setIsFirstLoad(false)
       return
     }

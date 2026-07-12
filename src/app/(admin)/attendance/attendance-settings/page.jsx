@@ -64,34 +64,103 @@ const AttendanceSettingsPage = () => {
         week_start_date: 5
     });
     const weekStartOptions = [
-        { value: 0, label: 'Monday' },
-        { value: 1, label: 'Tuesday' },
-        { value: 2, label: 'Wednesday' },
-        { value: 3, label: 'Thursday' },
-        { value: 4, label: 'Friday' },
-        { value: 5, label: 'Saturday' },
-        { value: 6, label: 'Sunday' }
+        {
+ value: 0,
+label: 'Monday' 
+},
+        {
+ value: 1,
+label: 'Tuesday' 
+},
+        {
+ value: 2,
+label: 'Wednesday' 
+},
+        {
+ value: 3,
+label: 'Thursday' 
+},
+        {
+ value: 4,
+label: 'Friday' 
+},
+        {
+ value: 5,
+label: 'Saturday' 
+},
+        {
+ value: 6,
+label: 'Sunday' 
+}
     ];
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Options for form fields
     const trackingMethodOptions = [
-        { value: 'biometric', label: 'Biometric', icon: 'solar:fingerprint-scan-broken' },
-        { value: 'card', label: 'Card', icon: 'solar:card-broken' },
-        { value: 'mobile', label: 'Mobile', icon: 'solar:phone-broken' },
-        { value: 'manual', label: 'Manual', icon: 'solar:pen-new-square-broken' }
+        {
+ value: 'biometric',
+label: 'Biometric',
+icon: 'solar:fingerprint-scan-broken' 
+},
+        {
+ value: 'card',
+label: 'Card',
+icon: 'solar:card-broken' 
+},
+        {
+ value: 'mobile',
+label: 'Mobile',
+icon: 'solar:phone-broken' 
+},
+        {
+ value: 'manual',
+label: 'Manual',
+icon: 'solar:pen-new-square-broken' 
+}
     ];
 
     const workingDayOptions = [
-        { value: 'monday', label: 'Monday', short: 'Mon' },
-        { value: 'tuesday', label: 'Tuesday', short: 'Tue' },
-        { value: 'wednesday', label: 'Wednesday', short: 'Wed' },
-        { value: 'thursday', label: 'Thursday', short: 'Thu' },
-        { value: 'friday', label: 'Friday', short: 'Fri' },
-        { value: 'saturday', label: 'Saturday', short: 'Sat' },
-        { value: 'sunday', label: 'Sunday', short: 'Sun' }
+        {
+ value: 'monday',
+label: 'Monday',
+short: 'Mon' 
+},
+        {
+ value: 'tuesday',
+label: 'Tuesday',
+short: 'Tue' 
+},
+        {
+ value: 'wednesday',
+label: 'Wednesday',
+short: 'Wed' 
+},
+        {
+ value: 'thursday',
+label: 'Thursday',
+short: 'Thu' 
+},
+        {
+ value: 'friday',
+label: 'Friday',
+short: 'Fri' 
+},
+        {
+ value: 'saturday',
+label: 'Saturday',
+short: 'Sat' 
+},
+        {
+ value: 'sunday',
+label: 'Sunday',
+short: 'Sun' 
+}
     ];
 
     // ✅ OPTIMIZED: Only fetch data after permissions are loaded and user has access
@@ -136,9 +205,18 @@ const AttendanceSettingsPage = () => {
         } catch (error) {
             // Fallback data for demo
             setCompanies([
-                { id: 1, name: 'TechCorp Ltd' },
-                { id: 2, name: 'InnovateHub Inc' },
-                { id: 3, name: 'DataFlow Solutions' }
+                {
+ id: 1,
+name: 'TechCorp Ltd' 
+},
+                {
+ id: 2,
+name: 'InnovateHub Inc' 
+},
+                {
+ id: 3,
+name: 'DataFlow Solutions' 
+}
             ]);
         }
     }, [API_BASE_URL, API_TOKEN]);
@@ -226,8 +304,16 @@ const AttendanceSettingsPage = () => {
 
     // Helper Functions
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const resetForm = () => {
@@ -506,7 +592,11 @@ const AttendanceSettingsPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -806,7 +896,10 @@ const AttendanceSettingsPage = () => {
                             Add Attendance Settings
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Settings">
                                 <Form>
@@ -1044,7 +1137,10 @@ const AttendanceSettingsPage = () => {
                             Edit Attendance Settings
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same content as Add modal but with disabled company field */}
                         <Tabs defaultActiveKey="basic" className="mb-3">
                             <Tab eventKey="basic" title="Basic Settings">

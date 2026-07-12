@@ -64,7 +64,10 @@ export const useScopeItemsTableConfig = ({
     },
   ], [can.update, can.delete, isDraft, acting, onHistory, onEdit, onDelete])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useScopeItemsTableConfig

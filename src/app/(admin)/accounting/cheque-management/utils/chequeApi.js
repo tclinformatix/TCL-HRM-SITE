@@ -35,8 +35,16 @@ const buildQuery = (params = {}) => {
 };
 
 const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
-const patch = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
+const post = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body || {}) 
+}).then(handleApiError);
+const patch = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body || {}) 
+}).then(handleApiError);
 
 // ====================================================================
 // Cheque Management API — a self-contained module surface.
@@ -50,7 +58,14 @@ export const chequeApi = {
     // ---- Cheque books -------------------------------------------------
     books: {
         fetch: ({ bank_account, company_id, status, search, page, page_size } = {}) =>
-            get(`${ACC}/cheque-book/fetch/?${buildQuery({ bank_account, company_id, status, search, page, page_size })}`),
+            get(`${ACC}/cheque-book/fetch/?${buildQuery({
+ bank_account,
+company_id,
+status,
+search,
+page,
+page_size 
+})}`),
         get: (id) => get(`${ACC}/cheque-book/${id}/get/`),
         leaves: (id) => get(`${ACC}/cheque-book/${id}/leaves/`),
         create: (data) => post(`${ACC}/cheque-book/create/`, data),
@@ -102,7 +117,11 @@ export const chequeApi = {
         // shared
         clear: (id, clearDate) => post(`${ACC}/cheque/${id}/clear/`, { clear_date: clearDate }),
         bounce: (id, { reason, note, fee_amount } = {}) =>
-            post(`${ACC}/cheque/${id}/bounce/`, { reason, note, fee_amount }),
+            post(`${ACC}/cheque/${id}/bounce/`, {
+ reason,
+note,
+fee_amount 
+}),
         getHistory: (id) => get(`${ACC}/cheque/${id}/get-cheque-history/`),
         getModelHistory: () => get(`${ACC}/cheque/get-cheque-model-history/`),
     },
@@ -118,7 +137,11 @@ export const chequeApi = {
                 search
             })}`),
         get: (id) => get(`${ACC}/deposit-slip/${id}/get/`),
-        create: (data) => post(`${ACC}/deposit-slip/create/`, { company_id: data?.company || data?.company_id, company: data?.company || data?.company_id, ...data }),
+        create: (data) => post(`${ACC}/deposit-slip/create/`, {
+ company_id: data?.company || data?.company_id,
+company: data?.company || data?.company_id,
+...data 
+}),
         addCheques: (id, cheques) => post(`${ACC}/deposit-slip/${id}/add-cheques/`, { cheques }),
         getHistory: (id) => get(`${ACC}/deposit-slip/${id}/get-deposit-slip-history/`),
         getModelHistory: () => get(`${ACC}/deposit-slip/get-deposit-slip-model-history/`),
@@ -133,11 +156,26 @@ export const chequeApi = {
         banks: (company) => get(`${ACC}/bank/utils/?${buildQuery({ company_id: company })}`),
         accounts: (company) => get(`${ACC}/account/get-accounts/?${buildQuery({ company_uuid: company })}`),
         journals: (company) => get(`${ACC}/accounting-utils/journal/utils/?${buildQuery({ company_id: company })}`),
-        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({ company, is_active: true })}`),
+        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({
+ company,
+is_active: true 
+})}`),
         projects: () => get(`${PM}/projects/fetch-projects/`),
-        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({ company_id: company, page_size: 200, is_active: true })}`),
+        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({
+ company_id: company,
+page_size: 200,
+is_active: true 
+})}`),
     },
 
     // expose helpers for the printing surface to extend
-    _http: { get, post, patch, buildQuery, getHeaders, ACC, API_BASE_URL },
+    _http: {
+ get,
+post,
+patch,
+buildQuery,
+getHeaders,
+ACC,
+API_BASE_URL 
+},
 };

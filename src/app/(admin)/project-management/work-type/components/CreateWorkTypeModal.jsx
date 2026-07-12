@@ -28,7 +28,10 @@ const CreateWorkTypeModal = ({
     }, [show, preselectedCompany]);
 
     const handleChange = (key, value) => {
-        setFormData((prev) => ({ ...prev, [key]: value }));
+        setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}));
     };
 
     const handleSubmit = (e) => {
@@ -55,7 +58,10 @@ const CreateWorkTypeModal = ({
                             <UniversalSearchableDropdown
                                 label="Company"
                                 required
-                                options={companies.map(c => ({ value: c.id, label: c.company_name }))}
+                                options={companies.map(c => ({
+ value: c.id,
+label: c.company_name 
+}))}
                                 value={formData.company}
                                 onChange={(e) => handleChange('company', e.target.value)}
                                 placeholder="Select Company"

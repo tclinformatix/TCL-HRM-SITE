@@ -82,7 +82,10 @@ export const useAssetMaintenancePlanTableConfig = ({
           if (!value) return '—'
           return (
             <span className="font-monospace">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs
+              {new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)} hrs
             </span>
           )
         },
@@ -95,7 +98,10 @@ export const useAssetMaintenancePlanTableConfig = ({
           if (value === null || value === undefined || value === '') return '—'
           return (
             <span className="font-monospace">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)} hrs
+              {new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)} hrs
             </span>
           )
         },
@@ -132,5 +138,8 @@ export const useAssetMaintenancePlanTableConfig = ({
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

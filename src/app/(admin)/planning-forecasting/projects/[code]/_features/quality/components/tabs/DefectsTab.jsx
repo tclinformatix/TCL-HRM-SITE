@@ -16,14 +16,46 @@ import DefectDetailModal from '../modals/DefectDetailModal'
 import DefectCard from '../DefectCard'
 
 const DEFECT_COLUMNS = [
-  { key: 'open', label: 'Open', variant: 'secondary' },
-  { key: 'assigned', label: 'Assigned', variant: 'primary' },
-  { key: 'in_progress', label: 'In Progress', variant: 'warning' },
-  { key: 'fixed', label: 'Fixed', variant: 'info' },
-  { key: 'verified', label: 'Verified', variant: 'success' },
-  { key: 'closed', label: 'Closed', variant: 'dark' },
-  { key: 'rejected', label: 'Rejected', variant: 'danger' },
-  { key: 'reopened', label: 'Reopened', variant: 'secondary' },
+  {
+ key: 'open',
+label: 'Open',
+variant: 'secondary' 
+},
+  {
+ key: 'assigned',
+label: 'Assigned',
+variant: 'primary' 
+},
+  {
+ key: 'in_progress',
+label: 'In Progress',
+variant: 'warning' 
+},
+  {
+ key: 'fixed',
+label: 'Fixed',
+variant: 'info' 
+},
+  {
+ key: 'verified',
+label: 'Verified',
+variant: 'success' 
+},
+  {
+ key: 'closed',
+label: 'Closed',
+variant: 'dark' 
+},
+  {
+ key: 'rejected',
+label: 'Rejected',
+variant: 'danger' 
+},
+  {
+ key: 'reopened',
+label: 'Reopened',
+variant: 'secondary' 
+},
 ]
 
 const ALLOWED_TRANSITIONS = {
@@ -87,7 +119,10 @@ const DefectsTab = ({ projectCode, can }) => {
   const move = async (defect, toStatus) => {
     const originalRows = [...rows]
     setRows((prev) =>
-      prev.map((item) => (item.id === defect.id ? { ...item, status: toStatus } : item))
+      prev.map((item) => (item.id === defect.id ? {
+ ...item,
+status: toStatus 
+} : item))
     )
 
     try {

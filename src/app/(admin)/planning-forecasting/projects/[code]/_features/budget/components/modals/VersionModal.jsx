@@ -22,7 +22,10 @@ export default function VersionModal({ show, onHide, budgetId, versionTypeOption
     }
   }, [show])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

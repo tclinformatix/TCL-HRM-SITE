@@ -103,7 +103,10 @@ const BoqItemModal = ({
     setWtCreateError('')
   }, [resetToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (key, val) => setFormData((f) => ({ ...f, [key]: val }))
+  const set = (key, val) => setFormData((f) => ({
+ ...f,
+[key]: val 
+}))
 
   const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0))
   const estimatedCostText = formatCeil3Decimals(estimatedCost)
@@ -130,7 +133,10 @@ const BoqItemModal = ({
   const handleWtCreate = async () => {
     setWtCreating(true); setWtCreateError('')
     try {
-      const created = await workTypeApi.create({ company: companyId, work_type: wtCreateName.trim() })
+      const created = await workTypeApi.create({
+ company: companyId,
+work_type: wtCreateName.trim() 
+})
       await onRefreshUtils()
       setWbCreateWorkType(String(created.id))
       setShowWtCreate(false)
@@ -145,7 +151,10 @@ const BoqItemModal = ({
   const handleWbCreate = async (e) => {
     setWbCreating(true); setWbCreateError('')
     try {
-      const created = await workBreakdownApi.create({ work_type: Number(wbCreateWorkType), name: wbCreateName.trim() })
+      const created = await workBreakdownApi.create({
+ work_type: Number(wbCreateWorkType),
+name: wbCreateName.trim() 
+})
       await onRefreshUtils()
       set('work_breakdown', String(created.id))
       setShowWbCreate(false)
@@ -159,14 +168,21 @@ const BoqItemModal = ({
 
   // Inline unit create: parent creates + refreshes utils, returns the pk to select
   const handleUnitCreate = async ({ name, symbol }) => {
-    const created = await uomApi.create({ company: companyId, name, symbol })
+    const created = await uomApi.create({
+ company: companyId,
+name,
+symbol 
+})
     await onRefreshUtils()
     const rec = created?.data ?? created
     return String(rec.pk ?? rec.id)
   }
 
   useEffect(() => {
-    if (error) window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (error) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+})
   }, [error])
 
   const isEdit = mode === 'edit'
@@ -392,7 +408,10 @@ const BoqItemModal = ({
                   name="unit"
                   placeholder="Select Unit"
                   label={
-                    <span style={{ marginBottom: 6, display: 'inline-block' }}>
+                    <span style={{
+ marginBottom: 6,
+display: 'inline-block' 
+}}>
                       Unit <span className="text-danger">*</span>
                     </span>
                   }
@@ -404,8 +423,16 @@ const BoqItemModal = ({
                   addButtonTitle="Add unit"
                   entityLabel="unit"
                   fields={[
-                    { name: 'name', label: 'Name', placeholder: 'e.g. Kilogram' },
-                    { name: 'symbol', label: 'Symbol', placeholder: 'e.g. KG' },
+                    {
+ name: 'name',
+label: 'Name',
+placeholder: 'e.g. Kilogram' 
+},
+                    {
+ name: 'symbol',
+label: 'Symbol',
+placeholder: 'e.g. KG' 
+},
                   ]}
                   onCreate={handleUnitCreate}
                 />

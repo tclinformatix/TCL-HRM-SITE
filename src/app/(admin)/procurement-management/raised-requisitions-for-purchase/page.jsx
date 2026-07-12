@@ -61,8 +61,14 @@ const RaisedRequisitionsPage = () => {
     fetchRaisedUtils,
     {
       companies: [],
-      requisitions: { default: [], deps: [company] },
-      raised_for_po_status: { default: {}, deps: [company] },
+      requisitions: {
+ default: [],
+deps: [company] 
+},
+      raised_for_po_status: {
+ default: {},
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -259,7 +265,10 @@ const RaisedRequisitionsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleViewDetails}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Raised Requisitions Found."

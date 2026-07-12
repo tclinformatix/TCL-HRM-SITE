@@ -71,13 +71,21 @@ const CreatableSearchSelect = ({
   // Modal mode: caller ran the API + refresh and hands us the value to select.
   const handleModalCreated = (selectedValue) => {
     if (selectedValue !== undefined && selectedValue !== null) {
-      onChange?.({ target: { name, value: selectedValue } })
+      onChange?.({
+ target: {
+ name,
+value: selectedValue 
+} 
+})
     }
     showToast(`${createTitle} created`, 'success')
     closeCreate()
   }
 
-  const setField = (key, val) => setValues((prev) => ({ ...prev, [key]: val }))
+  const setField = (key, val) => setValues((prev) => ({
+ ...prev,
+[key]: val 
+}))
 
   const isValid = fields.every((f) => {
     const v = String(values[f.name] ?? '').trim()
@@ -95,7 +103,12 @@ const CreatableSearchSelect = ({
       fields.forEach((f) => { trimmed[f.name] = String(values[f.name] ?? '').trim() })
       const selectedValue = await onCreate(trimmed)
       if (selectedValue !== undefined && selectedValue !== null) {
-        onChange?.({ target: { name, value: selectedValue } })
+        onChange?.({
+ target: {
+ name,
+value: selectedValue 
+} 
+})
       }
       showToast(`${createTitle} created`, 'success')
       setShowCreate(false)
@@ -143,7 +156,11 @@ const CreatableSearchSelect = ({
           event propagation) to any outer <form> this dropdown lives inside. */}
       {showCreate && isModalMode && (
         <div onSubmit={(e) => e.stopPropagation()}>
-          {renderCreateModal({ show: showCreate, onClose: closeCreate, onCreated: handleModalCreated })}
+          {renderCreateModal({
+ show: showCreate,
+onClose: closeCreate,
+onCreated: handleModalCreated 
+})}
         </div>
       )}
 

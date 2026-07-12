@@ -29,7 +29,11 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+});
 
     // Modal States
     const [showModal, setShowModal] = useState(false);
@@ -231,8 +235,14 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
     };
 
     const statusOptions = [
-        { value: 'active', label: 'Active' },
-        { value: 'closed', label: 'Closed' }
+        {
+ value: 'active',
+label: 'Active' 
+},
+        {
+ value: 'closed',
+label: 'Closed' 
+}
     ];
 
     const activeFilterCount = (filterStatus ? 1 : 0);
@@ -337,7 +347,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                             )}
                         </small>
 
-                        <div style={{ maxWidth: 320, width: '100%' }}>
+                        <div style={{
+ maxWidth: 320,
+width: '100%' 
+}}>
                             <InputGroup>
                                 <InputGroup.Text className="bg-light border-end-0">
                                     <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />

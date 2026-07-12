@@ -63,7 +63,10 @@ export default function RiskModal({
     })
   }, [show, record, setScheduleId])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const handleScheduleChange = (e) => {
     const val = e.target.value
@@ -112,7 +115,11 @@ export default function RiskModal({
       if (isEdit) {
         saved = await riskApi.update(record.id, body)
       } else {
-        saved = await riskApi.create({ level: 'project', project: projectCode, ...body })
+        saved = await riskApi.create({
+ level: 'project',
+project: projectCode,
+...body 
+})
       }
       showToast(`Risk ${isEdit ? 'updated' : 'created'}.`, 'success')
       onSuccess(saved)

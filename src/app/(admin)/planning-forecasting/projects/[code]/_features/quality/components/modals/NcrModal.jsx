@@ -8,10 +8,22 @@ import { ceilTo3Decimals } from '@/utils/numberFormatter'
 import { ncrApi } from '../../qualityApi'
 
 const ENTITY_TYPES = [
-  { value: 'deliverable', label: 'Deliverable' },
-  { value: 'scopeitem', label: 'Scope Item' },
-  { value: 'scheduletask', label: 'Schedule Task' },
-  { value: 'milestone', label: 'Milestone' },
+  {
+ value: 'deliverable',
+label: 'Deliverable' 
+},
+  {
+ value: 'scopeitem',
+label: 'Scope Item' 
+},
+  {
+ value: 'scheduletask',
+label: 'Schedule Task' 
+},
+  {
+ value: 'milestone',
+label: 'Milestone' 
+},
 ]
 
 const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSuccess, ncr = null }) => {
@@ -56,7 +68,10 @@ const NcrModal = ({ show, onHide, projectCode, utilsData, utilsLoading, onSucces
     }
   }, [show, utilsData, ncr])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

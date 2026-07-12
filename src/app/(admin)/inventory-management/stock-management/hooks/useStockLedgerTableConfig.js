@@ -6,7 +6,10 @@ import { formatNumber } from '@/utils/numberFormatter'
 
 export const useStockLedgerTableConfig = () => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -61,7 +64,10 @@ export const useStockLedgerTableConfig = () => {
       key: 'item_name',
       label: 'Item & Location',
       render: (value, record) => (
-        <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
+        <div className="text-wrap text-dark" style={{
+ minWidth: '180px',
+whiteSpace: 'normal' 
+}}>
           <div className="fw-semibold lh-sm">{value || '—'}</div>
           <div className="text-muted font-monospace fs-11 mt-0.5">
             SKU: {record.item_sku || '—'}
@@ -159,7 +165,10 @@ export const useStockLedgerTableConfig = () => {
         const hasJournal = !!record.journal_doc_no
 
         return (
-          <div className="text-wrap font-monospace" style={{ minWidth: '140px', whiteSpace: 'normal' }}>
+          <div className="text-wrap font-monospace" style={{
+ minWidth: '140px',
+whiteSpace: 'normal' 
+}}>
             {hasGrn && (
               <div className="d-flex align-items-center gap-1 mb-1">
                 <Badge bg="soft-primary" className="text-primary fs-11 border-0">
@@ -181,5 +190,9 @@ export const useStockLedgerTableConfig = () => {
     },
   ], [formatAmount])
 
-  return { columns, actions: [], searchPlaceholder: '' }
+  return {
+ columns,
+actions: [],
+searchPlaceholder: '' 
+}
 }

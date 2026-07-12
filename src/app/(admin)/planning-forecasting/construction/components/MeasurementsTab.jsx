@@ -27,7 +27,11 @@ const MeasurementsTab = ({ companyId, projectOptions, can }) => {
     setLoading(true)
     try {
       const [m, p] = await Promise.all([
-        measurementApi.list({ company_id: companyId, project_code: project, project }),
+        measurementApi.list({
+ company_id: companyId,
+project_code: project,
+project 
+}),
         measurementApi.physicalProgress(project).catch(() => null),
       ])
       setRows(m?.results || [])
@@ -106,13 +110,22 @@ const CreateMeasurementModal = ({ show, onHide, project, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({}) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.boq_line || !form.current_qty) { showToast('BOQ line and current quantity are required.', 'warning'); return }
     setSubmitting(true)
     try {
-      await measurementApi.create({ project, boq_line: form.boq_line, current_qty: Number(form.current_qty), schedule_task: form.schedule_task || null, work_order: form.work_order || null })
+      await measurementApi.create({
+ project,
+boq_line: form.boq_line,
+current_qty: Number(form.current_qty),
+schedule_task: form.schedule_task || null,
+work_order: form.work_order || null 
+})
       showToast('Measurement recorded.', 'success'); onSaved(); onHide()
     } catch (err) { showToast(err.message || 'Failed to record measurement.', 'danger') } finally { setSubmitting(false) }
   }

@@ -115,7 +115,10 @@ const OpeningStockDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {
@@ -180,7 +183,10 @@ const OpeningStockDetailsPage = () => {
   const showSignatories = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   const formatVal = (v) => {
-    return formatNumber(v, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(v, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }
 
   return (

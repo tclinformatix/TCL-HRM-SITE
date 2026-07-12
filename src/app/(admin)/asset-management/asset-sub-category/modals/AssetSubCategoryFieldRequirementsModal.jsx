@@ -14,7 +14,10 @@ const DEFAULT_LEVELS = {
   HIDDEN: 'Hidden',
 }
 
-const EMPTY_ROW = { field: '', requirement: 'OPTIONAL' }
+const EMPTY_ROW = {
+ field: '',
+requirement: 'OPTIONAL' 
+}
 
 const normalizeKey = (value) =>
   String(value || '')
@@ -34,7 +37,13 @@ const AssetSubCategoryFieldRequirementsModal = ({
   requirements = [],
   loading = false,
   error = '',
-  can = { view: false, create: false, update: false, delete: false, auditView: false },
+  can = {
+ view: false,
+create: false,
+update: false,
+delete: false,
+auditView: false 
+},
 }) => {
   const [rows, setRows] = useState([])
   const [savingIndex, setSavingIndex] = useState(null)
@@ -114,7 +123,10 @@ const AssetSubCategoryFieldRequirementsModal = ({
   const updateRow = useCallback((index, updates) => {
     setRows((prev) => {
       const copy = [...prev]
-      copy[index] = { ...copy[index], ...updates }
+      copy[index] = {
+ ...copy[index],
+...updates 
+}
       return copy
     })
   }, [])
@@ -217,7 +229,10 @@ const AssetSubCategoryFieldRequirementsModal = ({
   }, [fields])
 
   const requirementOptions = useMemo(() => {
-    return Object.entries(normalizedLevels).map(([value, label]) => ({ value, label }))
+    return Object.entries(normalizedLevels).map(([value, label]) => ({
+ value,
+label 
+}))
   }, [normalizedLevels])
 
   return (

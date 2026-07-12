@@ -30,15 +30,37 @@ const OpeningStockFilters = ({
   }, [filters])
 
   const reversedOptions = [
-    { value: 'true', label: 'Reversed Only' },
-    { value: 'false', label: 'Active (Not Reversed)' },
+    {
+ value: 'true',
+label: 'Reversed Only' 
+},
+    {
+ value: 'false',
+label: 'Active (Not Reversed)' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'cost_center', label: 'Cost Center', options: costCenterOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
+    {
+ key: 'cost_center',
+label: 'Cost Center',
+options: costCenterOptions 
+},
+    {
+ key: 'warehouse',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'is_reversed',
+label: 'Reversed',
+options: reversedOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

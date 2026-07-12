@@ -18,8 +18,14 @@ const ItemCategoryFilters = ({
   parentCategoryOptions = [],
   valuationMethodOptions = [],
   statusOptions = [
-    { value: 'true', label: 'Active' },
-    { value: 'false', label: 'Inactive' },
+    {
+ value: 'true',
+label: 'Active' 
+},
+    {
+ value: 'false',
+label: 'Inactive' 
+},
   ],
   canCreate = false,
   onCreateClick = () => {},
@@ -31,9 +37,21 @@ const ItemCategoryFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'parent_id', label: 'Parent Category', options: parentCategoryOptions },
-    { key: 'valuation_method', label: 'Valuation Method', options: valuationMethodOptions },
-    { key: 'is_active', label: 'Status', options: statusOptions },
+    {
+ key: 'parent_id',
+label: 'Parent Category',
+options: parentCategoryOptions 
+},
+    {
+ key: 'valuation_method',
+label: 'Valuation Method',
+options: valuationMethodOptions 
+},
+    {
+ key: 'is_active',
+label: 'Status',
+options: statusOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -120,7 +138,10 @@ const ItemCategoryFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Category

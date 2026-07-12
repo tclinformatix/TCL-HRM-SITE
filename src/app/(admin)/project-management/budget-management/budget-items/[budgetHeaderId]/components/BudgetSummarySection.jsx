@@ -7,7 +7,10 @@ const Field = ({ label, children }) => (
     <Col lg md={4} sm={6} xs={12}>
         <div className="mb-3 mb-lg-0">
             <small className="d-block mb-1 text-uppercase text-muted"
-                style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
+                style={{
+ fontSize: '0.7rem',
+letterSpacing: '0.06em' 
+}}>
                 {label}
             </small>
             <div className="fw-semibold text-dark fs-5">{children ?? <span className="text-muted">—</span>}</div>
@@ -33,7 +36,10 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                     <Field label="Total BOQ Estimated Cost">
                         {estimatedCost !== undefined && estimatedCost !== null ? (
                             <span className="text-dark font-monospace">
-                                {Number(estimatedCost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                {Number(estimatedCost).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                             </span>
                         ) : '—'}
                     </Field>
@@ -41,7 +47,10 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                     <Field label="Planned Total (Before VAT)">
                         {grandTotal?.grand_total_before_vat_addition !== undefined && grandTotal?.grand_total_before_vat_addition !== null ? (
                             <span className="text-primary font-monospace">
-                                {Number(grandTotal.grand_total_before_vat_addition).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                {Number(grandTotal.grand_total_before_vat_addition).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                             </span>
                         ) : '—'}
                     </Field>
@@ -49,7 +58,10 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                     <Field label="Planned Total (After VAT)">
                         {grandTotal?.grand_total_after_vat_addition !== undefined && grandTotal?.grand_total_after_vat_addition !== null ? (
                             <span className="text-primary font-monospace">
-                                {Number(grandTotal.grand_total_after_vat_addition).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                {Number(grandTotal.grand_total_after_vat_addition).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                             </span>
                         ) : '—'}
                     </Field>
@@ -57,7 +69,10 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                     <Field label="Total Allocated Quantity">
                         {grandTotal?.total_quantity !== undefined && grandTotal?.total_quantity !== null ? (
                             <span className="text-dark font-monospace">
-                                {Number(grandTotal.total_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                {Number(grandTotal.total_quantity).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                             </span>
                         ) : '—'}
                     </Field>
@@ -67,7 +82,10 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                             {remainingAmount !== undefined && remainingAmount !== null ? (
                                 <>
                                     {isNegative ? '-' : ''}
-                                    {Number(Math.abs(remainingAmount)).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                                    {Number(Math.abs(remainingAmount)).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                                 </>
                             ) : '—'}
                         </span>

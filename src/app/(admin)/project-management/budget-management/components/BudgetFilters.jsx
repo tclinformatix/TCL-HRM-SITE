@@ -25,8 +25,20 @@ const BudgetFilters = ({
     const canClearFilters = activeFilterCount > 0;
 
     const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
+        {
+ key: 'project',
+label: 'Project',
+value: project,
+options: projectOptions,
+onChange: onProjectChange 
+},
+        {
+ key: 'status',
+label: 'Status',
+value: status,
+options: statusOptions,
+onChange: onStatusChange 
+},
     ];
 
     const appliedFilters = useMemo(() => {

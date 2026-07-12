@@ -138,7 +138,10 @@ export const detailsApi = {
     // Backend returns { line_items: [...], total_amount, requisition_id, ... }
     const items = Array.isArray(data) ? data : (data.line_items ?? data.results ?? [])
     const total = data.total_amount ?? null
-    return { items, total }
+    return {
+ items,
+total 
+}
   },
 
   createLineItem: (data) =>

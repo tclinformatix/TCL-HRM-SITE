@@ -30,7 +30,10 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
   const firstDep = activeCompanyId || projectCode || 'all'
 
   const { can: moduleCan } = useModulePermissions('resource-allocation')
-  const activeCan = useMemo(() => ({ ...moduleCan, ...can }), [moduleCan, can])
+  const activeCan = useMemo(() => ({
+ ...moduleCan,
+...can 
+}), [moduleCan, can])
 
   const [from, setFrom] = useState(isoOffset(0))
   const [to, setTo] = useState(isoOffset(13))
@@ -64,14 +67,41 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
   } = useModuleUtils(
     capacityApi.utils,
     {
-      resource_severity: { default: {}, deps: [firstDep] },
-      scope_type: { default: {}, deps: [firstDep] },
-      resource_conflict_type: { default: {}, deps: [firstDep] },
-      resource_conflict_status: { default: {}, deps: [firstDep] },
-      resources: { default: [], deps: [firstDep, scope], keepIf: scope !== 'resource' },
-      departments: { default: [], deps: [firstDep, scope], keepIf: scope !== 'department' },
-      team: { default: [], deps: [firstDep, scope], keepIf: scope !== 'team' },
-      company_id: { default: null, deps: [firstDep] },
+      resource_severity: {
+ default: {},
+deps: [firstDep] 
+},
+      scope_type: {
+ default: {},
+deps: [firstDep] 
+},
+      resource_conflict_type: {
+ default: {},
+deps: [firstDep] 
+},
+      resource_conflict_status: {
+ default: {},
+deps: [firstDep] 
+},
+      resources: {
+ default: [],
+deps: [firstDep, scope],
+keepIf: scope !== 'resource' 
+},
+      departments: {
+ default: [],
+deps: [firstDep, scope],
+keepIf: scope !== 'department' 
+},
+      team: {
+ default: [],
+deps: [firstDep, scope],
+keepIf: scope !== 'team' 
+},
+      company_id: {
+ default: null,
+deps: [firstDep] 
+},
     },
     {
       companyId: activeCompanyId || 'all',
@@ -178,7 +208,11 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
   }, [heatmap])
 
   const options = useMemo(() => ({
-    chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit' },
+    chart: {
+ type: 'heatmap',
+toolbar: { show: false },
+fontFamily: 'inherit' 
+},
     dataLabels: { enabled: false },
     colors: ['#604ae3'],
     plotOptions: {
@@ -186,10 +220,30 @@ const AllocationTab = ({ companyId: propCompanyId, projectCode, can }) => {
         radius: 2,
         colorScale: {
           ranges: [
-            { from: 0, to: 0, color: '#eef0f3', name: 'idle' },
-            { from: 1, to: 80, color: '#5cc184', name: 'healthy' },
-            { from: 81, to: 100, color: '#f0934e', name: 'high' },
-            { from: 101, to: 1000, color: '#e96767', name: 'over' },
+            {
+ from: 0,
+to: 0,
+color: '#eef0f3',
+name: 'idle' 
+},
+            {
+ from: 1,
+to: 80,
+color: '#5cc184',
+name: 'healthy' 
+},
+            {
+ from: 81,
+to: 100,
+color: '#f0934e',
+name: 'high' 
+},
+            {
+ from: 101,
+to: 1000,
+color: '#e96767',
+name: 'over' 
+},
           ],
         },
       },

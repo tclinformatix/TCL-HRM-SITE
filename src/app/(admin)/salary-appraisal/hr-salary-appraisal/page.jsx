@@ -103,7 +103,11 @@ const HRSalaryAppraisalPage = () => {
     const [excludeAutoApproval, setExcludeAutoApproval] = useState(false);
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState('');
 
     // Form fields for create/edit appraisal
@@ -137,30 +141,68 @@ const HRSalaryAppraisalPage = () => {
     const statusOptions = useMemo(() => {
         if (activeTab === 'requests') {
             return [
-                { value: '', label: 'All Status' },
-                { value: 'Pending', label: 'Pending' },
-                { value: 'Approved', label: 'Approved' },
-                { value: 'Rejected', label: 'Rejected' }
+                {
+ value: '',
+label: 'All Status' 
+},
+                {
+ value: 'Pending',
+label: 'Pending' 
+},
+                {
+ value: 'Approved',
+label: 'Approved' 
+},
+                {
+ value: 'Rejected',
+label: 'Rejected' 
+}
             ];
         } else {
             return [
-                { value: '', label: 'All Status' },
-                { value: 'Pending', label: 'Pending' },
-                { value: 'Applied', label: 'Applied' }
+                {
+ value: '',
+label: 'All Status' 
+},
+                {
+ value: 'Pending',
+label: 'Pending' 
+},
+                {
+ value: 'Applied',
+label: 'Applied' 
+}
             ];
         }
     }, [activeTab]);
 
     const appraisalTypeOptions = [
-        { value: '', label: 'All Types' },
-        { value: 'increment', label: 'Increment' },
-        { value: 'decrement', label: 'Decrement' }
+        {
+ value: '',
+label: 'All Types' 
+},
+        {
+ value: 'increment',
+label: 'Increment' 
+},
+        {
+ value: 'decrement',
+label: 'Decrement' 
+}
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const formatCurrency = (amount) => {
@@ -459,7 +501,10 @@ const HRSalaryAppraisalPage = () => {
                 selectedEmployeeDetails.salaryInfo?.custom_base_salary
             );
             if (computed) {
-                setAppraisalForm(prev => ({ ...prev, change_by: computed }));
+                setAppraisalForm(prev => ({
+ ...prev,
+change_by: computed 
+}));
             }
         }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -624,7 +669,10 @@ const HRSalaryAppraisalPage = () => {
             updates.change_by = computeChangeBy(finalSalary, currentSalary);
         }
 
-        setAppraisalForm(prev => ({ ...prev, ...updates }));
+        setAppraisalForm(prev => ({
+ ...prev,
+...updates 
+}));
 
         if (field === 'employee_id') {
             fetchEmployeeDetails(value);
@@ -1004,7 +1052,11 @@ const HRSalaryAppraisalPage = () => {
                 <PageTitle title="HR Salary Appraisal" subName="Salary Appraisal" />
 
                 {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                    <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                         {alert.message}
                     </Alert>
                 )}
@@ -2538,7 +2590,10 @@ const HRSalaryAppraisalPage = () => {
                                     <Form.Label>Location</Form.Label>
                                     <Form.Select
                                         value={reportFilters.location}
-                                        onChange={(e) => setReportFilters(prev => ({ ...prev, location: e.target.value }))}
+                                        onChange={(e) => setReportFilters(prev => ({
+ ...prev,
+location: e.target.value 
+}))}
                                     >
                                         <option value="">-- All Locations --</option>
                                         {locations.map((location) => (
@@ -2557,7 +2612,10 @@ const HRSalaryAppraisalPage = () => {
                                     <Form.Label>Department</Form.Label>
                                     <Form.Select
                                         value={reportFilters.department}
-                                        onChange={(e) => setReportFilters(prev => ({ ...prev, department: e.target.value }))}
+                                        onChange={(e) => setReportFilters(prev => ({
+ ...prev,
+department: e.target.value 
+}))}
                                     >
                                         <option value="">-- All Departments --</option>
                                         {departments
@@ -2576,7 +2634,10 @@ const HRSalaryAppraisalPage = () => {
                                     <Select
                                         options={employeeOptions}
                                         value={employeeOptions.find(opt => opt.value === reportFilters.employee_id) || null}
-                                        onChange={(selected) => setReportFilters(prev => ({ ...prev, employee_id: selected?.value || '' }))}
+                                        onChange={(selected) => setReportFilters(prev => ({
+ ...prev,
+employee_id: selected?.value || '' 
+}))}
                                         placeholder="Search employee..."
                                         isClearable
                                         isSearchable
@@ -2601,7 +2662,10 @@ const HRSalaryAppraisalPage = () => {
                                     <Form.Control
                                         type="date"
                                         value={reportFilters.start_date}
-                                        onChange={(e) => setReportFilters(prev => ({ ...prev, start_date: e.target.value }))}
+                                        onChange={(e) => setReportFilters(prev => ({
+ ...prev,
+start_date: e.target.value 
+}))}
                                     />
                                 </Form.Group>
                             </Col>
@@ -2611,7 +2675,10 @@ const HRSalaryAppraisalPage = () => {
                                     <Form.Control
                                         type="date"
                                         value={reportFilters.end_date}
-                                        onChange={(e) => setReportFilters(prev => ({ ...prev, end_date: e.target.value }))}
+                                        onChange={(e) => setReportFilters(prev => ({
+ ...prev,
+end_date: e.target.value 
+}))}
                                     />
                                 </Form.Group>
                             </Col>
@@ -2625,7 +2692,10 @@ const HRSalaryAppraisalPage = () => {
                                         type="number"
                                         placeholder="e.g., 2024"
                                         value={reportFilters.fiscal_year}
-                                        onChange={(e) => setReportFilters(prev => ({ ...prev, fiscal_year: e.target.value }))}
+                                        onChange={(e) => setReportFilters(prev => ({
+ ...prev,
+fiscal_year: e.target.value 
+}))}
                                     />
                                 </Form.Group>
                             </Col>

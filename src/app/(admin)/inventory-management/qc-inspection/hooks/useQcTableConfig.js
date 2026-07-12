@@ -10,7 +10,10 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         underlineOnHover: true,
         width: 150,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div className="text-wrap fw-semibold text-dark font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -20,7 +23,10 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         label: 'GRN No',
         width: 150,
         render: (value) => (
-          <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div className="text-wrap text-dark font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -40,7 +46,10 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         label: 'Warehouse',
         width: 150,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -54,7 +63,10 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
           if (value === 'FULL') labelText = 'Full Inspection'
           if (value === 'SAMPLING') labelText = 'Sampling Inspection'
           return (
-            <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
+            <div className="text-wrap text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '130px' 
+}}>
               {labelText}
             </div>
           )
@@ -65,7 +77,10 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         label: 'Inspected By',
         width: 130,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '130px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -103,5 +118,9 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
     [onView, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'search by qc no, grn no...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by qc no, grn no...' 
+}
 }

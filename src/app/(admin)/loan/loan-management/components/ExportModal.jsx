@@ -130,7 +130,10 @@ const ExportModal = ({
                                 <SearchableEmployeeDropdown
                                     employees={employees}
                                     value={exportFilters.employee_id}
-                                    onChange={(e) => setExportFilters({ ...exportFilters, employee_id: e.target.value })}
+                                    onChange={(e) => setExportFilters({
+ ...exportFilters,
+employee_id: e.target.value 
+})}
                                     placeholder="All Employees"
                                     name="employee_id"
                                 />

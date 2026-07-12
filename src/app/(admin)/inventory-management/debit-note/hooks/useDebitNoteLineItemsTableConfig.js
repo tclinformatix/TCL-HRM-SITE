@@ -114,5 +114,8 @@ export const useDebitNoteLineItemsTableConfig = ({ canAuditView = false, onLineH
     [canAuditView, onLineHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

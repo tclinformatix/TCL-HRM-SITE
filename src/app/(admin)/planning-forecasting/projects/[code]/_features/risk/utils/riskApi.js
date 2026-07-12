@@ -14,9 +14,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const REG = `${RK}/register`
 const RESP = `${RK}/responses`
@@ -25,7 +36,10 @@ const ISSUES = `${RK}/issues`
 const LESSONS = `${RK}/lessons`
 
 export const riskApi = {
-  list: (projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${REG}/fetch-risks/${qs({
+ project: projectCode,
+...filters 
+})}`),
   get: (id) => GET(`${REG}/${id}/get-risk/`),
   utils: (projectCode, scheduleId) => {
     const p = new URLSearchParams()
@@ -59,12 +73,21 @@ export const riskResponseApi = {
 }
 
 export const riskAnalyticsApi = {
-  exposure: (projectCode, params = {}) => GET(`${ANALYTICS}/exposure/${qs({ project: projectCode, ...params })}`),
-  heatmap: (projectCode, params = {}) => GET(`${ANALYTICS}/heatmap/${qs({ project: projectCode, ...params })}`),
+  exposure: (projectCode, params = {}) => GET(`${ANALYTICS}/exposure/${qs({
+ project: projectCode,
+...params 
+})}`),
+  heatmap: (projectCode, params = {}) => GET(`${ANALYTICS}/heatmap/${qs({
+ project: projectCode,
+...params 
+})}`),
 }
 
 export const issueApi = {
-  list: (projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${ISSUES}/fetch-issues/${qs({
+ project: projectCode,
+...filters 
+})}`),
   create: (data) => POST(`${ISSUES}/create-issue/`, data),
   update: (id, data) => PATCH(`${ISSUES}/${id}/update-issue/`, data),
   remove: (id) => DELETE(`${ISSUES}/${id}/delete-issue/`),
@@ -75,7 +98,10 @@ export const issueApi = {
 
 // Assumptions / Constraints / Dependencies share the generic scoped-log ViewSet (fetch-items/...).
 const scopedLog = (path) => ({
-  list: (projectCode, filters = {}) => GET(`${RK}/${path}/fetch-items/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${RK}/${path}/fetch-items/${qs({
+ project: projectCode,
+...filters 
+})}`),
   create: (data) => POST(`${RK}/${path}/create-item/`, data),
   update: (id, data) => PATCH(`${RK}/${path}/${id}/update-item/`, data),
   remove: (id) => DELETE(`${RK}/${path}/${id}/delete-item/`),
@@ -87,7 +113,10 @@ export const assumptionApi = scopedLog('assumptions')
 export const constraintApi = scopedLog('constraints')
 
 export const lessonApi = {
-  list: (projectCode, filters = {}) => GET(`${LESSONS}/fetch-lessons/${qs({ project: projectCode, ...filters })}`),
+  list: (projectCode, filters = {}) => GET(`${LESSONS}/fetch-lessons/${qs({
+ project: projectCode,
+...filters 
+})}`),
   create: (data) => POST(`${LESSONS}/create-lesson/`, data),
   update: (id, data) => PATCH(`${LESSONS}/${id}/update-lesson/`, data),
   remove: (id) => DELETE(`${LESSONS}/${id}/delete-lesson/`),

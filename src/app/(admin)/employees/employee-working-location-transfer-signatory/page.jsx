@@ -64,13 +64,25 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState(null);
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const resetForm = () => {
@@ -401,7 +413,11 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                 />
 
                 {alert.show && (
-                    <Alert variant={alert.type} onClose={() => setAlert({ show: false, message: '', type: '' })} dismissible>
+                    <Alert variant={alert.type} onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})} dismissible>
                         {alert.message}
                     </Alert>
                 )}
@@ -630,7 +646,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     type="number"
                                     placeholder="Enter layer number (e.g., 1, 2, 3...)"
                                     value={formData.signatory_layer}
-                                    onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
+                                    onChange={(e) => setFormData({
+ ...formData,
+signatory_layer: e.target.value 
+})}
                                     min="1"
                                     required
                                 />
@@ -661,7 +680,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                         <span className="ms-2">Loading employees...</span>
                                     </div>
                                 ) : (
-                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                         {availableEmployees.length === 0 && formData.company_id && (
                                             <small className="text-muted">No available employees found for selected company</small>
                                         )}
@@ -823,7 +845,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                     <Form.Control
                                         type="number"
                                         value={formData.signatory_layer}
-                                        onChange={(e) => setFormData({ ...formData, signatory_layer: e.target.value })}
+                                        onChange={(e) => setFormData({
+ ...formData,
+signatory_layer: e.target.value 
+})}
                                         min="1"
                                         required
                                     />
@@ -851,7 +876,10 @@ const EmployeeWorkingLocationTransferSignatoryPage = () => {
                                             <span className="ms-2">Loading employees...</span>
                                         </div>
                                     ) : (
-                                        <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                        <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                             {filteredEditEmployees.map(employee => (
                                                 <Form.Check
                                                     key={employee.employee_id}

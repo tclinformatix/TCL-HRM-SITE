@@ -160,7 +160,10 @@ const ItemCategoryDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {
@@ -441,7 +444,11 @@ const ItemCategoryDetailsPage = () => {
               data={paginatedSubcategories}
               columns={subCategoryColumns}
               actions={subCategoryActions}
-              can={{ delete: false, auditView: false, view: true }}
+              can={{
+ delete: false,
+auditView: false,
+view: true 
+}}
               searchPlaceholder="search by name..."
               pagination={subPagination}
               tableLoading={subcategoriesLoading}
@@ -482,7 +489,12 @@ const ItemCategoryDetailsPage = () => {
               data={paginatedItems}
               columns={itemColumns}
               actions={itemActions}
-              can={{ create: false, delete: false, auditView: false, view: true }}
+              can={{
+ create: false,
+delete: false,
+auditView: false,
+view: true 
+}}
               searchPlaceholder="search by name, sku..."
               pagination={itemPagination}
               tableLoading={itemsLoading}

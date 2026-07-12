@@ -67,12 +67,24 @@ const PayrollSignatoryPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const resetForm = () => {
@@ -529,7 +541,11 @@ const PayrollSignatoryPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -863,7 +879,11 @@ const PayrollSignatoryPage = () => {
                                         <Form.Label>Company <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.company}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, company: e.target.value, employee_ids: [] }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+company: e.target.value,
+employee_ids: [] 
+}))}
                                             disabled={submitting}
                                         >
                                             <option value="">Select Company</option>
@@ -882,7 +902,10 @@ const PayrollSignatoryPage = () => {
                                             type="number"
                                             min="1"
                                             value={formData.signatory_layer}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, signatory_layer: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+signatory_layer: e.target.value 
+}))}
                                             placeholder="Enter layer number (e.g., 1, 2, 3)"
                                             disabled={submitting || !formData.company}
                                         />
@@ -913,7 +936,10 @@ const PayrollSignatoryPage = () => {
                                         <span className="ms-2">Loading employees...</span>
                                     </div>
                                 ) : (
-                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                         {availableEmployees.length === 0 && formData.company && (
                                             <small className="text-muted">No available employees found for selected company</small>
                                         )}
@@ -1007,7 +1033,10 @@ const PayrollSignatoryPage = () => {
                                                 value={selectedLayer.company_name}
                                                 disabled
                                                 readOnly
-                                                onChange={() => { setFormData(prev => ({ ...prev, employee_ids: [] })); }}
+                                                onChange={() => { setFormData(prev => ({
+ ...prev,
+employee_ids: [] 
+})); }}
                                             />
                                         </Form.Group>
                                     </Col>
@@ -1018,7 +1047,10 @@ const PayrollSignatoryPage = () => {
                                                 type="number"
                                                 min="1"
                                                 value={formData.signatory_layer}
-                                                onChange={(e) => setFormData(prev => ({ ...prev, signatory_layer: e.target.value }))}
+                                                onChange={(e) => setFormData(prev => ({
+ ...prev,
+signatory_layer: e.target.value 
+}))}
                                                 disabled={submitting || !formData.company}
                                             />
                                         </Form.Group>
@@ -1046,7 +1078,10 @@ const PayrollSignatoryPage = () => {
                                             <span className="ms-2">Loading employees...</span>
                                         </div>
                                     ) : (
-                                        <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                        <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                             {availableEmployees.length === 0 && formData.company && (
                                                 <small className="text-muted">No available employees found for selected company</small>
                                             )}

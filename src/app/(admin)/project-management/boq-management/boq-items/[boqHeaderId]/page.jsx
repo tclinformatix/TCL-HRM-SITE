@@ -46,7 +46,10 @@ const BoqItemsPage = () => {
     const [resolvedCompanyId, setResolvedCompanyId] = useState(companyId);
 
     const [isEditing, setIsEditing] = useState(false);
-    const [formData, setFormData] = useState({ title: '', status: 'draft' });
+    const [formData, setFormData] = useState({
+ title: '',
+status: 'draft' 
+});
     const [submitting, setSubmitting] = useState(false);
 
     // Keep resolvedCompanyId in sync with valid query parameters
@@ -121,7 +124,10 @@ const BoqItemsPage = () => {
     }, [data]);
 
     const handleFormChange = useCallback((key, value) => {
-        setFormData((prev) => ({ ...prev, [key]: value }));
+        setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     const handleCancelEdit = useCallback(() => {

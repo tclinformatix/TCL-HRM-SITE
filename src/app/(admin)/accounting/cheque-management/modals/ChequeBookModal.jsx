@@ -50,7 +50,10 @@ const ChequeBookModal = ({ show, book = null, bankAccounts = [], defaultBankAcco
   }, [show, defaultBankAccount, book]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (f, v) => {
-    setForm((p) => ({ ...p, [f]: v }))
+    setForm((p) => ({
+ ...p,
+[f]: v 
+}))
     if (errors[f]) setErrors((p) => { const n = { ...p }; delete n[f]; return n })
   }
 

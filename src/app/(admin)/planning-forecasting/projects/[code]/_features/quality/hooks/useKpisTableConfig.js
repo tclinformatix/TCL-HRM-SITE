@@ -76,7 +76,10 @@ export const useKpisTableConfig = () => {
 
   const actions = useMemo(() => [], [])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useKpisTableConfig

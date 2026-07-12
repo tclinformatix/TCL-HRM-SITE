@@ -95,6 +95,9 @@ export const approvedRequisitionApi = {
     const data = await handleApiError(response)
     const items = Array.isArray(data) ? data : (data.line_items ?? data.results ?? [])
     const total = data.total_amount ?? null
-    return { items, total }
+    return {
+ items,
+total 
+}
   },
 }

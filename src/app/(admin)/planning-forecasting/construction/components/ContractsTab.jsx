@@ -71,7 +71,10 @@ const ContractsTab = ({ companyId, projectOptions, can }) => {
         {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div>
           : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No contracts yet.</InfoAlert>
           : (
-            <div className="d-flex flex-column gap-1" style={{ maxHeight: 560, overflow: 'auto' }}>
+            <div className="d-flex flex-column gap-1" style={{
+ maxHeight: 560,
+overflow: 'auto' 
+}}>
               {rows.map((c) => (
                 <Card key={c.id} className={`border ${selectedId === c.id ? 'border-primary' : ''}`} role="button" onClick={() => setSelectedId(c.id)}>
                   <CardBody className="p-2 px-3">
@@ -159,8 +162,17 @@ const ContractsTab = ({ companyId, projectOptions, can }) => {
 const CreateContractModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ contract_type: 'item_rate', retention_pct: '', mobilization_advance_pct: '', advance_recovery_pct: '', has_escalation: false }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ contract_type: 'item_rate',
+retention_pct: '',
+mobilization_advance_pct: '',
+advance_recovery_pct: '',
+has_escalation: false 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const num = (v) => (v === '' || v == null ? null : Number(v))
   const submit = async (e) => {
     e.preventDefault()
@@ -168,12 +180,22 @@ const CreateContractModal = ({ show, onHide, companyId, projectOptions, onSaved 
     setSubmitting(true)
     try {
       const created = await contractApi.create({
-        project: form.project, title: form.title, client_name: form.client_name || '', client_ref: form.client_ref || '',
-        contract_type: form.contract_type, contract_value: Number(form.contract_value), cost_center: form.cost_center || null,
-        retention_pct: num(form.retention_pct), retention_cap_pct: num(form.retention_cap_pct),
-        mobilization_advance_pct: num(form.mobilization_advance_pct), advance_recovery_pct: num(form.advance_recovery_pct),
-        has_escalation: !!form.has_escalation, escalation_formula: form.escalation_formula || '',
-        defect_liability_days: num(form.defect_liability_days), start_date: form.start_date || null, completion_date: form.completion_date || null,
+        project: form.project,
+title: form.title,
+client_name: form.client_name || '',
+client_ref: form.client_ref || '',
+        contract_type: form.contract_type,
+contract_value: Number(form.contract_value),
+cost_center: form.cost_center || null,
+        retention_pct: num(form.retention_pct),
+retention_cap_pct: num(form.retention_cap_pct),
+        mobilization_advance_pct: num(form.mobilization_advance_pct),
+advance_recovery_pct: num(form.advance_recovery_pct),
+        has_escalation: !!form.has_escalation,
+escalation_formula: form.escalation_formula || '',
+        defect_liability_days: num(form.defect_liability_days),
+start_date: form.start_date || null,
+completion_date: form.completion_date || null,
       })
       showToast('Contract created.', 'success')
       onSaved((created?.data || created)?.id)
@@ -213,14 +235,28 @@ const CreateContractModal = ({ show, onHide, companyId, projectOptions, onSaved 
 const MilestoneModal = ({ show, onHide, contractId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ trigger: 'progress', status: 'pending' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ trigger: 'progress',
+status: 'pending' 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.name) { showToast('Name is required.', 'warning'); return }
     setSubmitting(true)
     try {
-      await contractMilestoneApi.create({ contract: contractId, name: form.name, milestone_value: form.milestone_value ? Number(form.milestone_value) : null, trigger: form.trigger, target_pct: form.target_pct ? Number(form.target_pct) : null, target_date: form.target_date || null, status: form.status })
+      await contractMilestoneApi.create({
+ contract: contractId,
+name: form.name,
+milestone_value: form.milestone_value ? Number(form.milestone_value) : null,
+trigger: form.trigger,
+target_pct: form.target_pct ? Number(form.target_pct) : null,
+target_date: form.target_date || null,
+status: form.status 
+})
       showToast('Milestone added.', 'success'); onSaved(); onHide()
     } catch (err) { showToast(err.message || 'Failed to add milestone.', 'danger') } finally { setSubmitting(false) }
   }

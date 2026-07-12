@@ -34,7 +34,11 @@ const buildQuery = (params = {}) => {
 };
 
 const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
+const post = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body || {}) 
+}).then(handleApiError);
 
 // ====================================================================
 // Receipt Management API — a self-contained AR (collection) surface,
@@ -49,8 +53,14 @@ export const receiptApi = {
     receipts: {
         fetch: ({ company, status, receiptType, bankAccount, dateFrom, dateTo, page, pageSize } = {}) =>
             get(`${ACC}/receipt/fetch/?${buildQuery({
-                company, status, receipt_type: receiptType, bank_account: bankAccount,
-                date_from: dateFrom, date_to: dateTo, page, page_size: pageSize,
+                company,
+status,
+receipt_type: receiptType,
+bank_account: bankAccount,
+                date_from: dateFrom,
+date_to: dateTo,
+page,
+page_size: pageSize,
             })}`),
         get: (id) => get(`${ACC}/receipt/${id}/get/`),
         create: (data) => post(`${ACC}/receipt/create/`, data),
@@ -65,19 +75,45 @@ export const receiptApi = {
         reject: (id, rejection_reason) => post(`${ACC}/receipt/${id}/reject/`, { rejection_reason }),
         cancel: (id, reason) => post(`${ACC}/receipt/${id}/cancel/`, { reason }),
         reverse: (id, { reversal_date, reason } = {}) =>
-            post(`${ACC}/receipt/${id}/reverse/`, { reversal_date, reason }),
+            post(`${ACC}/receipt/${id}/reverse/`, {
+ reversal_date,
+reason 
+}),
     },
 
     // ---- Lookups (dropdown sources) — same accounting endpoints paymentApi uses
     lookups: {
         companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({ company, company_id: company, status: 'ACTIVE', page_size: 200 })}`),
+        bankAccounts: (company) => get(`${ACC}/bank-account/fetch/?${buildQuery({
+ company,
+company_id: company,
+status: 'ACTIVE',
+page_size: 200 
+})}`),
         accounts: (company) => get(`${ACC}/account/get-accounts/?${buildQuery({ company_uuid: company })}`),
-        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({ company, is_active: true })}`),
-        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({ company_id: company, page_size: 200, is_active: true })}`),
+        costCenters: (company) => get(`${ACC}/cost-center/fetch/?${buildQuery({
+ company,
+is_active: true 
+})}`),
+        subsidiaryEntities: (company) => get(`${ACC}/subsidiary-entity/fetch-entities/?${buildQuery({
+ company_id: company,
+page_size: 200,
+is_active: true 
+})}`),
         // Incoming cheques deposited by customers (two-stage cheque receipts).
-        cheques: (company) => get(`${ACC}/cheque/fetch/?${buildQuery({ company, direction: 'RECEIVED', page_size: 200 })}`),
+        cheques: (company) => get(`${ACC}/cheque/fetch/?${buildQuery({
+ company,
+direction: 'RECEIVED',
+page_size: 200 
+})}`),
     },
 
-    _http: { get, post, buildQuery, getHeaders, ACC, API_BASE_URL },
+    _http: {
+ get,
+post,
+buildQuery,
+getHeaders,
+ACC,
+API_BASE_URL 
+},
 };

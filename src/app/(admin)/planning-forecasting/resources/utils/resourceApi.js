@@ -14,9 +14,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 const RES = `${RP}/resources`
 const TEAMS = `${RP}/teams`
@@ -26,7 +37,10 @@ const CAP = `${RP}/capacity`
 const RECO = `${RP}/recommendations`
 
 export const resourceApi = {
-  list: (companyId, filters = {}) => GET(`${RES}/fetch-resources/${qs({ company_id: companyId, ...filters })}`),
+  list: (companyId, filters = {}) => GET(`${RES}/fetch-resources/${qs({
+ company_id: companyId,
+...filters 
+})}`),
   get: (id) => GET(`${RES}/${id}/get-resource/`),
   create: (data) => POST(`${RES}/create-resource/`, data),
   registerFromSource: (data) => POST(`${RES}/register-from-source/`, data),
@@ -53,15 +67,24 @@ export const resourceApi = {
   rateModelHistory: () => GET(`${RES}/get-rate-model-history/`),
   rateUtils: (companyId) => GET(`${RES}/resource-rates/utils/${qs({ company_id: companyId })}`),
   // availability
-  availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({ from, to })}`),
+  availability: (id, from, to) => GET(`${RES}/${id}/availability/${qs({
+ from,
+to 
+})}`),
   refreshAvailability: (id) => POST(`${RES}/${id}/refresh-availability/`, {}),
   availabilityUtils: (companyId) => GET(`${RES}/resource-availability/utils/${qs({ company_id: companyId })}`),
-  forecastAvailability: (companyId, params = {}) => GET(`${RES}/forecast-availability/${qs({ company_id: companyId, ...params })}`),
+  forecastAvailability: (companyId, params = {}) => GET(`${RES}/forecast-availability/${qs({
+ company_id: companyId,
+...params 
+})}`),
   shifts: (id) => GET(`${RES}/${id}/shifts/`),
 }
 
 export const teamApi = {
-  list: (companyId, filters = {}) => GET(`${TEAMS}/fetch-teams/${qs({ company_id: companyId, ...filters })}`),
+  list: (companyId, filters = {}) => GET(`${TEAMS}/fetch-teams/${qs({
+ company_id: companyId,
+...filters 
+})}`),
   get: (id) => GET(`${TEAMS}/${id}/get-team/`),
   create: (data) => POST(`${TEAMS}/create-team/`, data),
   update: (id, data) => PATCH(`${TEAMS}/${id}/update-team/`, data),
@@ -74,7 +97,10 @@ export const teamApi = {
 }
 
 export const skillApi = {
-  list: (companyId, filters = {}) => GET(`${SKILLS}/fetch-skills/${qs({ company_id: companyId, ...filters })}`),
+  list: (companyId, filters = {}) => GET(`${SKILLS}/fetch-skills/${qs({
+ company_id: companyId,
+...filters 
+})}`),
   get: (id) => GET(`${SKILLS}/${id}/get-skill/`),
   create: (data) => POST(`${SKILLS}/create-skill/`, data),
   update: (id, data) => PATCH(`${SKILLS}/${id}/update-skill/`, data),
@@ -108,10 +134,22 @@ export const capacityApi = {
     }
     return GET(`${CAP}/utils/${qs(params)}`)
   },
-  heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({ company_id: companyId, ...params })}`),
-  utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({ resource: resourceId, ...params })}`),
-  bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({ company_id: companyId, ...params })}`),
-  conflicts: (companyId, params = {}) => GET(`${CAP}/conflicts/${qs({ company_id: companyId, ...params })}`),
+  heatmap: (companyId, params = {}) => GET(`${CAP}/heatmap/${qs({
+ company_id: companyId,
+...params 
+})}`),
+  utilisation: (resourceId, params = {}) => GET(`${CAP}/utilisation/${qs({
+ resource: resourceId,
+...params 
+})}`),
+  bench: (companyId, params = {}) => GET(`${CAP}/bench/${qs({
+ company_id: companyId,
+...params 
+})}`),
+  conflicts: (companyId, params = {}) => GET(`${CAP}/conflicts/${qs({
+ company_id: companyId,
+...params 
+})}`),
   resolveConflict: (id, data) => POST(`${CAP}/${id}/resolve-conflict/`, data ?? {}),
 }
 

@@ -46,7 +46,11 @@ export default function AiInsightsHubView() {
   const pollRef = useRef(null)
 
   const loadPredictions = useCallback(async () => {
-    const d = await predictionApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL, status: 'active' }).catch(() => null)
+    const d = await predictionApi.list({
+ scope: projectCode,
+scope_level: SCOPE_LEVEL,
+status: 'active' 
+}).catch(() => null)
     const rows = d?.results || []
     const byTarget = {}
     rows.forEach((r) => { if (!byTarget[r.target]) byTarget[r.target] = r })
@@ -56,7 +60,10 @@ export default function AiInsightsHubView() {
   const loadInsights = useCallback(async () => {
     setInsightsLoading(true)
     try {
-      const d = await insightApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL }).catch(() => null)
+      const d = await insightApi.list({
+ scope: projectCode,
+scope_level: SCOPE_LEVEL 
+}).catch(() => null)
       setInsights(d?.results || [])
     } finally {
       setInsightsLoading(false)
@@ -93,7 +100,11 @@ export default function AiInsightsHubView() {
   const runPrediction = useCallback(async (target) => {
     setRunning(target)
     try {
-      await predictionApi.predict({ target, scope_ref: projectCode, scope_level: SCOPE_LEVEL })
+      await predictionApi.predict({
+ target,
+scope_ref: projectCode,
+scope_level: SCOPE_LEVEL 
+})
       showToast('Prediction queued — refreshing shortly…', 'info')
       let tries = 0
       const poll = () => {

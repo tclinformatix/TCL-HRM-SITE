@@ -127,7 +127,10 @@ const WorkTypePage = () => {
     useEffect(() => {
         const timeout = setTimeout(() => {
             if (searchText !== (searchParams.get('search') || '')) {
-                patchUrl({ search: searchText, page: '1' });
+                patchUrl({
+ search: searchText,
+page: '1' 
+});
             }
         }, 450);
         return () => clearTimeout(timeout);
@@ -215,7 +218,10 @@ const WorkTypePage = () => {
                 <Row>
                     <Col xl={12}>
                         <WorkTypeFilters
-                            companyOptions={companies.map(c => ({ value: c.id, label: c.company_name }))}
+                            companyOptions={companies.map(c => ({
+ value: c.id,
+label: c.company_name 
+}))}
                             company={company}
                             onCompanyChange={handleCompanyChange}
                             canCreate={can.create}
@@ -236,7 +242,10 @@ const WorkTypePage = () => {
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={(row) => router.push(`/project-management/work-type/${row.id}?company=${company}`)}

@@ -39,12 +39,36 @@ const RequisitionFilters = ({
   )
 
   const filterFieldMeta = [
-    { key: 'project', label: 'Project', options: projectOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'priority', label: 'Priority', options: priorityOptions },
-    { key: 'created_by', label: 'Created By', options: creatorOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'project',
+label: 'Project',
+options: projectOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'priority',
+label: 'Priority',
+options: priorityOptions 
+},
+    {
+ key: 'created_by',
+label: 'Created By',
+options: creatorOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -164,7 +188,10 @@ const RequisitionFilters = ({
               size="sm"
               onClick={onCreateRequisition}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               {createLabel}

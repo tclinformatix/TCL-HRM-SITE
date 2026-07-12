@@ -165,7 +165,10 @@ const RequisitionDetailsPage = () => {
           const data = await detailsApi.getLineHeaderTypes()
           const headerTypeMap = data?.header_type || {}
           if (active) {
-            setHeaderTypeOptions(Object.entries(headerTypeMap).map(([value, label]) => ({ value, label })))
+            setHeaderTypeOptions(Object.entries(headerTypeMap).map(([value, label]) => ({
+ value,
+label 
+})))
           }
         } catch (err) {
           showToast(err.message || 'Failed to load header types.', 'danger')
@@ -250,7 +253,10 @@ const RequisitionDetailsPage = () => {
       setAddItemSubmittingAction(addNew ? 'saveAndNew' : 'save')
       setModalError('')
       try {
-        await detailsApi.createLineItem({ ...payload, requisition: id })
+        await detailsApi.createLineItem({
+ ...payload,
+requisition: id 
+})
         showToast('Line item added successfully.', 'success')
         if (addNew) {
           setAddItemResetToken((t) => t + 1)

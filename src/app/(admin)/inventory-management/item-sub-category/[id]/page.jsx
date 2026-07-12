@@ -119,7 +119,10 @@ const ItemSubCategoryDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {
@@ -300,7 +303,12 @@ const ItemSubCategoryDetailsPage = () => {
               data={paginatedItems}
               columns={itemColumns}
               actions={itemActions}
-              can={{ create: false, delete: false, auditView: false, view: true }}
+              can={{
+ create: false,
+delete: false,
+auditView: false,
+view: true 
+}}
               searchPlaceholder="search by name, sku..."
               pagination={{
                 currentPage: itemPagination.page,

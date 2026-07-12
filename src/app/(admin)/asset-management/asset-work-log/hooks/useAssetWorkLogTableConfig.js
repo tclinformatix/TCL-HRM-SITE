@@ -54,7 +54,10 @@ export const useAssetWorkLogTableConfig = ({
         align: 'end',
         render: (value) => {
           if (value === null || value === undefined || value === '') return '—'
-          const formatted = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)
+          const formatted = new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)
           return <span className=" fw-bold font-monospace">{formatted}</span>
         },
       },
@@ -95,5 +98,8 @@ export const useAssetWorkLogTableConfig = ({
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

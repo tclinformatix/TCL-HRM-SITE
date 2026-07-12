@@ -18,7 +18,10 @@ const AssetMaintenancePlanStats = ({
             <div className="d-flex align-items-center">
               <div
                 className="avatar-sm bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: '40px', height: '40px' }}
+                style={{
+ width: '40px',
+height: '40px' 
+}}
               >
                 <IconifyIcon icon="solar:notes-broken" className="fs-20" />
               </div>
@@ -38,7 +41,10 @@ const AssetMaintenancePlanStats = ({
             <div className="d-flex align-items-center">
               <div
                 className="avatar-sm bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: '40px', height: '40px' }}
+                style={{
+ width: '40px',
+height: '40px' 
+}}
               >
                 <IconifyIcon icon="solar:play-circle-broken" className="fs-20" />
               </div>
@@ -58,7 +64,10 @@ const AssetMaintenancePlanStats = ({
             <div className="d-flex align-items-center">
               <div
                 className="avatar-sm bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
-                style={{ width: '40px', height: '40px' }}
+                style={{
+ width: '40px',
+height: '40px' 
+}}
               >
                 <IconifyIcon icon="solar:stop-circle-broken" className="fs-20" />
               </div>

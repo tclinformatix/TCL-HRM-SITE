@@ -65,7 +65,10 @@ export default function MonteCarloTab({ scheduleId, can, triggerConfirm }) {
       onConfirm: async () => {
         setRunning(true)
         try {
-          const d = await forecastScheduleApi.simulate(scheduleId, { iterations: 1000, method: 'pert_3point' })
+          const d = await forecastScheduleApi.simulate(scheduleId, {
+ iterations: 1000,
+method: 'pert_3point' 
+})
           const run = d?.data || d
           setSim(run)
           showToast('Simulation queued…', 'info')

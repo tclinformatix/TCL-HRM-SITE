@@ -16,13 +16,34 @@ const EmployeeSpecificHolidayPage = () => {
 
     // Day options
     const DAY_CHOICES = [
-        { value: 'monday', label: 'Monday' },
-        { value: 'tuesday', label: 'Tuesday' },
-        { value: 'wednesday', label: 'Wednesday' },
-        { value: 'thursday', label: 'Thursday' },
-        { value: 'friday', label: 'Friday' },
-        { value: 'saturday', label: 'Saturday' },
-        { value: 'sunday', label: 'Sunday' }
+        {
+ value: 'monday',
+label: 'Monday' 
+},
+        {
+ value: 'tuesday',
+label: 'Tuesday' 
+},
+        {
+ value: 'wednesday',
+label: 'Wednesday' 
+},
+        {
+ value: 'thursday',
+label: 'Thursday' 
+},
+        {
+ value: 'friday',
+label: 'Friday' 
+},
+        {
+ value: 'saturday',
+label: 'Saturday' 
+},
+        {
+ value: 'sunday',
+label: 'Sunday' 
+}
     ];
 
     // Add after DAY_CHOICES definition
@@ -214,7 +235,11 @@ const EmployeeSpecificHolidayPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Permissions
     const {
@@ -238,8 +263,16 @@ const EmployeeSpecificHolidayPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -321,7 +354,10 @@ const EmployeeSpecificHolidayPage = () => {
             [name]: value
         }));
         if (formErrors[name]) {
-            setFormErrors(prev => ({ ...prev, [name]: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+[name]: '' 
+}));
         }
     };
 
@@ -331,10 +367,16 @@ const EmployeeSpecificHolidayPage = () => {
             const newDays = currentDays.includes(day)
                 ? currentDays.filter(d => d !== day)
                 : [...currentDays, day];
-            return { ...prev, holiday_days: newDays };
+            return {
+ ...prev,
+holiday_days: newDays 
+};
         });
         if (formErrors.holiday_days) {
-            setFormErrors(prev => ({ ...prev, holiday_days: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+holiday_days: '' 
+}));
         }
     };
 
@@ -712,7 +754,11 @@ const EmployeeSpecificHolidayPage = () => {
                     <Alert
                         variant={alert.type}
                         dismissible
-                        onClose={() => setAlert({ show: false, message: '', type: '' })}
+                        onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}
                         className="mb-3"
                     >
                         {alert.message}
@@ -1357,7 +1403,10 @@ const EmployeeSpecificHolidayPage = () => {
                                     </AppButton>
                                 </div>
                             </div>
-                            <div className="border rounded" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                            <div className="border rounded" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                 {filteredEmployeesForBulk.length === 0 ? (
                                     <div className="text-center text-muted py-3">
                                         No employees found

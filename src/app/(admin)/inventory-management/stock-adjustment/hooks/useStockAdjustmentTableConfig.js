@@ -6,7 +6,10 @@ import { formatNumber } from '@/utils/numberFormatter'
 
 export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -17,7 +20,10 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       width: 160,
       copyable: true,
       render: (value) => (
-        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '160px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -27,7 +33,10 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       label: 'Warehouse',
       width: 200,
       render: (value) => (
-        <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+        <div className="text-wrap text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -102,5 +111,9 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
     },
   ], [can.canDelete, can.canAuditView, onView, onDelete, onHistory])
 
-  return { columns, actions, searchPlaceholder: 'search by adjustment no, status...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by adjustment no, status...' 
+}
 }

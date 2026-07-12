@@ -6,16 +6,37 @@ import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const LEVEL_OPTIONS = [
-  { value: 'project', label: 'Project' },
-  { value: 'company', label: 'Company' },
-  { value: 'portfolio', label: 'Portfolio' },
+  {
+ value: 'project',
+label: 'Project' 
+},
+  {
+ value: 'company',
+label: 'Company' 
+},
+  {
+ value: 'portfolio',
+label: 'Portfolio' 
+},
 ]
 
 const PRIORITY_OPTIONS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
+  {
+ value: 'low',
+label: 'Low' 
+},
+  {
+ value: 'medium',
+label: 'Medium' 
+},
+  {
+ value: 'high',
+label: 'High' 
+},
+  {
+ value: 'critical',
+label: 'Critical' 
+},
 ]
 
 export default function RiskFilters({

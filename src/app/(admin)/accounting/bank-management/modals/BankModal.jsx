@@ -7,8 +7,13 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { BANK_STATUS_OPTIONS } from '../utils/helper'
 
 const EMPTY = {
-  name: '', short_name: '', swift_code: '',
-  country: '', address: '', contact_information: '', status: 'ACTIVE',
+  name: '',
+short_name: '',
+swift_code: '',
+  country: '',
+address: '',
+contact_information: '',
+status: 'ACTIVE',
 }
 
 /**
@@ -19,10 +24,16 @@ const BankModal = ({ show, mode = 'create', bank, companyId, onHide, onSave, sub
   const [form, setForm] = useState(EMPTY)
 
   useEffect(() => {
-    if (show) setForm(mode === 'edit' && bank ? { ...EMPTY, ...bank } : EMPTY)
+    if (show) setForm(mode === 'edit' && bank ? {
+ ...EMPTY,
+...bank 
+} : EMPTY)
   }, [show, mode, bank])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = (e) => {
     e.preventDefault()

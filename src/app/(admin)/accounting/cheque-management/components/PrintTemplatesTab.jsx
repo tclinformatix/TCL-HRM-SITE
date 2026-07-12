@@ -32,7 +32,10 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -138,7 +141,10 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
           onSearchChange={setSearchText}
           searchPlaceholder="Search Templates…"
           pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={(r) => {
             if (uiPermissions.canUpdate) {

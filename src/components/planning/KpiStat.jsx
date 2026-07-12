@@ -65,20 +65,30 @@ const KpiStat = ({ label, value, sub, icon, variant = 'primary', trend, trendGoo
           <div className="d-flex align-items-center justify-content-between mb-2">
             <span 
               className="text-muted text-uppercase fw-semibold" 
-              style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}
+              style={{
+ fontSize: '0.68rem',
+letterSpacing: '0.06em' 
+}}
             >
               {label}
             </span>
             {icon && (
               <div style={iconContainerStyle}>
-                <IconifyIcon icon={icon} className={`text-${variant}`} style={{ width: '16px', height: '16px' }} />
+                <IconifyIcon icon={icon} className={`text-${variant}`} style={{
+ width: '16px',
+height: '16px' 
+}} />
               </div>
             )}
           </div>
           <div className="d-flex align-items-baseline gap-2 mt-1">
             <span 
               className={`fw-bold text-${variant}-emphasis`} 
-              style={{ fontSize: '1.35rem', lineHeight: 1.2, letterSpacing: '-0.02em' }}
+              style={{
+ fontSize: '1.35rem',
+lineHeight: 1.2,
+letterSpacing: '-0.02em' 
+}}
             >
               {value ?? '—'}
             </span>

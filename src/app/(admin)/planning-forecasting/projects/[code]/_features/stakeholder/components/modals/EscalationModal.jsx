@@ -68,7 +68,10 @@ const EscalationModal = ({
     }
   }, [show, projectCode, form.linked_meeting])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -127,7 +130,10 @@ const EscalationModal = ({
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
-        <Modal.Body style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+        <Modal.Body style={{
+ maxHeight: '75vh',
+overflowY: 'auto' 
+}}>
           <Row className="g-3">
             <Col md={12}>
               <Form.Label>Reason <span className="text-danger">*</span></Form.Label>

@@ -53,7 +53,11 @@ const RoleManagementPage = () => {
     const [roleSearchTerm, setRoleSearchTerm] = useState('');
 
     // UI states
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Modal states
     const [showCreateRoleModal, setShowCreateRoleModal] = useState(false);
@@ -76,12 +80,23 @@ const RoleManagementPage = () => {
 
     // Utility functions
     const updateLoadingState = useCallback((key, value) => {
-        setLoadingStates(prev => ({ ...prev, [key]: value }));
+        setLoadingStates(prev => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // API Functions
@@ -137,7 +152,11 @@ const RoleManagementPage = () => {
             if (response.ok) {
                 showAlert('Role created successfully!', 'success');
                 setShowCreateRoleModal(false);
-                setRoleForm({ name: '', description: '', is_active: true });
+                setRoleForm({
+ name: '',
+description: '',
+is_active: true 
+});
                 fetchRoles();
             } else {
                 const errorData = await response.json();
@@ -177,7 +196,11 @@ const RoleManagementPage = () => {
                 showAlert('Role updated successfully!', 'success');
                 setShowEditRoleModal(false);
                 setSelectedRole(null);
-                setRoleForm({ name: '', description: '', is_active: true });
+                setRoleForm({
+ name: '',
+description: '',
+is_active: true 
+});
                 fetchRoles();
             } else {
                 const errorData = await response.json();
@@ -275,7 +298,11 @@ const RoleManagementPage = () => {
             return;
         }
 
-        setRoleForm({ name: '', description: '', is_active: true });
+        setRoleForm({
+ name: '',
+description: '',
+is_active: true 
+});
         setShowCreateRoleModal(true);
     };
 
@@ -360,7 +387,11 @@ const RoleManagementPage = () => {
                 {alert.show && (
                     <Row className="mb-3">
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -548,7 +579,10 @@ const RoleManagementPage = () => {
                                     type="text"
                                     placeholder="Enter role name"
                                     value={roleForm.name}
-                                    onChange={(e) => setRoleForm(prev => ({ ...prev, name: e.target.value }))}
+                                    onChange={(e) => setRoleForm(prev => ({
+ ...prev,
+name: e.target.value 
+}))}
                                 />
                             </Form.Group>
                             <Form.Group className="mb-3">
@@ -558,7 +592,10 @@ const RoleManagementPage = () => {
                                     rows={3}
                                     placeholder="Enter role description"
                                     value={roleForm.description}
-                                    onChange={(e) => setRoleForm(prev => ({ ...prev, description: e.target.value }))}
+                                    onChange={(e) => setRoleForm(prev => ({
+ ...prev,
+description: e.target.value 
+}))}
                                 />
                             </Form.Group>
                             <Form.Group>
@@ -566,7 +603,10 @@ const RoleManagementPage = () => {
                                     type="checkbox"
                                     label="Active"
                                     checked={roleForm.is_active}
-                                    onChange={(e) => setRoleForm(prev => ({ ...prev, is_active: e.target.checked }))}
+                                    onChange={(e) => setRoleForm(prev => ({
+ ...prev,
+is_active: e.target.checked 
+}))}
                                 />
                             </Form.Group>
                         </Form>
@@ -611,7 +651,10 @@ const RoleManagementPage = () => {
                                     type="text"
                                     placeholder="Enter role name"
                                     value={roleForm.name}
-                                    onChange={(e) => setRoleForm(prev => ({ ...prev, name: e.target.value }))}
+                                    onChange={(e) => setRoleForm(prev => ({
+ ...prev,
+name: e.target.value 
+}))}
                                 />
                             </Form.Group>
                             <Form.Group className="mb-3">
@@ -621,7 +664,10 @@ const RoleManagementPage = () => {
                                     rows={3}
                                     placeholder="Enter role description"
                                     value={roleForm.description}
-                                    onChange={(e) => setRoleForm(prev => ({ ...prev, description: e.target.value }))}
+                                    onChange={(e) => setRoleForm(prev => ({
+ ...prev,
+description: e.target.value 
+}))}
                                 />
                             </Form.Group>
                             <Form.Group>
@@ -629,7 +675,10 @@ const RoleManagementPage = () => {
                                     type="checkbox"
                                     label="Active"
                                     checked={roleForm.is_active}
-                                    onChange={(e) => setRoleForm(prev => ({ ...prev, is_active: e.target.checked }))}
+                                    onChange={(e) => setRoleForm(prev => ({
+ ...prev,
+is_active: e.target.checked 
+}))}
                                 />
                             </Form.Group>
                         </Form>

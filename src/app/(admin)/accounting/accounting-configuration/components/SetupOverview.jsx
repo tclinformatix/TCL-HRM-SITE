@@ -16,7 +16,10 @@ const SetupOverview = ({ statuses, loading, doneCount, totalRequired, onOpen }) 
                 <div key={group} className="mb-4">
                     <h6
                         className="text-uppercase text-muted fw-semibold mb-2 ms-1"
-                        style={{ letterSpacing: '.04em', fontSize: '.72rem' }}
+                        style={{
+ letterSpacing: '.04em',
+fontSize: '.72rem' 
+}}
                     >
                         {group}
                     </h6>

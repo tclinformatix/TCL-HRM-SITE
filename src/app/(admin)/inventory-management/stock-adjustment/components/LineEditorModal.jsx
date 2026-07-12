@@ -40,7 +40,10 @@ const LineEditorModal = ({
         const utils = await stockAdjustmentApi.getUtils(companyId)
         setItems(utils?.items || [])
         setUoms(utils?.uom || utils?.uoms || [])
-        setDirections(utils?.adjustment_direction || { IN: 'Write-on', OUT: 'Write-off' })
+        setDirections(utils?.adjustment_direction || {
+ IN: 'Write-on',
+OUT: 'Write-off' 
+})
       } catch (err) {
         showToast(err.message || 'Failed to load options for line items.', 'danger')
       }

@@ -76,10 +76,22 @@ const AssetWorkLogPage = () => {
     fetchUtils,
     {
       companies: [],
-      assets: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
-      cost_centers: { default: [], deps: [company] },
-      operators: { default: [], deps: [company] },
+      assets: {
+ default: [],
+deps: [company] 
+},
+      projects: {
+ default: [],
+deps: [company] 
+},
+      cost_centers: {
+ default: [],
+deps: [company] 
+},
+      operators: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -192,7 +204,11 @@ const AssetWorkLogPage = () => {
   const [showNestedFuelModal, setShowNestedFuelModal] = useState(false)
   const [nestedAssetId, setNestedAssetId] = useState('')
   const [nestedMeterUtils, setNestedMeterUtils] = useState({ meter_type: {} })
-  const [nestedFuelUtils, setNestedFuelUtils] = useState({ fuel_type: {}, fuel_unit: {}, suppliers: [] })
+  const [nestedFuelUtils, setNestedFuelUtils] = useState({
+ fuel_type: {},
+fuel_unit: {},
+suppliers: [] 
+})
 
   const handleTriggerNestedMeter = useCallback(async (selectedAssetVal) => {
     setNestedAssetId(selectedAssetVal)
@@ -320,7 +336,10 @@ const AssetWorkLogPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"
@@ -368,7 +387,10 @@ const AssetWorkLogPage = () => {
             asset_code: item.asset_code,
             name: item.name,
           }))}
-          meterTypeOptions={Object.entries(nestedMeterUtils?.meter_type || {}).map(([value, label]) => ({ value, label }))}
+          meterTypeOptions={Object.entries(nestedMeterUtils?.meter_type || {}).map(([value, label]) => ({
+ value,
+label 
+}))}
           reading={null}
           defaultAssetId={nestedAssetId}
           onHide={() => {
@@ -389,9 +411,18 @@ const AssetWorkLogPage = () => {
             asset_code: item.asset_code,
             name: item.name,
           }))}
-          fuelTypeOptions={Object.entries(nestedFuelUtils?.fuel_type || {}).map(([value, label]) => ({ value, label }))}
-          fuelUnitOptions={Object.entries(nestedFuelUtils?.fuel_unit || {}).map(([value, label]) => ({ value, label }))}
-          supplierOptions={(nestedFuelUtils?.suppliers || []).map((item) => ({ value: String(item.id), label: item.supplier_name }))}
+          fuelTypeOptions={Object.entries(nestedFuelUtils?.fuel_type || {}).map(([value, label]) => ({
+ value,
+label 
+}))}
+          fuelUnitOptions={Object.entries(nestedFuelUtils?.fuel_unit || {}).map(([value, label]) => ({
+ value,
+label 
+}))}
+          supplierOptions={(nestedFuelUtils?.suppliers || []).map((item) => ({
+ value: String(item.id),
+label: item.supplier_name 
+}))}
           log={null}
           defaultAssetId={nestedAssetId}
           onHide={() => {

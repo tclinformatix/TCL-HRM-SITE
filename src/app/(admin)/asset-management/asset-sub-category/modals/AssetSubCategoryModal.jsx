@@ -57,16 +57,28 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
   }, [show, mode, item, initialCategoryId])
 
   const titleMap = {
-    create: { icon: 'solar:add-circle-broken', label: 'Create Asset Sub Category' },
-    edit: { icon: 'solar:pen-2-broken', label: 'Edit Asset Sub Category' },
-    view: { icon: 'solar:eye-broken', label: 'View Asset Sub Category' },
+    create: {
+ icon: 'solar:add-circle-broken',
+label: 'Create Asset Sub Category' 
+},
+    edit: {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Asset Sub Category' 
+},
+    view: {
+ icon: 'solar:eye-broken',
+label: 'View Asset Sub Category' 
+},
   }
 
   const { icon, label } = titleMap[mode] ?? titleMap.view
   const isView = mode === 'view'
   const isCreate = mode === 'create'
 
-  const categoryOptions = useMemo(() => categories.map((c) => ({ value: String(c.id), label: c.name })), [categories])
+  const categoryOptions = useMemo(() => categories.map((c) => ({
+ value: String(c.id),
+label: c.name 
+})), [categories])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -115,7 +127,10 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
                 required={isCreate}
                 options={categoryOptions}
                 value={formData.category}
-                onChange={(e) => setFormData((f) => ({ ...f, category: e.target.value }))}
+                onChange={(e) => setFormData((f) => ({
+ ...f,
+category: e.target.value 
+}))}
                 placeholder="Select asset category..."
                 showIcon={false}
                 disabled={!isCreate || isView || Boolean(initialCategoryId)}
@@ -137,7 +152,10 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
                 <Form.Label>Name {!isView && <span className="text-danger">*</span>}</Form.Label>
                 <Form.Control
                   value={formData.name}
-                  onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
+                  onChange={(e) => setFormData((f) => ({
+ ...f,
+name: e.target.value 
+}))}
                   placeholder="e.g. Laptop"
                   required={!isView}
                   disabled={isView}
@@ -152,7 +170,10 @@ const AssetSubCategoryModal = ({ show, mode, item, categories = [], initialCateg
                   as="textarea"
                   rows={2}
                   value={formData.description}
-                  onChange={(e) => setFormData((f) => ({ ...f, description: e.target.value }))}
+                  onChange={(e) => setFormData((f) => ({
+ ...f,
+description: e.target.value 
+}))}
                   placeholder="Optional description"
                   disabled={isView}
                 />

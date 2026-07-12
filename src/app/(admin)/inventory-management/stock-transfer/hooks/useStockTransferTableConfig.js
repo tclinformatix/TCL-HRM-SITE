@@ -6,7 +6,10 @@ import { formatNumber } from '@/utils/numberFormatter'
 
 export const useStockTransferTableConfig = ({ onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
-    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+    return formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
   }, [])
 
   const columns = useMemo(() => [
@@ -17,7 +20,10 @@ export const useStockTransferTableConfig = ({ onView, onHistory, onDelete }) => 
       width: 160,
       copyable: true,
       render: (value) => (
-        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '160px' 
+}}>
           {value || '—'}
         </div>
       ),
@@ -27,7 +33,10 @@ export const useStockTransferTableConfig = ({ onView, onHistory, onDelete }) => 
       label: 'Source → Destination',
       width: 250,
       render: (_, record) => (
-        <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '220px' }}>
+        <div className="text-wrap text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '220px' 
+}}>
           <span className="fw-semibold">{record.source_warehouse_name || '—'}</span>
           <span className="mx-2 text-muted">→</span>
           <span>{record.destination_warehouse_name || '—'}</span>
@@ -94,5 +103,9 @@ export const useStockTransferTableConfig = ({ onView, onHistory, onDelete }) => 
     },
   ], [onView, onDelete, onHistory])
 
-  return { columns, actions, searchPlaceholder: 'search by transfer no, status...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by transfer no, status...' 
+}
 }

@@ -99,7 +99,13 @@ const NavigationHistoryInner = ({ children }) => {
   };
 
   return (
-    <NavigationHistoryContext.Provider value={{ goBack, getPreviousUrl, canGoBack, clearHistory, stack: getStack() }}>
+    <NavigationHistoryContext.Provider value={{
+ goBack,
+getPreviousUrl,
+canGoBack,
+clearHistory,
+stack: getStack() 
+}}>
       {children}
     </NavigationHistoryContext.Provider>
   );

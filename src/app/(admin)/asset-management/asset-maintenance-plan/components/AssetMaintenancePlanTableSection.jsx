@@ -10,7 +10,11 @@ const AssetMaintenancePlanTableSection = ({
   data = [],
   columns = [],
   actions = [],
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+},
   tableLoading = false,
   searchText = '',
   onSearchChange = () => {},
@@ -38,7 +42,10 @@ const AssetMaintenancePlanTableSection = ({
             )}
           </small>
 
-          <div style={{ maxWidth: 320, width: '100%' }}>
+          <div style={{
+ maxWidth: 320,
+width: '100%' 
+}}>
             <InputGroup>
               <InputGroup.Text className="bg-light border-end-0">
                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />

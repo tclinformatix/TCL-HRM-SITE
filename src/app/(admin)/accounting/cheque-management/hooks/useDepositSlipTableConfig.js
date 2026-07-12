@@ -53,5 +53,8 @@ export const useDepositSlipTableConfig = ({
     [canUpdate, canAuditView, setChequesSlip, handleShowRecordHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

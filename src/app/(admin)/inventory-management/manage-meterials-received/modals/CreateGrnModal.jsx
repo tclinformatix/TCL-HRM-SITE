@@ -89,7 +89,10 @@ const CreateGrnModal = ({
   const handleLineChange = (index, field, value) => {
     setLines((prevLines) => {
       const newLines = [...prevLines]
-      newLines[index] = { ...newLines[index], [field]: value }
+      newLines[index] = {
+ ...newLines[index],
+[field]: value 
+}
       return newLines
     })
   }
@@ -166,7 +169,10 @@ const CreateGrnModal = ({
         <Modal.Title className="fs-16 fw-semibold text-dark">Create Materials Received (GRN)</Modal.Title>
       </Modal.Header>
       <Form onSubmit={handleSubmit}>
-        <Modal.Body className="p-3" style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+        <Modal.Body className="p-3" style={{
+ maxHeight: '75vh',
+overflowY: 'auto' 
+}}>
           <Row className="g-3">
             <Col md={6}>
               <UniversalSearchableDropdown

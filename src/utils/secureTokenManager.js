@@ -629,7 +629,10 @@ export const authenticatedFetch = async (url, options = {}) => {
   }
 
   try {
-    const response = await fetch(url, { ...options, headers })
+    const response = await fetch(url, {
+ ...options,
+headers 
+})
 
     if (response.status === 401) {
       const refreshed = await refreshAccessToken()
@@ -637,7 +640,10 @@ export const authenticatedFetch = async (url, options = {}) => {
       if (refreshed) {
         const newToken = authManager.getAccessToken()
         headers['Authorization'] = `Bearer ${newToken}`
-        return fetch(url, { ...options, headers })
+        return fetch(url, {
+ ...options,
+headers 
+})
       } else {
         authManager.logout()
         throw new Error('Session expired')

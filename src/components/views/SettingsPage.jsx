@@ -125,11 +125,31 @@ const SidebarSize = () => {
     } = useLayoutContext();
 
     const sizes = [
-        { name: 'Default', size: 'default', icon: 'ri:layout-left-line' },
-        { name: 'Condensed', size: 'condensed', icon: 'ri:layout-left-2-line' },
-        { name: 'Hidden', size: 'hidden', icon: 'ri:layout-line' },
-        { name: 'Small Hover Active', size: 'sm-hover-active', icon: 'ri:layout-3-line' },
-        { name: 'Small Hover', size: 'sm-hover', icon: 'ri:layout-4-line' }
+        {
+ name: 'Default',
+size: 'default',
+icon: 'ri:layout-left-line' 
+},
+        {
+ name: 'Condensed',
+size: 'condensed',
+icon: 'ri:layout-left-2-line' 
+},
+        {
+ name: 'Hidden',
+size: 'hidden',
+icon: 'ri:layout-line' 
+},
+        {
+ name: 'Small Hover Active',
+size: 'sm-hover-active',
+icon: 'ri:layout-3-line' 
+},
+        {
+ name: 'Small Hover',
+size: 'sm-hover',
+icon: 'ri:layout-4-line' 
+}
     ];
 
     return (

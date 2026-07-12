@@ -16,7 +16,12 @@ const Num = ({ v, dash = '—' }) =>
   )
 
 const TH = ({ children, align = 'start', style }) => (
-  <th className={`text-${align}`} style={{ fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'normal', ...style }}>
+  <th className={`text-${align}`} style={{
+ fontSize: '0.75rem',
+fontWeight: 600,
+whiteSpace: 'normal',
+...style 
+}}>
     {children}
   </th>
 )
@@ -87,7 +92,10 @@ const DataRow = ({
             </small>
           )}
           {!canSelect && (
-            <Badge bg="light" text="success" className="border border-success-subtle added-summary-badge" style={{ fontSize: '0.68rem', fontWeight: 600 }}>
+            <Badge bg="light" text="success" className="border border-success-subtle added-summary-badge" style={{
+ fontSize: '0.68rem',
+fontWeight: 600 
+}}>
               Added to Summary
             </Badge>
           )}
@@ -120,7 +128,10 @@ const DataRow = ({
           icon="solar:danger-triangle-bold"
           className="text-danger ms-1"
           title={`Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}`}
-          style={{ fontSize: '0.9rem', verticalAlign: 'middle' }}
+          style={{
+ fontSize: '0.9rem',
+verticalAlign: 'middle' 
+}}
         />
       )}
     </td>
@@ -159,7 +170,11 @@ const DataRow = ({
               title="Edit"
               onClick={() => onEdit(item)}
               className="d-inline-flex align-items-center justify-content-center"
-              style={{ width: 32, height: 32, padding: 0 }}>
+              style={{
+ width: 32,
+height: 32,
+padding: 0 
+}}>
               <IconifyIcon icon="solar:pen-2-broken" className="fs-18" />
             </AppButton>
             <AppButton
@@ -168,7 +183,11 @@ const DataRow = ({
               title="Delete"
               onClick={() => onDelete(item)}
               className="d-inline-flex align-items-center justify-content-center"
-              style={{ width: 32, height: 32, padding: 0 }}>
+              style={{
+ width: 32,
+height: 32,
+padding: 0 
+}}>
               <IconifyIcon icon="solar:trash-bin-minimalistic-broken" className="fs-18" />
             </AppButton>
           </>
@@ -180,7 +199,11 @@ const DataRow = ({
             title="History"
             onClick={() => onHistory(item)}
             className="d-inline-flex align-items-center justify-content-center"
-            style={{ width: 32, height: 32, padding: 0 }}>
+            style={{
+ width: 32,
+height: 32,
+padding: 0 
+}}>
             <IconifyIcon icon="solar:history-broken" className="fs-18" />
           </AppButton>
         )}
@@ -246,7 +269,10 @@ const LineItemsSection = ({
           </span>
 
           <div className="d-flex gap-2 flex-wrap align-items-center">
-            <InputGroup style={{ width: 260, maxWidth: '100%' }}>
+            <InputGroup style={{
+ width: 260,
+maxWidth: '100%' 
+}}>
               <InputGroup.Text className="bg-light border-end-0">
                 <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
               </InputGroup.Text>
@@ -349,16 +375,28 @@ const LineItemsSection = ({
                 <TH style={{ minWidth: 110 }}>Requisition Item Type</TH>
                 <TH style={{ minWidth: 140 }}>Project Work</TH>
                 <TH style={{ minWidth: 220 }}>Item</TH>
-                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>
+                <TH align="end" style={{
+ minWidth: 80,
+maxWidth: 130 
+}}>
                   Budget Quantity
                 </TH>
-                <TH align="end" style={{ minWidth: 80, maxWidth: 130 }}>
+                <TH align="end" style={{
+ minWidth: 80,
+maxWidth: 130 
+}}>
                   Requisition Quantity
                 </TH>
-                <TH align="center" style={{ minWidth: 100, maxWidth: 120 }}>
+                <TH align="center" style={{
+ minWidth: 100,
+maxWidth: 120 
+}}>
                   Total Committed Quantity
                 </TH>
-                <TH align="center" style={{ minWidth: 110, maxWidth: 130 }}>
+                <TH align="center" style={{
+ minWidth: 110,
+maxWidth: 130 
+}}>
                   Remaining Quantity on Requisition Date
                 </TH>
                 <TH align="end" style={{ minWidth: 90 }}>

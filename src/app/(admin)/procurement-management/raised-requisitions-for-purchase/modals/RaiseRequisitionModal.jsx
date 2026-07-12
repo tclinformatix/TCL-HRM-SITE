@@ -240,7 +240,10 @@ const RaiseRequisitionModal = ({
                     className="mb-2"
                   />
 
-                  <div className="border rounded p-3 bg-light-subtle" style={{ maxHeight: '250px', overflowY: 'auto' }}>
+                  <div className="border rounded p-3 bg-light-subtle" style={{
+ maxHeight: '250px',
+overflowY: 'auto' 
+}}>
                     {filteredLines.length === 0 ? (
                       <div className="text-center text-muted py-2">
                         No items match your search.

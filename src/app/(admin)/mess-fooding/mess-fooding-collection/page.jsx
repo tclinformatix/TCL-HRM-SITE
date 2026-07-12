@@ -54,7 +54,11 @@ function MessFoodingCollectionPage() {
 
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
   const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [searchText, setSearchText] = useState('')
 
   const [deleteError, setDeleteError] = useTimedState('')
@@ -124,7 +128,11 @@ function MessFoodingCollectionPage() {
       setRecords([])
       setGrandTotalDebited(0)
       setGrandTotalCredited(0)
-      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+      setPagination({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
       return
     }
     setTableLoading(true)
@@ -259,7 +267,11 @@ function MessFoodingCollectionPage() {
   useEffect(() => {
     if (!company || !payPeriod || initLoading) {
       setRecords([])
-      setPagination({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+      setPagination({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
       return
     }
     const debounce = setTimeout(() => {
@@ -271,7 +283,10 @@ function MessFoodingCollectionPage() {
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -655,7 +670,10 @@ function MessFoodingCollectionPage() {
               pagination={pagination}
               onPageChange={(p) => patchUrl('page', String(p))}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               searchText={searchText}
               onSearchChange={setSearchText}
               onClearSearch={() => setSearchText('')}

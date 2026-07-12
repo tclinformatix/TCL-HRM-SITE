@@ -60,17 +60,46 @@ const ApprovedRequisitionFilters = ({
   }, [filters])
 
   const poStatusOptions = [
-    { value: '', label: 'All PO' },
-    { value: 'true', label: 'PO Raised' },
-    { value: 'false', label: 'Pending PO' },
+    {
+ value: '',
+label: 'All PO' 
+},
+    {
+ value: 'true',
+label: 'PO Raised' 
+},
+    {
+ value: 'false',
+label: 'Pending PO' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'project', label: 'Project', options: projectOptions },
-    { key: 'priority', label: 'Priority', options: priorityOptions },
-    { key: 'raised_for_po', label: 'PO Status', options: poStatusOptions },
-    { key: 'approval_date_from', label: 'Approval Date From', options: null },
-    { key: 'approval_date_to', label: 'Approval Date To', options: null },
+    {
+ key: 'project',
+label: 'Project',
+options: projectOptions 
+},
+    {
+ key: 'priority',
+label: 'Priority',
+options: priorityOptions 
+},
+    {
+ key: 'raised_for_po',
+label: 'PO Status',
+options: poStatusOptions 
+},
+    {
+ key: 'approval_date_from',
+label: 'Approval Date From',
+options: null 
+},
+    {
+ key: 'approval_date_to',
+label: 'Approval Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {

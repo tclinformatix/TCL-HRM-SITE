@@ -50,9 +50,18 @@ const AllAssetReturnRequestsPage = () => {
     fetchUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company, catIdFromUrl] },
-      assignments: { default: [], deps: [company, catIdFromUrl] },
+      categories: {
+ default: [],
+deps: [company] 
+},
+      sub_categories: {
+ default: [],
+deps: [company, catIdFromUrl] 
+},
+      assignments: {
+ default: [],
+deps: [company, catIdFromUrl] 
+},
       status: {},
     },
     {
@@ -66,7 +75,10 @@ const AllAssetReturnRequestsPage = () => {
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusFilterOptions = useMemo(() => {
-    return Object.entries(rawStatuses || {}).map(([id, name]) => ({ value: id, label: name }))
+    return Object.entries(rawStatuses || {}).map(([id, name]) => ({
+ value: id,
+label: name 
+}))
   }, [rawStatuses])
   const filterCategoryOptions = useOpt(categories, 'id', 'name')
   const filterSubCategoryOptions = useOpt(sub_categories, 'id', 'name')
@@ -100,7 +112,10 @@ const AllAssetReturnRequestsPage = () => {
   // Override to handle sub_category & assignment clearing when category changes
   const handleFilterChange = useCallback((key, value) => {
     if (key === 'category_id') {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id', 'assignment_id'])
+      patchUrl({
+ category_id: value,
+page: '1' 
+}, ['sub_category_id', 'assignment_id'])
     } else {
       baseHandleFilterChange(key, value)
     }
@@ -206,7 +221,10 @@ const AllAssetReturnRequestsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Asset Return Requests Found."

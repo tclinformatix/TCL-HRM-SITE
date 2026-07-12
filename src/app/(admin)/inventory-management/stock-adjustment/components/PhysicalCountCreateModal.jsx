@@ -20,7 +20,11 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
   const [warehouse, setWarehouse] = useState('')
   const [countDate, setCountDate] = useState(() => new Date().toISOString().split('T')[0])
   const [remarks, setRemarks] = useState('')
-  const [lines, setLines] = useState([{ item_id: '', counted_quantity: '', remarks: '' }])
+  const [lines, setLines] = useState([{
+ item_id: '',
+counted_quantity: '',
+remarks: '' 
+}])
 
   // Reset states on open
   useEffect(() => {
@@ -28,7 +32,11 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
       setWarehouse('')
       setCountDate(new Date().toISOString().split('T')[0])
       setRemarks('')
-      setLines([{ item_id: '', counted_quantity: '', remarks: '' }])
+      setLines([{
+ item_id: '',
+counted_quantity: '',
+remarks: '' 
+}])
     }
   }, [show])
 
@@ -54,12 +62,20 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
   const itemOptions = useOpt(items, 'id', (i) => `${i.sku} - ${i.name}`)
 
   const handleAddLine = () => {
-    setLines([...lines, { item_id: '', counted_quantity: '', remarks: '' }])
+    setLines([...lines, {
+ item_id: '',
+counted_quantity: '',
+remarks: '' 
+}])
   }
 
   const handleRemoveLine = (index) => {
     const updated = lines.filter((_, idx) => idx !== index)
-    setLines(updated.length > 0 ? updated : [{ item_id: '', counted_quantity: '', remarks: '' }])
+    setLines(updated.length > 0 ? updated : [{
+ item_id: '',
+counted_quantity: '',
+remarks: '' 
+}])
   }
 
   const handleLineChange = (index, field, value) => {

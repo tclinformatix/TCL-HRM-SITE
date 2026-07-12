@@ -45,12 +45,18 @@ const normalizeChoices = (utils) => {
         const value = String(item?.value ?? item?.id ?? item?.field_name ?? item ?? '').trim()
         const label = String(item?.label ?? item?.name ?? item?.field_label ?? item?.field_name ?? item ?? '').trim()
         if (!value) return null
-        return { value, label: label || value }
+        return {
+ value,
+label: label || value 
+}
       })
       .filter(Boolean)
   }
 
-  return Object.entries(source).map(([value, label]) => ({ value, label }))
+  return Object.entries(source).map(([value, label]) => ({
+ value,
+label 
+}))
 }
 
 const normalizeRequirementLevels = (utils) => {
@@ -120,14 +126,23 @@ const AssetSubCategoryDetailsPage = (props) => {
   const [savingRequirementId, setSavingRequirementId] = useState(null)
   const [deletingRequirementId, setDeletingRequirementId] = useState(null)
   const [addingRequirement, setAddingRequirement] = useState(false)
-  const [newRequirement, setNewRequirement] = useState({ field_name: '', requirement: 'OPTIONAL' })
+  const [newRequirement, setNewRequirement] = useState({
+ field_name: '',
+requirement: 'OPTIONAL' 
+})
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
   const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [historyItem, setHistoryItem] = useState(null)
 
   const [assetsRows, setAssetsRows] = useState([])
-  const [assetsPagination, setAssetsPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 })
+  const [assetsPagination, setAssetsPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+previousPage: null,
+nextPage: null,
+totalRecords: 0 
+})
   const [assetsTableLoading, setAssetsTableLoading] = useState(false)
   const [assetsPageSize, setAssetsPageSize] = useState(20)
   const [assetsSearchText, setAssetsSearchText] = useState('')
@@ -141,7 +156,11 @@ const AssetSubCategoryDetailsPage = (props) => {
       if (!companyId || !subCategoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetSubCategoryApi.getAssetsBySubCategory(companyId, subCategoryId, { pageSize: size, page: page, filters: { search } })
+        const data = await assetSubCategoryApi.getAssetsBySubCategory(companyId, subCategoryId, {
+ pageSize: size,
+page: page,
+filters: { search } 
+})
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
@@ -389,7 +408,10 @@ const AssetSubCategoryDetailsPage = (props) => {
     setNewRequirement((prev) => {
       if (prev.requirement) return prev
       const [firstLevel] = Object.keys(requirementLevels)
-      return { ...prev, requirement: firstLevel || 'OPTIONAL' }
+      return {
+ ...prev,
+requirement: firstLevel || 'OPTIONAL' 
+}
     })
   }, [requirementLevels])
 
@@ -515,7 +537,10 @@ const AssetSubCategoryDetailsPage = (props) => {
       await handleAddFieldRequirement(newRequirement)
       console.log('handleAddFieldRequirement completed successfully')
       const [firstLevel] = Object.keys(requirementLevels)
-      setNewRequirement({ field_name: '', requirement: firstLevel || 'OPTIONAL' })
+      setNewRequirement({
+ field_name: '',
+requirement: firstLevel || 'OPTIONAL' 
+})
       showToast('Field requirement added.', 'success')
     } catch (err) {
       console.error('Error in handleAddRequirementInline:', err)
@@ -536,7 +561,10 @@ const AssetSubCategoryDetailsPage = (props) => {
         const updated = await assetSubCategoryApi.updateFieldRequirement(subCategoryId, requirementId, {
           requirement: data.requirement,
         })
-        setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? { ...item, ...updated } : item)))
+        setRequirementsList((prev) => prev.map((item) => (item.id === requirementId ? {
+ ...item,
+...updated 
+} : item)))
         showToast('Field requirement updated successfully.', 'success')
         return updated
       } catch (err) {
@@ -595,7 +623,10 @@ const AssetSubCategoryDetailsPage = (props) => {
 
   const requirementOptions = useMemo(() => {
     const levels = Object.keys(requirementLevels).length > 0 ? requirementLevels : DEFAULT_LEVELS
-    return Object.entries(levels).map(([value, label]) => ({ value, label }))
+    return Object.entries(levels).map(([value, label]) => ({
+ value,
+label 
+}))
   }, [requirementLevels])
 
   if (permissionsLoading || pageLoading || fieldReqPermissionsLoading) {
@@ -645,7 +676,10 @@ const AssetSubCategoryDetailsPage = (props) => {
                     required
                     type="text"
                     value={editForm.name}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+name: e.target.value 
+}))}
                     disabled={savingEdit}
                     xl={6}
                     lg={6}
@@ -665,7 +699,10 @@ const AssetSubCategoryDetailsPage = (props) => {
                     type="textarea"
                     rows={3}
                     value={editForm.description}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+                    onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+description: e.target.value 
+}))}
                     disabled={savingEdit}
                     xl={12}
                     lg={12}
@@ -819,7 +856,10 @@ const AssetSubCategoryDetailsPage = (props) => {
                                 <UniversalSearchableDropdown
                                   options={filteredRequirementFields}
                                   value={newRequirement.field_name}
-                                  onChange={(e) => setNewRequirement((prev) => ({ ...prev, field_name: e.target.value }))}
+                                  onChange={(e) => setNewRequirement((prev) => ({
+ ...prev,
+field_name: e.target.value 
+}))}
                                   placeholder="Select field..."
                                   showIcon={false}
                                   compact
@@ -828,7 +868,10 @@ const AssetSubCategoryDetailsPage = (props) => {
                               <td className="py-2">
                                 <Form.Select
                                   value={newRequirement.requirement}
-                                  onChange={(e) => setNewRequirement((prev) => ({ ...prev, requirement: e.target.value }))}
+                                  onChange={(e) => setNewRequirement((prev) => ({
+ ...prev,
+requirement: e.target.value 
+}))}
                                   disabled={addingRequirement}
                                   size="sm">
                                   {requirementOptions.map((option) => (

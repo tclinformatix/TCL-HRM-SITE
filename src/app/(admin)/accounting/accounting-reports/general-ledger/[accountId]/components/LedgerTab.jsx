@@ -36,7 +36,12 @@ const LedgerTab = () => {
       }
       setLoading(true)
       try {
-        const data = await reportApi.fetchJournalLines({ companyId: company, accountId, startDate, endDate })
+        const data = await reportApi.fetchJournalLines({
+ companyId: company,
+accountId,
+startDate,
+endDate 
+})
         setLedger(data)
       } catch (err) {
         showToast(err.message || 'Failed to load ledger', 'danger')
@@ -55,7 +60,11 @@ const LedgerTab = () => {
   )
 
   const goBack = useCallback(() => {
-    const qs = new URLSearchParams({ company, start_date: startDate, end_date: endDate })
+    const qs = new URLSearchParams({
+ company,
+start_date: startDate,
+end_date: endDate 
+})
     if (path) qs.set('path', path)
     if (parentAccount) qs.set('account', parentAccount)
     router.push(`/accounting/accounting-reports?${qs.toString()}`)

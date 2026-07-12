@@ -49,13 +49,36 @@ const UomConversionPage = () => {
     uomConversionApi.getUtils,
     {
       companies: [],
-      uoms: { default: [], deps: [company], key: 'uom' },
-      conversionTypes: { default: {}, deps: [company], key: 'conversion_type' },
-      variableTypes: { default: {}, deps: [company], key: 'variable_types' },
-      operatorTypes: { default: {}, deps: [company], key: 'operator_types' },
-      allowedFunctions: { default: {}, deps: [company], key: 'allowed_functions' },
+      uoms: {
+ default: [],
+deps: [company],
+key: 'uom' 
+},
+      conversionTypes: {
+ default: {},
+deps: [company],
+key: 'conversion_type' 
+},
+      variableTypes: {
+ default: {},
+deps: [company],
+key: 'variable_types' 
+},
+      operatorTypes: {
+ default: {},
+deps: [company],
+key: 'operator_types' 
+},
+      allowedFunctions: {
+ default: {},
+deps: [company],
+key: 'allowed_functions' 
+},
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // 3. Fetch list hook
@@ -194,7 +217,10 @@ const UomConversionPage = () => {
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${company}`)}

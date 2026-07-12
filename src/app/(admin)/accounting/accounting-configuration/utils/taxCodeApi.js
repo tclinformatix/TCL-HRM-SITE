@@ -26,9 +26,18 @@ const withCompany = (companyId, extra = '') =>
 
 // Tax type enum (mirrors backend TaxType choices)
 export const TAX_TYPES = [
-    { value: 'VAT_INPUT', label: 'Input VAT (recoverable)' },
-    { value: 'WITHHOLDING_AIT', label: 'Withholding AIT (deducted)' },
-    { value: 'OTHER', label: 'Other' },
+    {
+ value: 'VAT_INPUT',
+label: 'Input VAT (recoverable)' 
+},
+    {
+ value: 'WITHHOLDING_AIT',
+label: 'Withholding AIT (deducted)' 
+},
+    {
+ value: 'OTHER',
+label: 'Other' 
+},
 ];
 
 export const taxCodeApi = {
@@ -60,7 +69,10 @@ export const taxCodeApi = {
 
     delete: async (id, companyId = null) => {
         const url = `${API_BASE_URL}/api/accounting/tax-codes/${id}/delete/${withCompany(companyId)}`;
-        const response = await fetch(url, { method: 'DELETE', headers: getHeaders() });
+        const response = await fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+});
         return handleApiError(response);
     },
 };

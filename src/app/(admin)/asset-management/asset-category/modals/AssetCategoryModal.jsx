@@ -95,7 +95,10 @@ const AssetCategoryModal = ({
     }
   }
 
-  const set = (key, val) => setFormData((f) => ({ ...f, [key]: val }))
+  const set = (key, val) => setFormData((f) => ({
+ ...f,
+[key]: val 
+}))
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -122,9 +125,18 @@ const AssetCategoryModal = ({
   const isCreate = mode === 'create'
 
   const TITLE = {
-    create: { icon: 'solar:add-circle-broken', label: 'Create Asset Category' },
-    edit: { icon: 'solar:pen-2-broken', label: 'Edit Asset Category' },
-    view: { icon: 'solar:eye-broken', label: 'View Asset Category' },
+    create: {
+ icon: 'solar:add-circle-broken',
+label: 'Create Asset Category' 
+},
+    edit: {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Asset Category' 
+},
+    view: {
+ icon: 'solar:eye-broken',
+label: 'View Asset Category' 
+},
   }
   const { icon, label } = TITLE[mode] ?? TITLE.view
 

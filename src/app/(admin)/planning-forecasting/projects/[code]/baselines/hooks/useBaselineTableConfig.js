@@ -61,7 +61,10 @@ export const useBaselineTableConfig = ({ onView, onHistory }) => {
     },
   ], [onView, onHistory])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useBaselineTableConfig

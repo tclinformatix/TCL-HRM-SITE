@@ -69,7 +69,11 @@ const RolePermissionsPage = () => {
     // UI states
     const [expandedFeatures, setExpandedFeatures] = useState(new Set());
     const [selectedPermissions, setSelectedPermissions] = useState(new Set());
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [showRoleList, setShowRoleList] = useState(true);
 
     // Modal states
@@ -91,7 +95,11 @@ const RolePermissionsPage = () => {
     const [companiesToRemove, setCompaniesToRemove] = useState(new Set());
     const [locationsToRemove, setLocationsToRemove] = useState(new Set());
     const [showCompanyAccessModal, setShowCompanyAccessModal] = useState(false);
-    const [modalAlert, setModalAlert] = useState({ show: false, message: '', type: '' });
+    const [modalAlert, setModalAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Add companies and locations data states
     const [companies, setCompanies] = useState([]);
@@ -102,18 +110,37 @@ const RolePermissionsPage = () => {
 
     // Utility functions
     const updateLoadingState = useCallback((key, value) => {
-        setLoadingStates(prev => ({ ...prev, [key]: value }));
+        setLoadingStates(prev => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     // ADD modal-specific alert function
     const showModalAlert = useCallback((message, type) => {
-        setModalAlert({ show: true, message, type });
-        setTimeout(() => setModalAlert({ show: false, message: '', type: '' }), 5000);
+        setModalAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const fetchCompanies = useCallback(async () => {
@@ -1398,7 +1425,11 @@ const RolePermissionsPage = () => {
                 {alert.show && (
                     <Row className="mb-3">
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1462,13 +1493,19 @@ const RolePermissionsPage = () => {
                                                     <p>No roles found with current filters</p>
                                                 </div>
                                             ) : (
-                                                <Row className="g-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <Row className="g-3" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                                     {filteredRoles.map(role => (
                                                         <Col md={6} lg={4} key={role.id}>
                                                             <Card
                                                                 className="cursor-pointer border-2 border-light hover-card h-100"
                                                                 onClick={() => handleRoleSelect(role)}
-                                                                style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                                                style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                                             >
                                                                 <CardBody className="p-3">
                                                                     <div className="d-flex align-items-start">
@@ -1669,7 +1706,10 @@ const RolePermissionsPage = () => {
                                             <p className="text-muted">No features are configured for permission management.</p>
                                         </div>
                                     ) : (
-                                        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                                        <div style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                                             {renderFeatureTree(featureHierarchy)}
                                         </div>
                                     )}
@@ -1863,7 +1903,10 @@ const RolePermissionsPage = () => {
                                     {rolePermissions.length === 0 ? (
                                         <p className="text-muted">No permissions assigned to this role.</p>
                                     ) : (
-                                        <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                        <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                             {rolePermissions.map(permission => (
                                                 <div key={permission.id} className="border rounded p-2 mb-2 bg-light">
                                                     <div className="d-flex justify-content-between align-items-center">
@@ -1910,10 +1953,17 @@ const RolePermissionsPage = () => {
                             Configure Access Company and Locations for Role: {selectedRole?.name}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Modal Alert */}
                         {modalAlert.show && (
-                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                            <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+})} className="mb-3">
                                 {modalAlert.message}
                             </Alert>
                         )}

@@ -80,7 +80,10 @@ const TotalRequisitionsCard = ({
                       variant="primary"
                     />
                   </div>
-                  <span className="text-muted fw-medium fs-10" style={{ minWidth: '24px', textAlign: 'right' }}>
+                  <span className="text-muted fw-medium fs-10" style={{
+ minWidth: '24px',
+textAlign: 'right' 
+}}>
                     {pct}%
                   </span>
                 </div>

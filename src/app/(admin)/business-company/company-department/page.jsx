@@ -106,7 +106,10 @@ const CompanyDepartmentManagementPage = () => {
                         {selectedOption && !disabled && (
                             <span
                                 onClick={handleClear}
-                                style={{ cursor: 'pointer', padding: '2px' }}
+                                style={{
+ cursor: 'pointer',
+padding: '2px' 
+}}
                                 className="text-muted"
                                 title="Clear selection"
                             >
@@ -179,7 +182,10 @@ const CompanyDepartmentManagementPage = () => {
     // Add these new state variables
     const [showScrollIndicator, setShowScrollIndicator] = useState(false);
     const [showSwipeIndicators, setShowSwipeIndicators] = useState(false);
-    const [tableScrollPosition, setTableScrollPosition] = useState({ canScrollLeft: false, canScrollRight: false });
+    const [tableScrollPosition, setTableScrollPosition] = useState({
+ canScrollLeft: false,
+canScrollRight: false 
+});
 
     // Modal states
     const [showAddModal, setShowAddModal] = useState(false);
@@ -252,7 +258,11 @@ const CompanyDepartmentManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Employee assignment states
     const [employees, setEmployees] = useState([]);
@@ -342,7 +352,10 @@ const CompanyDepartmentManagementPage = () => {
         const canScrollLeft = scrollLeft > 0;
         const canScrollRight = scrollLeft < scrollWidth - clientWidth - 1;
 
-        setTableScrollPosition({ canScrollLeft, canScrollRight });
+        setTableScrollPosition({
+ canScrollLeft,
+canScrollRight 
+});
         setShowScrollIndicator(canScrollLeft || canScrollRight);
 
         // Hide scroll indicator after 2 seconds of no scrolling
@@ -359,7 +372,10 @@ const CompanyDepartmentManagementPage = () => {
             const canScrollLeft = scrollLeft > 0;
             const canScrollRight = scrollWidth > clientWidth;
 
-            setTableScrollPosition({ canScrollLeft, canScrollRight });
+            setTableScrollPosition({
+ canScrollLeft,
+canScrollRight 
+});
             setShowSwipeIndicators(canScrollRight || canScrollLeft);
         }
     }, []);
@@ -382,8 +398,16 @@ const CompanyDepartmentManagementPage = () => {
 
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchDepartments = useCallback(async () => {
@@ -1262,7 +1286,11 @@ const CompanyDepartmentManagementPage = () => {
                     hasErrors: Object.keys(bulkErrors).length > 0
                 };
             default:
-                return { count: 0, method: 'Unknown', hasErrors: true };
+                return {
+ count: 0,
+method: 'Unknown',
+hasErrors: true 
+};
         }
     };
 
@@ -1275,7 +1303,10 @@ const CompanyDepartmentManagementPage = () => {
                     <IconifyIcon icon="solar:danger-circle-broken" className="me-2" />
                     {title} ({errors.length})
                 </Alert.Heading>
-                <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                     {errors.map((error, index) => (
                         <div key={index} className="d-flex align-items-start gap-2 mb-1">
                             <IconifyIcon icon="solar:close-circle-broken" className="text-danger mt-1 flex-shrink-0" />
@@ -1482,7 +1513,10 @@ const CompanyDepartmentManagementPage = () => {
     const handleDepartmentChange = (index, field, value) => {
         setBulkDepartments(prev => {
             const updated = [...prev];
-            updated[index] = { ...updated[index], [field]: value };
+            updated[index] = {
+ ...updated[index],
+[field]: value 
+};
             return updated;
         });
 
@@ -1857,7 +1891,11 @@ const CompanyDepartmentManagementPage = () => {
                     </small>
                 </div>
 
-                <div className="dendrogram-scroll" style={{ overflowX: 'auto', overflowY: 'auto', maxHeight: '500px' }}>
+                <div className="dendrogram-scroll" style={{
+ overflowX: 'auto',
+overflowY: 'auto',
+maxHeight: '500px' 
+}}>
                     <svg width={Math.max(800, maxX + 40)} height={Math.max(300, maxY + 40)} className="dendrogram-svg">
                         {/* Connections */}
                         <g className="connections">
@@ -2431,7 +2469,10 @@ const CompanyDepartmentManagementPage = () => {
     const filterOptions = useMemo(() => {
         const companyNames = [...new Set(departments.map(dept => dept.company_name).filter(Boolean))];
         const locationNames = [...new Set(departments.map(dept => dept.location_name).filter(Boolean))];
-        return { companyNames, locationNames };
+        return {
+ companyNames,
+locationNames 
+};
     }, [departments]);
 
     const filteredDepartments = useMemo(() => {
@@ -2590,7 +2631,11 @@ const CompanyDepartmentManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -2951,7 +2996,10 @@ const CompanyDepartmentManagementPage = () => {
                             Department Details - {selectedDepartment?.name}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         {selectedDepartment && (
                             <div>
                                 {/* Basic Information */}
@@ -3386,7 +3434,10 @@ const CompanyDepartmentManagementPage = () => {
                             {currentManager ? 'Change Department Manager' : 'Assign Department Manager'}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '60vh',
+overflowY: 'auto' 
+}}>
                         {managerLoading ? (
                             <div className="text-center py-5">
                                 <div className="spinner-border text-primary" role="status">
@@ -3551,7 +3602,10 @@ const CompanyDepartmentManagementPage = () => {
                             Assign Employees to {selectedDepartment?.name}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Search and Filters */}
                         <Row className="mb-3">
                             <Col md={8}>
@@ -3872,7 +3926,10 @@ const CompanyDepartmentManagementPage = () => {
                             Add New Department
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>
@@ -4048,7 +4105,10 @@ const CompanyDepartmentManagementPage = () => {
                             Edit Department
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>
@@ -4277,7 +4337,11 @@ const CompanyDepartmentManagementPage = () => {
                             Bulk Employee Assignment
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ height: '70vh', maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ height: '70vh',
+maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Company Selection */}
                         <Row className="mb-3">
                             <Col md={12}>
@@ -4401,7 +4465,11 @@ const CompanyDepartmentManagementPage = () => {
                                         </p>
                                     </div>
                                 ) : (
-                                    <div className="table-responsive" style={{ height: '50vh', maxHeight: '50vh', overflowY: 'auto' }}>
+                                    <div className="table-responsive" style={{
+ height: '50vh',
+maxHeight: '50vh',
+overflowY: 'auto' 
+}}>
                                         <table className="table table-hover table-sm align-middle">
                                             <thead className="table-light">
                                                 <tr>
@@ -4516,7 +4584,10 @@ const CompanyDepartmentManagementPage = () => {
                             Bulk Add Departments
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             {/* Input Method Selection - Keep existing code */}
                             <Card className="mb-4">
@@ -4720,7 +4791,10 @@ const CompanyDepartmentManagementPage = () => {
                                                 </h6>
                                             </CardHeader>
                                             <CardBody>
-                                                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <div className="table-responsive" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                                     <table className="table table-sm table-hover">
                                                         <thead className="table-light sticky-top">
                                                             <tr>
@@ -4903,7 +4977,10 @@ const CompanyDepartmentManagementPage = () => {
                                                                         <Form.Group className="mb-3">
                                                                             <Form.Label>Department Types</Form.Label>
                                                                             {getBulkFilteredDepartmentTypes().length > 0 ? (
-                                                                                <div className="border rounded p-2" style={{ maxHeight: '120px', overflowY: 'auto' }}>
+                                                                                <div className="border rounded p-2" style={{
+ maxHeight: '120px',
+overflowY: 'auto' 
+}}>
                                                                                     {getBulkFilteredDepartmentTypes().map(type => (
                                                                                         <Form.Check
                                                                                             key={`${index}-${type.id}`}

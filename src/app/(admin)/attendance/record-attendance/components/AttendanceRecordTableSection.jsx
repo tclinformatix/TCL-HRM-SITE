@@ -174,7 +174,11 @@ const AttendanceRecordTableSection = ({
                 style={{ height: '31px' }}
               />
               {searchInput && (
-                <AppButton variant="outline-secondary" onClick={() => setSearchInput('')} style={{ padding: '2px 6px', height: '31px', borderLeft: 0 }}>
+                <AppButton variant="outline-secondary" onClick={() => setSearchInput('')} style={{
+ padding: '2px 6px',
+height: '31px',
+borderLeft: 0 
+}}>
                   <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
                 </AppButton>
               )}

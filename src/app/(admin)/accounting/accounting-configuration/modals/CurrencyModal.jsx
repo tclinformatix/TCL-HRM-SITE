@@ -71,7 +71,10 @@ const CurrencyModal = ({ show, mode, currency, onHide, onSave, submitting, error
     };
 
     const handleChange = (field, value) => {
-        setFormData(prev => ({ ...prev, [field]: value }));
+        setFormData(prev => ({
+ ...prev,
+[field]: value 
+}));
         // Clear error for this field
         if (validationErrors[field]) {
             setValidationErrors(prev => {

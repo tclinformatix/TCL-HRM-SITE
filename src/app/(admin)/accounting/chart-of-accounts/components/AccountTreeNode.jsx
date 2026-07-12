@@ -64,7 +64,11 @@ const AccountTreeNode = ({
                                 />
                             </Button>
                         ) : (
-                            <span style={{ width: '20px', display: 'inline-block', marginRight: '8px' }}></span>
+                            <span style={{
+ width: '20px',
+display: 'inline-block',
+marginRight: '8px' 
+}}></span>
                         )}
                         <div className="d-flex align-items-center">
                             {isLoading ? (
@@ -72,7 +76,11 @@ const AccountTreeNode = ({
                                     animation="border"
                                     size="sm"
                                     className="text-warning me-2"
-                                    style={{ width: '1.2rem', height: '1.2rem', borderWidth: '1.5px' }}
+                                    style={{
+ width: '1.2rem',
+height: '1.2rem',
+borderWidth: '1.5px' 
+}}
                                 />
                             ) : (
                                 <IconifyIcon
@@ -119,7 +127,11 @@ const AccountTreeNode = ({
                                 variant="soft-success"
                                 size="sm"
                                 className="d-inline-flex align-items-center justify-content-center"
-                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                 onClick={() => onAddChild(account)}
                                 title="Add Child Account"
                             >
@@ -130,7 +142,11 @@ const AccountTreeNode = ({
                             variant="soft-info"
                             size="sm"
                             className="d-inline-flex align-items-center justify-content-center"
-                            style={{ width: '32px', height: '32px', padding: 0 }}
+                            style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                             onClick={() => onView(account)}
                             title="View Details"
                         >
@@ -141,7 +157,11 @@ const AccountTreeNode = ({
                                 variant="soft-warning"
                                 size="sm"
                                 className="d-inline-flex align-items-center justify-content-center"
-                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                 onClick={() => onEdit(account)}
                                 title="Edit Account"
                             >
@@ -153,7 +173,11 @@ const AccountTreeNode = ({
                                 variant="soft-danger"
                                 size="sm"
                                 className="d-inline-flex align-items-center justify-content-center"
-                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                 onClick={() => onDelete(account)}
                                 title="Delete Account"
                             >
@@ -165,7 +189,11 @@ const AccountTreeNode = ({
                                 variant='soft-secondary'
                                 size="sm"
                                 className="d-inline-flex align-items-center justify-content-center"
-                                style={{ width: '32px', height: '32px', padding: 0 }}
+                                style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}
                                 onClick={() => onViewHistory(account)}
                                 disabled={false}
                                 title="View Edit History"

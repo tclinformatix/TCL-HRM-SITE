@@ -24,7 +24,12 @@ import ViewLayerModal from "./components/ViewLayerModal";
 import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 
 const FEATURE_NAME = "erp-signatory-layers";
-const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], can_override: false };
+const EMPTY_FORM_DATA = {
+ name: "",
+layer_number: "",
+employee_ids: [],
+can_override: false 
+};
 
 const SignatoryLayersPage = () => {
     // 1. Permissions
@@ -66,8 +71,14 @@ const SignatoryLayersPage = () => {
         fetchLayersUtils,
         {
             companies: [],
-            engines: { default: [], deps: [company] },
-            employees: { default: [], deps: [company] },
+            engines: {
+ default: [],
+deps: [company] 
+},
+            employees: {
+ default: [],
+deps: [company] 
+},
         },
         {
             companyId: company,
@@ -101,7 +112,12 @@ const SignatoryLayersPage = () => {
 
     const onCompanyChange = useCallback((newCompanyId) => {
         handleCompanyChange(newCompanyId);
-        patchUrl({ company: newCompanyId, engine: "", page: "1", search: "" });
+        patchUrl({
+ company: newCompanyId,
+engine: "",
+page: "1",
+search: "" 
+});
     }, [handleCompanyChange, patchUrl]);
 
     // 4. Fetch Paginated List
@@ -144,7 +160,10 @@ const SignatoryLayersPage = () => {
     const [showRecordHistory, setShowRecordHistory] = useState(false);
 
     const [formData, setFormData] = useState(EMPTY_FORM_DATA);
-    const patchForm = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
+    const patchForm = (patch) => setFormData((prev) => ({
+ ...prev,
+...patch 
+}));
     const resetForm = () => setFormData(EMPTY_FORM_DATA);
 
     const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(company)) || null, [companies, company]);
@@ -346,7 +365,10 @@ const SignatoryLayersPage = () => {
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}
-                    onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: "1" })}
+                    onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: "1" 
+})}
                     onPageChange={(p) => patchUrl({ page: String(p) })}
                     onRowClick={(r) => {
                         if (can.view) {

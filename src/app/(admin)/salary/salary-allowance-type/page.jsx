@@ -61,12 +61,22 @@ const AllowanceTypeManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Constants
     const calculationTypeChoices = [
-        { value: 'FIXED', label: 'Fixed Amount' },
-        { value: 'PERCENTAGE', label: 'Percentage of Base Salary' }
+        {
+ value: 'FIXED',
+label: 'Fixed Amount' 
+},
+        {
+ value: 'PERCENTAGE',
+label: 'Percentage of Base Salary' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -89,8 +99,16 @@ const AllowanceTypeManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -470,7 +488,10 @@ const AllowanceTypeManagementPage = () => {
 
     const handleBulkInputChange = (index, field, value) => {
         setBulkFormData(prev => prev.map((item, i) =>
-            i === index ? { ...item, [field]: value } : item
+            i === index ? {
+ ...item,
+[field]: value 
+} : item
         ));
     };
 
@@ -707,7 +728,11 @@ const AllowanceTypeManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1550,7 +1575,10 @@ const AllowanceTypeManagementPage = () => {
                             Bulk Create Allowance Types
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <div className="mb-3">
                             <Form.Group>
                                 <Form.Label>Company <span className="text-danger">*</span></Form.Label>
@@ -1558,7 +1586,10 @@ const AllowanceTypeManagementPage = () => {
                                     value={bulkFormData[0]?.company || ''}
                                     onChange={(e) => {
                                         const company = e.target.value;
-                                        setBulkFormData(prev => prev.map(item => ({ ...item, company })));
+                                        setBulkFormData(prev => prev.map(item => ({
+ ...item,
+company 
+})));
                                     }}
                                 >
                                     <option value="">Select Company</option>
@@ -1723,14 +1754,20 @@ const AllowanceTypeManagementPage = () => {
                                 label="Active"
                                 name="status"
                                 checked={bulkStatusData.is_active === true}
-                                onChange={() => setBulkStatusData({ ...bulkStatusData, is_active: true })}
+                                onChange={() => setBulkStatusData({
+ ...bulkStatusData,
+is_active: true 
+})}
                             />
                             <Form.Check
                                 type="radio"
                                 label="Inactive"
                                 name="status"
                                 checked={bulkStatusData.is_active === false}
-                                onChange={() => setBulkStatusData({ ...bulkStatusData, is_active: false })}
+                                onChange={() => setBulkStatusData({
+ ...bulkStatusData,
+is_active: false 
+})}
                             />
                         </Form.Group>
 

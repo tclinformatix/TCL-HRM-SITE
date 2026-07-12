@@ -60,7 +60,11 @@ const SalaryGradeManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -82,8 +86,16 @@ const SalaryGradeManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -620,7 +632,11 @@ const SalaryGradeManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1421,7 +1437,10 @@ const SalaryGradeManagementPage = () => {
                                     <Form.Label>Target Company <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
                                         value={cloneData.target_company_id}
-                                        onChange={(e) => setCloneData({ ...cloneData, target_company_id: e.target.value })}
+                                        onChange={(e) => setCloneData({
+ ...cloneData,
+target_company_id: e.target.value 
+})}
                                     >
                                         <option value="">Select Target Company</option>
                                         {companies.map(company => (
@@ -1437,7 +1456,10 @@ const SalaryGradeManagementPage = () => {
                                     <Form.Control
                                         type="text"
                                         value={cloneData.new_grade_code}
-                                        onChange={(e) => setCloneData({ ...cloneData, new_grade_code: e.target.value })}
+                                        onChange={(e) => setCloneData({
+ ...cloneData,
+new_grade_code: e.target.value 
+})}
                                         placeholder="Enter unique grade code"
                                     />
                                 </Form.Group>
@@ -1447,7 +1469,10 @@ const SalaryGradeManagementPage = () => {
                                     <Form.Control
                                         type="text"
                                         value={cloneData.new_grade_name}
-                                        onChange={(e) => setCloneData({ ...cloneData, new_grade_name: e.target.value })}
+                                        onChange={(e) => setCloneData({
+ ...cloneData,
+new_grade_name: e.target.value 
+})}
                                         placeholder="Leave blank to use original name"
                                     />
                                 </Form.Group>
@@ -1510,14 +1535,20 @@ const SalaryGradeManagementPage = () => {
                                 label="Active"
                                 name="status"
                                 checked={bulkStatusData.is_active === true}
-                                onChange={() => setBulkStatusData({ ...bulkStatusData, is_active: true })}
+                                onChange={() => setBulkStatusData({
+ ...bulkStatusData,
+is_active: true 
+})}
                             />
                             <Form.Check
                                 type="radio"
                                 label="Inactive"
                                 name="status"
                                 checked={bulkStatusData.is_active === false}
-                                onChange={() => setBulkStatusData({ ...bulkStatusData, is_active: false })}
+                                onChange={() => setBulkStatusData({
+ ...bulkStatusData,
+is_active: false 
+})}
                             />
                         </Form.Group>
 

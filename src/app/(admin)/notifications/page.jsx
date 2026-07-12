@@ -75,14 +75,54 @@ const notificationAPI = {
 
 const getNotificationConfig = (type) => {
     const configs = {
-        info: { icon: 'ri:information-line', color: 'info', bgColor: 'bg-soft-info', label: 'Info' },
-        success: { icon: 'ri:check-line', color: 'success', bgColor: 'bg-soft-success', label: 'Success' },
-        warning: { icon: 'ri:alert-line', color: 'warning', bgColor: 'bg-soft-warning', label: 'Warning' },
-        error: { icon: 'ri:error-warning-line', color: 'danger', bgColor: 'bg-soft-danger', label: 'Error' },
-        announcement: { icon: 'ri:megaphone-line', color: 'primary', bgColor: 'bg-soft-primary', label: 'Announcement' },
-        reminder: { icon: 'ri:time-line', color: 'secondary', bgColor: 'bg-soft-secondary', label: 'Reminder' },
-        alert: { icon: 'ri:alarm-warning-line', color: 'danger', bgColor: 'bg-soft-danger', label: 'Alert' },
-        system: { icon: 'ri:settings-3-line', color: 'dark', bgColor: 'bg-soft-dark', label: 'System' },
+        info: {
+ icon: 'ri:information-line',
+color: 'info',
+bgColor: 'bg-soft-info',
+label: 'Info' 
+},
+        success: {
+ icon: 'ri:check-line',
+color: 'success',
+bgColor: 'bg-soft-success',
+label: 'Success' 
+},
+        warning: {
+ icon: 'ri:alert-line',
+color: 'warning',
+bgColor: 'bg-soft-warning',
+label: 'Warning' 
+},
+        error: {
+ icon: 'ri:error-warning-line',
+color: 'danger',
+bgColor: 'bg-soft-danger',
+label: 'Error' 
+},
+        announcement: {
+ icon: 'ri:megaphone-line',
+color: 'primary',
+bgColor: 'bg-soft-primary',
+label: 'Announcement' 
+},
+        reminder: {
+ icon: 'ri:time-line',
+color: 'secondary',
+bgColor: 'bg-soft-secondary',
+label: 'Reminder' 
+},
+        alert: {
+ icon: 'ri:alarm-warning-line',
+color: 'danger',
+bgColor: 'bg-soft-danger',
+label: 'Alert' 
+},
+        system: {
+ icon: 'ri:settings-3-line',
+color: 'dark',
+bgColor: 'bg-soft-dark',
+label: 'System' 
+},
     };
     return configs[type] || configs.info;
 };
@@ -312,7 +352,12 @@ const AllNotificationsPage = () => {
     } = useAppNotifications();
 
     const [notifications, setNotifications] = useState([]);
-    const [pagination, setPagination] = useState({ count: 0, total_pages: 0, current_page: 1, page_size: 20 });
+    const [pagination, setPagination] = useState({
+ count: 0,
+total_pages: 0,
+current_page: 1,
+page_size: 20 
+});
     const [loading, setLoading] = useState(true);
     const [selectedNotifications, setSelectedNotifications] = useState(new Set());
     const [currentPage, setCurrentPage] = useState(1);
@@ -429,7 +474,11 @@ const AllNotificationsPage = () => {
                     setNotifications(prev =>
                         prev.map(n =>
                             unreadIds.includes(n.id)
-                                ? { ...n, read: true, read_at: new Date().toISOString() }
+                                ? {
+ ...n,
+read: true,
+read_at: new Date().toISOString() 
+}
                                 : n
                         )
                     );
@@ -452,7 +501,11 @@ const AllNotificationsPage = () => {
                     setCurrentPage(1);
                 } else {
                     setNotifications(prev =>
-                        prev.map(n => ({ ...n, read: true, read_at: new Date().toISOString() }))
+                        prev.map(n => ({
+ ...n,
+read: true,
+read_at: new Date().toISOString() 
+}))
                     );
                 }
             }
@@ -485,7 +538,10 @@ const AllNotificationsPage = () => {
     const handlePageChange = (page) => {
         setCurrentPage(page);
         setSelectedNotifications(new Set());
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     };
 
     if (!isClient) {

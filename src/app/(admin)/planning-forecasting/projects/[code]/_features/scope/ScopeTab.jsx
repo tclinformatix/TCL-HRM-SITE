@@ -10,8 +10,16 @@ import ChangeRequestsPanel from './components/ChangeRequestsPanel'
 import { scopeApi } from './utils/scopeApi'
 
 const SUB_TABS = [
-  { eventKey: 'baselines', label: 'Baselines', icon: 'solar:layers-broken' },
-  { eventKey: 'crs', label: 'Change Requests', icon: 'solar:refresh-square-broken' },
+  {
+ eventKey: 'baselines',
+label: 'Baselines',
+icon: 'solar:layers-broken' 
+},
+  {
+ eventKey: 'crs',
+label: 'Change Requests',
+icon: 'solar:refresh-square-broken' 
+},
 ]
 
 export default function ScopeTab({ projectCode }) {
@@ -32,13 +40,35 @@ export default function ScopeTab({ projectCode }) {
   } = useModuleUtils(
     scopeApi.getUtils,
     {
-      deliverables: { default: {}, deps: [projectCode] },
-      scope_items: { default: {}, deps: [projectCode] },
-      scope_change_requests: { default: {}, deps: [projectCode] },
-      scope_change_line_actions: { default: {}, deps: [projectCode] },
-      scopeItemsList: { default: [], key: 'scope_items', deps: [projectCode] },
-      baseline_status: { default: {}, deps: [projectCode] },
-      change_request_status: { default: {}, deps: [projectCode] },
+      deliverables: {
+ default: {},
+deps: [projectCode] 
+},
+      scope_items: {
+ default: {},
+deps: [projectCode] 
+},
+      scope_change_requests: {
+ default: {},
+deps: [projectCode] 
+},
+      scope_change_line_actions: {
+ default: {},
+deps: [projectCode] 
+},
+      scopeItemsList: {
+ default: [],
+key: 'scope_items',
+deps: [projectCode] 
+},
+      baseline_status: {
+ default: {},
+deps: [projectCode] 
+},
+      change_request_status: {
+ default: {},
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )

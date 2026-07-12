@@ -105,5 +105,8 @@ export const useFiscalPeriodTableConfig = ({
         }
     ], [canUpdate, canDelete, submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

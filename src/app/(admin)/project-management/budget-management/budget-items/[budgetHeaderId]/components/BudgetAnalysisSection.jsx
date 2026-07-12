@@ -484,7 +484,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                 >
                                     {exporting ? (
                                         <>
-                                            <Spinner animation="border" size="sm" className="me-1" style={{ width: '12px', height: '12px' }} />
+                                            <Spinner animation="border" size="sm" className="me-1" style={{
+ width: '12px',
+height: '12px' 
+}} />
                                             Exporting...
                                         </>
                                     ) : (
@@ -538,7 +541,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                     );
                                                 }
 
-                                                const formattedQty = Number(verData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const formattedQty = Number(verData.total_planned_quantity).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
                                                 const isQtyUp = verData.quantity_trend === 'up';
                                                 const isQtyDown = verData.quantity_trend === 'down';
 
@@ -546,7 +552,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-semibold">{formattedQty}</span>
                                                         {(isQtyUp || isQtyDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{
+ width: '20px',
+height: '20px' 
+}}>
                                                                 {isQtyUp && <span className="fw-bold text-success fs-20">+</span>}
                                                                 {isQtyDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
@@ -578,7 +587,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                     );
                                                 }
 
-                                                const formattedCost = Number(verData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const formattedCost = Number(verData.total_planned_cost).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
                                                 const isCostUp = verData.cost_trend === 'up';
                                                 const isCostDown = verData.cost_trend === 'down';
 
@@ -586,7 +598,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-semibold">{formattedCost}</span>
                                                         {(isCostUp || isCostDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{
+ width: '20px',
+height: '20px' 
+}}>
                                                                 {isCostUp && <span className="fw-bold text-success fs-20">+</span>}
                                                                 {isCostDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
@@ -610,7 +625,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                 if (!gtData) {
                                                     return <td key={v.id} className="text-center text-muted font-monospace py-2 fs-12">—</td>;
                                                 }
-                                                const formattedQty = Number(gtData.total_planned_quantity).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const formattedQty = Number(gtData.total_planned_quantity).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
                                                 const isQtyUp = gtData.quantity_trend === 'up';
                                                 const isQtyDown = gtData.quantity_trend === 'down';
 
@@ -618,7 +636,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-bold">{formattedQty}</span>
                                                         {(isQtyUp || isQtyDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{
+ width: '20px',
+height: '20px' 
+}}>
                                                                 {isQtyUp && <span className="fw-bold text-success fs-20">+</span>}
                                                                 {isQtyDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>
@@ -636,7 +657,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                 if (!gtData) {
                                                     return <td key={v.id} className="text-center text-muted font-monospace py-2 fs-12">—</td>;
                                                 }
-                                                const formattedCost = Number(gtData.total_planned_cost).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                                                const formattedCost = Number(gtData.total_planned_cost).toLocaleString(undefined, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
                                                 const isCostUp = gtData.cost_trend === 'up';
                                                 const isCostDown = gtData.cost_trend === 'down';
 
@@ -644,7 +668,10 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                                                     <td key={v.id} className="text-center py-2 font-monospace fs-12 align-middle position-relative">
                                                         <span className="text-dark fw-bold">{formattedCost}</span>
                                                         {(isCostUp || isCostDown) && (
-                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{ width: '20px', height: '20px' }}>
+                                                            <span className="position-absolute end-0 top-50 translate-middle-y me-2 d-inline-flex align-items-center justify-content-center" style={{
+ width: '20px',
+height: '20px' 
+}}>
                                                                 {isCostUp && <span className="fw-bold text-success fs-20">+</span>}
                                                                 {isCostDown && <span className="fw-bold text-danger fs-20">–</span>}
                                                             </span>

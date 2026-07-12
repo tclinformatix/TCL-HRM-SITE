@@ -70,7 +70,11 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
     [onView, onDelete, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'Search by name, code' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'Search by name, code' 
+}
 }
 
 export default useResourceTableConfig

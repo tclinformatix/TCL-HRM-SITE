@@ -9,7 +9,10 @@ export const useItemSubCategoryTableConfig = ({ onView, onDelete, onHistory }) =
         width: 150,
         copyable: true,
         render: (value, record) => (
-          <div className="text-secondary text-wrap fw-semibold font-monospace" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+          <div className="text-secondary text-wrap fw-semibold font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '120px' 
+}}>
             {record.code || '—'}
           </div>
         ),
@@ -20,7 +23,10 @@ export const useItemSubCategoryTableConfig = ({ onView, onDelete, onHistory }) =
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap fw-semibold text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -30,7 +36,10 @@ export const useItemSubCategoryTableConfig = ({ onView, onDelete, onHistory }) =
         label: 'Category Name',
         width: 180,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -68,5 +77,9 @@ export const useItemSubCategoryTableConfig = ({ onView, onDelete, onHistory }) =
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by subcategory name, code...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by subcategory name, code...' 
+}
 }

@@ -52,7 +52,12 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
 
   const handleConfirm = () => {
     if (choice === 'new') {
-      const updates = { tab: 'slips', openDeposit: 'true', direction: '', status: '' }
+      const updates = {
+ tab: 'slips',
+openDeposit: 'true',
+direction: '',
+status: '' 
+}
       if (cheque.bank_account) {
         updates.bank = String(cheque.bank_account)
       }
@@ -81,7 +86,10 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
     <Modal show={show} onHide={onHide} centered size="md">
       <Modal.Header closeButton className="border-0 pb-0">
         <Modal.Title className="d-flex align-items-center gap-2">
-          <div className="bg-info-subtle text-info p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: 38, height: 38 }}>
+          <div className="bg-info-subtle text-info p-2 rounded-circle d-flex align-items-center justify-content-center" style={{
+ width: 38,
+height: 38 
+}}>
             <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-4" />
           </div>
           <div>
@@ -108,7 +116,10 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
                 boxShadow: choice === 'existing' || hoveredCard === 'existing' ? '0 4px 12px rgba(0,0,0,0.05)' : 'none',
               }}
             >
-              <div className="bg-white text-primary rounded-circle p-2 mb-2 d-flex align-items-center justify-content-center shadow-sm" style={{ width: 44, height: 44 }}>
+              <div className="bg-white text-primary rounded-circle p-2 mb-2 d-flex align-items-center justify-content-center shadow-sm" style={{
+ width: 44,
+height: 44 
+}}>
                 <IconifyIcon icon="solar:bill-check-broken" className="fs-3" />
               </div>
               <div className="fw-semibold text-dark fs-14 mb-1">Existing Deposit Slip</div>
@@ -131,7 +142,10 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
                 boxShadow: choice === 'new' || hoveredCard === 'new' ? '0 4px 12px rgba(0,0,0,0.05)' : 'none',
               }}
             >
-              <div className="bg-white text-primary rounded-circle p-2 mb-2 d-flex align-items-center justify-content-center shadow-sm" style={{ width: 44, height: 44 }}>
+              <div className="bg-white text-primary rounded-circle p-2 mb-2 d-flex align-items-center justify-content-center shadow-sm" style={{
+ width: 44,
+height: 44 
+}}>
                 <IconifyIcon icon="solar:add-circle-broken" className="fs-3" />
               </div>
               <div className="fw-semibold text-dark fs-14 mb-1">New Deposit Slip</div>

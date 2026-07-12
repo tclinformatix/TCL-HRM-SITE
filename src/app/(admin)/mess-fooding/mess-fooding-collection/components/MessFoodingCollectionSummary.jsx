@@ -12,7 +12,10 @@ const SummaryCard = ({ title, value, icon, color, onClick }) => (
       <div className="d-flex align-items-center justify-content-between">
         <div>
           <p className="text-muted mb-1 fs-13 fw-medium">{title}</p>
-          <h4 className={`mb-0 text-${color}`}>৳ {Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h4>
+          <h4 className={`mb-0 text-${color}`}>৳ {Number(value).toLocaleString(undefined, {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}</h4>
         </div>
         <div className={`avatar-md bg-soft-${color} text-${color} rounded-circle d-flex align-items-center justify-content-center`}>
           <IconifyIcon icon={icon} fontSize={24} />

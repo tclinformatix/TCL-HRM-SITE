@@ -27,23 +27,63 @@ const ItemFilters = ({
   }, [filters])
 
   const booleanOptions = [
-    { value: 'true', label: 'Yes' },
-    { value: 'false', label: 'No' },
+    {
+ value: 'true',
+label: 'Yes' 
+},
+    {
+ value: 'false',
+label: 'No' 
+},
   ]
 
   const statusOptions = [
-    { value: 'true', label: 'Active' },
-    { value: 'false', label: 'Inactive' },
+    {
+ value: 'true',
+label: 'Active' 
+},
+    {
+ value: 'false',
+label: 'Inactive' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'category_id', label: 'Category', options: categoryOptions },
-    { key: 'sub_category_id', label: 'Sub Category', options: subcategoryOptions },
-    { key: 'is_active', label: 'Status', options: statusOptions },
-    { key: 'is_stock_item', label: 'Stock Item', options: booleanOptions },
-    { key: 'is_service', label: 'Is Service', options: booleanOptions },
-    { key: 'is_producible', label: 'Is Producible', options: booleanOptions },
-    { key: 'is_tool', label: 'Is Tool', options: booleanOptions },
+    {
+ key: 'category_id',
+label: 'Category',
+options: categoryOptions 
+},
+    {
+ key: 'sub_category_id',
+label: 'Sub Category',
+options: subcategoryOptions 
+},
+    {
+ key: 'is_active',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'is_stock_item',
+label: 'Stock Item',
+options: booleanOptions 
+},
+    {
+ key: 'is_service',
+label: 'Is Service',
+options: booleanOptions 
+},
+    {
+ key: 'is_producible',
+label: 'Is Producible',
+options: booleanOptions 
+},
+    {
+ key: 'is_tool',
+label: 'Is Tool',
+options: booleanOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -186,7 +226,10 @@ const ItemFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Item

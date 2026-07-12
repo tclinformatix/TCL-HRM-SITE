@@ -11,7 +11,10 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         width: 140,
         copyable: true,
         render: (value) => (
-          <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-secondary font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '140px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -22,7 +25,10 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         width: 140,
         copyable: true,
         render: (value) => (
-          <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-dark font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '140px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -42,7 +48,10 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Warehouse',
         width: 120,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '120px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '120px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -52,7 +61,10 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Challan',
         width: 90,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '90px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '90px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -62,7 +74,10 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Receive Date',
         width: 100,
         render: (value) => (
-          <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+          <div className="text-wrap text-muted font-monospace" style={{
+ whiteSpace: 'normal',
+minWidth: '100px' 
+}}>
             {value ? new Date(value).toLocaleDateString('en-GB') : '—'}
           </div>
         ),
@@ -133,5 +148,9 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by grn no, po no...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by grn no, po no...' 
+}
 }

@@ -41,7 +41,11 @@ export const useBoqDetailTableConfig = ({
             key: 'work_breakdown_name',
             label: 'Work Breakdown',
             render: (val, row) => (
-                <div style={{ minWidth: 130, maxWidth: 280, whiteSpace: 'normal' }}>
+                <div style={{
+ minWidth: 130,
+maxWidth: 280,
+whiteSpace: 'normal' 
+}}>
                     <span className="fw-medium cursor-pointer">{val}</span>
                     {row.work_breakdown_code && (
                         <div className="d-flex align-items-center gap-1 mt-1">
@@ -56,7 +60,12 @@ export const useBoqDetailTableConfig = ({
             key: 'work_type',
             label: 'Work Type',
             render: (val) => (
-                <div style={{ maxWidth: 150, whiteSpace: 'normal', overflow: 'hidden', textOverflow: 'ellipsis' }} title={val}>
+                <div style={{
+ maxWidth: 150,
+whiteSpace: 'normal',
+overflow: 'hidden',
+textOverflow: 'ellipsis' 
+}} title={val}>
                     {val ?? '—'}
                 </div>
             )
@@ -180,5 +189,8 @@ export const useBoqDetailTableConfig = ({
         },
     ].filter(action => action.visible !== false), [uiPermissions, companyId, boqHeaderId, router, openEditModal, onCreateBudget, openDeleteModal, openRecordHistory, onExportPdf]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

@@ -58,5 +58,8 @@ export const useSignatoryLayerTableConfig = ({
         },
     ], [openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

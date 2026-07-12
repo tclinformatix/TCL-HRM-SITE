@@ -59,5 +59,8 @@ export const useStatementTableConfig = ({ setDetailId }) => {
     [setDetailId]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

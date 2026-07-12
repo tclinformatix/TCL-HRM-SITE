@@ -53,7 +53,11 @@ export const useSkillTableConfig = ({ can, onView, onEdit, onDelete, onHistory }
     [onView, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'Search by name, code' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'Search by name, code' 
+}
 }
 
 export default useSkillTableConfig

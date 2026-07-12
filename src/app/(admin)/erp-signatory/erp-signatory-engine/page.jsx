@@ -217,7 +217,10 @@ const SignatoryEngine = () => {
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}
-                    onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: "1" })}
+                    onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: "1" 
+})}
                     onPageChange={(p) => patchUrl({ page: String(p) })}
                     onRowClick={(r) => {
                         if (can.view) {

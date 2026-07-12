@@ -28,7 +28,11 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
   // Pagination State
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
 
   // Modal States
   const [showModal, setShowModal] = useState(false)
@@ -348,7 +352,10 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
               )}
             </small>
 
-            <div style={{ maxWidth: 320, width: '100%' }}>
+            <div style={{
+ maxWidth: 320,
+width: '100%' 
+}}>
               <InputGroup>
                 <InputGroup.Text className="bg-light border-end-0">
                   <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />

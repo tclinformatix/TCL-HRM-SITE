@@ -978,7 +978,10 @@ const EmployeeDashboardPage = () => {
     };
 
     setPendingFilters(newFilters);
-    setCalendarFilters(prev => ({ ...prev, ...newFilters }));
+    setCalendarFilters(prev => ({
+ ...prev,
+...newFilters 
+}));
     setSelectedDate(today);
 
     fetchEmployeeCalendarWithFilters(newFilters);
@@ -1095,7 +1098,10 @@ const EmployeeDashboardPage = () => {
                   <select
                     className="form-select"
                     value={pendingFilters.month}
-                    onChange={(e) => setPendingFilters(prev => ({ ...prev, month: parseInt(e.target.value) }))}
+                    onChange={(e) => setPendingFilters(prev => ({
+ ...prev,
+month: parseInt(e.target.value) 
+}))}
                   >
                     {generateMonthOptions().map(({ name, value }) => (
                       <option key={value} value={value}>{name}</option>
@@ -1354,31 +1360,56 @@ const EmployeeDashboardPage = () => {
           <div className="row g-2">
             <div className="col-auto">
               <div className="d-flex align-items-center gap-1">
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#dc3545' }}></div>
+                <div style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+backgroundColor: '#dc3545' 
+}}></div>
                 <small>Holiday</small>
               </div>
             </div>
             <div className="col-auto">
               <div className="d-flex align-items-center gap-1">
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#fd7e14' }}></div>
+                <div style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+backgroundColor: '#fd7e14' 
+}}></div>
                 <small>Leave</small>
               </div>
             </div>
             <div className="col-auto">
               <div className="d-flex align-items-center gap-1">
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#0dcaf0' }}></div>
+                <div style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+backgroundColor: '#0dcaf0' 
+}}></div>
                 <small>Salary</small>
               </div>
             </div>
             <div className="col-auto">
               <div className="d-flex align-items-center gap-1">
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#198754' }}></div>
+                <div style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+backgroundColor: '#198754' 
+}}></div>
                 <small>Bonus</small>
               </div>
             </div>
             <div className="col-auto">
               <div className="d-flex align-items-center gap-1">
-                <div style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#6f42c1' }}></div>
+                <div style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+backgroundColor: '#6f42c1' 
+}}></div>
                 <small>Attendance</small>
               </div>
             </div>
@@ -1726,7 +1757,11 @@ const EmployeeDashboardPage = () => {
         // Single manager directly above
         const x = centerX - nodeWidth / 2;
         const y = centerY - verticalSpacing - nodeHeight / 2;
-        positions.set(hierarchyStructure.managers[0].employee_id, { x, y, level: -1 });
+        positions.set(hierarchyStructure.managers[0].employee_id, {
+ x,
+y,
+level: -1 
+});
       } else {
         // Multiple managers distributed equally
         const totalWidth = (managersCount - 1) * horizontalSpacing;
@@ -1764,7 +1799,11 @@ const EmployeeDashboardPage = () => {
         // Single subordinate directly below
         const x = centerX - nodeWidth / 2;
         const y = centerY + (level * verticalSpacing) - nodeHeight / 2;
-        positions.set(subordinatesAtLevel[0].employee_id, { x, y, level });
+        positions.set(subordinatesAtLevel[0].employee_id, {
+ x,
+y,
+level 
+});
       } else {
         // Multiple subordinates distributed equally
         const totalWidth = (subordinatesCount - 1) * horizontalSpacing;
@@ -1894,7 +1933,10 @@ const EmployeeDashboardPage = () => {
               width={svgWidth}
               height={svgHeight}
               viewBox={`${minX} ${minY} ${svgWidth} ${svgHeight}`}
-              style={{ minWidth: '900px', minHeight: '600px' }}
+              style={{
+ minWidth: '900px',
+minHeight: '600px' 
+}}
             >
               {/* Render arrows first (so they appear behind nodes) */}
               {hierarchyStructure.reportingRelationships.map(relationship =>
@@ -2418,7 +2460,10 @@ const EmployeeDashboardPage = () => {
               title: {
                 display: true,
                 text: 'Number of Days',
-                font: { size: 14, weight: 'bold' }
+                font: {
+ size: 14,
+weight: 'bold' 
+}
               }
             },
             x: {
@@ -2755,7 +2800,10 @@ const EmployeeDashboardPage = () => {
               </CardHeader>
               <CardBody>
                 {selectedDateEvents.length > 0 ? (
-                  <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                  <div style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                     {selectedDateEvents.map((event, idx) => (
                       <CalendarEventBadge key={idx} event={event} />
                     ))}
@@ -2794,7 +2842,10 @@ const EmployeeDashboardPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('daily')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}
                 >
@@ -2817,7 +2868,10 @@ const EmployeeDashboardPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('weekly')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}
                 >
@@ -2835,7 +2889,10 @@ const EmployeeDashboardPage = () => {
                 <Card
                   className="h-100 cursor-pointer border-2 hover-card"
                   onClick={() => handleReportTypeSelection('monthly')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                  style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                   onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
                   onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}
                 >
@@ -2872,7 +2929,10 @@ const EmployeeDashboardPage = () => {
               My {reportData?.report_type === 'daily' ? 'Daily' : reportData?.report_type === 'weekly' ? 'Weekly' : reportData?.report_type === 'monthly' ? 'Monthly' : ''} Attendance Report
             </Modal.Title>
           </Modal.Header>
-          <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+          <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
             {reportLoading ? (
               <div className="text-center py-5">
                 <Spinner animation="border" variant="primary" />
@@ -2990,7 +3050,11 @@ const EmployeeDashboardPage = () => {
                             <div className="mt-3">
                               <h6>Notes</h6>
                               <div className="bg-light rounded p-3">
-                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit',
+fontSize: '14px' 
+}}>
                                   {reportData.attendance_data.notes}
                                 </pre>
                               </div>
@@ -3340,7 +3404,10 @@ const EmployeeDashboardPage = () => {
                     No approved payroll runs found for the selected period
                   </Alert>
                 ) : (
-                  <div className="border rounded p-3" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                  <div className="border rounded p-3" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                     {availablePayrollRuns.map((run) => (
                       <div
                         key={run.id}

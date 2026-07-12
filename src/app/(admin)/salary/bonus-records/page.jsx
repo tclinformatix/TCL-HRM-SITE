@@ -93,14 +93,34 @@ const BonusRecordPage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Constants for choices
     const STATUS_CHOICES = [
-        { value: 'PENDING', label: 'Pending Approval', color: 'warning' },
-        { value: 'APPROVED', label: 'Approved', color: 'success' },
-        { value: 'REJECTED', label: 'Rejected', color: 'danger' },
-        { value: 'PAID', label: 'Paid', color: 'info' }
+        {
+ value: 'PENDING',
+label: 'Pending Approval',
+color: 'warning' 
+},
+        {
+ value: 'APPROVED',
+label: 'Approved',
+color: 'success' 
+},
+        {
+ value: 'REJECTED',
+label: 'Rejected',
+color: 'danger' 
+},
+        {
+ value: 'PAID',
+label: 'Paid',
+color: 'info' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -144,8 +164,16 @@ const BonusRecordPage = () => {
     // ==================== API FUNCTIONS ====================
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchCompanies = useCallback(async () => {
@@ -442,7 +470,10 @@ const BonusRecordPage = () => {
 
     const handleEmployeeSelectForForm = (employeeId, type) => {
         if (type === 'create') {
-            const newFormData = { ...formData, employee: employeeId };
+            const newFormData = {
+ ...formData,
+employee: employeeId 
+};
             setFormData(newFormData);
             setCreateEmployeeSearchTerm('');
             setShowCreateEmployeeDropdown(false);
@@ -454,7 +485,10 @@ const BonusRecordPage = () => {
                 setBonusAmountFetched(false);
             }
         } else if (type === 'edit') {
-            const newFormData = { ...formData, employee: employeeId };
+            const newFormData = {
+ ...formData,
+employee: employeeId 
+};
             setFormData(newFormData);
             setEditEmployeeSearchTerm('');
             setShowEditEmployeeDropdown(false);
@@ -961,7 +995,10 @@ const BonusRecordPage = () => {
 
         // Reset bonus amount if either employee or bonus_type is cleared
         if ((name === 'employee' && !value) || (name === 'bonus_type' && !value)) {
-            setFormData(prev => ({ ...prev, bonus_amount: '' }));
+            setFormData(prev => ({
+ ...prev,
+bonus_amount: '' 
+}));
             setBonusAmountFetched(false);
         }
 
@@ -1262,7 +1299,11 @@ const BonusRecordPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1521,7 +1562,10 @@ const BonusRecordPage = () => {
                                                 {showEmployeeFilterDropdown && filteredEmployeesForFilterDropdown.length > 0 && (
                                                     <div
                                                         className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
-                                                        style={{ maxHeight: '250px', overflowY: 'auto' }}
+                                                        style={{
+ maxHeight: '250px',
+overflowY: 'auto' 
+}}
                                                     >
                                                         <div className="list-group list-group-flush">
                                                             {/* All Employees Option */}
@@ -1592,7 +1636,10 @@ const BonusRecordPage = () => {
                                                 {employeeFilter && !showEmployeeFilterDropdown && (
                                                     <div className="position-absolute w-100 mt-1">
                                                         <div className="bg-light rounded p-2 d-flex align-items-center gap-2" style={{ fontSize: '0.75rem' }}>
-                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                                                            <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{
+ width: '24px',
+height: '24px' 
+}}>
                                                                 <IconifyIcon icon="solar:user-broken" className="text-primary" style={{ fontSize: '12px' }} />
                                                             </div>
                                                             <div className="flex-grow-1">
@@ -1961,7 +2008,10 @@ const BonusRecordPage = () => {
                                                             variant="outline-secondary"
                                                             onClick={() => {
                                                                 setCreateEmployeeSearch('');
-                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                                 setShowCreateEmployeeDropdown(false);
                                                             }}
                                                         >
@@ -1977,7 +2027,10 @@ const BonusRecordPage = () => {
                                                 {showCreateEmployeeDropdown && filteredEmployeesForCreate.length > 0 && (
                                                     <div
                                                         className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
-                                                        style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                        style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}
                                                     >
                                                         <div className="list-group list-group-flush">
                                                             {filteredEmployeesForCreate.map((employee) => (
@@ -1987,7 +2040,10 @@ const BonusRecordPage = () => {
                                                                     className={`list-group-item list-group-item-action d-flex align-items-center gap-2 ${formData.employee === employee.employee_id ? 'active' : ''
                                                                         }`}
                                                                     onClick={() => {
-                                                                        const newFormData = { ...formData, employee: employee.employee_id };
+                                                                        const newFormData = {
+ ...formData,
+employee: employee.employee_id 
+};
                                                                         setFormData(newFormData);
                                                                         setCreateEmployeeSearch(`${employee.employee_full_name}`);
                                                                         setShowCreateEmployeeDropdown(false);
@@ -2055,7 +2111,10 @@ const BonusRecordPage = () => {
                                                             size="sm"
                                                             className="text-danger p-0"
                                                             onClick={() => {
-                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                                 setCreateEmployeeSearch('');
                                                             }}
                                                         >
@@ -2278,7 +2337,10 @@ const BonusRecordPage = () => {
                                                             variant="outline-secondary"
                                                             onClick={() => {
                                                                 setEditEmployeeSearch('');
-                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                                 setShowEditEmployeeDropdown(false);
                                                             }}
                                                         >
@@ -2294,7 +2356,10 @@ const BonusRecordPage = () => {
                                                 {showEditEmployeeDropdown && filteredEmployeesForEdit.length > 0 && (
                                                     <div
                                                         className="position-absolute w-100 bg-white border rounded shadow-lg mt-1 z-3"
-                                                        style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                        style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}
                                                     >
                                                         <div className="list-group list-group-flush">
                                                             {filteredEmployeesForEdit.map((employee) => (
@@ -2304,7 +2369,10 @@ const BonusRecordPage = () => {
                                                                     className={`list-group-item list-group-item-action d-flex align-items-center gap-2 ${formData.employee === employee.employee_id ? 'active' : ''
                                                                         }`}
                                                                     onClick={() => {
-                                                                        const newFormData = { ...formData, employee: employee.employee_id };
+                                                                        const newFormData = {
+ ...formData,
+employee: employee.employee_id 
+};
                                                                         setFormData(newFormData);
                                                                         setEditEmployeeSearch(`${employee.employee_full_name}`);
                                                                         setShowEditEmployeeDropdown(false);
@@ -2372,7 +2440,10 @@ const BonusRecordPage = () => {
                                                             size="sm"
                                                             className="text-danger p-0"
                                                             onClick={() => {
-                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                                 setEditEmployeeSearch('');
                                                             }}
                                                         >
@@ -2970,7 +3041,10 @@ const BonusRecordPage = () => {
                                                     <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
                                                     Some Issues Found ({bulkResults.errors.length} errors)
                                                 </h6>
-                                                <div className="mt-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <div className="mt-2" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                                     {bulkResults.errors.map((error, index) => (
                                                         <div key={index} className="small text-dark mb-1 border-bottom pb-1">
                                                             • {error}

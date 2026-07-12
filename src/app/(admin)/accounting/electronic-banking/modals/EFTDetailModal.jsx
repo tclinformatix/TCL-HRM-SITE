@@ -50,7 +50,10 @@ const EFTDetailModal = ({ eftId, onHide, showAlert }) => {
             {eft.generated_content && (
               <>
                 <h6 className="mt-2">Generated file</h6>
-                <pre className="bg-light p-2 rounded small" style={{ maxHeight: 200, overflow: 'auto' }}>{eft.generated_content}</pre>
+                <pre className="bg-light p-2 rounded small" style={{
+ maxHeight: 200,
+overflow: 'auto' 
+}}>{eft.generated_content}</pre>
               </>
             )}
           </>

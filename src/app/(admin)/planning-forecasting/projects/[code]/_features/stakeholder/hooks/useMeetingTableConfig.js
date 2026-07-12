@@ -66,7 +66,10 @@ export const useMeetingTableConfig = ({ can, onView, onEdit, onDelete, onHistory
     [onView, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useMeetingTableConfig

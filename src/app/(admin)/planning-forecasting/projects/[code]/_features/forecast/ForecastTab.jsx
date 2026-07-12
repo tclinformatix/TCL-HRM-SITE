@@ -25,11 +25,31 @@ import DelaysTab from './components/tabs/DelaysTab'
 import MonteCarloTab from './components/tabs/MonteCarloTab'
 
 const SUB_TABS = [
-  { eventKey: 'evm', label: 'EVM & Critical Path', icon: 'solar:speedometer-middle-broken' },
-  { eventKey: 'burn', label: 'Burn / S-Curve', icon: 'solar:chart-2-broken' },
-  { eventKey: 'prediction', label: 'Prediction', icon: 'solar:crown-star-broken' },
-  { eventKey: 'delays', label: 'Delays', icon: 'solar:hourglass-broken' },
-  { eventKey: 'montecarlo', label: 'Monte-Carlo', icon: 'solar:dice-broken' },
+  {
+ eventKey: 'evm',
+label: 'EVM & Critical Path',
+icon: 'solar:speedometer-middle-broken' 
+},
+  {
+ eventKey: 'burn',
+label: 'Burn / S-Curve',
+icon: 'solar:chart-2-broken' 
+},
+  {
+ eventKey: 'prediction',
+label: 'Prediction',
+icon: 'solar:crown-star-broken' 
+},
+  {
+ eventKey: 'delays',
+label: 'Delays',
+icon: 'solar:hourglass-broken' 
+},
+  {
+ eventKey: 'montecarlo',
+label: 'Monte-Carlo',
+icon: 'solar:dice-broken' 
+},
 ]
 
 export default function ForecastTab({ projectCode }) {

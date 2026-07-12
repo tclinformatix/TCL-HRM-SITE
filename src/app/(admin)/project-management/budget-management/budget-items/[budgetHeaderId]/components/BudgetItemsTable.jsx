@@ -7,8 +7,14 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
 import { formatNumber } from '@/utils/numberFormatter'
 
-const formatQty = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
-const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+const formatQty = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
+const formatCost = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
 
 const formatUom = (name, symbol) => {
   if (!name && !symbol) return '—'
@@ -46,9 +52,16 @@ const ActionButton = memo(({ action, record }) => {
       onClick={() => onClick?.(record)}
       disabled={isDisabled || isLoading}
       className="d-inline-flex align-items-center justify-content-center"
-      style={{ width: '32px', height: '32px', padding: 0 }}>
+      style={{
+ width: '32px',
+height: '32px',
+padding: 0 
+}}>
       {isLoading ? (
-        <Spinner animation="border" size="sm" style={{ width: '0.9rem', height: '0.9rem' }} />
+        <Spinner animation="border" size="sm" style={{
+ width: '0.9rem',
+height: '0.9rem' 
+}} />
       ) : (
         icon && <IconifyIcon icon={icon} className="fs-18" />
       )}
@@ -73,19 +86,57 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
       </th>
     </tr>
     <tr>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 40 }}>#</th>
-      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>Item SKU</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'center',
+width: 40 
+}}>#</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+minWidth: 150 
+}}>Item SKU</th>
       <th rowSpan={2} style={thStyle}>Sub-category</th>
       <th rowSpan={2} style={thStyle}>Name</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Quantity</th>
-      <th colSpan={3} style={{ ...thStyle, textAlign: 'center' }}>Unit</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Total Cost</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Consumption</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total Committed Qty</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Available</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'end',
+whiteSpace: 'nowrap' 
+}}>Planned Quantity</th>
+      <th colSpan={3} style={{
+ ...thStyle,
+textAlign: 'center' 
+}}>Unit</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'end',
+whiteSpace: 'nowrap' 
+}}>Unit Price</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'end',
+whiteSpace: 'nowrap' 
+}}>Planned Total Cost</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'end',
+whiteSpace: 'nowrap' 
+}}>Consumption</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'end',
+whiteSpace: 'nowrap' 
+}}>Total Committed Qty</th>
+      <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'end',
+whiteSpace: 'nowrap' 
+}}>Available</th>
       {hasActions && (
-        <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 80 }}>Actions</th>
+        <th rowSpan={2} style={{
+ ...thStyle,
+textAlign: 'center',
+width: 80 
+}}>Actions</th>
       )}
     </tr>
     <tr>
@@ -99,8 +150,16 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
 // Shared table class
 const TABLE_CLASS = 'table table-bordered align-middle mb-0'
 
-const NAME_CELL = { minWidth: 100, whiteSpace: 'normal', wordBreak: 'break-word' }
-const SUBCAT_CELL = { minWidth: 120, maxWidth: '180', whiteSpace: 'normal', }
+const NAME_CELL = {
+ minWidth: 100,
+whiteSpace: 'normal',
+wordBreak: 'break-word' 
+}
+const SUBCAT_CELL = {
+ minWidth: 120,
+maxWidth: '180',
+whiteSpace: 'normal', 
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BudgetItemsTable
@@ -144,7 +203,11 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                   return (
                     <tr key={item.id ?? rowIndex} style={{ verticalAlign: 'middle' }}>
                       <td className="text-muted text-center">{rowIndex}</td>
-                      <td style={{ minWidth: 150, maxWidth: 220, whiteSpace: 'normal' }}>
+                      <td style={{
+ minWidth: 150,
+maxWidth: 220,
+whiteSpace: 'normal' 
+}}>
                         {bi.sku ? (
                           <div className="d-flex align-items-center justify-content-between gap-1">
                             <span className="text-secondary fw-normal fs-14 font-monospace">
@@ -187,11 +250,17 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
         })}
         <tbody>
           <tr className="fw-semibold" style={{ backgroundColor: 'var(--bs-light-bg-subtle)' }}>
-            <td colSpan={4} className="text-end pe-3 text-muted" style={{ fontSize: '0.82rem', letterSpacing: '0.04em' }}>
+            <td colSpan={4} className="text-end pe-3 text-muted" style={{
+ fontSize: '0.82rem',
+letterSpacing: '0.04em' 
+}}>
               Total Quantity
             </td>
             <td className="text-end text-dark">{formatQty(typeTotalQuantity)}</td>
-            <td colSpan={4} className="text-end pe-3 text-muted" style={{ fontSize: '0.82rem', letterSpacing: '0.04em' }}>
+            <td colSpan={4} className="text-end pe-3 text-muted" style={{
+ fontSize: '0.82rem',
+letterSpacing: '0.04em' 
+}}>
               Total Cost
             </td>
             <td className="text-end text-primary">{formatCost(typeTotalCost)}</td>

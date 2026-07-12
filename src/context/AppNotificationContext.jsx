@@ -97,10 +97,18 @@ export const AppNotificationProvider = ({ children }) => {
 
             // Also update data objects if they exist
             setUnreadNotificationsData((prev) =>
-              prev && !Array.isArray(prev) ? { ...prev, results: [newNotif, ...(prev.results || [])], count: (prev.count || 0) + 1 } : prev,
+              prev && !Array.isArray(prev) ? {
+ ...prev,
+results: [newNotif, ...(prev.results || [])],
+count: (prev.count || 0) + 1 
+} : prev,
             )
             setAllNotificationsData((prev) =>
-              prev && !Array.isArray(prev) ? { ...prev, results: [newNotif, ...(prev.results || [])], count: (prev.count || 0) + 1 } : prev,
+              prev && !Array.isArray(prev) ? {
+ ...prev,
+results: [newNotif, ...(prev.results || [])],
+count: (prev.count || 0) + 1 
+} : prev,
             )
           }
         }
@@ -130,10 +138,16 @@ export const AppNotificationProvider = ({ children }) => {
     try {
       const [allResp, unreadResp] = await Promise.all([
         fetch(`${BaseURL}/api/service_notification/notification/fetch-user-notifications/?page=1`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          headers: {
+ Authorization: `Bearer ${token}`,
+'Content-Type': 'application/json' 
+},
         }),
         fetch(`${BaseURL}/api/service_notification/notification/fetch-user-unread-notifications/?page=1`, {
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          headers: {
+ Authorization: `Bearer ${token}`,
+'Content-Type': 'application/json' 
+},
         }),
       ])
 
@@ -207,21 +221,37 @@ export const AppNotificationProvider = ({ children }) => {
         if (markAll) {
           setUnreadNotifications([])
           setUnreadCount(0)
-          setAllNotifications((prev) => prev.map((n) => ({ ...n, read: true, read_at: n.read_at || now })))
+          setAllNotifications((prev) => prev.map((n) => ({
+ ...n,
+read: true,
+read_at: n.read_at || now 
+})))
 
-          setUnreadNotificationsData((prev) => (prev && !Array.isArray(prev) ? { ...prev, results: [], count: 0 } : prev))
+          setUnreadNotificationsData((prev) => (prev && !Array.isArray(prev) ? {
+ ...prev,
+results: [],
+count: 0 
+} : prev))
           setAllNotificationsData((prev) =>
             prev && !Array.isArray(prev)
               ? {
                   ...prev,
-                  results: prev.results.map((n) => ({ ...n, read: true, read_at: n.read_at || now })),
+                  results: prev.results.map((n) => ({
+ ...n,
+read: true,
+read_at: n.read_at || now 
+})),
                 }
               : prev,
           )
         } else {
           setUnreadNotifications((prev) => prev.filter((n) => !notificationIds.includes(n.id)))
           setUnreadCount((prev) => Math.max(0, prev - notificationIds.length))
-          setAllNotifications((prev) => prev.map((n) => (notificationIds.includes(n.id) ? { ...n, read: true, read_at: n.read_at || now } : n)))
+          setAllNotifications((prev) => prev.map((n) => (notificationIds.includes(n.id) ? {
+ ...n,
+read: true,
+read_at: n.read_at || now 
+} : n)))
 
           setUnreadNotificationsData((prev) =>
             prev && !Array.isArray(prev)
@@ -236,7 +266,11 @@ export const AppNotificationProvider = ({ children }) => {
             prev && !Array.isArray(prev)
               ? {
                   ...prev,
-                  results: prev.results.map((n) => (notificationIds.includes(n.id) ? { ...n, read: true, read_at: n.read_at || now } : n)),
+                  results: prev.results.map((n) => (notificationIds.includes(n.id) ? {
+ ...n,
+read: true,
+read_at: n.read_at || now 
+} : n)),
                 }
               : prev,
           )

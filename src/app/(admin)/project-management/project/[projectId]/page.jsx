@@ -120,7 +120,10 @@ const ProjectWorksPage = () => {
         const locationId = formData.project_location;
         if (companyId && locationId) {
             setManagersLoading(true);
-            projectApi.getUtils({ companyId, location_id: locationId })
+            projectApi.getUtils({
+ companyId,
+location_id: locationId 
+})
                 .then(utils => {
                     setManagers(utils.employees || []);
                 })
@@ -133,7 +136,10 @@ const ProjectWorksPage = () => {
 
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => {
-            const updated = { ...prev, [key]: value };
+            const updated = {
+ ...prev,
+[key]: value 
+};
             if (key === 'project_location') {
                 updated.manager = '';
             }

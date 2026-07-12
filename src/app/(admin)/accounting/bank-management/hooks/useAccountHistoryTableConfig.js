@@ -29,7 +29,11 @@ export const useAccountHistoryTableConfig = () => {
           ) : '—'
         ),
       },
-      { key: 'action_note', label: 'Note', render: (v) => <small className="text-muted">{v || '—'}</small> },
+      {
+ key: 'action_note',
+label: 'Note',
+render: (v) => <small className="text-muted">{v || '—'}</small> 
+},
       {
         key: 'acted_at',
         label: 'When',

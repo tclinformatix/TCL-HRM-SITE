@@ -99,7 +99,10 @@ const LeaveBalancesPage = () => {
                         {selectedEmployee && !disabled && (
                             <span
                                 onClick={handleClear}
-                                style={{ cursor: 'pointer', padding: '2px' }}
+                                style={{
+ cursor: 'pointer',
+padding: '2px' 
+}}
                                 className="text-muted"
                                 title="Clear selection"
                             >
@@ -235,12 +238,24 @@ const LeaveBalancesPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // Year options (current year ± 5 years)
@@ -248,7 +263,10 @@ const LeaveBalancesPage = () => {
         const currentYear = new Date().getFullYear();
         const years = [];
         for (let i = currentYear - 2; i <= currentYear + 2; i++) {
-            years.push({ value: i.toString(), label: i.toString() });
+            years.push({
+ value: i.toString(),
+label: i.toString() 
+});
         }
         return years;
     }, []);
@@ -920,7 +938,11 @@ const LeaveBalancesPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1123,7 +1145,10 @@ const LeaveBalancesPage = () => {
                                                     <th style={{ textAlign: "center" }}>Available</th>
                                                     <th style={{ textAlign: "center" }}>Carry Forward</th>
                                                     <th style={{ textAlign: "center" }}>Usage</th>
-                                                    <th style={{ width: '150px', textAlign: "center" }}>Actions</th>
+                                                    <th style={{
+ width: '150px',
+textAlign: "center" 
+}}>Actions</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -1356,7 +1381,10 @@ const LeaveBalancesPage = () => {
                                                 modalMode === 'edit' || emp.employee_company?.toString() === selectedCompany
                                             )}
                                             value={formData.employee}
-                                            onChange={(e) => setFormData({ ...formData, employee: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+employee: e.target.value 
+})}
                                             placeholder={
                                                 modalMode === 'create' && !selectedCompany
                                                     ? 'Select Company First'
@@ -1378,7 +1406,10 @@ const LeaveBalancesPage = () => {
                                         <Form.Label>Leave Policy <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.leave_policy}
-                                            onChange={(e) => setFormData({ ...formData, leave_policy: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+leave_policy: e.target.value 
+})}
                                             disabled={submitting || (modalMode === 'create' && !selectedCompany)}
                                             required
                                         >
@@ -1405,7 +1436,10 @@ const LeaveBalancesPage = () => {
                                         <Form.Label>Year <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.year}
-                                            onChange={(e) => setFormData({ ...formData, year: parseInt(e.target.value) })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+year: parseInt(e.target.value) 
+})}
                                             disabled={submitting}
                                             required
                                         >
@@ -1423,7 +1457,10 @@ const LeaveBalancesPage = () => {
                                         <Form.Control
                                             type="number"
                                             value={formData.total_used_days}
-                                            onChange={(e) => setFormData({ ...formData, total_used_days: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+total_used_days: e.target.value 
+})}
                                             disabled={submitting}
                                             min="0"
                                             placeholder="0"
@@ -1436,7 +1473,10 @@ const LeaveBalancesPage = () => {
                                         <Form.Control
                                             type="number"
                                             value={formData.carry_forward_balance}
-                                            onChange={(e) => setFormData({ ...formData, carry_forward_balance: e.target.value })}
+                                            onChange={(e) => setFormData({
+ ...formData,
+carry_forward_balance: e.target.value 
+})}
                                             disabled={submitting}
                                             min="0"
                                             placeholder="0"
@@ -1796,7 +1836,10 @@ const LeaveBalancesPage = () => {
                                                             </h6>
                                                             <div
                                                                 className="border rounded p-3 bg-light"
-                                                                style={{ maxHeight: '300px', overflowY: 'auto' }}
+                                                                style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}
                                                             >
                                                                 {validationErrors.map((error, index) => (
                                                                     <div key={index} className="mb-3 pb-2 border-bottom">
@@ -1883,7 +1926,10 @@ const LeaveBalancesPage = () => {
                                                     <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
                                                     Some Issues Found
                                                 </h6>
-                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                <div className="mt-2" style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                     {bulkResults.errors.map((error, index) => (
                                                         <div key={index} className="small text-dark mb-1">
                                                             • {error}

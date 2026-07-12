@@ -63,12 +63,24 @@ const SalaryIncrementSignatoryPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const resetForm = () => {
@@ -493,7 +505,11 @@ const SalaryIncrementSignatoryPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -806,7 +822,10 @@ const SalaryIncrementSignatoryPage = () => {
                                         <Form.Control
                                             type="number"
                                             value={formData.signatory_layer}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, signatory_layer: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+signatory_layer: e.target.value 
+}))}
                                             disabled={submitting || !formData.company_id}
                                             placeholder="Enter layer number (1, 2, 3...)"
                                             min="1"
@@ -842,7 +861,10 @@ const SalaryIncrementSignatoryPage = () => {
                                         <span className="ms-2">Loading employees...</span>
                                     </div>
                                 ) : (
-                                    <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                    <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                         {availableEmployees.length === 0 && formData.company_id && (
                                             <small className="text-muted">No available employees found for selected company</small>
                                         )}
@@ -954,7 +976,10 @@ const SalaryIncrementSignatoryPage = () => {
                                             <Form.Control
                                                 type="number"
                                                 value={formData.signatory_layer}
-                                                onChange={(e) => setFormData(prev => ({ ...prev, signatory_layer: e.target.value }))}
+                                                onChange={(e) => setFormData(prev => ({
+ ...prev,
+signatory_layer: e.target.value 
+}))}
                                                 disabled={submitting}
                                                 placeholder="Enter layer number"
                                                 min="1"
@@ -981,7 +1006,10 @@ const SalaryIncrementSignatoryPage = () => {
                                             <span className="ms-2">Loading employees...</span>
                                         </div>
                                     ) : (
-                                        <div style={{ maxHeight: '200px', overflowY: 'auto' }} className="border rounded p-2">
+                                        <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}} className="border rounded p-2">
                                             {availableEmployees.length === 0 && formData.company_id && (
                                                 <small className="text-muted">No available employees found</small>
                                             )}

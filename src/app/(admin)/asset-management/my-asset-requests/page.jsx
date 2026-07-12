@@ -51,8 +51,14 @@ const MyAssetRequestsPage = () => {
     fetchUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      projects: { default: [], deps: [company] },
+      categories: {
+ default: [],
+deps: [company] 
+},
+      projects: {
+ default: [],
+deps: [company] 
+},
       asset_status: {},
       request_type: {},
     },
@@ -117,7 +123,10 @@ const MyAssetRequestsPage = () => {
 
   const handleCategoryFilterChange = useCallback(
     (value) => {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      patchUrl({
+ category_id: value,
+page: '1' 
+}, ['sub_category_id'])
     },
     [patchUrl]
   )
@@ -249,7 +258,10 @@ const MyAssetRequestsPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={recordActions.handleView}
               rowClassName="entity-list-row cursor-pointer"

@@ -25,7 +25,12 @@ const AutoSizingTextarea = ({ value, onChange, disabled, className, style }) => 
         e.currentTarget.style.height = 'auto'
         e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`
       }}
-      style={{ resize: 'none', overflow: 'hidden', minHeight: '2.5rem', ...style }}
+      style={{
+ resize: 'none',
+overflow: 'hidden',
+minHeight: '2.5rem',
+...style 
+}}
     />
   )
 }
@@ -84,7 +89,10 @@ export const useTopSheetTableConfig = ({
                 onChange={(e) => setEditParticulars(e.target.value)}
                 disabled={rowUpdating}
                 className="bg-light border-primary"
-                style={{ minWidth: '150px', whiteSpace: 'pre-wrap' }}
+                style={{
+ minWidth: '150px',
+whiteSpace: 'pre-wrap' 
+}}
               />
             )
           }
@@ -126,7 +134,10 @@ export const useTopSheetTableConfig = ({
                 onChange={(e) => setEditRemarks(e.target.value)}
                 disabled={rowUpdating}
                 className="bg-light border-primary"
-                style={{ minWidth: '150px', whiteSpace: 'pre-wrap' }}
+                style={{
+ minWidth: '150px',
+whiteSpace: 'pre-wrap' 
+}}
               />
             )
           }
@@ -185,6 +196,9 @@ export const useTopSheetTableConfig = ({
     [permissions, editingRowId, rowUpdating, handleSaveRow, handleCancelEdit, handleStartEdit, setSelectedHeaderId, setShowHistoryModal],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 export default useTopSheetTableConfig

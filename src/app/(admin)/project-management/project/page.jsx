@@ -49,7 +49,10 @@ export default function ProjectPage() {
 
   // 2. Fetch Lookups (Utils) with Chained Dependencies
   const fetchProjectUtils = async (companyId, locationId) => {
-    return projectApi.getUtils({ companyId, location_id: locationId })
+    return projectApi.getUtils({
+ companyId,
+location_id: locationId 
+})
   }
 
   const {
@@ -63,11 +66,23 @@ export default function ProjectPage() {
     fetchProjectUtils,
     {
       companies: [],
-      location: { default: [], deps: [company] },
-      project_types: { default: [], deps: [company] },
-      employees: { default: [], deps: [company, activeFilters?.location_id] },
+      location: {
+ default: [],
+deps: [company] 
+},
+      project_types: {
+ default: [],
+deps: [company] 
+},
+      employees: {
+ default: [],
+deps: [company, activeFilters?.location_id] 
+},
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // 3. Fetch Paginated List with project_code mapping for row actions compatibility
@@ -217,7 +232,10 @@ export default function ProjectPage() {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={recordActions.handleView}

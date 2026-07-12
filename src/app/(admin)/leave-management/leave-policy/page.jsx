@@ -84,12 +84,24 @@ const LeavePoliciesPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // API Functions
@@ -449,7 +461,11 @@ const LeavePoliciesPage = () => {
 
                 {/* Alert */}
                 {alert.show && (
-                    <Alert variant={alert.type} onClose={() => setAlert({ show: false, message: '', type: '' })} dismissible>
+                    <Alert variant={alert.type} onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})} dismissible>
                         {alert.message}
                     </Alert>
                 )}
@@ -1057,7 +1073,10 @@ const LeavePoliciesPage = () => {
                                                         type="number"
                                                         min="0"
                                                         value={formData.employee_eligibilty || ''}
-                                                        onChange={(e) => setFormData({ ...formData, employee_eligibilty: parseInt(e.target.value) || null })}
+                                                        onChange={(e) => setFormData({
+ ...formData,
+employee_eligibilty: parseInt(e.target.value) || null 
+})}
                                                         placeholder="Months after joining"
                                                     />
                                                     <Form.Text className="text-muted">
@@ -1074,7 +1093,10 @@ const LeavePoliciesPage = () => {
                                                         type="number"
                                                         min="1"
                                                         value={formData.encashment_requests_per_year || 2}
-                                                        onChange={(e) => setFormData({ ...formData, encashment_requests_per_year: parseInt(e.target.value) || 2 })}
+                                                        onChange={(e) => setFormData({
+ ...formData,
+encashment_requests_per_year: parseInt(e.target.value) || 2 
+})}
                                                         placeholder="Number of requests"
                                                     />
                                                     <Form.Text className="text-muted">
@@ -1093,7 +1115,10 @@ const LeavePoliciesPage = () => {
                                                         type="number"
                                                         min="0"
                                                         value={formData.number_of_days || ''}
-                                                        onChange={(e) => setFormData({ ...formData, number_of_days: parseInt(e.target.value) || null })}
+                                                        onChange={(e) => setFormData({
+ ...formData,
+number_of_days: parseInt(e.target.value) || null 
+})}
                                                         placeholder="Days to work"
                                                     />
                                                     <Form.Text className="text-muted">
@@ -1110,7 +1135,10 @@ const LeavePoliciesPage = () => {
                                                         type="number"
                                                         min="0"
                                                         value={formData.leave_earned_for_number_of_days || ''}
-                                                        onChange={(e) => setFormData({ ...formData, leave_earned_for_number_of_days: parseInt(e.target.value) || null })}
+                                                        onChange={(e) => setFormData({
+ ...formData,
+leave_earned_for_number_of_days: parseInt(e.target.value) || null 
+})}
                                                         placeholder="Days earned"
                                                     />
                                                     <Form.Text className="text-muted">
@@ -1134,12 +1162,18 @@ const LeavePoliciesPage = () => {
                                                         onChange={(e) => {
                                                             const value = e.target.value;
                                                             if (value === '' || value === null) {
-                                                                setFormData({ ...formData, encashment_policy: 10 });
+                                                                setFormData({
+ ...formData,
+encashment_policy: 10 
+});
                                                             } else {
                                                                 const numValue = parseFloat(value);
                                                                 // Round to 2 decimal places
                                                                 const roundedValue = Math.round(numValue * 100) / 100;
-                                                                setFormData({ ...formData, encashment_policy: roundedValue });
+                                                                setFormData({
+ ...formData,
+encashment_policy: roundedValue 
+});
                                                             }
                                                         }}
                                                         onBlur={(e) => {
@@ -1171,11 +1205,17 @@ const LeavePoliciesPage = () => {
                                                         onChange={(e) => {
                                                             const value = e.target.value;
                                                             if (value === '' || value === null) {
-                                                                setFormData({ ...formData, max_earned_leave_balance: null });
+                                                                setFormData({
+ ...formData,
+max_earned_leave_balance: null 
+});
                                                             } else {
                                                                 const numValue = parseInt(value);
                                                                 if (numValue > 0) {
-                                                                    setFormData({ ...formData, max_earned_leave_balance: numValue });
+                                                                    setFormData({
+ ...formData,
+max_earned_leave_balance: numValue 
+});
                                                                 }
                                                             }
                                                         }}

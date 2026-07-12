@@ -9,12 +9,28 @@ import ChangesTable from './ChangesTable'
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 const ACTION_CONFIG = {
-  CREATE: { variant: 'success', icon: 'solar:add-circle-bold', label: 'Create' },
-  UPDATE: { variant: 'primary', icon: 'solar:pen-2-bold', label: 'Update' },
-  DELETE: { variant: 'danger', icon: 'solar:trash-bin-minimalistic-bold', label: 'Delete' },
+  CREATE: {
+ variant: 'success',
+icon: 'solar:add-circle-bold',
+label: 'Create' 
+},
+  UPDATE: {
+ variant: 'primary',
+icon: 'solar:pen-2-bold',
+label: 'Update' 
+},
+  DELETE: {
+ variant: 'danger',
+icon: 'solar:trash-bin-minimalistic-bold',
+label: 'Delete' 
+},
 }
 
-const getActionConfig = (action) => ACTION_CONFIG[action?.toUpperCase()] ?? { variant: 'secondary', icon: 'solar:history-bold', label: action }
+const getActionConfig = (action) => ACTION_CONFIG[action?.toUpperCase()] ?? {
+ variant: 'secondary',
+icon: 'solar:history-bold',
+label: action 
+}
 
 const formatTimestamp = (ts) => {
   if (!ts) return '—'
@@ -30,12 +46,18 @@ const HistoryRecord = ({ record, isExpanded, onToggle }) => {
       <div
         className="d-flex align-items-center justify-content-between px-3 py-2 bg-light"
         onClick={onToggle}
-        style={{ cursor: 'pointer', userSelect: 'none' }}>
+        style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}>
         <div className="d-flex align-items-center gap-2 flex-wrap">
           {/* Expand chevron */}
           <IconifyIcon
             icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-            style={{ fontSize: '0.8rem', color: '#6c757d' }}
+            style={{
+ fontSize: '0.8rem',
+color: '#6c757d' 
+}}
           />
 
           {/* Action badge */}

@@ -79,21 +79,45 @@ const SalaryIncrementApprovalsPage = () => {
     const [effectiveRecommendations, setEffectiveRecommendations] = useState(null);
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState('');
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+}
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const formatCurrency = (amount) => {
@@ -728,7 +752,11 @@ const SalaryIncrementApprovalsPage = () => {
                 />
 
                 {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                    <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                         {alert.message}
                     </Alert>
                 )}

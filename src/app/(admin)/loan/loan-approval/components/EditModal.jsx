@@ -53,7 +53,10 @@ const EditModal = ({
                                 type="number"
                                 step="0.01"
                                 value={editFormData.loan_amount}
-                                onChange={(e) => setEditFormData({ ...editFormData, loan_amount: e.target.value })}
+                                onChange={(e) => setEditFormData({
+ ...editFormData,
+loan_amount: e.target.value 
+})}
                                 placeholder="Enter loan amount"
                                 required
                             />
@@ -67,7 +70,10 @@ const EditModal = ({
                             <Form.Control
                                 type="date"
                                 value={editFormData.loan_date}
-                                onChange={(e) => setEditFormData({ ...editFormData, loan_date: e.target.value })}
+                                onChange={(e) => setEditFormData({
+ ...editFormData,
+loan_date: e.target.value 
+})}
                                 required
                             />
                         </Form.Group>
@@ -79,7 +85,10 @@ const EditModal = ({
                                 as="textarea"
                                 rows={3}
                                 value={editFormData.remarks}
-                                onChange={(e) => setEditFormData({ ...editFormData, remarks: e.target.value })}
+                                onChange={(e) => setEditFormData({
+ ...editFormData,
+remarks: e.target.value 
+})}
                                 placeholder="Additional remarks"
                             />
                         </Form.Group>

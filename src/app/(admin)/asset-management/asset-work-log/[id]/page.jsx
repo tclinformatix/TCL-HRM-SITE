@@ -132,7 +132,10 @@ const AssetWorkLogDetailsPage = () => {
   }, [log])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSave = useCallback(async () => {
@@ -206,17 +209,26 @@ const AssetWorkLogDetailsPage = () => {
   }, [companyQueryId, router])
 
   const projectDropdownOptions = useMemo(
-    () => projects.map((item) => ({ value: String(item.project_code), label: item.project_name })),
+    () => projects.map((item) => ({
+ value: String(item.project_code),
+label: item.project_name 
+})),
     [projects],
   )
 
   const costCenterDropdownOptions = useMemo(
-    () => costCenters.map((item) => ({ value: String(item.id), label: item.cost_center_name })),
+    () => costCenters.map((item) => ({
+ value: String(item.id),
+label: item.cost_center_name 
+})),
     [costCenters],
   )
 
   const operatorDropdownOptions = useMemo(
-    () => operators.map((item) => ({ value: String(item.id), label: item.operator_name || `Operator ID: ${item.id}` })),
+    () => operators.map((item) => ({
+ value: String(item.id),
+label: item.operator_name || `Operator ID: ${item.id}` 
+})),
     [operators],
   )
 

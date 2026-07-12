@@ -85,12 +85,21 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
     [entities],
   )
 
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }))
+  const set = (field) => (e) => setForm((f) => ({
+ ...f,
+[field]: e.target.value 
+}))
 
-  const addAllocRow = () => setAllocations((a) => [...a, { reference: '', allocated_amount: '' }])
+  const addAllocRow = () => setAllocations((a) => [...a, {
+ reference: '',
+allocated_amount: '' 
+}])
   const removeAllocRow = (i) => setAllocations((a) => a.filter((_, idx) => idx !== i))
   const setAllocField = (i, field, value) =>
-    setAllocations((a) => a.map((row, idx) => (idx === i ? { ...row, [field]: value } : row)))
+    setAllocations((a) => a.map((row, idx) => (idx === i ? {
+ ...row,
+[field]: value 
+} : row)))
 
   const amount = parseFloat(form.amount) || 0
 
@@ -117,7 +126,10 @@ const ReceiptModal = ({ show, companyId, bankAccounts = [], onHide, onSaved, sho
       narration: form.narration,
       allocations: allocations
         .filter((a) => (parseFloat(a.allocated_amount) || 0) > 0)
-        .map((a) => ({ reference: a.reference, allocated_amount: parseFloat(a.allocated_amount) || 0 })),
+        .map((a) => ({
+ reference: a.reference,
+allocated_amount: parseFloat(a.allocated_amount) || 0 
+})),
     }
 
     try {

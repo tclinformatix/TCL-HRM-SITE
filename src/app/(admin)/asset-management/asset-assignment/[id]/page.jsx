@@ -246,7 +246,10 @@ const AssetAssignmentDetailsPage = () => {
                         <UniversalSearchableDropdown
                           options={assetOptions}
                           value={editForm.asset}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, asset: e.target.value }))}
+                          onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+asset: e.target.value 
+}))}
                           placeholder="Select asset..."
                           showIcon={false}
                           disabled={true}
@@ -257,7 +260,10 @@ const AssetAssignmentDetailsPage = () => {
                         <UniversalSearchableDropdown
                           options={operatorOptions}
                           value={editForm.operator}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, operator: e.target.value }))}
+                          onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+operator: e.target.value 
+}))}
                           placeholder="Select operator..."
                           showIcon={false}
                           disabled={true}
@@ -268,7 +274,10 @@ const AssetAssignmentDetailsPage = () => {
                         label="Assigned From"
                         type="date"
                         value={editForm.assigned_from}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, assigned_from: e.target.value }))}
+                        onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+assigned_from: e.target.value 
+}))}
                         disabled={savingEdit}
                         xl={3} lg={4} md={6} sm={12}
                       />
@@ -277,7 +286,10 @@ const AssetAssignmentDetailsPage = () => {
                         label="Assigned To"
                         type="date"
                         value={editForm.assigned_to}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, assigned_to: e.target.value }))}
+                        onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+assigned_to: e.target.value 
+}))}
                         disabled={savingEdit}
                         xl={3} lg={4} md={6} sm={12}
                       />
@@ -286,7 +298,10 @@ const AssetAssignmentDetailsPage = () => {
                         <UniversalSearchableDropdown
                           options={locationOptions}
                           value={editForm.location}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, location: e.target.value }))}
+                          onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+location: e.target.value 
+}))}
                           placeholder="Select location..."
                           showIcon={false}
                           isClearable
@@ -297,7 +312,10 @@ const AssetAssignmentDetailsPage = () => {
                         <UniversalSearchableDropdown
                           options={projectOptions}
                           value={editForm.project}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, project: e.target.value }))}
+                          onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+project: e.target.value 
+}))}
                           placeholder="Select project..."
                           showIcon={false}
                           isClearable
@@ -308,7 +326,10 @@ const AssetAssignmentDetailsPage = () => {
                         label="Condition"
                         type="text"
                         value={editForm.condition}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, condition: e.target.value }))}
+                        onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+condition: e.target.value 
+}))}
                         disabled={savingEdit}
                         xl={3} lg={4} md={6} sm={12}
                       />
@@ -318,7 +339,10 @@ const AssetAssignmentDetailsPage = () => {
                           as="textarea"
                           rows={3}
                           value={editForm.notes}
-                          onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
+                          onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+notes: e.target.value 
+}))}
                           disabled={savingEdit}
                         />
                       </DetailsFormField>

@@ -31,12 +31,36 @@ const AllAssetRequestFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'category_id', label: 'Category', options: categoryOptions },
-    { key: 'sub_category_id', label: 'Sub Category', options: subCategoryOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'request_type', label: 'Request Type', options: requestTypeOptions },
-    { key: 'project_code', label: 'Project', options: projectOptions },
-    { key: 'employee_id', label: 'Requester (Employee)', options: employeeOptions },
+    {
+ key: 'category_id',
+label: 'Category',
+options: categoryOptions 
+},
+    {
+ key: 'sub_category_id',
+label: 'Sub Category',
+options: subCategoryOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'request_type',
+label: 'Request Type',
+options: requestTypeOptions 
+},
+    {
+ key: 'project_code',
+label: 'Project',
+options: projectOptions 
+},
+    {
+ key: 'employee_id',
+label: 'Requester (Employee)',
+options: employeeOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

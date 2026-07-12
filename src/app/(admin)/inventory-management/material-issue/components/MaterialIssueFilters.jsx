@@ -31,18 +31,52 @@ const MaterialIssueFilters = ({
   }, [filters])
 
   const reversedOptions = [
-    { value: 'true', label: 'Reversed Only' },
-    { value: 'false', label: 'Active (Not Reversed)' },
+    {
+ value: 'true',
+label: 'Reversed Only' 
+},
+    {
+ value: 'false',
+label: 'Active (Not Reversed)' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'project', label: 'Project', options: projectOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'requisition', label: 'Requisition', options: requisitionOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
-    { key: 'date_from', label: 'Date From', options: [] },
-    { key: 'date_to', label: 'Date To', options: [] },
+    {
+ key: 'project',
+label: 'Project',
+options: projectOptions 
+},
+    {
+ key: 'warehouse',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'requisition',
+label: 'Requisition',
+options: requisitionOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'is_reversed',
+label: 'Reversed',
+options: reversedOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: [] 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: [] 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -195,13 +229,19 @@ const MaterialIssueFilters = ({
                 <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
                 Create Material Issue
               </Dropdown.Toggle>
-              <Dropdown.Menu className="shadow-lg border-0 rounded-3 py-2 px-2" style={{ minWidth: '260px', marginTop: '6px' }}>
+              <Dropdown.Menu className="shadow-lg border-0 rounded-3 py-2 px-2" style={{
+ minWidth: '260px',
+marginTop: '6px' 
+}}>
                 <Dropdown.Item
                   onClick={() => onCreateClick('free-form')}
                   className="rounded-2 py-2 px-3 mb-1 d-flex align-items-start gap-2 text-wrap"
                   style={{ whiteSpace: 'normal' }}
                 >
-                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
+                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{
+ width: '28px',
+height: '28px' 
+}}>
                     <IconifyIcon icon="solar:document-broken" className="fs-18 text-primary" />
                   </div>
                   <div className="d-flex flex-column text-start">
@@ -216,7 +256,10 @@ const MaterialIssueFilters = ({
                   className="rounded-2 py-2 px-3 d-flex align-items-start gap-2 text-wrap"
                   style={{ whiteSpace: 'normal' }}
                 >
-                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
+                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{
+ width: '28px',
+height: '28px' 
+}}>
                     <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
                   </div>
                   <div className="d-flex flex-column text-start">

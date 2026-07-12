@@ -161,7 +161,10 @@ export const messFoodingCollectionApi = {
     }
     if (!filename) filename = 'bulk_upload_template.xlsx'
 
-    return { blob, filename }
+    return {
+ blob,
+filename 
+}
   },
   
   exportPdf: async (params) => {
@@ -189,7 +192,10 @@ export const messFoodingCollectionApi = {
     }
     if (!filename) filename = 'mess_fooding_collection.pdf'
 
-    return { blob, filename }
+    return {
+ blob,
+filename 
+}
   },
 
   getDisbursementSummary: async (params = {}) => {

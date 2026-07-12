@@ -53,7 +53,11 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
   const pollRef = useRef(null)
 
   const loadPredictions = useCallback(async () => {
-    const d = await predictionApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL, status: 'active' }).catch(() => null)
+    const d = await predictionApi.list({
+ scope: projectCode,
+scope_level: SCOPE_LEVEL,
+status: 'active' 
+}).catch(() => null)
     const rows = d?.results || []
     // keep the most recent active row per target
     const byTarget = {}
@@ -64,7 +68,10 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
   const loadInsights = useCallback(async () => {
     setInsightsLoading(true)
     try {
-      const d = await insightApi.list({ scope: projectCode, scope_level: SCOPE_LEVEL }).catch(() => null)
+      const d = await insightApi.list({
+ scope: projectCode,
+scope_level: SCOPE_LEVEL 
+}).catch(() => null)
       setInsights(d?.results || [])
     } finally {
       setInsightsLoading(false)
@@ -98,7 +105,11 @@ const AiInsightsTab = ({ projectCode, can: parentCan }) => {
   const runPrediction = useCallback(async (target) => {
     setRunning(target)
     try {
-      await predictionApi.predict({ target, scope_ref: projectCode, scope_level: SCOPE_LEVEL })
+      await predictionApi.predict({
+ target,
+scope_ref: projectCode,
+scope_level: SCOPE_LEVEL 
+})
       showToast('Prediction queued — refreshing shortly…', 'info')
       // No task id is returned (async worker creates the new active row) → poll the list a few times.
       let tries = 0

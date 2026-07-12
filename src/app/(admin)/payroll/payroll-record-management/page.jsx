@@ -85,7 +85,11 @@ const PayrollRecordManagementPage = () => {
     const [submitting, setSubmitting] = useState(false);
 
     // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Active tab
     const [activeTab, setActiveTab] = useState('records');
@@ -100,8 +104,16 @@ const PayrollRecordManagementPage = () => {
     // ==================== API FUNCTIONS ====================
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const fetchPayrollRunRecords = useCallback(async (payrollRunId) => {
@@ -325,7 +337,10 @@ const PayrollRecordManagementPage = () => {
 
     const formatCurrency = (amount) => {
         if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return `৳${parseFloat(amount).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}`;
     };
 
     const getPaymentStatusColor = (isPaid) => {
@@ -487,13 +502,21 @@ const PayrollRecordManagementPage = () => {
 
     useEffect(() => {
         if (!filters.companyId) {
-            setFilters(prev => ({ ...prev, locationId: '', payrollRunId: '', employeeId: '' }));
+            setFilters(prev => ({
+ ...prev,
+locationId: '',
+payrollRunId: '',
+employeeId: '' 
+}));
         }
     }, [filters.companyId]);
 
     useEffect(() => {
         if (!filters.locationId) {
-            setFilters(prev => ({ ...prev, employeeId: '' }));
+            setFilters(prev => ({
+ ...prev,
+employeeId: '' 
+}));
         }
     }, [filters.locationId]);
 
@@ -545,7 +568,11 @@ const PayrollRecordManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1349,14 +1376,20 @@ const PayrollRecordManagementPage = () => {
                                             <IconifyIcon
                                                 icon="solar:magnifer-broken"
                                                 className="position-absolute top-50 translate-middle-y text-muted"
-                                                style={{ left: '0.75rem', fontSize: '16px' }}
+                                                style={{
+ left: '0.75rem',
+fontSize: '16px' 
+}}
                                             />
                                             {recordsSearchTerm && (
                                                 <AppButton
                                                     variant="link"
                                                     size="sm"
                                                     className="position-absolute top-50 translate-middle-y p-0 text-muted"
-                                                    style={{ right: '0.5rem', fontSize: '14px' }}
+                                                    style={{
+ right: '0.5rem',
+fontSize: '14px' 
+}}
                                                     onClick={() => setRecordsSearchTerm('')}
                                                     title="Clear search"
                                                 >
@@ -1453,25 +1486,60 @@ const PayrollRecordManagementPage = () => {
                                                 boxShadow: '0 2px 2px -1px rgba(0, 0, 0, 0.1)'  // Add shadow to sticky header
                                             }}>
                                                 <tr>
-                                                    <th style={{ minWidth: '150px', position: 'sticky', left: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Employee</th>
+                                                    <th style={{
+ minWidth: '150px',
+position: 'sticky',
+left: 0,
+backgroundColor: 'var(--bs-table-bg)',
+zIndex: 11 
+}}>Employee</th>
                                                     <th style={{ minWidth: '150px' }}>Location</th>
                                                     <th style={{ minWidth: '120px' }}>Department</th>
                                                     <th style={{ minWidth: '120px' }}>Designation</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Salary</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Gross Pay</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Deductions</th>
-                                                    <th style={{ minWidth: '120px', textAlign: 'right' }}>Net Wages</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Days Worked</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Absent</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>OT Hours</th>
-                                                    <th style={{ minWidth: '100px', textAlign: 'center' }}>Status</th>
+                                                    <th style={{
+ minWidth: '120px',
+textAlign: 'right' 
+}}>Gross Salary</th>
+                                                    <th style={{
+ minWidth: '120px',
+textAlign: 'right' 
+}}>Gross Pay</th>
+                                                    <th style={{
+ minWidth: '120px',
+textAlign: 'right' 
+}}>Deductions</th>
+                                                    <th style={{
+ minWidth: '120px',
+textAlign: 'right' 
+}}>Net Wages</th>
+                                                    <th style={{
+ minWidth: '100px',
+textAlign: 'center' 
+}}>Days Worked</th>
+                                                    <th style={{
+ minWidth: '100px',
+textAlign: 'center' 
+}}>Absent</th>
+                                                    <th style={{
+ minWidth: '100px',
+textAlign: 'center' 
+}}>OT Hours</th>
+                                                    <th style={{
+ minWidth: '100px',
+textAlign: 'center' 
+}}>Status</th>
                                                     {/* <th style={{ minWidth: '80px', textAlign: 'center', position: 'sticky', right: 0, backgroundColor: 'var(--bs-table-bg)', zIndex: 11 }}>Actions</th> */}
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 {filteredModalRecords.map((record, index) => (
                                                     <tr key={record.id}>
-                                                        <td style={{ position: 'sticky', left: 0, backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)', zIndex: 9 }}>
+                                                        <td style={{
+ position: 'sticky',
+left: 0,
+backgroundColor: index % 2 === 0 ? 'var(--bs-table-striped-bg)' : 'var(--bs-table-bg)',
+zIndex: 9 
+}}>
                                                             <div className="fw-medium">{record.employee_name}</div>
                                                             <small className="text-muted">ID: {record.employee_id_display}</small>
                                                         </td>

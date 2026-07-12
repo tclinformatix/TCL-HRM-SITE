@@ -60,5 +60,8 @@ export const useMessFoodingHeaderTableConfig = ({
     [can, deleteConfirmModal, setSelected, setDeleteError, router],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

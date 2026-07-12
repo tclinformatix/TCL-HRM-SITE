@@ -17,7 +17,10 @@ const InstantiateTemplateModal = ({ show, onHide, scheduleId, onSuccess }) => {
     if (!show) return
     setTpl('')
     templateApi.list('all')
-      .then((d) => setTemplates((d?.results || []).map((t) => ({ value: String(t.id), label: t.name }))))
+      .then((d) => setTemplates((d?.results || []).map((t) => ({
+ value: String(t.id),
+label: t.name 
+}))))
       .catch(() => {})
   }, [show])
 

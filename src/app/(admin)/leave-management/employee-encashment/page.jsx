@@ -26,13 +26,28 @@ const formatDateTime = (dateString) => {
 // ✅ Status Badge Component
 const StatusBadge = ({ status }) => {
     const statusConfig = {
-        'Pending': { bg: 'warning', icon: 'solar:clock-circle-broken' },
-        'Approved': { bg: 'success', icon: 'solar:check-circle-broken' },
-        'Rejected': { bg: 'danger', icon: 'solar:close-circle-broken' },
-        'Cancelled': { bg: 'secondary', icon: 'solar:forbidden-circle-broken' }
+        'Pending': {
+ bg: 'warning',
+icon: 'solar:clock-circle-broken' 
+},
+        'Approved': {
+ bg: 'success',
+icon: 'solar:check-circle-broken' 
+},
+        'Rejected': {
+ bg: 'danger',
+icon: 'solar:close-circle-broken' 
+},
+        'Cancelled': {
+ bg: 'secondary',
+icon: 'solar:forbidden-circle-broken' 
+}
     };
 
-    const config = statusConfig[status] || { bg: 'secondary', icon: 'solar:question-circle-broken' };
+    const config = statusConfig[status] || {
+ bg: 'secondary',
+icon: 'solar:question-circle-broken' 
+};
 
     return (
         <Badge bg={config.bg} className="align-items-center gap-1">
@@ -174,7 +189,11 @@ const EmployeeEncashmentPage = () => {
     const [selectedRequest, setSelectedRequest] = useState(null);
 
     // Alert States
-    const [alert, setAlert] = useState({ show: false, message: '', variant: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+variant: '' 
+});
 
     // Form Data
     const [formData, setFormData] = useState({
@@ -273,8 +292,16 @@ const EmployeeEncashmentPage = () => {
 
     // ✅ Alert Handler
     const showAlert = (message, variant = 'success') => {
-        setAlert({ show: true, message, variant });
-        setTimeout(() => setAlert({ show: false, message: '', variant: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+variant 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+variant: '' 
+}), 5000);
     };
 
     // ✅ Handle Form Change
@@ -506,7 +533,13 @@ const EmployeeEncashmentPage = () => {
     const statistics = useMemo(() => {
         // Ensure myEncashments is an array
         if (!Array.isArray(myEncashments)) {
-            return { total: 0, pending: 0, approved: 0, rejected: 0, cancelled: 0 };
+            return {
+ total: 0,
+pending: 0,
+approved: 0,
+rejected: 0,
+cancelled: 0 
+};
         }
         return {
             total: myEncashments.length,
@@ -538,7 +571,11 @@ const EmployeeEncashmentPage = () => {
                 {alert.show && (
                     <Alert
                         variant={alert.variant}
-                        onClose={() => setAlert({ show: false, message: '', variant: '' })}
+                        onClose={() => setAlert({
+ show: false,
+message: '',
+variant: '' 
+})}
                         dismissible
                         className="mb-3"
                     >

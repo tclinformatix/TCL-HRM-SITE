@@ -106,7 +106,10 @@ export default function LineModal({
     })
   }, [show, record, defaultScheduleId])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const handleScheduleChange = (e) => {
     const val = e.target.value
@@ -142,7 +145,10 @@ export default function LineModal({
       if (isEdit) {
         await lineApi.update(record.id, body)
       } else {
-        await lineApi.create({ version: versionId, ...body })
+        await lineApi.create({
+ version: versionId,
+...body 
+})
       }
       showToast(`Line ${isEdit ? 'updated' : 'added'}.`, 'success')
       onSuccess()

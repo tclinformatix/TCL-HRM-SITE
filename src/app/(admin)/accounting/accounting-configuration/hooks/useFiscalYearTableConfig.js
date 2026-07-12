@@ -77,5 +77,8 @@ export const useFiscalYearTableConfig = ({
         }
     ], [canUpdate, canDelete, submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

@@ -65,7 +65,10 @@ const PortfoliosList = ({
             info={portfolioPagination}
             onPage={(p) => patchUrl({ page: String(p) })}
             pageSize={pageSize}
-            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
             compact
           />
         </div>

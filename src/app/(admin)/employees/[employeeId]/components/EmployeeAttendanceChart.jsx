@@ -111,7 +111,10 @@ const EmployeeAttendanceChart = ({ employeeId }) => {
                         <Col xs={4}>
                             <div className="text-center">
                                 <div className="d-flex align-items-center justify-content-center gap-2 mb-1">
-                                    <div className="bg-success rounded-circle" style={{ width: '8px', height: '8px' }}></div>
+                                    <div className="bg-success rounded-circle" style={{
+ width: '8px',
+height: '8px' 
+}}></div>
                                     <h6 className="mb-0">{attendanceData.present}</h6>
                                 </div>
                                 <p className="text-muted mb-0 fs-12">Present</p>
@@ -120,7 +123,10 @@ const EmployeeAttendanceChart = ({ employeeId }) => {
                         <Col xs={4}>
                             <div className="text-center">
                                 <div className="d-flex align-items-center justify-content-center gap-2 mb-1">
-                                    <div className="bg-danger rounded-circle" style={{ width: '8px', height: '8px' }}></div>
+                                    <div className="bg-danger rounded-circle" style={{
+ width: '8px',
+height: '8px' 
+}}></div>
                                     <h6 className="mb-0">{attendanceData.absent}</h6>
                                 </div>
                                 <p className="text-muted mb-0 fs-12">Absent</p>
@@ -129,7 +135,10 @@ const EmployeeAttendanceChart = ({ employeeId }) => {
                         <Col xs={4}>
                             <div className="text-center">
                                 <div className="d-flex align-items-center justify-content-center gap-2 mb-1">
-                                    <div className="bg-warning rounded-circle" style={{ width: '8px', height: '8px' }}></div>
+                                    <div className="bg-warning rounded-circle" style={{
+ width: '8px',
+height: '8px' 
+}}></div>
                                     <h6 className="mb-0">{attendanceData.late}</h6>
                                 </div>
                                 <p className="text-muted mb-0 fs-12">Late</p>

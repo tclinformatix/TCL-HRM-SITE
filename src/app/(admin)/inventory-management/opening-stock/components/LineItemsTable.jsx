@@ -72,7 +72,10 @@ const LineItemsTable = ({
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -256,7 +259,10 @@ const LineItemsTable = ({
       },
       {
         colSpan: 1,
-        content: <span className="pe-2">{formatNumber(totals.total_cost, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</span>,
+        content: <span className="pe-2">{formatNumber(totals.total_cost, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}</span>,
         align: 'end',
         className: 'font-monospace text-success fw-bold',
       },
@@ -264,7 +270,10 @@ const LineItemsTable = ({
         colSpan: 1,
         content: '',
       },
-      ...(hasActionsCol ? [{ colSpan: 1, content: '' }] : []),
+      ...(hasActionsCol ? [{
+ colSpan: 1,
+content: '' 
+}] : []),
     ]
   }, [lines.length, totals.total_cost, isDraft, canUpdate])
 
@@ -335,7 +344,10 @@ const LineItemsTable = ({
                 }}
                 onPage={(p) => patchUrl({ page: String(p) })}
                 pageSize={pageSize}
-                onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
               />
             </div>
           )}

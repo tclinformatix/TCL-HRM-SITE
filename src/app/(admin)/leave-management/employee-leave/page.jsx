@@ -46,8 +46,14 @@ const EmployeeLeavePage = () => {
     const [selectedLeavePolicy, setSelectedLeavePolicy] = useState(null);
     const [existingDocuments, setExistingDocuments] = useState([]);
     const [documentsToRemove, setDocumentsToRemove] = useState([]);
-    const [modalError, setModalError] = useState({ show: false, message: '' });
-    const [cancelModalError, setCancelModalError] = useState({ show: false, message: '' });
+    const [modalError, setModalError] = useState({
+ show: false,
+message: '' 
+});
+    const [cancelModalError, setCancelModalError] = useState({
+ show: false,
+message: '' 
+});
     const [modalDataLoading, setModalDataLoading] = useState(false);
 
     const [showLeaveHistory, setShowLeaveHistory] = useState(true);
@@ -96,7 +102,11 @@ const EmployeeLeavePage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const toggleLeaveHistorySection = (section) => {
@@ -111,17 +121,40 @@ const EmployeeLeavePage = () => {
     };
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' },
-        { value: 'Cancelled', label: 'Cancelled' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'Cancelled',
+label: 'Cancelled' 
+}
     ];
 
     // Year options (current year ± 2 years)
@@ -129,7 +162,10 @@ const EmployeeLeavePage = () => {
         const currentYear = new Date().getFullYear();
         const years = [];
         for (let i = currentYear - 2; i <= currentYear + 1; i++) {
-            years.push({ value: i.toString(), label: i.toString() });
+            years.push({
+ value: i.toString(),
+label: i.toString() 
+});
         }
         return years;
     }, []);
@@ -171,7 +207,10 @@ const EmployeeLeavePage = () => {
 
     // API Functions
     const handleLeavePolicyChange = async (policyId) => {
-        setFormData({ ...formData, leave_policy: policyId });
+        setFormData({
+ ...formData,
+leave_policy: policyId 
+});
 
         try {
             const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/${policyId}/fetch-policy/`, {
@@ -1104,20 +1143,32 @@ const EmployeeLeavePage = () => {
 
     // Helper function to show modal errors
     const showModalError = useCallback((message) => {
-        setModalError({ show: true, message });
+        setModalError({
+ show: true,
+message 
+});
     }, []);
 
     const clearModalError = useCallback(() => {
-        setModalError({ show: false, message: '' });
+        setModalError({
+ show: false,
+message: '' 
+});
     }, []);
 
     // Helper function to show cancel modal errors  
     const showCancelModalError = useCallback((message) => {
-        setCancelModalError({ show: true, message });
+        setCancelModalError({
+ show: true,
+message 
+});
     }, []);
 
     const clearCancelModalError = useCallback(() => {
-        setCancelModalError({ show: false, message: '' });
+        setCancelModalError({
+ show: false,
+message: '' 
+});
     }, []);
 
     // ✅ PERMISSIONS: Modified initial data loading
@@ -1251,7 +1302,11 @@ const EmployeeLeavePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1749,10 +1804,16 @@ const EmployeeLeavePage = () => {
                                                 type="date"
                                                 value={formData.leave_start_date}
                                                 onChange={(e) => {
-                                                    setFormData({ ...formData, leave_start_date: e.target.value });
+                                                    setFormData({
+ ...formData,
+leave_start_date: e.target.value 
+});
                                                     // Clear error when user changes the date
                                                     if (validationErrors.leave_start_date) {
-                                                        setValidationErrors({ ...validationErrors, leave_start_date: null });
+                                                        setValidationErrors({
+ ...validationErrors,
+leave_start_date: null 
+});
                                                     }
                                                     // Validate immediately after a short delay
                                                     setTimeout(() => validateDates(), 100);
@@ -1786,10 +1847,16 @@ const EmployeeLeavePage = () => {
                                                 type="date"
                                                 value={formData.leave_end_date}
                                                 onChange={(e) => {
-                                                    setFormData({ ...formData, leave_end_date: e.target.value });
+                                                    setFormData({
+ ...formData,
+leave_end_date: e.target.value 
+});
                                                     // Clear error when user changes the date
                                                     if (validationErrors.leave_end_date) {
-                                                        setValidationErrors({ ...validationErrors, leave_end_date: null });
+                                                        setValidationErrors({
+ ...validationErrors,
+leave_end_date: null 
+});
                                                     }
                                                     // Validate immediately after a short delay
                                                     setTimeout(() => validateDates(), 100);
@@ -1840,7 +1907,10 @@ const EmployeeLeavePage = () => {
                                         as="textarea"
                                         rows={4}
                                         value={formData.leave_reason}
-                                        onChange={(e) => setFormData({ ...formData, leave_reason: e.target.value })}
+                                        onChange={(e) => setFormData({
+ ...formData,
+leave_reason: e.target.value 
+})}
                                         disabled={submitting}
                                         placeholder="Please provide a reason for your leave request..."
                                         required

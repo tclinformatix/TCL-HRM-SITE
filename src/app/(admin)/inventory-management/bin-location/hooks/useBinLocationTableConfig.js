@@ -9,7 +9,10 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         width: 120,
         copyable: true,
         render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace text-secondary fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+          <div className="text-wrap fw-semibold font-monospace text-secondary fs-13" style={{
+ whiteSpace: 'normal',
+minWidth: '100px' 
+}}>
             {record.code || '—'}
           </div>
         ),
@@ -20,7 +23,10 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap fw-semibold text-dark fs-13" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -30,7 +36,10 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Warehouse',
         width: 180,
         render: (value, record) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value ? (
               <>
                 <span className="fw-semibold text-dark d-block">{value}</span>
@@ -70,5 +79,9 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by name, code...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by name, code...' 
+}
 }

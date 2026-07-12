@@ -56,7 +56,11 @@ export const useEscalationTableConfig = ({
         key: 'reason',
         label: 'Reason',
         render: (val, row) => (
-          <div className="text-wrap cursor-pointer" style={{ minWidth: '180px', maxWidth: '300px', wordBreak: 'break-word' }} onClick={() => onView?.(row)}>
+          <div className="text-wrap cursor-pointer" style={{
+ minWidth: '180px',
+maxWidth: '300px',
+wordBreak: 'break-word' 
+}} onClick={() => onView?.(row)}>
             {val || '—'}
           </div>
         )
@@ -157,7 +161,10 @@ export const useEscalationTableConfig = ({
     [can?.update, onView, onAcknowledge, onResolve, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useEscalationTableConfig

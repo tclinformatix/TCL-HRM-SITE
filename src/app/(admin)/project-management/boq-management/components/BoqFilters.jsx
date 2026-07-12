@@ -23,8 +23,20 @@ const BoqFilters = ({
     utilsLoading = false,
 }) => {
     const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
+        {
+ key: 'project',
+label: 'Project',
+value: project,
+options: projectOptions,
+onChange: onProjectChange 
+},
+        {
+ key: 'status',
+label: 'Status',
+value: status,
+options: statusOptions,
+onChange: onStatusChange 
+},
     ];
 
     const appliedFilters = useMemo(() => {

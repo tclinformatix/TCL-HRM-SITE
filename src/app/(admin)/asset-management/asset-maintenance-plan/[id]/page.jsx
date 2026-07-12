@@ -91,7 +91,10 @@ const AssetMaintenancePlanDetailsPage = () => {
   }, [plan])
 
   const handleChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSave = useCallback(async () => {

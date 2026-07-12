@@ -110,14 +110,38 @@ const ResourceDetailPage = () => {
   } = useModuleUtils(
     resourceApi.utils,
     {
-      resource_type: { default: {}, deps: [companyId] },
-      resource_reference_source: { default: {}, deps: [companyId] },
-      status: { default: {}, deps: [companyId] },
-      locations: { default: [], deps: [companyId] },
-      employees: { default: [], deps: [companyId] },
-      department: { default: [], deps: [companyId] },
-      uom: { default: [], deps: [companyId] },
-      calendar: { default: [], deps: [companyId] },
+      resource_type: {
+ default: {},
+deps: [companyId] 
+},
+      resource_reference_source: {
+ default: {},
+deps: [companyId] 
+},
+      status: {
+ default: {},
+deps: [companyId] 
+},
+      locations: {
+ default: [],
+deps: [companyId] 
+},
+      employees: {
+ default: [],
+deps: [companyId] 
+},
+      department: {
+ default: [],
+deps: [companyId] 
+},
+      uom: {
+ default: [],
+deps: [companyId] 
+},
+      calendar: {
+ default: [],
+deps: [companyId] 
+},
     },
     {
       companyId,
@@ -137,7 +161,10 @@ const ResourceDetailPage = () => {
   const departmentOptions = useOpt(department, 'employee_department_id', 'employee_department_name')
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleCancelEdit = () => {

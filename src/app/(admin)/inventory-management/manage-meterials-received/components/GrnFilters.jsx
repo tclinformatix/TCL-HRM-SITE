@@ -30,17 +30,47 @@ const GrnFilters = ({
   }, [filters])
 
   const reversedOptions = [
-    { value: 'true', label: 'Reversed Only' },
-    { value: 'false', label: 'Not Reversed Only' },
+    {
+ value: 'true',
+label: 'Reversed Only' 
+},
+    {
+ value: 'false',
+label: 'Not Reversed Only' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'purchase_order', label: 'Purchase Order', options: poOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'is_reversed', label: 'Reversal Status', options: reversedOptions },
-    { key: 'date_from', label: 'Date From', options: [] },
-    { key: 'date_to', label: 'Date To', options: [] },
+    {
+ key: 'purchase_order',
+label: 'Purchase Order',
+options: poOptions 
+},
+    {
+ key: 'warehouse',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'is_reversed',
+label: 'Reversal Status',
+options: reversedOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: [] 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: [] 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -169,7 +199,10 @@ const GrnFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Materials Received

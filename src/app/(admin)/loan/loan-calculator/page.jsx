@@ -92,7 +92,11 @@ const LoanCalculatorPage = () => {
     const [eligibilityResult, setEligibilityResult] = useState(null);
     const [settlementResult, setSettlementResult] = useState(null);
 
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -248,7 +252,10 @@ const LoanCalculatorPage = () => {
 
             if (loggedInUser && !eligibilityData.employee_id) {
                 setCurrentUser(loggedInUser);
-                setEligibilityData(prev => ({ ...prev, employee_id: loggedInUser.employee_id }));
+                setEligibilityData(prev => ({
+ ...prev,
+employee_id: loggedInUser.employee_id 
+}));
                 // Fetch employee-specific loan amounts for the current user
                 fetchEmployeeSpecificLoanAmounts(loggedInUser.employee_id);
             }
@@ -429,7 +436,10 @@ const LoanCalculatorPage = () => {
             errors.total_installments = 'Total installments is required and must be greater than 0';
         }
 
-        setValidationErrors(prev => ({ ...prev, installment: errors }));
+        setValidationErrors(prev => ({
+ ...prev,
+installment: errors 
+}));
         return Object.keys(errors).length === 0;
     };
 
@@ -452,7 +462,10 @@ const LoanCalculatorPage = () => {
             errors.start_date = 'Start date is required';
         }
 
-        setValidationErrors(prev => ({ ...prev, schedule: errors }));
+        setValidationErrors(prev => ({
+ ...prev,
+schedule: errors 
+}));
         return Object.keys(errors).length === 0;
     };
 
@@ -478,7 +491,10 @@ const LoanCalculatorPage = () => {
             }
         }
 
-        setValidationErrors(prev => ({ ...prev, eligibility: errors }));
+        setValidationErrors(prev => ({
+ ...prev,
+eligibility: errors 
+}));
         return Object.keys(errors).length === 0;
     };
 
@@ -493,7 +509,10 @@ const LoanCalculatorPage = () => {
             errors.settlement_date = 'Settlement date is required';
         }
 
-        setValidationErrors(prev => ({ ...prev, settlement: errors }));
+        setValidationErrors(prev => ({
+ ...prev,
+settlement: errors 
+}));
         return Object.keys(errors).length === 0;
     };
 
@@ -505,7 +524,12 @@ const LoanCalculatorPage = () => {
     };
 
     const handleEmployeeSelectForEligibility = (employeeId) => {
-        setEligibilityData(prev => ({ ...prev, employee_id: employeeId, loan_type_id: '', requested_amount: '' })); // Reset dependent fields
+        setEligibilityData(prev => ({
+ ...prev,
+employee_id: employeeId,
+loan_type_id: '',
+requested_amount: '' 
+})); // Reset dependent fields
         setEligibilityEmployeeSearchTerm('');
         setShowEligibilityEmployeeDropdown(false);
         // Fetch employee-specific loan amounts
@@ -531,8 +555,16 @@ const LoanCalculatorPage = () => {
     };
 
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const formatCurrency = (amount) => {
@@ -558,16 +590,28 @@ const LoanCalculatorPage = () => {
 
         switch (formType) {
             case 'installment':
-                setInstallmentData(prev => ({ ...prev, [name]: value }));
+                setInstallmentData(prev => ({
+ ...prev,
+[name]: value 
+}));
                 break;
             case 'schedule':
-                setScheduleData(prev => ({ ...prev, [name]: value }));
+                setScheduleData(prev => ({
+ ...prev,
+[name]: value 
+}));
                 break;
             case 'eligibility':
-                setEligibilityData(prev => ({ ...prev, [name]: value }));
+                setEligibilityData(prev => ({
+ ...prev,
+[name]: value 
+}));
                 break;
             case 'settlement':
-                setSettlementData(prev => ({ ...prev, [name]: value }));
+                setSettlementData(prev => ({
+ ...prev,
+[name]: value 
+}));
                 break;
         }
     };
@@ -582,7 +626,10 @@ const LoanCalculatorPage = () => {
                     calculation_method: 'simple'
                 });
                 setInstallmentResult(null);
-                setValidationErrors(prev => ({ ...prev, installment: {} }));
+                setValidationErrors(prev => ({
+ ...prev,
+installment: {} 
+}));
                 break;
             case 'schedule':
                 setScheduleData({
@@ -593,7 +640,10 @@ const LoanCalculatorPage = () => {
                     calculation_method: 'simple'
                 });
                 setScheduleResult(null);
-                setValidationErrors(prev => ({ ...prev, schedule: {} }));
+                setValidationErrors(prev => ({
+ ...prev,
+schedule: {} 
+}));
                 break;
             case 'eligibility':
                 if (isAdmin) {
@@ -613,7 +663,10 @@ const LoanCalculatorPage = () => {
                 }
                 setEligibilityResult(null);
                 setEmployeeSpecificLoanAmounts({});
-                setValidationErrors(prev => ({ ...prev, eligibility: {} }));
+                setValidationErrors(prev => ({
+ ...prev,
+eligibility: {} 
+}));
                 break;
             case 'settlement':
                 setSettlementData({
@@ -622,7 +675,10 @@ const LoanCalculatorPage = () => {
                     penalty_rate: '0'
                 });
                 setSettlementResult(null);
-                setValidationErrors(prev => ({ ...prev, settlement: {} }));
+                setValidationErrors(prev => ({
+ ...prev,
+settlement: {} 
+}));
                 break;
         }
     };
@@ -717,7 +773,11 @@ const LoanCalculatorPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1224,7 +1284,10 @@ const LoanCalculatorPage = () => {
                                             </Row>
 
                                             {/* Schedule Table */}
-                                            <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                            <div className="table-responsive" style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                                                 <Table striped size="sm">
                                                     <thead className="bg-light-subtle sticky-top">
                                                         <tr>
@@ -1286,7 +1349,10 @@ const LoanCalculatorPage = () => {
                                                         onChange={(e) => {
                                                             setEligibilityEmployeeSearchTerm(e.target.value);
                                                             if (eligibilityData.employee_id) {
-                                                                setEligibilityData(prev => ({ ...prev, employee_id: '' }));
+                                                                setEligibilityData(prev => ({
+ ...prev,
+employee_id: '' 
+}));
                                                             }
                                                             // Clear validation error when user starts typing
                                                             if (validationErrors.eligibility?.employee_id) {
@@ -1308,7 +1374,11 @@ const LoanCalculatorPage = () => {
                                                     </InputGroup.Text>
                                                 </InputGroup>
                                                 {showEligibilityEmployeeDropdown && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{
+ zIndex: 1050,
+maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                         <div className="p-2">
                                                             {getFilteredEmployeesForEligibility(eligibilityEmployeeSearchTerm).map(employee => (
                                                                 <div

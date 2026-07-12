@@ -49,13 +49,26 @@ const BonusTypePage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Constants for choices
     const CALCULATION_TYPE_CHOICES = [
-        { value: 'FIXED', label: 'Fixed Amount' },
-        { value: 'PERCENTAGE', label: 'Percentage of Salary' },
-        { value: 'PERFORMANCE', label: 'Performance Based' }
+        {
+ value: 'FIXED',
+label: 'Fixed Amount' 
+},
+        {
+ value: 'PERCENTAGE',
+label: 'Percentage of Salary' 
+},
+        {
+ value: 'PERFORMANCE',
+label: 'Performance Based' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -82,8 +95,16 @@ const BonusTypePage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -518,7 +539,11 @@ const BonusTypePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

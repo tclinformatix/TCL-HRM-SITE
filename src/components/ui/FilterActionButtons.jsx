@@ -55,7 +55,10 @@ const FilterActionButtons = React.forwardRef(({
           disabled={createDisabled}
           loading={createLoading}
           icon={createIcon}
-          style={{ height: 38, ...createProps.style }}
+          style={{
+ height: 38,
+...createProps.style 
+}}
           {...createProps}
         >
           {createLabel}
@@ -70,7 +73,10 @@ const FilterActionButtons = React.forwardRef(({
           disabled={resetDisabled}
           loading={resetLoading}
           icon={resetIcon}
-          style={{ height: 38, ...resetProps.style }}
+          style={{
+ height: 38,
+...resetProps.style 
+}}
           {...resetProps}
         >
           {resetLabel}
@@ -84,7 +90,10 @@ const FilterActionButtons = React.forwardRef(({
           disabled={historyDisabled}
           variant={historyVariant}
           icon={historyIcon}
-          style={{ height: 38, ...historyProps.style }}
+          style={{
+ height: 38,
+...historyProps.style 
+}}
           {...historyProps}
         >
           {historyLabel}

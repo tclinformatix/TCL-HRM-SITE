@@ -52,7 +52,10 @@ function MessFoodingHeaderTableSection({
           </small>
 
           {!hideSearch && (
-            <div style={{ maxWidth: 320, width: '100%' }}>
+            <div style={{
+ maxWidth: 320,
+width: '100%' 
+}}>
               <InputGroup size="sm">
                 <InputGroup.Text className="bg-light border-end-0">
                   <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />

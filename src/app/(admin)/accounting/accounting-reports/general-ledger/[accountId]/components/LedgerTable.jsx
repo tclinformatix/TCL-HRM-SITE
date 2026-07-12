@@ -38,10 +38,23 @@ const LedgerTable = ({ ledger, loading, onOpenVoucher }) => {
   const hasLines = rows.length > 1
   const footerCells = hasLines
     ? [
-        { content: <span className="fw-bold">Closing Balance</span>, colSpan: 3, align: 'end' },
-        { content: <span className="fw-bold">{fmt(info.total_debit)}</span>, align: 'end' },
-        { content: <span className="fw-bold">{fmt(info.total_credit)}</span>, align: 'end' },
-        { content: <span className="fw-bold text-primary">{fmt(info.closing_balance)}</span>, align: 'end' },
+        {
+ content: <span className="fw-bold">Closing Balance</span>,
+colSpan: 3,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold">{fmt(info.total_debit)}</span>,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold">{fmt(info.total_credit)}</span>,
+align: 'end' 
+},
+        {
+ content: <span className="fw-bold text-primary">{fmt(info.closing_balance)}</span>,
+align: 'end' 
+},
       ]
     : null
 

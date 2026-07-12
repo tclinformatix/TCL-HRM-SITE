@@ -74,14 +74,35 @@ const BudgetItemModal = ({
         ]);
         const u = {
             // Category modal
-            valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
-            accountOptions: (catU?.accounts || []).map(a => ({ value: String(a.id), label: a.code ? `${a.name} (${a.code})` : a.name })),
+            valuationMethodOptions: Object.entries(catU?.valuation_method || {}).map(([value, label]) => ({
+ value,
+label 
+})),
+            accountOptions: (catU?.accounts || []).map(a => ({
+ value: String(a.id),
+label: a.code ? `${a.name} (${a.code})` : a.name 
+})),
             // Item modal
-            itemCategoryOptions: (itemU?.categories || []).map(c => ({ value: String(c.id), label: c.name })),
-            uomOptions: (itemU?.uom || []).map(x => ({ value: String(x.id), label: `${x.name} (${x.symbol})` })),
-            warehouseOptions: (itemU?.warehouses || []).map(x => ({ value: String(x.id), label: x.name })),
-            taxCodeOptions: (itemU?.tax_codes || []).map(x => ({ value: String(x.id), label: x.name })),
-            itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(([value, label]) => ({ value, label })),
+            itemCategoryOptions: (itemU?.categories || []).map(c => ({
+ value: String(c.id),
+label: c.name 
+})),
+            uomOptions: (itemU?.uom || []).map(x => ({
+ value: String(x.id),
+label: `${x.name} (${x.symbol})` 
+})),
+            warehouseOptions: (itemU?.warehouses || []).map(x => ({
+ value: String(x.id),
+label: x.name 
+})),
+            taxCodeOptions: (itemU?.tax_codes || []).map(x => ({
+ value: String(x.id),
+label: x.name 
+})),
+            itemValuationMethodOptions: Object.entries(itemU?.valuation_method || {}).map(([value, label]) => ({
+ value,
+label 
+})),
         };
         setCreateUtils(u);
         return u;
@@ -114,7 +135,10 @@ const BudgetItemModal = ({
         const limit = (remainingAmount || 0) + currentItemCost;
         const diff = costVal - limit;
         if (diff <= 0) return '0.00';
-        return formatNumber(diff, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        return formatNumber(diff, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+});
     }, [plannedCost, remainingAmount, mode, item]);
 
     // ── Fetch sub-categories when category changes ────────────────────────────
@@ -125,7 +149,10 @@ const BudgetItemModal = ({
         }
         setSubCatLoading(true);
         boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory })
+            .getUtils({
+ companyId,
+itemCategoryPk: selectedCategory 
+})
             .then(data => setSubCategories(data.item_sub_category || []))
             .catch(() => setSubCategories([]))
             .finally(() => setSubCatLoading(false));
@@ -139,7 +166,11 @@ const BudgetItemModal = ({
         }
         setItemsLoading(true);
         boqBudgetingLineApi
-            .getUtils({ companyId, itemCategoryPk: selectedCategory, itemSubcategoryPk: selectedSubCategory })
+            .getUtils({
+ companyId,
+itemCategoryPk: selectedCategory,
+itemSubcategoryPk: selectedSubCategory 
+})
             .then(data => setModalItems(data.items || []))
             .catch(() => setModalItems([]))
             .finally(() => setItemsLoading(false));
@@ -219,29 +250,47 @@ const BudgetItemModal = ({
     }, [resetToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
     useEffect(() => {
-        if (error) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (error) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     }, [error]);
 
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => setFormData(f => ({
+ ...f,
+[key]: val 
+}));
 
     const handleCategoryChange = (categoryId) => {
         setSelectedCategory(categoryId);
         setSelectedSubCategory('');
         setSubCategories([]);
         setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
+        setFormData(f => ({
+ ...f,
+boq_item: '' 
+}));
     };
 
     const handleSubCategoryChange = (subCatId) => {
         setSelectedSubCategory(subCatId);
         setModalItems([]);
-        setFormData(f => ({ ...f, boq_item: '' }));
+        setFormData(f => ({
+ ...f,
+boq_item: '' 
+}));
     };
 
     // ── Inline create: sub-category (parent = selected category) ──────────────
     const handleCreateSubCategory = async ({ name }) => {
-        const created = await itemSubcategoryApi.create({ category: selectedCategory, name });
-        const data = await boqBudgetingLineApi.getUtils({ companyId, itemCategoryPk: selectedCategory });
+        const created = await itemSubcategoryApi.create({
+ category: selectedCategory,
+name 
+});
+        const data = await boqBudgetingLineApi.getUtils({
+ companyId,
+itemCategoryPk: selectedCategory 
+});
         setSubCategories(data.item_sub_category || []);
         return String(created.id ?? created.pk);   // component emits onChange → handleSubCategoryChange
     };
@@ -281,7 +330,11 @@ const BudgetItemModal = ({
 
     const handleItemChange = (itemId) => {
         const selectedItem = modalItems.find(i => String(i.id) === String(itemId));
-        setFormData(f => ({ ...f, boq_item: itemId, unit: selectedItem?.base_uom ?? f.unit }));
+        setFormData(f => ({
+ ...f,
+boq_item: itemId,
+unit: selectedItem?.base_uom ?? f.unit 
+}));
     };
 
     const handleConfirmSave = () => {
@@ -309,8 +362,14 @@ const BudgetItemModal = ({
     const isBlocked = isEdit && canUpdateCheck && canUpdateCheck.can_update === false;
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Add Budget Item' },
-        edit: { icon: 'solar:pen-2-broken', label: 'Edit Budget Item' },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Add Budget Item' 
+},
+        edit: {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Budget Item' 
+},
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
@@ -410,7 +469,11 @@ const BudgetItemModal = ({
                                             createTitle="Sub-category"
                                             addButtonTitle="Add new sub-category"
                                             entityLabel="sub-category"
-                                            fields={[{ name: 'name', label: 'Name', placeholder: 'e.g. Cement' }]}
+                                            fields={[{
+ name: 'name',
+label: 'Name',
+placeholder: 'e.g. Cement' 
+}]}
                                             onCreate={handleCreateSubCategory}
                                         />
                                     </Form.Group>
@@ -444,7 +507,10 @@ const BudgetItemModal = ({
                                                     taxCodeOptions={createUtils?.taxCodeOptions || []}
                                                     valuationMethodOptions={createUtils?.itemValuationMethodOptions || []}
                                                     submitting={creatingItem}
-                                                    initialFilters={{ category_id: selectedCategory, sub_category_id: selectedSubCategory }}
+                                                    initialFilters={{
+ category_id: selectedCategory,
+sub_category_id: selectedSubCategory 
+}}
                                                     onSubmit={payload => handleCreateItem(payload, onCreated)}
                                                 />
                                             )}

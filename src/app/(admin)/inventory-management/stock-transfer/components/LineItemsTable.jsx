@@ -78,7 +78,10 @@ const LineItemsTable = ({
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -351,7 +354,10 @@ const LineItemsTable = ({
         colSpan: 1,
         content: '',
       },
-      ...(showActions ? [{ colSpan: 1, content: '' }] : []),
+      ...(showActions ? [{
+ colSpan: 1,
+content: '' 
+}] : []),
     ]
   }, [lines.length, totals.total_cost, showActions])
 
@@ -420,7 +426,10 @@ const LineItemsTable = ({
                 }}
                 onPage={(p) => patchUrl({ page: String(p) })}
                 pageSize={pageSize}
-                onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+                onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
               />
             </div>
           )}

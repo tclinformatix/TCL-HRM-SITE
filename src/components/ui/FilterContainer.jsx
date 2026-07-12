@@ -72,7 +72,10 @@ const FilterContainer = ({
   useLayoutEffect(() => {
     if (stickyFillerBackground || typeof MutationObserver === 'undefined') return
     const observer = new MutationObserver(detectAncestorBackground)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] })
+    observer.observe(document.documentElement, {
+ attributes: true,
+attributeFilter: ['data-bs-theme'] 
+})
     return () => observer.disconnect()
   }, [stickyFillerBackground, detectAncestorBackground])
 
@@ -110,7 +113,10 @@ const FilterContainer = ({
       }}
     >
       {/* Opaque cover for the gap between the topbar and the card so scrolling content underneath doesn't show through */}
-      <div style={{ height: '1.25rem', background: stickyFillerBackground || detectedBg || 'var(--bs-body-bg)' }} />
+      <div style={{
+ height: '1.25rem',
+background: stickyFillerBackground || detectedBg || 'var(--bs-body-bg)' 
+}} />
       <Card className="mb-3 border">
         <CardHeader className="py-2 border-bottom">
           <div ref={headerRowRef} className="d-flex align-items-center justify-content-between gap-2">
@@ -125,7 +131,10 @@ const FilterContainer = ({
             </span>
 
             {showBadges && badgesInline && (
-              <div className="d-flex align-items-center gap-1 flex-grow-1 overflow-hidden" style={{ minWidth: 0, whiteSpace: 'nowrap' }}>
+              <div className="d-flex align-items-center gap-1 flex-grow-1 overflow-hidden" style={{
+ minWidth: 0,
+whiteSpace: 'nowrap' 
+}}>
                 {appliedFilters.map((filter) => (
                   <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
                 ))}
@@ -160,7 +169,14 @@ const FilterContainer = ({
               ref={measureRef}
               aria-hidden="true"
               className="d-flex align-items-center gap-1"
-              style={{ position: 'fixed', top: -9999, left: -9999, whiteSpace: 'nowrap', visibility: 'hidden', pointerEvents: 'none' }}
+              style={{
+ position: 'fixed',
+top: -9999,
+left: -9999,
+whiteSpace: 'nowrap',
+visibility: 'hidden',
+pointerEvents: 'none' 
+}}
             >
               {appliedFilters.map((filter) => (
                 <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
@@ -175,7 +191,10 @@ const FilterContainer = ({
               transition: 'grid-template-rows 0.2s ease',
             }}
           >
-            <div style={{ overflow: 'hidden', minHeight: 0 }}>
+            <div style={{
+ overflow: 'hidden',
+minHeight: 0 
+}}>
               <div className="d-flex flex-wrap gap-1 pt-2">
                 {appliedFilters.map((filter) => (
                   <FilterBadge key={filter.key} filter={filter} onRemoveFilter={onRemoveFilter} />
@@ -192,7 +211,10 @@ const FilterContainer = ({
             transition: 'grid-template-rows 0.25s ease',
           }}
         >
-          <div style={{ overflow: 'hidden', minHeight: 0 }}>
+          <div style={{
+ overflow: 'hidden',
+minHeight: 0 
+}}>
             <CardBody className="py-2">{children}</CardBody>
           </div>
         </div>

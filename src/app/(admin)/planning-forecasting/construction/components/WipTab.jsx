@@ -20,9 +20,21 @@ import { lookupApi } from '../utils/constructionApi'
 import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
-  { eventKey: 'ledger', label: 'Balances & Ledger', icon: 'solar:notebook-bookmark-broken' },
-  { eventKey: 'relief', label: 'Relief Documents', icon: 'solar:export-broken' },
-  { eventKey: 'report', label: 'WIP Report', icon: 'solar:document-medicine-broken' },
+  {
+ eventKey: 'ledger',
+label: 'Balances & Ledger',
+icon: 'solar:notebook-bookmark-broken' 
+},
+  {
+ eventKey: 'relief',
+label: 'Relief Documents',
+icon: 'solar:export-broken' 
+},
+  {
+ eventKey: 'report',
+label: 'WIP Report',
+icon: 'solar:document-medicine-broken' 
+},
 ]
 const n = (v) => Number(v) || 0
 
@@ -32,7 +44,10 @@ const WipTab = ({ companyId, projectOptions, can }) => {
   return (
     <>
       <Row className="g-2 align-items-end mb-3">
-        <Col xs={12} sm={6} md={4}><Form.Label className="mb-1 small">Project</Form.Label><UniversalSearchableDropdown options={[{ value: '', label: 'All projects' }, ...projectOptions]} value={project} onChange={(e) => setProject(e.target.value)} placeholder="All projects" showIcon={false} /></Col>
+        <Col xs={12} sm={6} md={4}><Form.Label className="mb-1 small">Project</Form.Label><UniversalSearchableDropdown options={[{
+ value: '',
+label: 'All projects' 
+}, ...projectOptions]} value={project} onChange={(e) => setProject(e.target.value)} placeholder="All projects" showIcon={false} /></Col>
       </Row>
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
@@ -113,7 +128,10 @@ const ReliefView = ({ project, projectOptions, companyId, can }) => {
       <Col lg={4}>
         <div className="d-flex align-items-center justify-content-between mb-2"><h6 className="mb-0 fw-semibold">Relief Documents</h6>{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>New</AppButton>}</div>
         {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No relief documents yet.</InfoAlert> : (
-          <div className="d-flex flex-column gap-1" style={{ maxHeight: 520, overflow: 'auto' }}>
+          <div className="d-flex flex-column gap-1" style={{
+ maxHeight: 520,
+overflow: 'auto' 
+}}>
             {rows.map((r) => <Card key={r.id} className={`border ${selectedId === r.id ? 'border-primary' : ''}`} role="button" onClick={() => setSelectedId(r.id)}><CardBody className="p-2 px-3"><div className="d-flex justify-content-between align-items-center"><span className="fw-semibold fs-13">{r.relief_no}</span><StatusBadge value={r.status} status_display={r.status_display} /></div><div className="small">{r.project_code} · {formatAmount(r.total_amount_base || 0)}</div></CardBody></Card>)}
           </div>
         )}
@@ -135,7 +153,14 @@ const ReliefView = ({ project, projectOptions, companyId, can }) => {
               {detail.journal_doc_no && <div className="small text-muted mt-1">Journal: <span className="fw-medium">{detail.journal_doc_no}</span></div>}
               <div className="mt-2"><ApprovalSummary modelName="WIPReliefDocument" objectId={detail.id} status={detail.status} refreshKey={refreshKey} /></div>
             </CardBody></Card>
-            {detail.status === 'draft' && <GLPreviewPanel lines={[{ account: 'COGS', debit: n(detail.total_amount_base), description: 'Cost of goods sold' }, { account: 'WIP (Work in Progress)', credit: n(detail.total_amount_base) }]} title="GL Preview — on approval" note="Posts Dr COGS / Cr WIP when the signatory approves." />}
+            {detail.status === 'draft' && <GLPreviewPanel lines={[{
+ account: 'COGS',
+debit: n(detail.total_amount_base),
+description: 'Cost of goods sold' 
+}, {
+ account: 'WIP (Work in Progress)',
+credit: n(detail.total_amount_base) 
+}]} title="GL Preview — on approval" note="Posts Dr COGS / Cr WIP when the signatory approves." />}
             {(detail.lines || []).length > 0 && (
               <Card className="border"><CardBody>
                 <h6 className="fw-semibold mb-2">Relief Lines</h6>
@@ -155,14 +180,30 @@ const ReliefView = ({ project, projectOptions, companyId, can }) => {
 const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ project: project || '', relief_date: new Date().toISOString().slice(0, 10) }) }, [show, project])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ project: project || '',
+relief_date: new Date().toISOString().slice(0, 10) 
+}) }, [show, project])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.project || !form.amount) { showToast('Project and amount are required.', 'warning'); return }
     setSubmitting(true)
     try {
-      const created = await wipApi.createRelief({ project: form.project, contract: form.contract || null, trigger: 'manual', relief_date: form.relief_date, narration: form.narration || '', lines: [{ cost_center: form.cost_center || null, amount_base: Number(form.amount) }] })
+      const created = await wipApi.createRelief({
+ project: form.project,
+contract: form.contract || null,
+trigger: 'manual',
+relief_date: form.relief_date,
+narration: form.narration || '',
+lines: [{
+ cost_center: form.cost_center || null,
+amount_base: Number(form.amount) 
+}] 
+})
       showToast('Relief document created (draft).', 'success'); onSaved((created?.data || created)?.id); onHide()
     } catch (err) { showToast(err.message || 'Failed to create relief.', 'danger') } finally { setSubmitting(false) }
   }
@@ -171,7 +212,13 @@ const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, o
       <Modal.Header closeButton><Modal.Title className="fs-16 fw-semibold text-primary">New WIP Relief</Modal.Title></Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          <GLPreviewPanel lines={[{ account: 'COGS', debit: n(form.amount) }, { account: 'WIP', credit: n(form.amount) }]} title="GL Preview" note="Relieves cost from WIP to COGS on approval (balance-guarded)." />
+          <GLPreviewPanel lines={[{
+ account: 'COGS',
+debit: n(form.amount) 
+}, {
+ account: 'WIP',
+credit: n(form.amount) 
+}]} title="GL Preview" note="Relieves cost from WIP to COGS on approval (balance-guarded)." />
           <Row className="g-3">
             <Col md={12}><Form.Label>Project <span className="text-danger">*</span></Form.Label><UniversalSearchableDropdown options={projectOptions} value={form.project || ''} onChange={(e) => set('project', e.target.value)} placeholder="Select project" showIcon={false} /></Col>
             <Col md={6}><Form.Label>Amount <span className="text-danger">*</span></Form.Label><Form.Control type="number" step="0.001" value={form.amount || ''} onChange={(e) => set('amount', e.target.value)} /></Col>

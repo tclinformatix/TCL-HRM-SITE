@@ -82,7 +82,11 @@ const LoanSignatory = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ============================================================
     // HELPER FUNCTIONS
@@ -92,8 +96,16 @@ const LoanSignatory = () => {
      * Display alert with auto-dismiss
      */
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     /**
@@ -429,7 +441,12 @@ const LoanSignatory = () => {
         const endIndex = startIndex + itemsPerPage;
         const currentLayers = filteredLayers.slice(startIndex, endIndex);
 
-        return { totalPages, startIndex, endIndex, currentLayers };
+        return {
+ totalPages,
+startIndex,
+endIndex,
+currentLayers 
+};
     }, [filteredLayers, currentPage, itemsPerPage]);
 
     // ============================================================
@@ -516,7 +533,11 @@ const LoanSignatory = () => {
                             <Alert
                                 variant={alert.type}
                                 dismissible
-                                onClose={() => setAlert({ show: false, message: '', type: '' })}
+                                onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}
                             >
                                 {alert.message}
                             </Alert>

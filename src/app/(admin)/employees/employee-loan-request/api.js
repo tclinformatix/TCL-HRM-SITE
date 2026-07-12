@@ -162,7 +162,10 @@ export const updateEmployeeLoanRequestAPI = async (pk, data) => {
     if (!response.ok) {
         const errorData = await response.json();
         const error = new Error(errorData.error || 'Failed to update loan request');
-        error.response = { status: response.status, data: errorData };
+        error.response = {
+ status: response.status,
+data: errorData 
+};
         throw error;
     }
     return response;
@@ -187,7 +190,10 @@ export const deleteEmployeeLoanRequestAPI = async (pk) => {
     if (!response.ok) {
         const errorData = await response.json();
         const error = new Error(errorData.error || 'Failed to delete loan request');
-        error.response = { status: response.status, data: errorData };
+        error.response = {
+ status: response.status,
+data: errorData 
+};
         throw error;
     }
     return response;

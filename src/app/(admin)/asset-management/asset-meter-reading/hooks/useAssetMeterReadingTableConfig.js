@@ -53,7 +53,10 @@ export const useAssetMeterReadingTableConfig = ({
           if (value === null || value === undefined || value === '') return '—'
           return (
             <span className="font-monospace text-dark">
-              {new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value)}
+              {new Intl.NumberFormat('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+}).format(value)}
             </span>
           )
         },
@@ -68,7 +71,11 @@ export const useAssetMeterReadingTableConfig = ({
           return (
             <div className="d-flex flex-column align-items-center">
               <span className="text-dark">{date.toLocaleDateString('en-GB')}</span>
-              <small className="text-muted">{date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</small>
+              <small className="text-muted">{date.toLocaleTimeString('en-US', {
+ hour: '2-digit',
+minute: '2-digit',
+second: '2-digit' 
+})}</small>
             </div>
           )
         },
@@ -96,5 +103,8 @@ export const useAssetMeterReadingTableConfig = ({
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

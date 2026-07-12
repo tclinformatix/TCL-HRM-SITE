@@ -264,14 +264,38 @@ const EmployeeInformationTabs = ({ employee }) => {
                             <label className="form-label fw-semibold">Available Certificates</label>
                             <div className="d-flex flex-wrap gap-2">
                                 {[
-                                    { key: 'employee_psc_certificate', label: 'PSC Certificate' },
-                                    { key: 'employee_jsc_certificate', label: 'JSC Certificate' },
-                                    { key: 'employee_ssc_certificate', label: 'SSC Certificate' },
-                                    { key: 'employee_hsc_certificate', label: 'HSC Certificate' },
-                                    { key: 'employee_diploma_certificate', label: 'Diploma Certificate' },
-                                    { key: 'employee_bachelor_certificate', label: 'Bachelor Certificate' },
-                                    { key: 'employee_master_certificate', label: 'Master Certificate' },
-                                    { key: 'employee_phd_certificate', label: 'PhD Certificate' }
+                                    {
+ key: 'employee_psc_certificate',
+label: 'PSC Certificate' 
+},
+                                    {
+ key: 'employee_jsc_certificate',
+label: 'JSC Certificate' 
+},
+                                    {
+ key: 'employee_ssc_certificate',
+label: 'SSC Certificate' 
+},
+                                    {
+ key: 'employee_hsc_certificate',
+label: 'HSC Certificate' 
+},
+                                    {
+ key: 'employee_diploma_certificate',
+label: 'Diploma Certificate' 
+},
+                                    {
+ key: 'employee_bachelor_certificate',
+label: 'Bachelor Certificate' 
+},
+                                    {
+ key: 'employee_master_certificate',
+label: 'Master Certificate' 
+},
+                                    {
+ key: 'employee_phd_certificate',
+label: 'PhD Certificate' 
+}
                                 ].map(cert => {
                                     if (employee.educational_information[cert.key]) {
                                         return (
@@ -494,12 +518,30 @@ const EmployeeInformationTabs = ({ employee }) => {
                             <label className="form-label fw-semibold">Medical Conditions</label>
                             <div className="d-flex flex-wrap gap-2 mb-3">
                                 {[
-                                    { key: 'asthma_history', label: 'Asthma' },
-                                    { key: 'diabetes_history', label: 'Diabetes' },
-                                    { key: 'heart_disease_history', label: 'Heart Disease' },
-                                    { key: 'epilepsy_history', label: 'Epilepsy' },
-                                    { key: 'kidney_disease_history', label: 'Kidney Disease' },
-                                    { key: 'blood_pressure_history', label: 'Blood Pressure' }
+                                    {
+ key: 'asthma_history',
+label: 'Asthma' 
+},
+                                    {
+ key: 'diabetes_history',
+label: 'Diabetes' 
+},
+                                    {
+ key: 'heart_disease_history',
+label: 'Heart Disease' 
+},
+                                    {
+ key: 'epilepsy_history',
+label: 'Epilepsy' 
+},
+                                    {
+ key: 'kidney_disease_history',
+label: 'Kidney Disease' 
+},
+                                    {
+ key: 'blood_pressure_history',
+label: 'Blood Pressure' 
+}
                                 ].map(condition => (
                                     <span
                                         key={condition.key}
@@ -564,14 +606,62 @@ const EmployeeInformationTabs = ({ employee }) => {
     );
 
     const tabs = [
-        { key: 'personal', label: 'Personal Info', icon: 'solar:user-broken', content: renderPersonalInfo, available: !!employee.personal_information },
-        { key: 'contact', label: 'Contact Info', icon: 'solar:phone-broken', content: renderContactInfo, available: !!employee.contact_information },
-        { key: 'education', label: 'Education', icon: 'solar:book-broken', content: renderEducationalInfo, available: !!employee.educational_information },
-        { key: 'experience', label: 'Experience', icon: 'solar:case-broken', content: renderWorkExperience, available: !!employee.work_experience },
-        { key: 'nationality', label: 'Nationality', icon: 'solar:flag-broken', content: renderNationalityInfo, available: !!employee.nationality_information },
-        { key: 'bank', label: 'Bank Info', icon: 'solar:card-broken', content: renderBankInfo, available: !!employee.bank_information },
-        { key: 'medical', label: 'Medical History', icon: 'solar:medical-kit-broken', content: renderMedicalInfo, available: !!employee.medical_history },
-        { key: 'police_case', label: 'Police Case', icon: 'solar:shield-broken', content: renderPoliceCaseInfo, available: !!employee.police_case_information }
+        {
+ key: 'personal',
+label: 'Personal Info',
+icon: 'solar:user-broken',
+content: renderPersonalInfo,
+available: !!employee.personal_information 
+},
+        {
+ key: 'contact',
+label: 'Contact Info',
+icon: 'solar:phone-broken',
+content: renderContactInfo,
+available: !!employee.contact_information 
+},
+        {
+ key: 'education',
+label: 'Education',
+icon: 'solar:book-broken',
+content: renderEducationalInfo,
+available: !!employee.educational_information 
+},
+        {
+ key: 'experience',
+label: 'Experience',
+icon: 'solar:case-broken',
+content: renderWorkExperience,
+available: !!employee.work_experience 
+},
+        {
+ key: 'nationality',
+label: 'Nationality',
+icon: 'solar:flag-broken',
+content: renderNationalityInfo,
+available: !!employee.nationality_information 
+},
+        {
+ key: 'bank',
+label: 'Bank Info',
+icon: 'solar:card-broken',
+content: renderBankInfo,
+available: !!employee.bank_information 
+},
+        {
+ key: 'medical',
+label: 'Medical History',
+icon: 'solar:medical-kit-broken',
+content: renderMedicalInfo,
+available: !!employee.medical_history 
+},
+        {
+ key: 'police_case',
+label: 'Police Case',
+icon: 'solar:shield-broken',
+content: renderPoliceCaseInfo,
+available: !!employee.police_case_information 
+}
     ];
 
     return (

@@ -45,9 +45,15 @@ export default function BoqManagementPage() {
         {
             companies: [],
             boq_header_statuses: [],
-            projects: { default: [], deps: [company] },
+            projects: {
+ default: [],
+deps: [company] 
+},
         },
-        { companyId: company, setCompanyId: setCompany }
+        {
+ companyId: company,
+setCompanyId: setCompany 
+}
     )
 
     // 2. Sync Filters and Pagination with URL
@@ -213,7 +219,10 @@ export default function BoqManagementPage() {
                             tableLoading={tableLoading}
                             activeFilterCount={activeFilterCount}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={(row) => router.push(`/project-management/boq-management/boq-items/${row.id}?company_id=${company}`)}
@@ -222,7 +231,10 @@ export default function BoqManagementPage() {
                             onSearchChange={setSearchText}
                             onClearSearch={() => {
                                 setSearchText('')
-                                patchUrl({ search: '', page: '1' })
+                                patchUrl({
+ search: '',
+page: '1' 
+})
                             }}
                             emptyText="No BOQ headers found."
                             selectCompanyText="Select a company to load BOQ headers."

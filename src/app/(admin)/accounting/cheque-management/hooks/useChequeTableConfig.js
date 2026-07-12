@@ -119,7 +119,10 @@ export const useChequeTableConfig = ({
         icon: 'solar:arrow-right-up-broken',
         variant: 'soft-primary',
         visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.status === 'DRAFT',
-        onClick: (r) => handleAction(r, { key: 'issue', label: 'Issue' }),
+        onClick: (r) => handleAction(r, {
+ key: 'issue',
+label: 'Issue' 
+}),
       },
       {
         key: 'cancel',
@@ -127,7 +130,11 @@ export const useChequeTableConfig = ({
         icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
         visibleWhen: (r) => canUpdate && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
-        onClick: (r) => handleAction(r, { key: 'cancel', label: 'Cancel', needs: 'reason' }),
+        onClick: (r) => handleAction(r, {
+ key: 'cancel',
+label: 'Cancel',
+needs: 'reason' 
+}),
       },
       {
         key: 'present',
@@ -135,7 +142,10 @@ export const useChequeTableConfig = ({
         icon: 'solar:hand-money-broken',
         variant: 'soft-info',
         visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.status === 'ISSUED',
-        onClick: (r) => handleAction(r, { key: 'present', label: 'Present' }),
+        onClick: (r) => handleAction(r, {
+ key: 'present',
+label: 'Present' 
+}),
       },
       {
         key: 'stop',
@@ -143,7 +153,11 @@ export const useChequeTableConfig = ({
         icon: 'solar:forbidden-circle-broken',
         variant: 'soft-dark',
         visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && ['ISSUED', 'PRESENTED'].includes(r.status),
-        onClick: (r) => handleAction(r, { key: 'stop', label: 'Stop', needs: 'reason' }),
+        onClick: (r) => handleAction(r, {
+ key: 'stop',
+label: 'Stop',
+needs: 'reason' 
+}),
       },
       {
         key: 'postDuePdc',
@@ -151,7 +165,10 @@ export const useChequeTableConfig = ({
         icon: 'solar:calendar-mark-broken',
         variant: 'soft-primary',
         visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
-        onClick: (r) => handleAction(r, { key: 'postDuePdc', label: 'Post PDC' }),
+        onClick: (r) => handleAction(r, {
+ key: 'postDuePdc',
+label: 'Post PDC' 
+}),
       },
       {
         key: 'deposit',
@@ -159,7 +176,10 @@ export const useChequeTableConfig = ({
         icon: 'solar:download-minimalistic-broken',
         variant: 'soft-info',
         visibleWhen: (r) => canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
-        onClick: (r) => handleAction(r, { key: 'deposit', label: 'Deposit' }),
+        onClick: (r) => handleAction(r, {
+ key: 'deposit',
+label: 'Deposit' 
+}),
       },
       {
         key: 'receivePost',
@@ -167,7 +187,10 @@ export const useChequeTableConfig = ({
         icon: 'solar:bill-check-broken',
         variant: 'soft-primary',
         visibleWhen: (r) => canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
-        onClick: (r) => handleAction(r, { key: 'receivePost', label: 'Post Receipt' }),
+        onClick: (r) => handleAction(r, {
+ key: 'receivePost',
+label: 'Post Receipt' 
+}),
       },
       {
         key: 'clear',
@@ -175,7 +198,11 @@ export const useChequeTableConfig = ({
         icon: 'solar:check-circle-broken',
         variant: 'soft-success',
         visibleWhen: (r) => canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
-        onClick: (r) => handleAction(r, { key: 'clear', label: 'Clear', needs: 'clear' }),
+        onClick: (r) => handleAction(r, {
+ key: 'clear',
+label: 'Clear',
+needs: 'clear' 
+}),
       },
       {
         key: 'bounce',
@@ -183,7 +210,11 @@ export const useChequeTableConfig = ({
         icon: 'solar:bell-bing-broken',
         variant: 'soft-danger',
         visibleWhen: (r) => canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
-        onClick: (r) => handleAction(r, { key: 'bounce', label: 'Bounce', needs: 'bounce' }),
+        onClick: (r) => handleAction(r, {
+ key: 'bounce',
+label: 'Bounce',
+needs: 'bounce' 
+}),
       },
       {
         key: 'history',
@@ -201,5 +232,8 @@ export const useChequeTableConfig = ({
     }))
   }, [baseActions, actionLoading])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

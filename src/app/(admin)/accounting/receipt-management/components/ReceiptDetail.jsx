@@ -54,7 +54,10 @@ const ReceiptDetail = ({ receiptId, uiPermissions, showAlert, onBack }) => {
   }
 
   const handleAction = (act) => {
-    if (act.needs) setAction({ receipt, ...act })
+    if (act.needs) setAction({
+ receipt,
+...act 
+})
     else runSimpleAction(act.key)
   }
 

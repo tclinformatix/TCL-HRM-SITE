@@ -101,5 +101,8 @@ export const useProjectTableConfig = ({
         [onView, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

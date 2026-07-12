@@ -18,7 +18,11 @@ const EMPTY_FORM = {
     required_fields_values: {},
 };
 
-const EMPTY_FIELD = { name: '', type: 'string', value: '' };
+const EMPTY_FIELD = {
+ name: '',
+type: 'string',
+value: '' 
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -77,7 +81,10 @@ const JournalModal = ({
                 fetchCurrencies(journal.company, journal.default_currency);
             }
         } else if (mode === 'create') {
-            setFormData({ ...EMPTY_FORM, company: preselectedCompany || '' });
+            setFormData({
+ ...EMPTY_FORM,
+company: preselectedCompany || '' 
+});
             setRequiredFields([]);
             setCurrencies([]);
             if (preselectedCompany) fetchCurrencies(preselectedCompany);
@@ -96,7 +103,11 @@ const JournalModal = ({
             // Auto-select currency in edit mode
             if (defaultCurrencyId && list.length > 0) {
                 const match = list.find(c => c.id === defaultCurrencyId);
-                if (match) setFormData(prev => ({ ...prev, default_currency: match.id, default_currency_name: match.name }));
+                if (match) setFormData(prev => ({
+ ...prev,
+default_currency: match.id,
+default_currency_name: match.name 
+}));
             }
         } catch (err) {
             showAlert?.(err.message || 'Failed to load currencies', 'danger');
@@ -120,11 +131,19 @@ const JournalModal = ({
             return;
         }
 
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData(prev => ({
+ ...prev,
+[name]: value 
+}));
 
         // When company changes in create mode, reset currency and re-fetch
         if (name === 'company' && mode === 'create') {
-            setFormData(prev => ({ ...prev, company: value, default_currency: '', default_currency_name: '' }));
+            setFormData(prev => ({
+ ...prev,
+company: value,
+default_currency: '',
+default_currency_name: '' 
+}));
             fetchCurrencies(value);
         }
     };
@@ -134,7 +153,14 @@ const JournalModal = ({
     const removeField = (i) => setRequiredFields(p => p.filter((_, idx) => idx !== i));
     const updateField = (i, key, val) =>
         setRequiredFields(p => p.map((f, idx) =>
-            idx !== i ? f : key === 'type' ? { ...f, type: val, value: '' } : { ...f, [key]: val }
+            idx !== i ? f : key === 'type' ? {
+ ...f,
+type: val,
+value: '' 
+} : {
+ ...f,
+[key]: val 
+}
         ));
 
     const validateFields = (fields) => {
@@ -166,7 +192,10 @@ const JournalModal = ({
                 required_fields_values[name.trim()] = type === 'string' ? value : Number(value);
             }
         });
-        return { required_fields, required_fields_values };
+        return {
+ required_fields,
+required_fields_values 
+};
     };
 
     // ── Submit ────────────────────────────────────────────────────────────────
@@ -200,7 +229,10 @@ const JournalModal = ({
     };
 
     useEffect(()=>{
-        if(error) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if(error) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     },[error])
 
     // ─── Derived ──────────────────────────────────────────────────────────────
@@ -208,9 +240,18 @@ const JournalModal = ({
     const isCurrencyDisabled = isReadOnly || !formData.company || loadingCurrencies;
 
     const TITLE_MAP = {
-        create: { icon: 'solar:add-circle-broken',  label: 'Create Voucher Type' },
-        edit:   { icon: 'solar:pen-2-broken',        label: 'Edit Voucher Type' },
-        view:   { icon: 'solar:eye-broken',          label: 'View Voucher Details' },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Create Voucher Type' 
+},
+        edit:   {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Voucher Type' 
+},
+        view:   {
+ icon: 'solar:eye-broken',
+label: 'View Voucher Details' 
+},
     };
     const { icon: titleIcon, label: titleLabel } = TITLE_MAP[mode] ?? TITLE_MAP.view;
 

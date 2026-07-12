@@ -143,7 +143,11 @@ const LoanManagementPage = () => {
     const [uploadResult, setUploadResult] = useState(null);
 
     // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Pagination
     const [currentPage, setCurrentPage] = useState(1);
@@ -157,13 +161,24 @@ const LoanManagementPage = () => {
 
     // ==================== HELPER FUNCTIONS ====================
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const formatCurrency = (amount) => {
         if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        return `৳${parseFloat(amount).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}`;
     };
 
     const formatDate = (dateString) => {
@@ -208,7 +223,15 @@ const LoanManagementPage = () => {
     };
 
     const clearFilters = () => {
-        setFilters({ status: '', employeeId: '', startDate: '', endDate: '', companyId: '', loanTypeId: '', search: '' });
+        setFilters({
+ status: '',
+employeeId: '',
+startDate: '',
+endDate: '',
+companyId: '',
+loanTypeId: '',
+search: '' 
+});
         setSearchTerm('');
         setCurrentPage(1);
     };
@@ -269,7 +292,10 @@ const LoanManagementPage = () => {
                 setPeriodicPayPeriods(data.pay_periods || []);
                 const firstCompany = data.companies?.[0];
                 if (firstCompany) {
-                    setFilters(prev => ({ ...prev, companyId: String(firstCompany.id) }));
+                    setFilters(prev => ({
+ ...prev,
+companyId: String(firstCompany.id) 
+}));
                 }
             }
         } catch (error) {
@@ -809,7 +835,10 @@ const LoanManagementPage = () => {
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            setFilters(prev => ({ ...prev, search: searchTerm }));
+            setFilters(prev => ({
+ ...prev,
+search: searchTerm 
+}));
         }, 500);
         return () => clearTimeout(timer);
     }, [searchTerm]);
@@ -863,7 +892,11 @@ const LoanManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -950,7 +983,10 @@ const LoanManagementPage = () => {
                                             <SearchableEmployeeDropdown
                                                 employees={employees}
                                                 value={filters.employeeId}
-                                                onChange={(e) => setFilters(prev => ({ ...prev, employeeId: e.target.value }))}
+                                                onChange={(e) => setFilters(prev => ({
+ ...prev,
+employeeId: e.target.value 
+}))}
                                                 placeholder="All Employees"
                                                 name="employeeId"
                                             />

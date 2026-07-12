@@ -39,11 +39,31 @@ import VarianceTab from './components/tabs/VarianceTab'
 import ForecastTab from './components/tabs/ForecastTab'
 
 const SUB_TABS = [
-  { eventKey: 'lines', label: 'Lines', icon: 'solar:list-broken' },
-  { eventKey: 'variance', label: 'Variance', icon: 'solar:graph-up-broken' },
-  { eventKey: 'cashflow', label: 'Cashflow', icon: 'solar:chart-2-broken' },
-  { eventKey: 'forecast', label: 'Rolling Forecast', icon: 'solar:compass-broken' },
-  { eventKey: 'categories', label: 'Categories', icon: 'solar:widget-broken' },
+  {
+ eventKey: 'lines',
+label: 'Lines',
+icon: 'solar:list-broken' 
+},
+  {
+ eventKey: 'variance',
+label: 'Variance',
+icon: 'solar:graph-up-broken' 
+},
+  {
+ eventKey: 'cashflow',
+label: 'Cashflow',
+icon: 'solar:chart-2-broken' 
+},
+  {
+ eventKey: 'forecast',
+label: 'Rolling Forecast',
+icon: 'solar:compass-broken' 
+},
+  {
+ eventKey: 'categories',
+label: 'Categories',
+icon: 'solar:widget-broken' 
+},
 ]
 
 const BudgetTab = ({ projectCode }) => {
@@ -102,7 +122,10 @@ const BudgetTab = ({ projectCode }) => {
   const [contentTypeId, setContentTypeId] = useState(null)
   const [taskStatus, setTaskStatus] = useState(null)
 
-  const [lines, setLines] = useState({ results: [], count: 0 })
+  const [lines, setLines] = useState({
+ results: [],
+count: 0 
+})
 
   const [variance, setVariance] = useState([])
   const [cashflow, setCashflow] = useState([])
@@ -202,7 +225,10 @@ const BudgetTab = ({ projectCode }) => {
     if (!id) return
     setLinesLoading(true)
     try {
-      const d = await lineApi.list(id, { page: p, page_size: sz })
+      const d = await lineApi.list(id, {
+ page: p,
+page_size: sz 
+})
       setLines(d)
     } catch {
       /* */
@@ -352,7 +378,10 @@ const BudgetTab = ({ projectCode }) => {
               }}
               onDeleteLine={handleDeleteLine}
               onPageChange={(p) => patchUrl({ page: p })}
-              onPageSizeChange={(sz) => patchUrl({ page_size: sz, page: 1 })}
+              onPageSizeChange={(sz) => patchUrl({
+ page_size: sz,
+page: 1 
+})}
             />
           )}
 

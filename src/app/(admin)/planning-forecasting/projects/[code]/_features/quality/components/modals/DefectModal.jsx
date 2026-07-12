@@ -9,11 +9,26 @@ import { showToast } from '@/utils/toast'
 import { defectApi } from '../../qualityApi'
 
 const ENTITY_TYPE_OPTIONS = [
-  { value: 'deliverable', label: 'Deliverable' },
-  { value: 'scopeitem', label: 'Scope Item' },
-  { value: 'scheduletask', label: 'Schedule Task' },
-  { value: 'milestone', label: 'Milestone' },
-  { value: 'inspection', label: 'Inspection' },
+  {
+ value: 'deliverable',
+label: 'Deliverable' 
+},
+  {
+ value: 'scopeitem',
+label: 'Scope Item' 
+},
+  {
+ value: 'scheduletask',
+label: 'Schedule Task' 
+},
+  {
+ value: 'milestone',
+label: 'Milestone' 
+},
+  {
+ value: 'inspection',
+label: 'Inspection' 
+},
 ]
 
 const DefectModal = ({ show, onHide, projectCode, onSuccess, defect = null }) => {
@@ -77,7 +92,10 @@ const DefectModal = ({ show, onHide, projectCode, onSuccess, defect = null }) =>
     }
   }, [show, projectCode])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const severityOptions = useOpt(utilsData?.severity)
   const defectTypeOptions = useOpt(utilsData?.defect_type)

@@ -26,10 +26,26 @@ const VoucherFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'journal_id', label: 'Voucher Type', options: journalOptions },
-    { key: 'start_date', label: 'Date From', options: null },
-    { key: 'end_date', label: 'Date To', options: null },
-    { key: 'status', label: 'Status', options: statusOptions },
+    {
+ key: 'journal_id',
+label: 'Voucher Type',
+options: journalOptions 
+},
+    {
+ key: 'start_date',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'end_date',
+label: 'Date To',
+options: null 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

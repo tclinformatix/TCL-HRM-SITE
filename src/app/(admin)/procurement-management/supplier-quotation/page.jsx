@@ -55,8 +55,14 @@ const SupplierQuotationsPage = () => {
     {
       companies: [],
       status: {},
-      rfqs: { default: [], deps: [company] },
-      suppliers: { default: [], deps: [company] },
+      rfqs: {
+ default: [],
+deps: [company] 
+},
+      suppliers: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -185,7 +191,10 @@ const SupplierQuotationsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleViewDetails}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Supplier Quotations Found."

@@ -13,10 +13,19 @@ const ScheduleModal = ({ show, onHide, projectCode, calendarOptions, programOpti
 
   useEffect(() => {
     if (!show) return
-    setForm({ title: '', calendar: '', planning_start_date: '', planning_end_date: '', program: '' })
+    setForm({
+ title: '',
+calendar: '',
+planning_start_date: '',
+planning_end_date: '',
+program: '' 
+})
   }, [show])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()

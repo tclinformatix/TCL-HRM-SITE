@@ -85,5 +85,8 @@ export const useAssetSubCategoryTableConfig = ({
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

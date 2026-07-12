@@ -124,10 +124,16 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
     })
 
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(selectable.map((r) => r.journal_line)))
-  const setPass = (id, v) => setPassDates((prev) => ({ ...prev, [id]: v }))
+  const setPass = (id, v) => setPassDates((prev) => ({
+ ...prev,
+[id]: v 
+}))
 
   const reconcileSelected = async () => {
-    const items = [...selected].map((id) => ({ journal_line: id, bank_pass_date: passDates[id] }))
+    const items = [...selected].map((id) => ({
+ journal_line: id,
+bank_pass_date: passDates[id] 
+}))
     if (!items.length) {
       showToast('Select at least one voucher.', 'warning')
       return
@@ -162,7 +168,11 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
   }
 
   const appliedFilters = useMemo(() => {
-    return pendingOnly ? [{ key: 'pending_only', label: 'Pending only', value: 'Yes' }] : []
+    return pendingOnly ? [{
+ key: 'pending_only',
+label: 'Pending only',
+value: 'Yes' 
+}] : []
   }, [pendingOnly])
 
   const handleRemoveFilter = () => handleFilterChange('pending_only', '0')
@@ -278,7 +288,10 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
           pagination={pagination}
           tableLoading={loading}
           pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           rowClassName="entity-list-row"
           emptyText={!bankAccount ? "Select a bank account, From Date, and To Date to view reconciliations." : "No vouchers found for this account and date range."}

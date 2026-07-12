@@ -33,10 +33,26 @@ const ComparativeStatementFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'rfq', label: 'RFQ', options: rfqOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'rfq',
+label: 'RFQ',
+options: rfqOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -134,7 +150,10 @@ const ComparativeStatementFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}
             >
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />

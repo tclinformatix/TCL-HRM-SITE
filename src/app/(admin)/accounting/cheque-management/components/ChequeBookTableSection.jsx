@@ -18,8 +18,14 @@ import AppButton from '@/components/ui/AppButton'
 import { chequeApi } from '../utils/chequeApi'
 
 const BOOK_STATUSES = [
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'CLOSED', label: 'Closed' },
+  {
+ value: 'ACTIVE',
+label: 'Active' 
+},
+  {
+ value: 'CLOSED',
+label: 'Closed' 
+},
 ]
 
 const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
@@ -124,7 +130,11 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
 
-  const filterFieldMeta = [{ key: 'status', label: 'Status', options: BOOK_STATUSES }]
+  const filterFieldMeta = [{
+ key: 'status',
+label: 'Status',
+options: BOOK_STATUSES 
+}]
 
   const appliedFilters = useMemo(() => {
     return filterFieldMeta
@@ -196,7 +206,10 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           searchText={searchText}
           onSearchChange={setSearchText}
           pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           onRowClick={(r) => setLeavesBook(r)}
           rowClassName="entity-list-row cursor-pointer"

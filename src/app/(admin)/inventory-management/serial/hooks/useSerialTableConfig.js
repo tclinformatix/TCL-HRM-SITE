@@ -70,7 +70,10 @@ export const useSerialTableConfig = ({
               label: 'Item',
               width: 250,
               render: (value, record) => (
-                <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '200px' }}>
+                <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '200px' 
+}}>
                   {record.item_code ? (
                     <span className="fw-semibold text-dark d-block">{record.item_code}</span>
                   ) : null}
@@ -96,7 +99,11 @@ export const useSerialTableConfig = ({
                   showIcon={false}
                   compact={true}
                   renderInPortal={true}
-                  style={{ height: '34px', minHeight: '34px', fontSize: '12px' }}
+                  style={{
+ height: '34px',
+minHeight: '34px',
+fontSize: '12px' 
+}}
                 />
               </div>
             )
@@ -123,7 +130,11 @@ export const useSerialTableConfig = ({
                   id={`edit-active-${record.id}`}
                   checked={editingIsActive}
                   onChange={(e) => setEditingIsActive(e.target.checked)}
-                  style={{ transform: 'scale(1.15)', cursor: 'pointer', marginLeft: '6px' }}
+                  style={{
+ transform: 'scale(1.15)',
+cursor: 'pointer',
+marginLeft: '6px' 
+}}
                 />
               </div>
             )
@@ -202,5 +213,9 @@ export const useSerialTableConfig = ({
     ],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by status, item name, item sku' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by status, item name, item sku' 
+}
 }

@@ -40,7 +40,10 @@ export const useCashflowTableConfig = ({
     [openHistory, cashflowApi]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useCashflowTableConfig

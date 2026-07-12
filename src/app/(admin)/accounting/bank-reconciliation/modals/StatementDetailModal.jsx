@@ -47,7 +47,10 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
     if (suggestions[line.id]) return
     try {
       const res = await reconciliationApi.matching.suggest(line.id)
-      setSuggestions((p) => ({ ...p, [line.id]: toArray(res?.suggestions ?? res) }))
+      setSuggestions((p) => ({
+ ...p,
+[line.id]: toArray(res?.suggestions ?? res) 
+}))
     } catch (e) { showToast(e.message, 'danger') }
   }
 
@@ -76,7 +79,10 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
     if (splits[line.id]) return
     try {
       const res = await reconciliationApi.matching.suggestSplit(line.id)
-      setSplits((p) => ({ ...p, [line.id]: toArray(res?.combinations ?? res) }))
+      setSplits((p) => ({
+ ...p,
+[line.id]: toArray(res?.combinations ?? res) 
+}))
     } catch (e) { showToast(e.message, 'danger') }
   }
 
@@ -96,7 +102,10 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
     if (groups[line.id]) return
     try {
       const res = await reconciliationApi.matching.suggestGroup(line.id)
-      setGroups((p) => ({ ...p, [line.id]: toArray(res?.combinations ?? res) }))
+      setGroups((p) => ({
+ ...p,
+[line.id]: toArray(res?.combinations ?? res) 
+}))
     } catch (e) { showToast(e.message, 'danger') }
   }
 

@@ -29,17 +29,47 @@ const StockTransferFilters = ({
   }, [filters])
 
   const reversedOptions = [
-    { value: 'true', label: 'Reversed Only' },
-    { value: 'false', label: 'Active (Not Reversed)' },
+    {
+ value: 'true',
+label: 'Reversed Only' 
+},
+    {
+ value: 'false',
+label: 'Active (Not Reversed)' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'source_warehouse', label: 'Source Warehouse', options: warehouseOptions },
-    { key: 'destination_warehouse', label: 'Destination Warehouse', options: warehouseOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
-    { key: 'date_from', label: 'Date From', options: [] },
-    { key: 'date_to', label: 'Date To', options: [] },
+    {
+ key: 'source_warehouse',
+label: 'Source Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'destination_warehouse',
+label: 'Destination Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'is_reversed',
+label: 'Reversed',
+options: reversedOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: [] 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: [] 
+},
   ]
 
   const appliedFilters = useMemo(() => {

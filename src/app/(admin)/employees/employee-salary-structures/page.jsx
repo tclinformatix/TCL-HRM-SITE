@@ -73,7 +73,10 @@ const SearchableEmployeeDropdown = ({
             }
         });
 
-        return { assigned, unassigned };
+        return {
+ assigned,
+unassigned 
+};
     }, [filteredEmployees, hasActiveAssignment]);
 
     return (
@@ -248,7 +251,11 @@ const EmployeeSalaryStructurePage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -275,8 +282,16 @@ const EmployeeSalaryStructurePage = () => {
     // ==================== API FUNCTIONS ====================
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchAssignments = useCallback(async () => {
@@ -928,7 +943,11 @@ const EmployeeSalaryStructurePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -2025,7 +2044,10 @@ const EmployeeSalaryStructurePage = () => {
                                             </div>
                                         )}
                                     </div>
-                                    <div className="border rounded p-3" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                    <div className="border rounded p-3" style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                         {filteredEmployeesWithoutStructure.length === 0 ? (
                                             <div className="text-center text-muted py-3">
                                                 <IconifyIcon icon="solar:user-check-broken" className="fs-24 mb-2" />
@@ -2105,7 +2127,10 @@ const EmployeeSalaryStructurePage = () => {
                                     <Form.Label>Salary Structure <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
                                         value={bulkAssignData.salary_structure_id}
-                                        onChange={(e) => setBulkAssignData(prev => ({ ...prev, salary_structure_id: e.target.value }))}
+                                        onChange={(e) => setBulkAssignData(prev => ({
+ ...prev,
+salary_structure_id: e.target.value 
+}))}
                                     >
                                         <option value="">Select Structure</option>
                                         {salaryStructures.map(structure => (
@@ -2122,7 +2147,10 @@ const EmployeeSalaryStructurePage = () => {
                                     <Form.Control
                                         type="date"
                                         value={bulkAssignData.effective_from}
-                                        onChange={(e) => setBulkAssignData(prev => ({ ...prev, effective_from: e.target.value }))}
+                                        onChange={(e) => setBulkAssignData(prev => ({
+ ...prev,
+effective_from: e.target.value 
+}))}
                                     />
                                 </Form.Group>
                             </Col>
@@ -2135,7 +2163,10 @@ const EmployeeSalaryStructurePage = () => {
                                     <Form.Control
                                         type="number"
                                         value={bulkAssignData.custom_base_salary}
-                                        onChange={(e) => setBulkAssignData(prev => ({ ...prev, custom_base_salary: e.target.value }))}
+                                        onChange={(e) => setBulkAssignData(prev => ({
+ ...prev,
+custom_base_salary: e.target.value 
+}))}
                                         placeholder="Override default base salary for all selected employees"
                                         step="0.01"
                                         min="0"

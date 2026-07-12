@@ -12,10 +12,26 @@ import DecisionsTab from './components/tabs/decisions/DecisionsTab'
 import EscalationsTab from './components/tabs/escalations/EscalationsTab'
 
 const SUB_TABS = [
-  { eventKey: 'register', label: 'Register & Matrix', icon: 'solar:users-group-two-rounded-broken' },
-  { eventKey: 'meetings', label: 'Meetings', icon: 'solar:videocamera-broken' },
-  { eventKey: 'decisions', label: 'Decisions', icon: 'solar:gavel-broken' },
-  { eventKey: 'escalations', label: 'Escalations', icon: 'solar:siren-broken' },
+  {
+ eventKey: 'register',
+label: 'Register & Matrix',
+icon: 'solar:users-group-two-rounded-broken' 
+},
+  {
+ eventKey: 'meetings',
+label: 'Meetings',
+icon: 'solar:videocamera-broken' 
+},
+  {
+ eventKey: 'decisions',
+label: 'Decisions',
+icon: 'solar:gavel-broken' 
+},
+  {
+ eventKey: 'escalations',
+label: 'Escalations',
+icon: 'solar:siren-broken' 
+},
 ]
 
 const StakeholdersTab = ({ projectCode }) => {

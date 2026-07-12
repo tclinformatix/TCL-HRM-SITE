@@ -41,7 +41,10 @@ const LayoutProvider = ({ children }) => {
 
   // Update settings
   const updateSettings = useCallback((_newSettings) =>
-    setSettings(prevSettings => ({ ...prevSettings, ..._newSettings })), [setSettings]);
+    setSettings(prevSettings => ({
+ ...prevSettings,
+..._newSettings 
+})), [setSettings]);
 
 
   // Update theme mode
@@ -55,13 +58,19 @@ const LayoutProvider = ({ children }) => {
 
   const changeMenuTheme = useCallback((newTheme) => {
     updateSettings({
-      menu: { ...settings.menu, theme: newTheme }
+      menu: {
+ ...settings.menu,
+theme: newTheme 
+}
     });
   }, [updateSettings, settings.menu]);
 
   const changeMenuSize = useCallback((newSize) => {
     updateSettings({
-      menu: { ...settings.menu, size: newSize }
+      menu: {
+ ...settings.menu,
+size: newSize 
+}
     });
   }, [updateSettings, settings.menu]);
 

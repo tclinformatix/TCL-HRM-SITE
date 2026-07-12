@@ -171,7 +171,10 @@ function MessFoodingDisbursementDetailsPage() {
                           type="date"
                           required
                           value={editForm.date}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, date: e.target.value }))}
+                          onChange={(e) => setEditForm(prev => ({
+ ...prev,
+date: e.target.value 
+}))}
                           min={payPeriod.start_date}
                           max={payPeriod.end_date}
                         />
@@ -188,7 +191,10 @@ function MessFoodingDisbursementDetailsPage() {
                           step="0.01"
                           required
                           value={editForm.amount}
-                          onChange={(e) => setEditForm(prev => ({ ...prev, amount: e.target.value }))}
+                          onChange={(e) => setEditForm(prev => ({
+ ...prev,
+amount: e.target.value 
+}))}
                         />
                       </Form.Group>
                     </Col>

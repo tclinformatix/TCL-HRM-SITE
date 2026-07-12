@@ -84,7 +84,10 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
       return (
         <div
           className={`p-2 rounded border ${borderClass} d-flex flex-column align-items-stretch gap-1`}
-          style={{ ...bgStyle, minWidth: '150px' }}>
+          style={{
+ ...bgStyle,
+minWidth: '150px' 
+}}>
           <div className="d-flex align-items-center justify-content-between gap-1">
             <span className={`fs-13 fw-bold ${isAwarded ? 'text-primary' : isCheapest ? 'text-success' : 'text-dark'}`}>
               Tk. {formattedUnit}
@@ -119,7 +122,10 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
               )}
               {disc > 0 && (
                 <Badge bg="danger-subtle" className="text-danger fs-9 px-1 py-0.5 border border-danger-subtle fw-medium">
-                  Discount: Tk. {Number(disc).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  Discount: Tk. {Number(disc).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}
                 </Badge>
               )}
             </div>
@@ -175,11 +181,17 @@ export const useComparisonGridTableConfig = ({ record, can, setActiveAwardLine, 
         key: `supplier_${q.id}`,
         label: (
           <div className="d-flex flex-column align-items-center justify-content-center p-1 text-center">
-            <span className="text-primary fw-bold fs-12 text-uppercase text-truncate" style={{ maxWidth: '140px', letterSpacing: '0.03em' }} title={q.supplier_name}>
+            <span className="text-primary fw-bold fs-12 text-uppercase text-truncate" style={{
+ maxWidth: '140px',
+letterSpacing: '0.03em' 
+}} title={q.supplier_name}>
               {q.supplier_name}
             </span>
             <Badge bg="primary-subtle" className="text-primary fs-10 py-1 px-2 mt-1 fw-semibold border border-primary-subtle">
-              Total: Tk. {Number(q.grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              Total: Tk. {Number(q.grand_total).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}
             </Badge>
           </div>
         ),

@@ -53,7 +53,10 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData(prev => {
-            const next = { ...prev, [name]: value };
+            const next = {
+ ...prev,
+[name]: value 
+};
             if (name === "coa_entity_id") {
                 const opt = entityTypeIds.find(o => o.value === value);
                 next.coa_entity_name = opt?.label ?? "";
@@ -68,14 +71,20 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
         if (!formData.date || !periods.length) return;
         const d = new Date(formData.date);
         const match = periods.find(p => d >= new Date(p.start_date) && d <= new Date(p.end_date));
-        if (match) setFormData(prev => ({ ...prev, period: match.id }));
+        if (match) setFormData(prev => ({
+ ...prev,
+period: match.id 
+}));
     }, [formData.date, periods]);
 
     // Auto-set currency when voucher changes
     useEffect(() => {
         if (!formData.journal || !journals.length) return;
         const j = journals.find(x => x.id === formData.journal);
-        if (j?.default_currency) setFormData(prev => ({ ...prev, currency: j.default_currency }));
+        if (j?.default_currency) setFormData(prev => ({
+ ...prev,
+currency: j.default_currency 
+}));
     }, [formData.journal, journals]);
 
     // ── Save ───────────────────────────────────────────────────────────────
@@ -134,24 +143,94 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                 <CardBody className="p-3">
                     <Row className="gx-3 gy-3">
                         {[
-                            { label: "Voucher No", value: entry.doc_no || "DRAFT", isId: true, col: { xl: 3, lg: 4, sm: 6 } },
-                            { label: "Voucher Type", value: `${entry.journal_name} (${entry.journal_code})`, col: { xl: 3, lg: 4, sm: 6 } },
-                            { label: "Period", value: entry.period_name, col: { xl: 3, lg: 4, sm: 6 } },
-                            { label: "Voucher Date", value: entry.date, col: { xl: 3, lg: 4, sm: 6 } },
-                            ...(entry.coa_entity_type ? [{ label: "Entity Type", value: entry.coa_entity_type, col: { xl: 3, lg: 4, sm: 6 } }] : []),
-                            ...(entry.coa_entity_name ? [{ label: "Entity Name", value: entry.coa_entity_name, col: { xl: 3, lg: 4, sm: 6 } }] : []),
-                            ...(entry.reference_id ? [{ label: "Reference ID", value: entry.reference_id, isId: true, col: { xl: 3, lg: 4, sm: 6 } }] : []),
+                            {
+ label: "Voucher No",
+value: entry.doc_no || "DRAFT",
+isId: true,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+},
+                            {
+ label: "Voucher Type",
+value: `${entry.journal_name} (${entry.journal_code})`,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+},
+                            {
+ label: "Period",
+value: entry.period_name,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+},
+                            {
+ label: "Voucher Date",
+value: entry.date,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+},
+                            ...(entry.coa_entity_type ? [{
+ label: "Entity Type",
+value: entry.coa_entity_type,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+}] : []),
+                            ...(entry.coa_entity_name ? [{
+ label: "Entity Name",
+value: entry.coa_entity_name,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+}] : []),
+                            ...(entry.reference_id ? [{
+ label: "Reference ID",
+value: entry.reference_id,
+isId: true,
+col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+} 
+}] : []),
                             {
                                 label: "Status",
-                                col: { xl: 3, lg: 4, sm: 6 },
+                                col: {
+ xl: 3,
+lg: 4,
+sm: 6 
+},
                                 value: (
                                     <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1 fs-12">
                                         {entry.status}
                                     </Badge>
                                 )
                             },
-                            { label: "Reference", value: entry.reference || "—", col: { xs: 12 } },
-                            { label: "Narration", value: entry.narration || "—", col: { xs: 12 } },
+                            {
+ label: "Reference",
+value: entry.reference || "—",
+col: { xs: 12 } 
+},
+                            {
+ label: "Narration",
+value: entry.narration || "—",
+col: { xs: 12 } 
+},
                         ].map(({ label, value, isId, col }) => (
                             <Col key={label} {...col}>
                                 <InfoField label={label} value={value} isId={isId} />

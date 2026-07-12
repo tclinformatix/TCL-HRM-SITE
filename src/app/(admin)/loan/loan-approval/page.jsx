@@ -99,15 +99,31 @@ const LoanApprovalPage = () => {
     const [editFormData, setEditFormData] = useState({});
 
     // Alert States
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState('');
 
     // Status Options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+}
     ];
 
     // ============================================================
@@ -118,8 +134,16 @@ const LoanApprovalPage = () => {
      * Display alert with auto-dismiss
      */
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     /**
@@ -173,7 +197,11 @@ const LoanApprovalPage = () => {
             };
         } catch (error) {
             console.error('Error checking permissions:', error);
-            return { canApproveReject: false, canUpdate: false, canOverride: false };
+            return {
+ canApproveReject: false,
+canUpdate: false,
+canOverride: false 
+};
         }
     }, []);
 
@@ -202,7 +230,8 @@ const LoanApprovalPage = () => {
                 console.log(data);
                 setAllApprovals(
                     Array.isArray(data) ? data.map(
-                        approval => ({ ...approval, 
+                        approval => ({
+ ...approval, 
                             status_display: 
                                 approval.status_display?.charAt(0).toUpperCase() +  
                                 approval.status_display?.slice(1).toLowerCase() 
@@ -305,7 +334,10 @@ const LoanApprovalPage = () => {
                 // Load permissions for this approval
                 if (!approvalPermissions[approval.id]) {
                     checkApprovalPermissions(approval).then(perms => {
-                        setApprovalPermissions(prev => ({ ...prev, [approval.id]: perms }));
+                        setApprovalPermissions(prev => ({
+ ...prev,
+[approval.id]: perms 
+}));
                     });
                 }
             } else if (allApprovals.length > 0) {
@@ -318,7 +350,10 @@ const LoanApprovalPage = () => {
                         setApprovalNotFound(false);
                         // Load permissions for this approval
                         const perms = await checkApprovalPermissions(data);
-                        setApprovalPermissions(prev => ({ ...prev, [data.id]: perms }));
+                        setApprovalPermissions(prev => ({
+ ...prev,
+[data.id]: perms 
+}));
                     } else {
                         setApprovalNotFound(true);
                     }
@@ -581,7 +616,11 @@ const LoanApprovalPage = () => {
                     </Row>
 
                     {alert.show && (
-                        <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                        <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                             {alert.message}
                         </Alert>
                     )}
@@ -842,7 +881,11 @@ const LoanApprovalPage = () => {
 
                 {/* Global Alert */}
                 {alert.show && (
-                    <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                    <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                         {alert.message}
                     </Alert>
                 )}

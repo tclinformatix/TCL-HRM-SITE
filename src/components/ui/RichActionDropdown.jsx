@@ -67,11 +67,19 @@ const RichActionDropdown = memo(({
                 key={idx}
                 title={disabledReason}
                 className="d-flex align-items-center rounded-2 py-1.5 px-3 w-100 mb-1"
-                style={{ cursor: 'not-allowed', userSelect: 'none', opacity: 0.55 }}
+                style={{
+ cursor: 'not-allowed',
+userSelect: 'none',
+opacity: 0.55 
+}}
               >
                 {icon && (
                   renderCircle ? (
-                    <div className="d-flex align-items-center justify-content-center bg-secondary-subtle rounded-circle me-3 mt-0.5" style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                    <div className="d-flex align-items-center justify-content-center bg-secondary-subtle rounded-circle me-3 mt-0.5" style={{
+ width: '32px',
+height: '32px',
+flexShrink: 0 
+}}>
                       <IconifyIcon icon={icon} className="text-secondary fs-18" />
                     </div>
                   ) : (
@@ -94,7 +102,11 @@ const RichActionDropdown = memo(({
             >
               {icon && (
                 renderCircle ? (
-                  <div className={`d-flex align-items-center justify-content-center bg-${iconVariant}-subtle rounded-circle me-3 mt-0.5`} style={{ width: '32px', height: '32px', flexShrink: 0 }}>
+                  <div className={`d-flex align-items-center justify-content-center bg-${iconVariant}-subtle rounded-circle me-3 mt-0.5`} style={{
+ width: '32px',
+height: '32px',
+flexShrink: 0 
+}}>
                     <IconifyIcon icon={icon} className={`text-${iconVariant} fs-18`} />
                   </div>
                 ) : (

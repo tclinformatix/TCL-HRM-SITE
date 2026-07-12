@@ -59,20 +59,44 @@ const InvestmentApprovalPage = () => {
     const [approvalId, setApprovalId] = useState(null);
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+}
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const getStatusBadge = (status) => {
@@ -332,7 +356,11 @@ const InvestmentApprovalPage = () => {
         });
 
         filtered.sort((a, b) => {
-            const statusOrder = { 'Pending': 0, 'Approved': 1, 'Rejected': 2 };
+            const statusOrder = {
+ 'Pending': 0,
+'Approved': 1,
+'Rejected': 2 
+};
             const aOrder = statusOrder[a.approval_status] ?? 2;
             const bOrder = statusOrder[b.approval_status] ?? 2;
             return aOrder - bOrder;
@@ -421,7 +449,11 @@ const InvestmentApprovalPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

@@ -103,7 +103,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         acc.approved += Number(item?.approved_amount || 0)
         return acc
       },
-      { amount: 0, paid: 0, due: 0, approved: 0 },
+      {
+ amount: 0,
+paid: 0,
+due: 0,
+approved: 0 
+},
     )
   }
 
@@ -117,7 +122,12 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
         acc.approved += totals.approved
         return acc
       },
-      { amount: 0, paid: 0, due: 0, approved: 0 },
+      {
+ amount: 0,
+paid: 0,
+due: 0,
+approved: 0 
+},
     )
   }
 
@@ -457,12 +467,35 @@ const DailySiteRequisitionsTab = ({ companyId, date, permissions, showAlert }) =
                     const projectTotals = resolveProjectTotals(projectGroup)
                     const hasActions = actions.length > 0
                     const footerCells = [
-                      { content: 'Grand Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-                      { content: formatAmount(projectTotals.amount), align: 'end', className: 'fw-semibold' },
-                      { content: formatAmount(projectTotals.paid), align: 'end', className: 'fw-semibold' },
-                      { content: formatAmount(projectTotals.due), align: 'end', className: 'fw-semibold rs-grand-total-due' },
-                      { content: formatAmount(projectTotals.approved), align: 'end', className: 'fw-semibold' },
-                      { content: '—', className: 'text-muted' },
+                      {
+ content: 'Grand Total',
+colSpan: 3,
+className: 'fw-semibold text-uppercase text-muted' 
+},
+                      {
+ content: formatAmount(projectTotals.amount),
+align: 'end',
+className: 'fw-semibold' 
+},
+                      {
+ content: formatAmount(projectTotals.paid),
+align: 'end',
+className: 'fw-semibold' 
+},
+                      {
+ content: formatAmount(projectTotals.due),
+align: 'end',
+className: 'fw-semibold rs-grand-total-due' 
+},
+                      {
+ content: formatAmount(projectTotals.approved),
+align: 'end',
+className: 'fw-semibold' 
+},
+                      {
+ content: '—',
+className: 'text-muted' 
+},
                       ...(hasActions ? [{ content: null }] : []),
                     ]
 

@@ -73,7 +73,10 @@ const EmployeePermissionPage = () => {
     },
   })
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.name })), [companies])
+  const companyOptions = useMemo(() => companies.map((c) => ({
+ value: String(c.id),
+label: c.name 
+})), [companies])
 
   // Cache refs for API data
   const departmentsCache = useRef(null)
@@ -137,7 +140,11 @@ const EmployeePermissionPage = () => {
   // UI states
   const [expandedFeatures, setExpandedFeatures] = useState(new Set())
   const [selectedPermissions, setSelectedPermissions] = useState(new Set())
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
+  const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+})
   const [showEmployeeList, setShowEmployeeList] = useState(true)
 
   // Modal states
@@ -197,22 +204,45 @@ const EmployeePermissionPage = () => {
   const [companiesToRemove, setCompaniesToRemove] = useState(new Set())
   const [locationsToRemove, setLocationsToRemove] = useState(new Set())
   const [showCompanyAccessModal, setShowCompanyAccessModal] = useState(false)
-  const [modalAlert, setModalAlert] = useState({ show: false, message: '', type: '' })
+  const [modalAlert, setModalAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+})
 
   // ADD modal-specific alert function
   const showModalAlert = useCallback((message, type) => {
-    setModalAlert({ show: true, message, type })
-    setTimeout(() => setModalAlert({ show: false, message: '', type: '' }), 5000)
+    setModalAlert({
+ show: true,
+message,
+type 
+})
+    setTimeout(() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000)
   }, [])
 
   // Utility functions
   const updateLoadingState = useCallback((key, value) => {
-    setLoadingStates((prev) => ({ ...prev, [key]: value }))
+    setLoadingStates((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }, [])
 
   const showAlert = useCallback((message, type) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000)
+    setAlert({
+ show: true,
+message,
+type 
+})
+    setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000)
   }, [])
 
   // API Functions
@@ -1748,7 +1778,11 @@ const EmployeePermissionPage = () => {
         {alert.show && (
           <Row className="mb-3">
             <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+              <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                 {alert.message}
               </Alert>
             </Col>
@@ -1860,7 +1894,10 @@ const EmployeePermissionPage = () => {
                             <p>No employees found with current filters</p>
                           </div>
                         ) : (
-                          <div className="table-responsive" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                          <div className="table-responsive" style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                             <Table hover className="mb-0">
                               <thead className="bg-light sticky-top">
                                 <tr>
@@ -2057,7 +2094,10 @@ const EmployeePermissionPage = () => {
                       <p className="text-muted">No features are configured for permission management.</p>
                     </div>
                   ) : (
-                    <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>{renderFeatureTree(featureHierarchy)}</div>
+                    <div style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>{renderFeatureTree(featureHierarchy)}</div>
                   )}
                 </CardBody>
               </Card>
@@ -2209,7 +2249,10 @@ const EmployeePermissionPage = () => {
               <Col md={6}>
                 <div className="bg-light rounded p-3">
                   <h6>Selected Permissions ({selectedPermissions.size}):</h6>
-                  <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                  <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                     {Array.from(selectedPermissions).map((permId) => {
                       const permission = permissions.find((p) => p.id === permId)
                       return (
@@ -2231,7 +2274,10 @@ const EmployeePermissionPage = () => {
               <Col md={6}>
                 <div className="bg-light rounded p-3">
                   <h6>Available Employees:</h6>
-                  <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                  <div style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                     {filteredEmployees.map((employee) => (
                       <Form.Check
                         key={employee.id}
@@ -2300,10 +2346,17 @@ const EmployeePermissionPage = () => {
               Manage Access Locations for {selectedEmployee?.full_name}
             </Modal.Title>
           </Modal.Header>
-          <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+          <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
             {/* Modal Alert */}
             {modalAlert.show && (
-              <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+              <Alert variant={modalAlert.type} dismissible onClose={() => setModalAlert({
+ show: false,
+message: '',
+type: '' 
+})} className="mb-3">
                 {modalAlert.message}
               </Alert>
             )}

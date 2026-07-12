@@ -24,17 +24,45 @@ const DailySiteReportTable = ({ title, data = [], columns = [], actions = [], lo
       acc.approved += Number(item?.approved_amount || 0)
       return acc
     },
-    { amount: 0, paid: 0, due: 0, approved: 0 },
+    {
+ amount: 0,
+paid: 0,
+due: 0,
+approved: 0 
+},
   )
 
   const footerCells = data.length
     ? [
-        { content: 'Total', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-        { content: formatAmount(totals.amount), align: 'end', className: 'fw-semibold' },
-        { content: formatAmount(totals.paid), align: 'end', className: 'fw-semibold' },
-        { content: formatAmount(totals.due), align: 'end', className: 'fw-semibold' },
-        { content: formatAmount(totals.approved), align: 'end', className: 'fw-semibold' },
-        { content: '—', className: 'text-muted' },
+        {
+ content: 'Total',
+colSpan: 3,
+className: 'fw-semibold text-uppercase text-muted' 
+},
+        {
+ content: formatAmount(totals.amount),
+align: 'end',
+className: 'fw-semibold' 
+},
+        {
+ content: formatAmount(totals.paid),
+align: 'end',
+className: 'fw-semibold' 
+},
+        {
+ content: formatAmount(totals.due),
+align: 'end',
+className: 'fw-semibold' 
+},
+        {
+ content: formatAmount(totals.approved),
+align: 'end',
+className: 'fw-semibold' 
+},
+        {
+ content: '—',
+className: 'text-muted' 
+},
         ...(actions.length ? [{ content: null }] : []),
       ]
     : null

@@ -60,5 +60,8 @@ export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory }) => 
         [onView, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

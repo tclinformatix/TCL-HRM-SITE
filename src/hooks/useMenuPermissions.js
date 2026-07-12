@@ -220,7 +220,10 @@ export const useMenuPermissions = () => {
             const apiPermissionMap = parseFeaturePermissions(featurePermissions);
 
             // Merge with base permissions (public items take precedence)
-            const finalPermissionMap = { ...basePermissions, ...apiPermissionMap };
+            const finalPermissionMap = {
+ ...basePermissions,
+...apiPermissionMap 
+};
 
             // console.log('📋 Final permission map (including public items):', finalPermissionMap);
 

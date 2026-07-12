@@ -4,7 +4,11 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 const PowerInterestGrid = ({ rows = [] }) => {
   // Power & Interest Matrix grid calculation
   const grid = useMemo(() => {
-    const order = { high: 2, medium: 1, low: 0 }
+    const order = {
+ high: 2,
+medium: 1,
+low: 0 
+}
     const cells = {}
     rows.forEach((s) => {
       const key = `${order[s.influence] ?? 0}-${order[s.interest] ?? 0}`
@@ -197,7 +201,11 @@ const PowerInterestGrid = ({ rows = [] }) => {
             <IconifyIcon icon="solar:tuning-square-2-bold-duotone" className="text-primary" style={{ fontSize: '20px' }} />
           </div>
           <div>
-            <h6 className="fw-bold mb-0" style={{ color: '#0f172a', fontSize: '15px', letterSpacing: '-0.2px' }}>
+            <h6 className="fw-bold mb-0" style={{
+ color: '#0f172a',
+fontSize: '15px',
+letterSpacing: '-0.2px' 
+}}>
               Power / Interest Matrix
             </h6>
             <span className="text-muted" style={{ fontSize: '11.5px' }}>Stakeholder classification & engagement strategy</span>
@@ -243,7 +251,12 @@ const PowerInterestGrid = ({ rows = [] }) => {
                 {/* Y-Axis Row Headers */}
                 <div
                   className="d-flex align-items-center justify-content-end pe-3 text-muted fw-semibold select-none"
-                  style={{ fontSize: '11px', width: '60px', letterSpacing: '0.3px', color: '#64748b' }}
+                  style={{
+ fontSize: '11px',
+width: '60px',
+letterSpacing: '0.3px',
+color: '#64748b' 
+}}
                 >
                   {influenceLabels[inf]}
                 </div>
@@ -313,11 +326,17 @@ const PowerInterestGrid = ({ rows = [] }) => {
                                   {initialText}
                                 </div>
                                 <div className="d-flex flex-column text-truncate" style={{ flexGrow: 1 }}>
-                                  <span className="text-truncate fw-semibold" style={{ fontSize: '11px', color: '#1e293b' }}>
+                                  <span className="text-truncate fw-semibold" style={{
+ fontSize: '11px',
+color: '#1e293b' 
+}}>
                                     {displayName}
                                   </span>
                                   {roleDisplay && (
-                                    <span className="text-truncate text-muted text-capitalize" style={{ fontSize: '9px', marginTop: '1px' }}>
+                                    <span className="text-truncate text-muted text-capitalize" style={{
+ fontSize: '9px',
+marginTop: '1px' 
+}}>
                                       {roleDisplay}
                                     </span>
                                   )}
@@ -342,10 +361,18 @@ const PowerInterestGrid = ({ rows = [] }) => {
                           >
                             <IconifyIcon
                               icon={config.icon || "solar:users-group-two-round-broken"}
-                              style={{ fontSize: '20px', color: config.color, opacity: 0.5 }}
+                              style={{
+ fontSize: '20px',
+color: config.color,
+opacity: 0.5 
+}}
                               className="mb-1.5"
                             />
-                            <span style={{ fontSize: '10px', color: '#94a3b8', fontWeight: 500 }}>
+                            <span style={{
+ fontSize: '10px',
+color: '#94a3b8',
+fontWeight: 500 
+}}>
                               {config.emptyText || 'No stakeholders'}
                             </span>
                           </div>
@@ -368,7 +395,11 @@ const PowerInterestGrid = ({ rows = [] }) => {
               <div
                 key={`col-label-${intr}`}
                 className="text-center text-muted fw-semibold pt-2 select-none"
-                style={{ fontSize: '11px', letterSpacing: '0.3px', color: '#64748b' }}
+                style={{
+ fontSize: '11px',
+letterSpacing: '0.3px',
+color: '#64748b' 
+}}
               >
                 {interestLabels[intr]}
               </div>

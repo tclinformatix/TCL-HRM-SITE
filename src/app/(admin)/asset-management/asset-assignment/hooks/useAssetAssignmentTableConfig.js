@@ -89,5 +89,8 @@ export const useAssetAssignmentTableConfig = ({
     [company, removeModal, recordHistoryModal, setSelected, setRemoveError],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

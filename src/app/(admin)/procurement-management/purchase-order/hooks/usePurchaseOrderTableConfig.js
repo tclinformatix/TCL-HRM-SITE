@@ -126,5 +126,8 @@ export const usePurchaseOrderTableConfig = ({
     [recordHistory, setSelectedRecord, onView],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

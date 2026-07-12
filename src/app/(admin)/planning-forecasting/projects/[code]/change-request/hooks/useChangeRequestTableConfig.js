@@ -40,7 +40,10 @@ export const useChangeRequestTableConfig = ({ onView, onHistory }) => {
         width: 120,
         render: (value) => (
           <span className="font-monospace fw-semibold">
-            {value ? Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0.00'}
+            {value ? Number(value).toLocaleString(undefined, {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+}) : '0.00'}
           </span>
         ),
       },
@@ -68,5 +71,9 @@ export const useChangeRequestTableConfig = ({ onView, onHistory }) => {
     [onView, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'search by title...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by title...' 
+}
 }

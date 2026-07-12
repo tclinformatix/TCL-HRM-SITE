@@ -23,14 +23,38 @@ const getToken = () => {
 // Notification type icons and colors
 const getNotificationStyle = (type) => {
   const styles = {
-    info: { icon: 'ri:information-line', color: 'info' },
-    success: { icon: 'ri:check-line', color: 'success' },
-    warning: { icon: 'ri:alert-line', color: 'warning' },
-    error: { icon: 'ri:error-warning-line', color: 'danger' },
-    announcement: { icon: 'ri:megaphone-line', color: 'primary' },
-    reminder: { icon: 'ri:time-line', color: 'secondary' },
-    alert: { icon: 'ri:alarm-warning-line', color: 'danger' },
-    system: { icon: 'ri:settings-3-line', color: 'dark' },
+    info: {
+ icon: 'ri:information-line',
+color: 'info' 
+},
+    success: {
+ icon: 'ri:check-line',
+color: 'success' 
+},
+    warning: {
+ icon: 'ri:alert-line',
+color: 'warning' 
+},
+    error: {
+ icon: 'ri:error-warning-line',
+color: 'danger' 
+},
+    announcement: {
+ icon: 'ri:megaphone-line',
+color: 'primary' 
+},
+    reminder: {
+ icon: 'ri:time-line',
+color: 'secondary' 
+},
+    alert: {
+ icon: 'ri:alarm-warning-line',
+color: 'danger' 
+},
+    system: {
+ icon: 'ri:settings-3-line',
+color: 'dark' 
+},
   };
   return styles[type] || styles.info;
 };
@@ -178,7 +202,10 @@ const NotificationItem = ({ userNotification, onMarkAsRead }) => {
               {!read ? (
                 <div className="unread-indicator">
                   <span className="badge bg-primary rounded-pill p-0"
-                    style={{ width: '10px', height: '10px' }}></span>
+                    style={{
+ width: '10px',
+height: '10px' 
+}}></span>
                 </div>
               ) : (
                 <IconifyIcon icon="ri:check-line" className="text-success" style={{ fontSize: '14px' }} />

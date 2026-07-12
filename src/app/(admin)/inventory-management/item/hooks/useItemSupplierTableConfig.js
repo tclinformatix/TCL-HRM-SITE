@@ -93,5 +93,8 @@ export const useItemSupplierTableConfig = ({
     [can.update, can.delete, setSelectedSupplierLink, supplierModal, deleteSupplierConfirm],
   )
 
-  return { supplierColumns, supplierActions }
+  return {
+ supplierColumns,
+supplierActions 
+}
 }

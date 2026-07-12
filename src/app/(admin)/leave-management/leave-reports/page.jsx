@@ -119,7 +119,10 @@ const LeaveReportsPage = () => {
                         {selectedEmployee && !disabled && (
                             <span
                                 onClick={handleClear}
-                                style={{ cursor: 'pointer', padding: '2px' }}
+                                style={{
+ cursor: 'pointer',
+padding: '2px' 
+}}
                                 className="text-muted"
                                 title="Clear selection"
                             >
@@ -206,22 +209,37 @@ const LeaveReportsPage = () => {
 
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Year options (current year ± 3 years)
     const yearOptions = useMemo(() => {
         const currentYear = new Date().getFullYear();
         const years = [];
         for (let i = currentYear - 3; i <= currentYear + 1; i++) {
-            years.push({ value: i.toString(), label: i.toString() });
+            years.push({
+ value: i.toString(),
+label: i.toString() 
+});
         }
         return years;
     }, []);
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // API Functions
@@ -608,7 +626,11 @@ const LeaveReportsPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -965,7 +987,10 @@ const LeaveReportsPage = () => {
                                                                                 <ProgressBar
                                                                                     variant="info"
                                                                                     now={Math.min((emp.approved_days / 20) * 100, 100)}
-                                                                                    style={{ height: '6px', width: '80px' }}
+                                                                                    style={{
+ height: '6px',
+width: '80px' 
+}}
                                                                                 />
                                                                             </td>
                                                                         </tr>

@@ -127,7 +127,10 @@ const StatementTableSection = ({ companyId, bankAccount, bankAccounts, bankState
           onSearchChange={setSearchText}
           searchPlaceholder="Search by Bank A/C or Import Ref..."
           pageSize={pageSize}
-          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageSizeChange={(sz) => patchUrl({
+ page_size: String(sz),
+page: '1' 
+})}
           onPageChange={(p) => patchUrl({ page: String(p) })}
           emptyText="No bank statements found for the selected filters."
         />

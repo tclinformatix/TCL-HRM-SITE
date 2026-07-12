@@ -4,14 +4,38 @@ import formatDateText from '@/utils/formatDateText'
 import CopyButton from '@/components/ui/CopyButton'
 
 const WORK_STATUS = {
-    pending: { bg: 'warning', label: 'Pending' },
-    planned: { bg: 'info', label: 'Planned' },
-    in_progress: { bg: 'primary', label: 'In Progress' },
-    paused: { bg: 'secondary', label: 'Paused' },
-    delayed: { bg: 'danger', label: 'Delayed' },
-    cancelled: { bg: 'dark', label: 'Cancelled' },
-    completed: { bg: 'success', label: 'Completed' },
-    closed: { bg: 'success', label: 'Closed' },
+    pending: {
+ bg: 'warning',
+label: 'Pending' 
+},
+    planned: {
+ bg: 'info',
+label: 'Planned' 
+},
+    in_progress: {
+ bg: 'primary',
+label: 'In Progress' 
+},
+    paused: {
+ bg: 'secondary',
+label: 'Paused' 
+},
+    delayed: {
+ bg: 'danger',
+label: 'Delayed' 
+},
+    cancelled: {
+ bg: 'dark',
+label: 'Cancelled' 
+},
+    completed: {
+ bg: 'success',
+label: 'Completed' 
+},
+    closed: {
+ bg: 'success',
+label: 'Closed' 
+},
 }
 
 export const useProjectWorksTableConfig = ({
@@ -46,7 +70,11 @@ export const useProjectWorksTableConfig = ({
                 key: 'project_name',
                 label: 'Project',
                 render: (val, row) => (
-                    <div style={{ minWidth: 130, maxWidth: 280, whiteSpace: 'normal' }}>
+                    <div style={{
+ minWidth: 130,
+maxWidth: 280,
+whiteSpace: 'normal' 
+}}>
                         <span className="text-muted">{val ?? '—'}</span>
                         {row.project_code && (
                             <div className="d-flex align-items-center gap-1 mt-1">
@@ -79,15 +107,24 @@ export const useProjectWorksTableConfig = ({
                 label: 'Status',
                 align: 'center',
                 render: (val) => {
-                    const s = WORK_STATUS[val] ?? { bg: 'secondary', label: val ?? '—' }
+                    const s = WORK_STATUS[val] ?? {
+ bg: 'secondary',
+label: val ?? '—' 
+}
                     return (
                         <Badge
                             bg={s.bg}
                             className="bg-opacity-10 fw-normal"
-                            style={{ color: `var(--bs-${s.bg})`, cursor: 'pointer' }}
+                            style={{
+ color: `var(--bs-${s.bg})`,
+cursor: 'pointer' 
+}}
                             onClick={(e) => {
                                 e.stopPropagation()
-                                patchUrl({ status: val || '', page: '1' })
+                                patchUrl({
+ status: val || '',
+page: '1' 
+})
                             }}
                             title={`Filter by ${s.label}`}
                         >
@@ -148,5 +185,8 @@ export const useProjectWorksTableConfig = ({
         [can.update, can.viewBoqItems, can.createBoq, can.delete, can.auditView, onEdit, onViewBoq, onCreateBoq, onDelete, onHistory]
     )
 
-    return { columns, actions }
+    return {
+ columns,
+actions 
+}
 }

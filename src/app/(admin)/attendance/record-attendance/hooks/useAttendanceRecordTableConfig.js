@@ -190,5 +190,8 @@ export const useAttendanceRecordTableConfig = ({
         }
     ], [uiPermissions.canReport, loadingStates.report, handleEmployeeAction]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

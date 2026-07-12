@@ -27,7 +27,11 @@ const WorkBreakdownFilters = ({
     }, [filters]);
 
     const filterFieldMeta = [
-        { key: 'work_type_id', label: 'Work Type', options: workTypeOptions },
+        {
+ key: 'work_type_id',
+label: 'Work Type',
+options: workTypeOptions 
+},
     ];
 
     const appliedFilters = useMemo(() => {

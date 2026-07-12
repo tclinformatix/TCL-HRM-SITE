@@ -25,7 +25,10 @@ export const useBudgetVersionTableConfig = () => {
             align: 'end',
             render: (val) => (
                 <span className="font-monospace">
-                    {formatNumber(val, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                    {formatNumber(val, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                 </span>
             ),
         },
@@ -35,7 +38,10 @@ export const useBudgetVersionTableConfig = () => {
             align: 'end',
             render: (val) => (
                 <span className="font-monospace text-primary fw-semibold">
-                    {formatNumber(val, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                    {formatNumber(val, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
                 </span>
             ),
         },

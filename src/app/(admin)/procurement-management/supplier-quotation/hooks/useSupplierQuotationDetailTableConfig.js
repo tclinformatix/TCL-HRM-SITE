@@ -28,7 +28,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'line_no',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '25px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '25px',
+lineHeight: '1.2' 
+}}>
           Line<br />No
         </div>
       ),
@@ -38,13 +42,21 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'item_name',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '80px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '80px',
+lineHeight: '1.2' 
+}}>
           Item<br />Name
         </div>
       ),
       width: editingLineId ? '100px' : '150px',
       render: (val, record) => (
-        <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '80px' }} className="fw-medium text-dark">
+        <div style={{
+ wordBreak: 'break-word',
+whiteSpace: 'pre-wrap',
+minWidth: '80px' 
+}} className="fw-medium text-dark">
           {record.item_name || '—'}
         </div>
       )
@@ -52,7 +64,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'quoted_quantity',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '50px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '50px',
+lineHeight: '1.2' 
+}}>
           Quoted<br />Qty
         </div>
       ),
@@ -63,7 +79,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'quoted_unit',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '40px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '40px',
+lineHeight: '1.2' 
+}}>
           UOM
         </div>
       ),
@@ -73,7 +93,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'unit_price',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '60px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '60px',
+lineHeight: '1.2' 
+}}>
           Unit<br />Price
         </div>
       ),
@@ -89,7 +113,10 @@ export const useSupplierQuotationDetailTableConfig = ({
             value={editLineUnitPrice}
             onChange={(e) => setEditLineUnitPrice(e.target.value)}
             disabled={submitting}
-            style={{ width: '70px', textAlign: 'right' }}
+            style={{
+ width: '70px',
+textAlign: 'right' 
+}}
             required
           />
         ) : (
@@ -100,7 +127,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'line_sub_total',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '65px',
+lineHeight: '1.2' 
+}}>
           Subtotal
         </div>
       ),
@@ -119,7 +150,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'value_added_tax_percentage',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '45px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '45px',
+lineHeight: '1.2' 
+}}>
           VAT<br />(%)
         </div>
       ),
@@ -135,7 +170,10 @@ export const useSupplierQuotationDetailTableConfig = ({
             value={editLineVatPercentage}
             onChange={(e) => setEditLineVatPercentage(e.target.value)}
             disabled={submitting}
-            style={{ width: '55px', textAlign: 'right' }}
+            style={{
+ width: '55px',
+textAlign: 'right' 
+}}
           />
         ) : (
           <span className="text-muted">{Number(record.value_added_tax_percentage || 0).toFixed(2)}</span>
@@ -145,7 +183,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'value_added_tax_amount',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '65px',
+lineHeight: '1.2' 
+}}>
           VAT<br />Amount
         </div>
       ),
@@ -166,7 +208,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'advance_income_tax_percentage',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '45px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '45px',
+lineHeight: '1.2' 
+}}>
           AIT<br />(%)
         </div>
       ),
@@ -182,7 +228,10 @@ export const useSupplierQuotationDetailTableConfig = ({
             value={editLineAitPercentage}
             onChange={(e) => setEditLineAitPercentage(e.target.value)}
             disabled={submitting}
-            style={{ width: '70px', textAlign: 'right' }}
+            style={{
+ width: '70px',
+textAlign: 'right' 
+}}
           />
         ) : (
           <span className="text-muted">{Number(record.advance_income_tax_percentage || 0).toFixed(2)}</span>
@@ -192,7 +241,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'advance_income_tax_amount',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '65px',
+lineHeight: '1.2' 
+}}>
           AIT<br />Amount
         </div>
       ),
@@ -213,7 +266,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'discount_amount',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '65px',
+lineHeight: '1.2' 
+}}>
           Discount
         </div>
       ),
@@ -229,7 +286,10 @@ export const useSupplierQuotationDetailTableConfig = ({
             value={editLineDiscountAmount}
             onChange={(e) => setEditLineDiscountAmount(e.target.value)}
             disabled={submitting}
-            style={{ width: '70px', textAlign: 'right' }}
+            style={{
+ width: '70px',
+textAlign: 'right' 
+}}
           />
         ) : (
           <span className="text-muted">{Number(record.discount_amount || 0).toFixed(3)}</span>
@@ -239,7 +299,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'line_total',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '65px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '65px',
+lineHeight: '1.2' 
+}}>
           Total
         </div>
       ),
@@ -265,7 +329,11 @@ export const useSupplierQuotationDetailTableConfig = ({
     {
       key: 'notes',
       label: (
-        <div style={{ whiteSpace: 'normal', minWidth: '100px', lineHeight: '1.2' }}>
+        <div style={{
+ whiteSpace: 'normal',
+minWidth: '100px',
+lineHeight: '1.2' 
+}}>
           Notes
         </div>
       ),
@@ -281,10 +349,19 @@ export const useSupplierQuotationDetailTableConfig = ({
             onChange={(e) => setEditLineNotes(e.target.value)}
             disabled={submitting}
             placeholder="Notes..."
-            style={{ width: '100%', minWidth: '100px', height: '31px', resize: 'none' }}
+            style={{
+ width: '100%',
+minWidth: '100px',
+height: '31px',
+resize: 'none' 
+}}
           />
         ) : (
-          <div style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap', minWidth: '100px' }} className="text-muted">
+          <div style={{
+ wordBreak: 'break-word',
+whiteSpace: 'pre-wrap',
+minWidth: '100px' 
+}} className="text-muted">
             {record.notes || '—'}
           </div>
         )
@@ -353,5 +430,8 @@ export const useSupplierQuotationDetailTableConfig = ({
     }
   ], [editingLineId, submitting, canEdit, canDelete, can?.auditView, handleSaveLine, handleCancelEditLine, handleStartEditLine, handleDeleteLine, setHistoryLineItemId, lineItemHistoryModal])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

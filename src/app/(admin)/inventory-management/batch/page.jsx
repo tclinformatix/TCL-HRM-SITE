@@ -33,9 +33,15 @@ const BatchPage = () => {
     batchApi.getUtils,
     {
       companies: [],
-      items: { default: [], deps: [company] },
+      items: {
+ default: [],
+deps: [company] 
+},
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+ companyId: company,
+setCompanyId: setCompany 
+}
   )
 
   // Format companies and items using useOpt helper hook

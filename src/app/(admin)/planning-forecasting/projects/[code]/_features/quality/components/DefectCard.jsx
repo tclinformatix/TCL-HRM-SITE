@@ -24,12 +24,36 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
 
   // Modern severity style badge
   const severityStyles = {
-    critical: { bg: 'rgba(239, 68, 68, 0.08)', text: '#dc3545', border: '1px solid rgba(239, 68, 68, 0.2)' },
-    blocker: { bg: 'rgba(239, 68, 68, 0.08)', text: '#dc3545', border: '1px solid rgba(239, 68, 68, 0.2)' },
-    major: { bg: 'rgba(245, 158, 11, 0.08)', text: '#d97706', border: '1px solid rgba(245, 158, 11, 0.2)' },
-    high: { bg: 'rgba(245, 158, 11, 0.08)', text: '#d97706', border: '1px solid rgba(245, 158, 11, 0.2)' },
-    minor: { bg: 'rgba(15, 98, 254, 0.08)', text: '#0f62fe', border: '1px solid rgba(15, 98, 254, 0.2)' },
-    low: { bg: 'rgba(100, 116, 139, 0.08)', text: '#64748b', border: '1px solid rgba(100, 116, 139, 0.2)' },
+    critical: {
+ bg: 'rgba(239, 68, 68, 0.08)',
+text: '#dc3545',
+border: '1px solid rgba(239, 68, 68, 0.2)' 
+},
+    blocker: {
+ bg: 'rgba(239, 68, 68, 0.08)',
+text: '#dc3545',
+border: '1px solid rgba(239, 68, 68, 0.2)' 
+},
+    major: {
+ bg: 'rgba(245, 158, 11, 0.08)',
+text: '#d97706',
+border: '1px solid rgba(245, 158, 11, 0.2)' 
+},
+    high: {
+ bg: 'rgba(245, 158, 11, 0.08)',
+text: '#d97706',
+border: '1px solid rgba(245, 158, 11, 0.2)' 
+},
+    minor: {
+ bg: 'rgba(15, 98, 254, 0.08)',
+text: '#0f62fe',
+border: '1px solid rgba(15, 98, 254, 0.2)' 
+},
+    low: {
+ bg: 'rgba(100, 116, 139, 0.08)',
+text: '#64748b',
+border: '1px solid rgba(100, 116, 139, 0.2)' 
+},
   }
   const sevStyle = severityStyles[sev] || severityStyles.low
 
@@ -53,7 +77,10 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
     >
       {/* Top Header line: Bug reference ID and Severity Badge */}
       <div className="d-flex align-items-center justify-content-between mb-2">
-        <span className="text-secondary font-monospace fw-semibold" style={{ fontSize: '11px', letterSpacing: '0.5px' }}>
+        <span className="text-secondary font-monospace fw-semibold" style={{
+ fontSize: '11px',
+letterSpacing: '0.5px' 
+}}>
           {defect.defect_ref}
         </span>
         <span
@@ -70,7 +97,10 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
       </div>
 
       {/* Defect Title */}
-      <div className="fw-semibold fs-13 text-dark mb-1 text-wrap text-break" style={{ lineHeight: '1.4', letterSpacing: '-0.1px' }}>
+      <div className="fw-semibold fs-13 text-dark mb-1 text-wrap text-break" style={{
+ lineHeight: '1.4',
+letterSpacing: '-0.1px' 
+}}>
         {defect.title}
       </div>
 
@@ -115,7 +145,10 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
       </div>
 
       {/* Divider line */}
-      <div style={{ borderTop: '1px solid #f1f5f9', margin: '8px 0' }} />
+      <div style={{
+ borderTop: '1px solid #f1f5f9',
+margin: '8px 0' 
+}} />
 
       {/* Bottom Footer Section: Actions & Assignee */}
       <div className="d-flex align-items-center justify-content-between mt-auto pt-1 pb-1">
@@ -196,7 +229,11 @@ const DefectCard = ({ defect, can, onView, onEdit, onDelete, onHistory }) => {
         ) : (
           <div
             className="d-flex align-items-center justify-content-center rounded-circle bg-light border text-muted"
-            style={{ width: '28px', height: '28px', flexShrink: 0 }}
+            style={{
+ width: '28px',
+height: '28px',
+flexShrink: 0 
+}}
             title="Unassigned"
           >
             <Icon icon="solar:user-circle-broken" width="16" />

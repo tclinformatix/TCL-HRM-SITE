@@ -32,17 +32,72 @@ import ConstructionTab from './_features/construction/ConstructionTab'
 import { insightApi, toPanelInsight } from '../../_features/ai/aiApi'
 
 const TABS = [
-  { eventKey: 'overview', label: 'Overview', icon: 'solar:widget-5-broken', tier: null },
-  { eventKey: 'scope', label: 'Scope', icon: 'solar:clipboard-list-broken', tier: 'Tier 1 (next build pass)' },
-  { eventKey: 'schedule', label: 'Schedule', icon: 'solar:calendar-broken', tier: 'Tier 1 (next build pass)' },
-  { eventKey: 'resources', label: 'Resources', icon: 'solar:users-group-rounded-broken', tier: 'Tier 2' },
-  { eventKey: 'budget', label: 'Budget', icon: 'solar:wallet-money-broken', tier: 'Tier 2' },
-  { eventKey: 'forecast', label: 'Forecast', icon: 'solar:chart-2-broken', tier: 'Tier 3' },
-  { eventKey: 'risk', label: 'Risk', icon: 'solar:danger-triangle-broken', tier: 'Tier 3' },
-  { eventKey: 'stakeholders', label: 'Stakeholders', icon: 'solar:users-group-two-rounded-broken', tier: 'Tier 3' },
-  { eventKey: 'quality', label: 'Quality', icon: 'solar:medal-ribbon-broken', tier: 'Tier 3' },
-  { eventKey: 'construction', label: 'Construction', icon: 'solar:buildings-2-broken', tier: null },
-  { eventKey: 'ai', label: 'AI Insights', icon: 'solar:magic-stick-3-broken', tier: null },
+  {
+ eventKey: 'overview',
+label: 'Overview',
+icon: 'solar:widget-5-broken',
+tier: null 
+},
+  {
+ eventKey: 'scope',
+label: 'Scope',
+icon: 'solar:clipboard-list-broken',
+tier: 'Tier 1 (next build pass)' 
+},
+  {
+ eventKey: 'schedule',
+label: 'Schedule',
+icon: 'solar:calendar-broken',
+tier: 'Tier 1 (next build pass)' 
+},
+  {
+ eventKey: 'resources',
+label: 'Resources',
+icon: 'solar:users-group-rounded-broken',
+tier: 'Tier 2' 
+},
+  {
+ eventKey: 'budget',
+label: 'Budget',
+icon: 'solar:wallet-money-broken',
+tier: 'Tier 2' 
+},
+  {
+ eventKey: 'forecast',
+label: 'Forecast',
+icon: 'solar:chart-2-broken',
+tier: 'Tier 3' 
+},
+  {
+ eventKey: 'risk',
+label: 'Risk',
+icon: 'solar:danger-triangle-broken',
+tier: 'Tier 3' 
+},
+  {
+ eventKey: 'stakeholders',
+label: 'Stakeholders',
+icon: 'solar:users-group-two-rounded-broken',
+tier: 'Tier 3' 
+},
+  {
+ eventKey: 'quality',
+label: 'Quality',
+icon: 'solar:medal-ribbon-broken',
+tier: 'Tier 3' 
+},
+  {
+ eventKey: 'construction',
+label: 'Construction',
+icon: 'solar:buildings-2-broken',
+tier: null 
+},
+  {
+ eventKey: 'ai',
+label: 'AI Insights',
+icon: 'solar:magic-stick-3-broken',
+tier: null 
+},
 ]
 
 const ProjectWorkspacePage = () => {
@@ -65,7 +120,11 @@ const ProjectWorkspacePage = () => {
   const loadInsights = useCallback(async () => {
     setInsightsLoading(true)
     try {
-      const d = await insightApi.list({ scope: projectCode, scope_level: 'project', status: 'new' }).catch(() => null)
+      const d = await insightApi.list({
+ scope: projectCode,
+scope_level: 'project',
+status: 'new' 
+}).catch(() => null)
       setPanelInsights((d?.results || []).map(toPanelInsight))
     } finally {
       setInsightsLoading(false)
@@ -134,11 +193,29 @@ const ProjectWorkspacePage = () => {
             />
 
             <Row className="g-2 mt-1">
-              <Col xs={6} md={2}><KpiStat label="SPI" value="—" icon="solar:speedometer-low-broken" variant="primary" to={{ type: 'schedule', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="CPI" value="—" icon="solar:speedometer-middle-broken" variant="info" to={{ type: 'analysis', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="EAC" value="—" icon="solar:wallet-money-broken" variant="success" to={{ type: 'budget_version', id: '', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="Exposure" value="—" icon="solar:danger-triangle-broken" variant="warning" to={{ type: 'risk', id: '', projectCode }} /></Col>
-              <Col xs={6} md={2}><KpiStat label="Top Risk" value="—" icon="solar:bell-broken" variant="danger" to={{ type: 'risk', id: '', projectCode }} /></Col>
+              <Col xs={6} md={2}><KpiStat label="SPI" value="—" icon="solar:speedometer-low-broken" variant="primary" to={{
+ type: 'schedule',
+projectCode 
+}} /></Col>
+              <Col xs={6} md={2}><KpiStat label="CPI" value="—" icon="solar:speedometer-middle-broken" variant="info" to={{
+ type: 'analysis',
+projectCode 
+}} /></Col>
+              <Col xs={6} md={2}><KpiStat label="EAC" value="—" icon="solar:wallet-money-broken" variant="success" to={{
+ type: 'budget_version',
+id: '',
+projectCode 
+}} /></Col>
+              <Col xs={6} md={2}><KpiStat label="Exposure" value="—" icon="solar:danger-triangle-broken" variant="warning" to={{
+ type: 'risk',
+id: '',
+projectCode 
+}} /></Col>
+              <Col xs={6} md={2}><KpiStat label="Top Risk" value="—" icon="solar:bell-broken" variant="danger" to={{
+ type: 'risk',
+id: '',
+projectCode 
+}} /></Col>
               <Col xs={6} md={2}><KpiStat label="AI Warnings" value={panelInsights.length || '—'} icon="solar:magic-stick-3-broken" variant={panelInsights.length ? 'danger' : 'secondary'} onClick={() => setActiveTab('ai')} /></Col>
             </Row>
           </CardBody>
@@ -173,7 +250,12 @@ const ProjectWorkspacePage = () => {
             ) : activeTab === 'budget' ? (
               <BudgetTab projectCode={projectCode} />
             ) : activeTab === 'resources' ? (
-              <AllocationTab projectCode={projectCode} can={{ view: true, create: true, update: true, delete: true }} />
+              <AllocationTab projectCode={projectCode} can={{
+ view: true,
+create: true,
+update: true,
+delete: true 
+}} />
             ) : activeTab === 'forecast' ? (
               <ForecastTab projectCode={projectCode} />
             ) : activeTab === 'risk' ? (

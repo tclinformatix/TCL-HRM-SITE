@@ -102,18 +102,30 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     };
 
     const columns = [
-        { key: 'cost_center_name', header: 'Name', render: (r) => <strong>{r.cost_center_name}</strong> },
-        { key: 'short_name', header: 'Short', render: (r) => r.short_name || '—' },
         {
-            key: 'cost_center_type_name', header: 'Type',
+ key: 'cost_center_name',
+header: 'Name',
+render: (r) => <strong>{r.cost_center_name}</strong> 
+},
+        {
+ key: 'short_name',
+header: 'Short',
+render: (r) => r.short_name || '—' 
+},
+        {
+            key: 'cost_center_type_name',
+header: 'Type',
             render: (r) => r.cost_center_type_name ? <Badge bg="info">{r.cost_center_type_name}</Badge> : '—',
         },
         {
-            key: 'is_active', header: 'Status',
+            key: 'is_active',
+header: 'Status',
             render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
         {
-            key: 'actions', header: 'Actions', style: { width: 110 },
+            key: 'actions',
+header: 'Actions',
+style: { width: 110 },
             render: (r) => (
                 <div className="d-flex gap-1">
                     {uiPermissions.canUpdate && (

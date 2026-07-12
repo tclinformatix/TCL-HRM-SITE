@@ -82,7 +82,11 @@ const MessFoodingDetailsPage = () => {
   }, [loadRecord])
 
   const handleCompanyChange = async (compId) => {
-    setEditForm((prev) => ({ ...prev, company: compId, location: '' }))
+    setEditForm((prev) => ({
+ ...prev,
+company: compId,
+location: '' 
+}))
     if (!compId) {
       setLocations([])
       return
@@ -212,7 +216,10 @@ const MessFoodingDetailsPage = () => {
                       <UniversalSearchableDropdown
                         label="Company"
                         required
-                        options={companies.map((c) => ({ value: c.id, label: c.name }))}
+                        options={companies.map((c) => ({
+ value: c.id,
+label: c.name 
+}))}
                         value={editForm.company}
                         onChange={(e) => handleCompanyChange(e.target.value)}
                         placeholder="Select Company"
@@ -224,9 +231,15 @@ const MessFoodingDetailsPage = () => {
                       <UniversalSearchableDropdown
                         label="Location"
                         required
-                        options={locations.map((l) => ({ value: l.id, label: l.name }))}
+                        options={locations.map((l) => ({
+ value: l.id,
+label: l.name 
+}))}
                         value={editForm.location}
-                        onChange={(e) => setEditForm((prev) => ({ ...prev, location: e.target.value }))}
+                        onChange={(e) => setEditForm((prev) => ({
+ ...prev,
+location: e.target.value 
+}))}
                         placeholder={locationsLoading ? 'Loading locations...' : 'Select Location'}
                         disabled={locationsLoading}
                         showIcon={false}

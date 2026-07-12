@@ -16,9 +16,21 @@ import { subcontractPackageApi, workOrderApi, materialToScApi, lookupApi } from 
 import LookupSelect from './LookupSelect'
 
 const SUB_TABS = [
-  { eventKey: 'packages', label: 'Packages', icon: 'solar:box-broken' },
-  { eventKey: 'work_orders', label: 'Work Orders', icon: 'solar:clipboard-list-broken' },
-  { eventKey: 'material', label: 'Material to SC', icon: 'solar:transfer-horizontal-broken' },
+  {
+ eventKey: 'packages',
+label: 'Packages',
+icon: 'solar:box-broken' 
+},
+  {
+ eventKey: 'work_orders',
+label: 'Work Orders',
+icon: 'solar:clipboard-list-broken' 
+},
+  {
+ eventKey: 'material',
+label: 'Material to SC',
+icon: 'solar:transfer-horizontal-broken' 
+},
 ]
 
 const SubcontractsTab = ({ companyId, projectOptions, can }) => {
@@ -55,7 +67,10 @@ const PackagesView = ({ companyId, projectOptions, can }) => {
       <Col lg={4}>
         <div className="d-flex align-items-center justify-content-between mb-2"><h6 className="mb-0 fw-semibold">Packages</h6>{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>New</AppButton>}</div>
         {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No packages yet.</InfoAlert> : (
-          <div className="d-flex flex-column gap-1" style={{ maxHeight: 520, overflow: 'auto' }}>
+          <div className="d-flex flex-column gap-1" style={{
+ maxHeight: 520,
+overflow: 'auto' 
+}}>
             {rows.map((p) => <Card key={p.id} className={`border ${selectedId === p.id ? 'border-primary' : ''}`} role="button" onClick={() => setSelectedId(p.id)}><CardBody className="p-2 px-3"><div className="d-flex justify-content-between align-items-center"><span className="fw-semibold fs-13">{p.package_no}</span><StatusBadge value={p.status} status_display={p.status_display} /></div><div className="small text-truncate">{p.title} · {formatAmount(p.package_value || 0)}</div></CardBody></Card>)}
           </div>
         )}
@@ -98,15 +113,32 @@ const PackagesView = ({ companyId, projectOptions, can }) => {
 const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  useEffect(() => { if (show) setForm({ execution_mode: 'subcontract', is_back_to_back: false }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  useEffect(() => { if (show) setForm({
+ execution_mode: 'subcontract',
+is_back_to_back: false 
+}) }, [show])
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const num = (v) => (v === '' || v == null ? null : Number(v))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.project || !form.title || !form.subcontractor || !form.package_value) { showToast('Project, title, subcontractor and value are required.', 'warning'); return }
     setSubmitting(true)
     try {
-      const created = await subcontractPackageApi.create({ company: companyId, project: form.project, execution_mode: form.execution_mode, subcontractor: form.subcontractor, title: form.title, package_value: Number(form.package_value), retention_pct: num(form.retention_pct), advance_pct: num(form.advance_pct), advance_recovery_pct: num(form.advance_recovery_pct), is_back_to_back: !!form.is_back_to_back })
+      const created = await subcontractPackageApi.create({
+ company: companyId,
+project: form.project,
+execution_mode: form.execution_mode,
+subcontractor: form.subcontractor,
+title: form.title,
+package_value: Number(form.package_value),
+retention_pct: num(form.retention_pct),
+advance_pct: num(form.advance_pct),
+advance_recovery_pct: num(form.advance_recovery_pct),
+is_back_to_back: !!form.is_back_to_back 
+})
       showToast('Package created.', 'success'); onSaved((created?.data || created)?.id); onHide()
     } catch (err) { showToast(err.message || 'Failed to create package.', 'danger') } finally { setSubmitting(false) }
   }
@@ -137,12 +169,23 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({}) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.description) { showToast('Description is required.', 'warning'); return }
     setSubmitting(true)
-    try { await subcontractPackageApi.addLine(packageId, { boq_line: form.boq_line || null, description: form.description, quantity: form.quantity ? Number(form.quantity) : null, sub_rate: form.sub_rate ? Number(form.sub_rate) : null, client_rate: form.client_rate ? Number(form.client_rate) : null, amount: form.amount ? Number(form.amount) : null, unit: form.unit || '' }); showToast('Line added.', 'success'); onSaved(); onHide() }
+    try { await subcontractPackageApi.addLine(packageId, {
+ boq_line: form.boq_line || null,
+description: form.description,
+quantity: form.quantity ? Number(form.quantity) : null,
+sub_rate: form.sub_rate ? Number(form.sub_rate) : null,
+client_rate: form.client_rate ? Number(form.client_rate) : null,
+amount: form.amount ? Number(form.amount) : null,
+unit: form.unit || '' 
+}); showToast('Line added.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to add line.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -195,12 +238,27 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ issued_to_type: 'subcontractor' }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.project || !form.value) { showToast('Project and value are required.', 'warning'); return }
     setSubmitting(true)
-    try { await workOrderApi.create({ company: companyId, project: form.project, package: form.package || null, issued_to_type: form.issued_to_type, subcontractor: form.subcontractor || null, team: form.team || null, scope_description: form.scope_description || '', schedule_task: form.schedule_task || null, start_date: form.start_date || null, due_date: form.due_date || null, value: Number(form.value) }); showToast('Work order created.', 'success'); onSaved(); onHide() }
+    try { await workOrderApi.create({
+ company: companyId,
+project: form.project,
+package: form.package || null,
+issued_to_type: form.issued_to_type,
+subcontractor: form.subcontractor || null,
+team: form.team || null,
+scope_description: form.scope_description || '',
+schedule_task: form.schedule_task || null,
+start_date: form.start_date || null,
+due_date: form.due_date || null,
+value: Number(form.value) 
+}); showToast('Work order created.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to create work order.', 'danger') } finally { setSubmitting(false) }
   }
   return (
@@ -252,12 +310,25 @@ const CreateMaterialModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
   useEffect(() => { if (show) setForm({ issue_date: new Date().toISOString().slice(0, 10) }) }, [show])
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
   const submit = async (e) => {
     e.preventDefault()
     if (!form.package || !form.issue_value) { showToast('Package and issue value are required.', 'warning'); return }
     setSubmitting(true)
-    try { await materialToScApi.create({ company: companyId, package: form.package, work_order: form.work_order || null, subcontractor: form.subcontractor || null, material_issue_ref: form.material_issue_ref || null, item_ref: form.item_ref || null, issued_qty: form.issued_qty ? Number(form.issued_qty) : null, issue_value: Number(form.issue_value), issue_date: form.issue_date || null }); showToast('Material issue recorded.', 'success'); onSaved(); onHide() }
+    try { await materialToScApi.create({
+ company: companyId,
+package: form.package,
+work_order: form.work_order || null,
+subcontractor: form.subcontractor || null,
+material_issue_ref: form.material_issue_ref || null,
+item_ref: form.item_ref || null,
+issued_qty: form.issued_qty ? Number(form.issued_qty) : null,
+issue_value: Number(form.issue_value),
+issue_date: form.issue_date || null 
+}); showToast('Material issue recorded.', 'success'); onSaved(); onHide() }
     catch (err) { showToast(err.message || 'Failed to record.', 'danger') } finally { setSubmitting(false) }
   }
   return (

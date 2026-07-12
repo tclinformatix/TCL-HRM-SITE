@@ -25,7 +25,11 @@ const BatchFilters = ({
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
   }, [filters])
 
-  const filterFieldMeta = [{ key: 'item_id', label: 'Item', options: itemOptions }]
+  const filterFieldMeta = [{
+ key: 'item_id',
+label: 'Item',
+options: itemOptions 
+}]
 
   const appliedFilters = useMemo(() => {
     return filterFieldMeta
@@ -81,7 +85,10 @@ const BatchFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Batch

@@ -69,7 +69,11 @@ export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onH
     [onConfigure, onDelete, onHistory]
   )
 
-  return { columns, actions, searchPlaceholder: 'Search calendars by name...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'Search calendars by name...' 
+}
 }
 
 export default useCalendarTableConfig

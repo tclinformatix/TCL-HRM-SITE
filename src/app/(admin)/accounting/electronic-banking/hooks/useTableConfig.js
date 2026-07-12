@@ -69,7 +69,12 @@ export const useTableConfig = ({
         visible: canUpdate,
         visibleWhen: (r) => r.status === 'GENERATED',
         disabled: busy,
-        onClick: (r) => onAction(r, { key: 'transmit', label: 'Transmit', variant: 'primary', icon: 'solar:upload-broken' }),
+        onClick: (r) => onAction(r, {
+ key: 'transmit',
+label: 'Transmit',
+variant: 'primary',
+icon: 'solar:upload-broken' 
+}),
       },
       {
         key: 'acknowledge',
@@ -79,7 +84,13 @@ export const useTableConfig = ({
         visible: canUpdate,
         visibleWhen: (r) => r.status === 'TRANSMITTED',
         disabled: busy,
-        onClick: (r) => onAction(r, { key: 'acknowledge', label: 'Acknowledge', variant: 'info', icon: 'solar:check-read-broken', needs: 'ref' }),
+        onClick: (r) => onAction(r, {
+ key: 'acknowledge',
+label: 'Acknowledge',
+variant: 'info',
+icon: 'solar:check-read-broken',
+needs: 'ref' 
+}),
       },
       {
         key: 'settle',
@@ -89,7 +100,13 @@ export const useTableConfig = ({
         visible: canUpdate,
         visibleWhen: (r) => ['TRANSMITTED', 'ACKED'].includes(r.status),
         disabled: busy,
-        onClick: (r) => onAction(r, { key: 'settle', label: 'Settle', variant: 'success', icon: 'solar:money-bag-broken', needs: 'ref' }),
+        onClick: (r) => onAction(r, {
+ key: 'settle',
+label: 'Settle',
+variant: 'success',
+icon: 'solar:money-bag-broken',
+needs: 'ref' 
+}),
       },
       {
         key: 'reject',
@@ -99,7 +116,13 @@ export const useTableConfig = ({
         visible: canUpdate,
         visibleWhen: (r) => ['GENERATED', 'TRANSMITTED', 'ACKED'].includes(r.status),
         disabled: busy,
-        onClick: (r) => onAction(r, { key: 'reject', label: 'Reject', variant: 'soft-danger', icon: 'solar:close-circle-broken', needs: 'reason' }),
+        onClick: (r) => onAction(r, {
+ key: 'reject',
+label: 'Reject',
+variant: 'soft-danger',
+icon: 'solar:close-circle-broken',
+needs: 'reason' 
+}),
       },
       {
         key: 'history',
@@ -110,5 +133,8 @@ export const useTableConfig = ({
     [canUpdate, canAuditView, onView, onAction, onHistory, busy],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

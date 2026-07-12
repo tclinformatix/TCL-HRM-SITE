@@ -62,5 +62,8 @@ export const useReconciliationTableConfig = ({ onReopen, onClose, busy, canUpdat
     [onReopen, onClose, busy, canUpdate]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

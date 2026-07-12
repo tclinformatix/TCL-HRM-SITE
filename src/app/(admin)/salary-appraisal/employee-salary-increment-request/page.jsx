@@ -55,8 +55,14 @@ const EmployeeSalaryIncrementPage = () => {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
     const [selectedRequest, setSelectedRequest] = useState(null);
-    const [modalError, setModalError] = useState({ show: false, message: '' });
-    const [deleteModalError, setDeleteModalError] = useState({ show: false, message: '' });
+    const [modalError, setModalError] = useState({
+ show: false,
+message: '' 
+});
+    const [deleteModalError, setDeleteModalError] = useState({
+ show: false,
+message: '' 
+});
 
     // Form States
     const [formData, setFormData] = useState({
@@ -68,28 +74,52 @@ const EmployeeSalaryIncrementPage = () => {
     const [loadingApprovalLayers, setLoadingApprovalLayers] = useState(false);
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const showModalError = useCallback((message) => {
-        setModalError({ show: true, message });
+        setModalError({
+ show: true,
+message 
+});
     }, []);
 
     const clearModalError = useCallback(() => {
-        setModalError({ show: false, message: '' });
+        setModalError({
+ show: false,
+message: '' 
+});
     }, []);
 
     const showDeleteModalError = useCallback((message) => {
-        setDeleteModalError({ show: true, message });
+        setDeleteModalError({
+ show: true,
+message 
+});
     }, []);
 
     const clearDeleteModalError = useCallback(() => {
-        setDeleteModalError({ show: false, message: '' });
+        setDeleteModalError({
+ show: false,
+message: '' 
+});
     }, []);
 
     const formatCurrency = (amount) => {
@@ -103,11 +133,26 @@ const EmployeeSalaryIncrementPage = () => {
 
     // Status options
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' },
-        { value: 'Cancelled', label: 'Cancelled' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'Cancelled',
+label: 'Cancelled' 
+}
     ];
 
     // Year options
@@ -115,7 +160,10 @@ const EmployeeSalaryIncrementPage = () => {
         const currentYear = new Date().getFullYear();
         const years = [];
         for (let i = currentYear - 2; i <= currentYear + 1; i++) {
-            years.push({ value: i.toString(), label: i.toString() });
+            years.push({
+ value: i.toString(),
+label: i.toString() 
+});
         }
         return years;
     }, []);
@@ -527,7 +575,11 @@ const EmployeeSalaryIncrementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

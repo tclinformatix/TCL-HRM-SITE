@@ -92,7 +92,11 @@ const HRDashboardPage = () => {
     const [selectedAttendanceExportFormat, setSelectedAttendanceExportFormat] = useState('pdf');
     const [attendanceExportType, setAttendanceExportType] = useState('daily'); // 'daily' or 'monthly'
     const [customRangeType, setCustomRangeType] = useState('employee'); // 'employee' or 'company'
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     const [showEmployeeExcelModal, setShowEmployeeExcelModal] = useState(false);
     const [showCompanyExcelModal, setShowCompanyExcelModal] = useState(false);
@@ -143,8 +147,16 @@ const HRDashboardPage = () => {
 
     // Optimized alert function
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     // Add SafeChart component
@@ -195,7 +207,10 @@ const HRDashboardPage = () => {
             const ChartComponent = type === 'bar' ? Bar : PolarArea;
 
             return (
-                <div style={{ width: '100%', height: `${height}px` }}>
+                <div style={{
+ width: '100%',
+height: `${height}px` 
+}}>
                     <ChartComponent
                         ref={chartRef}
                         data={chartConfig.data}
@@ -289,7 +304,10 @@ const HRDashboardPage = () => {
                             title: {
                                 display: true,
                                 text: 'Number of Days',
-                                font: { size: 14, weight: 'bold' }
+                                font: {
+ size: 14,
+weight: 'bold' 
+}
                             }
                         },
                         x: {
@@ -391,13 +409,37 @@ const HRDashboardPage = () => {
     // Get status configuration
     const getStatusConfig = (status) => {
         const configs = {
-            present: { color: 'success', icon: 'solar:user-check-broken', label: 'Present' },
-            absent: { color: 'danger', icon: 'solar:user-minus-broken', label: 'Absent' },
-            late: { color: 'warning', icon: 'solar:clock-circle-broken', label: 'Late' },
-            half_day: { color: 'info', icon: 'solar:user-broken', label: 'Half Day' },
-            on_leave: { color: 'secondary', icon: 'solar:user-minus-broken', label: 'On Leave' }
+            present: {
+ color: 'success',
+icon: 'solar:user-check-broken',
+label: 'Present' 
+},
+            absent: {
+ color: 'danger',
+icon: 'solar:user-minus-broken',
+label: 'Absent' 
+},
+            late: {
+ color: 'warning',
+icon: 'solar:clock-circle-broken',
+label: 'Late' 
+},
+            half_day: {
+ color: 'info',
+icon: 'solar:user-broken',
+label: 'Half Day' 
+},
+            on_leave: {
+ color: 'secondary',
+icon: 'solar:user-minus-broken',
+label: 'On Leave' 
+}
         };
-        return configs[status] || { color: 'primary', icon: 'solar:user-broken', label: status };
+        return configs[status] || {
+ color: 'primary',
+icon: 'solar:user-broken',
+label: status 
+};
     };
 
     // ENHANCED: Employee Modal Component with better data display
@@ -497,7 +539,10 @@ const HRDashboardPage = () => {
                                 <p className="mt-2 mb-0">Loading employees...</p>
                             </div>
                         ) : filteredEmployees.length > 0 ? (
-                            <div className="employee-list" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                            <div className="employee-list" style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                                 {filteredEmployees.map((employee, index) => (
                                     <div key={employee.id || index} className="employee-item border rounded p-3 mb-2">
                                         <Row className="align-items-center">
@@ -2179,7 +2224,10 @@ const HRDashboardPage = () => {
                                     <Card
                                         className={`h-100 border-${requestType.color} border-2 cursor-pointer hover-shadow`}
                                         onClick={() => handleViewDetails(requestType.type)}
-                                        style={{ cursor: 'pointer', transition: 'all 0.3s' }}
+                                        style={{
+ cursor: 'pointer',
+transition: 'all 0.3s' 
+}}
                                     >
                                         <CardBody className="p-3">
                                             <div className="d-flex align-items-center justify-content-between mb-2">
@@ -2282,7 +2330,10 @@ const HRDashboardPage = () => {
                         </Badge>
                     </Modal.Title>
                 </Modal.Header>
-                <Modal.Body style={{ maxHeight: '500px', overflowY: 'auto' }}>
+                <Modal.Body style={{
+ maxHeight: '500px',
+overflowY: 'auto' 
+}}>
                     {config.data.length === 0 ? (
                         <div className="text-center py-5">
                             <IconifyIcon icon="solar:check-circle-broken" className="fs-48 text-success mb-3" />
@@ -3627,7 +3678,10 @@ const HRDashboardPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('daily')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
@@ -3641,7 +3695,10 @@ const HRDashboardPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('weekly')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
@@ -3655,7 +3712,10 @@ const HRDashboardPage = () => {
                                 <Card
                                     className="h-100 cursor-pointer border-2 hover-card"
                                     onClick={() => handleAttendanceReportTypeSelection('monthly')}
-                                    style={{ cursor: 'pointer', transition: 'all 0.2s' }}
+                                    style={{
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+}}
                                 >
                                     <CardBody className="text-center p-3">
                                         <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
@@ -3685,7 +3745,10 @@ const HRDashboardPage = () => {
                             Employee {attendanceReportData?.report_type === 'daily' ? 'Daily' : attendanceReportData?.report_type === 'weekly' ? 'Weekly' : attendanceReportData?.report_type === 'monthly' ? 'Monthly' : ''} Report
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         {attendanceReportLoading ? (
                             <div className="text-center py-5">
                                 <Spinner animation="border" variant="primary" />
@@ -3793,7 +3856,11 @@ const HRDashboardPage = () => {
                                                         <div className="mt-3">
                                                             <h6>Notes</h6>
                                                             <div className="bg-light rounded p-3">
-                                                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
+                                                                <pre className="mb-0" style={{
+ whiteSpace: 'pre-wrap',
+fontFamily: 'inherit',
+fontSize: '14px' 
+}}>
                                                                     {attendanceReportData.attendance_data.notes}
                                                                 </pre>
                                                             </div>

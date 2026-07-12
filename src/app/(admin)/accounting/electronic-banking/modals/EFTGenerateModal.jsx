@@ -81,7 +81,12 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert, channel
     try {
       setSubmitting(true)
       setError('')
-      await eftApi.generate({ bank_account: bankAccount, channel, file_format: fileFormat, payments: chosen })
+      await eftApi.generate({
+ bank_account: bankAccount,
+channel,
+file_format: fileFormat,
+payments: chosen 
+})
       showAlert?.('EFT file generated', 'success')
       onSaved?.()
     } catch (err) {
@@ -164,7 +169,10 @@ const EFTGenerateModal = ({ show, companyId, onHide, onSaved, showAlert, channel
                     <td>
                       <Form.Check
                         checked={!!selected[p.id]}
-                        onChange={(e) => setSelected((s) => ({ ...s, [p.id]: e.target.checked }))}
+                        onChange={(e) => setSelected((s) => ({
+ ...s,
+[p.id]: e.target.checked 
+}))}
                       />
                     </td>
                     <td>{p.payment_no}</td>

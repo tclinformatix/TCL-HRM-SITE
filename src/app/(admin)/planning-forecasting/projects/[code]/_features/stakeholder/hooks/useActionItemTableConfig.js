@@ -76,7 +76,10 @@ export const useActionItemTableConfig = ({
     [onView, onEdit, onDelete, onHistory]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useActionItemTableConfig

@@ -57,14 +57,36 @@ const ItemsPage = () => {
     itemApi.getUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company] },
-      uoms: { default: [], key: 'uom', deps: [company] },
-      warehouses: { default: [], deps: [company] },
-      tax_codes: { default: [], deps: [company] },
-      valuation_method: { default: {}, deps: [company] },
+      categories: {
+ default: [],
+deps: [company] 
+},
+      sub_categories: {
+ default: [],
+deps: [company] 
+},
+      uoms: {
+ default: [],
+key: 'uom',
+deps: [company] 
+},
+      warehouses: {
+ default: [],
+deps: [company] 
+},
+      tax_codes: {
+ default: [],
+deps: [company] 
+},
+      valuation_method: {
+ default: {},
+deps: [company] 
+},
     },
-    { companyId: company, setCompanyId: setCompany },
+    {
+ companyId: company,
+setCompanyId: setCompany 
+},
   )
 
   useEffect(() => {
@@ -418,7 +440,10 @@ const ItemsPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={recordActions.handleView}

@@ -206,7 +206,10 @@ const AssetModal = ({
   }, [show, company, initialCategoryId, initialSubCategoryId])
 
   const landAreaUnitDropdownOptions = useMemo(
-    () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({ value, label: String(label) })),
+    () => Object.entries(landAreaUnitOptions || {}).map(([value, label]) => ({
+ value,
+label: String(label) 
+})),
     [landAreaUnitOptions],
   )
 
@@ -294,7 +297,10 @@ const AssetModal = ({
     if (!formData.sub_category) return
     const stillVisible = finalSubCategoryOptions.some((item) => String(item.id) === String(formData.sub_category))
     if (!stillVisible) {
-      setFormData((prev) => ({ ...prev, sub_category: '' }))
+      setFormData((prev) => ({
+ ...prev,
+sub_category: '' 
+}))
       setDynamicRequirements([])
       setDynamicValues({})
     }
@@ -422,7 +428,10 @@ const AssetModal = ({
   )
 
   const handleDynamicChange = (fieldKey, value) => {
-    setDynamicValues((prev) => ({ ...prev, [fieldKey]: value }))
+    setDynamicValues((prev) => ({
+ ...prev,
+[fieldKey]: value 
+}))
   }
 
   const handleChange = (key, value) => {
@@ -448,7 +457,10 @@ const AssetModal = ({
       return
     }
 
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleSubmit = (e) => {
@@ -548,7 +560,10 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Category"
                 required
-                options={finalCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
+                options={finalCategoryOptions.map((item) => ({
+ value: String(item.id),
+label: item.name 
+}))}
                 value={formData.category}
                 onChange={(e) => handleChange('category', e.target.value)}
                 placeholder="Select category..."
@@ -561,7 +576,10 @@ const AssetModal = ({
               <UniversalSearchableDropdown
                 label="Sub Category"
                 required
-                options={finalSubCategoryOptions.map((item) => ({ value: String(item.id), label: item.name }))}
+                options={finalSubCategoryOptions.map((item) => ({
+ value: String(item.id),
+label: item.name 
+}))}
                 value={formData.sub_category}
                 onChange={(e) => handleChange('sub_category', e.target.value)}
                 placeholder="Select sub category..."

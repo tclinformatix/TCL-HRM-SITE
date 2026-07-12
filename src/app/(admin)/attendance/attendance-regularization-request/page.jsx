@@ -16,16 +16,38 @@ const AttendanceRegularizationPage = () => {
     const API_TOKEN = secureTokenManager.getToken('access_token');
     const user_employee_id = localStorage.getItem('username');
 
-    const [createModalAlert, setCreateModalAlert] = useState({ show: false, message: '', type: '' });
+    const [createModalAlert, setCreateModalAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ ATTENDANCE STATUS OPTIONS - matching backend choices
     const ATTENDANCE_STATUS_OPTIONS = [
-        { value: 'present', label: 'Present' },
-        { value: 'absent', label: 'Absent' },
-        { value: 'late', label: 'Late' },
-        { value: 'half day', label: 'Half Day' },
-        { value: 'on leave', label: 'On Leave' },
-        { value: 'exchanged leave', label: 'Exchanged Leave' }
+        {
+ value: 'present',
+label: 'Present' 
+},
+        {
+ value: 'absent',
+label: 'Absent' 
+},
+        {
+ value: 'late',
+label: 'Late' 
+},
+        {
+ value: 'half day',
+label: 'Half Day' 
+},
+        {
+ value: 'on leave',
+label: 'On Leave' 
+},
+        {
+ value: 'exchanged leave',
+label: 'Exchanged Leave' 
+}
     ];
 
     // ✅ PERMISSIONS: Hook for attendance-regularization permissions
@@ -124,7 +146,11 @@ const AttendanceRegularizationPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Summary States
     const [summaryData, setSummaryData] = useState({
@@ -654,8 +680,16 @@ const AttendanceRegularizationPage = () => {
 
     // Helper function to show alert in create modal
     const showCreateModalAlert = (message, type) => {
-        setCreateModalAlert({ show: true, message, type });
-        setTimeout(() => setCreateModalAlert({ show: false, message: '', type: '' }), 5000);
+        setCreateModalAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setCreateModalAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const createRegularizationRequest = async () => {
@@ -666,7 +700,11 @@ const AttendanceRegularizationPage = () => {
 
         try {
             setActionLoading(true);
-            setCreateModalAlert({ show: false, message: '', type: '' });
+            setCreateModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
 
             // Format the data properly before sending
             const formattedData = {
@@ -854,8 +892,16 @@ const AttendanceRegularizationPage = () => {
 
     // Helper Functions
     const showAlert = (message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     };
 
     const resetCreateForm = () => {
@@ -870,7 +916,11 @@ const AttendanceRegularizationPage = () => {
         });
         setSelectedLeavePolicy('');
         setLeaveBalanceInfo(null);
-        setCreateModalAlert({ show: false, message: '', type: '' });
+        setCreateModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
     };
     const resetEditForm = () => {
         setEditFormData({
@@ -1015,7 +1065,11 @@ const AttendanceRegularizationPage = () => {
             reason: ''
         });
 
-        setCreateModalAlert({ show: false, message: '', type: '' });
+        setCreateModalAlert({
+ show: false,
+message: '',
+type: '' 
+});
         setShowCreateModal(true);
     };
 
@@ -1141,7 +1195,13 @@ const AttendanceRegularizationPage = () => {
         const endIndex = startIndex + itemsPerPage;
         const currentItems = data.slice(startIndex, endIndex);
 
-        return { currentItems, totalPages, totalItems: data.length, startIndex, endIndex };
+        return {
+ currentItems,
+totalPages,
+totalItems: data.length,
+startIndex,
+endIndex 
+};
     };
 
     const { currentItems, totalPages, totalItems, startIndex, endIndex } = getCurrentData();
@@ -1195,7 +1255,11 @@ const AttendanceRegularizationPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1859,7 +1923,11 @@ const AttendanceRegularizationPage = () => {
                     </Modal.Header>
                     <Modal.Body>
                         {createModalAlert.show && (
-                            <Alert variant={createModalAlert.type} dismissible onClose={() => setCreateModalAlert({ show: false, message: '', type: '' })} className="mb-3">
+                            <Alert variant={createModalAlert.type} dismissible onClose={() => setCreateModalAlert({
+ show: false,
+message: '',
+type: '' 
+})} className="mb-3">
                                 <div className="d-flex align-items-center">
                                     <IconifyIcon
                                         icon={createModalAlert.type === 'danger' ? "solar:danger-circle-broken" : "solar:info-circle-broken"}

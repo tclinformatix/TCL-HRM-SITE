@@ -118,7 +118,10 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -137,7 +140,10 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
 
   const handleFilterChange = useCallback(
     (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
+      patchUrl({
+ [key]: value,
+page: '1' 
+})
     },
     [patchUrl],
   )
@@ -234,7 +240,10 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         searchText={searchText}
         onSearchChange={setSearchText}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={company}
         onRowClick={(row) => router.push(`/inventory-management/qc-inspection/${row.id}?company=${company}`)}

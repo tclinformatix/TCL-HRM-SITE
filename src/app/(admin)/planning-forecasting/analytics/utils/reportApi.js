@@ -19,7 +19,11 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
 
 export const reportApi = {
   /** Permission-filtered catalogue: { category, company_id, search }. */
@@ -37,14 +41,44 @@ export { toPagination }
 
 /** Report categories (verified against the provider registry @register categories). */
 export const REPORT_CATEGORIES = [
-  { value: '', label: 'All Categories' },
-  { value: 'executive', label: 'Executive' },
-  { value: 'planning', label: 'Planning' },
-  { value: 'progress', label: 'Progress' },
-  { value: 'financial', label: 'Financial' },
-  { value: 'resource', label: 'Resource' },
-  { value: 'risk', label: 'Risk' },
-  { value: 'quality', label: 'Quality' },
-  { value: 'forecast', label: 'Forecast' },
-  { value: 'kpi', label: 'KPI' },
+  {
+ value: '',
+label: 'All Categories' 
+},
+  {
+ value: 'executive',
+label: 'Executive' 
+},
+  {
+ value: 'planning',
+label: 'Planning' 
+},
+  {
+ value: 'progress',
+label: 'Progress' 
+},
+  {
+ value: 'financial',
+label: 'Financial' 
+},
+  {
+ value: 'resource',
+label: 'Resource' 
+},
+  {
+ value: 'risk',
+label: 'Risk' 
+},
+  {
+ value: 'quality',
+label: 'Quality' 
+},
+  {
+ value: 'forecast',
+label: 'Forecast' 
+},
+  {
+ value: 'kpi',
+label: 'KPI' 
+},
 ]

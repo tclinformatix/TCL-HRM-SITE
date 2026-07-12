@@ -47,7 +47,10 @@ const ProgressHeader = ({ done = 0, total = 0, loading = false }) => {
             <CardBody>
                 <div className="d-flex align-items-center gap-4 flex-wrap flex-md-nowrap">
                     {/* Progress ring */}
-                    <div className="position-relative flex-shrink-0" style={{ width: size, height: size }}>
+                    <div className="position-relative flex-shrink-0" style={{
+ width: size,
+height: size 
+}}>
                         <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
                             <defs>
                                 <linearGradient id="setupRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -67,7 +70,10 @@ const ProgressHeader = ({ done = 0, total = 0, loading = false }) => {
                                 <IconifyIcon icon="solar:verified-check-bold" className="text-success" style={{ fontSize: 34 }} />
                             ) : (
                                 <>
-                                    <div className="fw-bold" style={{ fontSize: 26, color: accent }}>
+                                    <div className="fw-bold" style={{
+ fontSize: 26,
+color: accent 
+}}>
                                         {pct}<span style={{ fontSize: 14 }}>%</span>
                                     </div>
                                     <div className="text-muted" style={{ fontSize: 11 }}>{done}/{total}</div>

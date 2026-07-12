@@ -56,7 +56,11 @@ const ApprovalDetailsSection = ({ approvals, showApprovalDetails, toggleApproval
                                                 <div className="d-flex align-items-center">
                                                     <div
                                                         className="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-2"
-                                                        style={{ width: '32px', height: '32px', minWidth: '32px' }}
+                                                        style={{
+ width: '32px',
+height: '32px',
+minWidth: '32px' 
+}}
                                                     >
                                                         <span className="text-primary fw-semibold small">
                                                             {approval.layer_number}
@@ -224,7 +228,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
         await Promise.all(
             approvals.map(async (approval) => {
                 try {
-                    setIsCheckingPermissions(prev => ({ ...prev, [approval.id]: true }));
+                    setIsCheckingPermissions(prev => ({
+ ...prev,
+[approval.id]: true 
+}));
                     const response = await fetch(
                         `${API_BASE_URL}/api/employee/employee-working-location-transfer-signatory-approval-layer/${approval.id}/can-approve-or-reject/`,
                         {
@@ -246,7 +253,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                     console.error(`Error checking approval permissions for ${approval.id}:`, error);
                     results[approval.id] = false;
                 } finally {
-                    setIsCheckingPermissions(prev => ({ ...prev, [approval.id]: false }));
+                    setIsCheckingPermissions(prev => ({
+ ...prev,
+[approval.id]: false 
+}));
                 }
             })
         );
@@ -1370,7 +1380,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                         <CardTitle className="mb-0 d-flex align-items-center">
                                             <div
                                                 className="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3"
-                                                style={{ width: '48px', height: '48px' }}
+                                                style={{
+ width: '48px',
+height: '48px' 
+}}
                                             >
                                                 <IconifyIcon icon="solar:map-point-wave-bold-duotone" className="text-primary fs-4" />
                                             </div>
@@ -1470,7 +1483,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                 {loading ? (
                                     <div className="text-center py-5">
                                         <div className="mb-3">
-                                            <Spinner animation="border" variant="primary" style={{ width: '3rem', height: '3rem' }} />
+                                            <Spinner animation="border" variant="primary" style={{
+ width: '3rem',
+height: '3rem' 
+}} />
                                         </div>
                                         <h5 className="text-muted">Loading approvals...</h5>
                                         <p className="text-muted small">Please wait while we fetch the transfer approval requests</p>
@@ -1480,7 +1496,10 @@ const EmployeeWorkingLocationTransferApprovalsPage = () => {
                                         <div className="mb-4">
                                             <div
                                                 className="bg-primary bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
-                                                style={{ width: '80px', height: '80px' }}
+                                                style={{
+ width: '80px',
+height: '80px' 
+}}
                                             >
                                                 <IconifyIcon icon="solar:inbox-line-broken" className="text-primary" style={{ fontSize: '3rem' }} />
                                             </div>

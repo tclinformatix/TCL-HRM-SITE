@@ -21,7 +21,10 @@ import formatDateText     from '@/utils/formatDateText';
 import { showToast }       from '@/utils/toast';
 import { formatNumber } from '@/utils/numberFormatter'
 
-const formatCost = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+const formatCost = (value) => formatNumber(value, {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})
 
 const formatUom = (name, symbol) => {
     if (!name && !symbol) return '—';
@@ -38,8 +41,10 @@ const BoolBadge = ({ val }) => (
 );
 
 const EMPTY_PAGINATION = {
-    currentPage: 1, totalPage: 1,
-    previousPage: null, nextPage: null,
+    currentPage: 1,
+totalPage: 1,
+    previousPage: null,
+nextPage: null,
     totalRecords: 0,
 };
 
@@ -93,7 +98,10 @@ const BudgetItemsSection = ({
     const [selectedVersionId, setSelectedVersionId] = useState('');
 
     const versionOptions = useMemo(
-        () => budgetVersions.map(v => ({ value: String(v.id), label: `Version ${v.version_no} (${formatDateText(v.created_at)})` })),
+        () => budgetVersions.map(v => ({
+ value: String(v.id),
+label: `Version ${v.version_no} (${formatDateText(v.created_at)})` 
+})),
         [budgetVersions]
     );
 
@@ -180,9 +188,18 @@ const BudgetItemsSection = ({
                 if (!typeKey) continue;
                 const categories = itemTypeObj[typeKey].map(catObj => {
                     const [catName, catData] = Object.entries(catObj)[0];
-                    return { name: catName, data: catData.data || [], total_cost: catData.total_cost, total_quantity: catData.total_quantity };
+                    return {
+ name: catName,
+data: catData.data || [],
+total_cost: catData.total_cost,
+total_quantity: catData.total_quantity 
+};
                 });
-                sectionData[typeKey] = { categories, total_cost: itemTypeObj.total_cost, total_quantity: itemTypeObj.total_quantity };
+                sectionData[typeKey] = {
+ categories,
+total_cost: itemTypeObj.total_cost,
+total_quantity: itemTypeObj.total_quantity 
+};
             }
 
             setSections(sectionData);
@@ -269,7 +286,10 @@ const BudgetItemsSection = ({
                     return SEARCH_KEYS.some(k => String(row[k] ?? '').toLowerCase().includes(q));
                 })
             })).filter(cat => cat.data.length > 0);
-            if (filteredCats.length > 0) result[typeKey] = { ...typeData, categories: filteredCats };
+            if (filteredCats.length > 0) result[typeKey] = {
+ ...typeData,
+categories: filteredCats 
+};
         });
         // If nothing matched client-side, show original (backend search will handle it)
         return Object.keys(result).length > 0 ? result : sections;
@@ -342,7 +362,10 @@ const BudgetItemsSection = ({
                 });
                 showToast('Budget item created successfully.', 'success');
             } else {
-                await boqBudgetingLineApi.update(selected.id, { ...versionPayload, ...payload });
+                await boqBudgetingLineApi.update(selected.id, {
+ ...versionPayload,
+...payload 
+});
                 showToast('Budget item updated successfully.', 'success');
             }
             if (addNew) {
@@ -401,10 +424,40 @@ const BudgetItemsSection = ({
 
     // ── Table actions ─────────────────────────────────────────────────────────
     const tableActions = useMemo(() => [
-        { key: 'edit',    label: 'Edit',         icon: 'solar:pen-2-broken',                  variant: 'soft-warning',   visible: uiPermissions.canUpdate && isDraft,    onClick: r => openEditModal(r),    disabled: itemLoading, loading: r => loadingItemId === r.id },
-        { key: 'delete',  label: 'Delete',       icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger',    visible: uiPermissions.canDelete && isDraft,    onClick: r => openDeleteModal(r) },
-        { key: 'record-consumption', label: 'Record Consumption', icon: 'solar:cart-large-minimalistic-broken', variant: 'soft-primary', visible: uiPermissions.canUpdate, onClick: r => openRecordConsumption(r) },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken',                variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: r => openRecordHistory(r) },
+        {
+ key: 'edit',
+label: 'Edit',
+icon: 'solar:pen-2-broken',
+variant: 'soft-warning',
+visible: uiPermissions.canUpdate && isDraft,
+onClick: r => openEditModal(r),
+disabled: itemLoading,
+loading: r => loadingItemId === r.id 
+},
+        {
+ key: 'delete',
+label: 'Delete',
+icon: 'solar:trash-bin-minimalistic-broken',
+variant: 'soft-danger',
+visible: uiPermissions.canDelete && isDraft,
+onClick: r => openDeleteModal(r) 
+},
+        {
+ key: 'record-consumption',
+label: 'Record Consumption',
+icon: 'solar:cart-large-minimalistic-broken',
+variant: 'soft-primary',
+visible: uiPermissions.canUpdate,
+onClick: r => openRecordConsumption(r) 
+},
+        {
+ key: 'history',
+label: 'View History',
+icon: 'solar:history-broken',
+variant: 'soft-secondary',
+visible: uiPermissions.canAuditView,
+onClick: r => openRecordHistory(r) 
+},
     ], [uiPermissions, itemLoading, loadingItemId, isDraft]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -507,7 +560,10 @@ const BudgetItemsSection = ({
                                 <div
                                     className="px-3 py-2 bg-light d-flex align-items-center gap-2"
                                     onClick={() => toggleSection(typeKey)}
-                                    style={{ cursor: 'pointer', userSelect: 'none' }}
+                                    style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}
                                 >
                                     <IconifyIcon
                                         icon={isCollapsed ? 'solar:alt-arrow-right-bold' : 'solar:alt-arrow-down-bold'}
@@ -540,7 +596,10 @@ const BudgetItemsSection = ({
 
                     {/* ── Page Total ──────────────────────────────────── */}
                     {!tableLoading && pageTotal && (
-                        <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light" style={{ fontSize: '0.8rem', letterSpacing: '0.06em' }}>
+                        <div className="border-top px-3 py-3 d-flex justify-content-end align-items-center gap-4 bg-light" style={{
+ fontSize: '0.8rem',
+letterSpacing: '0.06em' 
+}}>
                             <small className="text-uppercase text-muted fw-semibold">
                                 Page {pagination.currentPage} Total
                             </small>

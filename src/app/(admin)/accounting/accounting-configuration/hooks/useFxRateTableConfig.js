@@ -3,7 +3,10 @@ import { Badge } from 'react-bootstrap';
 import formatDate from '@/utils/formatDate';
 import { formatNumber } from '@/utils/numberFormatter';
 
-const formatFxRate = (value) => formatNumber(value, { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+const formatFxRate = (value) => formatNumber(value, {
+ minimumFractionDigits: 6,
+maximumFractionDigits: 6 
+});
 
 export const useFxRateTableConfig = ({
     canUpdate,
@@ -63,5 +66,8 @@ export const useFxRateTableConfig = ({
         }
     ], [submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
 
-    return { columns, actions };
+    return {
+ columns,
+actions 
+};
 };

@@ -104,11 +104,18 @@ const MessFoodingHeaderModal = ({
               <UniversalSearchableDropdown
                 label="Company"
                 required
-                options={companyOptions.map((c) => ({ value: c.id, label: c.name }))}
+                options={companyOptions.map((c) => ({
+ value: c.id,
+label: c.name 
+}))}
                 value={company}
                 onChange={(e) => {
                   setCompany(e.target.value)
-                  setFormData((prev) => ({ ...prev, mess_fooding: '', pay_period: '' }))
+                  setFormData((prev) => ({
+ ...prev,
+mess_fooding: '',
+pay_period: '' 
+}))
                 }}
                 placeholder="Select Company..."
                 disabled={mode === 'edit' || Boolean(defaultCompany)}
@@ -118,9 +125,15 @@ const MessFoodingHeaderModal = ({
               <UniversalSearchableDropdown
                 label="Mess Fooding Setup"
                 required
-                options={messFoodingList.map((m) => ({ value: m.pk, label: m.location_name }))}
+                options={messFoodingList.map((m) => ({
+ value: m.pk,
+label: m.location_name 
+}))}
                 value={formData.mess_fooding}
-                onChange={(e) => setFormData((prev) => ({ ...prev, mess_fooding: e.target.value }))}
+                onChange={(e) => setFormData((prev) => ({
+ ...prev,
+mess_fooding: e.target.value 
+}))}
                 placeholder={loadingUtils ? 'Loading setups...' : 'Select Setup...'}
                 disabled={!company || loadingUtils}
               />
@@ -129,9 +142,15 @@ const MessFoodingHeaderModal = ({
               <UniversalSearchableDropdown
                 label="Pay Period"
                 required
-                options={payPeriodList.map((p) => ({ value: p.id, label: p.period_name }))}
+                options={payPeriodList.map((p) => ({
+ value: p.id,
+label: p.period_name 
+}))}
                 value={formData.pay_period}
-                onChange={(e) => setFormData((prev) => ({ ...prev, pay_period: e.target.value }))}
+                onChange={(e) => setFormData((prev) => ({
+ ...prev,
+pay_period: e.target.value 
+}))}
                 placeholder={loadingUtils ? 'Loading periods...' : 'Select Period...'}
                 disabled={!company || loadingUtils}
               />

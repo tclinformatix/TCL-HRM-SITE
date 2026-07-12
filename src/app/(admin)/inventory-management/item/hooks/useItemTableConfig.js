@@ -49,7 +49,10 @@ export const useItemTableConfig = ({
         underlineOnHover: true,
         width: 220,
         render: (value, record) => (
-          <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             <div className="fw-semibold text-dark">{value || '—'}</div>
             {record.brand && <span className="text-muted fs-12 me-2">Brand: {record.brand}</span>}
             {record.manufacturer && <span className="text-muted fs-12">Mfg: {record.manufacturer}</span>}
@@ -65,7 +68,10 @@ export const useItemTableConfig = ({
           const subCatId = record.sub_category || record.sub_category_id
           const subCatName = record.sub_category_name || '—'
           return (
-            <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+            <div className="text-wrap" style={{
+ whiteSpace: 'normal',
+minWidth: '150px' 
+}}>
               <span className="fw-semibold text-dark d-block fs-13">{catName}</span>
               {subCatId ? (
                 <Link
@@ -87,7 +93,10 @@ export const useItemTableConfig = ({
         label: 'Base UoM',
         width: 120,
         render: (value, record) => (
-          <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+          <div className="text-wrap text-dark" style={{
+ whiteSpace: 'normal',
+minWidth: '100px' 
+}}>
             {value || '—'} {record.base_uom_symbol ? `(${record.base_uom_symbol})` : ''}
           </div>
         ),
@@ -134,10 +143,16 @@ export const useItemTableConfig = ({
           return (
             <div className="text-end font-monospace fs-12">
               <span className="text-dark d-block">
-                Min: {Number(minVal).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                Min: {Number(minVal).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
               </span>
               <span className="text-muted d-block small">
-                Reorder: {Number(reorderVal).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
+                Reorder: {Number(reorderVal).toLocaleString('en-US', {
+ minimumFractionDigits: 3,
+maximumFractionDigits: 3 
+})}
               </span>
             </div>
           )
@@ -203,5 +218,9 @@ export const useItemTableConfig = ({
     [onView, onClone, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by name, sku...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by name, sku...' 
+}
 }

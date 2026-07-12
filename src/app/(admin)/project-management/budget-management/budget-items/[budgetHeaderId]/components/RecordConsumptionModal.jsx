@@ -38,7 +38,10 @@ const RecordConsumptionModal = ({ show, item, onHide, onSave, submitting = false
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!canSubmit) return;
-        onSave({ quantity: toNum(quantity), note: note.trim() });
+        onSave({
+ quantity: toNum(quantity),
+note: note.trim() 
+});
     };
 
     return (

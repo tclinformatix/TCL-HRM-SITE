@@ -28,7 +28,10 @@ const AppButton = React.forwardRef(({
         <span
           {...childProps}
           className={clsx('d-inline-flex align-items-center lh-1', childProps.className)}
-          style={{ ...childProps.style, transform: 'translateY(1px)' }}
+          style={{
+ ...childProps.style,
+transform: 'translateY(1px)' 
+}}
         />
       )
     }
@@ -37,7 +40,10 @@ const AppButton = React.forwardRef(({
 
   const renderedIcon = loading ? (
     <span className="d-inline-flex align-items-center">
-      <Spinner animation="border" size="sm" as="span" role="status" aria-hidden="true" style={{ width: '1em', height: '1em' }} />
+      <Spinner animation="border" size="sm" as="span" role="status" aria-hidden="true" style={{
+ width: '1em',
+height: '1em' 
+}} />
     </span>
   ) : icon ? (
     typeof icon === 'string' ? (
@@ -55,7 +61,10 @@ const AppButton = React.forwardRef(({
     <Button
       ref={ref}
       size={size}
-      style={{...style, height: '32px' }}
+      style={{
+...style,
+height: '32px' 
+}}
       className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center gap-1', className)}
       disabled={disabled || loading}
       {...props}

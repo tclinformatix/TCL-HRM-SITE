@@ -56,5 +56,8 @@ export const useForecastTableConfig = ({
     [openHistory, forecastApi]
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

@@ -12,7 +12,10 @@ export const STATUS_COLORS = {
 }
 
 export const fmt = (v) => formatAmount(v)
-export const toOpt = (arr, getValue, getLabel) => arr.map((i) => ({ value: getValue(i), label: getLabel(i) }))
+export const toOpt = (arr, getValue, getLabel) => arr.map((i) => ({
+ value: getValue(i),
+label: getLabel(i) 
+}))
 
 /** Flatten nested fiscal period API structure → flat array */
 export const flattenPeriods = (raw = []) => raw.flatMap((group) => Object.values(group).flat().filter(Boolean))

@@ -131,7 +131,10 @@ export const budgetApi = {
     submitForApproval: async (id) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/submit-for-approval/`,
-            { method: 'POST', headers: getHeaders() }
+            {
+ method: 'POST',
+headers: getHeaders() 
+}
         );
         return handleApiError(response);
     },
@@ -153,7 +156,10 @@ export const budgetApi = {
     resubmit: async (id) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/resubmit-approval/`,
-            { method: 'POST', headers: getHeaders() }
+            {
+ method: 'POST',
+headers: getHeaders() 
+}
         );
         return handleApiError(response);
     },
@@ -164,7 +170,10 @@ export const budgetApi = {
     resubmitAfterApproved: async (id) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-header/${id}/resubmit-after-approved/`,
-            { method: 'POST', headers: getHeaders() }
+            {
+ method: 'POST',
+headers: getHeaders() 
+}
         );
         return handleApiError(response);
     },
@@ -285,7 +294,11 @@ export const budgetLineApi = {
     create: async (data) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/create-boq-budgeting-line/`,
-            { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
+            {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data) 
+}
         );
         return handleApiError(response);
     },
@@ -296,7 +309,11 @@ export const budgetLineApi = {
     update: async (id, data) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/update-boq-budgeting-line/`,
-            { method: 'PUT', headers: getHeaders(), body: JSON.stringify(data) }
+            {
+ method: 'PUT',
+headers: getHeaders(),
+body: JSON.stringify(data) 
+}
         );
         return handleApiError(response);
     },
@@ -307,7 +324,10 @@ export const budgetLineApi = {
     delete: async (id) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/delete-boq-budgeting-line/`,
-            { method: 'DELETE', headers: getHeaders() }
+            {
+ method: 'DELETE',
+headers: getHeaders() 
+}
         );
         return handleApiError(response);
     },
@@ -320,7 +340,11 @@ export const budgetLineApi = {
     recordConsumption: async (id, data) => {
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/budgeting-and-estimation/boq-budgeting-line/${id}/record-consumption/`,
-            { method: 'POST', headers: getHeaders(), body: JSON.stringify(data) }
+            {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data) 
+}
         );
         return handleApiError(response);
     },

@@ -124,7 +124,10 @@ const DepositSlipChequesModal = ({ slip, companyId, autoSelectChequeId, onHide, 
                     <td>
                       <Form.Check
                         checked={!!selected[c.id]}
-                        onChange={(e) => setSelected((p) => ({ ...p, [c.id]: e.target.checked }))}
+                        onChange={(e) => setSelected((p) => ({
+ ...p,
+[c.id]: e.target.checked 
+}))}
                       />
                     </td>
                     <td>{c.cheque_number}</td>

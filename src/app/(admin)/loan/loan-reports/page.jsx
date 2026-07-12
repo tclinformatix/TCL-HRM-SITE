@@ -62,18 +62,40 @@ const LoanReportingPage = () => {
         months_ahead: 6
     });
 
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [companies, setCompanies] = useState([]);
     const [loanTypes, setLoanTypes] = useState([]);
 
     // Status options
     const statusOptions = [
-        { value: 'PENDING', label: 'Pending' },
-        { value: 'APPROVED', label: 'Approved' },
-        { value: 'ACTIVE', label: 'Active' },
-        { value: 'COMPLETED', label: 'Completed' },
-        { value: 'REJECTED', label: 'Rejected' },
-        { value: 'CANCELLED', label: 'Cancelled' }
+        {
+ value: 'PENDING',
+label: 'Pending' 
+},
+        {
+ value: 'APPROVED',
+label: 'Approved' 
+},
+        {
+ value: 'ACTIVE',
+label: 'Active' 
+},
+        {
+ value: 'COMPLETED',
+label: 'Completed' 
+},
+        {
+ value: 'REJECTED',
+label: 'Rejected' 
+},
+        {
+ value: 'CANCELLED',
+label: 'Cancelled' 
+}
     ];
 
     // ✅ PERMISSIONS
@@ -95,8 +117,16 @@ const LoanReportingPage = () => {
     }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -162,7 +192,10 @@ const LoanReportingPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setReportData(prev => ({ ...prev, detailedReport: data }));
+                setReportData(prev => ({
+ ...prev,
+detailedReport: data 
+}));
             } else {
                 throw new Error('Failed to fetch detailed report');
             }
@@ -196,7 +229,10 @@ const LoanReportingPage = () => {
 
             if (response.ok) {
                 const data = await response.json();
-                setReportData(prev => ({ ...prev, scheduleReport: data }));
+                setReportData(prev => ({
+ ...prev,
+scheduleReport: data 
+}));
             } else {
                 throw new Error('Failed to fetch schedule report');
             }
@@ -346,7 +382,11 @@ const LoanReportingPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -626,7 +666,10 @@ const LoanReportingPage = () => {
                                                                     <div className="d-flex align-items-center">
                                                                         <ProgressBar
                                                                             now={Math.min(loan.progress_percentage, 100)}
-                                                                            style={{ width: '60px', height: '8px' }}
+                                                                            style={{
+ width: '60px',
+height: '8px' 
+}}
                                                                             className="me-2"
                                                                         />
                                                                         <span className="fs-12">{formatPercentage(loan.progress_percentage)}</span>

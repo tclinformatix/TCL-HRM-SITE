@@ -42,13 +42,31 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
     uomConversionApi.getUtils,
     {
       companies: [],
-      uoms: { default: [], deps: [companyId] },
-      conversion_type: { default: {}, deps: [companyId] },
-      variable_types: { default: {}, deps: [companyId] },
-      operator_types: { default: {}, deps: [companyId] },
-      allowed_functions: { default: [], deps: [companyId] },
+      uoms: {
+ default: [],
+deps: [companyId] 
+},
+      conversion_type: {
+ default: {},
+deps: [companyId] 
+},
+      variable_types: {
+ default: {},
+deps: [companyId] 
+},
+      operator_types: {
+ default: {},
+deps: [companyId] 
+},
+      allowed_functions: {
+ default: [],
+deps: [companyId] 
+},
     },
-    { companyId: companyId, setCompanyId: () => {} }
+    {
+ companyId: companyId,
+setCompanyId: () => {} 
+}
   )
 
   // 3. Fetch list hook
@@ -198,7 +216,10 @@ const ItemUomConversionsTab = ({ companyId, isActive = true }) => {
         pagination={pagination}
         tableLoading={tableLoading}
         pageSize={pageSize}
-        onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+        onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
         onPageChange={(p) => patchUrl({ page: String(p) })}
         company={companyId}
         onRowClick={(row) => router.push(`/inventory-management/uom-conversion/${row.id}?company=${companyId}`)}

@@ -15,12 +15,36 @@ const prettify = (v) =>
 const SeverityBadge = ({ value }) => {
   const sev = String(value ?? '').toLowerCase()
   const severityStyles = {
-    critical: { bg: 'rgba(239, 68, 68, 0.08)', text: '#dc3545', border: '1px solid rgba(239, 68, 68, 0.2)' },
-    blocker: { bg: 'rgba(239, 68, 68, 0.08)', text: '#dc3545', border: '1px solid rgba(239, 68, 68, 0.2)' },
-    major: { bg: 'rgba(245, 158, 11, 0.08)', text: '#d97706', border: '1px solid rgba(245, 158, 11, 0.2)' },
-    high: { bg: 'rgba(245, 158, 11, 0.08)', text: '#d97706', border: '1px solid rgba(245, 158, 11, 0.2)' },
-    minor: { bg: 'rgba(15, 98, 254, 0.08)', text: '#0f62fe', border: '1px solid rgba(15, 98, 254, 0.2)' },
-    low: { bg: 'rgba(100, 116, 139, 0.08)', text: '#64748b', border: '1px solid rgba(100, 116, 139, 0.2)' },
+    critical: {
+ bg: 'rgba(239, 68, 68, 0.08)',
+text: '#dc3545',
+border: '1px solid rgba(239, 68, 68, 0.2)' 
+},
+    blocker: {
+ bg: 'rgba(239, 68, 68, 0.08)',
+text: '#dc3545',
+border: '1px solid rgba(239, 68, 68, 0.2)' 
+},
+    major: {
+ bg: 'rgba(245, 158, 11, 0.08)',
+text: '#d97706',
+border: '1px solid rgba(245, 158, 11, 0.2)' 
+},
+    high: {
+ bg: 'rgba(245, 158, 11, 0.08)',
+text: '#d97706',
+border: '1px solid rgba(245, 158, 11, 0.2)' 
+},
+    minor: {
+ bg: 'rgba(15, 98, 254, 0.08)',
+text: '#0f62fe',
+border: '1px solid rgba(15, 98, 254, 0.2)' 
+},
+    low: {
+ bg: 'rgba(100, 116, 139, 0.08)',
+text: '#64748b',
+border: '1px solid rgba(100, 116, 139, 0.2)' 
+},
   }
   const style = severityStyles[sev] || severityStyles.low
   return (

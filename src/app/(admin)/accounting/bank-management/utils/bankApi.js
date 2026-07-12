@@ -76,7 +76,13 @@ export const bankApi = {
     // ---- Bank master ----------------------------------------------------------
     banks: {
         fetch: async ({ company, status, page, pageSize, search } = {}) => {
-            const query = buildQuery({ company_id: company, status, page, page_size: pageSize, search });
+            const query = buildQuery({
+ company_id: company,
+status,
+page,
+page_size: pageSize,
+search 
+});
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank/fetch/?${query}`, { headers: getHeaders() });
             return handleApiError(response);
         },
@@ -86,13 +92,17 @@ export const bankApi = {
         },
         create: async (data) => {
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank/create/`, {
-                method: 'POST', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
         update: async (id, data) => {
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank/${id}/update/`, {
-                method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
@@ -116,7 +126,9 @@ export const bankApi = {
         },
         create: async (data) => {
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank-branch/create/`, {
-                method: 'POST', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
@@ -125,7 +137,14 @@ export const bankApi = {
     // ---- Bank accounts --------------------------------------------------------
     accounts: {
         fetch: async ({ company, bank, status, page, pageSize, search } = {}) => {
-            const query = buildQuery({ company_id: company, bank, status, page, page_size: pageSize, search });
+            const query = buildQuery({
+ company_id: company,
+bank,
+status,
+page,
+page_size: pageSize,
+search 
+});
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank-account/fetch/?${query}`, { headers: getHeaders() });
             return handleApiError(response);
         },
@@ -135,19 +154,28 @@ export const bankApi = {
         },
         create: async (data) => {
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank-account/create/`, {
-                method: 'POST', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
         update: async (id, data) => {
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank-account/${id}/update/`, {
-                method: 'PATCH', headers: getHeaders(), body: JSON.stringify(data),
+                method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(data),
             });
             return handleApiError(response);
         },
         changeStatus: async (id, { status, note } = {}) => {
             const response = await fetch(`${API_BASE_URL}/api/accounting/bank-account/${id}/change-status/`, {
-                method: 'POST', headers: getHeaders(), body: JSON.stringify({ status, note }),
+                method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify({
+ status,
+note 
+}),
             });
             return handleApiError(response);
         },

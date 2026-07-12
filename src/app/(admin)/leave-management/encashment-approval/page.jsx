@@ -26,12 +26,24 @@ const formatDateTime = (dateString) => {
 // ✅ Status Badge Component
 const StatusBadge = ({ status }) => {
     const statusConfig = {
-        'Pending': { bg: 'warning', icon: 'solar:clock-circle-broken' },
-        'Approved': { bg: 'success', icon: 'solar:check-circle-broken' },
-        'Rejected': { bg: 'danger', icon: 'solar:close-circle-broken' }
+        'Pending': {
+ bg: 'warning',
+icon: 'solar:clock-circle-broken' 
+},
+        'Approved': {
+ bg: 'success',
+icon: 'solar:check-circle-broken' 
+},
+        'Rejected': {
+ bg: 'danger',
+icon: 'solar:close-circle-broken' 
+}
     };
 
-    const config = statusConfig[status] || { bg: 'secondary', icon: 'solar:question-circle-broken' };
+    const config = statusConfig[status] || {
+ bg: 'secondary',
+icon: 'solar:question-circle-broken' 
+};
 
     return (
         <Badge bg={config.bg} className="align-items-center">
@@ -44,13 +56,28 @@ const StatusBadge = ({ status }) => {
 // ✅ Request Status Badge Component
 const RequestStatusBadge = ({ status }) => {
     const statusConfig = {
-        'Pending': { bg: 'warning', icon: 'solar:clock-circle-broken' },
-        'Approved': { bg: 'success', icon: 'solar:check-circle-broken' },
-        'Rejected': { bg: 'danger', icon: 'solar:close-circle-broken' },
-        'Cancelled': { bg: 'secondary', icon: 'solar:forbidden-circle-broken' }
+        'Pending': {
+ bg: 'warning',
+icon: 'solar:clock-circle-broken' 
+},
+        'Approved': {
+ bg: 'success',
+icon: 'solar:check-circle-broken' 
+},
+        'Rejected': {
+ bg: 'danger',
+icon: 'solar:close-circle-broken' 
+},
+        'Cancelled': {
+ bg: 'secondary',
+icon: 'solar:forbidden-circle-broken' 
+}
     };
 
-    const config = statusConfig[status] || { bg: 'secondary', icon: 'solar:question-circle-broken' };
+    const config = statusConfig[status] || {
+ bg: 'secondary',
+icon: 'solar:question-circle-broken' 
+};
 
     return (
         <Badge bg={config.bg} className="align-items-center">
@@ -180,7 +207,11 @@ const EncashmentApprovalPage = () => {
     const [comments, setComments] = useState('');
 
     // Alert States
-    const [alert, setAlert] = useState({ show: false, message: '', variant: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+variant: '' 
+});
 
     // ✅ FETCH: Signatory Requests
     const fetchSignatoryRequests = useCallback(async () => {
@@ -274,8 +305,16 @@ const EncashmentApprovalPage = () => {
 
     // ✅ Alert Handler
     const showAlert = (message, variant = 'success') => {
-        setAlert({ show: true, message, variant });
-        setTimeout(() => setAlert({ show: false, message: '', variant: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+variant 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+variant: '' 
+}), 5000);
     };
 
     // ✅ APPROVE: Request
@@ -506,7 +545,12 @@ const EncashmentApprovalPage = () => {
     // ✅ Statistics
     const statistics = useMemo(() => {
         if (!Array.isArray(signatoryRequests)) {
-            return { total: 0, pending: 0, approved: 0, rejected: 0 };
+            return {
+ total: 0,
+pending: 0,
+approved: 0,
+rejected: 0 
+};
         }
         return {
             total: signatoryRequests.length,
@@ -537,7 +581,11 @@ const EncashmentApprovalPage = () => {
                 {alert.show && (
                     <Alert
                         variant={alert.variant}
-                        onClose={() => setAlert({ show: false, message: '', variant: '' })}
+                        onClose={() => setAlert({
+ show: false,
+message: '',
+variant: '' 
+})}
                         dismissible
                         className="mb-3"
                     >

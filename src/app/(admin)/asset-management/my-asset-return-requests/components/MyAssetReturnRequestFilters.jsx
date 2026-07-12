@@ -29,10 +29,26 @@ const MyAssetReturnRequestFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'category_id', label: 'Category', options: categoryOptions },
-    { key: 'sub_category_id', label: 'Sub Category', options: subCategoryOptions },
-    { key: 'assignment_id', label: 'Assignment', options: assignmentOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
+    {
+ key: 'category_id',
+label: 'Category',
+options: categoryOptions 
+},
+    {
+ key: 'sub_category_id',
+label: 'Sub Category',
+options: subCategoryOptions 
+},
+    {
+ key: 'assignment_id',
+label: 'Assignment',
+options: assignmentOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

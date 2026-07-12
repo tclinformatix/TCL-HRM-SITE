@@ -26,7 +26,10 @@ export const useAllAssetRequestTableConfig = ({
       {
         key: 'description',
         label: 'Description',
-        render: (value) => <div className="fs-13 text-dark" style={{ minWidth: '80px', whiteSpace: 'normal' }}>{truncateText(value || '—', 25)}</div>,
+        render: (value) => <div className="fs-13 text-dark" style={{
+ minWidth: '80px',
+whiteSpace: 'normal' 
+}}>{truncateText(value || '—', 25)}</div>,
       },
       {
         key: 'created_at',
@@ -111,5 +114,8 @@ export const useAllAssetRequestTableConfig = ({
     [onView, onHistory, onAssign],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

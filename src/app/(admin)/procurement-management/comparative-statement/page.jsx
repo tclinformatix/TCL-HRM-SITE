@@ -48,7 +48,10 @@ const ComparativeStatementsPage = () => {
     {
       companies: [],
       status: {},
-      request_for_quotations: { default: [], deps: [company] },
+      request_for_quotations: {
+ default: [],
+deps: [company] 
+},
     },
     {
       companyId: company,
@@ -189,7 +192,10 @@ const ComparativeStatementsPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onRowClick={handleViewDetails}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Comparative Statements Found."

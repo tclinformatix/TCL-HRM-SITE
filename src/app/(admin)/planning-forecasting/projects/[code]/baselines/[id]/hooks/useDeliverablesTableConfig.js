@@ -61,7 +61,10 @@ export const useDeliverablesTableConfig = ({
     },
   ], [can.update, isDraft, acting, onHistory, onEdit, onDelete])
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }
 
 export default useDeliverablesTableConfig

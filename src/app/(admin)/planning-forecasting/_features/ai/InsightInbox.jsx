@@ -21,10 +21,17 @@ import { insightApi } from './aiApi'
  * @param {function} onChanged - called after a lifecycle action so the parent can reload
  */
 const SEVERITY = {
-  critical: 'danger', high: 'danger', medium: 'warning', low: 'info', info: 'secondary',
+  critical: 'danger',
+high: 'danger',
+medium: 'warning',
+low: 'info',
+info: 'secondary',
 }
 const STATUS_VARIANT = {
-  new: 'primary', acknowledged: 'info', actioned: 'success', dismissed: 'secondary',
+  new: 'primary',
+acknowledged: 'info',
+actioned: 'success',
+dismissed: 'secondary',
 }
 
 const InsightInbox = ({ insights = [], loading = false, onChanged }) => {

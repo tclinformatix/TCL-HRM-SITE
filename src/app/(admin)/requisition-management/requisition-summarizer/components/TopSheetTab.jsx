@@ -239,17 +239,39 @@ const TopSheetTab = ({ companyId, date, permissions, showAlert }) => {
     setShowHistoryModal,
   })
 
-  const tableData = useMemo(() => headers.map((header, index) => ({ ...header, sl: index + 1 })), [headers])
+  const tableData = useMemo(() => headers.map((header, index) => ({
+ ...header,
+sl: index + 1 
+})), [headers])
 
   const footerCells = useMemo(() => {
     if (!tableData.length) return null
 
     return [
-      { content: 'Total Amount', colSpan: 3, className: 'fw-semibold text-uppercase text-muted' },
-      { content: formatAmount(totals.grand_total), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--req' },
-      { content: formatAmount(totals.grand_paid), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--paid' },
-      { content: formatAmount(totals.grand_due), align: 'end', className: 'fw-semibold rs-total-cell rs-total-cell--due' },
-      { content: '—', className: 'text-muted' },
+      {
+ content: 'Total Amount',
+colSpan: 3,
+className: 'fw-semibold text-uppercase text-muted' 
+},
+      {
+ content: formatAmount(totals.grand_total),
+align: 'end',
+className: 'fw-semibold rs-total-cell rs-total-cell--req' 
+},
+      {
+ content: formatAmount(totals.grand_paid),
+align: 'end',
+className: 'fw-semibold rs-total-cell rs-total-cell--paid' 
+},
+      {
+ content: formatAmount(totals.grand_due),
+align: 'end',
+className: 'fw-semibold rs-total-cell rs-total-cell--due' 
+},
+      {
+ content: '—',
+className: 'text-muted' 
+},
       ...(actions.length ? [{ content: null }] : []),
     ]
   }, [actions.length, formatAmount, tableData.length, totals.grand_due, totals.grand_paid, totals.grand_total])

@@ -155,7 +155,10 @@ const WorkBreakdownPage = () => {
     useEffect(() => {
         const timeout = setTimeout(() => {
             if (searchText !== (searchParams.get('search') || '')) {
-                patchUrl({ search: searchText, page: '1' });
+                patchUrl({
+ search: searchText,
+page: '1' 
+});
             }
         }, 450);
         return () => clearTimeout(timeout);
@@ -175,7 +178,10 @@ const WorkBreakdownPage = () => {
     }, [patchUrl, loadOptions]);
 
     const handleFilterChange = useCallback((key, value) => {
-        patchUrl({ [key]: value, page: '1' });
+        patchUrl({
+ [key]: value,
+page: '1' 
+});
     }, [patchUrl]);
 
     const handleClearFilters = useCallback(() => {
@@ -240,11 +246,17 @@ const WorkBreakdownPage = () => {
     }, [companies, company]);
 
     const companyOptions = useMemo(() => {
-        return companies.map(c => ({ value: c.id, label: c.company_name }));
+        return companies.map(c => ({
+ value: c.id,
+label: c.company_name 
+}));
     }, [companies]);
 
     const workTypeOptions = useMemo(() => {
-        return workTypes.map(w => ({ value: w.id, label: w.work_type }));
+        return workTypes.map(w => ({
+ value: w.id,
+label: w.work_type 
+}));
     }, [workTypes]);
 
     // ── Guard ─────────────────────────────────────────────────────────────────
@@ -291,7 +303,10 @@ const WorkBreakdownPage = () => {
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={(row) => router.push(`/project-management/work-breakdown/${row.id}?company=${company}`)}

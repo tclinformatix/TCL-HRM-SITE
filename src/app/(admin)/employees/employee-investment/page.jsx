@@ -41,10 +41,16 @@ const EmployeeInvestmentPage = () => {
                 return user;
             }
             const username = localStorage.getItem('username');
-            return { username: username, employee_id: username };
+            return {
+ username: username,
+employee_id: username 
+};
         } catch (error) {
             const username = localStorage.getItem('username');
-            return { username: username, employee_id: username };
+            return {
+ username: username,
+employee_id: username 
+};
         }
     })();
 
@@ -82,7 +88,11 @@ const EmployeeInvestmentPage = () => {
     });
 
     // Alert State
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [modalError, setModalError] = useState(''); // Add this line
 
 
@@ -100,16 +110,36 @@ const EmployeeInvestmentPage = () => {
     ];
 
     const statusOptions = [
-        { value: '', label: 'All Status' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Approved', label: 'Approved' },
-        { value: 'Rejected', label: 'Rejected' }
+        {
+ value: '',
+label: 'All Status' 
+},
+        {
+ value: 'Pending',
+label: 'Pending' 
+},
+        {
+ value: 'Approved',
+label: 'Approved' 
+},
+        {
+ value: 'Rejected',
+label: 'Rejected' 
+}
     ];
 
     // Helper Functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const parseBackendError = (error) => {
@@ -449,7 +479,10 @@ const EmployeeInvestmentPage = () => {
         if (showCreateModal && (!formData.employee_id || formData.employee_id.trim() === '')) {
             const employeeId = CURRENT_USER?.employee_id || CURRENT_USER?.username;
             if (employeeId) {
-                setFormData(prev => ({ ...prev, employee_id: employeeId }));
+                setFormData(prev => ({
+ ...prev,
+employee_id: employeeId 
+}));
             }
         }
     }, [showCreateModal, CURRENT_USER, formData.employee_id]);
@@ -516,7 +549,11 @@ const EmployeeInvestmentPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -871,7 +908,10 @@ const EmployeeInvestmentPage = () => {
                                     <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
                                     <Form.Select
                                         value={formData.employee_id}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, employee_id: e.target.value }))}
+                                        onChange={(e) => setFormData(prev => ({
+ ...prev,
+employee_id: e.target.value 
+}))}
                                         disabled={submitting || showEditModal}
                                     >
                                         <option value="">Select Employee</option>
@@ -890,7 +930,10 @@ const EmployeeInvestmentPage = () => {
                                         <Form.Label>Investment Type <span className="text-danger">*</span></Form.Label>
                                         <Form.Select
                                             value={formData.investment_type}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, investment_type: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+investment_type: e.target.value 
+}))}
                                             disabled={submitting}
                                         >
                                             <option value="">Select Type</option>
@@ -906,7 +949,10 @@ const EmployeeInvestmentPage = () => {
                                         <Form.Control
                                             type="text"
                                             value={formData.fiscal_year}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, fiscal_year: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+fiscal_year: e.target.value 
+}))}
                                             disabled={submitting}
                                         />
                                     </Form.Group>
@@ -922,7 +968,10 @@ const EmployeeInvestmentPage = () => {
                                             min="0"
                                             step="0.01"
                                             value={formData.investment_amount}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, investment_amount: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+investment_amount: e.target.value 
+}))}
                                             disabled={submitting}
                                         />
                                     </Form.Group>
@@ -933,7 +982,10 @@ const EmployeeInvestmentPage = () => {
                                         <Form.Control
                                             type="date"
                                             value={formData.investment_date}
-                                            onChange={(e) => setFormData(prev => ({ ...prev, investment_date: e.target.value }))}
+                                            onChange={(e) => setFormData(prev => ({
+ ...prev,
+investment_date: e.target.value 
+}))}
                                             max={new Date().toISOString().split('T')[0]} // Prevent future dates
                                             disabled={submitting}
                                         />
@@ -949,7 +1001,10 @@ const EmployeeInvestmentPage = () => {
                                 <Form.Control
                                     type="date"
                                     value={formData.maturity_date}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, maturity_date: e.target.value }))}
+                                    onChange={(e) => setFormData(prev => ({
+ ...prev,
+maturity_date: e.target.value 
+}))}
                                     disabled={submitting}
                                 />
                             </Form.Group>
@@ -960,7 +1015,10 @@ const EmployeeInvestmentPage = () => {
                                     as="textarea"
                                     rows={3}
                                     value={formData.investment_description}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, investment_description: e.target.value }))}
+                                    onChange={(e) => setFormData(prev => ({
+ ...prev,
+investment_description: e.target.value 
+}))}
                                     disabled={submitting}
                                 />
                             </Form.Group>
@@ -970,7 +1028,10 @@ const EmployeeInvestmentPage = () => {
                                 <Form.Control
                                     type="file"
                                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                                    onChange={(e) => setFormData(prev => ({ ...prev, investment_document: e.target.files[0] }))}
+                                    onChange={(e) => setFormData(prev => ({
+ ...prev,
+investment_document: e.target.files[0] 
+}))}
                                     disabled={submitting}
                                 />
                                 <Form.Text className="text-muted">

@@ -86,7 +86,11 @@ const EmployeeAllowancePage = () => {
 
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // ✅ PERMISSIONS
     const {
@@ -112,8 +116,16 @@ const EmployeeAllowancePage = () => {
     // ==================== API FUNCTIONS ====================
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchAllowanceTypes = useCallback(async (companyId) => {
@@ -321,11 +333,17 @@ const EmployeeAllowancePage = () => {
             setEmployeeSearchTerm('');
             setShowEmployeeDropdown(false);
         } else if (type === 'create') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setFormData(prev => ({
+ ...prev,
+employee: employeeId 
+}));
             setCreateEmployeeSearchTerm('');
             setShowCreateEmployeeDropdown(false);
         } else if (type === 'edit') {
-            setFormData(prev => ({ ...prev, employee: employeeId }));
+            setFormData(prev => ({
+ ...prev,
+employee: employeeId 
+}));
             setEditEmployeeSearchTerm('');
             setShowEditEmployeeDropdown(false);
         }
@@ -699,7 +717,10 @@ const EmployeeAllowancePage = () => {
 
     const handleBulkInputChange = (index, field, value) => {
         setBulkFormData(prev => prev.map((item, i) =>
-            i === index ? { ...item, [field]: value } : item
+            i === index ? {
+ ...item,
+[field]: value 
+} : item
         ));
     };
 
@@ -876,7 +897,11 @@ const EmployeeAllowancePage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -998,7 +1023,11 @@ const EmployeeAllowancePage = () => {
                                                     </InputGroup.Text>
                                                 </InputGroup>
                                                 {showEmployeeDropdown && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{
+ zIndex: 1050,
+maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                         <div className="p-2">
                                                             <div
                                                                 className="py-2 px-3 cursor-pointer hover-bg-light"
@@ -1436,7 +1465,10 @@ const EmployeeAllowancePage = () => {
                                                     <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
                                                     Validation Errors ({bulkResults.errors.length} errors)
                                                 </h6>
-                                                <div className="mt-2" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                                                <div className="mt-2" style={{
+ maxHeight: '300px',
+overflowY: 'auto' 
+}}>
                                                     {bulkResults.errors.map((error, index) => (
                                                         <div key={index} className="small text-danger mb-1">
                                                             • {error}
@@ -1480,7 +1512,10 @@ const EmployeeAllowancePage = () => {
                                                     <IconifyIcon icon="solar:warning-circle-broken" className="me-2" />
                                                     Some Issues Found
                                                 </h6>
-                                                <div className="mt-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+                                                <div className="mt-2" style={{
+ maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                     {bulkResults.errors.map((error, index) => (
                                                         <div key={index} className="small text-dark mb-1">
                                                             • {error}
@@ -1581,7 +1616,10 @@ const EmployeeAllowancePage = () => {
                                                         onChange={(e) => {
                                                             setCreateEmployeeSearchTerm(e.target.value);
                                                             if (formData.employee) {
-                                                                setFormData(prev => ({ ...prev, employee: '' }));
+                                                                setFormData(prev => ({
+ ...prev,
+employee: '' 
+}));
                                                             }
                                                         }}
                                                         onFocus={() => setShowCreateEmployeeDropdown(true)}
@@ -1593,7 +1631,11 @@ const EmployeeAllowancePage = () => {
                                                     </InputGroup.Text>
                                                 </InputGroup>
                                                 {showCreateEmployeeDropdown && (
-                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{ zIndex: 1050, maxHeight: '200px', overflowY: 'auto' }}>
+                                                    <div className="position-absolute w-100 bg-white border rounded shadow-sm mt-1" style={{
+ zIndex: 1050,
+maxHeight: '200px',
+overflowY: 'auto' 
+}}>
                                                         <div className="p-2">
                                                             {employees
                                                                 .filter(emp => emp.employee_company?.toString() === formData.company)
@@ -2112,7 +2154,10 @@ const EmployeeAllowancePage = () => {
                             Bulk Add Employee Allowances
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <div className="mb-3">
                             <Row>
                                 <Col md={12}>

@@ -23,7 +23,11 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
           <span
             className={`rounded-circle bg-${bg} text-${text} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
-            style={{ width: 22, height: 22, fontSize: 11 }}>
+            style={{
+ width: 22,
+height: 22,
+fontSize: 11 
+}}>
             {seq}
           </span>
           Layer {seq}

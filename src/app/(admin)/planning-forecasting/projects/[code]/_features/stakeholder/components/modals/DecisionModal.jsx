@@ -42,7 +42,10 @@ const DecisionModal = ({
     })
   }, [show, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -96,7 +99,10 @@ const DecisionModal = ({
         </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
-        <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+        <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
           <Row className="g-3">
             <Col md={8}>
               <Form.Label>Title <span className="text-danger">*</span></Form.Label>

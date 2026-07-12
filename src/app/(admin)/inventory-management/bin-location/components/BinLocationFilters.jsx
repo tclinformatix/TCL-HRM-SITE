@@ -26,13 +26,27 @@ const BinLocationFilters = ({
   }, [filters])
 
   const activeOptions = [
-    { value: 'true', label: 'Active' },
-    { value: 'false', label: 'Inactive' },
+    {
+ value: 'true',
+label: 'Active' 
+},
+    {
+ value: 'false',
+label: 'Inactive' 
+},
   ]
 
   const filterFieldMeta = [
-    { key: 'warehouse_id', label: 'Warehouse', options: warehouseOptions },
-    { key: 'is_active', label: 'Status', options: activeOptions },
+    {
+ key: 'warehouse_id',
+label: 'Warehouse',
+options: warehouseOptions 
+},
+    {
+ key: 'is_active',
+label: 'Status',
+options: activeOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {
@@ -103,7 +117,10 @@ const BinLocationFilters = ({
               size="sm"
               onClick={onCreateClick}
               className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
+              style={{
+ height: 38,
+whiteSpace: 'nowrap' 
+}}
               disabled={!company}>
               <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
               Create Bin Location

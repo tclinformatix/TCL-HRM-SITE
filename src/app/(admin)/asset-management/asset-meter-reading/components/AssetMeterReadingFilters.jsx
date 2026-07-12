@@ -28,10 +28,26 @@ const AssetMeterReadingFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'asset_id', label: 'Asset', options: assetOptions },
-    { key: 'meter_type', label: 'Meter Type', options: meterTypeOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'asset_id',
+label: 'Asset',
+options: assetOptions 
+},
+    {
+ key: 'meter_type',
+label: 'Meter Type',
+options: meterTypeOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {

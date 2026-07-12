@@ -29,7 +29,10 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
     const seed = {}
     initialAllocations.forEach((a) => { seed[a.purchase_payable] = String(a.allocated_amount) })
     setAmounts(seed)
-    paymentApi.payables.open({ company: companyId, supplier: lockedSupplier })
+    paymentApi.payables.open({
+ company: companyId,
+supplier: lockedSupplier 
+})
       .then((res) => setPayables(toArray(res?.results ?? res)))
       .catch((e) => setError(e.message || 'Failed to load open payables'))
       .finally(() => setLoading(false))
@@ -41,7 +44,10 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
     payables.forEach((p) => {
       if (p.supplier && !map.has(p.supplier)) map.set(p.supplier, p.supplier_name || p.supplier)
     })
-    return Array.from(map, ([id, name]) => ({ id, name }))
+    return Array.from(map, ([id, name]) => ({
+ id,
+name 
+}))
   }, [payables])
 
   const supplierPayables = useMemo(
@@ -54,13 +60,20 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
     [supplierPayables, amounts],
   )
 
-  const setAmount = (id, value) => setAmounts((prev) => ({ ...prev, [id]: value }))
+  const setAmount = (id, value) => setAmounts((prev) => ({
+ ...prev,
+[id]: value 
+}))
 
   const fillRemaining = (p) => setAmount(p.payable_id || p.id, String(p.remaining))
 
   const apply = () => {
     const allocations = supplierPayables
-      .map((p) => ({ purchase_payable: p.payable_id || p.id, allocated_amount: parseFloat(amounts[p.payable_id || p.id]) || 0, remaining: parseFloat(p.remaining) || 0 }))
+      .map((p) => ({
+ purchase_payable: p.payable_id || p.id,
+allocated_amount: parseFloat(amounts[p.payable_id || p.id]) || 0,
+remaining: parseFloat(p.remaining) || 0 
+}))
       .filter((a) => a.allocated_amount > 0)
     if (!supplierId) { setError('Select a supplier.'); return }
     if (allocations.length === 0) { setError('Allocate an amount to at least one payable.'); return }
@@ -72,7 +85,10 @@ const AllocationModal = ({ show, companyId, supplierId: lockedSupplier, supplier
     onApply({
       supplierId,
       supplierName,
-      allocations: allocations.map(({ purchase_payable, allocated_amount }) => ({ purchase_payable, allocated_amount })),
+      allocations: allocations.map(({ purchase_payable, allocated_amount }) => ({
+ purchase_payable,
+allocated_amount 
+})),
     })
   }
 

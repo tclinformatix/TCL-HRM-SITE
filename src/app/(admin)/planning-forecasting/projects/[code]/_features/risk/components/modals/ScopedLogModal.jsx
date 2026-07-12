@@ -38,8 +38,19 @@ export default function ScopedLogModal({
       } else {
         setForm(
           isAssumption
-            ? { statement: '', validity: '', impact_if_false: '', status: '', level: '' }
-            : { constraint_type: '', description: '', severity: '', status: '' }
+            ? {
+ statement: '',
+validity: '',
+impact_if_false: '',
+status: '',
+level: '' 
+}
+            : {
+ constraint_type: '',
+description: '',
+severity: '',
+status: '' 
+}
         )
       }
 
@@ -78,7 +89,10 @@ export default function ScopedLogModal({
     }
   }, [show, isAssumption, isEdit, record])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+ ...f,
+[k]: v 
+}))
 
   // Convert options with useOpt
   const levelOptions = useOpt(utilsData?.level)

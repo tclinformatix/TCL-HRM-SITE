@@ -56,13 +56,26 @@ const UserRoleAssignmentPage = () => {
     } = useCompanyFilter(fetchCompaniesList, {
         onCompanySelected: (id) => {
             // Reset other filters when company changes
-            setUserRoleFilters(prev => ({ ...prev, company: id, location: '', department: '' }));
-            setEmployeeFilters(prev => ({ ...prev, company: id, location: '', department: '' }));
+            setUserRoleFilters(prev => ({
+ ...prev,
+company: id,
+location: '',
+department: '' 
+}));
+            setEmployeeFilters(prev => ({
+ ...prev,
+company: id,
+location: '',
+department: '' 
+}));
         }
     });
 
     const companyOptions = useMemo(() =>
-        companies.map(c => ({ value: String(c.id), label: c.name })),
+        companies.map(c => ({
+ value: String(c.id),
+label: c.name 
+})),
         [companies]);
 
     // Cache refs for API data
@@ -120,7 +133,11 @@ const UserRoleAssignmentPage = () => {
     });
 
     // UI states
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
     const [activeTab, setActiveTab] = useState('assign');
 
     // Modal states
@@ -133,7 +150,11 @@ const UserRoleAssignmentPage = () => {
     // Add these new state variables after the existing ones
     const [selectedAssignedEmployees, setSelectedAssignedEmployees] = useState(new Set());
     const [selectedUnassignedEmployees, setSelectedUnassignedEmployees] = useState(new Set());
-    const [modalError, setModalError] = useState({ show: false, message: '', type: '' });
+    const [modalError, setModalError] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
 
     // Selected data for operations
@@ -257,12 +278,23 @@ const UserRoleAssignmentPage = () => {
 
     // Utility functions
     const updateLoadingState = useCallback((key, value) => {
-        setLoadingStates(prev => ({ ...prev, [key]: value }));
+        setLoadingStates(prev => ({
+ ...prev,
+[key]: value 
+}));
     }, []);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const handleDeleteUserRole = (userRole) => {
@@ -335,21 +367,35 @@ const UserRoleAssignmentPage = () => {
 
     const handleCloseRoleAssignmentModal = () => {
         setShowRoleAssignmentModal(false);
-        setModalError({ show: false, message: '', type: '' });
+        setModalError({
+ show: false,
+message: '',
+type: '' 
+});
         setSelectedAssignedEmployees(new Set());
         setSelectedUnassignedEmployees(new Set());
         if (hasChanges) {
-            setPendingChanges({ toAssign: [], toRemove: [] });
+            setPendingChanges({
+ toAssign: [],
+toRemove: [] 
+});
             setHasChanges(false);
         }
     };
 
     const resetChanges = () => {
-        setPendingChanges({ toAssign: [], toRemove: [] });
+        setPendingChanges({
+ toAssign: [],
+toRemove: [] 
+});
         setHasChanges(false);
         setSelectedAssignedEmployees(new Set());
         setSelectedUnassignedEmployees(new Set());
-        setModalError({ show: false, message: '', type: '' }); // Clear modal errors
+        setModalError({
+ show: false,
+message: '',
+type: '' 
+}); // Clear modal errors
         // Refresh modal data
         if (selectedRole) {
             updateRoleAssignmentModal(selectedRole);
@@ -358,7 +404,11 @@ const UserRoleAssignmentPage = () => {
 
     const saveChanges = async () => {
         if (!uiPermissions.canManage) {
-            setModalError({ show: true, message: 'You do not have permission to modify role assignments', type: 'warning' });
+            setModalError({
+ show: true,
+message: 'You do not have permission to modify role assignments',
+type: 'warning' 
+});
             return;
         }
 
@@ -366,7 +416,11 @@ const UserRoleAssignmentPage = () => {
 
         try {
             updateLoadingState('saving', true);
-            setModalError({ show: false, message: '', type: '' }); // Clear any existing errors
+            setModalError({
+ show: false,
+message: '',
+type: '' 
+}); // Clear any existing errors
 
             // Process removals first using the new remove-roles endpoint
             for (const employee of pendingChanges.toRemove) {
@@ -417,11 +471,18 @@ const UserRoleAssignmentPage = () => {
 
             // Refresh data and reset changes
             await fetchUserRoles();
-            setPendingChanges({ toAssign: [], toRemove: [] });
+            setPendingChanges({
+ toAssign: [],
+toRemove: [] 
+});
             setHasChanges(false);
             setSelectedAssignedEmployees(new Set());
             setSelectedUnassignedEmployees(new Set());
-            setModalError({ show: false, message: '', type: '' });
+            setModalError({
+ show: false,
+message: '',
+type: '' 
+});
 
             // Close the modal after successful save
             setShowRoleAssignmentModal(false);
@@ -1016,12 +1077,24 @@ const UserRoleAssignmentPage = () => {
         }
 
         setSelectedRole(role);
-        setEmployeeFilters({ company: '', location: '', department: '', search: '' });
-        setPendingChanges({ toAssign: [], toRemove: [] });
+        setEmployeeFilters({
+ company: '',
+location: '',
+department: '',
+search: '' 
+});
+        setPendingChanges({
+ toAssign: [],
+toRemove: [] 
+});
         setHasChanges(false);
         setSelectedAssignedEmployees(new Set());
         setSelectedUnassignedEmployees(new Set());
-        setModalError({ show: false, message: '', type: '' }); // Clear any existing modal errors
+        setModalError({
+ show: false,
+message: '',
+type: '' 
+}); // Clear any existing modal errors
 
         // Use a timeout to ensure the role is set before updating the modal
         setTimeout(() => {
@@ -1326,7 +1399,11 @@ const UserRoleAssignmentPage = () => {
                 {alert.show && (
                     <Row className="mb-3">
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -1373,7 +1450,10 @@ const UserRoleAssignmentPage = () => {
                                                             type="text"
                                                             placeholder="Search roles by name or description..."
                                                             value={roleFilters.search}
-                                                            onChange={(e) => setRoleFilters(prev => ({ ...prev, search: e.target.value }))}
+                                                            onChange={(e) => setRoleFilters(prev => ({
+ ...prev,
+search: e.target.value 
+}))}
                                                         />
                                                     </InputGroup>
                                                 </Form.Group>
@@ -1414,7 +1494,10 @@ const UserRoleAssignmentPage = () => {
                                                             <Card
                                                                 className={uiPermissions.canManage ? "cursor-pointer hover-card border-2" : "border-2"}
                                                                 onClick={uiPermissions.canManage ? () => handleRoleClick(role) : undefined}
-                                                                style={uiPermissions.canManage ? { cursor: 'pointer', transition: 'all 0.2s' } : {}}
+                                                                style={uiPermissions.canManage ? {
+ cursor: 'pointer',
+transition: 'all 0.2s' 
+} : {}}
                                                             >
                                                                 <CardBody className="p-4">
                                                                     <div className="d-flex align-items-start mb-3">
@@ -1498,7 +1581,10 @@ const UserRoleAssignmentPage = () => {
                                                     <Form.Label>Location</Form.Label>
                                                     <Form.Select
                                                         value={userRoleFilters.location}
-                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, location: e.target.value }))}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({
+ ...prev,
+location: e.target.value 
+}))}
                                                         disabled={!userRoleFilters.company}
                                                     >
                                                         <option value="">All Locations</option>
@@ -1515,7 +1601,10 @@ const UserRoleAssignmentPage = () => {
                                                     <Form.Label>Department</Form.Label>
                                                     <Form.Select
                                                         value={userRoleFilters.department}
-                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, department: e.target.value }))}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({
+ ...prev,
+department: e.target.value 
+}))}
                                                         disabled={!userRoleFilters.company || !userRoleFilters.location}
                                                     >
                                                         <option value="">All Departments</option>
@@ -1538,7 +1627,10 @@ const UserRoleAssignmentPage = () => {
                                                     <Form.Label>Status</Form.Label>
                                                     <Form.Select
                                                         value={userRoleFilters.status}
-                                                        onChange={(e) => setUserRoleFilters(prev => ({ ...prev, status: e.target.value }))}
+                                                        onChange={(e) => setUserRoleFilters(prev => ({
+ ...prev,
+status: e.target.value 
+}))}
                                                     >
                                                         <option value="all">All Status</option>
                                                         <option value="active">Active Only</option>
@@ -1557,7 +1649,10 @@ const UserRoleAssignmentPage = () => {
                                                             type="text"
                                                             placeholder="Name, email..."
                                                             value={userRoleFilters.userSearch}
-                                                            onChange={(e) => setUserRoleFilters(prev => ({ ...prev, userSearch: e.target.value }))}
+                                                            onChange={(e) => setUserRoleFilters(prev => ({
+ ...prev,
+userSearch: e.target.value 
+}))}
                                                         />
                                                     </InputGroup>
                                                 </Form.Group>
@@ -1573,7 +1668,10 @@ const UserRoleAssignmentPage = () => {
                                                             type="text"
                                                             placeholder="Role name..."
                                                             value={userRoleFilters.roleSearch}
-                                                            onChange={(e) => setUserRoleFilters(prev => ({ ...prev, roleSearch: e.target.value }))}
+                                                            onChange={(e) => setUserRoleFilters(prev => ({
+ ...prev,
+roleSearch: e.target.value 
+}))}
                                                         />
                                                     </InputGroup>
                                                 </Form.Group>
@@ -1867,7 +1965,10 @@ const UserRoleAssignmentPage = () => {
                                                             <Form.Label>Department</Form.Label>
                                                             <Form.Select
                                                                 value={employeeFilters.department}
-                                                                onChange={(e) => setEmployeeFilters(prev => ({ ...prev, department: e.target.value }))}
+                                                                onChange={(e) => setEmployeeFilters(prev => ({
+ ...prev,
+department: e.target.value 
+}))}
                                                                 disabled={!employeeFilters.company || !employeeFilters.location}
                                                             >
                                                                 <option value="">All Departments</option>
@@ -1896,7 +1997,10 @@ const UserRoleAssignmentPage = () => {
                                                                     type="text"
                                                                     placeholder="Name, ID, Email..."
                                                                     value={employeeFilters.search}
-                                                                    onChange={(e) => setEmployeeFilters(prev => ({ ...prev, search: e.target.value }))}
+                                                                    onChange={(e) => setEmployeeFilters(prev => ({
+ ...prev,
+search: e.target.value 
+}))}
                                                                 />
                                                             </InputGroup>
                                                         </Form.Group>
@@ -1932,7 +2036,11 @@ const UserRoleAssignmentPage = () => {
                                                 </div>
                                             </CardHeader>
                                             <CardBody>
-                                                <div style={{ maxHeight: '300px', overflowY: 'auto', minHeight: '200px' }}>
+                                                <div style={{
+ maxHeight: '300px',
+overflowY: 'auto',
+minHeight: '200px' 
+}}>
                                                     {filteredAssignedEmployees.length === 0 ? (
                                                         <div className="text-center py-4 text-muted">
                                                             <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
@@ -2056,7 +2164,11 @@ const UserRoleAssignmentPage = () => {
                                                 </div>
                                             </CardHeader>
                                             <CardBody>
-                                                <div style={{ maxHeight: '300px', overflowY: 'auto', minHeight: '200px' }}>
+                                                <div style={{
+ maxHeight: '300px',
+overflowY: 'auto',
+minHeight: '200px' 
+}}>
                                                     {filteredUnassignedEmployees.length === 0 ? (
                                                         <div className="text-center py-4 text-muted">
                                                             <IconifyIcon icon="solar:user-broken" className="fs-32 mb-2" />
@@ -2145,7 +2257,11 @@ const UserRoleAssignmentPage = () => {
                             {/* Error Display */}
                             {modalError.show && (
                                 <div className="mb-3">
-                                    <Alert variant={modalError.type} className="mb-0" dismissible onClose={() => setModalError({ show: false, message: '', type: '' })}>
+                                    <Alert variant={modalError.type} className="mb-0" dismissible onClose={() => setModalError({
+ show: false,
+message: '',
+type: '' 
+})}>
                                         <div className="d-flex align-items-center">
                                             <IconifyIcon
                                                 icon={modalError.type === 'danger' ? 'solar:danger-triangle-broken' :
@@ -2226,7 +2342,10 @@ const UserRoleAssignmentPage = () => {
                                         {userRoleHistory.length} Assignment(s)
                                     </Badge>
                                 </div>
-                                <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
+                                <div style={{
+ maxHeight: '400px',
+overflowY: 'auto' 
+}}>
                                     {userRoleHistory.map((assignment, index) => {
                                         const statusInfo = getUserRoleStatusInfo(assignment);
                                         return (

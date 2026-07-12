@@ -58,7 +58,11 @@ const EntityPeekDrawer = ({
     }
   }, [show, recordProp, fetcher])
 
-  const href = resolveEntityRoute({ type, id, projectCode })
+  const href = resolveEntityRoute({
+ type,
+id,
+projectCode 
+})
 
   return (
     <Offcanvas show={show} onHide={onHide} placement="end" style={{ width: 420 }}>
@@ -83,7 +87,10 @@ const EntityPeekDrawer = ({
             <dl className="row mb-3">
               {fields.map((f) => (
                 <div key={f.key} className="mb-2">
-                  <dt className="text-muted small text-uppercase" style={{ letterSpacing: '0.04em', fontSize: '0.7rem' }}>
+                  <dt className="text-muted small text-uppercase" style={{
+ letterSpacing: '0.04em',
+fontSize: '0.7rem' 
+}}>
                     {f.label}
                   </dt>
                   <dd className="mb-0 text-dark">

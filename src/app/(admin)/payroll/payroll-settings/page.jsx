@@ -59,7 +59,11 @@ const PayrollSettingsManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Clone specific states
     const [cloneTargetCompany, setCloneTargetCompany] = useState('');
@@ -85,8 +89,16 @@ const PayrollSettingsManagementPage = () => {
     }), [hasPermission, hasAnyPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     // ==================== API FUNCTIONS ====================
@@ -641,7 +653,11 @@ const PayrollSettingsManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -940,7 +956,10 @@ const PayrollSettingsManagementPage = () => {
                             Payroll Settings - {selectedSettings?.company_name}
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '80vh',
+overflowY: 'auto' 
+}}>
                         {selectedSettings && (
                             <Accordion defaultActiveKey="0">
                                 {/* Basic Settings */}
@@ -1168,7 +1187,10 @@ const PayrollSettingsManagementPage = () => {
                             Add Payroll Settings
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Accordion defaultActiveKey="0">
                             {/* Basic Configuration */}
                             <Accordion.Item eventKey="0">
@@ -1665,7 +1687,10 @@ const PayrollSettingsManagementPage = () => {
                             Edit Payroll Settings
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Accordion defaultActiveKey="0">
                             {/* Basic Configuration */}
                             <Accordion.Item eventKey="0">

@@ -112,7 +112,10 @@ const EmployeeAttendanceReportPage = () => {
 
     // Helper function to update section loading states
     const updateSectionLoading = useCallback((section, isLoading) => {
-        setSectionLoading(prev => ({ ...prev, [section]: isLoading }));
+        setSectionLoading(prev => ({
+ ...prev,
+[section]: isLoading 
+}));
     }, []);
 
     // Helper function to check if any section is loading
@@ -126,15 +129,35 @@ const EmployeeAttendanceReportPage = () => {
 
     // Period options
     const periodOptions = [
-        { value: 'daily', label: 'Daily', icon: 'solar:calendar-broken' },
-        { value: 'weekly', label: 'Weekly', icon: 'solar:calendar-linear' },
-        { value: 'monthly', label: 'Monthly', icon: 'solar:document-text-broken' },
-        { value: 'yearly', label: 'Yearly', icon: 'solar:archive-broken' }
+        {
+ value: 'daily',
+label: 'Daily',
+icon: 'solar:calendar-broken' 
+},
+        {
+ value: 'weekly',
+label: 'Weekly',
+icon: 'solar:calendar-linear' 
+},
+        {
+ value: 'monthly',
+label: 'Monthly',
+icon: 'solar:document-text-broken' 
+},
+        {
+ value: 'yearly',
+label: 'Yearly',
+icon: 'solar:archive-broken' 
+}
     ];
 
     // Format options for download
     const formatOptions = [
-        { value: 'pdf', label: 'PDF (.pdf)', icon: 'solar:file-broken' }
+        {
+ value: 'pdf',
+label: 'PDF (.pdf)',
+icon: 'solar:file-broken' 
+}
     ];
 
     const formatDateTime = (dateTimeString) => {
@@ -180,7 +203,10 @@ const EmployeeAttendanceReportPage = () => {
 
     // Function to handle filter changes:
     const handleFilterChange = (key, value) => {
-        setRecordsFilter(prev => ({ ...prev, [key]: value }));
+        setRecordsFilter(prev => ({
+ ...prev,
+[key]: value 
+}));
     };
 
     // Function to clear all filters:
@@ -203,7 +229,11 @@ const EmployeeAttendanceReportPage = () => {
 
     // Get unique values for filter dropdowns:
     const filterOptions = useMemo(() => {
-        if (!attendanceData?.records) return { statuses: [], methods: [], locations: [] };
+        if (!attendanceData?.records) return {
+ statuses: [],
+methods: [],
+locations: [] 
+};
 
         const statuses = [...new Set(attendanceData.records.map(r => r.status))].filter(Boolean);
         const methods = [...new Set([
@@ -215,7 +245,11 @@ const EmployeeAttendanceReportPage = () => {
             ...attendanceData.records.map(r => r.check_out_location)
         ])].filter(Boolean);
 
-        return { statuses, methods, locations };
+        return {
+ statuses,
+methods,
+locations 
+};
     }, [attendanceData?.records]);
 
     // Fetch current day data with section-specific loading
@@ -553,7 +587,12 @@ const EmployeeAttendanceReportPage = () => {
             records.forEach(record => {
                 const month = new Date(record.date).toLocaleDateString('en-US', { month: 'short' });
                 if (!monthlyData[month]) {
-                    monthlyData[month] = { present: 0, absent: 0, late: 0, total: 0 };
+                    monthlyData[month] = {
+ present: 0,
+absent: 0,
+late: 0,
+total: 0 
+};
                 }
                 monthlyData[month][record.status] = (monthlyData[month][record.status] || 0) + 1;
                 monthlyData[month].total += 1;
@@ -1595,7 +1634,10 @@ const EmployeeAttendanceReportPage = () => {
                                 <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
                                 Complete Notes
                             </h6>
-                            <div style={{ whiteSpace: 'pre-wrap', lineHeight: '1.6' }}>
+                            <div style={{
+ whiteSpace: 'pre-wrap',
+lineHeight: '1.6' 
+}}>
                                 {selectedNotes}
                             </div>
                         </div>

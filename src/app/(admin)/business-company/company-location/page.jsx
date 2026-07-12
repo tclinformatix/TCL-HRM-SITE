@@ -53,7 +53,11 @@ const CompanyLocationManagementPage = () => {
     });
     const [formErrors, setFormErrors] = useState({});
     const [submitLoading, setSubmitLoading] = useState(false);
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // PERMISSIONS: Hook for company location permissions
     const {
@@ -98,48 +102,164 @@ const CompanyLocationManagementPage = () => {
 
     // Location types
     const LOCATION_TYPES = [
-        { value: 'SITE', label: 'Site' },
-        { value: 'PROJECT', label: 'Project' },
-        { value: 'HO', label: 'Head Office' },
-        { value: 'REGIONAL', label: 'Regional Office' },
-        { value: 'HQ', label: 'Headquarters' },
-        { value: 'BRANCH', label: 'Branch Office' },
-        { value: 'FACTORY', label: 'Factory/Manufacturing' },
-        { value: 'WAREHOUSE', label: 'Warehouse' },
-        { value: 'RETAIL', label: 'Retail Location' },
-        { value: 'OTHER', label: 'Other' }
+        {
+ value: 'SITE',
+label: 'Site' 
+},
+        {
+ value: 'PROJECT',
+label: 'Project' 
+},
+        {
+ value: 'HO',
+label: 'Head Office' 
+},
+        {
+ value: 'REGIONAL',
+label: 'Regional Office' 
+},
+        {
+ value: 'HQ',
+label: 'Headquarters' 
+},
+        {
+ value: 'BRANCH',
+label: 'Branch Office' 
+},
+        {
+ value: 'FACTORY',
+label: 'Factory/Manufacturing' 
+},
+        {
+ value: 'WAREHOUSE',
+label: 'Warehouse' 
+},
+        {
+ value: 'RETAIL',
+label: 'Retail Location' 
+},
+        {
+ value: 'OTHER',
+label: 'Other' 
+}
     ];
 
     // Countries list
     const COUNTRIES = [
-        { code: 'US', name: 'United States' },
-        { code: 'CA', name: 'Canada' },
-        { code: 'GB', name: 'United Kingdom' },
-        { code: 'AU', name: 'Australia' },
-        { code: 'DE', name: 'Germany' },
-        { code: 'FR', name: 'France' },
-        { code: 'JP', name: 'Japan' },
-        { code: 'CN', name: 'China' },
-        { code: 'IN', name: 'India' },
-        { code: 'BD', name: 'Bangladesh' },
+        {
+ code: 'US',
+name: 'United States' 
+},
+        {
+ code: 'CA',
+name: 'Canada' 
+},
+        {
+ code: 'GB',
+name: 'United Kingdom' 
+},
+        {
+ code: 'AU',
+name: 'Australia' 
+},
+        {
+ code: 'DE',
+name: 'Germany' 
+},
+        {
+ code: 'FR',
+name: 'France' 
+},
+        {
+ code: 'JP',
+name: 'Japan' 
+},
+        {
+ code: 'CN',
+name: 'China' 
+},
+        {
+ code: 'IN',
+name: 'India' 
+},
+        {
+ code: 'BD',
+name: 'Bangladesh' 
+},
         // Add more countries as needed
     ];
 
     const COUNTRY_CODES = [
-        { code: '+1', country: 'US/CA', name: 'United States/Canada' },
-        { code: '+44', country: 'GB', name: 'United Kingdom' },
-        { code: '+61', country: 'AU', name: 'Australia' },
-        { code: '+49', country: 'DE', name: 'Germany' },
-        { code: '+33', country: 'FR', name: 'France' },
-        { code: '+81', country: 'JP', name: 'Japan' },
-        { code: '+86', country: 'CN', name: 'China' },
-        { code: '+91', country: 'IN', name: 'India' },
-        { code: '+880', country: 'BD', name: 'Bangladesh' },
-        { code: '+971', country: 'AE', name: 'UAE' },
-        { code: '+966', country: 'SA', name: 'Saudi Arabia' },
-        { code: '+65', country: 'SG', name: 'Singapore' },
-        { code: '+60', country: 'MY', name: 'Malaysia' },
-        { code: '+852', country: 'HK', name: 'Hong Kong' },
+        {
+ code: '+1',
+country: 'US/CA',
+name: 'United States/Canada' 
+},
+        {
+ code: '+44',
+country: 'GB',
+name: 'United Kingdom' 
+},
+        {
+ code: '+61',
+country: 'AU',
+name: 'Australia' 
+},
+        {
+ code: '+49',
+country: 'DE',
+name: 'Germany' 
+},
+        {
+ code: '+33',
+country: 'FR',
+name: 'France' 
+},
+        {
+ code: '+81',
+country: 'JP',
+name: 'Japan' 
+},
+        {
+ code: '+86',
+country: 'CN',
+name: 'China' 
+},
+        {
+ code: '+91',
+country: 'IN',
+name: 'India' 
+},
+        {
+ code: '+880',
+country: 'BD',
+name: 'Bangladesh' 
+},
+        {
+ code: '+971',
+country: 'AE',
+name: 'UAE' 
+},
+        {
+ code: '+966',
+country: 'SA',
+name: 'Saudi Arabia' 
+},
+        {
+ code: '+65',
+country: 'SG',
+name: 'Singapore' 
+},
+        {
+ code: '+60',
+country: 'MY',
+name: 'Malaysia' 
+},
+        {
+ code: '+852',
+country: 'HK',
+name: 'Hong Kong' 
+},
         // Add more as needed
     ];
 
@@ -169,8 +289,16 @@ const CompanyLocationManagementPage = () => {
     };
 
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 4000);
     }, []);
 
     const fetchEmployeeCounts = useCallback(async () => {
@@ -550,7 +678,10 @@ const CompanyLocationManagementPage = () => {
     const filterOptions = useMemo(() => {
         const companyNames = [...new Set(locations.map(location => location.company_name).filter(Boolean))];
         const types = [...new Set(locations.map(location => location.location_type).filter(Boolean))];
-        return { companyNames, types };
+        return {
+ companyNames,
+types 
+};
     }, [locations]);
 
     // Filter and search
@@ -642,7 +773,11 @@ const CompanyLocationManagementPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>
@@ -954,7 +1089,10 @@ const CompanyLocationManagementPage = () => {
                             Add New Location
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         <Form>
                             <Row>
                                 <Col md={6}>
@@ -1243,7 +1381,10 @@ const CompanyLocationManagementPage = () => {
                             Edit Location
                         </Modal.Title>
                     </Modal.Header>
-                    <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                    <Modal.Body style={{
+ maxHeight: '70vh',
+overflowY: 'auto' 
+}}>
                         {/* Same form as Add modal */}
                         <Form>
                             <Row>

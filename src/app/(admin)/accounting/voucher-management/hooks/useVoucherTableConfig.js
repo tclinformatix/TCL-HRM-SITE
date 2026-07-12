@@ -84,5 +84,8 @@ export const useVoucherTableConfig = ({
     [canExport, exportingId, onView, onDelete, onExport, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

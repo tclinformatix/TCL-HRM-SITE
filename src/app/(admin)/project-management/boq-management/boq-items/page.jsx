@@ -66,13 +66,31 @@ export default function BoqItemsAllPage() {
         fetchBoqItemUtils,
         {
             companies: [],
-            projects: { default: [], deps: [company] },
-            boq_headers: { default: [], deps: [company, urlProjectCode] },
-            work_breakdowns: { default: [], deps: [company] },
-            units: { default: [], deps: [company] },
-            work_types: { default: [], deps: [company] },
+            projects: {
+ default: [],
+deps: [company] 
+},
+            boq_headers: {
+ default: [],
+deps: [company, urlProjectCode] 
+},
+            work_breakdowns: {
+ default: [],
+deps: [company] 
+},
+            units: {
+ default: [],
+deps: [company] 
+},
+            work_types: {
+ default: [],
+deps: [company] 
+},
         },
-        { companyId: company, setCompanyId: setCompany }
+        {
+ companyId: company,
+setCompanyId: setCompany 
+}
     )
 
     // 2. Sync Filters and Pagination with URL
@@ -332,7 +350,10 @@ export default function BoqItemsAllPage() {
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onRowClick={handleRowClick}
                             emptyText="No BOQ items found."
                             selectCompanyText="Select a company to view BOQ items."

@@ -112,7 +112,10 @@ const UomConversionDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+ ...prev,
+[key]: value 
+}))
   }
 
   const handleInsertToken = (token) => {
@@ -557,7 +560,12 @@ const UomConversionDetailsPage = () => {
                             }`}>
                           <div className="d-flex align-items-center justify-content-between mb-2">
                             <Form.Label className="fw-semibold text-dark mb-0 d-flex align-items-center gap-1 fs-12 select-none">
-                              <span className={`bullet-indicator me-1 ${activeField === 'formula' ? 'bg-primary' : 'bg-secondary bg-opacity-50'}`} style={{ width: '6px', height: '6px', borderRadius: '50%', display: 'inline-block' }}></span>
+                              <span className={`bullet-indicator me-1 ${activeField === 'formula' ? 'bg-primary' : 'bg-secondary bg-opacity-50'}`} style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+display: 'inline-block' 
+}}></span>
                               Formula (Forward) <span className="text-danger">*</span>
                             </Form.Label>
                           </div>
@@ -575,7 +583,10 @@ const UomConversionDetailsPage = () => {
                               onFocus={() => setActiveField('formula')}
                               placeholder="e.g. x * 1.8 + 32"
                               className="border-0 bg-transparent font-monospace p-1 flex-grow-1 fs-13"
-                              style={{ outline: 'none', boxShadow: 'none' }}
+                              style={{
+ outline: 'none',
+boxShadow: 'none' 
+}}
                               required
                               title="Right-Hand Side Mathematical Expression"
                             />
@@ -586,7 +597,10 @@ const UomConversionDetailsPage = () => {
                               Use <strong className="text-primary font-monospace">x</strong> for <strong>{details?.from_uom_name || 'From UOM'}</strong> value.
                             </span>
                             {formData.formula ? (
-                              <span className={`fw-semibold font-monospace d-flex align-items-center gap-1`} style={{ fontSize: '10px', color: ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? '#ef4444' : '#10b981' }}>
+                              <span className={`fw-semibold font-monospace d-flex align-items-center gap-1`} style={{
+ fontSize: '10px',
+color: ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? '#ef4444' : '#10b981' 
+}}>
                                 {['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(formulaTestResult) ? (
                                   <>⚠️ {formulaTestResult}</>
                                 ) : (
@@ -609,7 +623,12 @@ const UomConversionDetailsPage = () => {
                             }`}>
                           <div className="d-flex align-items-center justify-content-between mb-2">
                             <Form.Label className="fw-semibold text-dark mb-0 d-flex align-items-center gap-1 fs-12 select-none">
-                              <span className={`bullet-indicator me-1 ${activeField === 'inverse_formula' ? 'bg-primary' : 'bg-secondary bg-opacity-50'}`} style={{ width: '6px', height: '6px', borderRadius: '50%', display: 'inline-block' }}></span>
+                              <span className={`bullet-indicator me-1 ${activeField === 'inverse_formula' ? 'bg-primary' : 'bg-secondary bg-opacity-50'}`} style={{
+ width: '6px',
+height: '6px',
+borderRadius: '50%',
+display: 'inline-block' 
+}}></span>
                               Inverse Formula <span className="text-danger">*</span>
                             </Form.Label>
                           </div>
@@ -627,7 +646,10 @@ const UomConversionDetailsPage = () => {
                               onFocus={() => setActiveField('inverse_formula')}
                               placeholder="e.g. (x - 32) / 1.8"
                               className="border-0 bg-transparent font-monospace p-1 flex-grow-1 fs-13"
-                              style={{ outline: 'none', boxShadow: 'none' }}
+                              style={{
+ outline: 'none',
+boxShadow: 'none' 
+}}
                               required
                               title="Right-Hand Side Mathematical Expression"
                             />
@@ -638,7 +660,10 @@ const UomConversionDetailsPage = () => {
                               Use <strong className="text-primary font-monospace">x</strong> for <strong>{details?.to_uom_name || 'To UOM'}</strong> value.
                             </span>
                             {formData.inverse_formula ? (
-                              <span className={`fw-semibold font-monospace d-flex align-items-center gap-1`} style={{ fontSize: '10px', color: ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? '#ef4444' : '#10b981' }}>
+                              <span className={`fw-semibold font-monospace d-flex align-items-center gap-1`} style={{
+ fontSize: '10px',
+color: ['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? '#ef4444' : '#10b981' 
+}}>
                                 {['Syntax error', 'Invalid chars', 'Error', 'Input error'].includes(inverseTestResult) ? (
                                   <>⚠️ {inverseTestResult}</>
                                 ) : (
@@ -656,7 +681,10 @@ const UomConversionDetailsPage = () => {
                       <div className="border rounded-3 p-3 bg-white mt-auto shadow-xs select-none">
                         <div className="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                           <div className="text-dark fw-bold fs-13 uom-header-flex">
-                            <div className="bg-primary bg-opacity-10 p-1 rounded d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px' }}>
+                            <div className="bg-primary bg-opacity-10 p-1 rounded d-flex align-items-center justify-content-center" style={{
+ width: '24px',
+height: '24px' 
+}}>
                               <IconifyIcon icon="solar:play-bold" className="text-primary fs-14 d-block" />
                             </div>
                             <span>Live Simulation Sandbox</span>
@@ -679,7 +707,10 @@ const UomConversionDetailsPage = () => {
 
                           {/* 1. Enter Test Input Values */}
                           <div className="p-3 border rounded-3 bg-light bg-opacity-25">
-                            <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{ fontSize: '9px', letterSpacing: '0.05em' }}>1. Enter Test Input Values</span>
+                            <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{
+ fontSize: '9px',
+letterSpacing: '0.05em' 
+}}>1. Enter Test Input Values</span>
 
                             <Row className="g-3 align-items-end">
                               {/* Primary Variable x */}
@@ -693,7 +724,10 @@ const UomConversionDetailsPage = () => {
                                       size="sm"
                                       type="number"
                                       value={testValues['x'] ?? ''}
-                                      onChange={(e) => setTestValues((p) => ({ ...p, x: e.target.value }))}
+                                      onChange={(e) => setTestValues((p) => ({
+ ...p,
+x: e.target.value 
+}))}
                                       placeholder="Enter test value"
                                       className="font-monospace text-dark fw-bold px-2 py-1 bg-light-subtle border fs-13"
                                       style={{ borderRadius: '4px' }}
@@ -715,7 +749,10 @@ const UomConversionDetailsPage = () => {
                                         size="sm"
                                         type="number"
                                         value={testValues[key] ?? ''}
-                                        onChange={(e) => setTestValues((p) => ({ ...p, [key]: e.target.value }))}
+                                        onChange={(e) => setTestValues((p) => ({
+ ...p,
+[key]: e.target.value 
+}))}
                                         placeholder="0"
                                         className="font-monospace text-dark px-2 py-1 bg-light-subtle border fs-13"
                                         style={{ borderRadius: '4px' }}
@@ -728,7 +765,10 @@ const UomConversionDetailsPage = () => {
 
                           {/* 2. Simulated Outputs */}
                           <div className="p-3 border rounded-3 bg-light bg-opacity-25">
-                            <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{ fontSize: '9px', letterSpacing: '0.05em' }}>2. Live Simulated Outputs</span>
+                            <span className="text-muted d-block mb-3 uppercase-tracking fw-bold" style={{
+ fontSize: '9px',
+letterSpacing: '0.05em' 
+}}>2. Live Simulated Outputs</span>
 
                             <Row className="g-3">
                               {/* Forward Conversion */}
@@ -848,7 +888,10 @@ const UomConversionDetailsPage = () => {
                       {/* Variable Tokens */}
                       {Object.keys(variableTypes || {}).length > 0 && (
                         <div className="mb-3">
-                          <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Variables (Operands)</div>
+                          <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{
+ fontSize: '9px',
+letterSpacing: '0.03em' 
+}}>Variables (Operands)</div>
                           <div className="d-flex flex-wrap gap-1">
                             {Object.entries(variableTypes).map(([key, label]) => (
                               <AppButton
@@ -859,7 +902,10 @@ const UomConversionDetailsPage = () => {
                                 className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-1 uom-btn-variable"
                                 title={label}>
                                 <span>{key}</span>
-                                <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>
+                                <span className="opacity-75" style={{
+ fontSize: '8px',
+fontWeight: 'normal' 
+}}>({label})</span>
                               </AppButton>
                             ))}
                           </div>
@@ -869,7 +915,10 @@ const UomConversionDetailsPage = () => {
                       {/* Operator Tokens */}
                       {Object.keys(operatorTypes || {}).length > 0 && (
                         <div className="mb-3">
-                          <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Operators</div>
+                          <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{
+ fontSize: '9px',
+letterSpacing: '0.03em' 
+}}>Operators</div>
                           <div className="d-flex flex-wrap gap-1">
                             {Object.entries(operatorTypes).map(([key, label]) => (
                               <AppButton
@@ -911,7 +960,10 @@ const UomConversionDetailsPage = () => {
                       {/* Allowed Functions */}
                       {Object.keys(allowedFunctions || {}).length > 0 && (
                         <div className="mb-0">
-                          <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{ fontSize: '9px', letterSpacing: '0.03em' }}>Allowed Functions</div>
+                          <div className="text-muted fw-bold mb-1.5 uppercase-tracking" style={{
+ fontSize: '9px',
+letterSpacing: '0.03em' 
+}}>Allowed Functions</div>
                           <div className="d-flex flex-wrap gap-1">
                             {Object.entries(allowedFunctions).map(([key, label]) => (
                               <AppButton
@@ -922,7 +974,10 @@ const UomConversionDetailsPage = () => {
                                 className="px-2 py-1 fs-11 font-monospace d-inline-flex align-items-center gap-2 uom-btn-function"
                                 title={label}>
                                 <span>{key}()</span>
-                                <span className="opacity-75" style={{ fontSize: '8px', fontWeight: 'normal' }}>({label})</span>
+                                <span className="opacity-75" style={{
+ fontSize: '8px',
+fontWeight: 'normal' 
+}}>({label})</span>
                               </AppButton>
                             ))}
                           </div>

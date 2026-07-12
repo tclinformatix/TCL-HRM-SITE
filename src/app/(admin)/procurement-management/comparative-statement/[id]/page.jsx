@@ -213,7 +213,10 @@ const ComparativeStatementDetailsPage = () => {
     return Array.isArray(po)
       ? po
       : getRelationId(po)
-        ? [{ po: getRelationId(po), po_no: purchase_order_no || po_no }]
+        ? [{
+ po: getRelationId(po),
+po_no: purchase_order_no || po_no 
+}]
         : []
   }, [record])
 
@@ -345,7 +348,10 @@ const ComparativeStatementDetailsPage = () => {
 
                   {record.supplier_summary && record.supplier_summary.length > 0 && (
                     <div className="mt-3 pt-3 border-top col-12">
-                      <small className="d-block text-muted mb-2 text-uppercase fw-bold" style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}>
+                      <small className="d-block text-muted mb-2 text-uppercase fw-bold" style={{
+ fontSize: '0.7rem',
+letterSpacing: '0.06em' 
+}}>
                         {`Awarded  ${record.supplier_summary.length === 1 ? 'supplier' : 'suppliers'} Summary`}
                       </small>
                       <div className="d-flex flex-wrap gap-2">
@@ -354,7 +360,11 @@ const ComparativeStatementDetailsPage = () => {
                             key={summary.supplier_id}
                             className="d-flex align-items-center bg-white border border-light-subtle rounded-pill p-1 ps-2 pe-1 shadow-sm gap-2"
                           >
-                            <span className="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle" style={{ width: '24px', height: '24px', minWidth: '24px' }}>
+                            <span className="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle" style={{
+ width: '24px',
+height: '24px',
+minWidth: '24px' 
+}}>
                               <IconifyIcon icon="solar:cup-first-bold-duotone" className="fs-14" />
                             </span>
                             <span className="fw-semibold text-dark fs-13 text-truncate" style={{ maxWidth: '180px' }} title={summary.supplier_name}>
@@ -369,7 +379,10 @@ const ComparativeStatementDetailsPage = () => {
                               </Badge>
                             )}
                             <Badge bg="success-subtle" className="text-success font-monospace fs-12 px-3 py-1.5 border border-success-subtle rounded-pill fw-bold">
-                              {Number(summary.awarded_grand_total).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {Number(summary.awarded_grand_total).toLocaleString('en-US', {
+ minimumFractionDigits: 2,
+maximumFractionDigits: 2 
+})}
                             </Badge>
                           </div>
                         ))}
@@ -410,7 +423,10 @@ const ComparativeStatementDetailsPage = () => {
                           <Col key={q.id} xs={12} sm={6} lg={colSize}>
                             <Card
                               className="shadow-sm h-100 bg-white rounded-3"
-                              style={{ border: '1px solid var(--bs-border-color)', borderLeft: `4px solid var(--bs-${variant})` }}>
+                              style={{
+ border: '1px solid var(--bs-border-color)',
+borderLeft: `4px solid var(--bs-${variant})` 
+}}>
                               <CardBody className="p-3 d-flex justify-content-between align-items-center">
                                 <div className="flex-grow-1 min-w-0 me-2">
                                   <span className="text-muted fs-11 text-uppercase fw-semibold d-block text-truncate mb-1" title={q.supplier_name}>
@@ -425,7 +441,11 @@ const ComparativeStatementDetailsPage = () => {
                                 </div>
                                 <div
                                   className={`avatar-md bg-${variant}-subtle text-${variant} rounded-3 d-flex align-items-center justify-content-center`}
-                                  style={{ width: '42px', height: '42px', minWidth: '42px' }}>
+                                  style={{
+ width: '42px',
+height: '42px',
+minWidth: '42px' 
+}}>
                                   <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-22" />
                                 </div>
                               </CardBody>

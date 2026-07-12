@@ -17,7 +17,12 @@ const EmployeeEditCard = ({
     locations = [],
     currentSalaryAssignment = null,
     currentWorkSchedule = null, // ✅ ADD THIS LINE
-    uiPermissions = { canView: false, canUpdate: false, canDelete: false, isReadOnly: true }
+    uiPermissions = {
+ canView: false,
+canUpdate: false,
+canDelete: false,
+isReadOnly: true 
+}
 }) => {
     // Build full name from form data or fallback to original employee data
     const getFullName = () => {
@@ -122,22 +127,34 @@ const EmployeeEditCard = ({
     // Get tab status with permission context
     const getTabStatus = (tabKey) => {
         if (completedTabs?.[tabKey]) {
-            return { label: 'Complete', class: 'bg-success text-white' };
+            return {
+ label: 'Complete',
+class: 'bg-success text-white' 
+};
         }
         // Check if any fields are filled for this tab
         const hasData = checkTabHasData(tabKey);
         if (hasData) {
-            return { label: 'In Progress', class: 'bg-warning text-dark' };
+            return {
+ label: 'In Progress',
+class: 'bg-warning text-dark' 
+};
         }
 
-        return { label: 'Not Started', class: 'bg-danger text-white' };
+        return {
+ label: 'Not Started',
+class: 'bg-danger text-white' 
+};
     };
 
     const checkTabHasData = (tabKey) => {
         if (!formData && !originalEmployee) return false;
 
         // Combine form data with original employee data
-        const combinedData = { ...originalEmployee, ...formData };
+        const combinedData = {
+ ...originalEmployee,
+...formData 
+};
 
         switch (tabKey) {
             case 'basic':

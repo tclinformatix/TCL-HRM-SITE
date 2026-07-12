@@ -28,12 +28,30 @@ export default function OverviewTab({
   } = useModuleUtils(
     projectsApi.getUtils,
     {
-      priority_levels: { default: {}, deps: [projectCode] },
-      health_statuses: { default: {}, deps: [projectCode] },
-      programs: { default: [], deps: [projectCode] },
-      categories: { default: [], deps: [projectCode] },
-      business_units: { default: [], deps: [projectCode] },
-      strategic_goals: { default: [], deps: [projectCode] },
+      priority_levels: {
+ default: {},
+deps: [projectCode] 
+},
+      health_statuses: {
+ default: {},
+deps: [projectCode] 
+},
+      programs: {
+ default: [],
+deps: [projectCode] 
+},
+      categories: {
+ default: [],
+deps: [projectCode] 
+},
+      business_units: {
+ default: [],
+deps: [projectCode] 
+},
+      strategic_goals: {
+ default: [],
+deps: [projectCode] 
+},
     },
     { skipMount: true }
   )

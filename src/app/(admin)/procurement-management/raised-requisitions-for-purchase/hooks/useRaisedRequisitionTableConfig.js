@@ -103,5 +103,8 @@ export const useRaisedRequisitionTableConfig = ({
     [recordHistory, setSelectedRecord, setShowDeleteModal, onView],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

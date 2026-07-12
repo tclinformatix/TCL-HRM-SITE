@@ -23,11 +23,17 @@ const EmployeeResignationPage = () => {
             }
             const username = localStorage.getItem('username');
             // console.log('⚠️ Fallback to username:', username);
-            return { username: username, employee_id: username };
+            return {
+ username: username,
+employee_id: username 
+};
         } catch (error) {
             // console.error('❌ Error parsing user data:', error);
             const username = localStorage.getItem('username');
-            return { username: username, employee_id: username };
+            return {
+ username: username,
+employee_id: username 
+};
         }
     })();
 
@@ -79,7 +85,11 @@ const EmployeeResignationPage = () => {
         employee_comments: ''
     });
     const [formErrors, setFormErrors] = useState({});
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
+    const [alert, setAlert] = useState({
+ show: false,
+message: '',
+type: '' 
+});
 
     // Filter states
     const [searchTerm, setSearchTerm] = useState('');
@@ -89,40 +99,114 @@ const EmployeeResignationPage = () => {
 
     // Options
     const RESIGNATION_REASONS = [
-        { value: 'better_opportunity', label: 'Better Opportunity' },
-        { value: 'personal_reasons', label: 'Personal Reasons' },
-        { value: 'family_reasons', label: 'Family Reasons' },
-        { value: 'health_issues', label: 'Health Issues' },
-        { value: 'relocation', label: 'Relocation' },
-        { value: 'career_change', label: 'Career Change' },
-        { value: 'work_environment', label: 'Work Environment' },
-        { value: 'compensation_issues', label: 'Compensation Issues' },
-        { value: 'work_life_balance', label: 'Work-Life Balance' },
-        { value: 'retirement', label: 'Retirement' },
-        { value: 'other', label: 'Other' }
+        {
+ value: 'better_opportunity',
+label: 'Better Opportunity' 
+},
+        {
+ value: 'personal_reasons',
+label: 'Personal Reasons' 
+},
+        {
+ value: 'family_reasons',
+label: 'Family Reasons' 
+},
+        {
+ value: 'health_issues',
+label: 'Health Issues' 
+},
+        {
+ value: 'relocation',
+label: 'Relocation' 
+},
+        {
+ value: 'career_change',
+label: 'Career Change' 
+},
+        {
+ value: 'work_environment',
+label: 'Work Environment' 
+},
+        {
+ value: 'compensation_issues',
+label: 'Compensation Issues' 
+},
+        {
+ value: 'work_life_balance',
+label: 'Work-Life Balance' 
+},
+        {
+ value: 'retirement',
+label: 'Retirement' 
+},
+        {
+ value: 'other',
+label: 'Other' 
+}
     ];
 
     const STATUS_CHOICES = [
-        { value: 'initiated', label: 'Initiated' },
-        { value: 'pending_approval', label: 'Pending Approval' },
-        { value: 'approved', label: 'Approved' },
-        { value: 'rejected', label: 'Rejected' },
-        { value: 'completed', label: 'Completed' },
-        { value: 'cancelled', label: 'Cancelled' }
+        {
+ value: 'initiated',
+label: 'Initiated' 
+},
+        {
+ value: 'pending_approval',
+label: 'Pending Approval' 
+},
+        {
+ value: 'approved',
+label: 'Approved' 
+},
+        {
+ value: 'rejected',
+label: 'Rejected' 
+},
+        {
+ value: 'completed',
+label: 'Completed' 
+},
+        {
+ value: 'cancelled',
+label: 'Cancelled' 
+}
     ];
 
     const NOTICE_PERIOD_TYPES = [
-        { value: 'standard', label: 'Standard Notice Period' },
-        { value: 'payment_in_lieu', label: 'Payment in Lieu of Notice' },
-        { value: 'immediate', label: 'Immediate Termination' },
-        { value: 'extended', label: 'Extended Notice Period' },
-        { value: 'negotiated', label: 'Negotiated Notice Period' }
+        {
+ value: 'standard',
+label: 'Standard Notice Period' 
+},
+        {
+ value: 'payment_in_lieu',
+label: 'Payment in Lieu of Notice' 
+},
+        {
+ value: 'immediate',
+label: 'Immediate Termination' 
+},
+        {
+ value: 'extended',
+label: 'Extended Notice Period' 
+},
+        {
+ value: 'negotiated',
+label: 'Negotiated Notice Period' 
+}
     ];
 
     // Helper functions
     const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 5000);
+        setAlert({
+ show: true,
+message,
+type 
+});
+        setTimeout(() => setAlert({
+ show: false,
+message: '',
+type: '' 
+}), 5000);
     }, []);
 
     const getStatusBadge = (status) => {
@@ -228,7 +312,10 @@ const EmployeeResignationPage = () => {
             const employeeId = CURRENT_USER?.employee_id || CURRENT_USER?.username;
             if (employeeId) {
                 // console.log('🔧 Setting employee field on modal open:', employeeId);
-                setFormData(prev => ({ ...prev, employee: employeeId }));
+                setFormData(prev => ({
+ ...prev,
+employee: employeeId 
+}));
             } else {
                 // console.error('❌ No employee ID available from user data');
             }
@@ -333,7 +420,10 @@ const EmployeeResignationPage = () => {
 
         // Clear form errors for the field being edited
         if (formErrors[name]) {
-            setFormErrors(prev => ({ ...prev, [name]: '' }));
+            setFormErrors(prev => ({
+ ...prev,
+[name]: '' 
+}));
         }
     };
 
@@ -660,7 +750,11 @@ const EmployeeResignationPage = () => {
                 {alert.show && (
                     <Row>
                         <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
+                            <Alert variant={alert.type} dismissible onClose={() => setAlert({
+ show: false,
+message: '',
+type: '' 
+})}>
                                 {alert.message}
                             </Alert>
                         </Col>

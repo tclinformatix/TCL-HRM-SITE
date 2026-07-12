@@ -16,27 +16,81 @@ import { OverlayTrigger, Tooltip } from 'react-bootstrap'
  */
 
 const MAP = {
-  g: { variant: 'success', label: 'On Track' },
-  green: { variant: 'success', label: 'On Track' },
-  good: { variant: 'success', label: 'On Track' },
-  on_track: { variant: 'success', label: 'On Track' },
-  healthy: { variant: 'success', label: 'On Track' },
+  g: {
+ variant: 'success',
+label: 'On Track' 
+},
+  green: {
+ variant: 'success',
+label: 'On Track' 
+},
+  good: {
+ variant: 'success',
+label: 'On Track' 
+},
+  on_track: {
+ variant: 'success',
+label: 'On Track' 
+},
+  healthy: {
+ variant: 'success',
+label: 'On Track' 
+},
 
-  a: { variant: 'warning', label: 'At Risk' },
-  amber: { variant: 'warning', label: 'At Risk' },
-  yellow: { variant: 'warning', label: 'At Risk' },
-  warning: { variant: 'warning', label: 'At Risk' },
-  at_risk: { variant: 'warning', label: 'At Risk' },
+  a: {
+ variant: 'warning',
+label: 'At Risk' 
+},
+  amber: {
+ variant: 'warning',
+label: 'At Risk' 
+},
+  yellow: {
+ variant: 'warning',
+label: 'At Risk' 
+},
+  warning: {
+ variant: 'warning',
+label: 'At Risk' 
+},
+  at_risk: {
+ variant: 'warning',
+label: 'At Risk' 
+},
 
-  r: { variant: 'danger', label: 'Critical' },
-  red: { variant: 'danger', label: 'Critical' },
-  critical: { variant: 'danger', label: 'Critical' },
-  off_track: { variant: 'danger', label: 'Off Track' },
+  r: {
+ variant: 'danger',
+label: 'Critical' 
+},
+  red: {
+ variant: 'danger',
+label: 'Critical' 
+},
+  critical: {
+ variant: 'danger',
+label: 'Critical' 
+},
+  off_track: {
+ variant: 'danger',
+label: 'Off Track' 
+},
 
-  grey: { variant: 'secondary', label: 'Not Planned' },
-  gray: { variant: 'secondary', label: 'Not Planned' },
-  not_planned: { variant: 'secondary', label: 'Not Planned' },
-  unknown: { variant: 'secondary', label: 'Unknown' },
+  grey: {
+ variant: 'secondary',
+label: 'Not Planned' 
+},
+  gray: {
+ variant: 'secondary',
+label: 'Not Planned' 
+},
+  not_planned: {
+ variant: 'secondary',
+label: 'Not Planned' 
+},
+  unknown: {
+ variant: 'secondary',
+label: 'Unknown' 
+},
 }
 
 export const resolveRag = (level) => MAP[String(level ?? '').toLowerCase()] || MAP.unknown
@@ -51,11 +105,18 @@ const RagChip = ({ level, label, tooltip, pill = true, size = 'sm' }) => {
       className={`badge bg-${cfg.variant}-subtle text-${cfg.variant}-emphasis border border-${cfg.variant}-subtle ${
         pill ? 'rounded-pill' : 'rounded'
       } d-inline-flex align-items-center gap-1`}
-      style={{ fontSize, fontWeight: 600, padding: '0.25em 0.6em' }}
+      style={{
+ fontSize,
+fontWeight: 600,
+padding: '0.25em 0.6em' 
+}}
     >
       <span
         className={`bg-${cfg.variant} rounded-circle d-inline-block`}
-        style={{ width: 7, height: 7 }}
+        style={{
+ width: 7,
+height: 7 
+}}
       />
       {text}
     </span>

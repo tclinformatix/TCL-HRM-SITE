@@ -130,7 +130,10 @@ const MessFoodingCollectionModal = ({
 
   useEffect(() => {
     if (mode === 'create' && selectedPayPeriodDetail?.start_date && !formData.date) {
-      setFormData((prev) => ({ ...prev, date: selectedPayPeriodDetail.start_date }))
+      setFormData((prev) => ({
+ ...prev,
+date: selectedPayPeriodDetail.start_date 
+}))
     }
   }, [selectedPayPeriodDetail, mode, formData.date])
 
@@ -215,12 +218,19 @@ const MessFoodingCollectionModal = ({
                 <UniversalSearchableDropdown
                   label="Company"
                   required
-                  options={companyOptions.map((c) => ({ value: c.id, label: c.name }))}
+                  options={companyOptions.map((c) => ({
+ value: c.id,
+label: c.name 
+}))}
                   value={company}
                   onChange={(e) => {
                     setCompany(e.target.value)
                     setPayPeriodId('')
-                    setFormData((prev) => ({ ...prev, mess_fooding_header: '', employee: '' }))
+                    setFormData((prev) => ({
+ ...prev,
+mess_fooding_header: '',
+employee: '' 
+}))
                   }}
                   placeholder="Select Company..."
                   disabled={mode !== 'create' || Boolean(defaultCompany)}
@@ -230,11 +240,17 @@ const MessFoodingCollectionModal = ({
                 <UniversalSearchableDropdown
                   label="Pay Period"
                   required
-                  options={payPeriods.map((p) => ({ value: p.id, label: p.period_name }))}
+                  options={payPeriods.map((p) => ({
+ value: p.id,
+label: p.period_name 
+}))}
                   value={payPeriodId}
                   onChange={(e) => {
                     setPayPeriodId(e.target.value)
-                    setFormData((prev) => ({ ...prev, mess_fooding_header: '' }))
+                    setFormData((prev) => ({
+ ...prev,
+mess_fooding_header: '' 
+}))
                   }}
                   placeholder="Select Pay Period..."
                   disabled={!company || mode !== 'create'}
@@ -249,7 +265,10 @@ const MessFoodingCollectionModal = ({
                     label: `${h.mess_fooding_location} - ${h.pay_period_name}`,
                   }))}
                   value={formData.mess_fooding_header}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, mess_fooding_header: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({
+ ...prev,
+mess_fooding_header: e.target.value 
+}))}
                   placeholder={loadingUtils ? 'Loading...' : 'Select Header...'}
                   disabled={!company || loadingUtils || mode !== 'create'}
                 />
@@ -264,7 +283,10 @@ const MessFoodingCollectionModal = ({
                     label: `${e.employee_full_name} (${e.employee_id})`,
                   }))}
                   value={formData.employee}
-                  onChange={(e) => setFormData((prev) => ({ ...prev, employee: e.target.value }))}
+                  onChange={(e) => setFormData((prev) => ({
+ ...prev,
+employee: e.target.value 
+}))}
                   placeholder={loadingUtils ? 'Loading...' : 'Select Employee...'}
                   disabled={!company || loadingUtils || mode !== 'create'}
                 />
@@ -277,7 +299,10 @@ const MessFoodingCollectionModal = ({
                       <div className="d-flex align-items-center gap-2">
                         <div
                           className="bg-primary bg-opacity-10 text-primary p-2 rounded-circle d-flex align-items-center justify-content-center"
-                          style={{ width: '32px', height: '32px' }}>
+                          style={{
+ width: '32px',
+height: '32px' 
+}}>
                           <IconifyIcon icon="solar:calendar-bold-duotone" />
                         </div>
                         <div>
@@ -302,7 +327,10 @@ const MessFoodingCollectionModal = ({
                     type="date"
                     required
                     value={formData.date}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
+                    onChange={(e) => setFormData((prev) => ({
+ ...prev,
+date: e.target.value 
+}))}
                     min={selectedPayPeriodDetail?.start_date}
                     max={selectedPayPeriodDetail?.end_date}
                     disabled={!formData.mess_fooding_header || isView || (!isPeriodOpen && mode === 'create')}
@@ -318,7 +346,10 @@ const MessFoodingCollectionModal = ({
                     required
                     placeholder="Enter amount"
                     value={formData.amount}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, amount: e.target.value }))}
+                    onChange={(e) => setFormData((prev) => ({
+ ...prev,
+amount: e.target.value 
+}))}
                     disabled={!formData.mess_fooding_header || isView || (!isPeriodOpen && mode === 'create')}
                   />
                 </Form.Group>

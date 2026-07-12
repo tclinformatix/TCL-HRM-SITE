@@ -24,8 +24,14 @@ export default function RatesTab({ resourceId, companyId, can }) {
   } = useModuleUtils(
     resourceApi.rateUtils,
     {
-      resource_rate: { default: {}, deps: [companyId] },
-      cost_basis_choice: { default: {}, deps: [companyId] },
+      resource_rate: {
+ default: {},
+deps: [companyId] 
+},
+      cost_basis_choice: {
+ default: {},
+deps: [companyId] 
+},
     },
     {
       companyId,

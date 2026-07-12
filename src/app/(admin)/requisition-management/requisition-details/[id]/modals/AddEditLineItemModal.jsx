@@ -12,8 +12,14 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 //                        work + BOQ cascade shown, budget tracked).
 //   GENERAL_ITEMS      → any inventory item, no budget linkage (cascade hidden).
 const FALLBACK_ITEM_TYPES = [
-  { value: 'BUDGETED_BOQ_ITEMS', label: 'Budgeted BOQ Items' },
-  { value: 'GENERAL_ITEMS', label: 'General Items' },
+  {
+ value: 'BUDGETED_BOQ_ITEMS',
+label: 'Budgeted BOQ Items' 
+},
+  {
+ value: 'GENERAL_ITEMS',
+label: 'General Items' 
+},
 ]
 
 // Payload + cascade-navigation fields (NOT requisition_item or unit — kept separate
@@ -67,7 +73,10 @@ const AddEditLineItemModal = ({
   const [loadingBoqLI, setLoadingBoqLI] = useState(false)
   const [loadingBudget, setLoadingBudget] = useState(false)
 
-  const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
+  const set = (key, val) => setForm((f) => ({
+ ...f,
+[key]: val 
+}))
 
   // General items carry no budget linkage → the project-work/BOQ cascade and the
   // budget-stats panel are hidden and the item picker lists all inventory items.
@@ -218,7 +227,13 @@ const AddEditLineItemModal = ({
   const handleTypeChange = (val) => {
     // Switching the budget-linkage type invalidates any picked item and the whole
     // cascade, so reset them. The item-fetch effect then reloads the right list.
-    setForm((f) => ({ ...f, requisition_item_type: val, project_work: '', boq_header: '', boq_line_item: '' }))
+    setForm((f) => ({
+ ...f,
+requisition_item_type: val,
+project_work: '',
+boq_header: '',
+boq_line_item: '' 
+}))
     setBoqHeaders([])
     setBoqLineItems([])
     setBudgetItems([])
@@ -228,7 +243,12 @@ const AddEditLineItemModal = ({
   }
 
   const handleProjectWorkChange = (val) => {
-    setForm((f) => ({ ...f, project_work: val, boq_header: '', boq_line_item: '' }))
+    setForm((f) => ({
+ ...f,
+project_work: val,
+boq_header: '',
+boq_line_item: '' 
+}))
     setBoqLineItems([])
     setBudgetItems([])
     setSelectedBudgetItem(null)
@@ -237,7 +257,11 @@ const AddEditLineItemModal = ({
   }
 
   const handleBoqHeaderChange = (val) => {
-    setForm((f) => ({ ...f, boq_header: val, boq_line_item: '' }))
+    setForm((f) => ({
+ ...f,
+boq_header: val,
+boq_line_item: '' 
+}))
     setBudgetItems([])
     setSelectedBudgetItem(null)
     setRequisitionItem('')
@@ -312,8 +336,14 @@ const AddEditLineItemModal = ({
     const price = parseFloat(form.unit_price)
     if (isNaN(price)) return null
     const diff = price - budgetedRate
-    if (diff === 0) return { status: 'equal', diff: 0 }
-    return { status: diff > 0 ? 'higher' : 'lower', diff }
+    if (diff === 0) return {
+ status: 'equal',
+diff: 0 
+}
+    return {
+ status: diff > 0 ? 'higher' : 'lower',
+diff 
+}
   }, [budgetedRate, form.unit_price])
 
   // Over budget = entered qty exceeds the REMAINING budget (planned − already
@@ -375,7 +405,10 @@ const AddEditLineItemModal = ({
     [budgetItems],
   )
 
-  const uomOptions = useMemo(() => uoms.map((u) => ({ ...u, display_label: `${u.name} (${u.symbol})` })), [uoms])
+  const uomOptions = useMemo(() => uoms.map((u) => ({
+ ...u,
+display_label: `${u.name} (${u.symbol})` 
+})), [uoms])
 
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = (e) => {
@@ -533,8 +566,16 @@ const AddEditLineItemModal = ({
                 {isEdit && !selectedBudgetItem && lineItem?.item_name && (
                   <div className="p-2 rounded border bg-light mb-2" style={{ fontSize: '0.82rem' }}>
                     <span className="text-muted d-block mb-1">
-                      <small style={{ fontSize: '0.68rem', textTransform: 'uppercase', fontWeight: 600 }}>Current {isGeneral ? 'item' : 'Budget item'}</small>
-                      <small style={{ fontSize: '0.68rem', fontWeight: 600, marginLeft: 8 }}>
+                      <small style={{
+ fontSize: '0.68rem',
+textTransform: 'uppercase',
+fontWeight: 600 
+}}>Current {isGeneral ? 'item' : 'Budget item'}</small>
+                      <small style={{
+ fontSize: '0.68rem',
+fontWeight: 600,
+marginLeft: 8 
+}}>
                         [{isGeneral
                           ? 'Select a new item to replace it'
                           : 'Kept as-is — only re-pick the cascade above if you want to change the budget item'}]

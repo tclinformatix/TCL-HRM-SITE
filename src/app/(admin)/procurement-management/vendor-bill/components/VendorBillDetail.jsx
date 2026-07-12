@@ -68,7 +68,10 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
   }
 
   const handleAction = (act) => {
-    if (act.needs) setAction({ bill, ...act })
+    if (act.needs) setAction({
+ bill,
+...act 
+})
     else runSimpleAction(act.key)
   }
 

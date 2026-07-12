@@ -13,9 +13,21 @@ export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
           </span>
         ),
       },
-      { key: 'short_name', label: 'Short Name', render: (v) => v || '—' },
-      { key: 'swift_code', label: 'SWIFT', render: (v) => <small className="text-muted">{v || '—'}</small> },
-      { key: 'country', label: 'Country', render: (v) => v || '—' },
+      {
+ key: 'short_name',
+label: 'Short Name',
+render: (v) => v || '—' 
+},
+      {
+ key: 'swift_code',
+label: 'SWIFT',
+render: (v) => <small className="text-muted">{v || '—'}</small> 
+},
+      {
+ key: 'country',
+label: 'Country',
+render: (v) => v || '—' 
+},
       {
         key: 'status',
         label: 'Status',
@@ -40,5 +52,8 @@ export const useBankTableConfig = ({ openEdit, onManageBranches }) => {
     [openEdit, onManageBranches],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

@@ -14,14 +14,38 @@ const EmployeeDocuments = ({ employee }) => {
     if (employee.educational_information) {
         const eduInfo = employee.educational_information;
         const certificates = [
-            { key: 'employee_psc_certificate', name: 'PSC Certificate' },
-            { key: 'employee_jsc_certificate', name: 'JSC Certificate' },
-            { key: 'employee_ssc_certificate', name: 'SSC Certificate' },
-            { key: 'employee_hsc_certificate', name: 'HSC Certificate' },
-            { key: 'employee_diploma_certificate', name: 'Diploma Certificate' },
-            { key: 'employee_bachelor_certificate', name: 'Bachelor Certificate' },
-            { key: 'employee_master_certificate', name: 'Master Certificate' },
-            { key: 'employee_phd_certificate', name: 'PhD Certificate' }
+            {
+ key: 'employee_psc_certificate',
+name: 'PSC Certificate' 
+},
+            {
+ key: 'employee_jsc_certificate',
+name: 'JSC Certificate' 
+},
+            {
+ key: 'employee_ssc_certificate',
+name: 'SSC Certificate' 
+},
+            {
+ key: 'employee_hsc_certificate',
+name: 'HSC Certificate' 
+},
+            {
+ key: 'employee_diploma_certificate',
+name: 'Diploma Certificate' 
+},
+            {
+ key: 'employee_bachelor_certificate',
+name: 'Bachelor Certificate' 
+},
+            {
+ key: 'employee_master_certificate',
+name: 'Master Certificate' 
+},
+            {
+ key: 'employee_phd_certificate',
+name: 'PhD Certificate' 
+}
         ];
 
         certificates.forEach(cert => {
@@ -41,9 +65,21 @@ const EmployeeDocuments = ({ employee }) => {
     if (employee.nationality_information) {
         const natInfo = employee.nationality_information;
         const identityDocs = [
-            { key: 'employee_national_id_scanned_copy', name: 'National ID Copy', icon: 'solar:card-broken' },
-            { key: 'employee_passport_scanned_copy', name: 'Passport Copy', icon: 'solar:passport-broken' },
-            { key: 'employee_other_nationality_document', name: 'Other Nationality Document', icon: 'solar:document-broken' }
+            {
+ key: 'employee_national_id_scanned_copy',
+name: 'National ID Copy',
+icon: 'solar:card-broken' 
+},
+            {
+ key: 'employee_passport_scanned_copy',
+name: 'Passport Copy',
+icon: 'solar:passport-broken' 
+},
+            {
+ key: 'employee_other_nationality_document',
+name: 'Other Nationality Document',
+icon: 'solar:document-broken' 
+}
         ];
 
         identityDocs.forEach(doc => {

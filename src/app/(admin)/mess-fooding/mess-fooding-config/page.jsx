@@ -40,7 +40,11 @@ function MessFoodingPage() {
   const [tableLoading, setTableLoading] = useState(false)
   const page = useMemo(() => Number(searchParams.get('page')) || 1, [searchParams])
   const pageSize = useMemo(() => Number(searchParams.get('page_size')) || 20, [searchParams])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [searchText, setSearchText] = useState('')
   const [deleteError, setDeleteError] = useTimedState('')
   const [deleting, setDeleting] = useState(false)
@@ -188,7 +192,10 @@ function MessFoodingPage() {
   useEffect(() => {
     const timeout = setTimeout(() => {
       if (searchText !== (searchParams.get('search') || '')) {
-        patchUrl({ search: searchText, page: '1' })
+        patchUrl({
+ search: searchText,
+page: '1' 
+})
       }
     }, 450)
     return () => clearTimeout(timeout)
@@ -293,7 +300,10 @@ function MessFoodingPage() {
               }}
               pageSize={pageSize}
               onPageSizeChange={(size) => {
-                patchUrl({ page_size: String(size), page: '1' })
+                patchUrl({
+ page_size: String(size),
+page: '1' 
+})
               }}
               searchText={searchText}
               onSearchChange={setSearchText}

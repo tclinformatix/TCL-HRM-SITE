@@ -33,10 +33,26 @@ const RaisedRequisitionFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'requisition', label: 'Requisition', options: requisitionOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+ key: 'requisition',
+label: 'Requisition',
+options: requisitionOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+options: statusOptions 
+},
+    {
+ key: 'date_from',
+label: 'Date From',
+options: null 
+},
+    {
+ key: 'date_to',
+label: 'Date To',
+options: null 
+},
   ]
 
   const appliedFilters = useMemo(() => {

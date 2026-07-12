@@ -27,10 +27,30 @@ const DebitNoteFilters = ({
   onOpenHistory = () => {},
 }) => {
   const filterFieldMeta = [
-    { key: 'grn', label: 'GRN', value: grn, options: grnOptions },
-    { key: 'supplier', label: 'Supplier', value: supplier, options: supplierOptions },
-    { key: 'reason_type', label: 'Reason Type', value: reasonType, options: reasonOptions },
-    { key: 'status', label: 'Status', value: status, options: statusOptions },
+    {
+ key: 'grn',
+label: 'GRN',
+value: grn,
+options: grnOptions 
+},
+    {
+ key: 'supplier',
+label: 'Supplier',
+value: supplier,
+options: supplierOptions 
+},
+    {
+ key: 'reason_type',
+label: 'Reason Type',
+value: reasonType,
+options: reasonOptions 
+},
+    {
+ key: 'status',
+label: 'Status',
+value: status,
+options: statusOptions 
+},
   ]
 
   const appliedFilters = useMemo(() => {

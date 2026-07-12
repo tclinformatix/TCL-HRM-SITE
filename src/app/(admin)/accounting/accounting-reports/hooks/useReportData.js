@@ -30,7 +30,11 @@ export const useReportData = ({ companyId, startDate, endDate, accountsById }) =
         if (!pathParam) {
             if (accountId) {
                 const acc = accountsById?.get(String(accountId));
-                if (acc) return [{ id: acc.id, code: acc.code, name: acc.name }];
+                if (acc) return [{
+ id: acc.id,
+code: acc.code,
+name: acc.name 
+}];
             }
             return [];
         }
@@ -38,7 +42,11 @@ export const useReportData = ({ companyId, startDate, endDate, accountsById }) =
             .split(',')
             .map((id) => {
                 const acc = accountsById?.get(String(id));
-                return acc ? { id: acc.id, code: acc.code, name: acc.name } : null;
+                return acc ? {
+ id: acc.id,
+code: acc.code,
+name: acc.name 
+} : null;
             })
             .filter(Boolean);
     }, [pathParam, accountId, accountsById]);
@@ -79,7 +87,10 @@ export const useReportData = ({ companyId, startDate, endDate, accountsById }) =
     /** Pick a fresh root account from the picker — starts a new breadcrumb trail. */
     const selectRoot = useCallback((account) => {
         if (account) {
-            patchUrl({ account: String(account.id), path: String(account.id) });
+            patchUrl({
+ account: String(account.id),
+path: String(account.id) 
+});
         } else {
             patchUrl({}, ['account', 'path']);
         }
@@ -89,7 +100,10 @@ export const useReportData = ({ companyId, startDate, endDate, accountsById }) =
     const drillInto = useCallback((account) => {
         const currentPathIds = stack.map((node) => String(node.id));
         const newPathIds = [...currentPathIds, String(account.id)];
-        patchUrl({ account: String(account.id), path: newPathIds.join(',') });
+        patchUrl({
+ account: String(account.id),
+path: newPathIds.join(',') 
+});
     }, [stack, patchUrl]);
 
     /** Jump to a breadcrumb level (truncates the trail). */
@@ -98,7 +112,10 @@ export const useReportData = ({ companyId, startDate, endDate, accountsById }) =
         const slicedIds = sliced.map((node) => String(node.id));
         const activeAccount = sliced[sliced.length - 1];
         if (activeAccount) {
-            patchUrl({ account: String(activeAccount.id), path: slicedIds.join(',') });
+            patchUrl({
+ account: String(activeAccount.id),
+path: slicedIds.join(',') 
+});
         } else {
             patchUrl({}, ['account', 'path']);
         }
@@ -108,5 +125,14 @@ export const useReportData = ({ companyId, startDate, endDate, accountsById }) =
         patchUrl({}, ['account', 'path']);
     }, [patchUrl]);
 
-    return { stack, current, movement, loading, selectRoot, drillInto, goTo, reset };
+    return {
+ stack,
+current,
+movement,
+loading,
+selectRoot,
+drillInto,
+goTo,
+reset 
+};
 };

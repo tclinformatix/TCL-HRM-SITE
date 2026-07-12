@@ -46,7 +46,10 @@ const BudgetingPage = () => {
         fetchBudgetUtils,
         {
             companies: [],
-            projects: { default: [], deps: [company] },
+            projects: {
+ default: [],
+deps: [company] 
+},
             status: [],
         },
         {
@@ -231,7 +234,10 @@ const BudgetingPage = () => {
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onRowClick={handleRowClick}
                             emptyText="No budgeting headers found."
                             selectCompanyText="Select a company to view budgeting headers."

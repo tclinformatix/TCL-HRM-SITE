@@ -67,5 +67,8 @@ export const useAssetSubCategorySignatoryTableConfig = ({
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions }
+  return {
+ columns,
+actions 
+}
 }

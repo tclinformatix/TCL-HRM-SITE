@@ -56,7 +56,10 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
   }
 
   const handleAction = (act) => {
-    if (act.needs) setAction({ payment, ...act })
+    if (act.needs) setAction({
+ payment,
+...act 
+})
     else runSimpleAction(act.key)
   }
 

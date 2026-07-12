@@ -20,7 +20,11 @@ import { resolveEntityRoute } from './planningRoutes'
  */
 const EntityLink = ({ type, id, projectCode, label, icon, mono = false, plain = false, className = '' }) => {
   const text = label ?? id ?? '—'
-  const href = resolveEntityRoute({ type, id, projectCode })
+  const href = resolveEntityRoute({
+ type,
+id,
+projectCode 
+})
 
   if (id === undefined || id === null || id === '') {
     return <span className="text-muted">—</span>
@@ -50,7 +54,10 @@ const EntityLink = ({ type, id, projectCode, label, icon, mono = false, plain = 
     : 'entity-link badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill text-decoration-none d-inline-flex align-items-center gap-1'
 
   return (
-    <Link href={href} className={`${styleClass} ${className}`} style={plain ? undefined : { fontWeight: 600, padding: '0.25em 0.6em' }}>
+    <Link href={href} className={`${styleClass} ${className}`} style={plain ? undefined : {
+ fontWeight: 600,
+padding: '0.25em 0.6em' 
+}}>
       {content}
     </Link>
   )

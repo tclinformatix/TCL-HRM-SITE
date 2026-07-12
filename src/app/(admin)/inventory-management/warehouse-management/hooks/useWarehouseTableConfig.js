@@ -11,7 +11,10 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
         width: 120,
         copyable: true,
         render: (value, record) => (
-          <div className="text-wrap text-secondary cursor-pointer font-monospace fs-14" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+          <div className="text-wrap text-secondary cursor-pointer font-monospace fs-14" style={{
+ whiteSpace: 'normal',
+minWidth: '100px' 
+}}>
             {record.code || '—'}
           </div>
         ),
@@ -22,7 +25,10 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap fw-semibold text-dark fs-13" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -32,7 +38,10 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Warehouse Type',
         width: 140,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '140px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -42,7 +51,10 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Project',
         width: 180,
         render: (value, record) => (
-          <div className="d-flex flex-column" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="d-flex flex-column" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             <span className="text-dark fw-medium d-block text-wrap">{value || ''}</span>
             <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
               {record.project_code || '—'}
@@ -58,7 +70,10 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Cost Center',
         width: 180,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -68,7 +83,10 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Address',
         width: 180,
         render: (value) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div className="text-wrap text-muted" style={{
+ whiteSpace: 'normal',
+minWidth: '180px' 
+}}>
             {value || '—'}
           </div>
         ),
@@ -112,5 +130,9 @@ export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by name, code...' }
+  return {
+ columns,
+actions,
+searchPlaceholder: 'search by name, code...' 
+}
 }

@@ -13,7 +13,12 @@ const getTodayString = () => {
     return `${yyyy}-${mm}-${dd}`;
 };
 
-const EMPTY_UTILS = { statusOptions: [], companies: [], projects: [], projectWorks: [] };
+const EMPTY_UTILS = {
+ statusOptions: [],
+companies: [],
+projects: [],
+projectWorks: [] 
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 const WorkModal = ({
@@ -54,7 +59,10 @@ const WorkModal = ({
             });
             setUtils({
                 statusOptions: data.project_work_status
-                    ? Object.entries(data.project_work_status).map(([value, label]) => ({ value, label }))
+                    ? Object.entries(data.project_work_status).map(([value, label]) => ({
+ value,
+label 
+}))
                     : [],
                 companies: data.companies || [],
                 projects: data.projects || [],
@@ -93,12 +101,22 @@ const WorkModal = ({
     }, [show, mode, work]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-    const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
+    const set = (key, val) => setFormData(f => ({
+ ...f,
+[key]: val 
+}));
 
     const handleProjectChange = (e) => {
         const pCode = e.target.value;
-        setFormData(f => ({ ...f, project_code: pCode, parent_work: '' }));
-        setUtils(u => ({ ...u, projectWorks: [] }));
+        setFormData(f => ({
+ ...f,
+project_code: pCode,
+parent_work: '' 
+}));
+        setUtils(u => ({
+ ...u,
+projectWorks: [] 
+}));
         if (pCode && companyId) fetchUtils(companyId, pCode);
     };
 
@@ -129,8 +147,14 @@ const WorkModal = ({
     const isEdit = mode === 'edit';
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Add Work' },
-        edit: { icon: 'solar:pen-2-broken', label: 'Edit Work' },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Add Work' 
+},
+        edit: {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Work' 
+},
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
@@ -156,7 +180,10 @@ const WorkModal = ({
                             {isProjectFixed ? (
                                 <Form.Group>
                                     <Form.Label>Project</Form.Label>
-                                    <div className="form-control bg-light d-flex align-items-center gap-2" style={{ minHeight: '38.2px', cursor: 'not-allowed' }}>
+                                    <div className="form-control bg-light d-flex align-items-center gap-2" style={{
+ minHeight: '38.2px',
+cursor: 'not-allowed' 
+}}>
                                         {projectCode ? (
                                             <Badge bg="primary" className="bg-opacity-10 text-primary fw-semibold font-monospace px-2 py-1">
                                                 {projectCode}
@@ -173,7 +200,10 @@ const WorkModal = ({
                                 <UniversalSearchableDropdown
                                     label="Project"
                                     required
-                                    options={utils.projects.map(p => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` }))}
+                                    options={utils.projects.map(p => ({
+ value: p.project_code,
+label: `${p.project_name} (${p.project_code})` 
+}))}
                                     value={formData.project_code}
                                     onChange={handleProjectChange}
                                     placeholder="Select project…"
@@ -238,7 +268,10 @@ const WorkModal = ({
                         <Col md={12}>
                             <UniversalSearchableDropdown
                                 label="Parent Work"
-                                options={utils.projectWorks.map(w => ({ value: w.project_work_id, label: `${w.project_work_name} (${w.project_work_id})` }))}
+                                options={utils.projectWorks.map(w => ({
+ value: w.project_work_id,
+label: `${w.project_work_name} (${w.project_work_id})` 
+}))}
                                 value={formData.parent_work}
                                 onChange={e => set('parent_work', e.target.value)}
                                 placeholder="None (optional)"

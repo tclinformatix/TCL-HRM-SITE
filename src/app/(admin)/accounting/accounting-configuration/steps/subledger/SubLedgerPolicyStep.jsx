@@ -19,7 +19,11 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+});
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -87,7 +91,10 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     const handleSave = async (data) => {
         try {
             setSubmitting(true); setModalError('');
-            const payload = { ...data, company: companyId };
+            const payload = {
+ ...data,
+company: companyId 
+};
             if (modalMode === 'create') {
                 await subLedgerApi.create(payload, companyId);
                 showAlert('Policy created successfully', 'success');
@@ -121,13 +128,19 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     };
 
     const columns = [
-        { key: 'account', header: 'Control Account', render: (r) => <span className="fw-medium">{accountLabel(r)}</span> },
         {
-            key: 'strictness', header: 'Strictness',
+ key: 'account',
+header: 'Control Account',
+render: (r) => <span className="fw-medium">{accountLabel(r)}</span> 
+},
+        {
+            key: 'strictness',
+header: 'Strictness',
             render: (r) => <Badge bg={r.strictness === 'REQUIRED' ? 'danger' : 'info'}>{r.strictness}</Badge>,
         },
         {
-            key: 'allowed', header: 'Allowed Tags',
+            key: 'allowed',
+header: 'Allowed Tags',
             render: (r) => {
                 const allowed = SUBLEDGER_ENTITY_FLAGS.filter((f) => r[f.key]);
                 if (!allowed.length) return <span className="text-muted">—</span>;
@@ -139,11 +152,14 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
             },
         },
         {
-            key: 'is_active', header: 'Status',
+            key: 'is_active',
+header: 'Status',
             render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
         {
-            key: 'actions', header: 'Actions', style: { width: 110 },
+            key: 'actions',
+header: 'Actions',
+style: { width: 110 },
             render: (r) => (
                 <div className="d-flex gap-1">
                     {uiPermissions.canUpdate && (
