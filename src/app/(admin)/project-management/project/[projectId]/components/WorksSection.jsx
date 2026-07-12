@@ -1,15 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Badge, Card, CardBody, CardHeader, InputGroup, Col, Form, Row } from 'react-bootstrap'
+import { Badge } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { toPositiveInt } from '@/utils/query';
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import TableView from '@/components/table/TableView';
-import PaginationBar from '@/components/table/PaginationBar';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
@@ -20,19 +19,7 @@ import { useModal } from '@/hooks/useModalView';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
 import { boqApi } from '../../../boq-management/utils/boqApi';
-import formatDateText from '@/utils/formatDateText';
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-const WORK_STATUS = {
-    pending: { bg: 'warning', label: 'Pending' },
-    planned: { bg: 'info', label: 'Planned' },
-    in_progress: { bg: 'primary', label: 'In Progress' },
-    paused: { bg: 'secondary', label: 'Paused' },
-    delayed: { bg: 'danger', label: 'Delayed' },
-    cancelled: { bg: 'dark', label: 'Cancelled' },
-    completed: { bg: 'success', label: 'Completed' },
-    closed: { bg: 'success', label: 'Closed' },
-};
+import { useProjectWorksTableConfig } from '@/app/(admin)/project-management/project-works/hooks/useProjectWorksTableConfig';
 
 
 
@@ -71,7 +58,10 @@ const WorksSection = ({
     useEffect(() => {
         const handler = setTimeout(() => {
             if (searchText !== urlSearch) {
-                patchUrl({ search: searchText, page: '1' });
+                patchUrl({
+ search: searchText,
+page: '1' 
+});
             }
         }, 450);
         return () => clearTimeout(handler);
@@ -85,7 +75,10 @@ const WorksSection = ({
         projectWorkApi.getUtils({ companyId }).then(data => {
             if (data.project_work_status) {
                 setStatusOptions(
-                    Object.entries(data.project_work_status).map(([value, label]) => ({ value, label }))
+                    Object.entries(data.project_work_status).map(([value, label]) => ({
+ value,
+label 
+}))
                 );
             }
         }).catch(() => { });
@@ -105,7 +98,6 @@ const WorksSection = ({
     // ── Work modal state ──────────────────────────────────────────────────────
     const [selectedWork, setSelectedWork] = useState(null);
     const [modalMode, setModalMode] = useState('create');   // 'create' | 'edit'
-    const [modalError, setModalError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
     // ── Delete modal state ────────────────────────────────────────────────────
@@ -125,14 +117,12 @@ const WorksSection = ({
     const openCreateModal = () => {
         setSelectedWork(null);
         setModalMode('create');
-        setModalError('');
         workModal.show();
     };
 
     const openEditModal = (work) => {
         setSelectedWork(work);
         setModalMode('edit');
-        setModalError('');
         workModal.show();
     };
 
@@ -150,7 +140,6 @@ const WorksSection = ({
     const closeWorkModal = () => {
         workModal.hide();
         setSelectedWork(null);
-        setModalError('');
     };
 
     const closeDeleteModal = () => {
@@ -261,215 +250,99 @@ const WorksSection = ({
         }
     }, [companyId, router, hasBoqMgmtPerm, handleAutoCreateBoq]);
 
-    // ── Table columns ─────────────────────────────────────────────────────────
-    const columns = useMemo(() => [
-        {
-            key: 'project_work_id', label: 'Work ID',
-            underlineOnHover: true,
-            copyable: true,
-            render: val => (
-                <span style={{ minWidth: 100 }} className="text-secondary text-wrap d-block fw-normal font-monospace fs-14">
-                    {val ?? '—'}
-                </span>
-            ),
-        },
-        {
-            key: 'project_work_name',
-            label: 'Work Name',
-            underlineOnHover: true,
-            render: val => (
-                <span style={{ minWidth: 160 }} className="text-wrap d-block">
-                    {val ?? '—'}
-                </span>
-            )
-        },
-        {
-            key: 'parent_work_name',
-            label: 'Parent Work Name',
-            render: val => (
-                <span>
-                    {val ?? '—'}
-                </span>
-            )
-        },
-        { key: 'expected_delivery_date', label: 'Expected Delivery', render: formatDateText },
-        { key: 'created_at', label: 'Created', render: formatDateText },
-        {
-            key: 'project_work_status', label: 'Status',
-            render: val => {
-                const s = WORK_STATUS[val] ?? { bg: 'secondary', label: val ?? '—' };
-                return (
-                    <Badge
-                        bg={s.bg}
-                        className="bg-opacity-10 fw-normal"
-                        style={{ color: `var(--bs-${s.bg})`, cursor: 'pointer' }}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            patchUrl({ status: val || '', page: '1' });
-                        }}
-                        title={`Filter by ${s.label}`}
-                    >
-                        {s.label}
-                    </Badge>
-                );
-            },
-        },
-    ], [patchUrl]);
+    // ── Table columns & actions (reused from project-works module) ────────────
+    const can = useMemo(() => ({
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        viewBoqItems: hasBoqItemsPerm('view'),
+        createBoq: hasBoqMgmtPerm('create'),
+    }), [uiPermissions, hasBoqItemsPerm, hasBoqMgmtPerm]);
 
-    // ── Table row actions ─────────────────────────────────────────────────────
-    const actions = useMemo(() => [
-        { key: 'edit', label: 'Edit', icon: 'solar:pen-2-broken', variant: 'soft-warning', visible: uiPermissions.canUpdate, onClick: openEditModal },
-        {
-            key: 'boq-item-view', label: 'BOQ Items', icon: 'solar:document-text-broken', variant: 'soft-info',
-            visible: hasBoqItemsPerm('view'),
-            visibleWhen: row => row.boq_header_pk != null,
-            onClick: row => router.push(
-                `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
-            ),
-        },
-        {
-            key: 'boq-item-create', label: 'Create BOQ', icon: 'solar:add-square-broken', variant: 'soft-success',
-            visible: hasBoqMgmtPerm('create'),
-            visibleWhen: row => row.boq_header_pk == null,
-            onClick: handleAutoCreateBoq,
-        },
-        { key: 'delete', label: 'Delete', icon: 'solar:trash-bin-minimalistic-broken', variant: 'soft-danger', visible: uiPermissions.canDelete, onClick: openDeleteModal },
-        { key: 'history', label: 'View History', icon: 'solar:history-broken', variant: 'soft-secondary', visible: uiPermissions.canAuditView, onClick: openRecordHistory }
-    ], [uiPermissions, companyId, router, handleAutoCreateBoq, hasBoqItemsPerm, hasBoqMgmtPerm]); // eslint-disable-line react-hooks/exhaustive-deps
+    const { columns: rawColumns, actions } = useProjectWorksTableConfig({
+        can,
+        onEdit: openEditModal,
+        onViewBoq: handleRowClick,
+        onCreateBoq: handleAutoCreateBoq,
+        onDelete: openDeleteModal,
+        onHistory: openRecordHistory,
+        patchUrl,
+    });
+
+    // Remove redundant 'Project' column since we're already on the project details page
+    const columns = useMemo(() => rawColumns.filter(col => col.key !== 'project_name'), [rawColumns]);
+
+    const headerActions = useMemo(() => (
+        <>
+            {uiPermissions.canCreate && (
+                <AppButton variant="primary" size="sm" onClick={openCreateModal}>
+                    <IconifyIcon icon="solar:add-circle-broken" /> Add Work
+                </AppButton>
+            )}
+            <ModelHistoryButton
+                show={uiPermissions.canAuditViewModel}
+                onClick={historyModal.show}
+            />
+        </>
+    ), [uiPermissions.canCreate, uiPermissions.canAuditViewModel, openCreateModal, historyModal.show]);
+
+    const searchActions = useMemo(() => (
+        <div className="d-flex align-items-center gap-2">
+            <div style={{ minWidth: 160 }}>
+                <UniversalSearchableDropdown
+                    options={statusOptions}
+                    value={urlStatus}
+                    onChange={e => patchUrl({
+ status: e.target.value || '',
+page: '1' 
+})}
+                    placeholder="All statuses"
+                    showIcon={false}
+                    searchable={false}
+                    isClearable={false}
+                />
+            </div>
+            {activeFilterCount > 0 && (
+                <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}>
+                    <IconifyIcon icon="solar:close-circle-broken" />
+                    Clear
+                    <Badge bg="primary" pill className="ms-1">{activeFilterCount}</Badge>
+                </AppButton>
+            )}
+        </div>
+    ), [statusOptions, urlStatus, activeFilterCount, clearFilters, patchUrl]);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
         <>
-            <Card className="mb-3">
-
-                {/* ── Header ───────────────────────────────────── */}
-                <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex align-items-center justify-content-between">
-
-                        {/* Left — title + total count badge */}
-                        <span className="fw-semibold d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18" />
-                            Works
-                            <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                                {pagination.totalRecords}
-                            </Badge>
-                        </span>
-
-                        {/* Right — primary actions */}
-                        <div className="d-flex gap-2">
-                            {uiPermissions.canCreate && (
-                                <AppButton variant="primary" size="sm" onClick={openCreateModal}>
-                                    <IconifyIcon icon="solar:add-circle-broken" className="" /> Add Work
-                                </AppButton>
-                            )}
-                            <ModelHistoryButton
-                                show={uiPermissions.canAuditViewModel}
-                                onClick={historyModal.show}
-                            />
-                        </div>
-                    </div>
-                </CardHeader>
-
-                {/* ── Filters ──────────────────────────────────── */}
-                <CardBody className="py-2 border-bottom">
-                    <Row className="g-2 align-items-end justify-content-end">
-
-                        {/* Status filter */}
-                        <Col xs="auto">
-                            <UniversalSearchableDropdown
-                                label="Status"
-                                options={statusOptions}
-                                value={urlStatus}
-                                onChange={e => patchUrl({ status: e.target.value || '', page: '1' })}
-                                placeholder="All statuses"
-                                showIcon={false}
-                            />
-                        </Col>
-
-                        {/* Search filter */}
-                        <Col xs="auto">
-                            <Form.Label>Search</Form.Label>
-                            <InputGroup style={{ width: 280 }}>
-                                <InputGroup.Text className="bg-light border-end-0">
-                                    <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                                </InputGroup.Text>
-                                <Form.Control
-                                    className="border-start-0 bg-light"
-                                    placeholder="Search by Project Work name..."
-                                    value={searchText}
-                                    onChange={e => setSearchText(e.target.value)}
-                                />
-                                {/* Clear search only when search has a value */}
-                                {searchText && (
-                                    <AppButton variant="outline-secondary" onClick={() => { setSearchText(''); patchUrl({ search: '', page: '1' }); }}>
-                                        <IconifyIcon icon="solar:close-circle-broken" />
-                                    </AppButton>
-                                )}
-                            </InputGroup>
-                        </Col>
-
-                        {/* Clear all filters — only visible when any filter is active */}
-                        {activeFilterCount > 0 && (
-                            <Col xs="auto">
-                                <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}
-                                    style={{ marginBottom: 1 }}  // visually aligns with inputs
-                                >
-                                    <IconifyIcon icon="solar:close-circle-broken" className="" />
-                                    Clear
-                                    <Badge bg="primary" pill className="ms-1">{activeFilterCount}</Badge>
-                                </AppButton>
-                            </Col>
-                        )}
-
-                    </Row>
-                </CardBody>
-
-                {/* ── Pagination info + table ───────────────────── */}
-                <CardBody className="p-0">
-                    {!tableLoading && (
-                        <div className="d-flex align-items-center justify-content-between px-3 pt-2 pb-0">
-                            <small className="text-muted">
-                                Page <span className="fw-semibold text-dark">{pagination.currentPage}</span>
-                                {' '}of <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                                {' '}— <span className="fw-semibold text-dark">{pagination.totalRecords}</span>
-                                {' '}total record{pagination.totalRecords !== 1 ? 's' : ''}
-                            </small>
-                            {activeFilterCount > 0 && (
-                                <small className="text-muted fst-italic">
-                                    Showing{' '}
-                                    <span className="fw-semibold text-dark">{works.length}</span>
-                                    {' '}filtered result{works.length !== 1 ? 's' : ''}
-                                </small>
-                            )}
-                        </div>
-                    )}
-
-                    <TableView
-                        data={works}
-                        columns={columns}
-                        actions={actions}
-                        loading={tableLoading}
-                        emptyText={
-                            activeFilterCount
-                                ? 'No works match the selected filters.'
-                                : 'No works have been added to this project yet.'
-                        }
-                        srStartsFrom={(pagination.currentPage - 1) * pageSize}
-                        onRowClick={handleRowClick}
-                    />
-
-                    {!tableLoading && (
-                        <div className="px-3 pb-3 pt-2">
-                            <PaginationBar
-                                info={pagination}
-                                onPage={pg => patchUrl({ page: String(pg) })}
-                                pageSize={pageSize}
-                                onPageSizeChange={size => patchUrl({ page_size: String(size), page: '1' })}
-                            />
-                        </div>
-                    )}
-                </CardBody>
-            </Card>
+            <SmartTableSection
+                title="Works"
+                titleIcon="solar:clipboard-list-broken"
+                data={works}
+                columns={columns}
+                actions={actions}
+                pagination={pagination}
+                tableLoading={tableLoading}
+                pageSize={pageSize}
+                onPageSizeChange={size => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
+                onPageChange={pg => patchUrl({ page: String(pg) })}
+                company={companyId}
+                onRowClick={handleRowClick}
+                searchText={searchText}
+                onSearchChange={setSearchText}
+                searchPlaceholder="Search by Project Work name..."
+                searchActions={searchActions}
+                emptyText={
+                    activeFilterCount
+                        ? 'No works match the selected filters.'
+                        : 'No works have been added to this project yet.'
+                }
+                headerActions={headerActions}
+                showSerial={true}
+            />
 
             {/* ── Modals ───────────────────────────────────────── */}
             <WorkModal

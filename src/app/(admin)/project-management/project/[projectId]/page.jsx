@@ -2,8 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Col, Row } from 'react-bootstrap';
 import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -120,7 +119,10 @@ const ProjectWorksPage = () => {
         const locationId = formData.project_location;
         if (companyId && locationId) {
             setManagersLoading(true);
-            projectApi.getUtils({ companyId, location_id: locationId })
+            projectApi.getUtils({
+ companyId,
+location_id: locationId 
+})
                 .then(utils => {
                     setManagers(utils.employees || []);
                 })
@@ -133,7 +135,10 @@ const ProjectWorksPage = () => {
 
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => {
-            const updated = { ...prev, [key]: value };
+            const updated = {
+ ...prev,
+[key]: value 
+};
             if (key === 'project_location') {
                 updated.manager = '';
             }
