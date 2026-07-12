@@ -31,18 +31,18 @@ jobs:
             deploy() {
               export NVM_DIR="$HOME/.nvm"
               [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-              cd /root/hrm.tclinformatix
-              git pull origin production_hrm
+              cd /root/test-projects/nexora
+              git pull origin test_production_erp
               npm ci
               npm run build
-              pm2 reload hrm.tclinformatix
-              echo "Client deployment complete!"
+              pm2 reload test-nexora
+              echo "Client Test deployment complete!"
             }
 
             until deploy; do
               ATTEMPT=$((ATTEMPT + 1))
               if [ "$ATTEMPT" -ge "$MAX_RETRIES" ]; then
-                echo "All $MAX_RETRIES attempts failed. Deployment aborted."
+                echo "All $MAX_RETRIES attempts failed. Client Test Deployment aborted."
                 exit 1
               fi
               echo "Attempt $ATTEMPT failed. Retrying in 10 minutes..."
