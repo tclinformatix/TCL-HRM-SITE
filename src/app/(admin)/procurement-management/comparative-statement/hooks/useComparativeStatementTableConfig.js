@@ -10,8 +10,9 @@ export const useComparativeStatementTableConfig = ({ setSelectedRecord, recordHi
         label: 'CS No',
         width: '240px',
         underlineOnHover: true,
+        copyable: true,
         render: (value) => (
-          <span className="fw-semibold font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
+          <span className="text-secondary font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
             {value ?? '—'}
           </span>
         ),
@@ -20,6 +21,7 @@ export const useComparativeStatementTableConfig = ({ setSelectedRecord, recordHi
         key: 'rfq_no',
         label: 'RFQ No',
         width: '200px',
+        copyable: true,
         render: (value) => (
           <span className="font-monospace fs-14 text-dark text-wrap text-break d-block" style={{ width: '200px' }}>
             {value ?? '—'}

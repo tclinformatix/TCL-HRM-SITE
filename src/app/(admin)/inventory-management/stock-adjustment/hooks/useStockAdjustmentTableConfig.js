@@ -15,8 +15,9 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       label: 'Adjustment No',
       underlineOnHover: true,
       width: 160,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
           {value || '—'}
         </div>
       ),

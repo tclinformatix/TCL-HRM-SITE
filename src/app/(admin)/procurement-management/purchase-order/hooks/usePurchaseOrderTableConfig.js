@@ -17,7 +17,7 @@ export const usePurchaseOrderTableConfig = ({
         whiteSpace: 'normal',
         width: 190,
         render: (value) => (
-          <span className="po-no-link fw-semibold cursor-pointer font-monospace fs-14 text-wrap d-inline-block">
+          <span className="po-no-link text-secondary cursor-pointer font-monospace fs-14 text-wrap d-inline-block">
             {value ?? '—'}
           </span>
         ),
@@ -27,9 +27,10 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Requisition No',
         whiteSpace: 'normal',
         width: 140,
+        copyable: true,
         render: (value, row) => {
           const v = row.requisition_no || value || '—'
-          return <span className="font-monospace fs-13 text-wrap d-inline-block">{v}</span>
+          return <span className="font-monospace fs-14 text-wrap d-inline-block">{v}</span>
         },
       },
       {
@@ -37,9 +38,10 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Source RFQ',
         whiteSpace: 'normal',
         width: 150,
+        copyable: true,
         render: (value, row) => {
           const v = row.source_rfq_no || value || '—'
-          return <span className="font-monospace fs-13 text-wrap d-inline-block">{v}</span>
+          return <span className="font-monospace fs-14 text-wrap d-inline-block">{v}</span>
         },
       },
       {

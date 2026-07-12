@@ -3,6 +3,7 @@
 import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
+import CopyButton from '@/components/ui/CopyButton'
 
 export const useStockBalanceTableConfig = () => {
   const formatAmount = useCallback((value) => {
@@ -16,7 +17,7 @@ export const useStockBalanceTableConfig = () => {
       render: (value, record) => (
         <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
           <div className="fw-semibold text-dark lh-sm">{value || '—'}</div>
-          <div className="text-muted font-monospace fs-11 mt-0.5">
+          <div className="text-muted font-monospace fs-12 mt-0.5">
             SKU: {record.item_sku || '—'} <span className="text-muted-light mx-1">|</span> {record.item_category || 'Uncategorized'}
           </div>
         </div>
@@ -28,15 +29,20 @@ export const useStockBalanceTableConfig = () => {
       render: (value, record) => (
         <div className="text-wrap text-dark" style={{ minWidth: '160px', whiteSpace: 'normal' }}>
           <div className="fw-semibold lh-sm">{value || '—'}</div>
-          <div className="text-muted fs-11 mt-0.5">
-            Code: {record.warehouse_code || '—'} 
-            {(record.bin_code || record.batch_number) && (
-              <>
-                <span className="text-muted-light mx-1">|</span> 
-                {record.bin_code && `Bin: ${record.bin_code}`}
-                {record.bin_code && record.batch_number && ' / '}
-                {record.batch_number && `Batch: ${record.batch_number}`}
-              </>
+          <div className="text-muted fs-12 mt-0.5 d-flex align-items-center gap-1 justify-content-between">
+            <div>
+              Code: {record.warehouse_code || '—'} 
+              {(record.bin_code || record.batch_number) && (
+                <>
+                  <span className="text-muted-light mx-1">|</span> 
+                  {record.bin_code && `Bin: ${record.bin_code}`}
+                  {record.bin_code && record.batch_number && ' / '}
+                  {record.batch_number && `Batch: ${record.batch_number}`}
+                </>
+              )}
+            </div>
+            {record.warehouse_code && (
+              <CopyButton text={String(record.warehouse_code)} label="Warehouse Code" />
             )}
           </div>
         </div>
@@ -76,10 +82,10 @@ export const useStockBalanceTableConfig = () => {
       align: 'end',
       render: (value, record) => (
         <div className="text-end" style={{ minWidth: '140px' }}>
-          <div className="font-monospace text-primary fw-bold fs-13" title="Available to Promise (ATP)">
+          <div className="font-monospace text-primary fw-bold" title="Available to Promise (ATP)">
             ATP: {formatAmount(value)}
           </div>
-          <div className="text-muted font-monospace fs-11 mt-0.5">
+          <div className="text-muted font-monospace fs-12 mt-0.5">
             On Hand: {formatAmount(record.quantity)} <span className="text-muted-light mx-1">|</span> Res: {formatAmount(record.reserved_quantity)}
           </div>
         </div>
@@ -94,7 +100,7 @@ export const useStockBalanceTableConfig = () => {
           <div className="font-monospace text-dark fw-bold">
             {formatAmount(value)}
           </div>
-          <div className="text-muted font-monospace fs-11 mt-0.5">
+          <div className="text-muted font-monospace fs-12 mt-0.5">
             Avg Cost: {formatAmount(record.average_unit_cost)}
           </div>
         </div>

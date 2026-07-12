@@ -15,8 +15,9 @@ export const useOpeningStockTableConfig = ({ onView, onHistory, onDelete }) => {
       label: 'Opening No',
       underlineOnHover: true,
       width: 180,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '160px' }}>
           {value || '—'}
         </div>
       ),

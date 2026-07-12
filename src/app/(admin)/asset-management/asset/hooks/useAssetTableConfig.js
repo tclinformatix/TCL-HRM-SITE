@@ -17,10 +17,11 @@ export const useAssetTableConfig = ({
       {
         key: 'asset_code',
         label: 'Code',
+        copyable: true,
         render: (value) => (
-          <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal fs-14 font-monospace">
+          <div className="text-wrap text-secondary font-monospace">
             {value ?? '—'}
-          </Badge>
+          </div>
         ),
       },
       {

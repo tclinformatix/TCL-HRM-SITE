@@ -9,8 +9,9 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'GRN No',
         underlineOnHover: true,
         width: 140,
+        copyable: true,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),
@@ -19,6 +20,7 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         key: 'po_no',
         label: 'PO No',
         width: 140,
+        copyable: true,
         render: (value) => (
           <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
