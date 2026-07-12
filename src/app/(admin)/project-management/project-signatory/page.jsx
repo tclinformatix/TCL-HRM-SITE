@@ -91,7 +91,6 @@ const ProjectSignatoryPage = () => {
         pageSize,
         searchText,
         setSearchText,
-        patchUrl,
         activeFilters,
         handleFilterChange,
         handleClearFilters,
@@ -182,7 +181,7 @@ const ProjectSignatoryPage = () => {
     }), [pageNo, totalPages, totalRecords]);
 
     useEffect(() => {
-        if (activeFilters.project && !initLoading) {
+        if (!initLoading) {
             fetchItems(activeFilters.project, pageNo, pageSize, activeFilters);
         }
     }, [activeFilters.project, pageNo, pageSize, activeFilters, fetchItems, initLoading]);
@@ -403,7 +402,7 @@ const ProjectSignatoryPage = () => {
                     </InfoAlert>
                 )}
 
-                <SmartTableSection
+                 <SmartTableSection
                     title="Project Signatories List"
                     company={company}
                     data={itemsList}
@@ -416,11 +415,6 @@ const ProjectSignatoryPage = () => {
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}
-                    onPageSizeChange={(sz) => patchUrl({
-                        page_size: String(sz),
-                        page: "1" 
-                    })}
-                    onPageChange={(p) => patchUrl({ page: String(p) })}
                     onRowClick={(r) => {
                         if (can.view) {
                             openView(r);

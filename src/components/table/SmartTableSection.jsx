@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
@@ -47,13 +48,17 @@ const SmartTableSection = ({
   columns = [],
   actions = [],
   searchPlaceholder = 'Search...',
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+    currentPage: 1,
+    totalPage: 1,
+    totalRecords: 0,
+  },
   tableLoading = false,
   searchText = '',
   onSearchChange,
   pageSize = 20,
-  onPageSizeChange = () => { },
-  onPageChange = () => { },
+  onPageSizeChange,
+  onPageChange,
   company = '',
   onRowClick = () => { },
   emptyText = 'No records found.',
@@ -76,6 +81,16 @@ const SmartTableSection = ({
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
+  const patchUrl = useUrlFilter()
+
+  const handlePageChange = onPageChange || ((p) => patchUrl({ page: String(p) }))
+  const handlePageSizeChange =
+    onPageSizeChange ||
+    ((size) =>
+      patchUrl({
+        page_size: String(size),
+        page: '1',
+      }))
 
   const defaultLabel = (() => {
     // 1. Try to find the label from MENU_ITEMS matching the current pathname
@@ -135,7 +150,10 @@ const SmartTableSection = ({
         e.stopPropagation()
         toggleCollapsed()
       }}
-      style={{ width: 24, height: 24 }}
+      style={{
+        width: 24,
+        height: 24,
+      }}
     >
       <IconifyIcon
         icon={isCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
@@ -212,9 +230,9 @@ const SmartTableSection = ({
           </small>
           <PaginationBar
             info={pagination}
-            onPage={onPageChange}
+            onPage={handlePageChange}
             pageSize={pageSize}
-            onPageSizeChange={onPageSizeChange}
+            onPageSizeChange={handlePageSizeChange}
           />
         </div>
       )}
