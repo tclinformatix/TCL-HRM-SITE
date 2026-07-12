@@ -17,13 +17,26 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
 
   const { bg, text, icon } = getStatus(layerStatus)
 
+  const isLayerActive = employeeList.some(
+    (emp) => emp.can_approve === true ||
+             emp.can_reject === true ||
+             emp.can_override_approve === true ||
+             emp.can_override_reject === true
+  )
+  const isInactivePending = layerStatus === 'Pending' && !isLayerActive
+  const leftBorderColor = isInactivePending ? 'var(--bs-secondary)' : `var(--bs-${bg})`
+
   return (
-    <div className="border rounded-3 overflow-auto">
-      <div className={`d-flex align-items-center justify-content-between px-3 py-2 bg-${bg} bg-opacity-10 border-bottom`}>
+    <div className="border rounded-3 overflow-auto" style={{ borderLeft: `4px solid ${leftBorderColor}` }}>
+      <div className="d-flex align-items-center justify-content-between px-3 py-2 bg-body border-bottom">
         <span className="fw-semibold d-flex align-items-center gap-2" style={{ fontSize: 13 }}>
           <span
-            className={`rounded-circle bg-${bg} text-${text} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
-            style={{ width: 22, height: 22, fontSize: 11 }}>
+            className="rounded-circle bg-body-secondary text-secondary border d-flex align-items-center justify-content-center fw-bold flex-shrink-0"
+            style={{
+              width: 22,
+              height: 22,
+              fontSize: 11,
+            }}>
             {seq}
           </span>
           Layer {seq}
@@ -36,7 +49,9 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
         </Badge>
       </div>
 
-      <div className="px-3 py-2 d-flex flex-column gap-1">
+      <div
+        className="px-3 py-2 d-flex flex-column gap-1"
+        style={{ opacity: isInactivePending ? 0.65 : 1 }}>
         {employeeList.map((emp) => (
           <EmployeeRow
             key={emp.sequence_approver_informtion?.id ?? emp.pk}
