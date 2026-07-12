@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 import { formatAmount } from '@/utils/numberFormatter'
 
 const sevColor = (s) => {
@@ -49,7 +48,6 @@ export const useNcrTableConfig = ({ can, utilsData, onView, onHistory, onDisposi
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     [utilsData]

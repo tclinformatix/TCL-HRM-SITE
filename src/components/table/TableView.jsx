@@ -321,7 +321,8 @@ const TableView = ({
               (col.key.toLowerCase().endsWith('status') ||
                 col.key.toLowerCase() === 'status_display' ||
                 col.key.toLowerCase() === 'is_active' ||
-                col.key.toLowerCase() === 'active')
+                col.key.toLowerCase() === 'active' ||
+                col.key.toLowerCase() === 'is_current')
             ) {
               cellContent = <StatusBadge value={value} status_display={record?.status_display} />
             } else {

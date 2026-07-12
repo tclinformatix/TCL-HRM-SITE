@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useEscalationTableConfig = ({
   can,
@@ -125,7 +124,6 @@ export const useEscalationTableConfig = ({
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />
       }
     ],
     [employeeOptions, meetingOptions, portfolioOptions, programOptions, onView]

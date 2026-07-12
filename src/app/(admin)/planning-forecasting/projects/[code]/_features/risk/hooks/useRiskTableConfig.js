@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 const scoreVariant = (s) => (s >= 15 ? 'danger' : s >= 8 ? 'warning' : s > 0 ? 'success' : 'secondary')
 
@@ -55,7 +54,6 @@ export const useRiskTableConfig = ({ can, onView, onAssess, onResponses, onEdit,
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     []

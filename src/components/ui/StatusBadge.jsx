@@ -38,6 +38,7 @@ const STATUS_VARIANTS = {
   assigned: 'primary',
   sent_to_vendor: 'primary',
   po_created: 'primary',
+  inspected: 'primary',
 
   // Awaiting action
   submitted: 'warning',
@@ -79,6 +80,7 @@ const STATUS_VARIANTS = {
   partially_billed: 'info',
   rfq: 'info',
   viewed: 'info',
+  pending_inspection: 'info',
 
   // Bad / blocked
   rejected: 'danger',
@@ -95,6 +97,7 @@ const STATUS_VARIANTS = {
   released: 'dark',
   resolved: 'dark',
   archived: 'dark',
+  reversed: 'dark',
 }
 
 const CUSTOM_LABELS = {
@@ -118,6 +121,9 @@ const CUSTOM_LABELS = {
   published: 'Published',
   deleted: 'Deleted',
   inactive: 'Inactive',
+  pending_inspection: 'Pending Inspection',
+  inspected: 'Inspected',
+  reversed: 'Reversed',
 }
 
 const prettify = (v) => {

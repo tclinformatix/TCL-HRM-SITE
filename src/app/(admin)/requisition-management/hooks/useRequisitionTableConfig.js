@@ -89,7 +89,6 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
       {
         key: 'status_display',
         label: 'Status',
-        render: (v, r) => <Badge bg={STATUS_COLORS[r.requisition_status] ?? 'secondary'}>{v || '—'}</Badge>,
       },
     ],
     [],

@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useAssumptionTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -20,7 +19,6 @@ export const useAssumptionTableConfig = ({ can, onEdit, onDelete, onHistory }) =
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     []

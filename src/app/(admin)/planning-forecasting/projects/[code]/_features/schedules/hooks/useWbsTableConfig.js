@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useWbsTableConfig = ({
   isLocked,
@@ -66,7 +65,6 @@ export const useWbsTableConfig = ({
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     [formatDate]

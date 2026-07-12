@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useConstraintTableConfig = ({ can, onEdit, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -42,7 +41,6 @@ export const useConstraintTableConfig = ({ can, onEdit, onDelete, onHistory }) =
       {
         key: 'status',
         label: 'Status',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     []
