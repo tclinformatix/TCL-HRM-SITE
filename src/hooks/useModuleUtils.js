@@ -184,6 +184,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
             })
             return nextData
           })
+        } else {
           // Trigger grouped API request
           ;(async () => {
             try {
