@@ -37,6 +37,7 @@ const ProjectSignatoryPage = () => {
     // 2. Utils Loader
     const [company, setCompany] = useState("");
 
+
     const {
         initLoading,
         companies = [],
@@ -47,9 +48,11 @@ const ProjectSignatoryPage = () => {
         {
             companies: [],
             projects: {
-            paginated: true,
-            default: [],
-            deps: [company] 
+                paginated: true,
+                default: [],
+                deps: [company],
+                singularKey: 'project',
+                searchParam: 'project_search',
             },
             employees: {
                 paginated: true,
@@ -117,6 +120,7 @@ const ProjectSignatoryPage = () => {
         handleCompanyChange(newCompanyId);
         setSelectedProject(null);
     }, [handleCompanyChange]);
+
 
 
     // 4. Fetch Paginated List
