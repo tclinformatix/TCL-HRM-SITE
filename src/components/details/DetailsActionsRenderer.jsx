@@ -28,7 +28,7 @@ export default function DetailsActionsRenderer({
   id,
   modelName = '',
   actions = ['submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history', 'revise'],
-  
+
   onWorkflowSuccess,
   enableWorkflow,
   requireReversalReason = true,
@@ -469,7 +469,7 @@ export default function DetailsActionsRenderer({
             size={size}
             onClick={handleExportPdf}
             loading={exportingPdf}
-            icon="solar:file-download-broken"
+            icon="solar:download-minimalistic-broken"
           >
             <span>Export PDF</span>
           </AppButton>
@@ -485,7 +485,7 @@ export default function DetailsActionsRenderer({
             size={size}
             onClick={handleExportExcel}
             loading={exportingExcel}
-            icon="solar:file-download-broken"
+            icon="solar:download-minimalistic-broken"
           >
             <span>Export Excel</span>
           </AppButton>

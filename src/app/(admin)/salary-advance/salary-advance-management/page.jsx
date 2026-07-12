@@ -2947,7 +2947,7 @@ const SalaryAdvanceManagementPage = () => {
                                     </>
                                 ) : (
                                     <>
-                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
                                         Export Excel
                                     </>
                                 )}
