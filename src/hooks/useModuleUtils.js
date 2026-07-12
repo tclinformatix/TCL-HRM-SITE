@@ -83,7 +83,10 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
       
       const fetcherName = `fetch${field.charAt(0).toUpperCase()}${field.slice(1)}`
       paginatedFetchers[fetcherName] = async (search, page) => {
-        if (!selectedCompany) return { results: [], next: null }
+        if (!selectedCompany) return {
+ results: [],
+next: null 
+}
         const params = {
           [singularKey]: 'true',
           [searchParam]: search,
@@ -106,17 +109,29 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     const keepIf = isObject ? cfg.keepIf : undefined
 
     if (!deps || deps.length === 0) {
-      mountFields.push({ field, key: apiKey, default: defaultValue })
+      mountFields.push({
+ field,
+key: apiKey,
+default: defaultValue 
+})
     } else {
       // Group fields sharing the exact same dependency array to prevent duplicate API requests
       let group = depGroups.find(
         (g) => g.deps.length === deps.length && g.deps.every((val, i) => val === deps[i])
       )
       if (!group) {
-        group = { deps, fields: [] }
+        group = {
+ deps,
+fields: [] 
+}
         depGroups.push(group)
       }
-      group.fields.push({ field, key: apiKey, default: defaultValue, keepIf })
+      group.fields.push({
+ field,
+key: apiKey,
+default: defaultValue,
+keepIf 
+})
     }
   })
 
@@ -127,7 +142,9 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     let active = true
     ;(async () => {
       try {
-        const utils = await fetchUtilsFnRef.current()
+        const utils = useParamsObject
+          ? await fetchUtilsFnRef.current({ static: 'true' })
+          : await fetchUtilsFnRef.current()
         if (!active) return
 
         setData((prev) => {
@@ -184,6 +201,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
             })
             return nextData
           })
+        } else {
           // Trigger grouped API request
           ;(async () => {
             try {
@@ -199,7 +217,10 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
                     params[dep] = 'true'
                   }
                 } else if (dep && typeof dep === 'object') {
-                  params = { ...params, ...dep }
+                  params = {
+ ...params,
+...dep 
+}
                   if (dep.static === 'true') {
                     isStatic = true
                   }

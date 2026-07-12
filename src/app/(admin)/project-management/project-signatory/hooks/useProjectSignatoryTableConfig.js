@@ -1,0 +1,111 @@
+import { useMemo } from "react";
+import { Badge } from "react-bootstrap";
+import formatDateText from "@/utils/formatDateText";
+
+export const useProjectSignatoryTableConfig = ({
+    can,
+    openView,
+    openEdit,
+    setSelectedLayer,
+    setShowDelete,
+    setShowRecordHistory,
+}) => {
+    const columns = useMemo(() => [
+        {
+            key: "name",
+            label: "Layer Name",
+            underlineOnHover: true,
+            render: (value) => (
+                <span className="fw-medium text-dark">
+                    {value || "—"}
+                </span>
+            ),
+        },
+        {
+            key: "project",
+            label: "Project Code",
+            render: (value) => (
+                <span className="font-monospace fs-13 text-secondary">
+                    {value || "—"}
+                </span>
+            ),
+        },
+        {
+            key: "project_name",
+            label: "Project Name",
+            render: (value) => (
+                <span className="text-muted">
+                    {value || "—"}
+                </span>
+            ),
+        },
+        {
+            key: "layer_number",
+            label: "Layer",
+            align: "center",
+            render: (val) => <Badge bg="primary" className="fs-6">Layer {val}</Badge>,
+        },
+        {
+            key: "signatories_count",
+            label: "Signatories",
+            align: "center",
+            render: (val, row) => {
+                const count = val ?? (Array.isArray(row.signatories) ? row.signatories.length : 0);
+                return <Badge bg="success" className="fs-6">{count}</Badge>;
+            },
+        },
+        {
+            key: "created_at",
+            label: "Created At",
+            align: "center",
+            render: formatDateText,
+        },
+    ], []);
+
+    const actions = useMemo(() => [
+        {
+            key: "view",
+            label: "View Details",
+            icon: "solar:eye-broken",
+            variant: "soft-info",
+            visible: can.view,
+            onClick: openView,
+        },
+        {
+            key: "edit",
+            label: "Edit",
+            icon: "solar:pen-2-broken",
+            variant: "soft-warning",
+            visible: can.update,
+            onClick: openEdit,
+        },
+        {
+            key: "delete",
+            label: "Delete",
+            icon: "solar:trash-bin-trash-broken",
+            variant: "soft-danger",
+            visible: can.delete,
+            onClick: (record) => {
+                setSelectedLayer(record);
+                setShowDelete(true);
+            },
+        },
+        {
+            key: "history",
+            label: "View History",
+            icon: "solar:history-broken",
+            variant: "soft-secondary",
+            visible: can.auditView,
+            onClick: (record) => {
+                setSelectedLayer(record);
+                setShowRecordHistory(true);
+            },
+        },
+    ], [can, openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
+
+    return {
+        columns,
+        actions,
+    };
+};
+

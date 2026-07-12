@@ -22,6 +22,7 @@ const SearchableCheckboxList = ({
   required = false,
   emptyText = 'No options available',
   labelText = '',
+  onSearchChange = null,
 }) => {
   const [search, setSearch] = useState('')
 
@@ -147,14 +148,25 @@ const SearchableCheckboxList = ({
           className="search-box-input"
           placeholder={placeholder}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value
+            setSearch(val)
+            if (onSearchChange) {
+              onSearchChange(val)
+            }
+          }}
           disabled={disabled}
         />
         {search && (
           <button
             type="button"
             className="search-box-clear"
-            onClick={() => setSearch('')}
+            onClick={() => {
+              setSearch('')
+              if (onSearchChange) {
+                onSearchChange('')
+              }
+            }}
             disabled={disabled}
           >
             <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
