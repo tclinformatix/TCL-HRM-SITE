@@ -15,7 +15,7 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
 import { workBreakdownApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
-import WorkBreakdownTableSection from './components/WorkBreakdownTableSection';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkBreakdownTableConfig } from './hooks/useWorkBreakdownTableConfig';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { showToast } from '@/utils/toast';
@@ -221,7 +221,6 @@ const WorkBreakdownPage = () => {
 
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useWorkBreakdownTableConfig({
-        can,
         onView: (row) => {
             router.push(`/project-management/work-breakdown/${row.id}?company=${company}`);
         },
@@ -281,19 +280,23 @@ const WorkBreakdownPage = () => {
                             utilsLoading={utilsLoading}
                         />
 
-                        <WorkBreakdownTableSection
-                            company={company}
-                            workBreakdowns={workBreakdowns}
+                        <SmartTableSection
+                            data={workBreakdowns}
                             columns={columns}
                             actions={actions}
+                            can={can}
+                            searchPlaceholder="Search by name, code, worktype..."
                             pagination={pagination}
                             tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
                             pageSize={pageSize}
                             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
+                            company={company}
                             onRowClick={(row) => router.push(`/project-management/work-breakdown/${row.id}?company=${company}`)}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
+                            emptyText="No work breakdowns found for this company. Create the first one."
+                            selectCompanyText="Select a company to load work breakdowns."
                         />
                     </Col>
                 </Row>

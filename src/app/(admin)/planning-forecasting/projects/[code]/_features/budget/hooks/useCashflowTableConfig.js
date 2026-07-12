@@ -34,14 +34,10 @@ export const useCashflowTableConfig = ({
     () => [
       {
         key: 'history',
-        label: 'View Bucket Audit History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => openHistory(() => cashflowApi.bucketHistory(record.id), `Bucket History: ${record.bucket_date}`),
       },
     ],
-    [can.auditView, openHistory, cashflowApi]
+    [openHistory, cashflowApi]
   )
 
   return { columns, actions }

@@ -36,9 +36,21 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  reopenRequisition: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/reopen-requisition/`, {
+      method: 'POST',
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   deleteRequisition: (id) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/delete-requisition/`, {
       method: 'DELETE',
+      headers: getHeaders(),
+    }).then(handleResponse),
+
+  refreshBudgetSnapshot: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/refresh-budget-snapshot/`, {
+      method: 'POST',
       headers: getHeaders(),
     }).then(handleResponse),
 
@@ -65,6 +77,51 @@ export const detailsApi = {
       headers: {
         Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
       },
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))
+      throw new Error(error.error || error.detail || 'Failed to export Excel')
+    }
+    return response.blob()
+  },
+
+  // ─── Item Requisition History ─────────────────────────────────────────────
+  /** Aggregated totals + filter facets for the item history view. */
+  fetchItemHistorySummary: (params = {}) => {
+    const qs = new URLSearchParams()
+    Object.entries(params).forEach(([k, v]) => {
+      if (v != null && v !== '') qs.set(k, String(v))
+    })
+    return fetch(
+      `${API_BASE}/api/requisition-management/requisition-management-utils/item-history-summary/?${qs}`,
+      { headers: getHeaders() },
+    ).then(handleResponse)
+  },
+
+  _historyExportUrl: (kind, params = {}) => {
+    const qs = new URLSearchParams()
+    Object.entries(params).forEach(([k, v]) => {
+      if (v != null && v !== '') qs.set(k, String(v))
+    })
+    return `${API_BASE}/api/requisition-management/item-requisition-history-export/${kind}/?${qs}`
+  },
+
+  /** PDF blob for the item history report (served inline — caller opens it in a new tab). */
+  exportItemHistoryPdf: async (params = {}) => {
+    const response = await fetch(detailsApi._historyExportUrl('pdf', params), {
+      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
+      throw new Error(error.error || error.detail || 'Failed to export PDF')
+    }
+    return response.blob()
+  },
+
+  /** Excel blob for the item history report (caller triggers a download). */
+  exportItemHistoryExcel: async (params = {}) => {
+    const response = await fetch(detailsApi._historyExportUrl('excel', params), {
+      headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` },
     })
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))

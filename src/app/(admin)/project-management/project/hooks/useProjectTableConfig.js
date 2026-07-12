@@ -3,7 +3,6 @@ import { truncateText } from '@/utils/text';
 import { formatAmount } from '@/utils/numberFormatter';
 
 export const useProjectTableConfig = ({
-    can,
     onView,
     onDelete,
     onHistory,
@@ -88,29 +87,18 @@ export const useProjectTableConfig = ({
             {
                 key: 'view',
                 label: 'Project Works',
-                icon: 'solar:eye-broken',
-                variant: 'soft-info',
-                visible: true,
                 onClick: onView,
             },
             {
                 key: 'delete',
-                label: 'Delete',
-                icon: 'solar:trash-bin-trash-broken',
-                variant: 'soft-danger',
-                visible: can.delete,
                 onClick: onDelete,
             },
             {
                 key: 'history',
-                label: 'View History',
-                icon: 'solar:history-broken',
-                variant: 'soft-secondary',
-                visible: can.auditView,
                 onClick: onHistory,
             },
-        ].filter(action => action.visible !== false),
-        [can.delete, can.auditView, onView, onDelete, onHistory]
+        ],
+        [onView, onDelete, onHistory]
     );
 
     return { columns, actions };

@@ -1024,6 +1024,13 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
+      {
+        key: 'portfolio-hierarchy',
+        label: 'Portfolio Hierarchy',
+        url: '/inventory-management/portfolio-hierarchy',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
     ],
   },
   {
@@ -1261,6 +1268,7 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+
     ],
   },
   {

@@ -16,7 +16,7 @@ import { useModal } from '@/hooks/useModalView';
 import { workTypeApi } from './utils/workTypeApi';
 import WorkTypeFilters from './components/WorkTypeFilters';
 import CreateWorkTypeModal from './components/CreateWorkTypeModal';
-import WorkTypeTableSection from './components/WorkTypeTableSection';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { showToast } from '@/utils/toast';
@@ -183,7 +183,6 @@ const WorkTypePage = () => {
 
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useWorkTypeTableConfig({
-        can,
         onView: (row) => {
             router.push(`/project-management/work-type/${row.id}?company=${company}`);
         },
@@ -226,19 +225,23 @@ const WorkTypePage = () => {
                             utilsLoading={initLoading}
                         />
 
-                        <WorkTypeTableSection
-                            company={company}
-                            workTypes={workTypes}
+                        <SmartTableSection
+                            data={workTypes}
                             columns={columns}
                             actions={actions}
+                            can={can}
+                            searchPlaceholder="Search by work type..."
                             pagination={pagination}
                             tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
                             pageSize={pageSize}
                             onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
+                            company={company}
                             onRowClick={(row) => router.push(`/project-management/work-type/${row.id}?company=${company}`)}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
+                            emptyText="No work types found for this company. Create the first one."
+                            selectCompanyText="Select a company to load work types."
                         />
                     </Col>
                 </Row>

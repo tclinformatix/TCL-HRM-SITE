@@ -11,52 +11,57 @@ const STATUS_COLORS = {
   RECIEVED: 'primary',
 }
 
-const fmtDate = (v) => (v ? new Date(v).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' }) : '—')
+const statusVariant = (row) => {
+  const code = (row.requisition_status_code || row.requisition_status || '').toString().toUpperCase()
+  return STATUS_COLORS[code] ?? 'secondary'
+}
 
-export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
+export const useItemRequisitionHistoryTableConfig = () => {
   const columns = useMemo(
     () => [
       {
         key: 'requisition_no',
         label: 'Requisition No.',
         underlineOnHover: true,
-        width: '120px',
+        width: '130px',
         render: (v) => <span className="fw-semibold">{v || '—'}</span>,
       },
       {
-        key: 'project_name',
-        label: 'Project',
-        width: 130,
+        key: 'project_work_id',
+        label: 'Project Work',
+        width: '150px',
         render: (v, r) => (
           <span>
-            <span className="fw-medium">{v || '—'}</span>
-            {r.project_short_name && <span className="d-block text-muted small">{r.project_short_name}</span>}
+            <span className="fw-medium">{r.project_work_name || v || '—'}</span>
+            {r.project_work_name && v && <span className="d-block text-muted small">{v}</span>}
           </span>
         ),
       },
       {
         key: 'boq_title',
         label: 'BOQ Item',
-        width: '120px',
+        width: '150px',
+        whiteSpace: 'normal',
         render: (v) => v || '—',
       },
       {
         key: 'budget_title',
         label: 'Budgeting Item',
-        width: '120px',
+        width: '150px',
+        whiteSpace: 'normal',
         render: (v) => v || '—',
       },
       {
         key: 'requisition_quantity',
         label: 'Quantity',
         align: 'end',
-        width: '100px',
+        width: '110px',
         render: (v, r) => {
           const qty = formatAmount(v ?? 0)
           const symbol = r.unit_symbol || r.unit_name || ''
           return (
-            <span>
-              {qty} {symbol && <small className="text-muted">({symbol})</small>}
+            <span className="fw-semibold">
+              {qty} {symbol && <small className="text-muted fw-normal">({symbol})</small>}
             </span>
           )
         },
@@ -65,25 +70,22 @@ export const useItemRequisitionHistoryTableConfig = ({ onViewDetails }) => {
         key: 'unit_price',
         label: 'Unit Price',
         align: 'end',
-        width: '90px',
-        render: (v) => {
-          return <span className="text-secondary font-monospace">{formatAmount(v)}</span>
-        },
+        width: '100px',
+        render: (v) => <span className="text-secondary font-monospace">{formatAmount(v)}</span>,
       },
       {
         key: 'line_total',
         label: 'Total',
         align: 'end',
-        width: '100px',
-        render: (v) => {
-          return <span className="text-dark font-monospace">{formatAmount(v)}</span>
-        },
+        width: '110px',
+        render: (v) => <span className="text-dark fw-semibold font-monospace">{formatAmount(v)}</span>,
       },
       {
         key: 'requisition_status',
         label: 'Status',
-        width: '80px',
-        render: (v) => <Badge bg={STATUS_COLORS[v] ?? 'secondary'}>{v || '—'}</Badge>,
+        width: '110px',
+        align: 'center',
+        render: (v, r) => <Badge bg={statusVariant(r)}>{v || '—'}</Badge>,
       },
     ],
     [],

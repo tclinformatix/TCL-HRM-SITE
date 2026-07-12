@@ -319,6 +319,7 @@ export default function MeetingDetailPage() {
                         data={actionItems}
                         columns={actionItemColumns}
                         actions={actionItemActions}
+                        can={can}
                         emptyText="No action items registered for this meeting."
                         bordered
                         showSerial={false}

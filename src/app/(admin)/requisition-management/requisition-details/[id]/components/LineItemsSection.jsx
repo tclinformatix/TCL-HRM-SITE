@@ -21,9 +21,9 @@ const TH = ({ children, align = 'start', style }) => (
   </th>
 )
 
-// Columns: Select, #, Type, Project Work, Item, Budget Qty, Total Committed Qty,
-// Remaining Qty on Req Date, Req Qty, Unit, Unit Price, Total, Remarks, Actions = 14
-const COL_COUNT = 14
+// Columns: Select, #, Type, Project Work, Item, Budget Qty, Req Qty, Total Committed Qty,
+// Remaining Qty on Req Date, Unit Price, Total, Remarks, Actions = 13
+const COL_COUNT = 13
 
 // ── Data row ──────────────────────────────────────────────────────────────────
 const DataRow = ({
@@ -41,7 +41,13 @@ const DataRow = ({
   onToggleSelect,
   selectionMode,
 }) => (
-  <tr className={selectionMode === 'summary' && !canSelect ? 'added-row' : ''} style={{ verticalAlign: 'middle' }}>
+  <tr
+    className={[
+      selectionMode === 'summary' && !canSelect ? 'added-row' : '',
+      item.is_over_budget ? 'over-budget-row' : '',
+    ].filter(Boolean).join(' ')}
+    title={item.is_over_budget ? `Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}` : undefined}
+    style={{ verticalAlign: 'middle' }}>
     {selectionMode && (
       <td className="text-center" style={{ width: 36 }}>
         <div className="form-check m-0 d-flex justify-content-center" title={selectionMode === 'summary' && !canSelect ? 'Already added to daily summary' : undefined}>
@@ -97,25 +103,42 @@ const DataRow = ({
     <td className="text-end">
       <small className="text-muted">
         <Num v={item.boq_planned_quantity} />
+        {item.boq_planned_quantity != null && item.unit_symbol && (
+          <span className="text-muted ms-1" style={{ fontSize: '0.72rem' }}>{item.unit_symbol}</span>
+        )}
       </small>
     </td>
     <td className="text-end">
-      <span className="fw-medium" style={{ fontSize: '0.83rem' }}>
+      <span className={`fw-medium ${item.is_over_budget ? 'text-danger' : ''}`} style={{ fontSize: '0.83rem' }}>
         {item.requisition_quantity}
       </span>
+      {item.unit_symbol && (
+        <span className="text-muted ms-1" style={{ fontSize: '0.72rem' }}>{item.unit_symbol}</span>
+      )}
+      {item.is_over_budget && (
+        <IconifyIcon
+          icon="solar:danger-triangle-bold"
+          className="text-danger ms-1"
+          title={`Over budget${item.over_budget_by != null ? ` by ${item.over_budget_by}` : ''}`}
+          style={{ fontSize: '0.9rem', verticalAlign: 'middle' }}
+        />
+      )}
     </td>
     <td className="text-center">
       <small className="text-muted">
         <Num v={item.total_committed_quantity_on_requisition_date} />
+        {item.total_committed_quantity_on_requisition_date != null && item.unit_symbol && (
+          <span className="text-muted ms-1" style={{ fontSize: '0.72rem' }}>{item.unit_symbol}</span>
+        )}
       </small>
     </td>
     <td className="text-center">
       <small className="text-muted">
         <Num v={item.remaining_quantity_on_requisition_date} />
+        {item.remaining_quantity_on_requisition_date != null && item.unit_symbol && (
+          <span className="text-muted ms-1" style={{ fontSize: '0.72rem' }}>{item.unit_symbol}</span>
+        )}
       </small>
-    </td>
-    <td>
-      <small className="text-muted">{item.unit_name || '—'}</small>
     </td>
     <td className="text-end">
       <small>{fmt(item.unit_price)}</small>
@@ -195,6 +218,8 @@ const LineItemsSection = ({
   setSelectionMode,
   canShowAddToSummary = false,
   canShowRaiseForPo = false,
+  onRefreshBudget,
+  canRefreshBudget = false,
 }) => {
   const isEmpty = !loading && lineItems.length === 0
   const selectAllRef = useRef(null)
@@ -263,6 +288,13 @@ const LineItemsSection = ({
                   ]}
                 />
 
+                {canRefreshBudget && (
+                  <AppButton variant="soft-secondary" size="sm" title="Refresh budget figures from current committed quantities" onClick={onRefreshBudget} style={{ whiteSpace: 'nowrap' }}>
+                    <IconifyIcon icon="solar:refresh-broken" className="fs-16 me-1" />
+                    Refresh Budget
+                  </AppButton>
+                )}
+
                 {canEdit && (
                   <AppButton variant="primary" size="sm" onClick={onAddItem} style={{ whiteSpace: 'nowrap' }}>
                     <IconifyIcon icon="solar:add-circle-broken" className="" />
@@ -329,7 +361,6 @@ const LineItemsSection = ({
                 <TH align="center" style={{ minWidth: 110, maxWidth: 130 }}>
                   Remaining Quantity on Requisition Date
                 </TH>
-                <TH style={{ minWidth: 70 }}>Unit</TH>
                 <TH align="end" style={{ minWidth: 90 }}>
                   Unit Price
                 </TH>
@@ -391,7 +422,7 @@ const LineItemsSection = ({
             {lineTotal != null && lineItems.length > 0 && (
               <tfoot>
                 <tr className="table-light">
-                  <td colSpan={selectionMode ? 11 : 10} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
+                  <td colSpan={selectionMode ? 10 : 9} className="text-end fw-semibold" style={{ fontSize: '0.85rem' }}>
                     Grand Total
                   </td>
                   <td className="text-end fw-semibold">{fmt(lineTotal)}</td>
@@ -403,6 +434,17 @@ const LineItemsSection = ({
         </div>
 
         <style jsx global>{`
+          /* Over-budget line item — tinted red so it stands out in the list */
+          .over-budget-row {
+            background-color: rgba(220, 53, 69, 0.07) !important;
+          }
+          .over-budget-row:hover {
+            background-color: rgba(220, 53, 69, 0.12) !important;
+          }
+          /* Keep the "added to summary" dimming precedence when both apply */
+          .over-budget-row.added-row {
+            background-color: rgba(220, 53, 69, 0.05) !important;
+          }
           /* Styling for rows already added to summary */
           .added-row {
             background-color: rgba(248, 249, 250, 0.45) !important;

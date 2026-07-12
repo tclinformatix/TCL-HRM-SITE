@@ -13,6 +13,7 @@ export const useBoqDetailTableConfig = ({
     onCreateBudget,
     openDeleteModal,
     openRecordHistory,
+    onExportPdf,
     router,
 }) => {
     const columns = useMemo(() => [
@@ -128,6 +129,14 @@ export const useBoqDetailTableConfig = ({
 
     const actions = useMemo(() => [
         {
+            key: 'export-pdf',
+            label: 'Export PDF',
+            icon: 'solar:file-download-broken',
+            variant: 'soft-info',
+            visible: uiPermissions.canExport,
+            onClick: onExportPdf,
+        },
+        {
             key: 'edit',
             label: 'Edit',
             icon: 'solar:pen-2-broken',
@@ -169,7 +178,7 @@ export const useBoqDetailTableConfig = ({
             visible: uiPermissions.canAuditView,
             onClick: openRecordHistory,
         },
-    ].filter(action => action.visible !== false), [uiPermissions, companyId, boqHeaderId, router, openEditModal, onCreateBudget, openDeleteModal, openRecordHistory]);
+    ].filter(action => action.visible !== false), [uiPermissions, companyId, boqHeaderId, router, openEditModal, onCreateBudget, openDeleteModal, openRecordHistory, onExportPdf]);
 
     return { columns, actions };
 };

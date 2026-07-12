@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -135,7 +135,6 @@ const BinLocationPage = () => {
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
   const { columns, actions, searchPlaceholder } = useBinLocationTableConfig({
-    can,
     onView: (row) => {
       router.push(`/inventory-management/bin-location/${row.id}?company=${company}`)
     },
@@ -180,6 +179,7 @@ const BinLocationPage = () => {
               data={binLocations}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

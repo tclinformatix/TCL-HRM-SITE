@@ -25,7 +25,6 @@ const formatDate = (date) => {
 }
 
 export const useMyAssetReturnRequestTableConfig = ({
-  can,
   onDelete,
   onView,
   onHistory,
@@ -104,29 +103,19 @@ export const useMyAssetReturnRequestTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
         visibleWhen: (row) => row.status?.toUpperCase() === 'PENDING',
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'Request History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         onClick: onHistory,
       },
     ],
-    [can.delete, onDelete, onView, onHistory],
+    [onDelete, onView, onHistory],
   )
 
   return { columns, actions }

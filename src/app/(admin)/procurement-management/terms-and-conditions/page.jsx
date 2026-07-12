@@ -152,7 +152,6 @@ const TermsAndConditionsPage = () => {
   }
 
   const { columns, actions } = useTermsAndConditionsTableConfig({
-    can,
     onView: recordActions.handleView,
     onDelete: (row) => {
       recordActions.setSelectedRecord(row)
@@ -198,6 +197,7 @@ const TermsAndConditionsPage = () => {
               data={itemsList}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Title, Description…"

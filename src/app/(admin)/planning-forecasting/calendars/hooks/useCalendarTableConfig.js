@@ -52,38 +52,21 @@ export const useCalendarTableConfig = ({ can, onConfigure, onEdit, onDelete, onH
   const actions = useMemo(
     () => [
       {
-        key: 'configure',
+        key: 'view',
         label: 'Configure',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
+        title: 'Configure',
         onClick: onConfigure,
       },
-      // {
-      //   key: 'edit',
-      //   label: 'Edit',
-      //   icon: 'solar:pen-2-broken',
-      //   variant: 'soft-warning',
-      //   visible: () => can.update,
-      //   onClick: onEdit,
-      // },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.update, can.delete, can.auditView, onConfigure, onEdit, onDelete, onHistory]
+    [onConfigure, onDelete, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'Search calendars by name...' }

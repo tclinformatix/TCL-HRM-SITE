@@ -9,6 +9,7 @@
     .badge-soft-#{$color} {
         --#{$prefix}badge-color: var(--#{$prefix}#{$color});
         --#{$prefix}bg-opacity: 0.18;
+        color: var(--#{$prefix}badge-color) !important;
         background-color: rgba(var(--#{$prefix}#{$color}-rgb), var(--#{$prefix}bg-opacity)) !important;
         box-shadow: none;
     }

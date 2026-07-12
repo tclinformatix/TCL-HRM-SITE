@@ -4,7 +4,7 @@ import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
-export const useDebitNoteTableConfig = ({ can, onView, onHistory }) => {
+export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
   }, [])
@@ -114,20 +114,13 @@ export const useDebitNoteTableConfig = ({ can, onView, onHistory }) => {
   const actions = useMemo(() => [
     {
       key: 'view',
-      label: 'View',
-      icon: 'solar:eye-broken',
-      variant: 'soft-info',
       onClick: onView,
     },
     {
       key: 'history',
-      label: 'View History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
-      visible: () => can.auditView,
       onClick: onHistory,
     }
-  ], [can.auditView, onView, onHistory])
+  ], [onView, onHistory])
 
   return { columns, actions, searchPlaceholder: 'search by debit note no, qc no...' }
 }

@@ -24,6 +24,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     errorMessage = 'Failed to load options',
     companyId,
     setCompanyId,
+    useParamsObject = false,
   } = options
 
   const searchParams = useSearchParams()
@@ -68,9 +69,37 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
   // Parse config schema to categorize mount fields and group dependent fields
   const mountFields = []
   const depGroups = []
+  const paginatedFetchers = {}
 
   Object.entries(config).forEach(([field, cfg]) => {
     const isObject = cfg && typeof cfg === 'object' && 'default' in cfg
+    const isPaginated = isObject && cfg.paginated
+    
+    if (isPaginated) {
+      const singularKey = cfg.singularKey || field.replace(/s$/, '')
+      const responseKey = cfg.responseKey || field
+      const searchParam = cfg.searchParam || `${singularKey}_search`
+      const pageParam = cfg.pageParam || `${field}_page`
+      
+      const fetcherName = `fetch${field.charAt(0).toUpperCase()}${field.slice(1)}`
+      paginatedFetchers[fetcherName] = async (search, page) => {
+        if (!selectedCompany) return { results: [], next: null }
+        const params = {
+          [singularKey]: 'true',
+          [searchParam]: search,
+          [pageParam]: page,
+          company_id: selectedCompany,
+        }
+        const res = await fetchUtilsFnRef.current(params)
+        const dataForField = res?.[responseKey] || {}
+        return {
+          results: dataForField.results || [],
+          next: dataForField.next || null,
+        }
+      }
+      return
+    }
+
     const deps = isObject ? cfg.deps : null
     const apiKey = isObject && cfg.key ? cfg.key : field
     const defaultValue = isObject ? cfg.default : cfg
@@ -155,11 +184,35 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
             })
             return nextData
           })
-        } else {
           // Trigger grouped API request
           ;(async () => {
             try {
-              const utils = await fetchUtilsFnRef.current(...deps)
+              let params = {}
+              let isStatic = false
+
+              deps.forEach((dep) => {
+                if (typeof dep === 'string' && /^[a-z_]+$/.test(dep)) {
+                  if (dep === 'static') {
+                    params.static = 'true'
+                    isStatic = true
+                  } else {
+                    params[dep] = 'true'
+                  }
+                } else if (dep && typeof dep === 'object') {
+                  params = { ...params, ...dep }
+                  if (dep.static === 'true') {
+                    isStatic = true
+                  }
+                }
+              })
+
+              if (!isStatic && selectedCompany) {
+                params.company_id = selectedCompany
+              }
+
+              const utils = useParamsObject
+                ? await fetchUtilsFnRef.current(params, ...deps)
+                : await fetchUtilsFnRef.current(...deps)
               setData((prev) => {
                 const nextData = { ...prev }
                 fields.forEach(({ field, key, default: def, keepIf }) => {
@@ -186,6 +239,7 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     setSelectedCompany,
     refetch,
     ...data,
+    ...paginatedFetchers,
   }
 }
 

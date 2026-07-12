@@ -48,22 +48,16 @@ export const useBudgetLinesTableConfig = ({
     () => [
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-secondary',
-        visible: isDraft && can.update,
+        visible: isDraft,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: isDraft && can.update,
+        visible: isDraft,
         onClick: onDelete,
       },
     ],
-    [isDraft, can.update, onEdit, onDelete]
+    [isDraft, onEdit, onDelete]
   )
 
   return { columns, actions }

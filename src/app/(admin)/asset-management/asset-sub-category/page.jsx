@@ -200,7 +200,6 @@ const AssetSubCategoryPage = () => {
     categoryMap,
     company,
     router,
-    can,
     onView: recordActions.handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -240,6 +239,7 @@ const AssetSubCategoryPage = () => {
               data={subCategories}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Category name, name, Sub Category code, Description…"

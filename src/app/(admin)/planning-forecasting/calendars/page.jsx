@@ -162,6 +162,7 @@ const CalendarsPage = () => {
               data={calendars}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

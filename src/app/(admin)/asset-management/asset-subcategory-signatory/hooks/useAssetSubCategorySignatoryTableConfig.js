@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 export const useAssetSubCategorySignatoryTableConfig = ({
-  can,
   onView,
   onDelete,
   onHistory,
@@ -54,30 +53,18 @@ export const useAssetSubCategorySignatoryTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditViewModel,
         onClick: onHistory,
       },
     ],
-    [can.auditViewModel, can.delete, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions }

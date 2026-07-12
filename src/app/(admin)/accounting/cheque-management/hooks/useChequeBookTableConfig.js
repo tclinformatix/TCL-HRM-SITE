@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
 export const useChequeBookTableConfig = ({
-  uiPermissions,
+  canUpdate,
+  canAuditView,
   setLeavesBook,
   setEditBook,
   setBookToClose,
@@ -66,10 +67,6 @@ export const useChequeBookTableConfig = ({
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: uiPermissions.canUpdate,
         onClick: (r) => setEditBook(r),
       },
       {
@@ -77,20 +74,16 @@ export const useChequeBookTableConfig = ({
         label: 'Close book',
         icon: 'solar:lock-keyhole-broken',
         variant: 'soft-danger',
-        visible: uiPermissions.canUpdate,
+        visible: canUpdate,
         visibleWhen: (r) => r.status === 'ACTIVE',
         onClick: (r) => setBookToClose(r),
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: uiPermissions.canAuditView,
         onClick: (r) => handleShowRecordHistory(r),
       },
     ],
-    [uiPermissions, setLeavesBook, setEditBook, setBookToClose, handleShowRecordHistory],
+    [canUpdate, canAuditView, setLeavesBook, setEditBook, setBookToClose, handleShowRecordHistory],
   )
 
   return { columns, actions }

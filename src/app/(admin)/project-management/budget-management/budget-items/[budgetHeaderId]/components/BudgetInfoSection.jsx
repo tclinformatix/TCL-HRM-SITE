@@ -8,14 +8,7 @@ import { useBudgetVersionTableConfig } from '../../../hooks/useBudgetVersionTabl
 import formatDateText from '@/utils/formatDateText';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import BudgetAnalysisSection from './BudgetAnalysisSection';
-
-const STATUS_BADGE = {
-    Draft: { bg: 'secondary', label: 'Draft' },
-    Submitted: { bg: 'warning', label: 'Submitted' },
-    Approved: { bg: 'success', label: 'Approved' },
-    Rejected: { bg: 'danger', label: 'Rejected' },
-    Deleted: { bg: 'dark', label: 'Deleted' },
-};
+import StatusBadge from '@/components/ui/StatusBadge';
 
 const BudgetInfoSection = ({
     data,
@@ -42,8 +35,6 @@ const BudgetInfoSection = ({
         setAnalysisOpen((o) => !o);
         setVersionsOpen(false);
     };
-
-    const statusCfg = STATUS_BADGE[data?.status_display] ?? { bg: 'secondary', label: data?.status_display ?? '—' };
 
     const editContent = (
         <Row className="g-3">
@@ -113,7 +104,7 @@ const BudgetInfoSection = ({
                 )}
             </DetailsField>
             <DetailsField label="Status" xl={3} lg={4} sm={6}>
-                <Badge bg={statusCfg.bg}>{statusCfg.label}</Badge>
+                <StatusBadge value={data?.status || data?.status_display} status_display={data?.status_display} />
             </DetailsField>
             <DetailsField label="VAT (%)" xl={3} lg={4} sm={6}>
                 {data?.vat !== undefined && data?.vat !== null ? (

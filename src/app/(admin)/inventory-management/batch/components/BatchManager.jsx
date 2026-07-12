@@ -129,7 +129,6 @@ const BatchManager = ({
   }
 
   const { columns, actions, searchPlaceholder } = useBatchTableConfig({
-    can,
     hideItemColumn,
     onEdit: (row) => {
       setSelectedBatch(row)
@@ -165,6 +164,7 @@ const BatchManager = ({
         data={batches}
         columns={columns}
         actions={actions}
+        can={can}
         searchPlaceholder={searchPlaceholder}
         pagination={pagination}
         tableLoading={tableLoading}

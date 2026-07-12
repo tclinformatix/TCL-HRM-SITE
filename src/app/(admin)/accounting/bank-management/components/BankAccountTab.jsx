@@ -177,8 +177,16 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
     openEdit,
     onViewDetails,
     onChangeStatus,
-    uiPermissions,
+    canUpdate: uiPermissions.canUpdate,
   })
+
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
 
   return (
     <ModuleStateGuard
@@ -224,6 +232,7 @@ const BankAccountTab = ({ companyId, companyOptions = [], onCompanyChange, uiPer
           data={accounts}
           columns={columns}
           actions={actions}
+          can={tablePermissions}
           pagination={pagination}
           tableLoading={tableLoading}
           searchPlaceholder="Search by Name, Short Name, Country, Status…"

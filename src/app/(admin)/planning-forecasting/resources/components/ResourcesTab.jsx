@@ -234,6 +234,7 @@ const ResourcesTab = ({ companyId, can }) => {
         data={resources}
         columns={columns}
         actions={actions}
+        can={activeCan}
         searchPlaceholder={searchPlaceholder}
         pagination={pagination}
         tableLoading={tableLoading || initLoading}

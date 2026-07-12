@@ -52,30 +52,18 @@ export const useResourceSkillTableConfig = ({ can, onEdit, onDelete, onHistory }
     () => [
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.update,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.update,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView ?? true,
         onClick: onHistory,
       },
     ],
-    [can.update, can.auditView, onEdit, onDelete, onHistory]
+    [onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 export const useSupplierQuotationTableConfig = ({
-  can,
   setSelectedRecord,
   recordHistory,
   onView,
@@ -83,21 +82,6 @@ export const useSupplierQuotationTableConfig = ({
         key: 'quotation_status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PENDING') bgVariant = 'warning'
-          else if (value === 'VIEWED') bgVariant = 'info'
-          else if (value === 'SUBMITTED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
     ],
     [],
@@ -107,27 +91,19 @@ export const useSupplierQuotationTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: (record) => {
           onView(record)
         },
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, recordHistory, setSelectedRecord, onView],
+    [recordHistory, setSelectedRecord, onView],
   )
 
   return { columns, actions }

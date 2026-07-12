@@ -165,7 +165,6 @@ const PurchaseOrdersPage = () => {
   )
 
   const { columns, actions } = usePurchaseOrderTableConfig({
-    can,
     setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
@@ -210,6 +209,7 @@ const PurchaseOrdersPage = () => {
               data={purchaseOrders}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by PO No, Requisition No…"

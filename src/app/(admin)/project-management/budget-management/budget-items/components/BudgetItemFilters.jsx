@@ -1,10 +1,8 @@
 import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 const BudgetItemFilters = ({
     companyOptions = [],
@@ -122,35 +120,19 @@ const BudgetItemFilters = ({
             </Row>
 
             <Row className="mt-2">
-                <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                    {canCreate && (
-                        <AppButton
-                            variant="primary"
-                            size="sm"
-                            style={{ height: 38 }}
-                            className="d-inline-flex align-items-center gap-1 text-nowrap"
-                            onClick={onCreateClick}
-                            disabled={!company || itemLoading}
-                        >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Add Budget Item
-                        </AppButton>
-                    )}
-
-                    <AppButton
-                        variant="outline-secondary"
-                        size="sm"
-                        style={{ height: 38 }}
-                        className="d-inline-flex align-items-center gap-1 text-nowrap"
-                        onClick={onClearFilters}
-                        disabled={activeFilterCount === 0}
-                    >
-                        <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-                    </AppButton>
-
-                    <ModelHistoryButton
-                        show={canAuditViewModel}
-                        onClick={onHistoryClick}
-                        style={{ height: 38 }}
+                <Col xs={12}>
+                    <FilterActionButtons
+                        showCreate={canCreate}
+                        onCreate={onCreateClick}
+                        createLabel="Add Budget Item"
+                        createDisabled={!company || itemLoading}
+                        
+                        showReset={true}
+                        onReset={onClearFilters}
+                        resetDisabled={activeFilterCount === 0}
+                        
+                        showHistory={canAuditViewModel}
+                        onHistory={onHistoryClick}
                     />
                 </Col>
             </Row>

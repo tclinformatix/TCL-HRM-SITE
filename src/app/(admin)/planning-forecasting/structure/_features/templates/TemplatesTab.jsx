@@ -10,7 +10,9 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
-import { templateApi } from '../utils/structureApi'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { templateApi } from '../../utils/structureApi'
 
 const ITEM_TYPES = [
   { value: 'summary', label: 'Summary' },
@@ -20,7 +22,8 @@ const ITEM_TYPES = [
 ]
 const PAGE_SIZE = 10
 
-const TemplatesTab = ({ companyId, can }) => {
+const TemplatesTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('portfolio-templates')
   const [templates, setTemplates] = useState([])
   const [loading, setLoading] = useState(false)
   const [searchText, setSearchText] = useState('')
@@ -170,6 +173,19 @@ const TemplatesTab = ({ companyId, can }) => {
     [openDetail, can.delete], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5 text-muted">
+        <Spinner animation="border" size="sm" className="me-2" />
+        Checking permissions…
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Templates" />
+  }
+
   return (
     <>
       <div className="d-flex justify-content-end mb-2">
@@ -182,6 +198,7 @@ const TemplatesTab = ({ companyId, can }) => {
             data={paged}
             columns={columns}
             actions={actions}
+            can={can}
             pagination={pagination}
             tableLoading={loading}
             searchText={searchText}

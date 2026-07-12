@@ -65,7 +65,6 @@ const DispositionModal = ({ show, onHide, ncr, utilsData, utilsLoading, onSucces
           submitVariant="primary"
           submitDisabled={utilsLoading}
           cancelDisabled={utilsLoading}
-          className="bg-light py-2"
         />
       </Form>
     </Modal>

@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
 export const usePurchaseOrderTableConfig = ({
-  can,
   setSelectedRecord,
   recordHistory,
   onView,
@@ -74,7 +73,7 @@ export const usePurchaseOrderTableConfig = ({
         render: (value, row) => {
           const grand = value ? formatNumber(value) : '0.000'
           const curr = row.purchase_currency_code || 'BDT'
-          return <span className="fw-bold text-dark font-monospace">{curr} {grand}</span>
+          return <span className="fw-bold text-dark font-monospace">{grand} {curr}</span>
         },
       },
       {
@@ -85,7 +84,7 @@ export const usePurchaseOrderTableConfig = ({
         render: (value, row) => {
           const sub = value ? formatNumber(value) : '0.000'
           const curr = row.purchase_currency_code || 'BDT'
-          return <span className="text-dark font-monospace">{curr} {sub}</span>
+          return <span className="text-dark font-monospace">{sub} {curr}</span>
         },
       },
       {
@@ -100,24 +99,6 @@ export const usePurchaseOrderTableConfig = ({
         label: 'Status',
         align: 'center',
         width: 110,
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-          
-          if (value === 'PENDING_APPROVAL') bgVariant = 'warning'
-          else if (value === 'APPROVED') bgVariant = 'success'
-          else if (value === 'SENT_TO_VENDOR') bgVariant = 'primary'
-          else if (['PARTIALLY_RECEIVED', 'PARTIALLY_BILLED'].includes(value)) bgVariant = 'info'
-          else if (['FULLY_RECEIVED', 'FULLY_BILLED'].includes(value)) bgVariant = 'success'
-          else if (['REJECTED', 'CANCELLED'].includes(value)) bgVariant = 'danger'
-          else if (value === 'CLOSED') bgVariant = 'dark'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
       
     ],
@@ -128,27 +109,19 @@ export const usePurchaseOrderTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: (record) => {
           onView(record)
         },
       },
       {
         key: 'history',
-        label: 'View Status History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, recordHistory, setSelectedRecord, onView],
+    [recordHistory, setSelectedRecord, onView],
   )
 
   return { columns, actions }

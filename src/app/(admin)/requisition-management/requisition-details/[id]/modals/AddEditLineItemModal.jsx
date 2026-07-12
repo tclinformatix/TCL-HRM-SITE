@@ -3,21 +3,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Form, Modal, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { detailsApi } from '../utils/detailsApi'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
+// Line-item type now encodes ONLY budget linkage:
+//   BUDGETED_BOQ_ITEMS → item picked from the project's approved budget (project
+//                        work + BOQ cascade shown, budget tracked).
+//   GENERAL_ITEMS      → any inventory item, no budget linkage (cascade hidden).
 const FALLBACK_ITEM_TYPES = [
-  { value: 'RAW_MATERIAL', label: 'Raw Material' },
-  { value: 'SERVICE', label: 'Service' },
-  { value: 'OVERHEAD', label: 'Overhead' },
-  { value: 'CONSUMABLE', label: 'Consumable' },
-  { value: 'EQUIPMENT', label: 'Equipment' },
+  { value: 'BUDGETED_BOQ_ITEMS', label: 'Budgeted BOQ Items' },
+  { value: 'GENERAL_ITEMS', label: 'General Items' },
 ]
 
 // Payload + cascade-navigation fields (NOT requisition_item or unit — kept separate
 // so cascade resets don't clobber pre-populated edit values on init)
 const EMPTY_FORM = {
-  requisition_item_type: 'RAW_MATERIAL',
+  requisition_item_type: 'BUDGETED_BOQ_ITEMS',
   project_work: '',
   boq_header: '',
   boq_line_item: '',
@@ -28,12 +30,24 @@ const EMPTY_FORM = {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = null, requisition, submitting, error }) => {
+const AddEditLineItemModal = ({
+  show,
+  onHide,
+  onSave,
+  mode = 'add',
+  lineItem = null,
+  requisition,
+  submitting,
+  submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
+  resetToken, // bumped by parent after a successful "Save and Add New" to reset the form
+  error,
+}) => {
   const isEdit = mode === 'edit'
   const companyId = requisition?.company_id
 
   // ── Core form state ────────────────────────────────────────────────────
   const [form, setForm] = useState(EMPTY_FORM)
+  const [pendingAddNew, setPendingAddNew] = useState(false)
 
   // Kept separate so cascade-reset effects never overwrite pre-populated values
   const [requisitionItem, setRequisitionItem] = useState('')
@@ -55,6 +69,10 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
   const set = (key, val) => setForm((f) => ({ ...f, [key]: val }))
 
+  // General items carry no budget linkage → the project-work/BOQ cascade and the
+  // budget-stats panel are hidden and the item picker lists all inventory items.
+  const isGeneral = form.requisition_item_type === 'GENERAL_ITEMS'
+
   // ── Init when modal opens ──────────────────────────────────────────────
   useEffect(() => {
     if (!show) return
@@ -66,7 +84,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
     if (isEdit && lineItem) {
       setForm({
-        requisition_item_type: lineItem.requisition_item_type ?? 'RAW_MATERIAL',
+        requisition_item_type: lineItem.requisition_item_type ?? 'BUDGETED_BOQ_ITEMS',
         project_work: lineItem.project_work ?? '',
         boq_header: lineItem.boq_header_id ?? (typeof lineItem.boq_header === 'object' ? lineItem.boq_header?.id : lineItem.boq_header) ?? '',
         boq_line_item:
@@ -104,6 +122,18 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
       cancelled = true
     }
   }, [show, companyId, requisition?.project_code]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Reset form after "Save and Add New" ────────────────────────────────
+  useEffect(() => {
+    if (!show || isEdit || !resetToken) return
+    setForm(EMPTY_FORM)
+    setRequisitionItem('')
+    setUnit('')
+    setSelectedBudgetItem(null)
+    setBoqHeaders([])
+    setBoqLineItems([])
+    setBudgetItems([])
+  }, [resetToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Effects: only load data, never reset requisitionItem/unit ─────────
   // (Cascade resets are handled by onChange handlers below so they only
@@ -149,11 +179,19 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
   useEffect(() => {
     setBudgetItems([])
-    if (!show || !form.boq_line_item || !form.requisition_item_type) return
+    if (!show || !form.requisition_item_type) return
+    // BUDGETED items are keyed off the selected BOQ line item; GENERAL items list
+    // the whole inventory and need no BOQ context.
+    if (!isGeneral && !form.boq_line_item) return
     let cancelled = false
     setLoadingBudget(true)
     detailsApi
-      .getItemsByType(form.requisition_item_type, requisition?.project_code, form.boq_line_item, companyId)
+      .getItemsByType(
+        form.requisition_item_type,
+        requisition?.project_code,
+        isGeneral ? null : form.boq_line_item,
+        companyId,
+      )
       .then((data) => {
         if (!cancelled) setBudgetItems(data)
       })
@@ -164,7 +202,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return () => {
       cancelled = true
     }
-  }, [show, form.boq_line_item, form.requisition_item_type, requisition?.project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [show, form.boq_line_item, form.requisition_item_type, isGeneral, requisition?.project_code, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Auto-resolve selectedBudgetItem from budgetItems if requisitionItem matches
   useEffect(() => {
@@ -178,13 +216,15 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
 
   // ── Cascade onChange handlers ──────────────────────────────────────────
   const handleTypeChange = (val) => {
-    set('requisition_item_type', val)
-    // Re-fetch budget items if a BOQ line item is already selected
-    if (form.boq_line_item) {
-      setSelectedBudgetItem(null)
-      setRequisitionItem('')
-      setUnit('')
-    }
+    // Switching the budget-linkage type invalidates any picked item and the whole
+    // cascade, so reset them. The item-fetch effect then reloads the right list.
+    setForm((f) => ({ ...f, requisition_item_type: val, project_work: '', boq_header: '', boq_line_item: '' }))
+    setBoqHeaders([])
+    setBoqLineItems([])
+    setBudgetItems([])
+    setSelectedBudgetItem(null)
+    setRequisitionItem('')
+    setUnit('')
   }
 
   const handleProjectWorkChange = (val) => {
@@ -216,6 +256,8 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     setSelectedBudgetItem(item ?? null)
     setRequisitionItem(val)
     if (item?.base_uom?.id) setUnit(item.base_uom.id)
+    // Preload the budgeted rate into Unit Price (still user-editable afterwards)
+    if (item?.boq_planned_rate != null) set('unit_price', String(item.boq_planned_rate))
   }
 
   // ── Derived values ─────────────────────────────────────────────────────
@@ -257,13 +299,33 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     return null
   }, [selectedBudgetItem, budgetStats, isEdit, lineItem])
 
+  // Budgeted unit rate of the selected budget item, and how the entered price compares.
+  const budgetedRate = useMemo(() => {
+    const raw = selectedBudgetItem?.boq_planned_rate
+    if (raw == null || raw === '') return null
+    const val = parseFloat(raw)
+    return isNaN(val) ? null : val
+  }, [selectedBudgetItem])
+
+  const priceVsBudget = useMemo(() => {
+    if (budgetedRate === null) return null
+    const price = parseFloat(form.unit_price)
+    if (isNaN(price)) return null
+    const diff = price - budgetedRate
+    if (diff === 0) return { status: 'equal', diff: 0 }
+    return { status: diff > 0 ? 'higher' : 'lower', diff }
+  }, [budgetedRate, form.unit_price])
+
+  // Over budget = entered qty exceeds the REMAINING budget (planned − already
+  // committed), matching the backend's over-budget check. remainingQty already
+  // excludes this line while it is DRAFT, so the comparison is apples-to-apples.
   const isQtyExceedsBudget = useMemo(() => {
-    if (budgetQty === null || budgetQty === undefined || budgetQty === '') return false
-    const limit = parseFloat(budgetQty)
+    if (remainingQty === null || remainingQty === undefined || remainingQty === '') return false
+    const limit = parseFloat(remainingQty)
     const current = parseFloat(form.requisition_quantity)
     if (isNaN(limit) || isNaN(current)) return false
     return current > limit
-  }, [budgetQty, form.requisition_quantity])
+  }, [remainingQty, form.requisition_quantity])
 
   const resolvedItemTypes = itemTypes.length > 0 ? itemTypes : FALLBACK_ITEM_TYPES
 
@@ -297,12 +359,19 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
     [boqLineItems],
   )
 
+  // Label is also the search haystack for UniversalSearchableDropdown, so building
+  // the full "Category › Sub Category › Item Name (SKU)" path here makes the budget
+  // item both readable and searchable by every one of those values.
   const budgetItemOptions = useMemo(
     () =>
-      budgetItems.map((i) => ({
-        ...i,
-        display_label: `${i.name}${i.sku ? ` (${i.sku})` : ''}`,
-      })),
+      budgetItems.map((i) => {
+        const hierarchy = [i.category, i.sub_category].filter(Boolean).join(' › ')
+        const namePart = `${i.name}${i.sku ? ` (${i.sku})` : ''}`
+        return {
+          ...i,
+          display_label: hierarchy ? `${hierarchy} › ${namePart}` : namePart,
+        }
+      }),
     [budgetItems],
   )
 
@@ -311,27 +380,51 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
   // ── Submit ─────────────────────────────────────────────────────────────
   const handleSubmit = (e) => {
     e.preventDefault()
-    onSave({
+
+    // Fields that always go through.
+    const payload = {
       requisition_item_type: form.requisition_item_type,
-      project_work: form.project_work || null,
       requisition_item: requisitionItem,
-      boq_budgeting_line_id: selectedBudgetItem?.boq_budgeting_line_id ?? null,
       requisition_quantity: form.requisition_quantity,
       unit,
       unit_price: form.unit_price || '0',
       requisition_remarks: form.requisition_remarks || '',
       specification: form.specification || '',
-    })
+    }
+
+    if (isGeneral) {
+      // General items never carry budget linkage.
+      payload.project_work = null
+      payload.boq_budgeting_line = null
+    } else if (!isEdit || selectedBudgetItem) {
+      // BUDGETED: send the linkage on add, or on edit only when the user actually
+      // (re)selected a budget item through the cascade.
+      payload.project_work = form.project_work || null
+      payload.boq_budgeting_line = selectedBudgetItem?.boq_budgeting_line_id || null
+    }
+    // Editing a BUDGETED line WITHOUT re-picking the cascade → omit project_work /
+    // boq_budgeting_line entirely so the partial update preserves the existing
+    // budget linkage (no need to re-traverse Project Work → BOQ → Budget Item).
+
+    onSave(payload, { addNew: pendingAddNew })
   }
 
   const isLoading = loadingBase || loadingBoqH || loadingBoqLI || loadingBudget
+  // BUDGETED requires the full BOQ cascade + budget-limit check; GENERAL only needs
+  // an item, quantity and unit.
+  const cascadeSatisfied = isGeneral
+    ? true
+    : isEdit
+      ? !form.boq_header || (!!form.boq_header && !!form.boq_line_item)
+      : !!form.boq_header && !!form.boq_line_item
+  // Note: over-budget quantity is intentionally NOT part of this gate — budget
+  // control is warn-only, so an over-budget line can still be submitted.
   const canSubmitForm =
     !submitting &&
-    (isEdit ? !form.boq_header || (!!form.boq_header && !!form.boq_line_item) : !!form.boq_header && !!form.boq_line_item) &&
+    cascadeSatisfied &&
     !!requisitionItem &&
     !!form.requisition_quantity &&
     !!unit &&
-    !isQtyExceedsBudget &&
     (isEdit ? !loadingBase : !isLoading)
 
   // ── Render ─────────────────────────────────────────────────────────────
@@ -360,83 +453,92 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                 options={resolvedItemTypes}
                 loading={loadingBase}
                 placeholder="Select item type…"
-                disabled={loadingBase}
+                disabled={loadingBase || submitting}
                 showIcon={false}
               />
             </div>
 
-            {/* ── Project Work ──────────────────────────────────────────── */}
-            <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  Project Work <span className="text-danger">*</span>
-                </Form.Label>
-                <UniversalSearchableDropdown
-                  options={projectWorkOptions}
-                  value={form.project_work}
-                  onChange={(e) => handleProjectWorkChange(e.target.value)}
-                  valueKey="project_work_id"
-                  labelKey="project_work_name"
-                  placeholder="Select project work…"
-                  disabled={loadingBase}
-                  showIcon={false}
-                  required={!isEdit}
-                />
-              </Form.Group>
-            </div>
+            {/* ── Budget cascade (BUDGETED_BOQ_ITEMS only) ──────────────── */}
+            {!isGeneral && (
+              <>
+                {/* ── Project Work ──────────────────────────────────────── */}
+                <div className="col-md-6">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small">
+                      Project Work <span className="text-danger">*</span>
+                    </Form.Label>
+                    <UniversalSearchableDropdown
+                      options={projectWorkOptions}
+                      value={form.project_work}
+                      onChange={(e) => handleProjectWorkChange(e.target.value)}
+                      valueKey="project_work_id"
+                      labelKey="project_work_name"
+                      placeholder="Select project work…"
+                      disabled={loadingBase || submitting}
+                      showIcon={false}
+                      required={!isEdit}
+                    />
+                  </Form.Group>
+                </div>
 
-            {/* ── BOQ Header ────────────────────────────────────────────── */}
-            <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  BOQ Header <span className="text-danger">*</span>
-                </Form.Label>
-                <UniversalSearchableDropdown
-                  options={boqHeaderOptions}
-                  value={form.boq_header}
-                  onChange={(e) => handleBoqHeaderChange(e.target.value)}
-                  valueKey="id"
-                  labelKey="display_label"
-                  placeholder={loadingBoqH ? 'Loading…' : 'Select BOQ header…'}
-                  disabled={!form.project_work || loadingBoqH}
-                  showIcon={false}
-                  required={!isEdit}
-                />
-              </Form.Group>
-            </div>
+                {/* ── BOQ Header ────────────────────────────────────────── */}
+                <div className="col-md-6">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small">
+                      BOQ Header <span className="text-danger">*</span>
+                    </Form.Label>
+                    <UniversalSearchableDropdown
+                      options={boqHeaderOptions}
+                      value={form.boq_header}
+                      onChange={(e) => handleBoqHeaderChange(e.target.value)}
+                      valueKey="id"
+                      labelKey="display_label"
+                      placeholder={loadingBoqH ? 'Loading…' : 'Select BOQ header…'}
+                      disabled={!form.project_work || loadingBoqH || submitting}
+                      showIcon={false}
+                      required={!isEdit}
+                    />
+                  </Form.Group>
+                </div>
 
-            {/* ── BOQ Item ──────────────────────────────────────────────── */}
-            <div className="col-md-6">
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  BOQ Item <span className="text-danger">*</span>
-                </Form.Label>
-                <UniversalSearchableDropdown
-                  options={boqLineItemOptions}
-                  value={form.boq_line_item}
-                  onChange={(e) => handleBoqLineItemChange(e.target.value)}
-                  valueKey="id"
-                  labelKey="display_label"
-                  placeholder={loadingBoqLI ? 'Loading…' : 'Select BOQ item…'}
-                  disabled={!form.boq_header || loadingBoqLI}
-                  showIcon={false}
-                  required={!isEdit}
-                />
-              </Form.Group>
-            </div>
+                {/* ── BOQ Item ──────────────────────────────────────────── */}
+                <div className="col-md-6">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small">
+                      BOQ Item <span className="text-danger">*</span>
+                    </Form.Label>
+                    <UniversalSearchableDropdown
+                      options={boqLineItemOptions}
+                      value={form.boq_line_item}
+                      onChange={(e) => handleBoqLineItemChange(e.target.value)}
+                      valueKey="id"
+                      labelKey="display_label"
+                      placeholder={loadingBoqLI ? 'Loading…' : 'Select BOQ item…'}
+                      disabled={!form.boq_header || loadingBoqLI || submitting}
+                      showIcon={false}
+                      required={!isEdit}
+                    />
+                  </Form.Group>
+                </div>
+              </>
+            )}
 
-            {/* ── Budget Item ───────────────────────────────────────────── */}
+            {/* ── Item picker (Budget Item for BUDGETED, Item for GENERAL) ─ */}
             <div className="col-12">
               <Form.Group>
                 <Form.Label className="fw-medium small">
-                  Budget Item <span className="text-danger">*</span>
+                  {isGeneral ? 'Item' : 'Budget Item'} <span className="text-danger">*</span>
                 </Form.Label>
                 {/* In edit mode show current item until user replaces it via cascade */}
                 {isEdit && !selectedBudgetItem && lineItem?.item_name && (
                   <div className="p-2 rounded border bg-light mb-2" style={{ fontSize: '0.82rem' }}>
                     <span className="text-muted d-block mb-1">
-                      <small style={{ fontSize: '0.68rem', textTransform: 'uppercase', fontWeight: 600 }}>Current Budget item</small>
-                      <small style={{ fontSize: '0.68rem', fontWeight: 600, marginLeft: 8 }}>[New BOQ item selection needed to update]</small>
+                      <small style={{ fontSize: '0.68rem', textTransform: 'uppercase', fontWeight: 600 }}>Current {isGeneral ? 'item' : 'Budget item'}</small>
+                      <small style={{ fontSize: '0.68rem', fontWeight: 600, marginLeft: 8 }}>
+                        [{isGeneral
+                          ? 'Select a new item to replace it'
+                          : 'Kept as-is — only re-pick the cascade above if you want to change the budget item'}]
+                      </small>
                     </span>
 
                     <span className="fw-medium">{lineItem.item_name}</span>
@@ -455,39 +557,42 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   onChange={(e) => handleBudgetItemSelect(e.target.value)}
                   valueKey="id"
                   labelKey="display_label"
-                  placeholder={loadingBudget ? 'Loading…' : 'Select budget item…'}
-                  disabled={!form.boq_line_item || loadingBudget}
+                  placeholder={loadingBudget ? 'Loading…' : isGeneral ? 'Select item…' : 'Select budget item…'}
+                  disabled={(!isGeneral && !form.boq_line_item) || loadingBudget || submitting}
                   showIcon={false}
+                  truncateLength={120}
                 />
-                {selectedBudgetItem && (
+                {selectedBudgetItem?.base_uom && (
                   <Form.Text className="text-muted">
-                    {selectedBudgetItem.category}
-                    {selectedBudgetItem.sub_category ? ` › ${selectedBudgetItem.sub_category}` : ''}
-                    {selectedBudgetItem.base_uom ? ` · Base UOM: ${selectedBudgetItem.base_uom.name} (${selectedBudgetItem.base_uom.symbol})` : ''}
+                    Base UOM: {selectedBudgetItem.base_uom.name} ({selectedBudgetItem.base_uom.symbol})
                   </Form.Text>
                 )}
               </Form.Group>
             </div>
 
-            {/* ── Budget stats (read-only, from budget_stats on selected item) ── */}
-            <div className="col-md-12 col-lg-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small">Budget Quantity</Form.Label>
-                <Form.Control type="text" readOnly value={budgetQty ?? '—'} className="bg-light" />
-              </Form.Group>
-            </div>
-            <div className="col-md-6 col-lg-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small">Total Committed Quantity</Form.Label>
-                <Form.Control type="text" readOnly value={committedQty ?? '—'} className="bg-light" />
-              </Form.Group>
-            </div>
-            <div className="col-md-6 col-lg-4">
-              <Form.Group>
-                <Form.Label className="fw-medium small">Remaining Qty on Current Date</Form.Label>
-                <Form.Control type="text" readOnly value={remainingQty ?? '—'} className="bg-light" />
-              </Form.Group>
-            </div>
+            {/* ── Budget stats (BUDGETED_BOQ_ITEMS only) ────────────────── */}
+            {!isGeneral && (
+              <>
+                <div className="col-md-12 col-lg-4">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small">Budget Quantity</Form.Label>
+                    <Form.Control type="text" readOnly value={budgetQty ?? '—'} className="bg-light" />
+                  </Form.Group>
+                </div>
+                <div className="col-md-6 col-lg-4">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small">Total Committed Quantity</Form.Label>
+                    <Form.Control type="text" readOnly value={committedQty ?? '—'} className="bg-light" />
+                  </Form.Group>
+                </div>
+                <div className="col-md-6 col-lg-4">
+                  <Form.Group>
+                    <Form.Label className="fw-medium small">Remaining Qty on Current Date</Form.Label>
+                    <Form.Control type="text" readOnly value={remainingQty ?? '—'} className="bg-light" />
+                  </Form.Group>
+                </div>
+              </>
+            )}
 
             {/* ── Requisition Qty / Unit / Unit Price / Total ─────────────── */}
             <div className="col-md-6">
@@ -503,11 +608,15 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   onChange={(e) => set('requisition_quantity', e.target.value)}
                   required
                   placeholder="0.000"
-                  isInvalid={isQtyExceedsBudget}
+                  disabled={submitting}
                 />
-                <Form.Control.Feedback type="invalid">
-                  Requisition quantity cannot exceed the budget quantity ({budgetQty ?? '—'}).
-                </Form.Control.Feedback>
+                {/* Over-budget is a warning, not a block — the user may still submit
+                    (budget control is warn-only; approvers see the over-budget flag). */}
+                {isQtyExceedsBudget && (
+                  <Form.Text className="text-warning">
+                    Exceeds the remaining budget ({remainingQty ?? '—'}) — allowed, but this line will be flagged as over budget.
+                  </Form.Text>
+                )}
               </Form.Group>
             </div>
 
@@ -523,7 +632,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   valueKey="id"
                   labelKey="display_label"
                   placeholder={loadingBase ? 'Loading…' : 'Select unit…'}
-                  disabled={loadingBase}
+                  disabled={loadingBase || submitting}
                   showIcon={false}
                 />
               </Form.Group>
@@ -539,7 +648,23 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.unit_price}
                   onChange={(e) => set('unit_price', e.target.value)}
                   placeholder="0.000"
+                  disabled={submitting}
                 />
+                {priceVsBudget && (
+                  <Form.Text
+                    className={
+                      priceVsBudget.status === 'higher'
+                        ? 'text-danger'
+                        : priceVsBudget.status === 'lower'
+                          ? 'text-success'
+                          : 'text-muted'
+                    }
+                  >
+                    {priceVsBudget.status === 'equal'
+                      ? `Matches budgeted price (${budgetedRate.toLocaleString(undefined, { maximumFractionDigits: 3 })}).`
+                      : `${priceVsBudget.status === 'higher' ? 'Higher' : 'Lower'} than budgeted price (${budgetedRate.toLocaleString(undefined, { maximumFractionDigits: 3 })}) by ${Math.abs(priceVsBudget.diff).toLocaleString(undefined, { maximumFractionDigits: 3 })}.`}
+                  </Form.Text>
+                )}
               </Form.Group>
             </div>
 
@@ -565,6 +690,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.requisition_remarks}
                   onChange={(e) => set('requisition_remarks', e.target.value)}
                   placeholder="Line item remarks…"
+                  disabled={submitting}
                 />
               </Form.Group>
             </div>
@@ -578,6 +704,7 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
                   value={form.specification}
                   onChange={(e) => set('specification', e.target.value)}
                   placeholder="Technical specifications…"
+                  disabled={submitting}
                 />
               </Form.Group>
             </div>
@@ -588,18 +715,39 @@ const AddEditLineItemModal = ({ show, onHide, onSave, mode = 'add', lineItem = n
           <AppButton variant="light" onClick={onHide} disabled={submitting}>
             Cancel
           </AppButton>
-          <AppButton type="submit" variant="primary" disabled={!canSubmitForm}>
-            {submitting ? (
+          <AppButton type="submit" variant="primary" onClick={() => setPendingAddNew(false)} disabled={!canSubmitForm}>
+            {submitting && submittingAction === 'save' ? (
               <>
                 <Spinner size="sm" className="" />
                 Saving…
               </>
-            ) : isEdit ? (
-              'Update Item'
             ) : (
-              'Add Item'
+              <>
+                <IconifyIcon icon="solar:diskette-broken" />
+                {isEdit ? 'Update Item' : 'Save'}
+              </>
             )}
           </AppButton>
+          {!isEdit && (
+            <AppButton
+              type="submit"
+              variant="outline-primary"
+              onClick={() => setPendingAddNew(true)}
+              disabled={!canSubmitForm}
+            >
+              {submitting && submittingAction === 'saveAndNew' ? (
+                <>
+                  <Spinner size="sm" className="" />
+                  Saving…
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:diskette-broken" />
+                  Save and Add New
+                </>
+              )}
+            </AppButton>
+          )}
         </Modal.Footer>
       </Form>
     </Modal>

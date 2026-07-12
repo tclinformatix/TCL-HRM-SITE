@@ -78,6 +78,8 @@ const BoqItemsSection = ({
     const [modalMode, setModalMode] = useState('create');
     const [modalError, setModalError] = useState('');
     const [submitting, setSubmitting] = useState(false);
+    const [submittingAction, setSubmittingAction] = useState(null); // 'save' | 'saveAndNew' | null
+    const [resetToken, setResetToken] = useState(0);
     const [deleteError, setDeleteError] = useState('');
     const [deleting, setDeleting] = useState(false);
     const [itemLoading, setItemLoading] = useState(false);
@@ -87,6 +89,29 @@ const BoqItemsSection = ({
     const deleteModal = useModal();
     const historyModal = useModal();
     const recordHistory = useModal();
+
+    // ── Export PDF (per BOQ item row) ─────────────────────────────────────────
+    const [exportingRowId, setExportingRowId] = useState(null);
+
+    const handleExportPdf = useCallback(async (row) => {
+        if (exportingRowId) return;
+        setExportingRowId(row.id);
+        try {
+            const blob = await boqLineItemApi.exportPdf(row.id);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+        } catch (err) {
+            showToast(err.message || 'Failed to export PDF.', 'danger');
+        } finally {
+            setExportingRowId(null);
+        }
+    }, [exportingRowId]);
 
     // ── Auto-create Budgeting Header (from BOQ item row) ─────────────────────
     const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null);
@@ -176,7 +201,7 @@ const BoqItemsSection = ({
 
     // ── Open modals ───────────────────────────────────────────────────────────
     const openCreateModal = () => {
-        setSelected(null); setModalMode('create'); setModalError(''); itemModal.show();
+        setSelected(null); setModalMode('create'); setModalError(''); setResetToken(0); itemModal.show();
     };
 
     const openEditModal = async (row) => {
@@ -203,7 +228,7 @@ const BoqItemsSection = ({
     };
 
     const closeItemModal = () => {
-        itemModal.hide(); setSelected(null); setModalError('');
+        itemModal.hide(); setSelected(null); setModalError(''); setResetToken(0);
     };
 
     const closeDeleteModal = () => {
@@ -215,8 +240,8 @@ const BoqItemsSection = ({
     };
 
     // ── Save ──────────────────────────────────────────────────────────────────
-    const handleSave = useCallback(async (payload) => {
-        setSubmitting(true); setModalError('');
+    const handleSave = useCallback(async (payload, { addNew = false } = {}) => {
+        setSubmitting(true); setSubmittingAction(addNew ? 'saveAndNew' : 'save'); setModalError('');
         try {
             if (modalMode === 'create') {
                 await boqLineItemApi.create({ boq_header: Number(boqHeaderId), ...payload });
@@ -225,12 +250,16 @@ const BoqItemsSection = ({
                 await boqLineItemApi.update(selected.id, payload);
                 showToast('BOQ item updated successfully.', 'success');
             }
-            closeItemModal();
+            if (addNew) {
+                setResetToken((t) => t + 1);
+            } else {
+                closeItemModal();
+            }
             fetchItems(pagination.currentPage);
         } catch (err) {
             setModalError(err.message || 'Failed to save BOQ item.');
         } finally {
-            setSubmitting(false);
+            setSubmitting(false); setSubmittingAction(null);
         }
     }, [modalMode, selected, boqHeaderId, pagination.currentPage, fetchItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -258,6 +287,7 @@ const BoqItemsSection = ({
         onCreateBudget: handleAutoCreateBudget,
         openDeleteModal,
         openRecordHistory,
+        onExportPdf: handleExportPdf,
         router,
     });
 
@@ -311,6 +341,8 @@ const BoqItemsSection = ({
                 onHide={closeItemModal}
                 onSave={handleSave}
                 submitting={submitting}
+                submittingAction={submittingAction}
+                resetToken={resetToken}
                 error={modalError}
                 workBreakdowns={workBreakdowns}
                 units={units}

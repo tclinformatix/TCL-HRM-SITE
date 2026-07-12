@@ -471,6 +471,7 @@ export default function RiskDetailPage() {
                         data={responses}
                         columns={responseColumns}
                         actions={responseActions}
+                        can={can}
                         emptyText="No responses registered for this risk."
                         bordered
                         showSerial={false}

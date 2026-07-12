@@ -40,37 +40,22 @@ export const useSkillTableConfig = ({ can, onView, onEdit, onDelete, onHistory }
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.update,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.update, can.delete, can.auditView, onView, onEdit, onDelete, onHistory]
+    [onView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'Search by name, code' }

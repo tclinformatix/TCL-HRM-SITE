@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 export const useRfqTableConfig = ({
-  can,
   setSelectedRecord,
   recordHistory,
   onView,
@@ -20,7 +19,7 @@ export const useRfqTableConfig = ({
           </span>
         ),
       },
-           {
+      {
         key: 'created_by_name',
         label: 'Created By',
         render: (value, row) => (
@@ -71,25 +70,10 @@ export const useRfqTableConfig = ({
           </Badge>
         ),
       },
-
       {
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value, row) => {
-          const statusText = row.status_display || value || '—'
-          let bgVariant = 'secondary'
-
-          if (value === 'PUBLISHED') bgVariant = 'success'
-          else if (value === 'CANCELLED') bgVariant = 'danger'
-          else if (value === 'DRAFT') bgVariant = 'secondary'
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {statusText}
-            </Badge>
-          )
-        },
       },
     ],
     []
@@ -99,27 +83,17 @@ export const useRfqTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
-        onClick: (record) => {
-          onView(record)
-        },
+        onClick: onView,
       },
       {
         key: 'history',
-        label: 'View Status History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, recordHistory, setSelectedRecord, onView]
+    [recordHistory, setSelectedRecord, onView]
   )
 
   return { columns, actions }

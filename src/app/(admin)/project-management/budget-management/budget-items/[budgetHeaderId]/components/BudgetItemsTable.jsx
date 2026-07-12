@@ -4,6 +4,7 @@ import { memo } from 'react'
 import Button from '@/components/ui/AppButton';
 import { Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import CopyButton from '@/components/ui/CopyButton'
 import { formatNumber } from '@/utils/numberFormatter'
 
 const formatQty = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
@@ -62,7 +63,7 @@ ActionButton.displayName = 'ActionButton'
 const TableHead = ({ hasActions, categoryName, categoryCount }) => (
   <thead>
     <tr className="bg-primary bg-opacity-10" style={{ padding: 1 }}>
-      <th colSpan={13}>
+      <th colSpan={14}>
         <span className="fw-semibold text-dark me-2" style={{ fontSize: 12 }}>
           {categoryName}
         </span>
@@ -73,14 +74,15 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
     </tr>
     <tr>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 40 }}>#</th>
-      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>SKU</th>
-      <th rowSpan={2} style={thStyle}>Name</th>
+      <th rowSpan={2} style={{ ...thStyle, minWidth: 150 }}>Item SKU</th>
       <th rowSpan={2} style={thStyle}>Sub-category</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Quantity</th>
+      <th rowSpan={2} style={thStyle}>Name</th>
+      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Quantity</th>
       <th colSpan={3} style={{ ...thStyle, textAlign: 'center' }}>Unit</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Unit Price</th>
-      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total</th>
+      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Planned Total Cost</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Consumption</th>
+      <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Total Committed Qty</th>
       <th rowSpan={2} style={{ ...thStyle, textAlign: 'end', whiteSpace: 'nowrap' }}>Available</th>
       {hasActions && (
         <th rowSpan={2} style={{ ...thStyle, textAlign: 'center', width: 80 }}>Actions</th>
@@ -98,7 +100,7 @@ const TableHead = ({ hasActions, categoryName, categoryCount }) => (
 const TABLE_CLASS = 'table table-bordered align-middle mb-0'
 
 const NAME_CELL = { minWidth: 100, whiteSpace: 'normal', wordBreak: 'break-word' }
-const SUBCAT_CELL = { minWidth: 120, maxWidth: '180', whiteSpace: 'normal',  }
+const SUBCAT_CELL = { minWidth: 120, maxWidth: '180', whiteSpace: 'normal', }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BudgetItemsTable
@@ -144,15 +146,18 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                       <td className="text-muted text-center">{rowIndex}</td>
                       <td style={{ minWidth: 150, maxWidth: 220, whiteSpace: 'normal' }}>
                         {bi.sku ? (
-                          <span className="text-secondary fw-normal fs-14 font-monospace">
-                            {bi.sku}
-                          </span>
+                          <div className="d-flex align-items-center justify-content-between gap-1">
+                            <span className="text-secondary fw-normal fs-14 font-monospace">
+                              {bi.sku}
+                            </span>
+                            <CopyButton text={String(bi.sku)} label="SKU" />
+                          </div>
                         ) : ('—')}
                       </td>
+                      <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                       <td style={NAME_CELL}>
                         <span>{bi.name ?? '—'}</span>
                       </td>
-                      <td style={SUBCAT_CELL}>{bi.sub_category_name ?? '—'}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.planned_quantity)}</td>
                       <td>{formatUom(bi.base_uom_name, bi.base_uom_symbol)}</td>
                       <td>{formatUom(bi.purchase_uom_name, bi.purchase_uom_symbol)}</td>
@@ -160,8 +165,9 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_rate)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatCost(item.planned_cost)}</td>
                       <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.consumption)}</td>
+                      <td className="text-end" style={{ whiteSpace: 'nowrap' }}>{formatQty(item.committed_quantity)}</td>
                       <td className="text-end fw-semibold" style={{ whiteSpace: 'nowrap' }}>
-                        {formatQty(item.available ?? (Number(item.planned_quantity || 0) - Number(item.consumption || 0)))}
+                        {formatQty(item.available ?? (Number(item.planned_quantity || 0) - Number(item.committed_quantity || 0)))}
                       </td>
                       {hasActions && (
                         <td className="text-center" onClick={(e) => e.stopPropagation?.()}>
@@ -189,7 +195,7 @@ const BudgetItemsTable = ({ categories = [], typeTotalCost, typeTotalQuantity, a
               Total Cost
             </td>
             <td className="text-end text-primary">{formatCost(typeTotalCost)}</td>
-            <td colSpan={hasActions ? 3 : 2} />
+            <td colSpan={hasActions ? 4 : 3} />
           </tr>
         </tbody>
       </table>

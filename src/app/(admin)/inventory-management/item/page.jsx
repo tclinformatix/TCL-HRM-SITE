@@ -253,7 +253,6 @@ const ItemsPage = () => {
 
   // Table Configuration
   const { columns, actions, searchPlaceholder } = useItemTableConfig({
-    can,
     selectedIds,
     onSelectRow: handleSelectRow,
     isAllSelected,
@@ -361,6 +360,7 @@ const ItemsPage = () => {
               data={items}
               columns={filteredColumns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

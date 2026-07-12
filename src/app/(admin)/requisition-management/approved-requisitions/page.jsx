@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter, useSearchParams } from 'next/navigation'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -92,7 +91,6 @@ const ApprovedRequisitionsPage = () => {
     setSearchText,
     patchUrl,
     activeFilters,
-    activeFilterCount,
     handleClearFilters,
     handleCompanyChange,
   } = filtersHook
@@ -240,7 +238,6 @@ const ApprovedRequisitionsPage = () => {
   )
 
   const { columns, actions } = useRequisitionTableConfig({
-    can,
     onSubmit: () => { },
     onDelete: () => { },
     onHistory: recordActions.recordHistoryModal.show,
@@ -293,6 +290,7 @@ const ApprovedRequisitionsPage = () => {
               data={requisitions}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Requisition No, Description, Project No…"

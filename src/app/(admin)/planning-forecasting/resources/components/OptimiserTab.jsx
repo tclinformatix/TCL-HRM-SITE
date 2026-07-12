@@ -266,6 +266,7 @@ const OptimiserTab = ({ companyId, can }) => {
         data={rows}
         columns={columns}
         actions={actions}
+        can={activeCan}
         loading={loading}
         showSerial={false}
         emptyText="No recommendations yet. Click Generate to produce skill-matched suggestions."

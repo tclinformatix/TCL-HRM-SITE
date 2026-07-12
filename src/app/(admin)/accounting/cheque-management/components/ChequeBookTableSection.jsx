@@ -106,12 +106,21 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
   }
 
   const { columns, actions } = useChequeBookTableConfig({
-    uiPermissions,
+    canUpdate: uiPermissions.canUpdate,
+    canAuditView: uiPermissions.canAuditView,
     setLeavesBook,
     setEditBook,
     setBookToClose,
     handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
+
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
 
@@ -181,6 +190,7 @@ const ChequeBookTableSection = ({ companyId, bankAccount, bankAccounts, uiPermis
           data={items}
           columns={columns}
           actions={actions}
+          can={tablePermissions}
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}

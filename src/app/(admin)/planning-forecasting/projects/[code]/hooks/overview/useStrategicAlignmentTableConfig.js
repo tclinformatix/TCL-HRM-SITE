@@ -24,28 +24,18 @@ export const useStrategicAlignmentTableConfig = ({ can, onHistory, onUnalign }) 
     }
   ], [])
 
-  const actions = useMemo(() => {
-    const list = []
-    if (can.auditView) {
-      list.push({
-        key: 'history',
-        title: 'Goal alignment history',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        onClick: onHistory
-      })
+  const actions = useMemo(() => [
+    {
+      key: 'delete',
+      title: 'Unalign goal',
+      onClick: onUnalign
+    },
+    {
+      key: 'history',
+      title: 'Goal alignment history',
+      onClick: onHistory
     }
-    if (can.delete) {
-      list.push({
-        key: 'unalign',
-        title: 'Unalign goal',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        onClick: onUnalign
-      })
-    }
-    return list
-  }, [can, onHistory, onUnalign])
+  ], [onUnalign, onHistory])
 
   return { columns, actions }
 }

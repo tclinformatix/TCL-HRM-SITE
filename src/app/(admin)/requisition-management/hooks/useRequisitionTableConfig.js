@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmtDate, fmt, PRIORITY_COLORS, STATUS_COLORS } from '../requisition-list/utils/helper'
 
-export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory, onRaiseForPo }) => {
+export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRaiseForPo }) => {
   const columns = useMemo(
     () => [
       {
@@ -96,46 +96,29 @@ export const useRequisitionTableConfig = ({ can, onSubmit, onDelete, onHistory, 
   )
 
   const actions = useMemo(
-    () =>
-      [
-        {
-          key: 'raiseForPo',
-          label: 'Raise for PO',
-          icon: 'solar:file-send-broken',
-          variant: 'soft-primary',
-          visible: !!can.raiseForPo,
-          disabled: (r) => r.can_raise_for_po?.can === false,
-          title: (r) => r.can_raise_for_po?.can === false ? r.can_raise_for_po?.reason : 'Raise for PO',
-          onClick: onRaiseForPo,
-        },
-        {
-          key: 'submit',
-          label: 'Submit',
-          icon: 'solar:check-circle-broken',
-          variant: 'soft-success',
-          visible: !!can.submit,
-          visibleWhen: (r) => r.requisition_status === 'DRAFT',
-          onClick: onSubmit,
-        },
-        {
-          key: 'delete',
-          label: 'Delete',
-          icon: 'solar:trash-bin-minimalistic-broken',
-          variant: 'soft-danger',
-          visible: !!can.delete,
-          visibleWhen: (r) => r.requisition_status === 'DRAFT',
-          onClick: onDelete,
-        },
-        {
-          key: 'history',
-          label: 'Audit History',
-          icon: 'solar:history-broken',
-          variant: 'soft-secondary',
-          visible: !!can.auditView,
-          onClick: onHistory,
-        },
-      ].filter((action) => action.visible !== false),
-    [can, onSubmit, onDelete, onHistory, onRaiseForPo],
+    () => [
+      {
+        key: 'raiseForPo',
+        disabled: (r) => r.can_raise_for_po?.can === false,
+        title: (r) => r.can_raise_for_po?.can === false ? r.can_raise_for_po?.reason : 'Raise for PO',
+        onClick: onRaiseForPo,
+      },
+      {
+        key: 'submit',
+        visibleWhen: (r) => r.requisition_status === 'DRAFT',
+        onClick: onSubmit,
+      },
+      {
+        key: 'delete',
+        visibleWhen: (r) => r.requisition_status === 'DRAFT',
+        onClick: onDelete,
+      },
+      {
+        key: 'history',
+        onClick: onHistory,
+      },
+    ],
+    [onSubmit, onDelete, onHistory, onRaiseForPo],
   )
 
   return { columns, actions }

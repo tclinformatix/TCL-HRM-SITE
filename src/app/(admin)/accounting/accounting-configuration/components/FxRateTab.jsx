@@ -213,12 +213,23 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
   }
 
   const { columns, actions } = useFxRateTableConfig({
-    uiPermissions,
+    canUpdate: uiPermissions.canUpdate,
+    canDelete: uiPermissions.canDelete,
+    canAuditView: uiPermissions.canAuditView,
     submitting,
     handleShowModal,
     handleShowDeleteModal,
     handleShowRecordHistoryModal
   })
+
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    create: uiPermissions.canCreate,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
 
   const currencyOptions = currencies.map((currency) => ({
     value: currency.code,
@@ -364,6 +375,7 @@ const FxRateTab = ({ uiPermissions, showAlert, companyId, companyOptions = [], o
             data={companyId ? filteredFxRates : []}
             columns={columns}
             actions={actions}
+            can={tablePermissions}
             loading={companyId && loading}
             bordered
             underlineColumn="serial"

@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Badge } from "react-bootstrap";
 
 export const useSignatoryLayerTableConfig = ({
-    can,
     openView,
     openEdit,
     setSelectedLayer,
@@ -37,42 +36,27 @@ export const useSignatoryLayerTableConfig = ({
     const actions = useMemo(() => [
         {
             key: "view",
-            label: "View",
-            icon: "solar:eye-broken",
-            variant: "soft-info",
             onClick: openView,
         },
         {
             key: "edit",
-            label: "Edit",
-            icon: "solar:pen-2-broken",
-            variant: "soft-primary",
-            visible: () => can.update,
             onClick: openEdit,
         },
         {
             key: "delete",
-            label: "Delete",
-            icon: "solar:trash-bin-minimalistic-broken",
-            variant: "soft-danger",
-            visible: () => can.delete,
             onClick: (record) => {
                 setSelectedLayer(record);
                 setShowDelete(true);
             },
         },
         {
-            key: "audit",
-            label: "Audit History",
-            icon: "solar:history-broken",
-            variant: "soft-secondary",
-            visible: () => can.auditView,
+            key: "history",
             onClick: (record) => {
                 setSelectedLayer(record);
                 setShowRecordHistory(true);
             },
         },
-    ], [can, openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
+    ], [openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
 
     return { columns, actions };
 };

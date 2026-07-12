@@ -281,7 +281,6 @@ const DefectModal = ({ show, onHide, projectCode, onSuccess, defect = null }) =>
           submitVariant="primary"
           submitDisabled={utilsLoading}
           cancelDisabled={utilsLoading}
-          className="bg-light py-2"
         />
       </Form>
     </Modal>

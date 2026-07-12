@@ -164,7 +164,9 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
   }
 
   const { columns, actions } = useChequeTableConfig({
-    uiPermissions,
+    canUpdate: uiPermissions.canUpdate,
+    canExport: uiPermissions.canExport,
+    canAuditView: uiPermissions.canAuditView,
     actionLoading,
     setDetailId,
     openPrint,
@@ -173,6 +175,14 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
     handleAction,
     handleShowRecordHistory: recordActions.recordHistoryModal.show,
   })
+
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
 
   const activeFilterCount = Object.keys(activeFilters).filter((k) => k !== 'company' && k !== 'search').length
 
@@ -271,6 +281,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
           data={items}
           columns={columns}
           actions={actions}
+          can={tablePermissions}
           pagination={pagination}
           tableLoading={loading}
           searchText={searchText}

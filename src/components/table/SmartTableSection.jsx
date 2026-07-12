@@ -72,6 +72,7 @@ const SmartTableSection = ({
   collapsible = false,
   defaultCollapsed = true,
   hideSubHeader = false,
+  can = null, // ← NEW: pass can object for standard permission checking
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
@@ -200,6 +201,7 @@ const SmartTableSection = ({
                 showSerial={showSerial}
                 striped={striped}
                 bordered={bordered}
+                can={can}
               />
             </div>
 

@@ -211,7 +211,6 @@ const MyAssetReturnRequestsPage = () => {
   )
 
   const { columns, actions } = useMyAssetReturnRequestTableConfig({
-    can,
     onView: recordActions.handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -268,6 +267,7 @@ const MyAssetReturnRequestsPage = () => {
               data={requests}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by asset name, asset code, category name, sub category name, status…"

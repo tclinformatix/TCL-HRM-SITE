@@ -128,6 +128,7 @@ export default function IssuesTab({ projectCode, can }) {
         data={rows}
         columns={columns}
         actions={actions}
+        can={can}
         pagination={pagination}
         tableLoading={loading}
         pageSize={pageSize}

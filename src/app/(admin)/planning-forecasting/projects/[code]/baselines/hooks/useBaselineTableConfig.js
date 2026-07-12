@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
+import StatusBadge from '@/components/planning/StatusBadge'
 
-export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
+export const useBaselineTableConfig = ({ onView, onHistory }) => {
   const columns = useMemo(() => [
     {
       key: 'version_no',
@@ -51,11 +52,7 @@ export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
       label: 'Approval Status',
       align: 'center',
       width: 150,
-      render: (val) => (
-        <Badge bg="light" className="text-capitalize border text-dark">
-          {val}
-        </Badge>
-      ),
+      render: (val) => <StatusBadge value={val} />,
     },
     {
       key: 'created_at',
@@ -68,20 +65,13 @@ export const useBaselineTableConfig = ({ onView, onHistory, can = {} }) => {
   const actions = useMemo(() => [
     {
       key: 'view',
-      title: 'View Details',
-      icon: 'solar:eye-broken',
-      variant: 'soft-primary',
       onClick: onView,
     },
     {
       key: 'history',
-      title: 'Audit History',
-      icon: 'solar:history-broken',
-      variant: 'soft-secondary',
       onClick: onHistory,
-      hidden: !can.auditView,
     },
-  ], [onView, onHistory, can.auditView])
+  ], [onView, onHistory])
 
   return { columns, actions }
 }

@@ -154,7 +154,6 @@ const JournalTypeManagementPage = () => {
     }, [modalMode, recordActions.selectedRecord, company, pageNo, pageSize, journalModal, fetchItems])
 
     const { columns, actions } = useVoucherTypeTableConfig({
-        can,
         selectedCompany: company,
         onView: (row) => openJournalModal('view', row),
         onEdit: (row) => openJournalModal('edit', row),
@@ -210,6 +209,7 @@ const JournalTypeManagementPage = () => {
                             data={filteredJournals}
                             columns={columns}
                             actions={actions}
+                            can={can}
                             pagination={pagination}
                             tableLoading={tableLoading}
                             searchPlaceholder="Search by Code, Name, Category…"

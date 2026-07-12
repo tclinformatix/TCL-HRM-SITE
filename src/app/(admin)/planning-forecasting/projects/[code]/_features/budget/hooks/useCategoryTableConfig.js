@@ -2,9 +2,7 @@ import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
 export const useCategoryTableConfig = ({
-  canUpdate,
-  canDelete,
-  canAuditView,
+  can = {},
   accountOptions,
   onEdit,
   onDelete,
@@ -59,30 +57,18 @@ export const useCategoryTableConfig = ({
     () => [
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        visible: canUpdate,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: canDelete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: canAuditView,
         onClick: onHistory,
       },
     ],
-    [canUpdate, canDelete, canAuditView, onEdit, onDelete, onHistory]
+    [onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { scopeApi } from '../../_features/scope/utils/scopeApi'
 import ScopeAndDeliverables from './components/ScopeAndDeliverables'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 export default function BaselineDetailPage() {
   const params = useParams()
@@ -363,14 +364,11 @@ const BaselineModal = ({ show, onHide, projectCode, editRecord, onSuccess }) => 
             />
           </Form.Group>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <AppButton variant="primary" type="submit" loading={submitting}>
-            {editRecord ? 'Save Changes' : 'Create'}
-          </AppButton>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel={editRecord ? 'Save Changes' : 'Create'}
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

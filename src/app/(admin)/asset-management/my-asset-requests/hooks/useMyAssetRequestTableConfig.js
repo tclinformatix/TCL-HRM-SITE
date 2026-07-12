@@ -27,7 +27,7 @@ const formatStatus = (value) => {
     .replace(/\b\w/g, (char) => char.toUpperCase())
 }
 
-export const useMyAssetRequestTableConfig = ({ can, onDelete, onView, onHistory }) => {
+export const useMyAssetRequestTableConfig = ({ onDelete, onView, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -123,29 +123,19 @@ export const useMyAssetRequestTableConfig = ({ can, onDelete, onView, onHistory 
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
         visibleWhen: (row) => row.status?.toUpperCase() === 'DRAFT',
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'Request History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         onClick: onHistory,
       },
     ],
-    [can.delete, onDelete, onView, onHistory],
+    [onDelete, onView, onHistory],
   )
 
   return { columns, actions }

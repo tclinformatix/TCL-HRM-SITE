@@ -338,19 +338,19 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
 
             {/* Priority */}
             <Col md={6}>
-              <Form.Group>
-                <Form.Label className="fw-medium small">
-                  Priority <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Select value={form.priority} onChange={(e) => set('priority', e.target.value)} required disabled={disabled}>
-                  {PRIORITY_OPTIONS.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
+              <UniversalSearchableDropdown
+                label="Priority"
+                required
+                name="priority"
+                value={form.priority}
+                onChange={(e) => set('priority', e.target.value)}
+                options={PRIORITY_OPTIONS}
+                loading={loadingBase}
+                placeholder="Select priority…"
+                disabled={disabled}
+              />
             </Col>
+
 
             {/* Requested By (on-demand employee search) */}
             <Col md={6}>

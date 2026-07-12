@@ -68,18 +68,14 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     modelHistoryApiFn: debitNoteApi.getModelHistory,
   })
 
-  const can = useMemo(
+  const resolvedCan = useMemo(
     () => ({
-      canAuditView: uiPermissions.canAuditView ?? false,
-      canAuditViewModel: uiPermissions.canAuditViewModel ?? false,
+      auditView: uiPermissions.canAuditView ?? false,
+      auditViewModel: uiPermissions.canAuditViewModel ?? false,
+      view: uiPermissions.canView ?? true,
     }),
     [uiPermissions]
   )
-
-
-
-
-
 
   // Fetch list on filter or pagination change
   useEffect(() => {
@@ -88,17 +84,11 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
     }
   }, [company, pageNo, pageSize, activeFilters, fetchList])
 
-
-
-
-
   // Map dropdown values using useOpt hook
   const statusOptions = useOpt(statuses)
   const reasonOptions = useOpt(reasons)
   const grnOptions = useOpt(grns, 'id', (g) => g.grn_no ? `${g.grn_no} (Challan: ${g.challan_no || 'N/A'})` : 'N/A')
   const supplierOptions = useOpt(suppliers, 'id', 'supplier_name')
-
-
 
   return (
     <div className="p-3">
@@ -117,7 +107,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         handleFilterChange={handleFilterChange}
         handleResetFilters={handleResetFilters}
         activeFilterCount={activeFilterCount}
-        canAuditViewModel={can.canAuditViewModel}
+        canAuditViewModel={resolvedCan.auditViewModel}
         onOpenHistory={recordActions.modelHistoryModal.show}
       />
 
@@ -134,7 +124,7 @@ const DebitNoteTab = ({ companyId, companyOptions = [], onCompanyChange, showAle
         emptyText={company ? 'No debit notes found matching filters.' : 'Select a company to load debit notes.'}
         onView={recordActions.handleView}
         onHistory={recordActions.recordHistoryModal.show}
-        can={{ auditView: can.canAuditView }}
+        can={resolvedCan}
         pagination={pagination}
         pageNo={pageNo}
         pageSize={pageSize}

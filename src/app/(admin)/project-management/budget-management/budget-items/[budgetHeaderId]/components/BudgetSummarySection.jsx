@@ -24,7 +24,7 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                 <div className="d-flex align-items-center justify-content-between">
                     <span className="fw-semibold d-flex align-items-center gap-2 text-dark fs-16">
                         <IconifyIcon icon="solar:calculator-broken" className="fs-18 text-info" />
-                        BOQ Estimated Cost Summary
+                        Budgeting Summary
                     </span>
                 </div>
             </CardHeader>
@@ -38,7 +38,7 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                         ) : '—'}
                     </Field>
 
-                    <Field label="Grand Total (Before VAT)">
+                    <Field label="Planned Total (Before VAT)">
                         {grandTotal?.grand_total_before_vat_addition !== undefined && grandTotal?.grand_total_before_vat_addition !== null ? (
                             <span className="text-primary font-monospace">
                                 {Number(grandTotal.grand_total_before_vat_addition).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
@@ -46,7 +46,7 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                         ) : '—'}
                     </Field>
 
-                    <Field label="Grand Total (After VAT)">
+                    <Field label="Planned Total (After VAT)">
                         {grandTotal?.grand_total_after_vat_addition !== undefined && grandTotal?.grand_total_after_vat_addition !== null ? (
                             <span className="text-primary font-monospace">
                                 {Number(grandTotal.grand_total_after_vat_addition).toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
@@ -62,7 +62,7 @@ const BudgetSummarySection = ({ estimatedCost, grandTotal, remainingAmount }) =>
                         ) : '—'}
                     </Field>
 
-                    <Field label="Remaining Budget">
+                    <Field label="Remaining BOQ Estimated Cost">
                         <span className={`font-monospace ${isNegative ? 'text-danger fw-bold' : 'text-success fw-bold'}`}>
                             {remainingAmount !== undefined && remainingAmount !== null ? (
                                 <>

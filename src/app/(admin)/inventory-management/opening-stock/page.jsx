@@ -119,7 +119,6 @@ const OpeningStockPage = () => {
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
   const { columns, actions, searchPlaceholder } = useOpeningStockTableConfig({
-    can: { auditView: can.auditView, delete: can.delete },
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
@@ -160,6 +159,7 @@ const OpeningStockPage = () => {
                 data={dataList}
                 columns={columns}
                 actions={actions}
+                can={can}
                 searchPlaceholder={searchPlaceholder}
                 pagination={pagination}
                 tableLoading={tableLoading}

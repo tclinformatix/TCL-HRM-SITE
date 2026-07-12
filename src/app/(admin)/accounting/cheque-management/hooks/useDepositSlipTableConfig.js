@@ -2,7 +2,8 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
 export const useDepositSlipTableConfig = ({
-  uiPermissions,
+  canUpdate,
+  canAuditView,
   setChequesSlip,
   handleShowRecordHistory,
 }) => {
@@ -41,19 +42,15 @@ export const useDepositSlipTableConfig = ({
         label: 'Cheques',
         icon: 'solar:add-square-broken',
         variant: 'soft-primary',
-        visible: uiPermissions.canUpdate,
+        visible: canUpdate,
         onClick: (r) => setChequesSlip(r),
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: uiPermissions.canAuditView,
         onClick: (r) => handleShowRecordHistory(r),
       },
     ],
-    [uiPermissions, setChequesSlip, handleShowRecordHistory],
+    [canUpdate, canAuditView, setChequesSlip, handleShowRecordHistory],
   )
 
   return { columns, actions }

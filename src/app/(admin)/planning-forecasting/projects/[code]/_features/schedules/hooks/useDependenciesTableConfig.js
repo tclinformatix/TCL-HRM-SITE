@@ -3,8 +3,7 @@ import { Badge } from 'react-bootstrap'
 
 export const useDependenciesTableConfig = ({
   isLocked,
-  canDelete,
-  canAuditView,
+  can = {},
   deleteDependency,
   onHistory,
 }) => {
@@ -38,33 +37,18 @@ export const useDependenciesTableConfig = ({
   )
 
   const actions = useMemo(
-    () => {
-      const list = []
-      if (!isLocked) {
-        if (canDelete) {
-          list.push({
-            key: 'delete',
-            icon: 'solar:trash-bin-trash-broken',
-            variant: 'soft-danger',
-            title: 'Delete',
-            visible: true,
-            onClick: (d) => deleteDependency(d),
-          })
-        }
-      }
-      if (canAuditView) {
-        list.push({
-          key: 'history',
-          icon: 'solar:history-broken',
-          variant: 'soft-secondary',
-          title: 'View History',
-          visible: true,
-          onClick: (d) => onHistory(d),
-        })
-      }
-      return list
-    },
-    [isLocked, canDelete, canAuditView, deleteDependency, onHistory]
+    () => [
+      {
+        key: 'delete',
+        visible: !isLocked,
+        onClick: deleteDependency,
+      },
+      {
+        key: 'history',
+        onClick: onHistory,
+      },
+    ],
+    [isLocked, deleteDependency, onHistory]
   )
 
   return { columns, actions }

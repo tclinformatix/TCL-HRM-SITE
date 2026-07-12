@@ -237,7 +237,6 @@ const AssetSubCategorySignatoryPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetSubCategorySignatoryTableConfig({
-    can,
     onView: handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.modelHistoryModal.show,
@@ -280,6 +279,7 @@ const AssetSubCategorySignatoryPage = () => {
               data={layers}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}

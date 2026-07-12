@@ -167,6 +167,16 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
     }
   }
 
+  const resolvedCan = useMemo(() => ({
+    view: uiPermissions?.canView,
+    create: uiPermissions?.canCreate,
+    update: uiPermissions?.canUpdate,
+    delete: uiPermissions?.canDelete,
+    auditView: uiPermissions?.canAuditView,
+    auditViewModel: uiPermissions?.canAuditViewModel,
+    submit: uiPermissions?.canSubmit,
+  }), [uiPermissions])
+
   const statusOptions = useMemo(() => {
     return Object.entries(qcStatuses || {}).map(([key, value]) => ({
       value: key,
@@ -182,7 +192,6 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
   }, [grns])
 
   const { columns, actions, searchPlaceholder } = useQcTableConfig({
-    can,
     onView: (row) => {
       router.push(`/inventory-management/qc-inspection/${row.id}?company=${company}`)
     },
@@ -208,9 +217,9 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         }}
         onFilterChange={handleFilterChange}
         onClearFilters={handleResetFilter}
-        canCreate={can.canCreate}
+        canCreate={resolvedCan.create}
         onCreateClick={createModal.show}
-        canAuditViewModel={can.canAuditViewModel}
+        canAuditViewModel={resolvedCan.auditViewModel}
         onOpenHistory={modelHistoryModal.show}
       />
 
@@ -218,6 +227,7 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         data={qcList}
         columns={columns}
         actions={actions}
+        can={resolvedCan}
         searchPlaceholder={searchPlaceholder}
         pagination={pagination}
         tableLoading={tableLoading}

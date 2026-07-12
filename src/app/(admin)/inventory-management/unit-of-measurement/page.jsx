@@ -131,7 +131,6 @@ const UomPage = () => {
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
   const { columns, actions, searchPlaceholder } = useUomTableConfig({
-    can,
     onView: (row) => {
       router.push(`/inventory-management/unit-of-measurement/${row.id}?company=${company}`)
     },
@@ -174,6 +173,7 @@ const UomPage = () => {
               data={uoms}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

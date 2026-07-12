@@ -21,8 +21,7 @@ const DependenciesTab = ({
 }) => {
   const { columns, actions } = useDependenciesTableConfig({
     isLocked,
-    canDelete: can.delete,
-    canAuditView,
+    can,
     deleteDependency,
     onHistory,
   })
@@ -55,6 +54,7 @@ const DependenciesTab = ({
             data={dependencies}
             columns={columns}
             actions={actions}
+            can={can}
             bordered
             showSerial={false}
           />

@@ -180,7 +180,6 @@ const SerialPage = () => {
   }
 
   const { columns, actions, searchPlaceholder } = useSerialTableConfig({
-    can,
     hideItemColumn: false,
     statusOptions,
     editingId,
@@ -206,7 +205,6 @@ const SerialPage = () => {
       deleteConfirmModal.show()
     },
   })
-
 
   return (
     <PageAccessGuard featureName="serial" requiredAction="view">
@@ -240,6 +238,7 @@ const SerialPage = () => {
               data={serials}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

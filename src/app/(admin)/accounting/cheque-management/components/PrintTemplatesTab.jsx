@@ -1,12 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Card, CardHeader, CardBody, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useSearchParams } from 'next/navigation'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import TableView from '@/components/table/TableView'
-import PaginationBar from '@/components/table/PaginationBar'
-import TableSearch from '@/components/table/TableSearch'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { usePrintTemplateTableConfig } from '../hooks/usePrintTemplateTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import ChequeTemplateModal from '../modals/ChequeTemplateModal'
@@ -104,7 +101,9 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
   }
 
   const { columns, actions } = usePrintTemplateTableConfig({
-    uiPermissions,
+    canUpdate: uiPermissions.canUpdate,
+    canExport: uiPermissions.canExport,
+    canDelete: uiPermissions.canDelete,
     busy,
     testPrint,
     setEditing,
@@ -114,16 +113,47 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
     setDeleteError,
   })
 
+  const tablePermissions = {
+    view: uiPermissions.canView,
+    update: uiPermissions.canUpdate,
+    delete: uiPermissions.canDelete,
+    auditView: uiPermissions.canAuditView,
+    auditViewModel: uiPermissions.canAuditViewModel,
+  }
+
   return (
     <>
       <div className="p-3">
-        {uiPermissions.canCreate && (
-          <Row className="mb-2">
-            <Col className="d-flex justify-content-end">
+        <SmartTableSection
+          title="Print Templates"
+          titleIcon="solar:printer-2-broken"
+          company={companyId}
+          data={filtered}
+          columns={columns}
+          actions={actions}
+          can={tablePermissions}
+          pagination={pagination}
+          tableLoading={loading}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+          searchPlaceholder="Search Templates…"
+          pageSize={pageSize}
+          onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
+          onPageChange={(p) => patchUrl({ page: String(p) })}
+          onRowClick={(r) => {
+            if (uiPermissions.canUpdate) {
+              setEditing(r)
+              setShowModal(true)
+            }
+          }}
+          rowClassName={uiPermissions.canUpdate ? 'cursor-pointer' : ''}
+          emptyText="No print templates found."
+          headerActions={
+            uiPermissions.canCreate && (
               <AppButton
                 variant="primary"
                 size="sm"
-                style={{ height: 32 }}
+                style={{ height: 38 }}
                 className="d-inline-flex align-items-center justify-content-center"
                 onClick={() => {
                   setEditing(null)
@@ -131,64 +161,9 @@ const PrintTemplatesTab = ({ companyId, uiPermissions, showAlert }) => {
                 }}>
                 <IconifyIcon icon="solar:plus-broken" className="" /> New Template
               </AppButton>
-            </Col>
-          </Row>
-        )}
-        <Card className="border mb-2">
-          <CardHeader className="py-2 border-bottom">
-            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <small className="text-muted">
-                {companyId && !loading && (
-                  <>
-                    Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                    <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                    {pagination.totalRecords > 0 && (
-                      <>
-                        {' '}
-                        - <span className="fw-semibold text-dark">{pagination.totalRecords}</span> total record
-                        {pagination.totalRecords !== 1 ? 's' : ''}
-                      </>
-                    )}
-                  </>
-                )}
-              </small>
-
-              <div className="d-flex gap-2 align-items-center">
-                <TableSearch value={searchText} onChange={setSearchText} placeholder="Search Templates…" />
-              </div>
-            </div>
-          </CardHeader>
-
-          <CardBody className="p-0">
-            <TableView
-              data={filtered}
-              columns={columns}
-              actions={actions}
-              loading={loading}
-              emptyText="No print templates found."
-              onRowClick={(r) => {
-                if (uiPermissions.canUpdate) {
-                  setEditing(r)
-                  setShowModal(true)
-                }
-              }}
-              rowClassName={() => (uiPermissions.canUpdate ? 'cursor-pointer' : '')}
-              srStartsFrom={Number((pagination.currentPage - 1) * pageSize)}
-            />
-
-            {!loading && pagination.totalPage > 0 && (
-              <div className="p-3 border-top">
-                <PaginationBar
-                  info={pagination}
-                  onPage={(p) => patchUrl({ page: String(p) })}
-                  pageSize={pageSize}
-                  onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: '1' })}
-                  disabled={loading}
-                />
-              </div>
-            )}
-          </CardBody>
-        </Card>
+            )
+          }
+        />
       </div>
 
       <ChequeTemplateModal

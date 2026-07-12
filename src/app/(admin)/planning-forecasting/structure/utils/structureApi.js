@@ -22,6 +22,7 @@ const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).
 const PORTFOLIOS = `${PLANNING_BASE}/portfolios`
 export const portfolioApi = {
   list: (companyId, filters = {}) => GET(`${PORTFOLIOS}/fetch-portfolios/${qs({ company_id: companyId, ...filters })}`),
+  utils: (params = {}) => GET(`${PORTFOLIOS}/utils/${qs(params)}`),
   get: (id) => GET(`${PORTFOLIOS}/${id}/get-portfolio/`),
   create: (data) => POST(`${PORTFOLIOS}/create-portfolio/`, data),
   update: (id, data) => PATCH(`${PORTFOLIOS}/${id}/update-portfolio/`, data),
@@ -35,6 +36,7 @@ export const portfolioApi = {
 const PROGRAMS = `${PLANNING_BASE}/programs`
 export const programApi = {
   list: (companyId, filters = {}) => GET(`${PROGRAMS}/fetch-programs/${qs({ company_id: companyId, ...filters })}`),
+  utils: (params = {}) => GET(`${PROGRAMS}/utils/${qs(params)}`),
   get: (id) => GET(`${PROGRAMS}/${id}/get-program/`),
   create: (data) => POST(`${PROGRAMS}/create-program/`, data),
   update: (id, data) => PATCH(`${PROGRAMS}/${id}/update-program/`, data),

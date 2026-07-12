@@ -61,6 +61,7 @@ export default function DeliverablesTable({
           data={data}
           columns={columns}
           actions={actions}
+          can={can}
           emptyText="No deliverables defined."
           bordered={false}
           showSerial={false}

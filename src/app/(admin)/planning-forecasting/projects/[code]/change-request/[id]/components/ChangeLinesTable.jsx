@@ -33,6 +33,7 @@ export default function ChangeLinesTable({
           data={data}
           columns={columns}
           actions={actions}
+          can={can}
           emptyText="No change lines added yet."
           bordered={false}
           showSerial={false}

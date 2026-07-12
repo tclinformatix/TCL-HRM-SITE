@@ -90,6 +90,8 @@ const RequisitionDetailsPage = () => {
   const [loadingDetail, setLoadingDetail] = useState(true)
   const [loadingItems, setLoadingItems] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [addItemSubmittingAction, setAddItemSubmittingAction] = useState(null) // 'save' | 'saveAndNew' | null
+  const [addItemResetToken, setAddItemResetToken] = useState(0)
   const [modalError, setModalError] = useTimedState('')
   const [summaryError, setSummaryError] = useTimedState('')
   const [selectedItem, setSelectedItem] = useState(null)
@@ -243,18 +245,24 @@ const RequisitionDetailsPage = () => {
   ) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAddLineItem = useCallback(
-    async (payload) => {
+    async (payload, { addNew = false } = {}) => {
       setSubmitting(true)
+      setAddItemSubmittingAction(addNew ? 'saveAndNew' : 'save')
       setModalError('')
       try {
         await detailsApi.createLineItem({ ...payload, requisition: id })
-        addItemModal.hide()
         showToast('Line item added successfully.', 'success')
+        if (addNew) {
+          setAddItemResetToken((t) => t + 1)
+        } else {
+          addItemModal.hide()
+        }
         await Promise.all([fetchLineItems(), fetchRequisition()])
       } catch (err) {
         setModalError(err.message || 'Failed to add line item.')
       } finally {
         setSubmitting(false)
+        setAddItemSubmittingAction(null)
       }
     },
     [id, addItemModal, fetchLineItems, fetchRequisition],
@@ -296,6 +304,16 @@ const RequisitionDetailsPage = () => {
       setSubmitting(false)
     }
   }, [selectedItem, deleteItemModal, fetchLineItems, fetchRequisition])
+
+  const handleRefreshBudget = useCallback(async () => {
+    try {
+      await detailsApi.refreshBudgetSnapshot(id)
+      await fetchLineItems()
+      showToast('Budget figures refreshed.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to refresh budget figures.', 'danger')
+    }
+  }, [id, fetchLineItems])
 
   const handleToggleRow = useCallback((item, checked) => {
     const rowId = item.id
@@ -429,6 +447,8 @@ const RequisitionDetailsPage = () => {
                 can={canRequisition}
                 api={detailsApi}
                 modelName="Requisition"
+                actions={['submit', 'reopen', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history']}
+                exportPdfInNewTab
                 title={
                   <div className="d-flex align-items-center gap-2">
                     <span className="font-monospace">{requisition?.requisition_no}</span>
@@ -542,6 +562,25 @@ const RequisitionDetailsPage = () => {
                   </DetailsField>
                 )}
 
+                {(requisition.rejection_reason || requisition.rejected_by) && (
+                  <>
+                    <DetailsField label="Rejected By">
+                      <span className="text-danger fs-13 fw-semibold">
+                        {`${requisition.rejected_by_name || '—'}${requisition.rejected_by ? ` (${requisition.rejected_by})` : ''}`}
+                        <small className="d-block text-muted fw-normal font-monospace">{fmtDate(requisition.rejected_at)}</small>
+                      </span>
+                    </DetailsField>
+                    <DetailsField
+                      label="Rejection Reason"
+                      value={requisition.rejection_reason || '—'}
+                      xl={6}
+                      lg={6}
+                      sm={12}
+                      fwSemibold={false}
+                    />
+                  </>
+                )}
+
                 <Col xs={12}>
                   <hr className="my-2" />
                   <div className="d-flex flex-wrap gap-4 align-items-center fs-13 mt-1">
@@ -588,6 +627,7 @@ const RequisitionDetailsPage = () => {
                 canShowRaiseForPo={canShowRaiseForPo}
                 onAddItem={() => {
                   setModalError('')
+                  setAddItemResetToken(0)
                   addItemModal.show()
                 }}
                 onEditItem={(item) => {
@@ -608,6 +648,8 @@ const RequisitionDetailsPage = () => {
                   setSelectedItem(item)
                   itemRequisitionHistoryModal.show()
                 }}
+                onRefreshBudget={handleRefreshBudget}
+                canRefreshBudget={requisition?.requisition_status === 'DRAFT'}
               />
             </Col>
 
@@ -645,11 +687,14 @@ const RequisitionDetailsPage = () => {
           onHide={() => {
             addItemModal.hide()
             setModalError('')
+            setAddItemResetToken(0)
           }}
           onSave={handleAddLineItem}
           mode="add"
           requisition={requisition}
           submitting={submitting}
+          submittingAction={addItemSubmittingAction}
+          resetToken={addItemResetToken}
           error={modalError}
         />
 

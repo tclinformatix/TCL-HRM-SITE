@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { STATUS_COLORS } from '../utils/helper'
 
-export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeStatus, uiPermissions }) => {
+export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeStatus, canUpdate }) => {
   const columns = useMemo(
     () => [
       {
@@ -48,33 +48,28 @@ export const useBankAccountTableConfig = ({ openEdit, onViewDetails, onChangeSta
   )
 
   const actions = useMemo(
-    () =>
-      [
-        {
-          key: 'details',
-          label: 'GL Balance & History',
-          icon: 'solar:eye-broken',
-          variant: 'soft-info',
-          onClick: onViewDetails,
-        },
-        {
-          key: 'status',
-          label: 'Change Status',
-          icon: 'solar:shield-keyhole-broken',
-          variant: 'soft-primary',
-          visible: uiPermissions.canUpdate,
-          onClick: onChangeStatus,
-        },
-        {
-          key: 'edit',
-          label: 'Edit Account',
-          icon: 'solar:pen-2-broken',
-          variant: 'soft-warning',
-          visible: uiPermissions.canUpdate,
-          onClick: openEdit,
-        },
-      ].filter((a) => a.visible !== false),
-    [uiPermissions, openEdit, onViewDetails, onChangeStatus],
+    () => [
+      {
+        key: 'details',
+        label: 'GL Balance & History',
+        icon: 'solar:eye-broken',
+        variant: 'soft-info',
+        onClick: onViewDetails,
+      },
+      {
+        key: 'status',
+        label: 'Change Status',
+        icon: 'solar:shield-keyhole-broken',
+        variant: 'soft-primary',
+        visible: canUpdate,
+        onClick: onChangeStatus,
+      },
+      {
+        key: 'edit',
+        onClick: openEdit,
+      },
+    ],
+    [canUpdate, openEdit, onViewDetails, onChangeStatus],
   )
 
   return { columns, actions }
