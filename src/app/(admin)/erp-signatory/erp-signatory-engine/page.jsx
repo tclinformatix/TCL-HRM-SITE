@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
 import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
@@ -17,11 +18,12 @@ import SignatoryEngineFilters from "./components/SignatoryEngineFilters";
 import { useSignatoryEngineTableConfig } from "./hooks/useSignatoryEngineTableConfig";
 import SmartTableSection from "@/components/table/SmartTableSection";
 import SignatoryEngineModal from "./components/SignatoryEngineModal";
-import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 
 const FEATURE_NAME = "erp-signatory-engine";
 
 const SignatoryEngine = () => {
+    const router = useRouter();
+
     // 1. Permissions
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         "view", "create", "update", "delete", "audit-view", "audit-view-model"
@@ -104,77 +106,43 @@ const SignatoryEngine = () => {
     }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading]);
 
     // Modals & Record Actions Setup
-    const [selectedEngine, setSelectedEngine] = useState(null);
-    const [dataLoading, setDataLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [showModal, setShowModal] = useState(false);
-    const [modalMode, setModalMode] = useState("create");
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
 
     const recordActions = useRecordActions({
         modelName: "Signatory Engine Configuration",
+        basePath: "/erp-signatory/erp-signatory-engine",
         selectedCompany: company,
         urlCompanyKey: "company",
+        deleteApiFn: signatoryEngineApi.delete,
         historyApiFn: (id) => signatoryEngineApi.getHistory(id),
         modelHistoryApiFn: () => signatoryEngineApi.getHistory(null),
         recordLabel: (row) => row?.name || "Signatory Engine",
+        onDeleteSuccess: () => {
+            fetchItems(company, pageNo, pageSize, activeFilters);
+        }
     });
 
-    const fetchRecordDetails = useCallback(async (id, companyId) => {
-        try {
-            setDataLoading(true);
-            const res = await signatoryEngineApi.getData(companyId || company, id);
-            setSelectedEngine(res);
-        } catch (err) {
-            showToast(err.message || "Failed to fetch record details.", "danger");
-        } finally {
-            setDataLoading(false);
-        }
-    }, [company]);
-
     const { columns, actions } = useSignatoryEngineTableConfig({
-        fetchRecordDetails,
-        setModalMode,
-        setShowModal,
-        setShowDeleteModal,
-        handleShowRecordHistoryModal: (r) => {
-            recordActions.setSelectedRecord(r);
-            recordActions.recordHistoryModal.show();
-        },
+        onView: recordActions.handleView,
+        onHistory: recordActions.recordHistoryModal.show,
+        onDelete: recordActions.deleteConfirmModal.show,
     });
 
     const handleSave = async (formData) => {
         if (!formData) return;
         setSubmitting(true);
         try {
-            if (modalMode === "create") {
-                await signatoryEngineApi.create(formData);
-                showToast("Signatory Engine saved successfully", "success");
-            } else if (modalMode === "edit" && selectedEngine) {
-                await signatoryEngineApi.update(selectedEngine.id, formData);
-                showToast("Signatory Engine updated successfully", "success");
-            }
+            const res = await signatoryEngineApi.create(formData);
+            showToast("Signatory Engine saved successfully", "success");
             setShowModal(false);
-            setSelectedEngine(null);
-            fetchItems(company, pageNo, pageSize, activeFilters);
+            if (res && res.id) {
+                router.push(`/erp-signatory/erp-signatory-engine/${res.id}?company=${company}`);
+            } else {
+                fetchItems(company, pageNo, pageSize, activeFilters);
+            }
         } catch (error) {
             showToast(`Failed to save signatory engine: ${error.message}`, "danger");
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!selectedEngine) return;
-        setSubmitting(true);
-        try {
-            await signatoryEngineApi.delete(selectedEngine.id);
-            showToast("Signatory Engine deleted successfully", "success");
-            setShowDeleteModal(false);
-            setSelectedEngine(null);
-            fetchItems(company, pageNo, pageSize, activeFilters);
-        } catch (error) {
-            showToast(`Failed to delete signatory engine: ${error.message}`, "danger");
         } finally {
             setSubmitting(false);
         }
@@ -199,7 +167,7 @@ const SignatoryEngine = () => {
                     contentFilter={activeFilters.content_type || ""}
                     onContentChange={(val) => handleFilterChange("content_type", val)}
                     can={can}
-                    onCreateClick={() => { setModalMode("create"); setShowModal(true); }}
+                    onCreateClick={() => { setShowModal(true); }}
                     onAuditHistoryClick={recordActions.modelHistoryModal.show}
                     clearFilters={handleClearFilters}
                 />
@@ -212,18 +180,19 @@ const SignatoryEngine = () => {
                     actions={actions}
                     can={can}
                     pagination={pagination}
-                    tableLoading={tableLoading || dataLoading}
+                    tableLoading={tableLoading}
                     searchPlaceholder="Search by Name…"
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}
-                    onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: "1" })}
+                    onPageSizeChange={(sz) => patchUrl({
+                        page_size: String(sz),
+                        page: "1",
+                    })}
                     onPageChange={(p) => patchUrl({ page: String(p) })}
                     onRowClick={(r) => {
                         if (can.view) {
-                            fetchRecordDetails(r.id, r.company);
-                            setModalMode("view");
-                            setShowModal(true);
+                            recordActions.handleView(r);
                         }
                     }}
                     rowClassName="entity-list-row cursor-pointer"
@@ -233,22 +202,12 @@ const SignatoryEngine = () => {
 
                 <SignatoryEngineModal
                     show={showModal}
-                    mode={modalMode}
-                    record={selectedEngine}
+                    mode="create"
+                    record={null}
                     companies={companies}
                     contents={contents}
-                    onHide={() => { setShowModal(false); setSelectedEngine(null); setModalMode("create"); }}
+                    onHide={() => { setShowModal(false); }}
                     onSave={handleSave}
-                    submitting={submitting}
-                />
-
-                <DeleteConfirmModal
-                    show={showDeleteModal}
-                    onHide={() => { setShowDeleteModal(false); setSelectedEngine(null); }}
-                    onConfirm={handleDelete}
-                    title="Delete Signatory Engine"
-                    message="Are you sure you want to delete this signatory engine?"
-                    itemName={selectedEngine ? (selectedEngine.name || selectedEngine.engine_name) : ""}
                     submitting={submitting}
                 />
 
