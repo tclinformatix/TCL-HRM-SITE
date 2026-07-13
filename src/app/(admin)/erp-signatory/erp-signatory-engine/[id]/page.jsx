@@ -9,7 +9,6 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
 import { signatoryEngineApi } from '../utils/signatoryEngineApi'
 import { signatoryLayerApi } from '../../erp-signatory-layers/utils/signatoryLayerApi'
-import { projectSignatoryApi } from '../../../project-management/project-signatory/utils/projectSignatoryApi'
 import CreateLayerModal from '../../erp-signatory-layers/components/CreateLayerModal'
 import EditLayerModal from '../../erp-signatory-layers/components/EditLayerModal'
 import ViewLayerModal from '../../erp-signatory-layers/components/ViewLayerModal'
@@ -475,15 +474,14 @@ const SignatoryEngineDetailsPage = () => {
     modelName: 'Signatory Layer',
     selectedCompany: companyId || details?.company,
     urlCompanyKey: 'company',
-    historyApiFn: (id) => projectSignatoryApi.getHistory(id),
-    modelHistoryApiFn: () => projectSignatoryApi.getHistory(null),
+    historyApiFn: (id) => signatoryLayerApi.getHistory(id),
+    modelHistoryApiFn: () => signatoryLayerApi.getHistory(null),
     recordLabel: (row) => row?.name || 'Signatory Layer',
   })
 
   useEffect(() => {
     if (showRecordHistoryLayer && selectedLayer) {
-      layerRecordActions.setSelectedRecord(selectedLayer)
-      layerRecordActions.recordHistoryModal.show()
+      layerRecordActions.recordHistoryModal.show(selectedLayer)
       setShowRecordHistoryLayer(false)
     }
   }, [showRecordHistoryLayer, selectedLayer, layerRecordActions])

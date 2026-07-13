@@ -180,8 +180,7 @@ const ProjectSignatoryPage = () => {
 
     useEffect(() => {
         if (showRecordHistory && selectedLayer) {
-            recordActions.setSelectedRecord(selectedLayer);
-            recordActions.recordHistoryModal.show();
+            recordActions.recordHistoryModal.show(selectedLayer);
             setShowRecordHistory(false);
         }
     }, [showRecordHistory, selectedLayer, recordActions]);
