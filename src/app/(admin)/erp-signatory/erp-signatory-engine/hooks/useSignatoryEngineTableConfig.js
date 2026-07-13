@@ -1,11 +1,9 @@
 import { useMemo } from "react";
 
 export const useSignatoryEngineTableConfig = ({
-    fetchRecordDetails,
-    setModalMode,
-    setShowModal,
-    setShowDeleteModal,
-    handleShowRecordHistoryModal,
+    onView,
+    onDelete,
+    onHistory,
 }) => {
     // ── Column definitions ────────────────────────────────────────────────────
     const columns = useMemo(() => [
@@ -13,16 +11,8 @@ export const useSignatoryEngineTableConfig = ({
             key:    "name",
             label:  "Name",
             underlineOnHover: true,
-            render: (value, record) => (
-                <span 
-                    className="fw-medium text-dark cursor-pointer"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        fetchRecordDetails(record.id, record.company); 
-                        setModalMode("view"); 
-                        setShowModal(true);
-                    }}
-                >
+            render: (value) => (
+                <span className="fw-medium text-dark">
                     {value || "—"}
                 </span>
             )
@@ -41,38 +31,26 @@ export const useSignatoryEngineTableConfig = ({
                 <span className="text-muted">{value ?? "All Companies"}</span>
             ),
         }
-    ], [fetchRecordDetails, setModalMode, setShowModal]);
+    ], []);
 
     // ── Action definitions ────────────────────────────────────────────────────
     const actions = useMemo(() => [
         {
             key:     "view",
-            onClick: (record) => { 
-                fetchRecordDetails(record.id, record.company); 
-                setModalMode("view"); 
-                setShowModal(true); 
-            },
-        },
-        {
-            key:     "edit",
-            onClick: (record) => { 
-                fetchRecordDetails(record.id, record.company); 
-                setModalMode("edit"); 
-                setShowModal(true); 
-            },
+            onClick: onView,
         },
         {
             key:     "delete",
-            onClick: (record) => { 
-                fetchRecordDetails(record.id, record.company); 
-                setShowDeleteModal(true); 
-            },
+            onClick: onDelete,
         },
         {
             key:     "history",
-            onClick: (record) => handleShowRecordHistoryModal(record),
+            onClick: onHistory,
         },
-    ], [fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
+    ], [onView, onDelete, onHistory]);
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };
