@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
@@ -159,8 +159,61 @@ const SignatoryEngineModal = ({
                 return next;
             });
         }
-        if(field === 'allow_time_limit') handleChange('time_limit', "");
+        if (field === 'allow_time_limit') {
+            handleChange('time_limit', value ? "0 00:00:00" : "");
+        }
     };
+
+    const parseTimeLimit = (str) => {
+        const defaultVal = {
+            days: 0,
+            hours: 0,
+            minutes: 0,
+            seconds: 0,
+        };
+        if (!str) return defaultVal;
+        const match = str.match(/^(\d+)\s([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/);
+        if (!match) return defaultVal;
+        return {
+            days: parseInt(match[1], 10),
+            hours: parseInt(match[2], 10),
+            minutes: parseInt(match[3], 10),
+            seconds: parseInt(match[4], 10),
+        };
+    };
+
+    const handleTimePartChange = (part, value) => {
+        const parts = parseTimeLimit(formData.time_limit);
+        parts[part] = parseInt(value, 10);
+
+        const d = parts.days;
+        const hh = String(parts.hours).padStart(2, '0');
+        const mm = String(parts.minutes).padStart(2, '0');
+        const ss = String(parts.seconds).padStart(2, '0');
+
+        const newTimeLimit = `${d} ${hh}:${mm}:${ss}`;
+        handleChange('time_limit', newTimeLimit);
+    };
+
+    const daysOptions = useMemo(() => Array.from({ length: 366 }, (_, i) => ({
+        value: String(i),
+        label: `${i} day${i !== 1 ? 's' : ''}`,
+    })), []);
+
+    const hoursOptions = useMemo(() => Array.from({ length: 24 }, (_, i) => ({
+        value: String(i),
+        label: `${String(i).padStart(2, '0')} hr${i !== 1 ? 's' : ''}`,
+    })), []);
+
+    const minutesOptions = useMemo(() => Array.from({ length: 60 }, (_, i) => ({
+        value: String(i),
+        label: `${String(i).padStart(2, '0')} min${i !== 1 ? 's' : ''}`,
+    })), []);
+
+    const secondsOptions = useMemo(() => Array.from({ length: 60 }, (_, i) => ({
+        value: String(i),
+        label: `${String(i).padStart(2, '0')} sec${i !== 1 ? 's' : ''}`,
+    })), []);
 
     /** Returns true when form is valid, otherwise populates validationErrors */
     const validateForm = () => {
@@ -340,17 +393,68 @@ const SignatoryEngineModal = ({
                                     Time Limit{" "}
                                     {!isReadOnly && <span className="text-danger">*</span>}
                                 </Form.Label>
-                                <Form.Control
-                                    type="text"
-                                    placeholder={"e.g., 1 00:00:00 for 1 day, 0 02:00:00 for 2 hours, 0 00:00:45 for 45s"}
-                                    value={formData.time_limit || ""}
-                                    onChange={(e) => handleChange("time_limit", e.target.value)}
-                                    isInvalid={!!validationErrors.time_limit}
-                                    disabled={isReadOnly}
-                                />
-                                <Form.Control.Feedback type="invalid">
-                                    {validationErrors.time_limit}
-                                </Form.Control.Feedback>
+                                <div className="d-flex align-items-center gap-3 flex-wrap">
+                                    <div className="flex-fill" style={{ minWidth: '100px' }}>
+                                        <Form.Label className="text-muted fs-11 mb-1 select-none">Days</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={daysOptions}
+                                            value={String(parseTimeLimit(formData.time_limit).days)}
+                                            onChange={(e) => handleTimePartChange('days', e.target.value)}
+                                            showIcon={false}
+                                            searchable={true}
+                                            isClearable={false}
+                                            isInvalid={!!validationErrors.time_limit}
+                                            disabled={isReadOnly}
+                                        />
+                                    </div>
+
+                                    <div className="flex-fill" style={{ minWidth: '100px' }}>
+                                        <Form.Label className="text-muted fs-11 mb-1 select-none">Hours</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={hoursOptions}
+                                            value={String(parseTimeLimit(formData.time_limit).hours)}
+                                            onChange={(e) => handleTimePartChange('hours', e.target.value)}
+                                            showIcon={false}
+                                            searchable={false}
+                                            isClearable={false}
+                                            isInvalid={!!validationErrors.time_limit}
+                                            disabled={isReadOnly}
+                                        />
+                                    </div>
+
+                                    <div className="flex-fill" style={{ minWidth: '100px' }}>
+                                        <Form.Label className="text-muted fs-11 mb-1 select-none">Minutes</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={minutesOptions}
+                                            value={String(parseTimeLimit(formData.time_limit).minutes)}
+                                            onChange={(e) => handleTimePartChange('minutes', e.target.value)}
+                                            showIcon={false}
+                                            searchable={false}
+                                            isClearable={false}
+                                            isInvalid={!!validationErrors.time_limit}
+                                            disabled={isReadOnly}
+                                        />
+                                    </div>
+
+                                    <div className="flex-fill" style={{ minWidth: '100px' }}>
+                                        <Form.Label className="text-muted fs-11 mb-1 select-none">Seconds</Form.Label>
+                                        <UniversalSearchableDropdown
+                                            options={secondsOptions}
+                                            value={String(parseTimeLimit(formData.time_limit).seconds)}
+                                            onChange={(e) => handleTimePartChange('seconds', e.target.value)}
+                                            showIcon={false}
+                                            searchable={false}
+                                            isClearable={false}
+                                            isInvalid={!!validationErrors.time_limit}
+                                            disabled={isReadOnly}
+                                        />
+                                    </div>
+                                </div>
+                                {validationErrors.time_limit && (
+                                    <div className="text-danger small mt-1">
+                                        {validationErrors.time_limit}
+                                    </div>
+                                )}
                             </Form.Group>
                         </Col>
                     </Row>
