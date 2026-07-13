@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -6,6 +6,7 @@ import { projectApi } from '../utils/projectApi';
 import { projectTypeApi } from '../../project-types/utils/projectTypeApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
+import useModuleUtils from '@/hooks/useModuleUtils';
 import { showToast } from '@/utils/toast';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -21,19 +22,22 @@ const ProjectModal = ({
     utilsLoading     = false,
     canCreateProjectType = false,
 }) => {
-    const [formData,      setFormData]      = useState({ company: '', project_type: '', project_name: '', short_name: '', project_value: '', project_location: '', manager: '' });
-    const [projectTypes,  setProjectTypes]  = useState([]);
-    const [locations,     setLocations]     = useState([]);
-    const [managers,      setManagers]      = useState([]);
-    const [selectedManagerOpt, setSelectedManagerOpt] = useState(null);
+    const [formData, setFormData] = useState({ 
+        company: '', 
+        project_type: '', 
+        project_name: '', 
+        short_name: '', 
+        project_value: '', 
+        project_location: '', 
+        manager: '' 
+    });
+    const [initialLabels, setInitialLabels] = useState({
+        project_type: '',
+        project_location: '',
+        manager: '',
+    });
     const [localError,    setLocalError]    = useState('');
-
-    const managerSearchTimer = useRef(null);
-
-    const [typesLoading,      setTypesLoading]      = useState(false);
-    const [locationsLoading,  setLocationsLoading]  = useState(false);
-    const [managersLoading,   setManagersLoading]   = useState(false);
-    const [detailLoading,     setDetailLoading]     = useState(false);
+    const [detailLoading, setDetailLoading]     = useState(false);
 
     // ── Inline "create project type" (create mode only) ─────────────────────────
     const [showTypeCreate,    setShowTypeCreate]    = useState(false);
@@ -47,49 +51,45 @@ const ProjectModal = ({
         }
     }, [localError]);
 
-    // ── Load company data (types & locations) ────────────────────────────────
-    const loadCompanyData = async (companyId) => {
-        setTypesLoading(true);
-        setLocationsLoading(true);
-        setProjectTypes([]);
-        setLocations([]);
-        try {
-            const data = await projectApi.getUtils({ companyId });
-            setProjectTypes(data.project_types || []);
-            setLocations(data.location || []);
-        } catch {
-            setProjectTypes([]);
-            setLocations([]);
-        } finally {
-            setTypesLoading(false);
-            setLocationsLoading(false);
+    // ── Fetch dynamic lists via useModuleUtils ───────────────────────────────
+    const {
+        fetchLocation,
+        fetchProject_types: fetchProjectTypes,
+        fetchEmployees: fetchManagers,
+    } = useModuleUtils(
+        projectApi.getUtils,
+        {
+            location: {
+                paginated: true,
+                default: [],
+                deps: [formData.company],
+                singularKey: 'location',
+                searchParam: 'location_search',
+            },
+            project_types: {
+                paginated: true,
+                default: [],
+                deps: [formData.company],
+                singularKey: 'project_types',
+                searchParam: 'project_types_search',
+            },
+            employees: {
+                paginated: true,
+                default: [],
+                deps: [formData.company, formData.project_location],
+                singularKey: 'employee',
+                searchParam: 'employee_search',
+                extraParams: () => ({
+                    location_id: formData.project_location || undefined,
+                })
+            },
+        },
+        {
+            companyId: formData.company,
+            useParamsObject: true,
+            skipMount: true,
         }
-    };
-
-    // ── On-demand manager search (company-scoped, fuzzy on the backend) ───────
-    const doManagerSearch = useCallback(async (companyId, term) => {
-        if (!companyId) {
-            setManagers([]);
-            return;
-        }
-        setManagersLoading(true);
-        try {
-            const data = await projectApi.searchEmployees(companyId, term);
-            setManagers(Array.isArray(data) ? data : (data?.employees || []));
-        } catch {
-            setManagers([]);
-        } finally {
-            setManagersLoading(false);
-        }
-    }, []);
-
-    const handleManagerSearch = useCallback((term) => {
-        if (managerSearchTimer.current) clearTimeout(managerSearchTimer.current);
-        const companyId = formData.company;
-        managerSearchTimer.current = setTimeout(() => doManagerSearch(companyId, term), 300);
-    }, [doManagerSearch, formData.company]);
-
-    useEffect(() => () => managerSearchTimer.current && clearTimeout(managerSearchTimer.current), []);
+    );
 
     // ── Seed on open ──────────────────────────────────────────────────────────
     useEffect(() => {
@@ -109,13 +109,11 @@ const ProjectModal = ({
                 project_location: '',
                 manager: '',
             });
-            setProjectTypes([]);
-            setLocations([]);
-            setManagers([]);
-            setSelectedManagerOpt(null);
-            if (co) {
-                loadCompanyData(co);
-            }
+            setInitialLabels({
+                project_type: '',
+                project_location: '',
+                manager: '',
+            });
         } else if (mode === 'edit' && project) {
             (async () => {
                 setDetailLoading(true);
@@ -136,27 +134,13 @@ const ProjectModal = ({
                         manager: managerId,
                     });
 
-                    // Seed the assigned manager as a selectable option so it always
-                    // displays, even before the user searches for others.
-                    setManagers([]);
-                    setSelectedManagerOpt(
-                        mgr && mgr.employee_id
-                            ? { value: mgr.employee_id, label: mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id) }
-                            : null
-                    );
-
-                    if (companyId) {
-                        setTypesLoading(true);
-                        setLocationsLoading(true);
-                        try {
-                            const data = await projectApi.getUtils({ companyId });
-                            setProjectTypes(data.project_types || []);
-                            setLocations(data.location || []);
-                        } finally {
-                            setTypesLoading(false);
-                            setLocationsLoading(false);
-                        }
-                    }
+                    setInitialLabels({
+                        project_type: detail.project_type?.type_name || '',
+                        project_location: detail.project_location?.location_name || '',
+                        manager: mgr && mgr.employee_id
+                            ? (mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id))
+                            : '',
+                    });
                 } catch (err) {
                     console.error("Failed to load project detail:", err);
                 } finally {
@@ -167,7 +151,10 @@ const ProjectModal = ({
     }, [show, mode, project, preselectedCompany]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const set = (key, val) => {
-        setFormData(f => ({ ...f, [key]: val }));
+        setFormData(f => ({
+ ...f,
+[key]: val 
+}));
         if (key === 'project_type' && val) {
             setLocalError('');
         }
@@ -178,14 +165,14 @@ const ProjectModal = ({
         set('project_type', '');
         set('project_location', '');
         set('manager', '');
-        setProjectTypes([]);
-        setLocations([]);
-        setManagers([]);
-        setSelectedManagerOpt(null);
+        setInitialLabels({
+            project_type: '',
+            project_location: '',
+            manager: '',
+        });
         setLocalError('');
         setShowTypeCreate(false);
         setNewTypeName('');
-        if (val) loadCompanyData(val);
     };
 
     // ── Inline create a new project type for the selected company ────────────────
@@ -194,11 +181,16 @@ const ProjectModal = ({
         if (!formData.company || name.length < 2) return;
         setCreatingType(true);
         try {
-            const res = await projectTypeApi.create({ company: formData.company, type_name: name });
+            const res = await projectTypeApi.create({
+ company: formData.company,
+type_name: name 
+});
             const created = res?.data ?? res;
-            const option = { id: created.id, type_name: created.type_name || name };
-            setProjectTypes(prev => [...prev, option]);
-            set('project_type', option.id);
+            set('project_type', created.id);
+            setInitialLabels(prev => ({
+                ...prev,
+                project_type: created.type_name || name,
+            }));
             setShowTypeCreate(false);
             setNewTypeName('');
             showToast('Project type created', 'success');
@@ -207,12 +199,6 @@ const ProjectModal = ({
         } finally {
             setCreatingType(false);
         }
-    };
-
-    const handleLocationChange = (val) => {
-        // Manager is company-scoped and search-driven now, so it no longer
-        // depends on the selected location.
-        set('project_location', val);
     };
 
     const handleSubmit = (e) => {
@@ -236,30 +222,27 @@ const ProjectModal = ({
     };
 
     useEffect(() => {
-        if (localError) window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (localError) window.scrollTo({
+ top: 0,
+behavior: 'smooth' 
+});
     }, [localError]);
 
     const isEdit = mode === 'edit';
 
     const TITLE = {
-        create: { icon: 'solar:add-circle-broken', label: 'Create Project' },
-        edit:   { icon: 'solar:pen-2-broken',       label: 'Edit Project'   },
+        create: {
+ icon: 'solar:add-circle-broken',
+label: 'Create Project' 
+},
+        edit:   {
+ icon: 'solar:pen-2-broken',
+label: 'Edit Project'   
+},
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
-    const companyOptions     = useOpt(companies,    'id', 'company_name');
-    const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name');
-    const locationOptions    = useOpt(locations,    'id', 'location_name');
-    const managerOptions = useMemo(() => {
-        const base = managers.map(e => ({
-            value: e.employee_id,
-            label: e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name,
-        }));
-        if (!selectedManagerOpt) return base;
-        return base.some(o => String(o.value) === String(selectedManagerOpt.value))
-            ? base
-            : [selectedManagerOpt, ...base];
-    }, [managers, selectedManagerOpt]);
+    const companyOptions = useOpt(companies, 'id', 'company_name');
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -340,25 +323,31 @@ const ProjectModal = ({
                                     </>
                                 ) : (
                                     <UniversalSearchableDropdown
-                                        options={projectTypeOptions}
+                                        fetchOptions={fetchProjectTypes}
                                         value={formData.project_type}
-                                        onChange={e => set('project_type', e.target.value)}
-                                        placeholder={!formData.company ? 'Select company first' : typesLoading ? 'Loading types…' : 'Select Project Type'}
+                                        onChange={(e, opt) => {
+                                            set('project_type', e.target.value);
+                                            setInitialLabels(prev => ({
+                                                ...prev,
+                                                project_type: opt ? opt.label : ''
+                                            }));
+                                        }}
+                                        placeholder={!formData.company ? 'Select company first' : 'Select Project Type'}
                                         label={
                                             <span>
                                                 Project Type <span className="text-danger">*</span>
                                             </span>
                                         }
                                         required
-                                        disabled={!formData.company || typesLoading}
+                                        disabled={!formData.company}
                                         showIcon={false}
+                                        valueKey="id"
+                                        labelKey="type_name"
+                                        initialLabel={initialLabels.project_type || undefined}
                                     />
                                 )}
                                 {isEdit && (
                                     <Form.Text className="text-muted">Project type cannot be changed after creation.</Form.Text>
-                                )}
-                                {!isEdit && formData.company && !typesLoading && projectTypes.length === 0 && (
-                                    <Form.Text className="text-warning d-block">No project types found for this company.</Form.Text>
                                 )}
 
                                 {/* Inline "create project type" (permission-gated) */}
@@ -436,13 +425,22 @@ const ProjectModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <UniversalSearchableDropdown
-                                    options={locationOptions}
+                                    fetchOptions={fetchLocation}
                                     value={formData.project_location}
-                                    onChange={e => handleLocationChange(e.target.value)}
-                                    placeholder={!formData.company ? 'Select company first' : locationsLoading ? 'Loading locations…' : 'Select Location'}
+                                    onChange={(e, opt) => {
+                                        set('project_location', e.target.value);
+                                        setInitialLabels(prev => ({
+                                            ...prev,
+                                            project_location: opt ? opt.label : ''
+                                        }));
+                                    }}
+                                    placeholder={!formData.company ? 'Select company first' : 'Select Location'}
                                     label="Location"
-                                    disabled={!formData.company || locationsLoading || detailLoading}
+                                    disabled={!formData.company || detailLoading}
                                     showIcon={false}
+                                    valueKey="id"
+                                    labelKey="location_name"
+                                    initialLabel={initialLabels.project_location || undefined}
                                 />
                             </Form.Group>
                         </Col>
@@ -451,21 +449,22 @@ const ProjectModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <UniversalSearchableDropdown
-                                    options={managerOptions}
+                                    fetchOptions={fetchManagers}
                                     value={formData.manager}
                                     onChange={(e, opt) => {
-                                        const v = e.target.value;
-                                        set('manager', v);
-                                        setSelectedManagerOpt(v ? (opt || selectedManagerOpt) : null);
+                                        set('manager', e.target.value);
+                                        setInitialLabels(prev => ({
+                                            ...prev,
+                                            manager: opt ? opt.label : ''
+                                        }));
                                     }}
                                     placeholder={!formData.company ? 'Select company first' : 'Search manager…'}
-                                    emptyPlaceholder="Type to search employees…"
                                     label="Manager"
-                                    serverSearch
-                                    onSearchChange={handleManagerSearch}
-                                    loading={managersLoading}
                                     disabled={!formData.company || detailLoading}
                                     showIcon={false}
+                                    valueKey="employee_id"
+                                    labelKey="{employee_full_name} ({employee_id})"
+                                    initialLabel={initialLabels.manager || undefined}
                                 />
                             </Form.Group>
                         </Col>
@@ -483,7 +482,7 @@ const ProjectModal = ({
 
                 <Modal.Footer>
                     <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                    <AppButton variant="primary" type="submit" disabled={submitting || utilsLoading || typesLoading || locationsLoading || managersLoading || detailLoading}>
+                    <AppButton variant="primary" type="submit" disabled={submitting || utilsLoading || detailLoading}>
                         {submitting
                             ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
                             : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create Project'}</>

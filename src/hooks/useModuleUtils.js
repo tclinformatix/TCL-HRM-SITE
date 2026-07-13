@@ -145,11 +145,16 @@ keepIf
           const searchParam = latestCfg.searchParam || `${singularKey}_search`
           const pageParam = latestCfg.pageParam || `${field}_page`
           
+          const extraParams = typeof latestCfg.extraParams === 'function'
+            ? latestCfg.extraParams()
+            : latestCfg.extraParams || {}
+          
           const params = {
             [singularKey]: 'true',
             [searchParam]: search,
             [pageParam]: page,
             company_id: currentCompany,
+            ...extraParams,
           }
           const res = await fetchUtilsFnRef.current(params)
           const dataForField = res?.[responseKey] || {}

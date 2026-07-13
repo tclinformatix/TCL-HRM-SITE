@@ -28,6 +28,9 @@ export default function ProjectPage() {
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
   const { can: projectTypeCan } = useModulePermissions('project-types')
   const [company, setCompany] = useState('')
+  const [selectedLocation, setSelectedLocation] = useState(null)
+  const [selectedProjectType, setSelectedProjectType] = useState(null)
+  const [selectedManager, setSelectedManager] = useState(null)
 
   // 1. Sync Filters and Pagination with URL
   const {
@@ -48,27 +51,133 @@ export default function ProjectPage() {
   })
 
   // 2. Fetch Lookups (Utils) with Chained Dependencies
-  const fetchProjectUtils = async (companyId, locationId) => {
-    return projectApi.getUtils({ companyId, location_id: locationId })
-  }
-
   const {
     initLoading,
     refetch: refetchUtils,
     companies = [],
-    location: locations = [],
-    project_types: projectTypes = [],
-    employees: managers = [],
+    fetchLocation,
+    fetchProject_types: fetchProjectTypes,
+    fetchEmployees,
   } = useModuleUtils(
-    fetchProjectUtils,
+    projectApi.getUtils,
     {
       companies: [],
-      location: { default: [], deps: [company] },
-      project_types: { default: [], deps: [company] },
-      employees: { default: [], deps: [company, activeFilters?.location_id] },
+      location: {
+        paginated: true,
+        default: [],
+        deps: [company],
+        singularKey: 'location',
+        searchParam: 'location_search',
+      },
+      project_types: {
+        paginated: true,
+        default: [],
+        deps: [company],
+        singularKey: 'project_types',
+        searchParam: 'project_types_search',
+      },
+      employees: {
+        paginated: true,
+        default: [],
+        deps: [company, activeFilters?.location_id],
+        singularKey: 'employee',
+        searchParam: 'employee_search',
+        extraParams: () => ({
+          location_id: activeFilters?.location_id || undefined,
+        })
+      },
     },
-    { companyId: company, setCompanyId: setCompany }
+    {
+      companyId: company,
+      setCompanyId: setCompany,
+      useParamsObject: true,
+      urlKey: 'company',
+      errorMessage: 'Failed to load project options',
+    }
   )
+
+  // Resolve filters from URL query parameters on mount / refresh
+  useEffect(() => {
+    if (!company) {
+      setSelectedLocation(null)
+      setSelectedProjectType(null)
+      setSelectedManager(null)
+      return
+    }
+
+    if (activeFilters.location_id) {
+      projectApi.getUtils({
+        company_id: company,
+        location: 'true',
+        location_search: activeFilters.location_id,
+      }).then((res) => {
+        const found = res?.location?.results?.find(item => String(item.id) === String(activeFilters.location_id))
+        if (found) setSelectedLocation(found)
+      }).catch(() => {})
+    } else {
+      setSelectedLocation(null)
+    }
+
+    if (activeFilters.project_type) {
+      projectApi.getUtils({
+        company_id: company,
+        project_types: 'true',
+        project_types_search: activeFilters.project_type,
+      }).then((res) => {
+        const found = res?.project_types?.results?.find(item => String(item.id) === String(activeFilters.project_type))
+        if (found) setSelectedProjectType(found)
+      }).catch(() => {})
+    } else {
+      setSelectedProjectType(null)
+    }
+  }, [company, activeFilters.location_id, activeFilters.project_type])
+
+  useEffect(() => {
+    if (!company || !activeFilters.manager_id) {
+      setSelectedManager(null)
+      return
+    }
+    projectApi.getUtils({
+      company_id: company,
+      location_id: activeFilters.location_id || undefined,
+      employee: 'true',
+      employee_search: activeFilters.manager_id,
+    }).then((res) => {
+      const found = res?.employees?.results?.find(item => String(item.employee_id) === String(activeFilters.manager_id))
+      if (found) setSelectedManager(found)
+    }).catch(() => {})
+  }, [company, activeFilters.location_id, activeFilters.manager_id])
+
+  const handleLocationChange = (val, opt) => {
+    handleFilterChange('location_id', val)
+    setSelectedLocation(opt || null)
+    handleFilterChange('manager_id', '')
+    setSelectedManager(null)
+  }
+
+  const handleProjectTypeChange = (val, opt) => {
+    handleFilterChange('project_type', val)
+    setSelectedProjectType(opt || null)
+  }
+
+  const handleManagerChange = (val, opt) => {
+    handleFilterChange('manager_id', val)
+    setSelectedManager(opt || null)
+  }
+
+  const handleResetFilters = () => {
+    handleClearFilters()
+    setSelectedLocation(null)
+    setSelectedProjectType(null)
+    setSelectedManager(null)
+  }
+
+  const onCompanyChange = (newCompanyId) => {
+    handleCompanyChange(newCompanyId)
+    setSelectedLocation(null)
+    setSelectedProjectType(null)
+    setSelectedManager(null)
+  }
 
   // 3. Fetch Paginated List with project_code mapping for row actions compatibility
   const fetchProjectsList = async (companyId, size, pageNum, filters) => {
@@ -162,9 +271,6 @@ export default function ProjectPage() {
 
   // Options arrays constructed via useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const locationOptions = useOpt(locations, 'id', 'location_name')
-  const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name')
-  const managerOptions = useOpt(managers, 'employee_id', (e) => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name)
 
   const { columns, actions } = useProjectTableConfig({
     onView: recordActions.handleView,
@@ -188,22 +294,30 @@ export default function ProjectPage() {
             <ProjectFilters
               companyOptions={companyOptions}
               company={company}
-              onCompanyChange={handleCompanyChange}
-              locationOptions={locationOptions}
+              onCompanyChange={onCompanyChange}
+              
+              fetchLocation={fetchLocation}
               location={activeFilters.location_id || ''}
-              onLocationChange={(val) => handleFilterChange('location_id', val)}
-              projectTypeOptions={projectTypeOptions}
+              selectedLocationName={selectedLocation?.location_name || ''}
+              onLocationChange={handleLocationChange}
+              
+              fetchProjectTypes={fetchProjectTypes}
               projectType={activeFilters.project_type || ''}
-              onProjectTypeChange={(val) => handleFilterChange('project_type', val)}
-              managerOptions={managerOptions}
+              selectedProjectTypeName={selectedProjectType?.type_name || ''}
+              onProjectTypeChange={handleProjectTypeChange}
+              
+              fetchEmployees={fetchEmployees}
               manager={activeFilters.manager_id || ''}
-              onManagerChange={(val) => handleFilterChange('manager_id', val)}
-              onResetFilters={handleClearFilters}
+              selectedManagerName={selectedManager ? (selectedManager.employee_full_name ? `${selectedManager.employee_full_name} (${selectedManager.employee_id})` : selectedManager.employee_id) : ''}
+              onManagerChange={handleManagerChange}
+              
+              onResetFilters={handleResetFilters}
               activeFilterCount={activeFilterCount}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
               onCreateProject={handleCreateClick}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              utilsLoading={initLoading}
             />
 
             <SmartTableSection
@@ -217,7 +331,10 @@ export default function ProjectPage() {
               searchText={searchText}
               onSearchChange={setSearchText}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               company={company}
               onRowClick={recordActions.handleView}

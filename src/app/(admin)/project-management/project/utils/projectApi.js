@@ -29,8 +29,12 @@ const handleApiError = async (response) => {
 export const projectApi = {
     getUtils: async (params = {}) => {
         const queryParams = new URLSearchParams();
-        if (params.companyId)   queryParams.append('company_id', params.companyId);
-        if (params.location_id) queryParams.append('location_id', params.location_id);
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                const apiKey = key === 'companyId' ? 'company_id' : key;
+                queryParams.append(apiKey, val);
+            }
+        });
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-management-utils/project/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`, {
