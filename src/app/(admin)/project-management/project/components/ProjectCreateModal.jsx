@@ -5,21 +5,16 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectApi } from '../utils/projectApi';
 import { projectTypeApi } from '../../project-types/utils/projectTypeApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useOpt from '@/hooks/useOpt';
 import useModuleUtils from '@/hooks/useModuleUtils';
+import ModalFooter from '@/components/ui/ModalFooter';
 import { showToast } from '@/utils/toast';
 
-// ─────────────────────────────────────────────────────────────────────────────
-const ProjectModal = ({
+const ProjectCreateModal = ({
     show,
-    mode,                       // 'create' | 'edit'
-    project,                    // row object (edit only)
     onHide,
     onSave,
     submitting,
-    companies        = [],
-    preselectedCompany = '',
-    utilsLoading     = false,
+    companyId = '',
     canCreateProjectType = false,
 }) => {
     const [formData, setFormData] = useState({ 
@@ -36,22 +31,20 @@ const ProjectModal = ({
         project_location: '',
         manager: '',
     });
-    const [localError,    setLocalError]    = useState('');
-    const [detailLoading, setDetailLoading]     = useState(false);
+    const [localError, setLocalError] = useState('');
 
-    // ── Inline "create project type" (create mode only) ─────────────────────────
-    const [showTypeCreate,    setShowTypeCreate]    = useState(false);
-    const [newTypeName,       setNewTypeName]       = useState('');
-    const [creatingType,      setCreatingType]      = useState(false);
+    // Inline "create project type" states
+    const [showTypeCreate, setShowTypeCreate] = useState(false);
+    const [newTypeName, setNewTypeName] = useState('');
+    const [creatingType, setCreatingType] = useState(false);
 
-    // ── Toast Errors ──────────────────────────────────────────────────────────
     useEffect(() => {
         if (localError) {
             showToast(localError, 'danger');
         }
     }, [localError]);
 
-    // ── Fetch dynamic lists via useModuleUtils ───────────────────────────────
+    // Fetch dynamic list options
     const {
         fetchLocation,
         fetchProject_types: fetchProjectTypes,
@@ -91,100 +84,47 @@ const ProjectModal = ({
         }
     );
 
-    // ── Seed on open ──────────────────────────────────────────────────────────
+    // Reset and seed data on show
     useEffect(() => {
         if (!show) return;
         setLocalError('');
         setShowTypeCreate(false);
         setNewTypeName('');
-
-        if (mode === 'create') {
-            const co = preselectedCompany || '';
-            setFormData({
-                company: co,
-                project_type: '',
-                project_name: '',
-                short_name: '',
-                project_value: '',
-                project_location: '',
-                manager: '',
-            });
-            setInitialLabels({
-                project_type: '',
-                project_location: '',
-                manager: '',
-            });
-        } else if (mode === 'edit' && project) {
-            (async () => {
-                setDetailLoading(true);
-                try {
-                    const detail = await projectApi.getById(project.project_code);
-                    const companyId = detail.project_type?.company?.id || preselectedCompany || '';
-                    const locationId = detail.project_location?.id || '';
-                    const mgr = detail.manager;
-                    const managerId = mgr?.employee_id || '';
-
-                    setFormData({
-                        company: companyId,
-                        project_type: detail.project_type?.id || '',
-                        project_name: detail.project_name || '',
-                        short_name: detail.short_name || '',
-                        project_value: detail.project_value || '',
-                        project_location: locationId,
-                        manager: managerId,
-                    });
-
-                    setInitialLabels({
-                        project_type: detail.project_type?.type_name || '',
-                        project_location: detail.project_location?.location_name || '',
-                        manager: mgr && mgr.employee_id
-                            ? (mgr.employee_full_name ? `${mgr.employee_full_name} (${mgr.employee_id})` : String(mgr.employee_id))
-                            : '',
-                    });
-                } catch (err) {
-                    console.error("Failed to load project detail:", err);
-                } finally {
-                    setDetailLoading(false);
-                }
-            })();
-        }
-    }, [show, mode, project, preselectedCompany]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const set = (key, val) => {
-        setFormData(f => ({
- ...f,
-[key]: val 
-}));
-        if (key === 'project_type' && val) {
-            setLocalError('');
-        }
-    };
-
-    const handleCompanyChange = (val) => {
-        set('company', val);
-        set('project_type', '');
-        set('project_location', '');
-        set('manager', '');
+        setFormData({
+            company: companyId || '',
+            project_type: '',
+            project_name: '',
+            short_name: '',
+            project_value: '',
+            project_location: '',
+            manager: '',
+        });
         setInitialLabels({
             project_type: '',
             project_location: '',
             manager: '',
         });
-        setLocalError('');
-        setShowTypeCreate(false);
-        setNewTypeName('');
+    }, [show, companyId]);
+
+    const set = (key, val) => {
+        setFormData(f => ({
+            ...f,
+            [key]: val 
+        }));
+        if (key === 'project_type' && val) {
+            setLocalError('');
+        }
     };
 
-    // ── Inline create a new project type for the selected company ────────────────
     const handleCreateType = async () => {
         const name = newTypeName.trim();
         if (!formData.company || name.length < 2) return;
         setCreatingType(true);
         try {
             const res = await projectTypeApi.create({
- company: formData.company,
-type_name: name 
-});
+                company: formData.company,
+                type_name: name 
+            });
             const created = res?.data ?? res;
             set('project_type', created.id);
             setInitialLabels(prev => ({
@@ -204,7 +144,7 @@ type_name: name
     const handleSubmit = (e) => {
         e.preventDefault();
         setLocalError('');
-        if (mode === 'create' && !formData.project_type) {
+        if (!formData.project_type) {
             setLocalError('Project Type is required.');
             return;
         }
@@ -214,88 +154,37 @@ type_name: name
             project_value: formData.project_value ? parseFloat(formData.project_value) : null,
             project_location: formData.project_location || null,
             manager: formData.manager || null,
+            project_type: formData.project_type,
+            company: formData.company,
         };
-        if (mode === 'create') {
-            payload.project_type = formData.project_type;
-        }
         onSave(payload);
     };
 
-    useEffect(() => {
-        if (localError) window.scrollTo({
- top: 0,
-behavior: 'smooth' 
-});
-    }, [localError]);
-
-    const isEdit = mode === 'edit';
-
-    const TITLE = {
-        create: {
- icon: 'solar:add-circle-broken',
-label: 'Create Project' 
-},
-        edit:   {
- icon: 'solar:pen-2-broken',
-label: 'Edit Project'   
-},
-    };
-    const { icon, label } = TITLE[mode] ?? TITLE.create;
-
-    const companyOptions = useOpt(companies, 'id', 'company_name');
-
-    // ─────────────────────────────────────────────────────────────────────────
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon icon={icon} className="me-2" />{label}
+        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static" className="animate__animated animate__fadeIn">
+            <Modal.Header closeButton className="border-0 pb-0">
+                <Modal.Title className="fs-18 fw-semibold text-primary d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:add-circle-broken" className="fs-22" />
+                    Create Project
                 </Modal.Title>
             </Modal.Header>
 
             <Form onSubmit={handleSubmit}>
-                <Modal.Body>
-                    {(utilsLoading || detailLoading) && (
-                        <div className="d-flex align-items-center justify-content-center gap-2 mb-3 text-info py-2">
-                            <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm border-0 me-1" />
-                            <span>Loading data…</span>
-                        </div>
-                    )}
-
+                <Modal.Body className="py-3">
                     <Row className="g-3">
-
-                        {/* Company */}
-                        <Col md={12}>
-                            <Form.Group>
-                                <UniversalSearchableDropdown
-                                    options={companyOptions}
-                                    value={formData.company}
-                                    onChange={e => handleCompanyChange(e.target.value)}
-                                    placeholder="Select Company"
-                                    label={
-                                        <span>
-                                            Company <span className="text-danger">*</span>
-                                        </span>
-                                    }
-                                    required
-                                    disabled={isEdit || companies.length <= 1}
-                                    showIcon={false}
-                                />
-                                {isEdit && (
-                                    <Form.Text className="text-muted">Company cannot be changed after creation.</Form.Text>
-                                )}
-                            </Form.Group>
-                        </Col>
 
                         {/* Project Name */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project Name <span className="text-danger">*</span></Form.Label>
+                                <Form.Label className="fw-medium text-dark">
+                                    Project Name <span className="text-danger">*</span>
+                                </Form.Label>
                                 <Form.Control
                                     value={formData.project_name}
                                     onChange={e => set('project_name', e.target.value)}
                                     placeholder="e.g. Dhaka Ring Road Phase 2"
                                     required
+                                    autoFocus
                                 />
                             </Form.Group>
                         </Col>
@@ -303,7 +192,7 @@ label: 'Edit Project'
                         {/* Short Name */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Short Name</Form.Label>
+                                <Form.Label className="fw-medium text-dark">Short Name</Form.Label>
                                 <Form.Control
                                     value={formData.short_name}
                                     onChange={e => set('short_name', e.target.value)}
@@ -316,42 +205,28 @@ label: 'Edit Project'
                         {/* Project Type */}
                         <Col md={6}>
                             <Form.Group>
-                                {isEdit ? (
-                                    <>
-                                        <Form.Label>Project Type <span className="text-danger">*</span></Form.Label>
-                                        <Form.Control value={project?.project_type_name || project?.project_type?.type_name || '—'} disabled />
-                                    </>
-                                ) : (
-                                    <UniversalSearchableDropdown
-                                        fetchOptions={fetchProjectTypes}
-                                        value={formData.project_type}
-                                        onChange={(e, opt) => {
-                                            set('project_type', e.target.value);
-                                            setInitialLabels(prev => ({
-                                                ...prev,
-                                                project_type: opt ? opt.label : ''
-                                            }));
-                                        }}
-                                        placeholder={!formData.company ? 'Select company first' : 'Select Project Type'}
-                                        label={
-                                            <span>
-                                                Project Type <span className="text-danger">*</span>
-                                            </span>
-                                        }
-                                        required
-                                        disabled={!formData.company}
-                                        showIcon={false}
-                                        valueKey="id"
-                                        labelKey="type_name"
-                                        initialLabel={initialLabels.project_type || undefined}
-                                    />
-                                )}
-                                {isEdit && (
-                                    <Form.Text className="text-muted">Project type cannot be changed after creation.</Form.Text>
-                                )}
+                                <UniversalSearchableDropdown
+                                    fetchOptions={fetchProjectTypes}
+                                    value={formData.project_type}
+                                    onChange={(e, opt) => {
+                                        set('project_type', e.target.value);
+                                        setInitialLabels(prev => ({
+                                            ...prev,
+                                            project_type: opt ? opt.label : ''
+                                        }));
+                                    }}
+                                    placeholder={!formData.company ? 'Select company first' : 'Select Project Type'}
+                                    label="Project Type"
+                                    required
+                                    disabled={!formData.company}
+                                    showIcon={false}
+                                    valueKey="id"
+                                    labelKey="type_name"
+                                    initialLabel={initialLabels.project_type || undefined}
+                                />
 
-                                {/* Inline "create project type" (permission-gated) */}
-                                {!isEdit && canCreateProjectType && formData.company && !showTypeCreate && (
+                                {/* Inline "create project type" */}
+                                {canCreateProjectType && formData.company && !showTypeCreate && (
                                     <AppButton
                                         variant="link"
                                         size="sm"
@@ -363,7 +238,7 @@ label: 'Edit Project'
                                         Add new project type
                                     </AppButton>
                                 )}
-                                {!isEdit && canCreateProjectType && showTypeCreate && (
+                                {canCreateProjectType && showTypeCreate && (
                                     <div className="d-flex align-items-start gap-2 mt-2">
                                         <Form.Control
                                             size="sm"
@@ -409,7 +284,7 @@ label: 'Edit Project'
                         {/* Project Value */}
                         <Col md={6}>
                             <Form.Group>
-                                <Form.Label>Project Value</Form.Label>
+                                <Form.Label className="fw-medium text-dark">Project Value</Form.Label>
                                 <Form.Control
                                     type="number"
                                     step="0.01"
@@ -436,7 +311,7 @@ label: 'Edit Project'
                                     }}
                                     placeholder={!formData.company ? 'Select company first' : 'Select Location'}
                                     label="Location"
-                                    disabled={!formData.company || detailLoading}
+                                    disabled={!formData.company}
                                     showIcon={false}
                                     valueKey="id"
                                     labelKey="location_name"
@@ -460,7 +335,7 @@ label: 'Edit Project'
                                     }}
                                     placeholder={!formData.company ? 'Select company first' : 'Search manager…'}
                                     label="Manager"
-                                    disabled={!formData.company || detailLoading}
+                                    disabled={!formData.company}
                                     showIcon={false}
                                     valueKey="employee_id"
                                     labelKey="{employee_full_name} ({employee_id})"
@@ -475,23 +350,19 @@ label: 'Edit Project'
                         <IconifyIcon icon="solar:info-circle-broken" className="text-info fs-18 flex-shrink-0" />
                         <small>
                             <strong>Note:</strong> Project code is auto-generated by the system.
-                            {isEdit && ' Only the project name, short name, project value, location, and manager can be updated.'}
                         </small>
                     </div>
                 </Modal.Body>
 
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                    <AppButton variant="primary" type="submit" disabled={submitting || utilsLoading || detailLoading}>
-                        {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create Project'}</>
-                        }
-                    </AppButton>
-                </Modal.Footer>
+                <ModalFooter
+                    onCancel={onHide}
+                    cancelVariant="light"
+                    submitLabel="Create Project"
+                    submitting={submitting}
+                />
             </Form>
         </Modal>
     );
 };
 
-export default ProjectModal;
+export default ProjectCreateModal;

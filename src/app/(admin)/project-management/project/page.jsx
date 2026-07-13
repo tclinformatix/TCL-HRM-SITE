@@ -19,7 +19,7 @@ import { projectApi } from './utils/projectApi'
 import ProjectFilters from './components/ProjectFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useProjectTableConfig } from './hooks/useProjectTableConfig'
-import ProjectModal from './components/ProjectModal'
+import ProjectCreateModal from './components/ProjectCreateModal'
 import { showToast } from '@/utils/toast'
 
 export default function ProjectPage() {
@@ -218,7 +218,6 @@ export default function ProjectPage() {
 
   // Modals & Row Actions Setup
   const projectModal = useModal()
-  const [modalMode, setModalMode] = useState('create')
   const [submitting, setSubmitting] = useState(false)
 
   const recordActions = useRecordActions({
@@ -235,36 +234,27 @@ export default function ProjectPage() {
     },
   })
 
-  // Form Submission for Create/Update Project
+  // Form Submission for Create Project
   const handleSaveProject = async (data) => {
     setSubmitting(true)
     try {
-      if (modalMode === 'create') {
-        const res = await projectApi.create(data)
-        showToast('Project created successfully.', 'success')
-        projectModal.hide()
-        if (res && res.project_code) {
-          router.push(`/project-management/project/${res.project_code}`)
-        } else {
-          refetchUtils()
-          fetchProjects(company, pageNo, pageSize, activeFilters)
-        }
+      const res = await projectApi.create(data)
+      showToast('Project created successfully.', 'success')
+      projectModal.hide()
+      if (res && res.project_code) {
+        router.push(`/project-management/project/${res.project_code}`)
       } else {
-        await projectApi.update(recordActions.selectedRecord.project_code, data)
-        showToast('Project updated successfully.', 'success')
-        projectModal.hide()
-        recordActions.setSelectedRecord(null)
+        refetchUtils()
         fetchProjects(company, pageNo, pageSize, activeFilters)
       }
     } catch (err) {
-      showToast(err.message || 'Failed to save project.', 'danger')
+      showToast(err.message || 'Failed to create project.', 'danger')
     } finally {
       setSubmitting(false)
     }
   }
 
   const handleCreateClick = () => {
-    setModalMode('create')
     recordActions.setSelectedRecord(null)
     projectModal.show()
   }
@@ -344,21 +334,16 @@ page: '1'
           </Col>
         </Row>
 
-        <ProjectModal
-          show={projectModal.open}
-          mode={modalMode}
-          project={recordActions.selectedRecord}
-          onHide={() => {
-            projectModal.hide()
-            recordActions.setSelectedRecord(null)
-          }}
-          onSave={handleSaveProject}
-          submitting={submitting}
-          companies={companies}
-          preselectedCompany={company}
-          utilsLoading={initLoading}
-          canCreateProjectType={projectTypeCan.create}
-        />
+        {projectModal.open && (
+          <ProjectCreateModal
+            show={projectModal.open}
+            onHide={projectModal.hide}
+            onSave={handleSaveProject}
+            submitting={submitting}
+            companyId={company}
+            canCreateProjectType={projectTypeCan.create}
+          />
+        )}
 
         {/* Global Action Modals (Delete / History / Model History) */}
         <ModuleActionModals recordActions={recordActions} />
