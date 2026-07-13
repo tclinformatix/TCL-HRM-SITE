@@ -303,10 +303,15 @@ const ProjectCreateModal = ({
                                     fetchOptions={fetchLocation}
                                     value={formData.project_location}
                                     onChange={(e, opt) => {
-                                        set('project_location', e.target.value);
+                                        setFormData(prev => ({
+                                            ...prev,
+                                            project_location: e.target.value,
+                                            manager: '',
+                                        }));
                                         setInitialLabels(prev => ({
                                             ...prev,
-                                            project_location: opt ? opt.label : ''
+                                            project_location: opt ? opt.label : '',
+                                            manager: '',
                                         }));
                                     }}
                                     placeholder={!formData.company ? 'Select company first' : 'Select Location'}
@@ -333,9 +338,9 @@ const ProjectCreateModal = ({
                                             manager: opt ? opt.label : ''
                                         }));
                                     }}
-                                    placeholder={!formData.company ? 'Select company first' : 'Search manager…'}
+                                    placeholder={!formData.company ? 'Select company first' : !formData.project_location ? 'Select location first' : 'Search manager…'}
                                     label="Manager"
-                                    disabled={!formData.company}
+                                    disabled={!formData.company || !formData.project_location}
                                     showIcon={false}
                                     valueKey="employee_id"
                                     labelKey="{employee_full_name} ({employee_id})"

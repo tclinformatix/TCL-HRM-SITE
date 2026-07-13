@@ -10,6 +10,8 @@ import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
+import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection from './components/WorksSection';
@@ -26,6 +28,10 @@ const ProjectWorksPage = () => {
 
     const { loading: projectPermissionsLoading, can: canProject } = useModulePermissions('project', [
         'view', 'update', 'delete', 'audit-view', 'audit-view-model',
+    ]);
+
+    const { loading: signatoryPermissionsLoading, can: canSignatory } = useModulePermissions('project-signatory', [
+        'view',
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -192,7 +198,7 @@ location_id: locationId
     const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
     // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permissionsLoading || projectPermissionsLoading) {
+    if (permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading) {
         return <LoadingComponent subName="Project Management" title="Project Details" message="Checking Permissions…" />;
     }
 
@@ -230,6 +236,19 @@ location_id: locationId
                             onCancelEdit={handleCancelEdit}
                             submitting={submitting}
                             saveDisabled={!formData.project_name.trim()}
+                            extraActions={
+                                canSignatory?.view && (
+                                    <AppButton
+                                        variant="soft-info"
+                                        size="sm"
+                                        className="d-inline-flex align-items-center text-nowrap gap-1"
+                                        onClick={() => router.push(`/project-management/project-signatory?company=${data?.project_type?.company?.id}&project=${data?.project_code}`)}
+                                    >
+                                        <IconifyIcon icon="solar:user-speak-broken" />
+                                        <span>Project Signatory</span>
+                                    </AppButton>
+                                )
+                            }
                         />
 
                         <Row>
