@@ -21,3 +21,11 @@ export const DATA_TYPES = [
 ];
 
 export const capabilityTypeLabel = (v) => CAPABILITY_TYPES.find((t) => t.value === v)?.label || v;
+
+/**
+ * Renders an item as its catalogue path: "Category > Sub-category > Item name".
+ * Segments that are missing are simply skipped, so the label degrades to just
+ * the item name rather than showing empty separators.
+ */
+export const itemPathLabel = (item) =>
+  [item?.category_name, item?.sub_category_name, item?.name].filter(Boolean).join(' > ');

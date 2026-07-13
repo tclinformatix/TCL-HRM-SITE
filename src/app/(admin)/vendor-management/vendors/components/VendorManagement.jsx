@@ -1,15 +1,25 @@
 'use client'
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { Row, Col, Form, Button, Table, Badge, Spinner } from 'react-bootstrap'
+import { Row, Col } from 'react-bootstrap'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import AppButton from '@/components/ui/AppButton'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import VendorModal from './VendorModal'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+import VendorModal from '../modals/VendorModal'
+import { useVendorTableConfig } from '../hooks/useVendorTableConfig'
 import { vendorApi } from '../utils/vendorApi'
-import { toArray, toOpt } from '../utils/helper'
+import { toArray } from '../utils/helper'
 
-const VendorManagement = ({ uiPermissions, showAlert }) => {
+const PAGE_SIZE = 20
+
+const VendorManagement = ({ uiPermissions }) => {
   const searchParams = useSearchParams()
   const router = useRouter()
   const patchUrl = useUrlFilter()
@@ -18,11 +28,20 @@ const VendorManagement = ({ uiPermissions, showAlert }) => {
   const [initLoading, setInitLoading] = useState(true)
 
   const [vendors, setVendors] = useState([])
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
   const [loading, setLoading] = useState(false)
-  const [search, setSearch] = useState('')
 
-  const [modalOpen, setModalOpen] = useState(false)
+  const [searchText, setSearchText] = useState('')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+
   const [editing, setEditing] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+
+  const vendorModal = useModal()
+  const deleteConfirm = useModal()
+  const debounceRef = useRef(null)
 
   const companyId = searchParams.get('company') || ''
 
@@ -37,7 +56,7 @@ const VendorManagement = ({ uiPermissions, showAlert }) => {
           if (list[0]?.id) patchUrl({ company: String(list[0].id) })
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load companies', 'danger')
+        showToast(err.message || 'Failed to load companies', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -48,37 +67,81 @@ const VendorManagement = ({ uiPermissions, showAlert }) => {
     if (!companyId) return
     setLoading(true)
     try {
-      const res = await vendorApi.vendors.fetch({ company: companyId, search })
+      const res = await vendorApi.vendors.fetch({
+        company: companyId, search: searchText, page, pageSize,
+      })
       setVendors(toArray(res?.results ?? res))
+      setPagination({
+        currentPage: res?.current_page ?? 1,
+        totalPage: res?.total_pages ?? 1,
+        totalRecords: res?.count ?? 0,
+      })
     } catch (err) {
-      showAlert(err.message || 'Failed to load vendors', 'danger')
+      showToast(err.message || 'Failed to load vendors', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId, search, showAlert])
+  }, [companyId, searchText, page, pageSize])
 
   useEffect(() => { loadVendors() }, [loadVendors])
 
-  const companyOptions = useMemo(
-    () => toOpt(companies, (c) => String(c.id), (c) => c.company_name),
-    [companies],
+  // debounce search (450ms, matching ItemSuppliersTab)
+  const onSearchChange = useCallback((value) => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      setPage(1)
+      setSearchText(value)
+    }, 450)
+  }, [])
+
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+
+  const onView = useCallback(
+    (record) => router.push(`/vendor-management/vendors/${record.id}?company=${companyId}`),
+    [router, companyId],
   )
 
-  const onCompany = useCallback((value) => patchUrl({ company: value }), [patchUrl])
+  const onEdit = useCallback((record) => {
+    setEditing(record)
+    vendorModal.show()
+  }, [vendorModal])
 
-  const openCreate = () => { setEditing(null); setModalOpen(true) }
-  const openEdit = (v) => { setEditing(v); setModalOpen(true) }
+  const onDeleteRequest = useCallback((record) => {
+    setSelected(record)
+    deleteConfirm.show()
+  }, [deleteConfirm])
 
-  const onDelete = async (v) => {
-    if (!window.confirm(`Delete vendor "${v.vendor_name}"? This cannot be undone.`)) return
+  const onDeleteConfirm = async () => {
+    setSubmitting(true)
     try {
-      await vendorApi.vendors.remove(v.id, companyId)
-      showAlert('Vendor deleted', 'success')
+      await vendorApi.vendors.remove(selected.id, companyId)
+      showToast('Vendor deleted', 'success')
+      deleteConfirm.hide()
       loadVendors()
     } catch (err) {
-      showAlert(err.message || 'Delete failed (vendor may be in use — deactivate instead)', 'danger')
+      showToast(err.message || 'Delete failed — the vendor may be in use. Deactivate it instead.', 'danger')
+    } finally {
+      setSubmitting(false)
     }
   }
+
+  const { columns, actions } = useVendorTableConfig({
+    can: uiPermissions, onView, onEdit, onDelete: onDeleteRequest,
+  })
+
+  const headerActions = useMemo(
+    () => (
+      <AppButton
+        variant="primary"
+        icon="solar:add-circle-broken"
+        disabled={!companyId || !uiPermissions.canCreate}
+        onClick={() => { setEditing(null); vendorModal.show() }}
+      >
+        New Vendor
+      </AppButton>
+    ),
+    [companyId, uiPermissions.canCreate, vendorModal],
+  )
 
   if (initLoading) {
     return <LoadingComponent subName="Vendor Management" title="Vendors" message="Loading companies…" />
@@ -87,85 +150,58 @@ const VendorManagement = ({ uiPermissions, showAlert }) => {
   return (
     <div>
       <div className="p-3 border-bottom bg-light-subtle">
-        <Row className="g-2 align-items-end">
+        <Row className="g-2">
           <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <Form.Select value={companyId} onChange={(e) => onCompany(e.target.value)}>
-              {companyOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Form.Select>
-          </Col>
-          <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Search</Form.Label>
-            <Form.Control
-              placeholder="Name, code, contact, email…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+            <UniversalSearchableDropdown
+              label="Company"
+              options={companyOptions}
+              value={companyId}
+              onChange={(e) => { setPage(1); patchUrl({ company: e.target.value }) }}
+              placeholder="Select company..."
+              showIcon={false}
+              isClearable={false}
             />
-          </Col>
-          <Col md={4} className="text-end">
-            <Button variant="primary" onClick={openCreate} disabled={!companyId || !uiPermissions.canCreate}>
-              + New Vendor
-            </Button>
           </Col>
         </Row>
       </div>
 
-      <div className="p-3">
-        {loading ? (
-          <div className="text-center py-5"><Spinner animation="border" size="sm" /> Loading vendors…</div>
-        ) : (
-          <Table hover responsive className="align-middle mb-0">
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th>Vendor</th>
-                <th>Types</th>
-                <th>Country</th>
-                <th>Origin</th>
-                <th>Status</th>
-                <th className="text-end">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vendors.length === 0 && (
-                <tr><td colSpan={7} className="text-center text-muted py-4">No vendors found.</td></tr>
-              )}
-              {vendors.map((v) => (
-                <tr key={v.id}>
-                  <td>{v.vendor_code || <span className="text-muted">—</span>}</td>
-                  <td>
-                    <a role="button" className="fw-semibold text-primary" onClick={() => router.push(`/vendor-management/vendors/${v.id}?company=${companyId}`)}>
-                      {v.vendor_name}
-                    </a>
-                    <div className="small text-muted">{v.email || v.contact_no || ''}</div>
-                  </td>
-                  <td>
-                    {(v.type_codes || []).length
-                      ? v.type_codes.map((c) => <Badge bg="info" className="me-1" key={c}>{c}</Badge>)
-                      : <span className="text-muted">—</span>}
-                  </td>
-                  <td>{v.country || '—'}</td>
-                  <td>{v.is_a_foreign_supplier ? <Badge bg="warning">Foreign</Badge> : <Badge bg="secondary">Local</Badge>}</td>
-                  <td>{v.is_active ? <Badge bg="success">Active</Badge> : <Badge bg="danger">Inactive</Badge>}</td>
-                  <td className="text-end">
-                    <Button size="sm" variant="outline-secondary" className="me-1" onClick={() => router.push(`/vendor-management/vendors/${v.id}?company=${companyId}`)}>View</Button>
-                    <Button size="sm" variant="outline-primary" className="me-1" onClick={() => openEdit(v)} disabled={!uiPermissions.canUpdate}>Edit</Button>
-                    <Button size="sm" variant="outline-danger" onClick={() => onDelete(v)} disabled={!uiPermissions.canDelete}>Delete</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </div>
+      <SmartTableSection
+        label="Vendors"
+        data={vendors}
+        columns={columns}
+        actions={actions}
+        tableLoading={loading}
+        company={companyId}
+        pagination={pagination}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+        onSearchChange={onSearchChange}
+        searchPlaceholder="Search name, code, contact, email…"
+        onRowClick={onView}
+        emptyText="No vendors found."
+        selectCompanyText="Select a company to load vendors."
+        headerActions={headerActions}
+      />
 
       <VendorModal
-        show={modalOpen}
-        onHide={() => setModalOpen(false)}
+        show={vendorModal.open}
+        onHide={vendorModal.hide}
         companyId={companyId}
         vendor={editing}
-        showAlert={showAlert}
-        onSaved={() => { setModalOpen(false); loadVendors() }}
+        onSaved={() => { vendorModal.hide(); loadVendors() }}
+      />
+
+      <ActionConfirmModal
+        show={deleteConfirm.open}
+        onHide={deleteConfirm.hide}
+        onConfirm={onDeleteConfirm}
+        actionName="Delete"
+        variant="danger"
+        icon="solar:trash-bin-trash-broken"
+        message="Are you sure you want to delete this vendor?"
+        itemName={selected?.vendor_name}
+        submitting={submitting}
       />
     </div>
   )

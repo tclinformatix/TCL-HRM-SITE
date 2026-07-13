@@ -8,7 +8,7 @@ import VendorManagement from './components/VendorManagement'
 import { usePageSetup } from './utils/usePageSetup'
 
 const VendorsPage = () => {
-  const { uiPermissions, permissionsLoading, showAlert } = usePageSetup()
+  const { uiPermissions, permissionsLoading } = usePageSetup()
 
   if (permissionsLoading) {
     return <LoadingComponent subName="Vendor Management" title="Vendors" message="Checking permissions..." />
@@ -22,7 +22,7 @@ const VendorsPage = () => {
           <Card>
             <CardBody className="p-0">
               <Suspense fallback={<LoadingComponent subName="Vendor Management" title="Vendors" message="Loading…" />}>
-                <VendorManagement uiPermissions={uiPermissions} showAlert={showAlert} />
+                <VendorManagement uiPermissions={uiPermissions} />
               </Suspense>
             </CardBody>
           </Card>

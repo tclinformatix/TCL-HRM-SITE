@@ -2,13 +2,25 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Row, Col, Form, Button, Table, Badge, Modal } from 'react-bootstrap'
+import { Row, Col, Form, Modal } from 'react-bootstrap'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import AppButton from '@/components/ui/AppButton'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
 import { vendorApi } from '../vendors/utils/vendorApi'
-import { toArray, toOpt, DATA_TYPES } from '../vendors/utils/helper'
+import { toArray, DATA_TYPES } from '../vendors/utils/helper'
+import { useVendorTypeTableConfig, useVendorTypeAttributeTableConfig } from './useVendorTypeTableConfig'
 
-const VendorTypeManagement = ({ uiPermissions, showAlert }) => {
+const EMPTY_TYPE = { code: '', name: '', description: '', is_active: true }
+const EMPTY_ATTR = { key: '', label: '', data_type: 'TEXT', is_required: false, options: '', order: 0 }
+
+const VendorTypeManagement = ({ uiPermissions }) => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
 
@@ -16,13 +28,18 @@ const VendorTypeManagement = ({ uiPermissions, showAlert }) => {
   const [initLoading, setInitLoading] = useState(true)
   const [types, setTypes] = useState([])
   const [loading, setLoading] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
-  const [typeModal, setTypeModal] = useState(false)
-  const [typeForm, setTypeForm] = useState({ code: '', name: '', description: '', is_active: true })
+  const [typeForm, setTypeForm] = useState(EMPTY_TYPE)
+  const [editingType, setEditingType] = useState(null)
+  const [selected, setSelected] = useState(null)
 
-  const [attrModal, setAttrModal] = useState(false)
   const [activeType, setActiveType] = useState(null)
-  const [attrForm, setAttrForm] = useState({ key: '', label: '', data_type: 'TEXT', is_required: false, options: '', order: 0 })
+  const [attrForm, setAttrForm] = useState(EMPTY_ATTR)
+
+  const typeModal = useModal()
+  const attrModal = useModal()
+  const deleteConfirm = useModal()
 
   const companyId = searchParams.get('company') || ''
 
@@ -37,7 +54,7 @@ const VendorTypeManagement = ({ uiPermissions, showAlert }) => {
           if (list[0]?.id) patchUrl({ company: String(list[0].id) })
         }
       } catch (err) {
-        showAlert(err.message || 'Failed to load companies', 'danger')
+        showToast(err.message || 'Failed to load companies', 'danger')
       } finally {
         setInitLoading(false)
       }
@@ -51,187 +68,314 @@ const VendorTypeManagement = ({ uiPermissions, showAlert }) => {
       const res = await vendorApi.types.fetch(companyId)
       setTypes(toArray(res?.results ?? res))
     } catch (err) {
-      showAlert(err.message || 'Failed to load vendor types', 'danger')
+      showToast(err.message || 'Failed to load vendor types', 'danger')
     } finally {
       setLoading(false)
     }
-  }, [companyId, showAlert])
+  }, [companyId])
 
   useEffect(() => { loadTypes() }, [loadTypes])
 
-  const companyOptions = useMemo(() => toOpt(companies, (c) => String(c.id), (c) => c.company_name), [companies])
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+
+  const openCreate = () => { setEditingType(null); setTypeForm(EMPTY_TYPE); typeModal.show() }
+
+  const openEdit = useCallback((record) => {
+    setEditingType(record)
+    setTypeForm({
+      code: record.code, name: record.name,
+      description: record.description || '', is_active: record.is_active,
+    })
+    typeModal.show()
+  }, [typeModal])
 
   const saveType = async (e) => {
     e.preventDefault()
+    setSubmitting(true)
     try {
-      await vendorApi.types.create(companyId, typeForm)
-      showAlert('Vendor type created', 'success')
-      setTypeModal(false); setTypeForm({ code: '', name: '', description: '', is_active: true })
+      if (editingType) {
+        await vendorApi.types.update(editingType.id, companyId, typeForm)
+        showToast('Vendor type updated', 'success')
+      } else {
+        await vendorApi.types.create(companyId, typeForm)
+        showToast('Vendor type created', 'success')
+      }
+      typeModal.hide()
       loadTypes()
     } catch (err) {
-      showAlert(err.message || 'Create failed', 'danger')
+      showToast(err.message || 'Save failed', 'danger')
+    } finally {
+      setSubmitting(false)
     }
   }
 
-  const openAttrs = async (type) => {
+  const openAttrs = useCallback(async (record) => {
     try {
-      const detail = await vendorApi.types.detail(type.id, companyId)
-      setActiveType(detail)
-      setAttrModal(true)
+      setActiveType(await vendorApi.types.detail(record.id, companyId))
+      setAttrForm(EMPTY_ATTR)
+      attrModal.show()
     } catch (err) {
-      showAlert(err.message || 'Failed to load type', 'danger')
+      showToast(err.message || 'Failed to load type', 'danger')
     }
-  }
+  }, [companyId, attrModal])
 
   const refreshActiveType = async () => {
-    const detail = await vendorApi.types.detail(activeType.id, companyId)
-    setActiveType(detail)
+    setActiveType(await vendorApi.types.detail(activeType.id, companyId))
+    loadTypes()
   }
 
   const addAttr = async (e) => {
     e.preventDefault()
+    setSubmitting(true)
     try {
-      const payload = {
+      await vendorApi.types.upsertAttribute(activeType.id, companyId, {
         ...attrForm,
-        options: attrForm.options ? attrForm.options.split(',').map((s) => s.trim()).filter(Boolean) : [],
-      }
-      await vendorApi.types.upsertAttribute(activeType.id, companyId, payload)
-      showAlert('Attribute saved', 'success')
-      setAttrForm({ key: '', label: '', data_type: 'TEXT', is_required: false, options: '', order: 0 })
+        options: attrForm.options
+          ? attrForm.options.split(',').map((s) => s.trim()).filter(Boolean)
+          : [],
+      })
+      showToast('Attribute saved', 'success')
+      setAttrForm(EMPTY_ATTR)
       await refreshActiveType()
-      loadTypes()
     } catch (err) {
-      showAlert(err.message || 'Save failed', 'danger')
+      showToast(err.message || 'Save failed', 'danger')
+    } finally {
+      setSubmitting(false)
     }
   }
 
-  const removeAttr = async (attributeId) => {
+  const removeAttr = useCallback(async (attribute) => {
     try {
-      await vendorApi.types.deleteAttribute(activeType.id, companyId, attributeId)
-      await refreshActiveType()
+      await vendorApi.types.deleteAttribute(activeType.id, companyId, attribute.id)
+      setActiveType(await vendorApi.types.detail(activeType.id, companyId))
       loadTypes()
     } catch (err) {
-      showAlert(err.message || 'Delete failed', 'danger')
+      showToast(err.message || 'Delete failed', 'danger')
     }
-  }
+  }, [activeType, companyId, loadTypes])
 
-  const deleteType = async (type) => {
-    if (!window.confirm(`Delete vendor type "${type.name}"?`)) return
+  const { columns: attrColumns, actions: attrActions } = useVendorTypeAttributeTableConfig({
+    can: uiPermissions, onDelete: removeAttr,
+  })
+
+  const onDeleteRequest = useCallback((record) => {
+    setSelected(record)
+    deleteConfirm.show()
+  }, [deleteConfirm])
+
+  const onDeleteConfirm = async () => {
+    setSubmitting(true)
     try {
-      await vendorApi.types.remove(type.id, companyId)
-      showAlert('Vendor type deleted', 'success')
+      await vendorApi.types.remove(selected.id, companyId)
+      showToast('Vendor type deleted', 'success')
+      deleteConfirm.hide()
       loadTypes()
     } catch (err) {
-      showAlert(err.message || 'Delete failed', 'danger')
+      showToast(err.message || 'Delete failed', 'danger')
+    } finally {
+      setSubmitting(false)
     }
   }
 
-  if (initLoading) return <LoadingComponent subName="Vendor Management" title="Vendor Types" message="Loading companies…" />
+  const { columns, actions } = useVendorTypeTableConfig({
+    can: uiPermissions, onAttributes: openAttrs, onEdit: openEdit, onDelete: onDeleteRequest,
+  })
+
+  const headerActions = useMemo(
+    () => (
+      <AppButton
+        variant="primary"
+        icon="solar:add-circle-broken"
+        disabled={!companyId || !uiPermissions.canCreate}
+        onClick={openCreate}
+      >
+        New Type
+      </AppButton>
+    ),
+    [companyId, uiPermissions.canCreate], // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  const isSelectLike = ['SELECT', 'MULTISELECT'].includes(attrForm.data_type)
+
+  if (initLoading) {
+    return <LoadingComponent subName="Vendor Management" title="Vendor Types" message="Loading companies…" />
+  }
 
   return (
     <div>
       <div className="p-3 border-bottom bg-light-subtle">
-        <Row className="g-2 align-items-end">
+        <Row className="g-2">
           <Col md={4}>
-            <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <Form.Select value={companyId} onChange={(e) => patchUrl({ company: e.target.value })}>
-              {companyOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Form.Select>
-          </Col>
-          <Col md={8} className="text-end">
-            <Button variant="primary" onClick={() => setTypeModal(true)} disabled={!companyId || !uiPermissions.canCreate}>+ New Type</Button>
+            <UniversalSearchableDropdown
+              label="Company"
+              options={companyOptions}
+              value={companyId}
+              onChange={(e) => patchUrl({ company: e.target.value })}
+              placeholder="Select company..."
+              showIcon={false}
+              isClearable={false}
+            />
           </Col>
         </Row>
       </div>
 
-      <div className="p-3">
-        {loading ? <div className="text-center py-4">Loading…</div> : (
-          <Table hover responsive className="align-middle mb-0">
-            <thead><tr><th>Code</th><th>Name</th><th>Attributes</th><th>System</th><th>Status</th><th className="text-end">Actions</th></tr></thead>
-            <tbody>
-              {types.length === 0 && <tr><td colSpan={6} className="text-center text-muted py-4">No vendor types.</td></tr>}
-              {types.map((t) => (
-                <tr key={t.id}>
-                  <td><Badge bg="secondary">{t.code}</Badge></td>
-                  <td>{t.name}</td>
-                  <td>{t.attribute_count ?? 0}</td>
-                  <td>{t.is_system ? <Badge bg="info">System</Badge> : '—'}</td>
-                  <td>{t.is_active ? <Badge bg="success">Active</Badge> : <Badge bg="danger">Inactive</Badge>}</td>
-                  <td className="text-end">
-                    <Button size="sm" variant="outline-primary" className="me-1" onClick={() => openAttrs(t)}>Attributes</Button>
-                    <Button size="sm" variant="outline-danger" onClick={() => deleteType(t)} disabled={t.is_system}>Delete</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </div>
+      <SmartTableSection
+        label="Vendor Types"
+        data={types}
+        columns={columns}
+        actions={actions}
+        tableLoading={loading}
+        company={companyId}
+        hideSubHeader
+        emptyText="No vendor types."
+        selectCompanyText="Select a company to load vendor types."
+        headerActions={headerActions}
+      />
 
-      {/* Create type modal */}
-      <Modal show={typeModal} onHide={() => setTypeModal(false)} centered>
+      {/* Create / edit type */}
+      <Modal show={typeModal.open} onHide={typeModal.hide} centered>
         <Form onSubmit={saveType}>
-          <Modal.Header closeButton><Modal.Title>New Vendor Type</Modal.Title></Modal.Header>
+          <Modal.Header closeButton>
+            <Modal.Title className="fs-16">{editingType ? 'Edit Vendor Type' : 'New Vendor Type'}</Modal.Title>
+          </Modal.Header>
           <Modal.Body>
-            <Form.Group className="mb-2">
-              <Form.Label>Code *</Form.Label>
-              <Form.Control value={typeForm.code} onChange={(e) => setTypeForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} required placeholder="e.g. FABRICATOR" />
-            </Form.Group>
-            <Form.Group className="mb-2">
-              <Form.Label>Name *</Form.Label>
-              <Form.Control value={typeForm.name} onChange={(e) => setTypeForm((f) => ({ ...f, name: e.target.value }))} required />
-            </Form.Group>
-            <Form.Group>
-              <Form.Label>Description</Form.Label>
-              <Form.Control as="textarea" rows={2} value={typeForm.description} onChange={(e) => setTypeForm((f) => ({ ...f, description: e.target.value }))} />
-            </Form.Group>
+            <Row className="g-3">
+              <Col md={12}>
+                <Form.Label>Code <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  className="font-monospace"
+                  value={typeForm.code}
+                  onChange={(e) => setTypeForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
+                  placeholder="e.g. FABRICATOR"
+                  required
+                  disabled={Boolean(editingType)}
+                />
+              </Col>
+              <Col md={12}>
+                <Form.Label>Name <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  value={typeForm.name}
+                  onChange={(e) => setTypeForm((f) => ({ ...f, name: e.target.value }))}
+                  required
+                />
+              </Col>
+              <Col md={12}>
+                <Form.Label>Description</Form.Label>
+                <Form.Control
+                  as="textarea" rows={2}
+                  value={typeForm.description}
+                  onChange={(e) => setTypeForm((f) => ({ ...f, description: e.target.value }))}
+                />
+              </Col>
+              <Col md={12}>
+                <Form.Check
+                  type="switch" label="Active"
+                  checked={!!typeForm.is_active}
+                  onChange={(e) => setTypeForm((f) => ({ ...f, is_active: e.target.checked }))}
+                />
+              </Col>
+            </Row>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setTypeModal(false)}>Cancel</Button>
-            <Button variant="primary" type="submit">Create</Button>
+            <AppButton variant="light" onClick={typeModal.hide} disabled={submitting}>Cancel</AppButton>
+            <AppButton variant="primary" type="submit" loading={submitting}>
+              {editingType ? 'Save' : 'Create'}
+            </AppButton>
           </Modal.Footer>
         </Form>
       </Modal>
 
-      {/* Attribute builder modal */}
-      <Modal show={attrModal} onHide={() => setAttrModal(false)} size="lg" centered>
-        <Modal.Header closeButton><Modal.Title>Attributes — {activeType?.name}</Modal.Title></Modal.Header>
+      {/* Attribute builder */}
+      <Modal show={attrModal.open} onHide={attrModal.hide} size="lg" centered>
+        <Modal.Header closeButton>
+          <Modal.Title className="fs-16">Attributes — {activeType?.name}</Modal.Title>
+        </Modal.Header>
         <Modal.Body>
-          <Table size="sm">
-            <thead><tr><th>Key</th><th>Label</th><th>Type</th><th>Required</th><th>Options</th><th></th></tr></thead>
-            <tbody>
-              {(activeType?.attributes || []).length === 0 && <tr><td colSpan={6} className="text-muted text-center py-2">No attributes yet.</td></tr>}
-              {(activeType?.attributes || []).map((a) => (
-                <tr key={a.id}>
-                  <td><code>{a.key}</code></td>
-                  <td>{a.label}</td>
-                  <td>{a.data_type}</td>
-                  <td>{a.is_required ? 'Yes' : '—'}</td>
-                  <td className="small">{(a.options || []).join(', ')}</td>
-                  <td className="text-end"><Button size="sm" variant="outline-danger" onClick={() => removeAttr(a.id)}>×</Button></td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
+          <SmartTableSection
+            data={activeType?.attributes || []}
+            columns={attrColumns}
+            actions={attrActions}
+            company={companyId}
+            showSerial={false}
+            hideSubHeader
+            emptyText="No attributes yet."
+          />
 
           <Form onSubmit={addAttr} className="border-top pt-3">
-            <Row className="g-2">
-              <Col md={3}><Form.Label className="small">Key *</Form.Label><Form.Control value={attrForm.key} onChange={(e) => setAttrForm((f) => ({ ...f, key: e.target.value }))} required placeholder="trade_license" /></Col>
-              <Col md={3}><Form.Label className="small">Label *</Form.Label><Form.Control value={attrForm.label} onChange={(e) => setAttrForm((f) => ({ ...f, label: e.target.value }))} required /></Col>
+            <Row className="g-2 align-items-end">
+              <Col md={3}>
+                <Form.Label className="fs-12">Key <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  className="font-monospace"
+                  value={attrForm.key}
+                  onChange={(e) => setAttrForm((f) => ({ ...f, key: e.target.value }))}
+                  placeholder="trade_license"
+                  required
+                />
+              </Col>
+              <Col md={3}>
+                <Form.Label className="fs-12">Label <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  value={attrForm.label}
+                  onChange={(e) => setAttrForm((f) => ({ ...f, label: e.target.value }))}
+                  required
+                />
+              </Col>
               <Col md={2}>
-                <Form.Label className="small">Type</Form.Label>
-                <Form.Select value={attrForm.data_type} onChange={(e) => setAttrForm((f) => ({ ...f, data_type: e.target.value }))}>
+                <Form.Label className="fs-12">Type</Form.Label>
+                <Form.Select
+                  value={attrForm.data_type}
+                  onChange={(e) => setAttrForm((f) => ({ ...f, data_type: e.target.value }))}
+                >
                   {DATA_TYPES.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
                 </Form.Select>
               </Col>
-              <Col md={3}><Form.Label className="small">Options (comma-sep)</Form.Label><Form.Control value={attrForm.options} onChange={(e) => setAttrForm((f) => ({ ...f, options: e.target.value }))} disabled={!['SELECT', 'MULTISELECT'].includes(attrForm.data_type)} /></Col>
-              <Col md={1} className="d-flex align-items-end"><Form.Check className="mb-2" label="Req" checked={attrForm.is_required} onChange={(e) => setAttrForm((f) => ({ ...f, is_required: e.target.checked }))} /></Col>
+              <Col md={3}>
+                <Form.Label className="fs-12">Options (comma-separated)</Form.Label>
+                <Form.Control
+                  value={attrForm.options}
+                  onChange={(e) => setAttrForm((f) => ({ ...f, options: e.target.value }))}
+                  disabled={!isSelectLike}
+                  placeholder={isSelectLike ? 'A, B, C' : '—'}
+                />
+              </Col>
+              <Col md={1}>
+                <Form.Check
+                  className="mb-2"
+                  label="Req"
+                  checked={attrForm.is_required}
+                  onChange={(e) => setAttrForm((f) => ({ ...f, is_required: e.target.checked }))}
+                />
+              </Col>
             </Row>
-            <div className="mt-2 text-end"><Button size="sm" variant="primary" type="submit">Add Attribute</Button></div>
+            <div className="mt-2 text-end">
+              <AppButton variant="primary" type="submit" icon="solar:add-circle-broken" loading={submitting}>
+                Add Attribute
+              </AppButton>
+            </div>
           </Form>
+
+          <div className="mt-3 d-flex align-items-center gap-1 text-muted fs-12">
+            <IconifyIcon icon="solar:info-circle-broken" className="fs-14" />
+            These become the fields shown when this type is selected on a vendor.
+          </div>
         </Modal.Body>
-        <Modal.Footer><Button variant="secondary" onClick={() => setAttrModal(false)}>Close</Button></Modal.Footer>
+        <Modal.Footer>
+          <AppButton variant="light" onClick={attrModal.hide}>Close</AppButton>
+        </Modal.Footer>
       </Modal>
+
+      <ActionConfirmModal
+        show={deleteConfirm.open}
+        onHide={deleteConfirm.hide}
+        onConfirm={onDeleteConfirm}
+        actionName="Delete"
+        variant="danger"
+        icon="solar:trash-bin-trash-broken"
+        message="Delete this vendor type?"
+        itemName={selected?.name}
+        submitting={submitting}
+      />
     </div>
   )
 }

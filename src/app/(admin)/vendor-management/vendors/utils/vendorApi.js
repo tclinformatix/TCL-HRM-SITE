@@ -74,8 +74,15 @@ export const vendorApi = {
 
   lookups: {
     companies: () => get(`${ACC}/accounting-utils/journal-entries/utils/`),
-    items: (company, { isService, search } = {}) => get(`${VM}/vendors/items-dropdown/?${buildQuery({ company_id: company, is_service: isService, search })}`),
-    categories: (company) => get(`${VM}/vendors/categories-dropdown/?${buildQuery({ company_id: company })}`),
+    // Server-searched. `includeIds` keeps already-tagged items resolvable even
+    // when they fall outside the current search page (so capsules stay labelled).
+    items: (company, { isService, search, includeIds } = {}) =>
+      get(`${VM}/vendors/items-dropdown/?${buildQuery({
+        company_id: company, is_service: isService, search,
+        include_ids: Array.isArray(includeIds) && includeIds.length ? includeIds.join(',') : undefined,
+      })}`),
+    categories: (company, { search } = {}) =>
+      get(`${VM}/vendors/categories-dropdown/?${buildQuery({ company_id: company, search })}`),
   },
 
   _http: { get, post, put, del, buildQuery },

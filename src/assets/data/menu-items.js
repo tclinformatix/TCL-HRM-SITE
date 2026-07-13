@@ -1125,7 +1125,7 @@ export const MENU_ITEMS = [
   {
     key: 'vendor-management',
     label: 'Vendor Management',
-    icon: 'ri:store-2-line',
+    icon: 'solar:shop-2-broken',
     children: [
       {
         key: 'vendors',
