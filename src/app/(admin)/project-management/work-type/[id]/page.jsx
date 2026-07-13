@@ -220,7 +220,12 @@ const WorkTypeDetailsPage = () => {
                                     <tbody>
                                         {details?.breakdowns && details.breakdowns.length > 0 ? (
                                             details.breakdowns.map((b, idx) => (
-                                                <tr key={b.id || idx}>
+                                                <tr
+                                                    key={b.id || idx}
+                                                    role="button"
+                                                    style={{ cursor: 'pointer' }}
+                                                    onClick={() => b.id && router.push(`/project-management/work-breakdown/${b.id}?company=${details?.company?.id || ''}`)}
+                                                >
                                                     <td className="text-center font-monospace">{idx + 1}</td>
                                                     <td className="font-monospace fw-semibold text-dark">{b.code || '—'}</td>
                                                     <td className="text-wrap">{b.name || '—'}</td>

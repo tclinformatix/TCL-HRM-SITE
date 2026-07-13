@@ -279,8 +279,32 @@ const StockTransferDetailsPage = () => {
                   {statusLabel}
                 </Badge>
               </DetailsField>
-              <DetailsField label="Source Warehouse" value={details?.source_warehouse_name} />
-              <DetailsField label="Destination Warehouse" value={details?.destination_warehouse_name} />
+              <DetailsField label="Source Warehouse">
+                <a
+                  href={`/inventory-management/warehouse-management/${details?.source_warehouse}?company=${details?.company || searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                  style={{ whiteSpace: 'normal' }}
+                  title="Click to view Source Warehouse Details"
+                >
+                  {details?.source_warehouse_name || '—'}
+                  <span className="font-monospace text-primary">{details?.source_warehouse_code || '—'}</span>
+                </a>
+              </DetailsField>
+              <DetailsField label="Destination Warehouse">
+                <a
+                  href={`/inventory-management/warehouse-management/${details?.destination_warehouse}?company=${details?.company || searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                  style={{ whiteSpace: 'normal' }}
+                  title="Click to view Destination Warehouse Details"
+                >
+                  {details?.destination_warehouse_name || '—'}
+                  <span className="font-monospace text-primary">{details?.destination_warehouse_code || '—'}</span>
+                </a>
+              </DetailsField>
               <DetailsField label="Transfer Date" value={details?.transfer_date ? new Date(details.transfer_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Transferred By" value={details?.transferred_by} />
               <DetailsField label="Transfer Value (Base)" value={details?.transfer_value_base} fontMonospace />

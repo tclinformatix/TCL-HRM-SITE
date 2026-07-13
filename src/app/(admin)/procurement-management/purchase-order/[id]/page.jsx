@@ -584,7 +584,7 @@ const PurchaseOrderDetailsPage = () => {
                       href={`/requisition-management/requisition-details/${record.requisition_detail?.requisition_id}`}
                       rel="noopener noreferrer"
                       target="_blank"
-                      className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none"
+                      className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-13 text-decoration-none"
                       title="Click to view Requisition Details"
                     >
                       {record.requisition_detail?.requisition_no || '—'}

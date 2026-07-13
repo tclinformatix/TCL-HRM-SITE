@@ -181,10 +181,19 @@ const BinLocationDetailsPage = () => {
       >
         <DetailsField label="Bin Location Code" value={details?.code} fontMonospace />
         <DetailsField label="Bin Location Name" value={details?.name} />
-        <DetailsField
-          label="Warehouse"
-          value={details?.warehouse_code ? `${details.warehouse_code} - ${details.warehouse_name || ''}` : '—'}
-        />
+        <DetailsField label="Warehouse">
+          <a
+            href={`/inventory-management/warehouse-management/${details?.warehouse_pk}?company=${details?.company?.id || ''}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+            style={{ whiteSpace: 'normal' }}
+            title="Click to view Warehouse Details"
+          >
+            {details?.warehouse_name || ''}
+            <span className="font-monospace text-primary">{details?.warehouse_code ? `${details.warehouse_code}` : '—'}</span>
+          </a>
+        </DetailsField>
         <DetailsField label="Warehouse Type" value={details?.warehouse_type_display} />
         <DetailsField label="Status" xl={3} lg={4} sm={6}>
           <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
