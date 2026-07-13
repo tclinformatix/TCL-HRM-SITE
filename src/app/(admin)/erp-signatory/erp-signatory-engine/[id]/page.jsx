@@ -9,7 +9,6 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
 import { signatoryEngineApi } from '../utils/signatoryEngineApi'
 import { signatoryLayerApi } from '../../erp-signatory-layers/utils/signatoryLayerApi'
-import { projectSignatoryApi } from '../../../project-management/project-signatory/utils/projectSignatoryApi'
 import CreateLayerModal from '../../erp-signatory-layers/components/CreateLayerModal'
 import EditLayerModal from '../../erp-signatory-layers/components/EditLayerModal'
 import ViewLayerModal from '../../erp-signatory-layers/components/ViewLayerModal'
@@ -94,6 +93,8 @@ const SignatoryEngineDetailsPage = () => {
     time_limit: '',
     allow_roles_to_override: false,
     allow_project_manager_first_signatory: false,
+    allow_project_signatory: false,
+    allow_project_manager_override: false,
     description: '',
   })
 
@@ -133,6 +134,8 @@ const SignatoryEngineDetailsPage = () => {
         time_limit: data.time_limit || '',
         allow_roles_to_override: data.allow_roles_to_override || false,
         allow_project_manager_first_signatory: data.allow_project_manager_first_signatory || false,
+        allow_project_signatory: data.allow_project_signatory || false,
+        allow_project_manager_override: data.allow_project_manager_override || false,
         description: data.description || '',
       })
     } catch (err) {
@@ -205,8 +208,12 @@ const SignatoryEngineDetailsPage = () => {
         ...prev,
         [key]: value,
       }
-      if (key === 'allow_time_limit' && !value) {
-        updated.time_limit = ''
+      if (key === 'allow_time_limit') {
+        if (!value) {
+          updated.time_limit = ''
+        } else if (!prev.time_limit) {
+          updated.time_limit = '0 00:00:00'
+        }
       }
       return updated
     })
@@ -219,6 +226,57 @@ const SignatoryEngineDetailsPage = () => {
     }
   }
 
+  const parseTimeLimit = (str) => {
+    const defaultVal = {
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+    }
+    if (!str) return defaultVal
+    const match = str.match(/^(\d+)\s([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/)
+    if (!match) return defaultVal
+    return {
+      days: parseInt(match[1], 10),
+      hours: parseInt(match[2], 10),
+      minutes: parseInt(match[3], 10),
+      seconds: parseInt(match[4], 10),
+    }
+  }
+
+  const handleTimePartChange = (part, value) => {
+    const parts = parseTimeLimit(formData.time_limit)
+    parts[part] = parseInt(value, 10)
+
+    const d = parts.days
+    const hh = String(parts.hours).padStart(2, '0')
+    const mm = String(parts.minutes).padStart(2, '0')
+    const ss = String(parts.seconds).padStart(2, '0')
+
+    const newTimeLimit = `${d} ${hh}:${mm}:${ss}`
+    handleFormChange('time_limit', newTimeLimit)
+  }
+
+  const daysOptions = useMemo(() => Array.from({ length: 366 }, (_, i) => ({
+    value: String(i),
+    label: `${i} day${i !== 1 ? 's' : ''}`,
+  })), [])
+
+  const hoursOptions = useMemo(() => Array.from({ length: 24 }, (_, i) => ({
+    value: String(i),
+    label: `${String(i).padStart(2, '0')} hr${i !== 1 ? 's' : ''}`,
+  })), [])
+
+  const minutesOptions = useMemo(() => Array.from({ length: 60 }, (_, i) => ({
+    value: String(i),
+    label: `${String(i).padStart(2, '0')} min${i !== 1 ? 's' : ''}`,
+  })), [])
+
+  const secondsOptions = useMemo(() => Array.from({ length: 60 }, (_, i) => ({
+    value: String(i),
+    label: `${String(i).padStart(2, '0')} sec${i !== 1 ? 's' : ''}`,
+  })), [])
+
   const handleCancelEdit = () => {
     if (details) {
       setFormData({
@@ -229,6 +287,8 @@ const SignatoryEngineDetailsPage = () => {
         time_limit: details.time_limit || '',
         allow_roles_to_override: details.allow_roles_to_override || false,
         allow_project_manager_first_signatory: details.allow_project_manager_first_signatory || false,
+        allow_project_signatory: details.allow_project_signatory || false,
+        allow_project_manager_override: details.allow_project_manager_override || false,
         description: details.description || '',
       })
     }
@@ -275,6 +335,8 @@ const SignatoryEngineDetailsPage = () => {
         time_limit: formData.allow_time_limit ? formData.time_limit : '',
         allow_roles_to_override: formData.allow_roles_to_override,
         allow_project_manager_first_signatory: formData.allow_project_manager_first_signatory,
+        allow_project_signatory: formData.allow_project_signatory,
+        allow_project_manager_override: formData.allow_project_manager_override,
         description: formData.description ? formData.description.trim() : '',
       }
       await signatoryEngineApi.update(engineId, updateData)
@@ -293,9 +355,11 @@ const SignatoryEngineDetailsPage = () => {
     router.push(`/erp-signatory/erp-signatory-engine?company=${companyId || details?.company || ''}`)
   }
 
-  // Layer Actions & Modals configuration
   const openCreateLayer = () => {
-    resetLayerForm()
+    setLayerFormData({
+      ...EMPTY_LAYER_FORM,
+      layer_number: (layersPagination?.totalRecords || 0) + 1,
+    })
     setShowCreateLayer(true)
   }
 
@@ -410,15 +474,14 @@ const SignatoryEngineDetailsPage = () => {
     modelName: 'Signatory Layer',
     selectedCompany: companyId || details?.company,
     urlCompanyKey: 'company',
-    historyApiFn: (id) => projectSignatoryApi.getHistory(id),
-    modelHistoryApiFn: () => projectSignatoryApi.getHistory(null),
+    historyApiFn: (id) => signatoryLayerApi.getHistory(id),
+    modelHistoryApiFn: () => signatoryLayerApi.getHistory(null),
     recordLabel: (row) => row?.name || 'Signatory Layer',
   })
 
   useEffect(() => {
     if (showRecordHistoryLayer && selectedLayer) {
-      layerRecordActions.setSelectedRecord(selectedLayer)
-      layerRecordActions.recordHistoryModal.show()
+      layerRecordActions.recordHistoryModal.show(selectedLayer)
       setShowRecordHistoryLayer(false)
     }
   }, [showRecordHistoryLayer, selectedLayer, layerRecordActions])
@@ -479,11 +542,11 @@ const SignatoryEngineDetailsPage = () => {
           editContent={
             <Form onSubmit={handleSubmitEdit}>
               <Row className="g-3">
-                <DetailsFormField label="Company">
+                <DetailsFormField label="Company" xl={4} lg={4} md={6} sm={12}>
                   <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
                 </DetailsFormField>
 
-                <DetailsFormField label="Task Type" required>
+                <DetailsFormField label="Task Type" required xl={4} lg={4} md={6} sm={12}>
                   <UniversalSearchableDropdown
                     options={contentOptions}
                     value={formData.task_content_type}
@@ -500,62 +563,151 @@ const SignatoryEngineDetailsPage = () => {
                 <DetailsFormField
                   label="Name"
                   required
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleFormChange('name', e.target.value)}
-                  isInvalid={!!validationErrors.name}
-                  maxLength={255}
-                />
+                  xl={4}
+                  lg={4}
+                  md={6}
+                  sm={12}
+                >
+                  <Form.Control
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleFormChange('name', e.target.value)}
+                    isInvalid={!!validationErrors.name}
+                    maxLength={255}
+                  />
+                  {validationErrors.name && (
+                    <Form.Control.Feedback type="invalid">
+                      {validationErrors.name}
+                    </Form.Control.Feedback>
+                  )}
+                </DetailsFormField>
 
-                <Col xl={6} lg={6} sm={12} className="d-flex align-items-center mt-3">
-                  <Form.Group>
-                    <Form.Check
-                      type="switch"
-                      id="edit-allow-time-limit"
-                      label="Allow Time Limit"
-                      checked={formData.allow_time_limit}
-                      onChange={(e) => handleFormChange('allow_time_limit', e.target.checked)}
-                    />
-                  </Form.Group>
-                </Col>
+                {/* Horizontal Switches Row */}
+                <Col xl={12} lg={12} md={12} className="mt-2">
+                  <div className="d-flex align-items-center justify-content-between flex-wrap gap-3 py-2">
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-time-limit"
+                        label="Allow Time Limit"
+                        checked={formData.allow_time_limit}
+                        onChange={(e) => handleFormChange('allow_time_limit', e.target.checked)}
+                      />
+                    </Form.Group>
 
-                <Col xl={6} lg={6} sm={12} className="d-flex align-items-center mt-3">
-                  <Form.Group>
-                    <Form.Check
-                      type="switch"
-                      id="edit-allow-roles-override"
-                      label="Allow Roles To Override"
-                      checked={formData.allow_roles_to_override}
-                      onChange={(e) => handleFormChange('allow_roles_to_override', e.target.checked)}
-                    />
-                  </Form.Group>
-                </Col>
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-roles-override"
+                        label="Allow Roles To Override"
+                        checked={formData.allow_roles_to_override}
+                        onChange={(e) => handleFormChange('allow_roles_to_override', e.target.checked)}
+                      />
+                    </Form.Group>
 
-                <Col xl={12} lg={12} sm={12} className="d-flex align-items-center mt-3">
-                  <Form.Group>
-                    <Form.Check
-                      type="switch"
-                      id="edit-allow-pm-first"
-                      label="Allow Project Manager First Signatory"
-                      checked={formData.allow_project_manager_first_signatory}
-                      onChange={(e) => handleFormChange('allow_project_manager_first_signatory', e.target.checked)}
-                    />
-                  </Form.Group>
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-pm-first"
+                        label="Allow Project Manager First Signatory"
+                        checked={formData.allow_project_manager_first_signatory}
+                        onChange={(e) => handleFormChange('allow_project_manager_first_signatory', e.target.checked)}
+                      />
+                    </Form.Group>
+
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-project-signatory"
+                        label="Allow Project Signatory"
+                        checked={formData.allow_project_signatory}
+                        onChange={(e) => handleFormChange('allow_project_signatory', e.target.checked)}
+                      />
+                    </Form.Group>
+
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-pm-override"
+                        label="Allow Project Manager Override"
+                        checked={formData.allow_project_manager_override}
+                        onChange={(e) => handleFormChange('allow_project_manager_override', e.target.checked)}
+                      />
+                    </Form.Group>
+                  </div>
                 </Col>
 
                 {formData.allow_time_limit && (
                   <DetailsFormField
                     label="Time Limit"
                     required
-                    type="text"
-                    placeholder="e.g., 1 00:00:00 for 1 day, 0 02:00:00 for 2 hours"
-                    value={formData.time_limit}
-                    onChange={(e) => handleFormChange('time_limit', e.target.value)}
-                    isInvalid={!!validationErrors.time_limit}
-                  />
+                    xl={12}
+                    lg={12}
+                    md={12}
+                    sm={12}
+                  >
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                      <div className="flex-fill" style={{ minWidth: '100px' }}>
+                        <Form.Label className="text-muted fs-11 mb-1 select-none">Days</Form.Label>
+                        <UniversalSearchableDropdown
+                          options={daysOptions}
+                          value={String(parseTimeLimit(formData.time_limit).days)}
+                          onChange={(e) => handleTimePartChange('days', e.target.value)}
+                          showIcon={false}
+                          searchable={true}
+                          isClearable={false}
+                          isInvalid={!!validationErrors.time_limit}
+                        />
+                      </div>
+
+                      <div className="flex-fill" style={{ minWidth: '100px' }}>
+                        <Form.Label className="text-muted fs-11 mb-1 select-none">Hours</Form.Label>
+                        <UniversalSearchableDropdown
+                          options={hoursOptions}
+                          value={String(parseTimeLimit(formData.time_limit).hours)}
+                          onChange={(e) => handleTimePartChange('hours', e.target.value)}
+                          showIcon={false}
+                          searchable={false}
+                          isClearable={false}
+                          isInvalid={!!validationErrors.time_limit}
+                        />
+                      </div>
+
+                      <div className="flex-fill" style={{ minWidth: '100px' }}>
+                        <Form.Label className="text-muted fs-11 mb-1 select-none">Minutes</Form.Label>
+                        <UniversalSearchableDropdown
+                          options={minutesOptions}
+                          value={String(parseTimeLimit(formData.time_limit).minutes)}
+                          onChange={(e) => handleTimePartChange('minutes', e.target.value)}
+                          showIcon={false}
+                          searchable={false}
+                          isClearable={false}
+                          isInvalid={!!validationErrors.time_limit}
+                        />
+                      </div>
+
+                      <div className="flex-fill" style={{ minWidth: '100px' }}>
+                        <Form.Label className="text-muted fs-11 mb-1 select-none">Seconds</Form.Label>
+                        <UniversalSearchableDropdown
+                          options={secondsOptions}
+                          value={String(parseTimeLimit(formData.time_limit).seconds)}
+                          onChange={(e) => handleTimePartChange('seconds', e.target.value)}
+                          showIcon={false}
+                          searchable={false}
+                          isClearable={false}
+                          isInvalid={!!validationErrors.time_limit}
+                        />
+                      </div>
+                    </div>
+                    {validationErrors.time_limit && (
+                      <div className="text-danger small mt-1">
+                        {validationErrors.time_limit}
+                      </div>
+                    )}
+                  </DetailsFormField>
                 )}
 
-                <DetailsFormField label="Description">
+                <DetailsFormField label="Description" xl={12} lg={12} md={12} sm={12}>
                   <Form.Control
                     as="textarea"
                     rows={3}
@@ -588,6 +740,16 @@ const SignatoryEngineDetailsPage = () => {
           <DetailsField label="Allow Project Manager First Signatory">
             <span className={`badge bg-${details?.allow_project_manager_first_signatory ? 'primary' : 'secondary'} fw-semibold fs-12`}>
               {details?.allow_project_manager_first_signatory ? 'Yes' : 'No'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Allow Project Signatory">
+            <span className={`badge bg-${details?.allow_project_signatory ? 'primary' : 'secondary'} fw-semibold fs-12`}>
+              {details?.allow_project_signatory ? 'Yes' : 'No'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Allow Project Manager Override">
+            <span className={`badge bg-${details?.allow_project_manager_override ? 'primary' : 'secondary'} fw-semibold fs-12`}>
+              {details?.allow_project_manager_override ? 'Yes' : 'No'}
             </span>
           </DetailsField>
           <DetailsField label="Description" value={details?.description} xl={12} lg={12} md={12} sm={12} />

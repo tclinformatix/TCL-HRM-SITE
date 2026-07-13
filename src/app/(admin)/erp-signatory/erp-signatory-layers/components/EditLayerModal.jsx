@@ -98,11 +98,10 @@ const EditLayerModal = ({
                 </Form.Label>
                 <Form.Control
                   type="number"
-                  min={1}
                   value={layer_number || ''}
-                  onChange={(e) => onChange({ layer_number: e.target.value })}
-                  placeholder="e.g. 1"
                   disabled
+                  readOnly
+                  required
                 />
                 <Form.Text className="text-muted">Layer 1 approves first.</Form.Text>
               </Form.Group>
