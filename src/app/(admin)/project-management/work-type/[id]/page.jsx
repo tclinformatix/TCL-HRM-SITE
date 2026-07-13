@@ -8,8 +8,24 @@ import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import { workTypeApi } from '../utils/workTypeApi';
 import { showToast } from '@/utils/toast';
+
+const breakdownColumns = [
+    {
+        key: 'code',
+        label: 'Code',
+        width: 200,
+        render: (value) => <span className="font-monospace fw-semibold text-dark">{value || '—'}</span>,
+    },
+    {
+        key: 'name',
+        label: 'Name',
+        whiteSpace: 'normal',
+        render: (value) => <span className="text-wrap">{value || '—'}</span>,
+    },
+];
 
 const WorkTypeDetailsPage = () => {
     const params = useParams();
@@ -61,7 +77,10 @@ const WorkTypeDetailsPage = () => {
     };
 
     const handleFormChange = (key, value) => {
-        setFormData((prev) => ({ ...prev, [key]: value }));
+        setFormData((prev) => ({
+            ...prev,
+            [key]: value,
+        }));
     };
 
     const handleCancelEdit = () => {
@@ -203,46 +222,16 @@ const WorkTypeDetailsPage = () => {
 
                 {/* Breakdowns section */}
                 <Col xl={12}>
-                    <Card className="h-100">
-                        <CardHeader className="py-2 border-bottom">
-                            <h6 className="mb-0">Associated Work Breakdowns</h6>
-                        </CardHeader>
-                        <CardBody className="p-3">
-                            <div className="table-responsive">
-                                <table className="table table-centered table-nowrap mb-0 table-hover">
-                                    <thead className="table-light">
-                                        <tr>
-                                            <th className="text-center" style={{ width: '80px' }}>Sr. No</th>
-                                            <th style={{ width: '200px' }}>Code</th>
-                                            <th>Name</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {details?.breakdowns && details.breakdowns.length > 0 ? (
-                                            details.breakdowns.map((b, idx) => (
-                                                <tr
-                                                    key={b.id || idx}
-                                                    role="button"
-                                                    style={{ cursor: 'pointer' }}
-                                                    onClick={() => b.id && router.push(`/project-management/work-breakdown/${b.id}?company=${details?.company?.id || ''}`)}
-                                                >
-                                                    <td className="text-center font-monospace">{idx + 1}</td>
-                                                    <td className="font-monospace fw-semibold text-dark">{b.code || '—'}</td>
-                                                    <td className="text-wrap">{b.name || '—'}</td>
-                                                </tr>
-                                            ))
-                                        ) : (
-                                            <tr>
-                                                <td colSpan={3} className="text-center text-muted py-4">
-                                                    No associated breakdowns found for this work type.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </CardBody>
-                    </Card>
+                    <SmartTableSection
+                        data={details?.breakdowns || []}
+                        columns={breakdownColumns}
+                        title="Associated Work Breakdowns"
+                        company={details?.company?.id || workTypeId}
+                        onRowClick={(breakdown) => breakdown.id && router.push(
+                            `/project-management/work-breakdown/${breakdown.id}?company=${details?.company?.id || ''}`
+                        )}
+                        emptyText="No associated breakdowns found for this work type."
+                    />
                 </Col>
             </Row>
         </PageAccessGuard>

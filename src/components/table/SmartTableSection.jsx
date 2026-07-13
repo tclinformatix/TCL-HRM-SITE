@@ -48,11 +48,7 @@ const SmartTableSection = ({
   columns = [],
   actions = [],
   searchPlaceholder = 'Search...',
-  pagination = {
-    currentPage: 1,
-    totalPage: 1,
-    totalRecords: 0,
-  },
+  pagination,
   tableLoading = false,
   searchText = '',
   onSearchChange,
@@ -166,7 +162,7 @@ const SmartTableSection = ({
     <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
       {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
       {displayLabel}
-      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}</Badge>
+      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{(pagination?.totalRecords || data.length)} record{(pagination?.totalRecords || data.length) !== 1 ? 's' : ''}</Badge>
       {titleBadge !== undefined && titleBadge !== null && (
         <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
           {titleBadge}
@@ -222,11 +218,11 @@ const SmartTableSection = ({
         />
       </div>
 
-      {company && !tableLoading && data.length > 0 && (
+      {company && pagination && !tableLoading && data.length > 0 && (
         <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
           <small className="text-muted">
-            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-            <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+            Page <span className="fw-semibold text-dark">{pagination?.currentPage}</span> of{' '}
+            <span className="fw-semibold text-dark">{pagination?.totalPage}</span>
           </small>
           <PaginationBar
             info={pagination}
