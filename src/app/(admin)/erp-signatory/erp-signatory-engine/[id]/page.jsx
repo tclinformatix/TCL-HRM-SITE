@@ -356,9 +356,11 @@ const SignatoryEngineDetailsPage = () => {
     router.push(`/erp-signatory/erp-signatory-engine?company=${companyId || details?.company || ''}`)
   }
 
-  // Layer Actions & Modals configuration
   const openCreateLayer = () => {
-    resetLayerForm()
+    setLayerFormData({
+      ...EMPTY_LAYER_FORM,
+      layer_number: (layersPagination?.totalRecords || 0) + 1,
+    })
     setShowCreateLayer(true)
   }
 
