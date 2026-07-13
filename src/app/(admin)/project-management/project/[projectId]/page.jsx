@@ -12,6 +12,7 @@ import { projectApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import useModuleUtils from '@/hooks/useModuleUtils';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection from './components/WorksSection';
@@ -55,10 +56,6 @@ const ProjectWorksPage = () => {
         manager: '',
     });
 
-    const [locations, setLocations] = useState([]);
-    const [managers, setManagers] = useState([]);
-    const [locationsLoading, setLocationsLoading] = useState(false);
-    const [managersLoading, setManagersLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -104,40 +101,38 @@ const ProjectWorksPage = () => {
         }
     }, [data]);
 
-    // Load locations based on company ID
-    useEffect(() => {
-        if (!data) return;
-        const companyId = data.project_type?.company?.id;
-        if (companyId) {
-            setLocationsLoading(true);
-            projectApi.getUtils({ companyId })
-                .then(utils => {
-                    setLocations(utils.location || []);
-                })
-                .catch(() => setLocations([]))
-                .finally(() => setLocationsLoading(false));
-        }
-    }, [data]);
+    const companyId = data?.project_type?.company?.id || '';
 
-    // Load managers based on location selection
-    useEffect(() => {
-        const companyId = data?.project_type?.company?.id;
-        const locationId = formData.project_location;
-        if (companyId && locationId) {
-            setManagersLoading(true);
-            projectApi.getUtils({
- companyId,
-location_id: locationId 
-})
-                .then(utils => {
-                    setManagers(utils.employees || []);
+    const {
+        fetchLocation,
+        fetchEmployees: fetchManagers,
+    } = useModuleUtils(
+        projectApi.getUtils,
+        {
+            location: {
+                paginated: true,
+                default: [],
+                deps: [companyId],
+                singularKey: 'location',
+                searchParam: 'location_search',
+            },
+            employees: {
+                paginated: true,
+                default: [],
+                deps: [companyId, formData.project_location],
+                singularKey: 'employee',
+                searchParam: 'employee_search',
+                extraParams: () => ({
+                    location_id: formData.project_location || undefined,
                 })
-                .catch(() => setManagers([]))
-                .finally(() => setManagersLoading(false));
-        } else {
-            setManagers([]);
+            },
+        },
+        {
+            companyId,
+            useParamsObject: true,
+            skipMount: true,
         }
-    }, [data?.project_type?.company?.id, formData.project_location]);
+    );
 
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => {
@@ -258,10 +253,8 @@ location_id: locationId
                                     isEditing={isEditing}
                                     formData={formData}
                                     onChange={handleFormChange}
-                                    locations={locations}
-                                    managers={managers}
-                                    locationsLoading={locationsLoading}
-                                    managersLoading={managersLoading}
+                                    fetchLocation={fetchLocation}
+                                    fetchManagers={fetchManagers}
                                 />
                                 <WorksSection
                                     uiPermissions={uiPermissions}
