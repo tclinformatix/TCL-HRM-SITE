@@ -11,7 +11,9 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * that groups selected items at the top when not searching.
  */
 const SearchableCheckboxList = ({
-  items = [], // Array of { id, name, subtitle }
+  // Array of { id, name, subtitle, badgeText?, badgeTitle?, badgeVariant?, pills? }
+  //   pills: [{ text, title?, variant? }] — small tags shown on the meta row
+  items = [],
   selectedIds = [], // Array of string IDs
   onToggle, // Callback function (id) => void
   onSelectAll, // Callback function (ids, select) => void
@@ -22,6 +24,11 @@ const SearchableCheckboxList = ({
   required = false,
   emptyText = 'No options available',
   labelText = '',
+  // Set false to hide the raw `ID: …` badge (a UUID is noise for vendor pickers;
+  // an employee ID is meaningful, so this defaults to the existing behaviour).
+  showIdBadge = true,
+  // Rows need more room when they carry pills.
+  gridMinWidth = '260px',
 }) => {
   const [search, setSearch] = useState('')
 
@@ -32,9 +39,16 @@ const SearchableCheckboxList = ({
         String(item.name || '').toLowerCase().includes(q) ||
         String(item.subtitle || '').toLowerCase().includes(q) ||
         String(item.badgeText || '').toLowerCase().includes(q) ||
+        // so searching "cement" surfaces vendors who can deliver cement
+        (item.pills || []).some((p) => String(p.text || '').toLowerCase().includes(q)) ||
         String(item.id || '').toLowerCase().includes(q)
     )
   }, [items, search])
+
+  const gridStyle = useMemo(
+    () => ({ gridTemplateColumns: `repeat(auto-fill, minmax(${gridMinWidth}, 1fr))` }),
+    [gridMinWidth],
+  )
 
   const selectedList = useMemo(() => {
     return filteredItems.filter((item) => selectedIds.includes(String(item.id)))
@@ -106,12 +120,14 @@ const SearchableCheckboxList = ({
               {item.name}
             </div>
             <div className="text-muted d-flex align-items-center gap-2 flex-wrap fs-11">
-              <span
-                className="item-id-badge"
-                title={item.badgeTitle || String(item.id)}
-              >
-                {item.badgeText || `ID: ${formattedId}`}
-              </span>
+              {(item.badgeText || showIdBadge) && (
+                <span
+                  className={`item-id-badge${item.badgeVariant ? ` badge-variant-${item.badgeVariant}` : ''}`}
+                  title={item.badgeTitle || (showIdBadge ? String(item.id) : item.badgeText)}
+                >
+                  {item.badgeText || `ID: ${formattedId}`}
+                </span>
+              )}
               {item.subtitle && (
                 <>
                   <span className="text-muted-50 fs-10">•</span>
@@ -120,6 +136,15 @@ const SearchableCheckboxList = ({
                   </span>
                 </>
               )}
+              {(item.pills || []).map((pill, i) => (
+                <span
+                  key={`${item.id}-pill-${i}`}
+                  className={`capability-pill capability-pill-${pill.variant || 'primary'}`}
+                  title={pill.title || pill.text}
+                >
+                  {pill.text}
+                </span>
+              ))}
             </div>
           </div>
         </div>
@@ -213,7 +238,7 @@ const SearchableCheckboxList = ({
                   Selected ({selectedIds.length})
                 </span>
               </div>
-              <div className="checkbox-list-grid mb-3">
+              <div className="checkbox-list-grid mb-3" style={gridStyle}>
                 {selectedList.map((item) => renderItem(item, true))}
               </div>
 
@@ -226,12 +251,12 @@ const SearchableCheckboxList = ({
                   {unselectedList.length}
                 </span>
               </div>
-              <div className="checkbox-list-grid">
+              <div className="checkbox-list-grid" style={gridStyle}>
                 {unselectedList.map((item) => renderItem(item, false))}
               </div>
             </>
           ) : (
-            <div className="checkbox-list-grid">
+            <div className="checkbox-list-grid" style={gridStyle}>
               {filteredItems.map((item) => renderItem(item, selectedIds.includes(String(item.id))))}
             </div>
           )
@@ -437,6 +462,64 @@ const SearchableCheckboxList = ({
           background-color: rgba(var(--bs-primary-rgb), 0.1);
           color: var(--bs-primary);
           border-color: rgba(var(--bs-primary-rgb), 0.25);
+        }
+
+        /* Optional coloured variants for the badge slot (e.g. RFQ coverage:
+           "Covers 3/4"). Opt-in via item.badgeVariant — the default badge above
+           is unchanged, so the other consumers look identical. */
+        .item-id-badge.badge-variant-success {
+          background-color: rgba(var(--bs-success-rgb), 0.12);
+          color: var(--bs-success);
+          border-color: rgba(var(--bs-success-rgb), 0.3);
+        }
+        .item-id-badge.badge-variant-warning {
+          background-color: rgba(var(--bs-warning-rgb), 0.14);
+          color: #a1690a;
+          border-color: rgba(var(--bs-warning-rgb), 0.35);
+        }
+        .item-id-badge.badge-variant-muted {
+          background-color: #f8fafc;
+          color: #94a3b8;
+          border-color: #e2e8f0;
+        }
+        .list-item-interactive.item-selected .item-id-badge.badge-variant-success,
+        .list-item-interactive.item-selected .item-id-badge.badge-variant-warning,
+        .list-item-interactive.item-selected .item-id-badge.badge-variant-muted {
+          /* keep the semantic colour when selected rather than turning primary */
+          background-color: inherit;
+        }
+
+        /* Capability pills — what a vendor can deliver for this RFQ. */
+        .capability-pill {
+          font-size: 10.5px;
+          font-weight: 600;
+          padding: 2px 7px;
+          border-radius: 999px;
+          border: 1px solid transparent;
+          white-space: nowrap;
+          max-width: 170px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .capability-pill-primary {
+          background-color: rgba(var(--bs-primary-rgb), 0.1);
+          color: var(--bs-primary);
+          border-color: rgba(var(--bs-primary-rgb), 0.22);
+        }
+        .capability-pill-success {
+          background-color: rgba(var(--bs-success-rgb), 0.1);
+          color: var(--bs-success);
+          border-color: rgba(var(--bs-success-rgb), 0.22);
+        }
+        .capability-pill-info {
+          background-color: rgba(var(--bs-info-rgb), 0.1);
+          color: var(--bs-info);
+          border-color: rgba(var(--bs-info-rgb), 0.22);
+        }
+        .capability-pill-muted {
+          background-color: #f1f5f9;
+          color: #94a3b8;
+          border-color: #e2e8f0;
         }
 
         .text-muted-60 {
