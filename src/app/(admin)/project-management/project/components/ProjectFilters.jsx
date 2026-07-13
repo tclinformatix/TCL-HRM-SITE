@@ -8,15 +8,22 @@ const ProjectFilters = ({
     companyOptions = [],
     company = '',
     onCompanyChange,
-    locationOptions = [],
+    
+    fetchLocation,
     location = '',
+    selectedLocationName = '',
     onLocationChange,
-    projectTypeOptions = [],
+    
+    fetchProjectTypes,
     projectType = '',
+    selectedProjectTypeName = '',
     onProjectTypeChange,
-    managerOptions = [],
+    
+    fetchEmployees,
     manager = '',
+    selectedManagerName = '',
     onManagerChange,
+    
     onResetFilters,
     activeFilterCount = 0,
     canCreate = false,
@@ -24,27 +31,37 @@ const ProjectFilters = ({
     onCreateProject,
     onOpenHistory,
     utilsLoading = false,
-    managersLoading = false,
 }) => {
-    const filterFieldMeta = [
-        { key: 'location', label: 'Location', value: location, options: locationOptions, onChange: onLocationChange },
-        { key: 'projectType', label: 'Project Type', value: projectType, options: projectTypeOptions, onChange: onProjectTypeChange },
-        { key: 'manager', label: 'Manager', value: manager, options: managerOptions, onChange: onManagerChange },
-    ];
-
     const appliedFilters = useMemo(() => {
-        return filterFieldMeta
-            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
-            .map(({ key, label, value, options }) => ({
-                key,
-                label,
-                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
-            }));
-    }, [location, projectType, manager, locationOptions, projectTypeOptions, managerOptions]);
+        const filters = [];
+        if (location && selectedLocationName) {
+            filters.push({
+ key: 'location_id',
+label: 'Location',
+value: selectedLocationName 
+});
+        }
+        if (projectType && selectedProjectTypeName) {
+            filters.push({
+ key: 'project_type',
+label: 'Project Type',
+value: selectedProjectTypeName 
+});
+        }
+        if (manager && selectedManagerName) {
+            filters.push({
+ key: 'manager_id',
+label: 'Manager',
+value: selectedManagerName 
+});
+        }
+        return filters;
+    }, [location, selectedLocationName, projectType, selectedProjectTypeName, manager, selectedManagerName]);
 
     const handleRemoveFilter = (key) => {
-        const field = filterFieldMeta.find((f) => f.key === key);
-        field?.onChange?.('');
+        if (key === 'location_id') onLocationChange('', null);
+        if (key === 'project_type') onProjectTypeChange('', null);
+        if (key === 'manager_id') onManagerChange('', null);
     };
 
     return (
@@ -65,36 +82,45 @@ const ProjectFilters = ({
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Location"
-                        options={locationOptions}
+                        fetchOptions={fetchLocation}
                         value={location}
-                        onChange={(e) => onLocationChange(e.target.value)}
+                        onChange={(e, payload) => onLocationChange(e.target.value, payload)}
                         placeholder={utilsLoading ? 'Loading...' : 'All locations'}
                         showIcon={false}
                         disabled={!company || utilsLoading}
+                        valueKey="id"
+                        labelKey="location_name"
+                        initialLabel={selectedLocationName || undefined}
                     />
                 </Col>
 
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Project Type"
-                        options={projectTypeOptions}
+                        fetchOptions={fetchProjectTypes}
                         value={projectType}
-                        onChange={(e) => onProjectTypeChange(e.target.value)}
+                        onChange={(e, payload) => onProjectTypeChange(e.target.value, payload)}
                         placeholder={utilsLoading ? 'Loading...' : 'All types'}
                         showIcon={false}
                         disabled={!company || utilsLoading}
+                        valueKey="id"
+                        labelKey="type_name"
+                        initialLabel={selectedProjectTypeName || undefined}
                     />
                 </Col>
 
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Manager"
-                        options={managerOptions}
+                        fetchOptions={fetchEmployees}
                         value={manager}
-                        onChange={(e) => onManagerChange(e.target.value)}
-                        placeholder={!location ? 'Select location first' : managersLoading ? 'Loading...' : 'All managers'}
+                        onChange={(e, payload) => onManagerChange(e.target.value, payload)}
+                        placeholder={!location ? 'Select location first' : utilsLoading ? 'Loading...' : 'All managers'}
                         showIcon={false}
-                        disabled={!location || managersLoading}
+                        disabled={!location || utilsLoading}
+                        valueKey="employee_id"
+                        labelKey="{employee_full_name} ({employee_id})"
+                        initialLabel={selectedManagerName || undefined}
                     />
                 </Col>
             </Row>

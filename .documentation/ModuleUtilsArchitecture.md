@@ -86,7 +86,7 @@ An optional third parameter providing global controls:
 * **`errorMessage`** (string, default: `'Failed to load options'`): Text shown inside toast notifications if the network request fails.
 * **`companyId`** (string, optional): Links to an external company selection state.
 * **`setCompanyId`** (Function, optional): State setter function for the external company state.
-* **`useParamsObject`** (boolean, default: `false`): If `true`, the hook passes dependencies to `fetchUtilsFn` as a single object containing parameter keys rather than raw positional arguments (e.g. `fetchUtilsFn({ company_id: 42 })`).
+* **`useParamsObject`** (boolean, default: `false`): If `true`, the hook passes dependencies to `fetchUtilsFn` as a single object containing parameter keys rather than raw positional arguments (e.g. `fetchUtilsFn({ company_id: 42 })`). Additionally, on initial mount (when `skipMount` is `false`), it calls `fetchUtilsFn({ static: 'true' })` to retrieve global/static lists like companies.
 
 ---
 
@@ -105,9 +105,9 @@ The hook returns a single unified object containing:
 
 ## 🔍 In-Depth Hook Behavior
 
-### A. Initial Mount Fetches (No Parameters)
+### A. Initial Mount Fetches (No Parameters or Static Param)
 When `skipMount: false`, the hook performs a mount-level query:
-1. Calls `fetchUtilsFn()` with no arguments.
+1. Calls `fetchUtilsFn({ static: 'true' })` if `useParamsObject` is `true`, otherwise calls `fetchUtilsFn()` with no arguments.
 2. Extracts keys mapped in the config that lack dependencies (`deps`).
 3. Auto-selects the company:
    - Checks the URL query parameter (configured via `urlKey`).

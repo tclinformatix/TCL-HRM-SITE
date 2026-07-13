@@ -1,24 +1,19 @@
 'use client';
 
-import { Col, Row, Form } from 'react-bootstrap';
+import { Row, Form } from 'react-bootstrap';
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard';
 import formatDateText from '@/utils/formatDateText';
 import { formatAmount } from '@/utils/numberFormatter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useOpt from '@/hooks/useOpt';
 
 const ProjectInfoSection = ({
     data,
     isEditing,
     formData,
     onChange,
-    locations = [],
-    managers = [],
-    locationsLoading = false,
-    managersLoading = false,
+    fetchLocation,
+    fetchManagers,
 }) => {
-    const locationOptions = useOpt(locations, 'id', 'location_name');
-    const managerOptions  = useOpt(managers, 'employee_id', e => e.employee_id ? `${e.employee_full_name} (${e.employee_id})` : e.employee_full_name);
 
     const editContent = (
         <Row className="g-3">
@@ -54,23 +49,32 @@ const ProjectInfoSection = ({
 
             <DetailsFormField label="Location" xl={3} lg={4} sm={6}>
                 <UniversalSearchableDropdown
-                    options={locationOptions}
+                    fetchOptions={fetchLocation}
                     value={formData?.project_location ?? ''}
                     onChange={(e) => onChange('project_location', e.target.value)}
-                    placeholder={locationsLoading ? 'Loading locations…' : 'Select Location'}
-                    disabled={locationsLoading}
+                    placeholder="Select Location"
                     showIcon={false}
+                    valueKey="id"
+                    labelKey="location_name"
+                    initialLabel={data?.project_location?.location_name || undefined}
                 />
             </DetailsFormField>
 
             <DetailsFormField label="Manager" xl={3} lg={4} sm={6}>
                 <UniversalSearchableDropdown
-                    options={managerOptions}
+                    fetchOptions={fetchManagers}
                     value={formData?.manager ?? ''}
                     onChange={(e) => onChange('manager', e.target.value)}
-                    placeholder={!formData?.project_location ? 'Select location first' : managersLoading ? 'Loading managers…' : 'Select Manager'}
-                    disabled={!formData?.project_location || managersLoading}
+                    placeholder={!formData?.project_location ? 'Select location first' : 'Search manager…'}
+                    disabled={!formData?.project_location}
                     showIcon={false}
+                    valueKey="employee_id"
+                    labelKey="{employee_full_name} ({employee_id})"
+                    initialLabel={
+                        data?.manager?.employee_id
+                            ? (data.manager.employee_full_name ? `${data.manager.employee_full_name} (${data.manager.employee_id})` : String(data.manager.employee_id))
+                            : undefined
+                    }
                 />
             </DetailsFormField>
 

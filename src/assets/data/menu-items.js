@@ -803,10 +803,17 @@ export const MENU_ITEMS = [
         url: '/project-management/project',
         parentKey: 'project-management',
       },
+
       {
         key: 'project-works',
         label: 'Project Works',
         url: '/project-management/project-works',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'project-signatory',
+        label: 'Project Signatory',
+        url: '/project-management/project-signatory',
         parentKey: 'project-management',
       },
       {
@@ -815,6 +822,7 @@ export const MENU_ITEMS = [
         url: '/project-management/boq-management',
         parentKey: 'project-management',
       },
+      
       {
         key: 'boq-items',
         label: 'BOQ Items',
@@ -955,6 +963,13 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'project-budget',
+        label: 'Project Budget',
+        url: '/planning-forecasting/projects/:code/budget',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
         key: 'project-baseline',
         label: 'Project Baseline',
         url: '/planning-forecasting/projects/:code/baseline',
@@ -972,13 +987,6 @@ export const MENU_ITEMS = [
         key: 'project-schedule',
         label: 'Project Schedule',
         url: '/planning-forecasting/projects/:code/schedule',
-        parentKey: 'planning-forecasting',
-        hideInMenu: true,
-      },
-      {
-        key: 'project-budget',
-        label: 'Project Budget',
-        url: '/planning-forecasting/projects/:code/budget',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },

@@ -311,7 +311,11 @@ const UniversalSearchableDropdown = ({
       }
     }
 
-    const list = fetchOptions ? internalLocalOptions : mappedOptions
+    const list = fetchOptions
+      ? [...internalLocalOptions, ...mappedOptions].filter(
+          (opt, idx, self) => self.findIndex((o) => o.value === opt.value) === idx
+        )
+      : mappedOptions
     if (isMulti) {
       setSelected(list.filter((opt) => value?.includes(opt.value)))
     } else {
@@ -331,12 +335,19 @@ const UniversalSearchableDropdown = ({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
-
+ 
   // ── Filtered options ───────────────────────────────────────────────────
-
+ 
   const filteredOptions = useMemo(() => {
     const list = fetchOptions ? internalLocalOptions : mappedOptions
     let finalOptions = [...list]
+    if (isMulti && fetchOptions && mappedOptions.length > 0) {
+      mappedOptions.forEach((opt) => {
+        if (value?.includes(opt.value) && !finalOptions.some(o => String(o.value) === String(opt.value))) {
+          finalOptions.unshift(opt)
+        }
+      })
+    }
     if (mappedInitialOption && !finalOptions.some(opt => String(opt.value) === String(mappedInitialOption.value))) {
       finalOptions.unshift(mappedInitialOption)
     }

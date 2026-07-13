@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { showToast } from '@/utils/toast'
 
@@ -66,37 +66,21 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
   const fetchUtilsFnRef = useRef(fetchUtilsFn)
   fetchUtilsFnRef.current = fetchUtilsFn
 
+  const selectedCompanyRef = useRef(selectedCompany)
+  selectedCompanyRef.current = selectedCompany
+
+  const configRef = useRef(config)
+  configRef.current = config
+
   // Parse config schema to categorize mount fields and group dependent fields
   const mountFields = []
   const depGroups = []
-  const paginatedFetchers = {}
 
   Object.entries(config).forEach(([field, cfg]) => {
     const isObject = cfg && typeof cfg === 'object' && 'default' in cfg
     const isPaginated = isObject && cfg.paginated
     
     if (isPaginated) {
-      const singularKey = cfg.singularKey || field.replace(/s$/, '')
-      const responseKey = cfg.responseKey || field
-      const searchParam = cfg.searchParam || `${singularKey}_search`
-      const pageParam = cfg.pageParam || `${field}_page`
-      
-      const fetcherName = `fetch${field.charAt(0).toUpperCase()}${field.slice(1)}`
-      paginatedFetchers[fetcherName] = async (search, page) => {
-        if (!selectedCompany) return { results: [], next: null }
-        const params = {
-          [singularKey]: 'true',
-          [searchParam]: search,
-          [pageParam]: page,
-          company_id: selectedCompany,
-        }
-        const res = await fetchUtilsFnRef.current(params)
-        const dataForField = res?.[responseKey] || {}
-        return {
-          results: dataForField.results || [],
-          next: dataForField.next || null,
-        }
-      }
       return
     }
 
@@ -106,19 +90,84 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     const keepIf = isObject ? cfg.keepIf : undefined
 
     if (!deps || deps.length === 0) {
-      mountFields.push({ field, key: apiKey, default: defaultValue })
+      mountFields.push({
+ field,
+key: apiKey,
+default: defaultValue 
+})
     } else {
       // Group fields sharing the exact same dependency array to prevent duplicate API requests
       let group = depGroups.find(
         (g) => g.deps.length === deps.length && g.deps.every((val, i) => val === deps[i])
       )
       if (!group) {
-        group = { deps, fields: [] }
+        group = {
+ deps,
+fields: [] 
+}
         depGroups.push(group)
       }
-      group.fields.push({ field, key: apiKey, default: defaultValue, keepIf })
+      group.fields.push({
+ field,
+key: apiKey,
+default: defaultValue,
+keepIf 
+})
     }
   })
+
+  // Generate stable paginated fetchers that read from refs, so they don't recreate on every render
+  const paginatedKeysStr = Object.entries(config)
+    .filter(([, cfg]) => cfg && typeof cfg === 'object' && cfg.paginated)
+    .map(([field]) => field)
+    .join(',')
+
+  const paginatedFetchers = useMemo(() => {
+    const fetchers = {}
+    Object.entries(configRef.current).forEach(([field, cfg]) => {
+      const isObject = cfg && typeof cfg === 'object' && 'default' in cfg
+      const isPaginated = isObject && cfg.paginated
+      if (isPaginated) {
+        const fetcherName = `fetch${field.charAt(0).toUpperCase()}${field.slice(1)}`
+        
+        fetchers[fetcherName] = async (search, page) => {
+          const currentCompany = selectedCompanyRef.current
+          if (!currentCompany) {
+            return {
+              results: [],
+              next: null,
+            }
+          }
+          
+          const latestCfg = configRef.current[field] || {}
+          const singularKey = latestCfg.singularKey || field.replace(/s$/, '')
+          const responseKey = latestCfg.responseKey || field
+          const searchParam = latestCfg.searchParam || `${singularKey}_search`
+          const pageParam = latestCfg.pageParam || `${field}_page`
+          
+          const extraParams = typeof latestCfg.extraParams === 'function'
+            ? latestCfg.extraParams()
+            : latestCfg.extraParams || {}
+          
+          const params = {
+            [singularKey]: 'true',
+            [searchParam]: search,
+            [pageParam]: page,
+            company_id: currentCompany,
+            ...extraParams,
+          }
+          const res = await fetchUtilsFnRef.current(params)
+          const dataForField = res?.[responseKey] || {}
+          return {
+            results: dataForField.results || [],
+            next: dataForField.next || null,
+          }
+        }
+      }
+    })
+    return fetchers
+  }, [paginatedKeysStr]) // Only recreate if the set of paginated fields changes (which is static)
+
 
   // 2. Initial Mount Fetch
   useEffect(() => {
@@ -127,7 +176,9 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
     let active = true
     ;(async () => {
       try {
-        const utils = await fetchUtilsFnRef.current()
+        const utils = useParamsObject
+          ? await fetchUtilsFnRef.current({ static: 'true' })
+          : await fetchUtilsFnRef.current()
         if (!active) return
 
         setData((prev) => {
@@ -200,7 +251,10 @@ export function useModuleUtils(fetchUtilsFn, config = {}, options = {}) {
                     params[dep] = 'true'
                   }
                 } else if (dep && typeof dep === 'object') {
-                  params = { ...params, ...dep }
+                  params = {
+ ...params,
+...dep 
+}
                   if (dep.static === 'true') {
                     isStatic = true
                   }
