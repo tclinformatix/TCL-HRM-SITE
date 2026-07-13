@@ -94,6 +94,8 @@ const SignatoryEngineDetailsPage = () => {
     time_limit: '',
     allow_roles_to_override: false,
     allow_project_manager_first_signatory: false,
+    allow_project_signatory: false,
+    allow_project_manager_override: false,
     description: '',
   })
 
@@ -133,6 +135,8 @@ const SignatoryEngineDetailsPage = () => {
         time_limit: data.time_limit || '',
         allow_roles_to_override: data.allow_roles_to_override || false,
         allow_project_manager_first_signatory: data.allow_project_manager_first_signatory || false,
+        allow_project_signatory: data.allow_project_signatory || false,
+        allow_project_manager_override: data.allow_project_manager_override || false,
         description: data.description || '',
       })
     } catch (err) {
@@ -229,6 +233,8 @@ const SignatoryEngineDetailsPage = () => {
         time_limit: details.time_limit || '',
         allow_roles_to_override: details.allow_roles_to_override || false,
         allow_project_manager_first_signatory: details.allow_project_manager_first_signatory || false,
+        allow_project_signatory: details.allow_project_signatory || false,
+        allow_project_manager_override: details.allow_project_manager_override || false,
         description: details.description || '',
       })
     }
@@ -275,6 +281,8 @@ const SignatoryEngineDetailsPage = () => {
         time_limit: formData.allow_time_limit ? formData.time_limit : '',
         allow_roles_to_override: formData.allow_roles_to_override,
         allow_project_manager_first_signatory: formData.allow_project_manager_first_signatory,
+        allow_project_signatory: formData.allow_project_signatory,
+        allow_project_manager_override: formData.allow_project_manager_override,
         description: formData.description ? formData.description.trim() : '',
       }
       await signatoryEngineApi.update(engineId, updateData)
@@ -479,11 +487,11 @@ const SignatoryEngineDetailsPage = () => {
           editContent={
             <Form onSubmit={handleSubmitEdit}>
               <Row className="g-3">
-                <DetailsFormField label="Company">
+                <DetailsFormField label="Company" xl={4} lg={4} md={6} sm={12}>
                   <Form.Control type="text" value={details?.company_name || ''} disabled className="bg-light" />
                 </DetailsFormField>
 
-                <DetailsFormField label="Task Type" required>
+                <DetailsFormField label="Task Type" required xl={4} lg={4} md={6} sm={12}>
                   <UniversalSearchableDropdown
                     options={contentOptions}
                     value={formData.task_content_type}
@@ -500,6 +508,10 @@ const SignatoryEngineDetailsPage = () => {
                 <DetailsFormField
                   label="Name"
                   required
+                  xl={4}
+                  lg={4}
+                  md={6}
+                  sm={12}
                   type="text"
                   value={formData.name}
                   onChange={(e) => handleFormChange('name', e.target.value)}
@@ -507,46 +519,69 @@ const SignatoryEngineDetailsPage = () => {
                   maxLength={255}
                 />
 
-                <Col xl={6} lg={6} sm={12} className="d-flex align-items-center mt-3">
-                  <Form.Group>
-                    <Form.Check
-                      type="switch"
-                      id="edit-allow-time-limit"
-                      label="Allow Time Limit"
-                      checked={formData.allow_time_limit}
-                      onChange={(e) => handleFormChange('allow_time_limit', e.target.checked)}
-                    />
-                  </Form.Group>
-                </Col>
+                {/* Horizontal Switches Row */}
+                <Col xl={12} lg={12} md={12} className="mt-2">
+                  <div className="d-flex align-items-center justify-content-between flex-wrap gap-3 py-2">
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-time-limit"
+                        label="Allow Time Limit"
+                        checked={formData.allow_time_limit}
+                        onChange={(e) => handleFormChange('allow_time_limit', e.target.checked)}
+                      />
+                    </Form.Group>
 
-                <Col xl={6} lg={6} sm={12} className="d-flex align-items-center mt-3">
-                  <Form.Group>
-                    <Form.Check
-                      type="switch"
-                      id="edit-allow-roles-override"
-                      label="Allow Roles To Override"
-                      checked={formData.allow_roles_to_override}
-                      onChange={(e) => handleFormChange('allow_roles_to_override', e.target.checked)}
-                    />
-                  </Form.Group>
-                </Col>
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-roles-override"
+                        label="Allow Roles To Override"
+                        checked={formData.allow_roles_to_override}
+                        onChange={(e) => handleFormChange('allow_roles_to_override', e.target.checked)}
+                      />
+                    </Form.Group>
 
-                <Col xl={12} lg={12} sm={12} className="d-flex align-items-center mt-3">
-                  <Form.Group>
-                    <Form.Check
-                      type="switch"
-                      id="edit-allow-pm-first"
-                      label="Allow Project Manager First Signatory"
-                      checked={formData.allow_project_manager_first_signatory}
-                      onChange={(e) => handleFormChange('allow_project_manager_first_signatory', e.target.checked)}
-                    />
-                  </Form.Group>
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-pm-first"
+                        label="Allow Project Manager First Signatory"
+                        checked={formData.allow_project_manager_first_signatory}
+                        onChange={(e) => handleFormChange('allow_project_manager_first_signatory', e.target.checked)}
+                      />
+                    </Form.Group>
+
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-project-signatory"
+                        label="Allow Project Signatory"
+                        checked={formData.allow_project_signatory}
+                        onChange={(e) => handleFormChange('allow_project_signatory', e.target.checked)}
+                      />
+                    </Form.Group>
+
+                    <Form.Group>
+                      <Form.Check
+                        type="switch"
+                        id="edit-allow-pm-override"
+                        label="Allow Project Manager Override"
+                        checked={formData.allow_project_manager_override}
+                        onChange={(e) => handleFormChange('allow_project_manager_override', e.target.checked)}
+                      />
+                    </Form.Group>
+                  </div>
                 </Col>
 
                 {formData.allow_time_limit && (
                   <DetailsFormField
                     label="Time Limit"
                     required
+                    xl={4}
+                    lg={4}
+                    md={6}
+                    sm={12}
                     type="text"
                     placeholder="e.g., 1 00:00:00 for 1 day, 0 02:00:00 for 2 hours"
                     value={formData.time_limit}
@@ -555,7 +590,7 @@ const SignatoryEngineDetailsPage = () => {
                   />
                 )}
 
-                <DetailsFormField label="Description">
+                <DetailsFormField label="Description" xl={12} lg={12} md={12} sm={12}>
                   <Form.Control
                     as="textarea"
                     rows={3}
@@ -588,6 +623,16 @@ const SignatoryEngineDetailsPage = () => {
           <DetailsField label="Allow Project Manager First Signatory">
             <span className={`badge bg-${details?.allow_project_manager_first_signatory ? 'primary' : 'secondary'} fw-semibold fs-12`}>
               {details?.allow_project_manager_first_signatory ? 'Yes' : 'No'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Allow Project Signatory">
+            <span className={`badge bg-${details?.allow_project_signatory ? 'primary' : 'secondary'} fw-semibold fs-12`}>
+              {details?.allow_project_signatory ? 'Yes' : 'No'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Allow Project Manager Override">
+            <span className={`badge bg-${details?.allow_project_manager_override ? 'primary' : 'secondary'} fw-semibold fs-12`}>
+              {details?.allow_project_manager_override ? 'Yes' : 'No'}
             </span>
           </DetailsField>
           <DetailsField label="Description" value={details?.description} xl={12} lg={12} md={12} sm={12} />

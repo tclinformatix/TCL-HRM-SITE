@@ -20,6 +20,8 @@ const EMPTY_FORM = {
     time_limit:                            "",
     allow_roles_to_override:               false,
     allow_project_manager_first_signatory: false,
+    allow_project_signatory:               false,
+    allow_project_manager_override:        false,
     description:                           "",
 };
 
@@ -135,6 +137,8 @@ const SignatoryEngineModal = ({
                 time_limit:              record.time_limit        ?? "",
                 allow_roles_to_override: record.allow_roles_to_override ?? false,
                 allow_project_manager_first_signatory: record.allow_project_manager_first_signatory ?? false,
+                allow_project_signatory: record.allow_project_signatory ?? false,
+                allow_project_manager_override: record.allow_project_manager_override ?? false,
                 description:             record.description       ?? "",
             });
         }
@@ -267,10 +271,10 @@ const SignatoryEngineModal = ({
                         </Col>
                     </Row>
 
-                    <Row className='mb-2'>
-                        <Col md={6}>
+                    <Row className="mb-2">
+                        <Col md={6} className="mb-2">
                             <Form.Check
-                                inline
+                                type="switch"
                                 id="allow_time_limit"
                                 label={<span style={{ userSelect: 'text' }}>Allow Time Limit</span>}
                                 checked={formData.allow_time_limit}
@@ -280,9 +284,9 @@ const SignatoryEngineModal = ({
                                 disabled={isReadOnly}
                             />
                         </Col>
-                        <Col md={6}>
+                        <Col md={6} className="mb-2">
                             <Form.Check
-                                inline
+                                type="switch"
                                 id="allow_roles_to_override"
                                 label={<span style={{ userSelect: 'text' }}>Allow Roles To Override</span>}
                                 checked={formData.allow_roles_to_override}
@@ -292,14 +296,37 @@ const SignatoryEngineModal = ({
                         </Col>
                     </Row>
 
-                    <Row className='mb-2'>
-                        <Col md={6}>
+                    <Row className="mb-2">
+                        <Col md={6} className="mb-2">
                             <Form.Check
-                                inline
+                                type="switch"
                                 id="allow_project_manager_first_signatory"
                                 label={<span style={{ userSelect: 'text' }}>Allow Project Manager First Signatory</span>}
                                 checked={formData.allow_project_manager_first_signatory}
                                 onChange={(e) => handleChange('allow_project_manager_first_signatory', e.target.checked)}
+                                disabled={isReadOnly}
+                            />
+                        </Col>
+                        <Col md={6} className="mb-2">
+                            <Form.Check
+                                type="switch"
+                                id="allow_project_signatory"
+                                label={<span style={{ userSelect: 'text' }}>Allow Project Signatory</span>}
+                                checked={formData.allow_project_signatory}
+                                onChange={(e) => handleChange('allow_project_signatory', e.target.checked)}
+                                disabled={isReadOnly}
+                            />
+                        </Col>
+                    </Row>
+
+                    <Row className="mb-2">
+                        <Col md={6} className="mb-2">
+                            <Form.Check
+                                type="switch"
+                                id="allow_project_manager_override"
+                                label={<span style={{ userSelect: 'text' }}>Allow Project Manager Override</span>}
+                                checked={formData.allow_project_manager_override}
+                                onChange={(e) => handleChange('allow_project_manager_override', e.target.checked)}
                                 disabled={isReadOnly}
                             />
                         </Col>
