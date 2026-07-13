@@ -131,7 +131,7 @@ export const useBoqDetailTableConfig = ({
         {
             key: 'export-pdf',
             label: 'Export PDF',
-            icon: 'solar:file-download-broken',
+            icon: 'solar:download-minimalistic-broken',
             variant: 'soft-info',
             visible: uiPermissions.canExport,
             onClick: onExportPdf,

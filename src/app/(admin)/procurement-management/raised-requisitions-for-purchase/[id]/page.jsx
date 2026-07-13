@@ -27,7 +27,7 @@ const DetailCodeLink = ({ href, children, title, className = '' }) => {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`text-primary fw-semibold cursor-pointer font-monospace fs-14 text-decoration-none ${className}`}
+      className={`text-primary fw-semibold cursor-pointer font-monospace fs-13 text-decoration-none ${className}`}
       title={title}
     >
       {children || '—'}

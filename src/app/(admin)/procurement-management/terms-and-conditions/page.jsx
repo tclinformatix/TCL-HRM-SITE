@@ -200,7 +200,7 @@ const TermsAndConditionsPage = () => {
               can={can}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchPlaceholder="Search by Title, Description…"
+              searchPlaceholder="Search by Title…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}

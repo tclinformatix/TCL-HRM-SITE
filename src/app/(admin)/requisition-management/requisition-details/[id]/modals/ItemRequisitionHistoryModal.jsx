@@ -434,7 +434,7 @@ const ItemRequisitionHistoryModal = ({
             View PDF
           </AppButton>
           <AppButton variant="soft-success" onClick={handleDownloadExcel} disabled={noExportData || exporting === 'excel'}>
-            {exporting === 'excel' ? <Spinner size="sm" /> : <IconifyIcon icon="solar:file-download-broken" className="me-1" />}
+            {exporting === 'excel' ? <Spinner size="sm" /> : <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />}
             Download Excel
           </AppButton>
         </div>

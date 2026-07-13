@@ -294,7 +294,19 @@ const OpeningStockDetailsPage = () => {
                 <DetailsField label="Opening Date" value={details?.opening_date ? new Date(details.opening_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
                 <DetailsField label="Opening Value (Base)" value={details?.opening_value_base ? formatVal(details.opening_value_base) : '—'} fontMonospace />
                 <DetailsField label="Cost Center" value={details?.cost_center_name} />
-                <DetailsField label="Warehouse" value={details?.warehouse_name} />
+                <DetailsField label="Warehouse">
+                  <a
+                    href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company || searchParams.get('company') || ''}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                    style={{ whiteSpace: 'normal' }}
+                    title="Click to view Warehouse Details"
+                  >
+                    {details?.warehouse_name || '—'}
+                    <span className="font-monospace text-primary">{details?.warehouse_code || '—'}</span>
+                  </a>
+                </DetailsField>
                 <DetailsField label="Equity Account" value={details?.equity_account_name || details?.equity_account} />
 
                 <DetailsField label="Reversed" value={details?.is_reversed ? 'Yes' : 'No'} />

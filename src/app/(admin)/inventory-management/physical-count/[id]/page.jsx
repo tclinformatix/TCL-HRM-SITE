@@ -310,7 +310,19 @@ const PhysicalCountDetailPage = () => {
               <DetailsField label="Status">
                 {getStatusBadge(details?.status, details?.status_display)}
               </DetailsField>
-              <DetailsField label="Warehouse" value={details?.warehouse_name} />
+              <DetailsField label="Warehouse">
+                <a
+                  href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company || searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                  style={{ whiteSpace: 'normal' }}
+                  title="Click to view Warehouse Details"
+                >
+                  {details?.warehouse_name || '—'}
+                  <span className="font-monospace text-primary">{details?.warehouse_code || '—'}</span>
+                </a>
+              </DetailsField>
               <DetailsField label="Count Date" value={details?.count_date ? new Date(details.count_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Counted By" value={details?.counted_by} />
               <DetailsField label="Created At" value={details?.created_at ? new Date(details.created_at).toLocaleString('en-GB') : '—'} fontMonospace />

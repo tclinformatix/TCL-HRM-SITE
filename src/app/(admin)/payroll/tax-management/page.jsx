@@ -1273,7 +1273,7 @@ const TaxManagementPage = () => {
                                         onClick={() => handleExportFiscalYearSummary('excel')}
                                         disabled={submitLoading}
                                     >
-                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
                                         Export Excel
                                     </AppButton>
                                 )}
@@ -1354,7 +1354,7 @@ const TaxManagementPage = () => {
                                         onClick={() => handleExportPayrollRunSummary('excel', false)}
                                         disabled={submitLoading}
                                     >
-                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
                                         Export Excel
                                     </AppButton>
                                 )}
@@ -1377,7 +1377,7 @@ const TaxManagementPage = () => {
                                                 onClick={() => handleExportPayrollRunSummary('excel', true)}
                                                 disabled={submitLoading}
                                             >
-                                                <IconifyIcon icon="solar:file-download-broken" className="me-2" />
+                                                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2" />
                                                 Excel with Employees
                                             </Dropdown.Item>
                                         )}
@@ -1717,7 +1717,7 @@ const TaxManagementPage = () => {
                                         onClick={() => handleExportEmployeeTaxDetails('excel')}
                                         disabled={submitLoading}
                                     >
-                                        <IconifyIcon icon="solar:file-download-broken" className="me-1" />
+                                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
                                         Export Excel
                                     </AppButton>
                                 )}
@@ -1804,7 +1804,7 @@ const TaxManagementPage = () => {
                                         disabled={submitLoading}
                                         className="d-flex align-items-center"
                                     >
-                                        <IconifyIcon icon="solar:file-download-broken" className="me-2" />
+                                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2" />
                                         Export as Excel
                                     </AppButton>
                                 )}

@@ -11,7 +11,6 @@ import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal'
 
 const TYPE_FLAG_OPTIONS = [
   { key: 'is_stock_item', label: 'Stock Item' },
-  { key: 'is_consumable', label: 'Consumable' },
   { key: 'is_service', label: 'Service' },
   { key: 'is_producible', label: 'Producible' },
   { key: 'is_tool', label: 'Tool' },
@@ -419,66 +418,81 @@ const CreateItemModal = ({
               />
             </Col>
 
+            <Col lg={4} className="d-flex align-items-center">
+              <Form.Group className="w-100">
+                <Form.Label className="d-block mb-1">&nbsp;</Form.Label>
+                <Form.Check
+                  type="switch"
+                  id="create-is-consumable"
+                  label="Consumable"
+                  checked={formData.is_consumable}
+                  onChange={(e) => handleChange('is_consumable', e.target.checked)}
+                />
+              </Form.Group>
+            </Col>
+
             {/* Type Flags */}
-            <Col md={12} className="mt-4">
+            <Col md={12} lg={7} className="mt-4">
               <h6 className="text-primary border-bottom mt-1">
                 Type Flags <span className="text-danger">*</span>
               </h6>
-            </Col>
 
-            <Col md={12} className="mt-2">
-              <div className="d-flex flex-wrap gap-4 mt-1">
-                {TYPE_FLAG_OPTIONS.map(({ key, label }) => {
-                  const checked = formData[key]
-                  return (
-                    <Form.Check
-                      key={key}
-                      type="checkbox"
-                      id={`create-${key.replaceAll('_', '-')}`}
-                      label={label}
-                      className="mb-0"
-                      checked={checked}
-                      onChange={(e) => handleChange(key, e.target.checked)}
-                      aria-label={label}
-                    />
-                  )
-                })}
-              </div>
-
-              {!hasTypeFlag && (
-                <div className="d-flex align-items-end gap-2 text-danger small fw-semibold mt-3">
-                  <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
-                  <span>Choose at least one type flag before creating the item.</span>
+              <div className={`rounded-3 p-3 mt-2 border ${hasTypeFlag ? 'bg-light' : 'bg-danger-subtle'}`}>
+                <div className="d-flex flex-wrap gap-4">
+                  {TYPE_FLAG_OPTIONS.map(({ key, label }) => {
+                    const checked = formData[key]
+                    return (
+                      <Form.Check
+                        key={key}
+                        type="checkbox"
+                        id={`create-${key.replaceAll('_', '-')}`}
+                        label={label}
+                        className="mb-0"
+                        checked={checked}
+                        onChange={(e) => handleChange(key, e.target.checked)}
+                        aria-label={label}
+                      />
+                    )
+                  })}
                 </div>
-              )}
+
+                {!hasTypeFlag && (
+                  <div className="d-flex align-items-end gap-2 text-danger small fw-semibold mt-3">
+                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-16 flex-shrink-0" />
+                    <span>Choose at least one type flag before creating the item.</span>
+                  </div>
+                )}
+              </div>
             </Col>
 
             {/* Tracking */}
-            <Col md={12} className="mt-4">
+            <Col md={12} lg={5} className="mt-4">
               <h6 className="text-primary border-bottom pb-1">Tracking</h6>
+
+              <div className="bg-light border rounded-3 p-3 mt-2 d-flex flex-wrap gap-4">
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="create-is-batch-tracked"
+                    label="Is Batch Tracked"
+                    checked={formData.is_batch_tracked}
+                    onChange={(e) => handleChange('is_batch_tracked', e.target.checked)}
+                  />
+                </Form.Group>
+
+                <Form.Group>
+                  <Form.Check
+                    type="checkbox"
+                    id="create-is-serial-tracked"
+                    label="Is Serial Tracked"
+                    checked={formData.is_serial_tracked}
+                    onChange={(e) => handleChange('is_serial_tracked', e.target.checked)}
+                  />
+                </Form.Group>
+              </div>
             </Col>
 
-            <Col md={12} className="d-flex flex-wrap gap-4 py-1 mt-2">
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-batch-tracked"
-                  label="Is Batch Tracked"
-                  checked={formData.is_batch_tracked}
-                  onChange={(e) => handleChange('is_batch_tracked', e.target.checked)}
-                />
-              </Form.Group>
 
-              <Form.Group>
-                <Form.Check
-                  type="checkbox"
-                  id="create-is-serial-tracked"
-                  label="Is Serial Tracked"
-                  checked={formData.is_serial_tracked}
-                  onChange={(e) => handleChange('is_serial_tracked', e.target.checked)}
-                />
-              </Form.Group>
-            </Col>
 
             {/* Stock Control */}
             <Col md={12} className="mt-4">

@@ -340,17 +340,42 @@ const MaterialIssueDetailsPage = () => {
                   {statusLabel}
                 </Badge>
               </DetailsField>
-              <DetailsField label="Warehouse" value={details?.warehouse_name} />
-              <DetailsField
-                label="Project"
-                value={details?.project ? `${details.project} - ${details.project_name || ''}` : '—'}
-              />
+              <DetailsField label="Warehouse">
+                <a
+                  href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company || searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                  style={{ whiteSpace: 'normal' }}
+                  title="Click to view Warehouse Details"
+                >
+                  {details?.warehouse_name || '—'}
+                  <span className="font-monospace text-primary">{details?.warehouse_code || '—'}</span>
+                </a>
+              </DetailsField>
+              <DetailsField label="Project">
+                {details?.project ? (
+                  <Link
+                    href={`/project-management/project/${details.project}?company_id=${details.company || searchParams.get('company') || ''}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark text-decoration-none"
+                    style={{ whiteSpace: 'normal' }}
+                    title="Click to view Project Details"
+                  >
+                    {details?.project_name || '—'}
+                    <span className="font-monospace text-primary">{details.project}</span>
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </DetailsField>
               <DetailsField label="Cost Center" value={details?.cost_center_name} />
               <DetailsField label="Requisition">
                 {details?.requisition ? (
                   <Link
                     href={`/requisition-management/requisition-details/${details.requisition}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
-                    className="text-primary fw-semibold font-monospace"
+                    className="text-primary fw-semibold font-monospace fs-13"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -369,7 +394,7 @@ const MaterialIssueDetailsPage = () => {
                 <DetailsField label="Journal Entry">
                   <Link
                     href={`/accounting/voucher-details/${details.journal_entry}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
-                    className="text-primary fw-semibold font-monospace"
+                    className="text-primary fw-semibold font-monospace fs-13"
                   >
                     {details.journal_entry}
                   </Link>

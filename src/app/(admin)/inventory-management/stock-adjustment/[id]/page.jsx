@@ -284,7 +284,19 @@ const StockAdjustmentDetailsPage = () => {
                   {statusLabel}
                 </Badge>
               </DetailsField>
-              <DetailsField label="Warehouse" value={details?.warehouse_name} />
+              <DetailsField label="Warehouse">
+                <a
+                  href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company || searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                  style={{ whiteSpace: 'normal' }}
+                  title="Click to view Warehouse Details"
+                >
+                  {details?.warehouse_name || '—'}
+                  <span className="font-monospace text-primary">{details?.warehouse_code || '—'}</span>
+                </a>
+              </DetailsField>
               <DetailsField label="Cost Center" value={details?.cost_center_name || '—'} />
               <DetailsField label="Adjustment Date" value={details?.adjustment_date ? new Date(details.adjustment_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Adjusted By" value={details?.adjusted_by} />
@@ -304,7 +316,7 @@ const StockAdjustmentDetailsPage = () => {
                 <DetailsField label="Journal Entry">
                   <Link
                     href={`/accounting/voucher-management?company=${details.company}&journal_entry_id=${details.journal_entry}`}
-                    className="fw-bold font-monospace text-primary text-decoration-underline"
+                    className="fw-bold font-monospace text-primary text-decoration-underline fs-13"
                   >
                     {details.journal_entry_no || `JE-${details.journal_entry}`}
                   </Link>
