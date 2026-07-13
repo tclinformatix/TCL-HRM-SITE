@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Col, Row, Form, Badge } from 'react-bootstrap'
+import { Col, Row, Form } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -9,6 +9,13 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
 import { signatoryEngineApi } from '../utils/signatoryEngineApi'
 import { signatoryLayerApi } from '../../erp-signatory-layers/utils/signatoryLayerApi'
+import { projectSignatoryApi } from '../../../project-management/project-signatory/utils/projectSignatoryApi'
+import CreateLayerModal from '../../erp-signatory-layers/components/CreateLayerModal'
+import EditLayerModal from '../../erp-signatory-layers/components/EditLayerModal'
+import ViewLayerModal from '../../erp-signatory-layers/components/ViewLayerModal'
+import { useSignatoryLayerTableConfig } from '../../erp-signatory-layers/hooks/useSignatoryLayerTableConfig'
+import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
@@ -19,6 +26,13 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 
 const FEATURE_NAME = 'erp-signatory-engine'
 
+const EMPTY_LAYER_FORM = {
+  name: '',
+  layer_number: '',
+  employee_ids: [],
+  can_override: false,
+}
+
 const SignatoryEngineDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
   const params = useParams()
@@ -27,7 +41,13 @@ const SignatoryEngineDetailsPage = () => {
   const engineId = params?.id
   const companyId = searchParams.get('company') || searchParams.get('company_id') || ''
 
+  // Permissions for Signatory Engine
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+  ])
+
+  // Permissions for Signatory Layers
+  const { loading: layersPermsLoading, can: layersCan } = useModulePermissions('erp-signatory-layers', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
@@ -52,7 +72,20 @@ const SignatoryEngineDetailsPage = () => {
     totalRecords: 0,
   })
 
-  // Edit form state
+  // Layer Management States
+  const [employees, setEmployees] = useState([])
+  const [loadingEmployees, setLoadingEmployees] = useState(false)
+  const [selectedLayer, setSelectedLayer] = useState(null)
+  const [viewLayerDetail, setViewLayerDetail] = useState(null)
+  const [loadingLayerDetail, setLoadingLayerDetail] = useState(false)
+  const [submittingLayer, setSubmittingLayer] = useState(false)
+  const [showCreateLayer, setShowCreateLayer] = useState(false)
+  const [showEditLayer, setShowEditLayer] = useState(false)
+  const [showViewLayer, setShowViewLayer] = useState(false)
+  const [showDeleteLayer, setShowDeleteLayer] = useState(false)
+  const [showRecordHistoryLayer, setShowRecordHistoryLayer] = useState(false)
+
+  // Edit form states
   const [formData, setFormData] = useState({
     company: '',
     task_content_type: '',
@@ -63,6 +96,21 @@ const SignatoryEngineDetailsPage = () => {
     allow_project_manager_first_signatory: false,
     description: '',
   })
+
+  const [layerFormData, setLayerFormData] = useState(EMPTY_LAYER_FORM)
+
+  const patchLayerForm = (patch) => {
+    setLayerFormData((prev) => {
+      return {
+        ...prev,
+        ...patch,
+      }
+    })
+  }
+
+  const resetLayerForm = () => {
+    setLayerFormData(EMPTY_LAYER_FORM)
+  }
 
   const loadDetails = useCallback(async () => {
     if (!engineId) return
@@ -118,9 +166,28 @@ const SignatoryEngineDetailsPage = () => {
     }
   }, [engineId, layersPage, layersPageSize, layersSearchText])
 
+  const fetchEmployees = useCallback(async (compId) => {
+    if (!compId) return
+    setLoadingEmployees(true)
+    try {
+      const res = await signatoryLayerApi.getUtils(compId)
+      setEmployees(res?.employees || [])
+    } catch (err) {
+      showToast(err.message || 'Failed to load employee list.', 'danger')
+    } finally {
+      setLoadingEmployees(false)
+    }
+  }, [])
+
   useEffect(() => {
     loadDetails()
   }, [loadDetails])
+
+  useEffect(() => {
+    if (details?.company) {
+      fetchEmployees(details.company)
+    }
+  }, [details?.company, fetchEmployees])
 
   useEffect(() => {
     if (!isEditing) {
@@ -226,6 +293,144 @@ const SignatoryEngineDetailsPage = () => {
     router.push(`/erp-signatory/erp-signatory-engine?company=${companyId || details?.company || ''}`)
   }
 
+  // Layer Actions & Modals configuration
+  const openCreateLayer = () => {
+    resetLayerForm()
+    setShowCreateLayer(true)
+  }
+
+  const openEditLayer = (record) => {
+    setSelectedLayer(record)
+    resetLayerForm()
+    setLoadingLayerDetail(true)
+    setShowEditLayer(true)
+
+    signatoryLayerApi.getDetailsById(record.id)
+      .then((detail) => {
+        setLayerFormData({
+          name: detail.name || '',
+          layer_number: detail.layer_number || '',
+          employee_ids: detail.signatories ? detail.signatories.map((s) => s.employee_id) : [],
+          can_override: detail.can_override || false,
+        })
+      })
+      .catch((e) => {
+        showToast(`Failed to load layer details: ${e.message}`, 'danger')
+        setShowEditLayer(false)
+      })
+      .finally(() => setLoadingLayerDetail(false))
+  }
+
+  const openViewLayer = (record) => {
+    setSelectedLayer(record)
+    setViewLayerDetail(null)
+    setLoadingLayerDetail(true)
+    setShowViewLayer(true)
+
+    signatoryLayerApi.getDetailsById(record.id)
+      .then(setViewLayerDetail)
+      .catch((e) => showToast(`Failed to load details: ${e.message}`, 'danger'))
+      .finally(() => setLoadingLayerDetail(false))
+  }
+
+  const openDeleteLayer = (record) => {
+    setSelectedLayer(record)
+    setShowDeleteLayer(true)
+  }
+
+  const handleCreateLayer = async () => {
+    const { name, layer_number, employee_ids } = layerFormData
+    if (!name.trim() || !layer_number || !employee_ids.length) {
+      showToast('Please fill all required fields.', 'warning')
+      return
+    }
+    try {
+      setSubmittingLayer(true)
+      await signatoryLayerApi.create({
+        engine: engineId,
+        name: name.trim(),
+        layer_number: Number(layer_number),
+        signatories: employee_ids,
+        can_override: layerFormData.can_override,
+      })
+      showToast('Layer created successfully.', 'success')
+      setShowCreateLayer(false)
+      resetLayerForm()
+      loadLayers()
+    } catch (e) {
+      showToast(`Failed to create layer: ${e.message}`, 'danger')
+    } finally {
+      setSubmittingLayer(false)
+    }
+  }
+
+  const handleEditLayer = async () => {
+    const { name, layer_number, employee_ids } = layerFormData
+    if (!name.trim() || !layer_number || !employee_ids.length) {
+      showToast('Please fill all required fields.', 'warning')
+      return
+    }
+    try {
+      setSubmittingLayer(true)
+      await signatoryLayerApi.update(selectedLayer.id, {
+        name: name.trim(),
+        layer_number: Number(layer_number),
+        signatories: employee_ids,
+        can_override: layerFormData.can_override,
+      })
+      showToast('Layer updated successfully.', 'success')
+      setShowEditLayer(false)
+      resetLayerForm()
+      loadLayers()
+    } catch (e) {
+      showToast(`Failed to update layer: ${e.message}`, 'danger')
+    } finally {
+      setSubmittingLayer(false)
+    }
+  }
+
+  const handleDeleteLayer = async () => {
+    if (!selectedLayer) return
+    try {
+      setSubmittingLayer(true)
+      await signatoryLayerApi.delete(selectedLayer.id)
+      showToast('Layer deleted successfully.', 'success')
+      setShowDeleteLayer(false)
+      setSelectedLayer(null)
+      loadLayers()
+    } catch (e) {
+      showToast(`Failed to delete layer: ${e.message}`, 'danger')
+    } finally {
+      setSubmittingLayer(false)
+    }
+  }
+
+  // Layer Record Actions Setup for History Modals
+  const layerRecordActions = useRecordActions({
+    modelName: 'Signatory Layer',
+    selectedCompany: companyId || details?.company,
+    urlCompanyKey: 'company',
+    historyApiFn: (id) => projectSignatoryApi.getHistory(id),
+    modelHistoryApiFn: () => projectSignatoryApi.getHistory(null),
+    recordLabel: (row) => row?.name || 'Signatory Layer',
+  })
+
+  useEffect(() => {
+    if (showRecordHistoryLayer && selectedLayer) {
+      layerRecordActions.setSelectedRecord(selectedLayer)
+      layerRecordActions.recordHistoryModal.show()
+      setShowRecordHistoryLayer(false)
+    }
+  }, [showRecordHistoryLayer, selectedLayer, layerRecordActions])
+
+  const { columns: layerColumns, actions: layerActions } = useSignatoryLayerTableConfig({
+    openView: openViewLayer,
+    openEdit: openEditLayer,
+    setSelectedLayer,
+    setShowDelete: openDeleteLayer,
+    setShowRecordHistory: setShowRecordHistoryLayer,
+  })
+
   // Options mappings
   const contentOptions = useOpt(contents, 'model_name', 'display_name')
 
@@ -235,29 +440,10 @@ const SignatoryEngineDetailsPage = () => {
     return matchedContent ? matchedContent.display_name : details?.task_type
   }, [contents, details?.task_type])
 
-  // Columns for layers list
-  const layerColumns = useMemo(() => [
-    {
-      key: 'name',
-      label: 'Name',
-      render: (value) => <span className="fw-semibold text-dark">{value || '—'}</span>
-    },
-    {
-      key: 'layer_number',
-      label: 'Layer',
-      align: 'center',
-      render: (val) => <Badge bg="primary" className="fs-12 px-2.5 py-1.5">Layer {val}</Badge>
-    },
-    {
-      key: 'signatories_count',
-      label: 'Signatories',
-      align: 'center',
-      render: (val) => <Badge bg="success" className="fs-12 px-2.5 py-1.5">{val}</Badge>
-    }
-  ], [])
-
   const handleLayerRowClick = (row) => {
-    router.push(`/erp-signatory/erp-signatory-layers?company=${details?.company || companyId}&engine=${engineId}&search=${row.name}`)
+    if (layersCan.view) {
+      openViewLayer(row)
+    }
   }
 
   return (
@@ -265,10 +451,10 @@ const SignatoryEngineDetailsPage = () => {
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || pageLoading}
+        initLoading={permissionsLoading || layersPermsLoading || pageLoading}
         subName="Signatory Engine"
         title="Signatory Engine Details"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+        message={permissionsLoading || layersPermsLoading ? 'Checking Permissions...' : 'Loading...'}
       >
         <PageTitle title={isEditing ? 'Edit Signatory Engine' : 'Signatory Engine Details'} />
 
@@ -410,35 +596,40 @@ const SignatoryEngineDetailsPage = () => {
         {!isEditing && (
           <Row className="mt-3 g-3">
             <Col xs={12}>
-              <div className="d-flex align-items-center justify-content-between mb-2">
-                <div className="d-flex align-items-center gap-2">
-                  <h6 className="mb-0 fs-14 text-dark fw-bold">Signatory Approval Layers</h6>
-                  <span className="badge bg-light text-dark border-light-subtle rounded-pill font-monospace">
-                    {layersPagination.totalRecords}
-                  </span>
-                </div>
-              </div>
               <SmartTableSection
+                title="Signatory Approval Layers List"
                 data={layers}
                 columns={layerColumns}
-                can={{
-                  delete: false,
-                  auditView: false,
-                  view: true,
-                }}
+                actions={layerActions}
+                can={layersCan}
                 searchPlaceholder="Search by layer name..."
                 pagination={layersPagination}
                 tableLoading={layersLoading}
                 searchText={layersSearchText}
                 onSearchChange={setLayersSearchText}
-                searchActions={(
-                  <AppButton
-                    variant="soft-primary"
-                    size="sm"
-                    icon="solar:add-circle-broken"
-                    onClick={() => router.push(`/erp-signatory/erp-signatory-layers?company=${details?.company || companyId}&engine=${engineId}`)}>
-                    Manage Layers
-                  </AppButton>
+                headerActions={(
+                  <div className="d-flex align-items-center gap-2">
+                    {layersCan.create && (
+                      <AppButton
+                        variant="primary"
+                        size="sm"
+                        icon="solar:add-circle-broken"
+                        onClick={openCreateLayer}
+                      >
+                        Add Layer
+                      </AppButton>
+                    )}
+                    {layersCan.auditViewModel && (
+                      <AppButton
+                        variant="soft-secondary"
+                        size="sm"
+                        icon="solar:history-broken"
+                        onClick={layerRecordActions.modelHistoryModal.show}
+                      >
+                        Audit History
+                      </AppButton>
+                    )}
+                  </div>
                 )}
                 pageSize={layersPageSize}
                 onPageSizeChange={(size) => {
@@ -455,6 +646,69 @@ const SignatoryEngineDetailsPage = () => {
             </Col>
           </Row>
         )}
+
+        {/* Signatory Layer CRUD Modals */}
+        <CreateLayerModal
+          show={showCreateLayer}
+          onHide={() => {
+            setShowCreateLayer(false)
+            resetLayerForm()
+          }}
+          selectedCompany={{
+            company_name: details?.company_name || '',
+          }}
+          selectedEngine={details}
+          formData={layerFormData}
+          onChange={patchLayerForm}
+          employees={employees}
+          loadingEmployees={loadingEmployees}
+          submitting={submittingLayer}
+          onSubmit={handleCreateLayer}
+        />
+
+        <EditLayerModal
+          show={showEditLayer}
+          onHide={() => {
+            setShowEditLayer(false)
+            resetLayerForm()
+            setSelectedLayer(null)
+          }}
+          layer={selectedLayer}
+          formData={layerFormData}
+          onChange={patchLayerForm}
+          employees={employees}
+          loadingEmployees={loadingEmployees}
+          loadingDetail={loadingLayerDetail}
+          submitting={submittingLayer}
+          onSubmit={handleEditLayer}
+        />
+
+        <ViewLayerModal
+          show={showViewLayer}
+          onHide={() => {
+            setShowViewLayer(false)
+            setViewLayerDetail(null)
+            setSelectedLayer(null)
+          }}
+          layer={viewLayerDetail}
+          loading={loadingLayerDetail}
+        />
+
+        <DeleteConfirmModal
+          show={showDeleteLayer}
+          onHide={() => {
+            setShowDeleteLayer(false)
+            setSelectedLayer(null)
+          }}
+          onConfirm={handleDeleteLayer}
+          title="Delete Signatory Layer"
+          message="Are you sure you want to delete this signatory layer?"
+          itemName={selectedLayer?.name || ''}
+          submitting={submittingLayer}
+        />
+
+        {/* Related layers history/audit logs modals */}
+        <ModuleActionModals recordActions={layerRecordActions} />
 
       </ModuleStateGuard>
     </PageAccessGuard>

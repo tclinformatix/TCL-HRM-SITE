@@ -822,7 +822,7 @@ export const MENU_ITEMS = [
         url: '/project-management/boq-management',
         parentKey: 'project-management',
       },
-      
+
       {
         key: 'boq-items',
         label: 'BOQ Items',
@@ -1404,12 +1404,12 @@ export const MENU_ITEMS = [
         url: '/erp-signatory/erp-signatory-engine',
         parentKey: 'erp-signatory',
       },
-      {
-        key: 'erp-signatory-layers',
-        label: 'Layers',
-        url: '/erp-signatory/erp-signatory-layers',
-        parentKey: 'erp-signatory',
-      },
+      // {
+      //   key: 'erp-signatory-layers',
+      //   label: 'Layers',
+      //   url: '/erp-signatory/erp-signatory-layers',
+      //   parentKey: 'erp-signatory',
+      // },
     ],
   },
   {
