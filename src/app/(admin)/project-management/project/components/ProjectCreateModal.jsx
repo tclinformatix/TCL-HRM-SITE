@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
@@ -18,6 +19,7 @@ const ProjectCreateModal = ({
     companyId = '',
     canCreateProjectType = false,
 }) => {
+    const searchParams = useSearchParams();
     const [formData, setFormData] = useState({ 
         company: '', 
         project_type: '', 
@@ -85,21 +87,27 @@ const ProjectCreateModal = ({
         setLocalError('');
         setShowTypeCreate(false);
         setNewTypeName('');
+
+        const initialCompany = companyId || searchParams.get('company_id') || '';
+        const initialLocation = searchParams.get('location_id') || '';
+        const initialProjectType = searchParams.get('project_type') || '';
+        const initialManager = searchParams.get('manager_id') || '';
+
         setFormData({
-            company: companyId || '',
-            project_type: '',
+            company: initialCompany,
+            project_type: initialProjectType,
             project_name: '',
             short_name: '',
             project_value: '',
-            project_location: '',
-            manager: '',
+            project_location: initialLocation,
+            manager: initialManager,
         });
         setInitialLabels({
             project_type: '',
             project_location: '',
             manager: '',
         });
-    }, [show, companyId]);
+    }, [show, companyId, searchParams]);
 
     const set = (key, val) => {
         setFormData(f => ({
