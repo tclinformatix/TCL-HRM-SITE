@@ -5,7 +5,6 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { projectApi } from '../utils/projectApi';
 import { projectTypeApi } from '../../project-types/utils/projectTypeApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useModuleUtils from '@/hooks/useModuleUtils';
 import ModalFooter from '@/components/ui/ModalFooter';
 import { showToast } from '@/utils/toast';
 
@@ -44,45 +43,72 @@ const ProjectCreateModal = ({
         }
     }, [localError]);
 
-    // Fetch dynamic list options
-    const {
-        fetchLocation,
-        fetchProject_types: fetchProjectTypes,
-        fetchEmployees: fetchManagers,
-    } = useModuleUtils(
-        projectApi.getUtils,
-        {
-            location: {
-                paginated: true,
-                default: [],
-                deps: [formData.company],
-                singularKey: 'location',
-                searchParam: 'location_search',
-            },
-            project_types: {
-                paginated: true,
-                default: [],
-                deps: [formData.company],
-                singularKey: 'project_types',
-                searchParam: 'project_types_search',
-            },
-            employees: {
-                paginated: true,
-                default: [],
-                deps: [formData.company, formData.project_location],
-                singularKey: 'employee',
-                searchParam: 'employee_search',
-                extraParams: () => ({
-                    location_id: formData.project_location || undefined,
-                })
-            },
-        },
-        {
-            companyId: formData.company,
-            useParamsObject: true,
-            skipMount: true,
+    const [locations, setLocations] = useState([]);
+    const [projectTypes, setProjectTypes] = useState([]);
+    const [employees, setEmployees] = useState([]);
+    const [utilsLoading, setUtilsLoading] = useState(false);
+
+    // Fetch dynamic list options (locations & project types) when company is selected
+    useEffect(() => {
+        if (!show || !formData.company) {
+            setLocations([]);
+            setProjectTypes([]);
+            return;
         }
-    );
+
+        let active = true;
+        (async () => {
+            setUtilsLoading(true);
+            try {
+                const res = await projectApi.getUtils({
+                    company_id: formData.company,
+                    location: 'true',
+                    project_types: 'true',
+                });
+                if (!active) return;
+                setLocations(res?.location?.results || res?.location || []);
+                setProjectTypes(res?.project_types?.results || res?.project_types || []);
+            } catch (err) {
+                showToast(err.message || 'Failed to load project parameters', 'danger');
+            } finally {
+                if (active) setUtilsLoading(false);
+            }
+        })();
+
+        return () => {
+            active = false;
+        };
+    }, [show, formData.company]);
+
+    // Fetch managers when location is selected
+    useEffect(() => {
+        if (!show || !formData.company || !formData.project_location) {
+            setEmployees([]);
+            return;
+        }
+
+        let active = true;
+        (async () => {
+            setUtilsLoading(true);
+            try {
+                const res = await projectApi.getUtils({
+                    company_id: formData.company,
+                    location_id: formData.project_location,
+                    employee: 'true',
+                });
+                if (!active) return;
+                setEmployees(res?.employees?.results || res?.employees || []);
+            } catch (err) {
+                showToast(err.message || 'Failed to load managers', 'danger');
+            } finally {
+                if (active) setUtilsLoading(false);
+            }
+        })();
+
+        return () => {
+            active = false;
+        };
+    }, [show, formData.company, formData.project_location]);
 
     // Reset and seed data on show
     useEffect(() => {
@@ -206,7 +232,7 @@ const ProjectCreateModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <UniversalSearchableDropdown
-                                    fetchOptions={fetchProjectTypes}
+                                    options={projectTypes}
                                     value={formData.project_type}
                                     onChange={(e, opt) => {
                                         set('project_type', e.target.value);
@@ -215,10 +241,10 @@ const ProjectCreateModal = ({
                                             project_type: opt ? opt.label : ''
                                         }));
                                     }}
-                                    placeholder={!formData.company ? 'Select company first' : 'Select Project Type'}
+                                    placeholder={!formData.company ? 'Select company first' : utilsLoading ? 'Loading...' : 'Select Project Type'}
                                     label="Project Type"
                                     required
-                                    disabled={!formData.company}
+                                    disabled={!formData.company || utilsLoading}
                                     showIcon={false}
                                     valueKey="id"
                                     labelKey="type_name"
@@ -300,7 +326,7 @@ const ProjectCreateModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <UniversalSearchableDropdown
-                                    fetchOptions={fetchLocation}
+                                    options={locations}
                                     value={formData.project_location}
                                     onChange={(e, opt) => {
                                         setFormData(prev => ({
@@ -314,9 +340,9 @@ const ProjectCreateModal = ({
                                             manager: '',
                                         }));
                                     }}
-                                    placeholder={!formData.company ? 'Select company first' : 'Select Location'}
+                                    placeholder={!formData.company ? 'Select company first' : utilsLoading ? 'Loading...' : 'Select Location'}
                                     label="Location"
-                                    disabled={!formData.company}
+                                    disabled={!formData.company || utilsLoading}
                                     showIcon={false}
                                     valueKey="id"
                                     labelKey="location_name"
@@ -329,7 +355,7 @@ const ProjectCreateModal = ({
                         <Col md={6}>
                             <Form.Group>
                                 <UniversalSearchableDropdown
-                                    fetchOptions={fetchManagers}
+                                    options={employees}
                                     value={formData.manager}
                                     onChange={(e, opt) => {
                                         set('manager', e.target.value);
@@ -338,9 +364,9 @@ const ProjectCreateModal = ({
                                             manager: opt ? opt.label : ''
                                         }));
                                     }}
-                                    placeholder={!formData.company ? 'Select company first' : !formData.project_location ? 'Select location first' : 'Search manager…'}
+                                    placeholder={!formData.company ? 'Select company first' : !formData.project_location ? 'Select location first' : utilsLoading ? 'Loading...' : 'Search manager…'}
                                     label="Manager"
-                                    disabled={!formData.company || !formData.project_location}
+                                    disabled={!formData.company || !formData.project_location || utilsLoading}
                                     showIcon={false}
                                     valueKey="employee_id"
                                     labelKey="{employee_full_name} ({employee_id})"
