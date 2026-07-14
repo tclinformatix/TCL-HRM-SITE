@@ -9,17 +9,17 @@ const ProjectFilters = ({
     company = '',
     onCompanyChange,
     
-    fetchLocation,
+    locationOptions = [],
     location = '',
     selectedLocationName = '',
     onLocationChange,
     
-    fetchProjectTypes,
+    projectTypeOptions = [],
     projectType = '',
     selectedProjectTypeName = '',
     onProjectTypeChange,
     
-    fetchEmployees,
+    managerOptions = [],
     manager = '',
     selectedManagerName = '',
     onManagerChange,
@@ -82,7 +82,7 @@ value: selectedManagerName
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Location"
-                        fetchOptions={fetchLocation}
+                        options={locationOptions}
                         value={location}
                         onChange={(e, payload) => onLocationChange(e.target.value, payload)}
                         placeholder={utilsLoading ? 'Loading...' : 'All locations'}
@@ -97,7 +97,7 @@ value: selectedManagerName
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Project Type"
-                        fetchOptions={fetchProjectTypes}
+                        options={projectTypeOptions}
                         value={projectType}
                         onChange={(e, payload) => onProjectTypeChange(e.target.value, payload)}
                         placeholder={utilsLoading ? 'Loading...' : 'All types'}
@@ -112,7 +112,7 @@ value: selectedManagerName
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Manager"
-                        fetchOptions={fetchEmployees}
+                        options={managerOptions}
                         value={manager}
                         onChange={(e, payload) => onManagerChange(e.target.value, payload)}
                         placeholder={!location ? 'Select location first' : utilsLoading ? 'Loading...' : 'All managers'}
