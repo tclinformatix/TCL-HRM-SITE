@@ -19,7 +19,15 @@ import useMeasurementTableConfig from './hooks/useMeasurementTableConfig'
 import CreateEditMeasurementModal from './modals/CreateEditMeasurementModal'
 
 const MeasurementsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-measurement')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-measurement', [
+    'view',
+    'create',
+    'update',
+    'delete',
+    'verify',
+    'audit-view',
+    'audit-view-model',
+  ])
 
   const {
     fields,

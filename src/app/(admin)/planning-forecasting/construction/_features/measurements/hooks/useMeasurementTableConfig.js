@@ -72,7 +72,7 @@ export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerif
       icon: 'solar:check-read-broken',
       variant: 'soft-success',
       title: 'Verify',
-      visible: !!can.update,
+      visible: !!can.verify,
       visibleWhen: (row) => row.status === 'draft',
       onClick: onVerify,
     },
