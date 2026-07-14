@@ -5,6 +5,7 @@ import ModalFooter from '@/components/ui/ModalFooter'
 import { contractApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
 const CreateContractModal = ({
   show,
@@ -120,13 +121,13 @@ const CreateContractModal = ({
         client_name: form.client_name || '',
         client_ref: form.client_ref || '',
         contract_type: form.contract_type,
-        contract_value: Number(form.contract_value).toFixed(3),
+        contract_value: ceilTo3Decimals(form.contract_value).toFixed(3),
         currency: form.currency || null,
         cost_center: form.cost_center || null,
-        retention_pct: form.retention_pct ? Number(form.retention_pct).toFixed(3) : null,
-        retention_cap_pct: form.retention_cap_pct ? Number(form.retention_cap_pct).toFixed(3) : null,
-        mobilization_advance_pct: form.mobilization_advance_pct ? Number(form.mobilization_advance_pct).toFixed(3) : null,
-        advance_recovery_pct: form.advance_recovery_pct ? Number(form.advance_recovery_pct).toFixed(3) : null,
+        retention_pct: form.retention_pct ? ceilTo3Decimals(form.retention_pct).toFixed(3) : null,
+        retention_cap_pct: form.retention_cap_pct ? ceilTo3Decimals(form.retention_cap_pct).toFixed(3) : null,
+        mobilization_advance_pct: form.mobilization_advance_pct ? ceilTo3Decimals(form.mobilization_advance_pct).toFixed(3) : null,
+        advance_recovery_pct: form.advance_recovery_pct ? ceilTo3Decimals(form.advance_recovery_pct).toFixed(3) : null,
         has_escalation: !!form.has_escalation,
         escalation_formula: escalationFormula,
         defect_liability_days: num(form.defect_liability_days),
