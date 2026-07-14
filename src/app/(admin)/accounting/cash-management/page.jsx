@@ -196,7 +196,6 @@ const CashManagementPage = () => {
   })
 
   const { columns, actions } = useTableConfig({
-    can,
     onHistory: (r) => {
       const recordWithBankAccountId = { ...r, id: r.bank_account }
       recordActions.setSelectedRecord(recordWithBankAccountId)
@@ -256,6 +255,7 @@ const CashManagementPage = () => {
               data={enrichedItems}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}

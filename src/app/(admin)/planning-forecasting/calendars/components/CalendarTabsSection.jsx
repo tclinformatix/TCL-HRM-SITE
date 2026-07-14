@@ -100,6 +100,7 @@ const CalendarTabsSection = ({
               <TableView
                 data={workdays}
                 columns={weeklyColumns}
+                can={can}
                 showSerial={false}
                 bordered
               />
@@ -141,6 +142,7 @@ const CalendarTabsSection = ({
                 data={holidays}
                 columns={holidayColumns}
                 actions={holidayActions}
+                can={can}
                 emptyText="No holidays yet. Add them or import from HRM."
                 showSerial
                 bordered
@@ -173,6 +175,7 @@ const CalendarTabsSection = ({
                 data={shifts}
                 columns={shiftColumns}
                 actions={shiftActions}
+                can={can}
                 emptyText="No shifts defined."
                 showSerial
                 bordered

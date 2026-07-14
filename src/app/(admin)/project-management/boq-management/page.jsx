@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -24,7 +24,6 @@ import { useBoqTableConfig } from './hooks/useBoqTableConfig'
 
 export default function BoqManagementPage() {
     const router = useRouter()
-    const searchParams = useSearchParams()
 
     const FEATURE_NAME = 'boq-management'
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
@@ -154,7 +153,6 @@ export default function BoqManagementPage() {
 
     // Table columns & actions hook
     const { columns, actions } = useBoqTableConfig({
-        can,
         onView: (row) => router.push(`/project-management/boq-management/boq-items/${row.id}?company_id=${company}`),
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
@@ -210,6 +208,7 @@ export default function BoqManagementPage() {
                             data={boqHeaders}
                             columns={columns}
                             actions={actions}
+                            can={can}
                             pagination={pagination}
                             tableLoading={tableLoading}
                             activeFilterCount={activeFilterCount}

@@ -1,16 +1,20 @@
 import React from 'react'
-import AppButton from './AppButton'
+import AppButton from '../AppButton'
 
 const DeleteButton = React.forwardRef(({
   onClick,
   disabled,
   loading,
-  label = 'Delete',
+  label,
   variant = 'soft-danger',
   size = 'sm',
+  title = 'Delete',
+  iconOnly = true,
   className,
   ...props
 }, ref) => {
+  const isIconOnly = iconOnly && !label
+
   return (
     <AppButton
       ref={ref}
@@ -21,9 +25,11 @@ const DeleteButton = React.forwardRef(({
       loading={loading}
       className={className}
       icon="solar:trash-bin-trash-broken"
+      title={title}
+      style={isIconOnly ? { width: '32px', height: '32px', padding: 0 } : undefined}
       {...props}
     >
-      <span>{label}</span>
+      {!isIconOnly && <span>{label || title}</span>}
     </AppButton>
   )
 })

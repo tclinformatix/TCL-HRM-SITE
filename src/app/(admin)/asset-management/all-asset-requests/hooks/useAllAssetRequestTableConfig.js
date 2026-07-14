@@ -2,27 +2,9 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
-const getStatusColor = (status) => {
-  switch (status?.toUpperCase()) {
-    case 'DRAFT': return 'secondary'
-    case 'SUBMITTED': return 'info'
-    case 'APPROVED': return 'success'
-    case 'REJECTED': return 'danger'
-    case 'MODIFICATION_REQUESTED': return 'warning'
-    default: return 'primary'
-  }
-}
 
-const formatStatus = (value) => {
-  if (!value) return '—'
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
-}
 
 export const useAllAssetRequestTableConfig = ({
-  can,
   onDelete,
   onView,
   onHistory,
@@ -97,27 +79,11 @@ export const useAllAssetRequestTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value) => {
-          const color = getStatusColor(value)
-          return (
-            <Badge bg={color} className="fw-bold">
-              {formatStatus(value)}
-            </Badge>
-          )
-        },
       },
       {
         key: 'asset_assignment_status',
         label: 'Asset Assignment',
         align: 'center',
-        render: (value) => {
-          const color = value === 'Assigned' ? 'success' : 'secondary'
-          return (
-            <Badge bg={color} className="fw-semibold">
-              {value || 'Pending'}
-            </Badge>
-          )
-        },
       },
     ],
     [],
@@ -130,25 +96,19 @@ export const useAllAssetRequestTableConfig = ({
         label: 'Assign Asset',
         icon: 'solar:user-plus-broken',
         variant: 'soft-primary',
-        visible: (row) => can.assign && row.status?.toUpperCase() === 'APPROVED' && row.asset_assignment_status?.toUpperCase() !== 'ASSIGNED',
+        visibleWhen: (row) => row.status?.toUpperCase() === 'APPROVED' && row.asset_assignment_status?.toUpperCase() !== 'ASSIGNED',
         onClick: onAssign,
       },
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'history',
-        label: 'Request History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         onClick: onHistory,
       },
     ],
-    [can.delete, can.assign, onDelete, onView, onHistory, onAssign],
+    [onView, onHistory, onAssign],
   )
 
   return { columns, actions }

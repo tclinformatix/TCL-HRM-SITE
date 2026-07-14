@@ -245,7 +245,6 @@ const AssetPage = () => {
   )
 
   const { columns, actions } = useAssetTableConfig({
-    can,
     setSelectedAsset: recordActions.setSelectedRecord,
     setDeleteError: () => {},
     setShowDeleteModal: recordActions.deleteConfirmModal.show,
@@ -294,6 +293,7 @@ const AssetPage = () => {
               data={assets}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Status, Category, Sub-category, asset code, asset name, location name, project name, custodian…"

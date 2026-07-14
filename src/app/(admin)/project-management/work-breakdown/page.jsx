@@ -221,7 +221,6 @@ const WorkBreakdownPage = () => {
 
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useWorkBreakdownTableConfig({
-        can,
         onView: (row) => {
             router.push(`/project-management/work-breakdown/${row.id}?company=${company}`);
         },
@@ -285,6 +284,7 @@ const WorkBreakdownPage = () => {
                             data={workBreakdowns}
                             columns={columns}
                             actions={actions}
+                            can={can}
                             searchPlaceholder="Search by name, code, worktype..."
                             pagination={pagination}
                             tableLoading={tableLoading}

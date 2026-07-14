@@ -139,7 +139,6 @@ const ComparativeStatementsPage = () => {
   )
 
   const { columns, actions } = useComparativeStatementTableConfig({
-    can,
     setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
@@ -182,6 +181,7 @@ const ComparativeStatementsPage = () => {
               data={statements}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Comparison No, RFQ No, Status…"

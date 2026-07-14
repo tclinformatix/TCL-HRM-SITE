@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 import { formatCeil3Decimals } from '@/utils/numberFormatter'
 
 export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistory }) => {
@@ -48,7 +47,6 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v) => <StatusBadge value={v} />,
       },
     ],
     []
@@ -58,37 +56,18 @@ export const useResourceTableConfig = ({ can, onView, onEdit, onDelete, onHistor
     () => [
       {
         key: 'view',
-        label: 'Open',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
-      // {
-      //   key: 'edit',
-      //   label: 'Edit',
-      //   icon: 'solar:pen-2-broken',
-      //   variant: 'soft-secondary',
-      //   visible: () => can.update,
-      //   onClick: onEdit,
-      // },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.update, can.delete, can.auditView, onView, onEdit, onDelete, onHistory]
+    [onView, onDelete, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'Search by name, code' }

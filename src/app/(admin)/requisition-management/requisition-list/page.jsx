@@ -83,7 +83,6 @@ const RequisitionListPage = () => {
     setSearchText,
     patchUrl,
     activeFilters,
-    activeFilterCount,
     handleFilterChange,
     handleClearFilters,
     handleCompanyChange,
@@ -195,7 +194,6 @@ const RequisitionListPage = () => {
   )
 
   const { columns, actions } = useRequisitionTableConfig({
-    can,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     onRaiseForPo: handleRaiseForPoClick,
@@ -259,9 +257,10 @@ const RequisitionListPage = () => {
               data={requisitions}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchPlaceholder="Search by Requisition No, Description, Project No…"
+              searchPlaceholder="Search by Requisition No, Description, Project Code…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}

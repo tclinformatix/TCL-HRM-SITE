@@ -183,7 +183,6 @@ const WorkTypePage = () => {
 
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useWorkTypeTableConfig({
-        can,
         onView: (row) => {
             router.push(`/project-management/work-type/${row.id}?company=${company}`);
         },
@@ -230,6 +229,7 @@ const WorkTypePage = () => {
                             data={workTypes}
                             columns={columns}
                             actions={actions}
+                            can={can}
                             searchPlaceholder="Search by work type..."
                             pagination={pagination}
                             tableLoading={tableLoading}

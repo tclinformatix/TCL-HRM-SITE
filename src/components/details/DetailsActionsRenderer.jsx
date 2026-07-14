@@ -3,8 +3,8 @@
 import React, { useState, useCallback } from 'react'
 import { Form, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import EditButton from '@/components/ui/EditButton'
-import DeleteButton from '@/components/ui/DeleteButton'
+import EditButton from '@/components/ui/buttons/EditButton'
+import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import HistoryButton from '@/components/ui/HistoryButton'
 import SubmitButton from '@/components/ui/SubmitButton'
 import ResubmitButton from '@/components/ui/ResubmitButton'
@@ -28,7 +28,7 @@ export default function DetailsActionsRenderer({
   id,
   modelName = '',
   actions = ['submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history', 'revise'],
-  
+
   onWorkflowSuccess,
   enableWorkflow,
   requireReversalReason = true,
@@ -469,7 +469,7 @@ export default function DetailsActionsRenderer({
             size={size}
             onClick={handleExportPdf}
             loading={exportingPdf}
-            icon="solar:file-download-broken"
+            icon="solar:download-minimalistic-broken"
           >
             <span>Export PDF</span>
           </AppButton>
@@ -485,7 +485,7 @@ export default function DetailsActionsRenderer({
             size={size}
             onClick={handleExportExcel}
             loading={exportingExcel}
-            icon="solar:file-download-broken"
+            icon="solar:download-minimalistic-broken"
           >
             <span>Export Excel</span>
           </AppButton>

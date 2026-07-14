@@ -1,12 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Col, Row, Modal } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useBulkPagePermissions } from '@/hooks/usePermissions'
 import { useModal } from '@/hooks/useModalView'
 import useFetchList from '@/hooks/useFetchList'
@@ -29,7 +28,9 @@ export default function BoqItemsAllPage() {
     const searchParams = useSearchParams()
 
     const FEATURE_NAME = 'boq-items'
-    const { loading: permissionsLoading, can: uiPermissions } = useModulePermissions(FEATURE_NAME)
+    const { loading: permissionsLoading, can: uiPermissions } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+    ])
 
     // Feature permissions for inline create
     const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
@@ -171,6 +172,28 @@ export default function BoqItemsAllPage() {
         }
     }, [company, router, creatingBudgetRowId])
 
+    const [exportingRowId, setExportingRowId] = useState(null)
+
+    const handleExportPdf = useCallback(async (row) => {
+        if (exportingRowId) return
+        setExportingRowId(row.id)
+        try {
+            const blob = await boqLineItemApi.exportPdf(row.id)
+            const url = window.URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`
+            document.body.appendChild(a)
+            a.click()
+            window.URL.revokeObjectURL(url)
+            document.body.removeChild(a)
+        } catch (err) {
+            showToast(err.message || 'Failed to export PDF.', 'danger')
+        } finally {
+            setExportingRowId(null)
+        }
+    }, [exportingRowId])
+
     const openCreateModal = () => {
         setSelectedRecord(null)
         setModalMode('create')
@@ -232,6 +255,8 @@ export default function BoqItemsAllPage() {
         onCreateBudget: handleAutoCreateBudget,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
+        onExportPdf: handleExportPdf,
+        exportingRowId,
         router,
     })
 
@@ -239,7 +264,7 @@ export default function BoqItemsAllPage() {
     const refreshItemUtils = useCallback(async () => {
         if (!company) return
         try {
-            const data = await boqLineItemApi.getUtils({ companyId: company })
+            await boqLineItemApi.getUtils({ companyId: company })
             // Set values inside internal hook cache/state if necessary
             refetchUtils()
         } catch (err) {
@@ -250,7 +275,7 @@ export default function BoqItemsAllPage() {
     // Dropdown options
     const companyOptions = useOpt(companies, 'id', 'company_name')
     const projectOptions = useOpt(projects, 'code', (p) => `${p.name} (${p.code})`)
-    const boqHeaderOptions = useOpt(filterBoqHeaders, 'code', (bh) => bh.code + (bh.title ? ` — ${bh.title}` : ''))
+    const boqHeaderOptions = useOpt(filterBoqHeaders, 'code', (bh) => bh.code + (bh.title ? ` Ã¢â‚¬â€ ${bh.title}` : ''))
     const workBreakdownOptions = useOpt(workBreakdowns, (wb) => String(wb.pk), (wb) => `${wb.name} (${wb.code})`)
 
     return (

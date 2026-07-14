@@ -5,7 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100]
 
-const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptions = PAGE_SIZE_OPTIONS, disabled = false }) => {
+const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptions = PAGE_SIZE_OPTIONS, disabled = false, compact = false }) => {
   const { currentPage, totalPage, previousPage, nextPage } = info
   const pages = Array.from({ length: totalPage }, (_, i) => i + 1).filter((p) => p !== 1 && p !== totalPage && Math.abs(p - currentPage) <= 2)
 
@@ -17,13 +17,14 @@ const PaginationBar = ({ info, onPage, pageSize, onPageSizeChange, pageSizeOptio
   }, [pageSizeOptions])
 
   return (
-    <div className="d-flex align-items-center justify-content-end flex-wrap gap-3 py-2">
+    <div className={`d-flex align-items-center justify-content-end flex-wrap gap-3 ${compact ? 'py-0' : 'py-2'}`}>
       {onPageSizeChange && (
         <div className="d-flex align-items-center gap-2">
-          <span className="text-muted fs-13 text-nowrap">Rows per page:</span>
+          <span className={`text-muted text-nowrap ${compact ? 'fs-12' : 'fs-13'}`}>Rows per page:</span>
           <UniversalSearchableDropdown
             size="sm"
-            style={{ width: '80px', minHeight: '31px' }}
+            compact={compact}
+            style={{ width: '80px', minHeight: compact ? '28px' : '31px' }}
             options={dropdownOptions}
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}

@@ -76,7 +76,10 @@ export function useModuleFilters(options = {}) {
 
   const handleFilterChange = useCallback(
     (key, value) => {
-      patchUrl({ [key]: value, page: '1' })
+      patchUrl({
+ [key]: value,
+page: '1' 
+})
     },
     [patchUrl]
   )
@@ -95,6 +98,23 @@ export function useModuleFilters(options = {}) {
     [setSelectedCompany, patchUrl, urlCompanyKey, resetKeys]
   )
 
+  const handlePageChange = useCallback(
+    (p) => {
+      patchUrl({ page: String(p) })
+    },
+    [patchUrl]
+  )
+
+  const handlePageSizeChange = useCallback(
+    (size) => {
+      patchUrl({
+ page_size: String(size),
+page: '1' 
+})
+    },
+    [patchUrl]
+  )
+
   return {
     pageNo,
     pageSize,
@@ -106,6 +126,8 @@ export function useModuleFilters(options = {}) {
     handleFilterChange,
     handleClearFilters,
     handleCompanyChange,
+    handlePageChange,
+    handlePageSizeChange,
   }
 }
 

@@ -13,6 +13,8 @@ export const useBoqItemTableConfig = ({
     onCreateBudget,
     onDelete,
     onHistory,
+    onExportPdf,
+    exportingRowId,
     router,
 }) => {
     const columns = useMemo(() => [
@@ -21,7 +23,7 @@ export const useBoqItemTableConfig = ({
             label: 'Item Code',
             width: 180,
             copyable: true,
-            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-12" style={{ minWidth: 90 }}>{v || '—'}</span>,
+            render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-12" style={{ minWidth: 90 }}>{v || 'â€”'}</span>,
         },
         {
             key: 'item_name',
@@ -33,7 +35,7 @@ export const useBoqItemTableConfig = ({
                     ? <span className='text-wrap d-block fs-13' style={{ minWidth: 90 }}>
                         {val}
                     </span>
-                    : '—'
+                    : 'â€”'
             ),
         },
         {
@@ -84,7 +86,7 @@ export const useBoqItemTableConfig = ({
             width: 110,
             render: (val) => (
                 <div className="fs-13 text-wrap" style={{ maxWidth: 110 }} title={val}>
-                    {val ?? '—'}
+                    {val ?? 'â€”'}
                 </div>
             )
         },
@@ -106,7 +108,7 @@ export const useBoqItemTableConfig = ({
                     }}
                     title={val}
                 >
-                    {val ?? '—'}
+                    {val ?? 'â€”'}
                 </div>
             ),
         },
@@ -128,7 +130,7 @@ export const useBoqItemTableConfig = ({
                     }}
                     title={val}
                 >
-                    {val ?? '—'}
+                    {val ?? 'â€”'}
                 </div>
             ),
         },
@@ -138,7 +140,7 @@ export const useBoqItemTableConfig = ({
             width: 60,
             render: (val) => (
                 <div className="fs-13 text-wrap" style={{ maxWidth: 60 }} title={val}>
-                    {val ?? '—'}
+                    {val ?? 'â€”'}
                 </div>
             )
         },
@@ -163,6 +165,16 @@ export const useBoqItemTableConfig = ({
     ], [selectedCompanyId, router])
 
     const actions = useMemo(() => [
+        {
+            key: 'export-pdf',
+            label: 'Export PDF',
+            icon: 'solar:download-minimalistic-broken',
+            variant: 'soft-info',
+            visible: uiPermissions.export,
+            onClick: onExportPdf,
+            disabled: () => exportingRowId !== null,
+            loading: (row) => exportingRowId === row.id,
+        },
         {
             key: 'edit',
             label: 'Edit',
@@ -205,7 +217,7 @@ export const useBoqItemTableConfig = ({
             visible: uiPermissions.auditView,
             onClick: onHistory,
         },
-    ], [uiPermissions, onEdit, onBudget, onCreateBudget, onDelete, onHistory])
+    ], [uiPermissions, onEdit, onBudget, onCreateBudget, onDelete, onHistory, onExportPdf, exportingRowId])
 
     return { columns, actions }
 }

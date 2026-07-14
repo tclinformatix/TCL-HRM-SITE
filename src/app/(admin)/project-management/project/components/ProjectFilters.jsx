@@ -1,24 +1,29 @@
 import React, { useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 const ProjectFilters = ({
     companyOptions = [],
     company = '',
     onCompanyChange,
+    
     locationOptions = [],
     location = '',
+    selectedLocationName = '',
     onLocationChange,
+    
     projectTypeOptions = [],
     projectType = '',
+    selectedProjectTypeName = '',
     onProjectTypeChange,
+    
     managerOptions = [],
     manager = '',
+    selectedManagerName = '',
     onManagerChange,
+    
     onResetFilters,
     activeFilterCount = 0,
     canCreate = false,
@@ -26,27 +31,37 @@ const ProjectFilters = ({
     onCreateProject,
     onOpenHistory,
     utilsLoading = false,
-    managersLoading = false,
 }) => {
-    const filterFieldMeta = [
-        { key: 'location', label: 'Location', value: location, options: locationOptions, onChange: onLocationChange },
-        { key: 'projectType', label: 'Project Type', value: projectType, options: projectTypeOptions, onChange: onProjectTypeChange },
-        { key: 'manager', label: 'Manager', value: manager, options: managerOptions, onChange: onManagerChange },
-    ];
-
     const appliedFilters = useMemo(() => {
-        return filterFieldMeta
-            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
-            .map(({ key, label, value, options }) => ({
-                key,
-                label,
-                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
-            }));
-    }, [location, projectType, manager, locationOptions, projectTypeOptions, managerOptions]);
+        const filters = [];
+        if (location && selectedLocationName) {
+            filters.push({
+ key: 'location_id',
+label: 'Location',
+value: selectedLocationName 
+});
+        }
+        if (projectType && selectedProjectTypeName) {
+            filters.push({
+ key: 'project_type',
+label: 'Project Type',
+value: selectedProjectTypeName 
+});
+        }
+        if (manager && selectedManagerName) {
+            filters.push({
+ key: 'manager_id',
+label: 'Manager',
+value: selectedManagerName 
+});
+        }
+        return filters;
+    }, [location, selectedLocationName, projectType, selectedProjectTypeName, manager, selectedManagerName]);
 
     const handleRemoveFilter = (key) => {
-        const field = filterFieldMeta.find((f) => f.key === key);
-        field?.onChange?.('');
+        if (key === 'location_id') onLocationChange('', null);
+        if (key === 'project_type') onProjectTypeChange('', null);
+        if (key === 'manager_id') onManagerChange('', null);
     };
 
     return (
@@ -61,6 +76,9 @@ const ProjectFilters = ({
                         onChange={(e) => onCompanyChange(e.target.value)}
                         placeholder="Select company..."
                         showIcon={false}
+                        isClearable={false}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
 
@@ -69,10 +87,13 @@ const ProjectFilters = ({
                         label="Location"
                         options={locationOptions}
                         value={location}
-                        onChange={(e) => onLocationChange(e.target.value)}
+                        onChange={(e, payload) => onLocationChange(e.target.value, payload)}
                         placeholder={utilsLoading ? 'Loading...' : 'All locations'}
                         showIcon={false}
                         disabled={!company || utilsLoading}
+                        valueKey="id"
+                        labelKey="location_name"
+                        initialLabel={selectedLocationName || undefined}
                     />
                 </Col>
 
@@ -81,10 +102,13 @@ const ProjectFilters = ({
                         label="Project Type"
                         options={projectTypeOptions}
                         value={projectType}
-                        onChange={(e) => onProjectTypeChange(e.target.value)}
+                        onChange={(e, payload) => onProjectTypeChange(e.target.value, payload)}
                         placeholder={utilsLoading ? 'Loading...' : 'All types'}
                         showIcon={false}
                         disabled={!company || utilsLoading}
+                        valueKey="id"
+                        labelKey="type_name"
+                        initialLabel={selectedProjectTypeName || undefined}
                     />
                 </Col>
 
@@ -93,44 +117,31 @@ const ProjectFilters = ({
                         label="Manager"
                         options={managerOptions}
                         value={manager}
-                        onChange={(e) => onManagerChange(e.target.value)}
-                        placeholder={!location ? 'Select location first' : managersLoading ? 'Loading...' : 'All managers'}
+                        onChange={(e, payload) => onManagerChange(e.target.value, payload)}
+                        placeholder={!location ? 'Select location first' : utilsLoading ? 'Loading...' : 'All managers'}
                         showIcon={false}
-                        disabled={!location || managersLoading}
+                        disabled={!location || utilsLoading}
+                        valueKey="employee_id"
+                        labelKey="{employee_full_name} ({employee_id})"
+                        initialLabel={selectedManagerName || undefined}
                     />
                 </Col>
             </Row>
 
             <Row className="mt-2">
-                <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-                    {canCreate && (
-                        <AppButton
-                            variant="primary"
-                            size="sm"
-                            style={{ height: 38 }}
-                            className="d-inline-flex align-items-center gap-1 text-nowrap"
-                            onClick={onCreateProject}
-                            disabled={!company}
-                        >
-                            <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Create Project
-                        </AppButton>
-                    )}
-
-                    <AppButton
-                        variant="outline-secondary"
-                        size="sm"
-                        style={{ height: 38 }}
-                        className="d-inline-flex align-items-center gap-1 text-nowrap"
-                        onClick={onResetFilters}
-                        disabled={activeFilterCount === 0}
-                    >
-                        <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-                    </AppButton>
-
-                    <ModelHistoryButton
-                        show={canAuditViewModel}
-                        onClick={onOpenHistory}
-                        style={{ height: 38 }}
+                <Col xs={12}>
+                    <FilterActionButtons
+                        showCreate={canCreate}
+                        onCreate={onCreateProject}
+                        createLabel="Create Project"
+                        createDisabled={!company}
+                        
+                        showReset={true}
+                        onReset={onResetFilters}
+                        resetDisabled={activeFilterCount === 0}
+                        
+                        showHistory={canAuditViewModel}
+                        onHistory={onOpenHistory}
                     />
                 </Col>
             </Row>

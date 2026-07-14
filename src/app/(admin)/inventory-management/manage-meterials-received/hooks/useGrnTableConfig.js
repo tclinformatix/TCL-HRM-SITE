@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
-export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
+export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -9,8 +9,9 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         label: 'GRN No',
         underlineOnHover: true,
         width: 140,
+        copyable: true,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
+          <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
           </div>
         ),
@@ -19,6 +20,7 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         key: 'po_no',
         label: 'PO No',
         width: 140,
+        copyable: true,
         render: (value) => (
           <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             {value || '—'}
@@ -107,39 +109,6 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
         label: 'Status',
         width: 140,
         align: 'center',
-        render: (value) => {
-          let bgVariant = 'secondary'
-          let labelText = value || '—'
-
-          if (value === 'PENDING_INSPECTION') {
-            bgVariant = 'info'
-            labelText = 'Pending Inspection'
-          } else if (value === 'INSPECTED') {
-            bgVariant = 'primary'
-            labelText = 'Inspected'
-          } else if (value === 'PENDING_APPROVAL') {
-            bgVariant = 'warning'
-            labelText = 'Pending Approval'
-          } else if (value === 'APPROVED') {
-            bgVariant = 'success'
-            labelText = 'Approved'
-          } else if (value === 'REJECTED') {
-            bgVariant = 'danger'
-            labelText = 'Rejected'
-          } else if (value === 'REVERSED') {
-            bgVariant = 'dark'
-            labelText = 'Reversed'
-          } else if (value === 'DRAFT') {
-            bgVariant = 'light text-dark border'
-            labelText = 'Draft'
-          }
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {labelText}
-            </Badge>
-          )
-        },
       },
     ],
     [],
@@ -149,29 +118,19 @@ export const useGrnTableConfig = ({ can, onView, onDelete, onHistory }) => {
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (row) => can.delete && row.status === 'DRAFT',
+        visibleWhen: (row) => row.status === 'DRAFT',
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.delete, can.auditView, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions, searchPlaceholder: 'search by grn no, po no...' }

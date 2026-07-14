@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { Form } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { createPortal } from 'react-dom'
+import useOpt from '@/hooks/useOpt'
 
 const UniversalSearchableDropdown = ({
   className = '',
@@ -38,6 +39,12 @@ const UniversalSearchableDropdown = ({
   isClearable = true,
   size = null,
   textAlign = 'left',
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore = null,
+  fetchOptions = null,
+  initialOption = null,
+  initialLabel = null,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -62,6 +69,103 @@ const UniversalSearchableDropdown = ({
   const [showAssigned, setShowAssigned] = useState('all')
   const [theme, setTheme] = useState('light')
   const [resolvedPortalTarget, setResolvedPortalTarget] = useState(null)
+  
+  const [localOptions, setLocalOptions] = useState([])
+  const [localLoading, setLocalLoading] = useState(false)
+  const [localLoadingMore, setLocalLoadingMore] = useState(false)
+  const [localPage, setLocalPage] = useState(1)
+  const [localHasMore, setLocalHasMore] = useState(false)
+  const searchTimer = useRef(null)
+  const isSelectingRef = useRef(false)
+  const lastSelectedRef = useRef(null)
+
+  const mappedOptions = useOpt(options, valueKey, labelKey)
+  const internalLocalOptions = useOpt(localOptions, valueKey, labelKey)
+
+  const mappedInitialOption = useMemo(() => {
+    if (initialOption) {
+      if (initialOption && typeof initialOption === 'object' && 'value' in initialOption && 'label' in initialOption) {
+        return {
+          value: String(initialOption.value ?? ''),
+          label: String(initialOption.label ?? ''),
+        }
+      }
+      const getVal = typeof valueKey === 'function' ? valueKey : (item) => item?.[valueKey || 'value']
+      const getLabel = typeof labelKey === 'function' ? labelKey : (item) => item?.[labelKey || 'label']
+      return {
+        value: String(getVal(initialOption) ?? ''),
+        label: String(getLabel(initialOption) ?? ''),
+      }
+    }
+    if (value && initialLabel) {
+      return {
+        value: String(value),
+        label: String(initialLabel),
+      }
+    }
+    return null
+  }, [initialOption, value, initialLabel, valueKey, labelKey])
+
+  const loadData = useCallback(async (search, page, append = false) => {
+    if (!fetchOptions) return
+    if (append) {
+      setLocalLoadingMore(true)
+    } else {
+      setLocalLoading(true)
+    }
+    try {
+      const res = await fetchOptions(search, page)
+      const newResults = res?.results || []
+      const hasNext = Boolean(res?.next)
+      
+      setLocalOptions(prev => {
+        if (append) {
+          const existingIds = new Set(prev.map(o => String(o[valueKey])))
+          const filteredNew = newResults.filter(o => !existingIds.has(String(o[valueKey])))
+          return [...prev, ...filteredNew]
+        }
+        return newResults
+      })
+      setLocalPage(page)
+      setLocalHasMore(hasNext)
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setLocalLoading(false)
+      setLocalLoadingMore(false)
+    }
+  }, [fetchOptions, valueKey])
+
+  // Trigger initial load when dropdown is opened
+  useEffect(() => {
+    if (isOpen && fetchOptions && localOptions.length === 0) {
+      loadData('', 1)
+    }
+  }, [isOpen, fetchOptions, loadData, localOptions.length])
+
+  // Reset local state when dropdown is closed
+  useEffect(() => {
+    if (!isOpen && fetchOptions) {
+      setLocalOptions([])
+      setLocalPage(1)
+      setLocalHasMore(false)
+      setSearchTerm('')
+    }
+  }, [isOpen, fetchOptions])
+
+  // Handle local searching
+  const handleLocalSearch = useCallback((term) => {
+    if (!fetchOptions) return
+    if (searchTimer.current) clearTimeout(searchTimer.current)
+    searchTimer.current = setTimeout(() => {
+      loadData(term, 1, false)
+    }, 300)
+  }, [fetchOptions, loadData])
+
+  const handleLocalLoadMore = useCallback(() => {
+    if (localLoadingMore || !localHasMore) return
+    loadData(searchTerm, localPage + 1, true)
+  }, [localLoadingMore, localHasMore, localPage, searchTerm, loadData])
 
   const isDarkTheme = theme === 'dark'
 
@@ -191,27 +295,67 @@ const UniversalSearchableDropdown = ({
 
   useEffect(() => {
     if (isMulti) {
-      setSelected(options.filter((opt) => value?.includes(opt[valueKey])))
+      const selectedVals = (selected || []).map(s => s.value?.toString()).sort().join(',')
+      const propVals = (value || []).map(v => v?.toString()).sort().join(',')
+      if (selectedVals === propVals) {
+        isSelectingRef.current = false
+        return
+      }
+    } else {
+      if (selected && selected.value?.toString() === value?.toString()) {
+        isSelectingRef.current = false
+        return
+      }
+      if (isSelectingRef.current && lastSelectedRef.current && lastSelectedRef.current.value?.toString() !== value?.toString()) {
+        return
+      }
+    }
+
+    const list = fetchOptions
+      ? [...internalLocalOptions, ...mappedOptions].filter(
+          (opt, idx, self) => self.findIndex((o) => o.value === opt.value) === idx
+        )
+      : mappedOptions
+    if (isMulti) {
+      setSelected(list.filter((opt) => value?.includes(opt.value)))
     } else {
       const hasSingleValue = value !== undefined && value !== null && value !== ''
       if (!hasSingleValue) {
         setSelected(null)
       } else {
-        setSelected(options.find((opt) => opt[valueKey]?.toString() === value?.toString()) || null)
+        let found = list.find((opt) => opt.value?.toString() === value?.toString())
+        if (!found && mappedInitialOption && mappedInitialOption.value?.toString() === value?.toString()) {
+          found = mappedInitialOption
+        }
+        if (!found && lastSelectedRef.current && lastSelectedRef.current.value?.toString() === value?.toString()) {
+          found = lastSelectedRef.current
+        }
+        setSelected(found || null)
       }
     }
-  }, [value, options, isMulti, valueKey])
-
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
+ 
   // ── Filtered options ───────────────────────────────────────────────────
-
+ 
   const filteredOptions = useMemo(() => {
-    // In server-search mode the `options` are already the backend-filtered
-    // (and possibly fuzzy) results, so we must NOT re-apply a local substring
-    // filter — that would hide typo-tolerant matches that lack the literal term.
-    let filtered = options.filter((opt) => {
-      if (serverSearch) return true
-      const labelText = opt[labelKey]?.toString().toLowerCase() || ''
-      const valText = opt[valueKey]?.toString().toLowerCase() || ''
+    const list = fetchOptions ? internalLocalOptions : mappedOptions
+    let finalOptions = [...list]
+    if (isMulti && fetchOptions && mappedOptions.length > 0) {
+      mappedOptions.forEach((opt) => {
+        if (value?.includes(opt.value) && !finalOptions.some(o => String(o.value) === String(opt.value))) {
+          finalOptions.unshift(opt)
+        }
+      })
+    }
+    if (mappedInitialOption && !finalOptions.some(opt => String(opt.value) === String(mappedInitialOption.value))) {
+      finalOptions.unshift(mappedInitialOption)
+    }
+    
+    let filtered = finalOptions.filter((opt) => {
+      if (serverSearch || fetchOptions) return true
+      const labelText = opt.label?.toString().toLowerCase() || ''
+      const valText = opt.value?.toString().toLowerCase() || ''
       if (!searchTerm) return true
       return searchByBothKeys
         ? labelText.includes(searchTerm.toLowerCase()) || valText.includes(searchTerm.toLowerCase())
@@ -221,56 +365,61 @@ const UniversalSearchableDropdown = ({
     if (showAssigned === 'unassigned') filtered = filtered.filter((opt) => !opt[assignedFilterKey])
 
     if (hidePlaceholderOption) {
-      filtered = filtered.filter((opt) => opt[valueKey] !== '' && opt[valueKey] !== null && opt[valueKey] !== undefined)
+      filtered = filtered.filter((opt) => opt.value !== '' && opt.value !== null && opt.value !== undefined)
     }
 
     if (hideSelectedOption && !isMulti && selected) {
-      filtered = filtered.filter((opt) => opt[valueKey]?.toString() !== selected[valueKey]?.toString())
+      filtered = filtered.filter((opt) => opt.value?.toString() !== selected.value?.toString())
     }
 
     return filtered
   }, [
-    options,
+    mappedOptions,
+    internalLocalOptions,
     searchTerm,
     showAssigned,
     searchByBothKeys,
     assignedFilterKey,
-    labelKey,
-    valueKey,
     isMulti,
     selected,
     hideSelectedOption,
     hidePlaceholderOption,
     serverSearch,
+    fetchOptions,
+    mappedInitialOption,
   ])
 
   // ── Handlers ───────────────────────────────────────────────────────────
 
   const handleSelect = (item) => {
     if (isMulti) {
-      const alreadySelected = selected.some((sel) => sel[valueKey] === item[valueKey])
-      const newSelected = alreadySelected ? selected.filter((sel) => sel[valueKey] !== item[valueKey]) : [...selected, item]
+      const alreadySelected = selected.some((sel) => sel.value === item.value)
+      const newSelected = alreadySelected ? selected.filter((sel) => sel.value !== item.value) : [...selected, item]
       setSelected(newSelected)
       emitChange(
-        newSelected.map((sel) => sel[valueKey]),
+        newSelected.map((sel) => sel.value),
         newSelected,
       )
     } else {
+      isSelectingRef.current = true
+      lastSelectedRef.current = item
       setSelected(item)
-      emitChange(item[valueKey], item)
+      emitChange(item.value, item)
       setIsOpen(false)
     }
   }
 
   const removeSelection = (item) => {
     if (isMulti) {
-      const updated = selected.filter((sel) => sel[valueKey] !== item[valueKey])
+      const updated = selected.filter((sel) => sel.value !== item.value)
       setSelected(updated)
       emitChange(
-        updated.map((sel) => sel[valueKey]),
+        updated.map((sel) => sel.value),
         updated,
       )
     } else {
+      isSelectingRef.current = false
+      lastSelectedRef.current = null
       setSelected(null)
       emitChange('', null)
     }
@@ -278,7 +427,7 @@ const UniversalSearchableDropdown = ({
 
   const getDisplayText = (item, truncate = false) => {
     if (!item) return ''
-    const baseText = showLabelAndValue ? `${item[labelKey]} (${item[valueKey]})` : item[labelKey]?.toString() || ''
+    const baseText = showLabelAndValue ? `${item.label} (${item.value})` : item.label?.toString() || ''
     if (truncate && truncateLength && typeof truncateLength === 'number' && baseText.length > truncateLength) {
       return baseText.substring(0, truncateLength) + '...'
     }
@@ -287,9 +436,9 @@ const UniversalSearchableDropdown = ({
 
   const isOptionSelected = (opt) => {
     if (isMulti) {
-      return selected?.some((sel) => sel[valueKey] === opt[valueKey])
+      return selected?.some((sel) => sel.value === opt.value)
     }
-    return selected && selected[valueKey]?.toString() === opt[valueKey]?.toString()
+    return selected && selected.value?.toString() === opt.value?.toString()
   }
 
   // ── Menu Content Component ────────────────────────────────────────────
@@ -316,7 +465,9 @@ const UniversalSearchableDropdown = ({
           onChange={(e) => {
             const val = e.target.value
             setSearchTerm(val)
-            if (typeof onSearchChange === 'function') {
+            if (fetchOptions) {
+              handleLocalSearch(val)
+            } else if (typeof onSearchChange === 'function') {
               onSearchChange(val)
             }
           }}
@@ -353,7 +504,9 @@ const UniversalSearchableDropdown = ({
             style={{ right: '10px', fontSize: '15px' }}
             onClick={() => {
               setSearchTerm('')
-              if (typeof onSearchChange === 'function') {
+              if (fetchOptions) {
+                handleLocalSearch('')
+              } else if (typeof onSearchChange === 'function') {
                 onSearchChange('')
               }
             }}
@@ -378,7 +531,7 @@ const UniversalSearchableDropdown = ({
 
   const optionsSection = (
     <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '4px' }}>
-      {loading ? (
+      {(fetchOptions ? localLoading : loading) ? (
         <div
           style={{
             padding: '12px',
@@ -398,62 +551,90 @@ const UniversalSearchableDropdown = ({
           {searchTerm ? 'No options found' : emptyPlaceholder || 'No options found'}
         </div>
       ) : (
-        filteredOptions.map((opt) => (
-          <button
-            key={opt[valueKey]}
-            type="button"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: textAlign === 'center' ? 'center' : 'flex-start',
-              width: '100%',
-              padding: size === 'sm' ? '6px 12px' : compact ? '8px 12px' : '8px 16px',
-              margin: '2px 0',
-              border: 'none',
-              backgroundColor: isOptionSelected(opt)
-                ? (isDarkTheme ? 'rgba(96, 75, 235, 0.25)' : 'rgba(96, 75, 235, 0.12)')
-                : 'transparent',
-              color: isOptionSelected(opt)
-                ? (isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)')
-                : (isDarkTheme ? '#dee2e6' : 'inherit'),
-              cursor: 'pointer',
-              fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
-              borderRadius: '6px',
-              fontWeight: isOptionSelected(opt) ? '600' : '500',
-            }}
-            onMouseEnter={(e) => {
-              if (!isOptionSelected(opt)) {
-                e.currentTarget.style.backgroundColor = isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.08)'
-                e.currentTarget.style.color = isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)'
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isOptionSelected(opt)) {
-                e.currentTarget.style.backgroundColor = 'transparent'
-                e.currentTarget.style.color = isDarkTheme ? '#dee2e6' : 'inherit'
-              }
-            }}
-            onClick={() => handleSelect(opt)}>
-            {showIcon && (
-              <div className="me-2">
-                <div
-                  className={`avatar-xs rounded-circle d-flex align-items-center justify-content-center ${isDarkTheme ? 'bg-secondary' : 'bg-light'}`}>
-                  <IconifyIcon icon={icon} className={`text-muted fs-12 ${isDarkTheme ? 'text-secondary' : ''}`} />
+        <>
+          {filteredOptions.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: textAlign === 'center' ? 'center' : 'flex-start',
+                width: '100%',
+                padding: size === 'sm' ? '6px 12px' : compact ? '8px 12px' : '8px 16px',
+                margin: '2px 0',
+                border: 'none',
+                backgroundColor: isOptionSelected(opt)
+                  ? (isDarkTheme ? 'rgba(96, 75, 235, 0.25)' : 'rgba(96, 75, 235, 0.12)')
+                  : 'transparent',
+                color: isOptionSelected(opt)
+                  ? (isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)')
+                  : (isDarkTheme ? '#dee2e6' : 'inherit'),
+                cursor: 'pointer',
+                fontSize: size === 'sm' ? '0.8125rem' : 'inherit',
+                borderRadius: '6px',
+                fontWeight: isOptionSelected(opt) ? '600' : '500',
+              }}
+              onMouseEnter={(e) => {
+                if (!isOptionSelected(opt)) {
+                  e.currentTarget.style.backgroundColor = isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.08)'
+                  e.currentTarget.style.color = isDarkTheme ? '#b8aeff' : 'var(--bs-primary, #604beb)'
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isOptionSelected(opt)) {
+                  e.currentTarget.style.backgroundColor = 'transparent'
+                  e.currentTarget.style.color = isDarkTheme ? '#dee2e6' : 'inherit'
+                }
+              }}
+              onClick={() => handleSelect(opt)}>
+              {showIcon && (
+                <div className="me-2">
+                  <div
+                     className={`avatar-xs rounded-circle d-flex align-items-center justify-content-center ${isDarkTheme ? 'bg-secondary' : 'bg-light'}`}>
+                    <IconifyIcon icon={icon} className={`text-muted fs-12 ${isDarkTheme ? 'text-secondary' : ''}`} />
+                  </div>
                 </div>
+              )}
+              <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start'} style={{ fontWeight: 'inherit' }}>
+                {getDisplayText(opt, false)}
               </div>
-            )}
-            <div className={textAlign === 'center' ? '' : 'flex-grow-1 text-start'} style={{ fontWeight: 'inherit' }}>
-              {getDisplayText(opt, false)}
+              {isOptionSelected(opt) && textAlign !== 'center' && (
+                <IconifyIcon 
+                  icon="solar:check-bold" 
+                  className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`} 
+                  style={{ color: isDarkTheme ? '#b8aeff' : 'inherit' }}
+                />
+              )}
+            </button>
+          ))}
+          {(fetchOptions ? localHasMore : hasMore) && (
+            <div className="p-1 text-center border-top mt-1" key="load-more-container">
+              <button
+                type="button"
+                className="btn btn-sm btn-link text-decoration-none w-100 py-1"
+                disabled={fetchOptions ? localLoadingMore : loadingMore}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (fetchOptions) {
+                    handleLocalLoadMore()
+                  } else if (typeof onLoadMore === 'function') {
+                    onLoadMore()
+                  }
+                }}
+                style={{ fontSize: '0.8125rem', color: 'var(--bs-primary, #604beb)', fontWeight: '600' }}>
+                {(fetchOptions ? localLoadingMore : loadingMore) ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    Loading...
+                  </>
+                ) : (
+                  'Load More...'
+                )}
+              </button>
             </div>
-            {isOptionSelected(opt) && textAlign !== 'center' && (
-              <IconifyIcon 
-                icon="solar:check-bold" 
-                className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`} 
-                style={{ color: isDarkTheme ? '#b8aeff' : 'inherit' }}
-              />
-            )}
-          </button>
-        ))
+          )}
+        </>
       )}
     </div>
   )
@@ -527,7 +708,7 @@ const UniversalSearchableDropdown = ({
           style={{ minWidth: 0, overflow: 'hidden' }}>
           {isMulti && selected?.length > 0 ? (
             selected.map((item) => (
-              <span key={item[valueKey]} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
+              <span key={item.value} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
                 {showIcon && <IconifyIcon icon={icon} className="fs-12" />}
                 {getDisplayText(item, true)}
                 {!disabled && (

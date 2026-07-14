@@ -123,6 +123,7 @@ export default function StrategicAlignmentCard({
             data={alignedGoals}
             columns={columns}
             actions={actions}
+            can={can}
             loading={goalsLoading}
             emptyText="No strategic goals aligned yet. Click 'Align Goal' to add one."
             bordered={true}

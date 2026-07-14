@@ -256,7 +256,6 @@ const AssetWorkLogPage = () => {
   )
 
   const { columns, actions } = useAssetWorkLogTableConfig({
-    can,
     onView: recordActions.handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
@@ -314,6 +313,7 @@ const AssetWorkLogPage = () => {
               data={logs}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by asset name, asset code, project name, operator name…"

@@ -480,7 +480,6 @@ const AssetDetailsPage = () => {
   )
 
   const { columns: workLogColumns, actions: workLogCustomActions } = useAssetWorkLogTableConfig({
-    can: workLogCan,
     onView: (log) => router.push(`/asset-management/asset-work-log/${log.id}?company=${asset?.company || ''}`),
     onDelete: (log) => {
       setSelectedWorkLog(log)
@@ -623,7 +622,6 @@ const AssetDetailsPage = () => {
   }, [selectedMeterReading, asset, meterReadingsPage, meterReadingsPageSize, meterReadingsSearch, fetchMeterReadings])
 
   const { columns: meterColumns, actions: rawMeterActions } = useAssetMeterReadingTableConfig({
-    can: meterCan,
     assets: asset ? [asset] : [],
     router,
     company: asset?.company || '',
@@ -794,7 +792,6 @@ const AssetDetailsPage = () => {
   }, [selectedFuelLog, asset, fuelLogsPage, fuelLogsPageSize, fuelLogsSearch, fetchFuelLogs])
 
   const { columns: fuelColumns, actions: rawFuelActions } = useAssetFuelLogTableConfig({
-    can: fuelCan,
     assets: asset ? [asset] : [],
     fuelTypes: fuelUtils?.fuel_type || {},
     router,
@@ -955,7 +952,6 @@ const AssetDetailsPage = () => {
   }, [selectedMaintPlan, asset, maintenancePlansPage, maintenancePlansPageSize, maintenancePlansSearch, fetchMaintenancePlans])
 
   const { columns: maintColumns, actions: rawMaintActions } = useAssetMaintenancePlanTableConfig({
-    can: maintCan,
     assets: asset ? [asset] : [],
     router,
     company: asset?.company || '',
@@ -1574,6 +1570,7 @@ const AssetDetailsPage = () => {
                 data={workLogs}
                 columns={workLogColumns}
                 actions={workLogCustomActions}
+                can={workLogCan}
                 pagination={{
                   currentPage: workLogsPagination.current_page,
                   totalPage: workLogsPagination.total_pages,
@@ -1621,6 +1618,7 @@ const AssetDetailsPage = () => {
                 data={meterReadings}
                 columns={meterColumns}
                 actions={meterCustomActions}
+                can={meterCan}
                 pagination={{
                   currentPage: meterReadingsPagination.current_page,
                   totalPage: meterReadingsPagination.total_pages,
@@ -1668,6 +1666,7 @@ const AssetDetailsPage = () => {
                 data={fuelLogs}
                 columns={fuelColumns}
                 actions={fuelCustomActions}
+                can={fuelCan}
                 pagination={{
                   currentPage: fuelLogsPagination.current_page,
                   totalPage: fuelLogsPagination.total_pages,
@@ -1715,6 +1714,7 @@ const AssetDetailsPage = () => {
                 data={maintenancePlans}
                 columns={maintColumns}
                 actions={maintCustomActions}
+                can={maintCan}
                 pagination={{
                   currentPage: maintenancePlansPagination.current_page,
                   totalPage: maintenancePlansPagination.total_pages,

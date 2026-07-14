@@ -213,7 +213,6 @@ const AllAssetRequestsPage = () => {
   }
 
   const { columns, actions } = useAllAssetRequestTableConfig({
-    can,
     onAssign: handleAssignOpen,
     onView: recordActions.handleView,
     onHistory: (row) => {
@@ -260,6 +259,7 @@ const AllAssetRequestsPage = () => {
               data={requests}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by status, category, sub category, asset code, asset name, location name, project code, custodian name…"

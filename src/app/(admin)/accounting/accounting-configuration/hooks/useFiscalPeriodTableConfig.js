@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import formatDate from '@/utils/formatDate';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 export const useFiscalPeriodTableConfig = ({
-    uiPermissions,
+    canUpdate,
+    canDelete,
+    canAuditView,
     submitting,
     utilityData,
     handleShowModal,
@@ -13,21 +15,21 @@ export const useFiscalPeriodTableConfig = ({
     const getStatusBadge = (fiscalPeriod) => {
         if (fiscalPeriod.status) {
             if (fiscalPeriod.status === 'CLOSED') {
-                return <Badge bg="secondary" className="fw-semibold">Closed</Badge>;
+                return <StatusBadge value="closed" status_display="Closed" />;
             }
             if (fiscalPeriod.status === 'OPEN') {
-                return <Badge bg="success" className="fw-semibold">Open</Badge>;
+                return <StatusBadge value="active" status_display="Open" />;
             }
-            return <Badge bg="info" className="fw-semibold">{fiscalPeriod.status}</Badge>;
+            return <StatusBadge value={fiscalPeriod.status} />;
         }
 
         if (fiscalPeriod.is_closed) {
-            return <Badge bg="secondary" className="fw-semibold">Closed</Badge>;
+            return <StatusBadge value="closed" status_display="Closed" />;
         }
         if (fiscalPeriod.is_active) {
-            return <Badge bg="success" className="fw-semibold">Active</Badge>;
+            return <StatusBadge value="active" status_display="Active" />;
         }
-        return <Badge bg="info" className="fw-semibold">Inactive</Badge>;
+        return <StatusBadge value="inactive" status_display="Inactive" />;
     };
 
     const columns = useMemo(() => [
@@ -82,39 +84,26 @@ export const useFiscalPeriodTableConfig = ({
     const actions = useMemo(() => [
         {
             key: 'view',
-            label: 'View Details',
-            icon: 'solar:eye-broken',
-            variant: 'soft-info',
             onClick: (record) => handleShowModal('view', record)
         },
         {
             key: 'edit',
-            label: 'Edit Fiscal Period',
-            icon: 'solar:pen-2-broken',
-            variant: 'soft-primary',
-            visibleWhen: (record) => uiPermissions.canUpdate && record.status !== 'CLOSED',
+            visibleWhen: (record) => canUpdate && record.status !== 'CLOSED',
             disabled: submitting,
             onClick: (record) => handleShowModal('edit', record)
         },
         {
             key: 'delete',
-            label: 'Delete Fiscal Period',
-            icon: 'solar:trash-bin-minimalistic-broken',
-            variant: 'soft-danger',
-            visibleWhen: (record) => uiPermissions.canDelete && record.status === 'CLOSED',
+            visibleWhen: (record) => canDelete && record.status === 'CLOSED',
             disabled: submitting,
             onClick: handleShowDeleteModal
         },
         {
             key: 'history',
-            label: 'View Edit History',
-            icon: 'solar:history-broken',
-            variant: 'soft-secondary',
-            visible: uiPermissions.canAuditView,
             disabled: submitting,
             onClick: handleShowRecordHistoryModal
         }
-    ], [uiPermissions, submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
+    ], [canUpdate, canDelete, submitting, handleShowModal, handleShowDeleteModal, handleShowRecordHistoryModal]);
 
     return { columns, actions };
 };

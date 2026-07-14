@@ -2,7 +2,6 @@
 
 import React, { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory }) => {
@@ -50,7 +49,6 @@ export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory 
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     [tasks]
@@ -60,30 +58,18 @@ export const useDelaysTableConfig = ({ can, edit, remove, tasks = [], onHistory 
     () => [
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        visible: can?.update,
         onClick: edit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: can?.update,
         onClick: remove,
       },
       {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can?.auditView,
         onClick: onHistory,
       },
     ],
-    [can?.update, can?.auditView, edit, remove, onHistory]
+    [edit, remove, onHistory]
   )
 
   return { columns, actions }

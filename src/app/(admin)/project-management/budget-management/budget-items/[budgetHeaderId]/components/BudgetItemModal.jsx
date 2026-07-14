@@ -271,7 +271,10 @@ const BudgetItemModal = ({
                 itemSubcategoryPk: selectedSubCategory,
             });
             setModalItems(data.items || []);
-            onCreated(String(created.id ?? created.pk));        // component selects → set('boq_item')
+            const createdId = String(created.id ?? created.pk);
+            const createdItem = (data.items || []).find(i => String(i.id) === createdId) ?? created;
+            setFormData(f => ({ ...f, boq_item: createdId, unit: createdItem?.base_uom ?? f.unit }));
+            onCreated(createdId);        // component selects → set('boq_item')
         } catch (err) {
             showToast(err.message || 'Failed to create item.', 'danger');
         } finally {

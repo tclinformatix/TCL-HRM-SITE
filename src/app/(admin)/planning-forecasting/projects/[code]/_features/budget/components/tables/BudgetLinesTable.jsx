@@ -28,6 +28,7 @@ export default function BudgetLinesTable({
       data={lines.results || []}
       columns={columns}
       actions={actions}
+      can={can}
       tableLoading={linesLoading}
       emptyText="No budget lines. Add lines, or load from BOQ / resource costs."
       showSerial={true}

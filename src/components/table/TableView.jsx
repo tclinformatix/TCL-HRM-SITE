@@ -5,8 +5,10 @@ import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import CopyButton from '@/components/ui/CopyButton'
-
 import StatusBadge from '@/components/ui/StatusBadge'
+import EditButton from '@/components/ui/buttons/EditButton'
+import DeleteButton from '@/components/ui/buttons/DeleteButton'
+import ViewButton from '@/components/ui/buttons/ViewButton'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ActionButton
@@ -71,17 +73,29 @@ const STANDARD_ACTIONS = {
     icon: 'solar:dollar-minimalistic-broken',
     variant: 'soft-info',
     title: 'Budget Management'
+  },
+  raiseForPo: {
+    label: 'Raise for PO',
+    icon: 'solar:file-send-broken',
+    variant: 'soft-primary',
+    title: 'Raise for PO'
+  },
+  clone: {
+    label: 'Clone',
+    icon: 'solar:copy-broken',
+    variant: 'soft-primary',
+    title: 'Clone'
   }
 }
 
-const ActionButton = memo(({ action, record }) => {
+const ActionButton = memo(({ action, record, can }) => {
   const standard = STANDARD_ACTIONS[action.key] || {}
 
   // Enforce standard styles for known keys to guarantee design consistency.
   // If action.key is not in STANDARD_ACTIONS, fall back to action properties.
-  const label = standard.label ?? action.label ?? ''
-  const icon = standard.icon ?? action.icon
-  const variant = standard.variant ?? action.variant ?? 'light'
+  const label = action.label ?? standard.label ?? ''
+  const icon = action.icon ?? standard.icon
+  const variant = action.variant ?? standard.variant ?? 'light'
 
   const {
     visible,
@@ -94,7 +108,35 @@ const ActionButton = memo(({ action, record }) => {
   const [clickedLoading, setClickedLoading] = useState(false)
 
   // 1. Global permission gate — if false, never render for any row
-  const globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
+  let globalVisible = true
+  if (visible !== undefined) {
+    globalVisible = typeof visible === 'function' ? visible(record) : visible !== false
+  } else if (can) {
+    if (action.key === 'edit') {
+      globalVisible = !!can.update
+    } else if (action.key === 'delete') {
+      globalVisible = !!can.delete
+    } else if (action.key === 'history') {
+      globalVisible = !!(can.auditView || can.auditViewModel)
+    } else if (action.key === 'view') {
+      globalVisible = !!can.view
+    } else if (action.key === 'submit') {
+      globalVisible = !!can.submit
+    } else if (action.key === 'raiseForPo') {
+      globalVisible = !!can.raiseForPo
+    } else if (action.key === 'acknowledge') {
+      globalVisible = !!can.acknowledge
+    } else if (action.key === 'resolve') {
+      globalVisible = !!can.resolve
+    } else if (action.key === 'assess') {
+      globalVisible = !!can.assess
+    } else if (action.key === 'close') {
+      globalVisible = !!can.close
+    } else if (action.key === 'clone') {
+      globalVisible = !!can.create
+    }
+  }
+
   if (!globalVisible) return null
 
   // 2. Per-row condition — if provided and returns false, hide for this row
@@ -109,7 +151,7 @@ const ActionButton = memo(({ action, record }) => {
 
   const isView = action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view'
 
-  const handleClick = (e) => {
+  const handleClick = () => {
     if (isDisabled) return
     if (isView) {
       setClickedLoading(true)
@@ -121,8 +163,25 @@ const ActionButton = memo(({ action, record }) => {
     onClick?.(record)
   }
 
-  return (
-    <span title={resolvedTitle} className="d-inline-block">
+  const commonProps = {
+    variant,
+    size: 'sm',
+    onClick: handleClick,
+    disabled: isDisabled,
+    loading: isLoading,
+    iconOnly: true,
+    style: { pointerEvents: isDisabled ? 'none' : 'auto' },
+  }
+
+  let renderedButton = null
+  if (action.key === 'edit') {
+    renderedButton = <EditButton {...commonProps} />
+  } else if (action.key === 'delete') {
+    renderedButton = <DeleteButton {...commonProps} />
+  } else if (action.key === 'view') {
+    renderedButton = <ViewButton {...commonProps} />
+  } else {
+    renderedButton = (
       <Button
         variant={variant}
         size="sm"
@@ -136,6 +195,12 @@ const ActionButton = memo(({ action, record }) => {
           icon && <IconifyIcon icon={icon} className="fs-18" />
         )}
       </Button>
+    )
+  }
+
+  return (
+    <span title={resolvedTitle} className="d-inline-block">
+      {renderedButton}
     </span>
   )
 })
@@ -167,6 +232,7 @@ const TableView = ({
    */
   footerCells = null,
   underlineColumn = '', // ← NEW: specify column key to underline on row hover
+  can = null, // ← NEW: pass can object for standard permission checking
 }) => {
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
@@ -250,7 +316,14 @@ const TableView = ({
             let cellContent
             if (typeof col.render === 'function') {
               cellContent = col.render(value, record)
-            } else if (col.key && (col.key.toLowerCase().endsWith('status') || col.key.toLowerCase() === 'status_display')) {
+            } else if (
+              col.key &&
+              (col.key.toLowerCase().endsWith('status') ||
+                col.key.toLowerCase() === 'status_display' ||
+                col.key.toLowerCase() === 'is_active' ||
+                col.key.toLowerCase() === 'active' ||
+                col.key.toLowerCase() === 'is_current')
+            ) {
               cellContent = <StatusBadge value={value} status_display={record?.status_display} />
             } else {
               cellContent = <span className="text-dark">{value ?? '—'}</span>
@@ -284,7 +357,7 @@ const TableView = ({
             <td style={{ whiteSpace: 'nowrap', width: 1 }} onClick={(e) => e.stopPropagation?.()}>
               <div className="d-flex gap-1 align-items-center justify-content-end">
                 {actions.map((action) => (
-                  <ActionButton key={action.key} action={action} record={record} />
+                  <ActionButton key={action.key} action={action} record={record} can={can} />
                 ))}
               </div>
             </td>

@@ -168,6 +168,7 @@ export default function DelaysTab({ scheduleId, can, triggerConfirm }) {
         data={rows}
         columns={columns}
         actions={actions}
+        can={can}
         tableLoading={loading}
         emptyText="No delay events."
         showSerial={false}

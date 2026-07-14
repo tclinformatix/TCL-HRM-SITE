@@ -1,6 +1,5 @@
 import React from 'react'
 import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**
  * A standardized button for opening model audit histories in filter sections.

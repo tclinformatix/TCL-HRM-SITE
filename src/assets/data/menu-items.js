@@ -803,10 +803,17 @@ export const MENU_ITEMS = [
         url: '/project-management/project',
         parentKey: 'project-management',
       },
+
       {
         key: 'project-works',
         label: 'Project Works',
         url: '/project-management/project-works',
+        parentKey: 'project-management',
+      },
+      {
+        key: 'project-signatory',
+        label: 'Project Signatory',
+        url: '/project-management/project-signatory',
         parentKey: 'project-management',
       },
       {
@@ -815,6 +822,7 @@ export const MENU_ITEMS = [
         url: '/project-management/boq-management',
         parentKey: 'project-management',
       },
+
       {
         key: 'boq-items',
         label: 'BOQ Items',
@@ -955,6 +963,13 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'project-budget',
+        label: 'Project Budget',
+        url: '/planning-forecasting/projects/:code/budget',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
         key: 'project-baseline',
         label: 'Project Baseline',
         url: '/planning-forecasting/projects/:code/baseline',
@@ -972,13 +987,6 @@ export const MENU_ITEMS = [
         key: 'project-schedule',
         label: 'Project Schedule',
         url: '/planning-forecasting/projects/:code/schedule',
-        parentKey: 'planning-forecasting',
-        hideInMenu: true,
-      },
-      {
-        key: 'project-budget',
-        label: 'Project Budget',
-        url: '/planning-forecasting/projects/:code/budget',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
@@ -1024,6 +1032,41 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
+      {
+        key: 'portfolio-hierarchy',
+        label: 'Portfolio Hierarchy',
+        url: '/inventory-management/portfolio-hierarchy',
+        parentKey: 'inventory-management',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-goals',
+        label: 'Portfolio Goals',
+        url: '/planning-forecasting/structure',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-business-units',
+        label: 'Portfolio Business Units',
+        url: '/planning-forecasting/portfolio-business-units',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-categories',
+        label: 'Portfolio Categories',
+        url: '/planning-forecasting/portfolio-categories',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'portfolio-templates',
+        label: 'Portfolio Templates',
+        url: '/planning-forecasting/portfolio-templates',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      }
     ],
   },
   {
@@ -1280,6 +1323,7 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+
     ],
   },
   {
@@ -1379,12 +1423,12 @@ export const MENU_ITEMS = [
         url: '/erp-signatory/erp-signatory-engine',
         parentKey: 'erp-signatory',
       },
-      {
-        key: 'erp-signatory-layers',
-        label: 'Layers',
-        url: '/erp-signatory/erp-signatory-layers',
-        parentKey: 'erp-signatory',
-      },
+      // {
+      //   key: 'erp-signatory-layers',
+      //   label: 'Layers',
+      //   url: '/erp-signatory/erp-signatory-layers',
+      //   parentKey: 'erp-signatory',
+      // },
     ],
   },
   {

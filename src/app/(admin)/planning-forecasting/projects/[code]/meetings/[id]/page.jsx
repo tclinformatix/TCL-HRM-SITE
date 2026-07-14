@@ -266,7 +266,7 @@ export default function MeetingDetailPage() {
 
                   <DetailsField label="Link" xl={8} lg={8} md={12} sm={12}>
                     {detail.link ? (
-                      <a href={detail.link} target="_blank" rel="noopener noreferrer" className="text-decoration-underline text-primary">
+                      <a href={detail.link} target="_blank" rel="noopener noreferrer" className="text-decoration-underline text-primary fs-13">
                         {detail.link}
                       </a>
                     ) : '—'}
@@ -319,6 +319,7 @@ export default function MeetingDetailPage() {
                         data={actionItems}
                         columns={actionItemColumns}
                         actions={actionItemActions}
+                        can={can}
                         emptyText="No action items registered for this meeting."
                         bordered
                         showSerial={false}

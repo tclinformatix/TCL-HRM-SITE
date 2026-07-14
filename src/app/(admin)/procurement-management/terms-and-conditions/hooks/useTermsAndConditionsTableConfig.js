@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 
-export const useTermsAndConditionsTableConfig = ({ can, onView, onDelete, onHistory }) => {
+export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -31,11 +30,6 @@ export const useTermsAndConditionsTableConfig = ({ can, onView, onDelete, onHist
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
       {
         key: 'created_at',
@@ -55,29 +49,18 @@ export const useTermsAndConditionsTableConfig = ({ can, onView, onDelete, onHist
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.delete, can.auditView, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions }

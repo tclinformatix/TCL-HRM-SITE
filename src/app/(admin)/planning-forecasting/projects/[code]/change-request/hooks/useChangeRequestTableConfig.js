@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 
-export const useChangeRequestTableConfig = ({ can, onView, onHistory }) => {
+export const useChangeRequestTableConfig = ({ onView, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -50,7 +49,6 @@ export const useChangeRequestTableConfig = ({ can, onView, onHistory }) => {
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => <StatusBadge value={value} />,
       },
     ],
     []
@@ -60,21 +58,14 @@ export const useChangeRequestTableConfig = ({ can, onView, onHistory }) => {
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.auditView, onView, onHistory]
+    [onView, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'search by title...' }

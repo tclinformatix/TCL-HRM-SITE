@@ -111,6 +111,7 @@ export default function ForecastTab({
             data={forecasts}
             columns={columns}
             actions={actions}
+            can={can}
             showSerial={false}
           />
         </>

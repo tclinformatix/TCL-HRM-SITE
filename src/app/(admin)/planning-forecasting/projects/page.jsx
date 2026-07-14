@@ -26,7 +26,7 @@ const ProjectsExplorerPage = () => {
   const [company, setCompany] = useState('')
 
   // 1. Fetch Module Permissions
-  const { loading: permissionsLoading } = useModulePermissions('planning-program')
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-program')
 
   // 2. Fetch Lookups (Utils)
   const {
@@ -141,6 +141,7 @@ const ProjectsExplorerPage = () => {
               data={projects}
               columns={columns}
               actions={actions}
+              can={can}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
               tableLoading={tableLoading}

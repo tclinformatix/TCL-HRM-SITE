@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 
 export const useItemTableConfig = ({
-  can,
   onView,
   onClone,
   onDelete,
@@ -176,11 +175,6 @@ export const useItemTableConfig = ({
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'danger'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [selectedIds, isAllSelected, onSelectAll, onSelectRow, company],
@@ -190,37 +184,23 @@ export const useItemTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View / Edit Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'clone',
-        label: 'Clone Item',
-        icon: 'solar:copy-broken',
-        variant: 'soft-primary',
-        visible: () => can.create,
         onClick: onClone,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (record) => can.delete && record?.is_active,
+        visibleWhen: (record) => record?.is_active,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.create, can.delete, can.auditView, onView, onClone, onDelete, onHistory],
+    [onView, onClone, onDelete, onHistory],
   )
 
   return { columns, actions, searchPlaceholder: 'search by name, sku...' }

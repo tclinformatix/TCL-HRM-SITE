@@ -142,7 +142,7 @@ const StatementDetailModal = ({ statementId, onHide, onChanged }) => {
                   <IconifyIcon icon="solar:file-text-broken" className="" />PDF
                 </Button>
                 <Button variant="soft-success" disabled={busy} onClick={() => exportStatement('xlsx')} title="Export Excel">
-                  <IconifyIcon icon="solar:file-download-broken" className="" />XLSX
+                  <IconifyIcon icon="solar:download-minimalistic-broken" className="" />XLSX
                 </Button>
               </Col>
             </Row>

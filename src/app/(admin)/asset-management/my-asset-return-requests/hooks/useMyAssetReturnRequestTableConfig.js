@@ -1,23 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
-
-const getStatusColor = (status) => {
-  switch (status?.toUpperCase()) {
-    case 'PENDING': return 'warning'
-    case 'APPROVED': return 'success'
-    case 'REJECTED': return 'danger'
-    default: return 'primary'
-  }
-}
-
-const formatStatus = (value) => {
-  if (!value) return '—'
-  return String(value)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase())
-}
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const formatDate = (date) => {
   if (!date) return '—'
@@ -25,7 +9,6 @@ const formatDate = (date) => {
 }
 
 export const useMyAssetReturnRequestTableConfig = ({
-  can,
   onDelete,
   onView,
   onHistory,
@@ -47,19 +30,7 @@ export const useMyAssetReturnRequestTableConfig = ({
         key: 'assignment_status',
         label: 'Assignment Status',
         align: 'center',
-        render: (_, row) => {
-          const val = row.assignment?.asset_assignment_status || '—'
-          const valUpper = val.toUpperCase()
-          let color = 'primary'
-          if (valUpper === 'ACTIVE' || valUpper === 'ASSIGNED') color = 'success'
-          else if (valUpper === 'RETURNED' || valUpper === 'COMPLETED') color = 'secondary'
-
-          return (
-            <Badge bg={color} className="fw-semibold px-2">
-              {val}
-            </Badge>
-          )
-        },
+        render: (_, row) => <StatusBadge value={row.assignment?.asset_assignment_status} />,
       },
       {
         key: 'assigned_from',
@@ -87,14 +58,6 @@ export const useMyAssetReturnRequestTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (value) => {
-          const color = getStatusColor(value)
-          return (
-            <Badge bg={color} className="fw-bold">
-              {formatStatus(value)}
-            </Badge>
-          )
-        },
       },
     ],
     [],
@@ -104,29 +67,19 @@ export const useMyAssetReturnRequestTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View Details',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: can.delete,
         visibleWhen: (row) => row.status?.toUpperCase() === 'PENDING',
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'Request History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
         onClick: onHistory,
       },
     ],
-    [can.delete, onDelete, onView, onHistory],
+    [onDelete, onView, onHistory],
   )
 
   return { columns, actions }

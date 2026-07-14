@@ -74,7 +74,10 @@ const AssetSubCategorySignatoryPage = () => {
     fetchUtils,
     {
       companies: [],
-      categories: { default: [], deps: [company] },
+      categories: {
+        default: [],
+        deps: [company],
+      },
     },
     {
       companyId: company,
@@ -94,7 +97,6 @@ const AssetSubCategorySignatoryPage = () => {
     patchUrl,
     activeFilters,
     handleFilterChange,
-    handleClearFilters: handleResetFilter,
     handleCompanyChange,
   } = useModuleFilters({
     selectedCompany: company,
@@ -107,7 +109,13 @@ const AssetSubCategorySignatoryPage = () => {
   // Intercept category change to clear sub category from URL
   const handleCategoryFilterChange = useCallback(
     (value) => {
-      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      patchUrl(
+        {
+          category_id: value,
+          page: '1',
+        },
+        ['sub_category_id']
+      )
     },
     [patchUrl]
   )
@@ -158,6 +166,7 @@ const AssetSubCategorySignatoryPage = () => {
     apiError,
     setApiError,
     fetchList: fetchLayers,
+    setDataList: setLayers,
   } = useFetchList(fetchListFn, {
     errorMessage: 'Failed to fetch signatory layers.',
   })
@@ -166,8 +175,10 @@ const AssetSubCategorySignatoryPage = () => {
   useEffect(() => {
     if (company && activeFilters.category_id && activeFilters.sub_category_id && !initLoading) {
       fetchLayers(company, pageNo, pageSize, activeFilters)
+    } else if (!initLoading) {
+      setLayers([])
     }
-  }, [company, pageNo, pageSize, activeFilters, fetchLayers, initLoading])
+  }, [company, pageNo, pageSize, activeFilters, fetchLayers, initLoading, setLayers])
 
   // ── Record actions setup ──────────────────────────────────────────────────
   const recordActions = useRecordActions({
@@ -237,7 +248,6 @@ const AssetSubCategorySignatoryPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetSubCategorySignatoryTableConfig({
-    can,
     onView: handleView,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.modelHistoryModal.show,
@@ -280,11 +290,10 @@ const AssetSubCategorySignatoryPage = () => {
               data={layers}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
-              onPageChange={(p) => patchUrl({ page: String(p) })}
               onRowClick={handleView}
               rowClassName="entity-list-row cursor-pointer"
               emptyText={

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
-export const useQcTableConfig = ({ can, onView, onHistory }) => {
+export const useQcTableConfig = ({ onView, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -84,26 +84,6 @@ export const useQcTableConfig = ({ can, onView, onHistory }) => {
         label: 'Status',
         width: 120,
         align: 'center',
-        render: (value, record) => {
-          let bgVariant = 'secondary'
-          const labelText = record.status_display || value || '—'
-
-          if (value === 'DRAFT') {
-            bgVariant = 'light text-dark border'
-          } else if (value === 'PENDING_APPROVAL') {
-            bgVariant = 'warning'
-          } else if (value === 'APPROVED') {
-            bgVariant = 'success'
-          } else if (value === 'REJECTED') {
-            bgVariant = 'danger'
-          }
-
-          return (
-            <Badge bg={bgVariant} className="fw-semibold">
-              {labelText}
-            </Badge>
-          )
-        },
       },
     ],
     []
@@ -113,21 +93,14 @@ export const useQcTableConfig = ({ can, onView, onHistory }) => {
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.canAuditView,
         onClick: onHistory,
       },
     ],
-    [can.canAuditView, onView, onHistory]
+    [onView, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'search by qc no, grn no...' }

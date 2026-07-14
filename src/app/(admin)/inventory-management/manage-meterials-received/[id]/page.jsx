@@ -298,17 +298,34 @@ const GrnDetailsPage = () => {
                   {statusLabel}
                 </Badge>
               </DetailsField>
-              <DetailsField label="Purchase Order" value={details?.po_no} fontMonospace />
+              <DetailsField label="Purchase Order">
+                <a
+                  href={`/procurement-management/purchase-order/${details?.po || details?.purchase_order || details?.po_id}?company=${searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-monospace text-primary fw-semibold fs-13"
+                  title="Click to view Purchase Order Details"
+                >
+                  {details?.po_no || '—'}
+                </a>
+              </DetailsField>
               <DetailsField label="Supplier" value={details?.supplier_name} />
               <DetailsField label="Warehouse">
-                <span className="text-dark fs-13 fw-semibold">
-                    {details?.warehouse_name || '—'}
-                    {details?.warehouse_code && (
-                      <small className="d-block text-muted fw-normal">
-                        {details.warehouse_code}
-                      </small>
-                    )}
-                  </span>
+                <a
+                  href={`/inventory-management/warehouse-management/${details?.warehouse_pk || details?.warehouse}?company=${searchParams.get('company') || ''}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                  style={{ whiteSpace: 'normal' }}
+                  title="Click to view Warehouse Details"
+                >
+                  {details?.warehouse_name || '—'}
+                  {details?.warehouse_code && (
+                    <small className="d-block font-monospace text-primary">
+                      {details.warehouse_code}
+                    </small>
+                  )}
+                </a>
               </DetailsField>
               <DetailsField label="Challan Number" value={details?.challan_no} />
               <DetailsField label="Receive Date" value={details?.receive_date ? new Date(details.receive_date).toLocaleDateString('en-GB') : '—'} fontMonospace />

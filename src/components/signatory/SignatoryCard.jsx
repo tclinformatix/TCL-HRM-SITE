@@ -147,7 +147,7 @@ const SignatoryCard = ({
             <div className="d-flex align-items-center gap-2">
               <span className="fw-medium d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
-                Signatories
+                Signatory Approval
               </span>
               <Button 
                 variant="soft-secondary" 

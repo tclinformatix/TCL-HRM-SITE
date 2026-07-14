@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import { useModal } from '@/hooks/useModalView'
 import { useModulePermissions } from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
@@ -137,7 +136,6 @@ const SupplierQuotationsPage = () => {
   )
 
   const { columns, actions } = useSupplierQuotationTableConfig({
-    can,
     setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
@@ -179,6 +177,7 @@ const SupplierQuotationsPage = () => {
               data={quotations}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by Quotation No, Requisition No, Status…"

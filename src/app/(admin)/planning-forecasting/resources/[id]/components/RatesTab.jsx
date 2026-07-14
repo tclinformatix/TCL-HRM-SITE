@@ -127,6 +127,7 @@ export default function RatesTab({ resourceId, companyId, can }) {
         data={rates}
         columns={columns}
         actions={actions}
+        can={can}
         showSerial={false}
         emptyText="No rates defined."
       />

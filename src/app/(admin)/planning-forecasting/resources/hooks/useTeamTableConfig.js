@@ -31,11 +31,6 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete,
         key: 'is_active',
         label: 'Active',
         align: 'center',
-        render: (v) => (
-          <Badge bg={v ? 'success' : 'secondary'} className="fw-semibold">
-            {v ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     []
@@ -45,9 +40,6 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete,
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
@@ -55,35 +47,23 @@ export const useTeamTableConfig = ({ can, onView, onAddMember, onEdit, onDelete,
         label: 'Add Member',
         icon: 'solar:user-plus-broken',
         variant: 'soft-primary',
-        visible: () => can.update,
+        visible: can.update,
         onClick: onAddMember,
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-warning',
-        visible: () => can.update,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.update, can.delete, can.auditView, onView, onAddMember, onEdit, onDelete, onHistory]
+    [can.update, onView, onAddMember, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'Search teams by name...' }

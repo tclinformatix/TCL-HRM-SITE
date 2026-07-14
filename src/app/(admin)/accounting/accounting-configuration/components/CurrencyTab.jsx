@@ -190,12 +190,23 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
     };
 
     const { columns, actions } = useCurrencyTableConfig({
-        uiPermissions,
+        canUpdate: uiPermissions.canUpdate,
+        canDelete: uiPermissions.canDelete,
+        canAuditView: uiPermissions.canAuditView,
         submitting,
         handleShowModal,
         handleShowDeleteModal,
         handleShowRecordHistoryModal
     });
+
+    const tablePermissions = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
 
     return (
         <>
@@ -207,7 +218,7 @@ const CurrencyTab = ({ uiPermissions, showAlert, companyId, companyOptions = [],
                 searchTerm={searchTerm}
                 onSearchChange={setSearchTerm}
                 onClearSearch={() => setSearchTerm('')}
-                uiPermissions={uiPermissions}
+                can={tablePermissions}
                 submitting={submitting}
                 onAddClick={() => handleShowModal('create')}
                 onHistoryClick={handleShowHistoryModal}

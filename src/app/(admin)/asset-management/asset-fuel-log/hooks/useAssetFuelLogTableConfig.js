@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 
 export const useAssetFuelLogTableConfig = ({
-  can,
   assets = [],
   fuelTypes = {},
   router,
@@ -112,30 +111,19 @@ export const useAssetFuelLogTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-minimalistic-broken',
-        variant: 'soft-danger',
-        visible: (log) => can.delete && log?.can_delete === true,
+        visibleWhen: (log) => log?.can_delete === true,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.auditView, can.delete, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions }

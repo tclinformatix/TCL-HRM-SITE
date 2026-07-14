@@ -154,7 +154,6 @@ const AssetMeterReadingPage = () => {
 
   // Table Columns & Actions
   const { columns, actions } = useAssetMeterReadingTableConfig({
-    can,
     assets: assets,
     router,
     company,
@@ -205,6 +204,7 @@ const AssetMeterReadingPage = () => {
               data={readings}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by asset code, meter type…"

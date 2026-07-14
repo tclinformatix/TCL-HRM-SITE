@@ -50,14 +50,10 @@ export const useForecastTableConfig = ({
     () => [
       {
         key: 'history',
-        label: 'View Forecast Audit History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => openHistory(() => forecastApi.history(record.id), `Forecast History: ${record.as_of_date}`),
       },
     ],
-    [can.auditView, openHistory, forecastApi]
+    [openHistory, forecastApi]
   )
 
   return { columns, actions }

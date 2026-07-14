@@ -177,7 +177,7 @@ const ManualReconcileSection = ({ companyId, bankAccount, uiPermissions }) => {
     setPass,
     unreconcile,
     busy,
-    can,
+    canUpdate: can.update,
   })
 
   if (!companyId) {

@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 
-export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }) => {
+export const useUomConversionTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -69,11 +68,6 @@ export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }
         label: 'Status',
         align: 'center',
         width: 100,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [],
@@ -83,29 +77,18 @@ export const useUomConversionTableConfig = ({ can, onView, onDelete, onHistory }
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.delete, can.auditView, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions, searchPlaceholder: 'search by uom name...' }

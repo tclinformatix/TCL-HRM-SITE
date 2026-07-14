@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useResponsesTableConfig = ({
   can,
@@ -92,51 +91,33 @@ export const useResponsesTableConfig = ({
         label: 'Approval Status',
         width: '130px',
         align: 'center',
-        render: (val) => <StatusBadge value={val} />,
       },
       {
         key: 'status',
         label: 'Status',
         width: '110px',
         align: 'center',
-        render: (val) => <StatusBadge value={val} />,
       },
     ],
     [utilsData, getOwnerLabel]
   )
 
   const actions = useMemo(
-    () => {
-      const list = []
-      list.push({
+    () => [
+      {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-primary',
-        visible: true,
         onClick: onView,
-      })
-      if (can?.delete) {
-        list.push({
-          key: 'delete',
-          label: 'Delete',
-          icon: 'solar:trash-bin-trash-broken',
-          variant: 'soft-danger',
-          visible: true,
-          onClick: onDelete,
-        })
-      }
-      list.push({
+      },
+      {
+        key: 'delete',
+        onClick: onDelete,
+      },
+      {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can?.auditView,
         onClick: onHistory,
-      })
-      return list
-    },
-    [can?.delete, can?.auditView, onView, onDelete, onHistory]
+      },
+    ],
+    [onView, onDelete, onHistory]
   )
 
   return { columns, actions }

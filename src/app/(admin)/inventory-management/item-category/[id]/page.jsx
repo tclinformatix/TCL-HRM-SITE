@@ -8,7 +8,6 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { itemCategoryApi } from '../utils/itemCategoryApi'
 import { showToast } from '@/utils/toast'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -271,7 +270,6 @@ const ItemCategoryDetailsPage = () => {
   }
 
   const { columns: rawSubCategoryColumns, actions: subCategoryActions } = useItemSubCategoryTableConfig({
-    can: { delete: false, auditView: false },
     onView: (row) => {
       const defaultCompany = details?.company || searchParams.get('company') || ''
       router.push(`/inventory-management/item-sub-category/${row.id}?company=${defaultCompany}&from=item-category&source_id=${categoryId}`)
@@ -284,7 +282,6 @@ const ItemCategoryDetailsPage = () => {
   )
 
   const { columns: rawItemColumns, actions: itemActions } = useItemTableConfig({
-    can: { create: false, delete: false, auditView: false },
     onView: (row) => {
       const defaultCompany = details?.company || searchParams.get('company') || ''
       router.push(`/inventory-management/item/${row.id}?company=${defaultCompany}`)
@@ -444,6 +441,7 @@ const ItemCategoryDetailsPage = () => {
               data={paginatedSubcategories}
               columns={subCategoryColumns}
               actions={subCategoryActions}
+              can={{ delete: false, auditView: false, view: true }}
               searchPlaceholder="search by name..."
               pagination={subPagination}
               tableLoading={subcategoriesLoading}
@@ -484,6 +482,7 @@ const ItemCategoryDetailsPage = () => {
               data={paginatedItems}
               columns={itemColumns}
               actions={itemActions}
+              can={{ create: false, delete: false, auditView: false, view: true }}
               searchPlaceholder="search by name, sku..."
               pagination={itemPagination}
               tableLoading={itemsLoading}

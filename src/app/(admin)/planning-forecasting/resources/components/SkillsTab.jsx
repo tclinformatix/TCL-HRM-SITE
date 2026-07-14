@@ -151,6 +151,7 @@ const SkillsTab = ({ companyId, can }) => {
         data={skills}
         columns={columns}
         actions={actions}
+        can={activeCan}
         searchPlaceholder={searchPlaceholder}
         pagination={pagination}
         tableLoading={tableLoading}

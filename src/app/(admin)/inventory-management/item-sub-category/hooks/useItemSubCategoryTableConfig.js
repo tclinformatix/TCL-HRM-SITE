@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory }) => {
+export const useItemSubCategoryTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
       {
@@ -53,29 +53,19 @@ export const useItemSubCategoryTableConfig = ({ can, onView, onDelete, onHistory
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: (record) => can.delete && record?.is_active,
+        visibleWhen: (record) => record?.is_active,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.delete, can.auditView, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions, searchPlaceholder: 'search by subcategory name, code...' }

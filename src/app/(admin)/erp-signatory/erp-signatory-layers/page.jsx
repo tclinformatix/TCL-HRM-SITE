@@ -293,7 +293,6 @@ const SignatoryLayersPage = () => {
     }, [companies, handleClearFilters, onCompanyChange]);
 
     const { columns, actions } = useSignatoryLayerTableConfig({
-        can,
         openView,
         openEdit,
         setSelectedLayer,
@@ -340,6 +339,7 @@ const SignatoryLayersPage = () => {
                     data={itemsList}
                     columns={columns}
                     actions={actions}
+                    can={can}
                     pagination={pagination}
                     tableLoading={tableLoading}
                     searchPlaceholder="Search by Name…"

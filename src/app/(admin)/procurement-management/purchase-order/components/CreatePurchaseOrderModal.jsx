@@ -749,7 +749,7 @@ const CreatePurchaseOrderModal = ({
                           onChange={(e) => setSupplierId(e.target.value)}
                           placeholder="Select Supplier..."
                           showIcon={false}
-                          required={creationType === 'direct'}
+                          required
                           disabled={submitting}
                           truncateLength={28}
                         />

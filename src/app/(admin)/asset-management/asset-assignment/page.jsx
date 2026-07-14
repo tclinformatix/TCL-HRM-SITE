@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
+import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -23,6 +24,7 @@ import { useAssetAssignmentTableConfig } from './hooks/useAssetAssignmentTableCo
 const FEATURE_NAME = 'asset-assignment'
 
 const AssetAssignmentPage = () => {
+  const router = useRouter()
   // 1. Permissions
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
@@ -172,7 +174,6 @@ const AssetAssignmentPage = () => {
   )
 
   const { columns, actions } = useAssetAssignmentTableConfig({
-    can,
     company,
     removeModal: recordActions.deleteConfirmModal,
     recordHistoryModal: recordActions.recordHistoryModal,
@@ -231,6 +232,7 @@ const AssetAssignmentPage = () => {
               data={assignments}
               columns={columns}
               actions={actions}
+              can={can}
               pagination={pagination}
               tableLoading={tableLoading}
               searchPlaceholder="Search by requester id, requester name, asset code, asset name, location name, project code, project code, operator id, operator name…"

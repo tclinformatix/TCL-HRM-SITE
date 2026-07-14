@@ -1,9 +1,12 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import { fmt, STATUS_COLORS } from '../utils/helper'
+import { fmt } from '../utils/helper'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useChequeTableConfig = ({
-  uiPermissions,
+  canUpdate,
+  canExport,
+  canAuditView,
   actionLoading,
   setDetailId,
   openPrint,
@@ -75,15 +78,16 @@ export const useChequeTableConfig = ({
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v, r) => {
-          const baseLabel = r.status_display || r.status || '';
-          const formatted = baseLabel.charAt(0).toUpperCase() + baseLabel.slice(1).toLowerCase();
-          return (
-            <Badge bg={STATUS_COLORS[r.status] || 'secondary'} className="fw-semibold">
-              {formatted}{r.is_post_dated ? ' · PDC' : ''}
-            </Badge>
-          )
-        }
+        render: (v, r) => (
+          <div className="d-flex align-items-center justify-content-center gap-1.5">
+            <StatusBadge value={v} status_display={r.status_display} />
+            {r.is_post_dated && (
+              <Badge bg="secondary-subtle" className="text-secondary border border-secondary-subtle px-1.5 py-1">
+                PDC
+              </Badge>
+            )}
+          </div>
+        )
       },
     ],
     []
@@ -93,10 +97,6 @@ export const useChequeTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-secondary',
-        visible: true,
         onClick: (r) => setDetailId(r.id),
       },
       {
@@ -104,16 +104,13 @@ export const useChequeTableConfig = ({
         label: 'Print',
         icon: 'solar:printer-broken',
         variant: 'soft-info',
-        visible: uiPermissions.canExport,
+        visible: canExport,
         visibleWhen: (r) => r.direction === 'ISSUED' && r.status !== 'CANCELLED',
         onClick: (r) => openPrint(r),
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-primary',
-        visibleWhen: (r) => uiPermissions.canUpdate && isEditable(r),
+        visibleWhen: (r) => canUpdate && isEditable(r),
         onClick: (r) => openEdit(r),
       },
       {
@@ -121,7 +118,7 @@ export const useChequeTableConfig = ({
         label: 'Issue',
         icon: 'solar:arrow-right-up-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && r.status === 'DRAFT',
+        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.status === 'DRAFT',
         onClick: (r) => handleAction(r, { key: 'issue', label: 'Issue' }),
       },
       {
@@ -129,7 +126,7 @@ export const useChequeTableConfig = ({
         label: 'Cancel',
         icon: 'solar:close-circle-broken',
         variant: 'soft-secondary',
-        visibleWhen: (r) => uiPermissions.canUpdate && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
+        visibleWhen: (r) => canUpdate && ((r.direction === 'ISSUED' && r.status === 'DRAFT') || (r.direction === 'RECEIVED' && r.status === 'RECEIVED')),
         onClick: (r) => handleAction(r, { key: 'cancel', label: 'Cancel', needs: 'reason' }),
       },
       {
@@ -137,7 +134,7 @@ export const useChequeTableConfig = ({
         label: 'Present',
         icon: 'solar:hand-money-broken',
         variant: 'soft-info',
-        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && r.status === 'ISSUED',
+        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.status === 'ISSUED',
         onClick: (r) => handleAction(r, { key: 'present', label: 'Present' }),
       },
       {
@@ -145,7 +142,7 @@ export const useChequeTableConfig = ({
         label: 'Stop',
         icon: 'solar:forbidden-circle-broken',
         variant: 'soft-dark',
-        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && ['ISSUED', 'PRESENTED'].includes(r.status),
+        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && ['ISSUED', 'PRESENTED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'stop', label: 'Stop', needs: 'reason' }),
       },
       {
@@ -153,7 +150,7 @@ export const useChequeTableConfig = ({
         label: 'Post PDC',
         icon: 'solar:calendar-mark-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
+        visibleWhen: (r) => canUpdate && r.direction === 'ISSUED' && r.is_post_dated && ['DRAFT', 'ISSUED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'postDuePdc', label: 'Post PDC' }),
       },
       {
@@ -161,7 +158,7 @@ export const useChequeTableConfig = ({
         label: 'Deposit',
         icon: 'solar:download-minimalistic-broken',
         variant: 'soft-info',
-        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
+        visibleWhen: (r) => canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
         onClick: (r) => handleAction(r, { key: 'deposit', label: 'Deposit' }),
       },
       {
@@ -169,7 +166,7 @@ export const useChequeTableConfig = ({
         label: 'Post Receipt',
         icon: 'solar:bill-check-broken',
         variant: 'soft-primary',
-        visibleWhen: (r) => uiPermissions.canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
+        visibleWhen: (r) => canUpdate && r.direction === 'RECEIVED' && r.status === 'RECEIVED',
         onClick: (r) => handleAction(r, { key: 'receivePost', label: 'Post Receipt' }),
       },
       {
@@ -177,7 +174,7 @@ export const useChequeTableConfig = ({
         label: 'Clear',
         icon: 'solar:check-circle-broken',
         variant: 'soft-success',
-        visibleWhen: (r) => uiPermissions.canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
+        visibleWhen: (r) => canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'clear', label: 'Clear', needs: 'clear' }),
       },
       {
@@ -185,19 +182,15 @@ export const useChequeTableConfig = ({
         label: 'Bounce',
         icon: 'solar:bell-bing-broken',
         variant: 'soft-danger',
-        visibleWhen: (r) => uiPermissions.canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
+        visibleWhen: (r) => canUpdate && ['ISSUED', 'PRESENTED', 'RECEIVED', 'DEPOSITED'].includes(r.status),
         onClick: (r) => handleAction(r, { key: 'bounce', label: 'Bounce', needs: 'bounce' }),
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: uiPermissions.canAuditView,
         onClick: (r) => handleShowRecordHistory(r),
       },
     ],
-    [uiPermissions, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
+    [canUpdate, canExport, canAuditView, setDetailId, openPrint, openEdit, isEditable, handleAction, handleShowRecordHistory]
   )
 
   const actions = useMemo(() => {

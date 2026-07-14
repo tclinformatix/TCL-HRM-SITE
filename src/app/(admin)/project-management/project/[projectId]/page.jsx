@@ -2,8 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Alert, Col, Row } from 'react-bootstrap';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Col, Row } from 'react-bootstrap';
 import PageTitle from '@/components/ui/PageTitle';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -11,6 +10,9 @@ import { useModulePermissions } from '@/hooks/useModulePermissions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { projectApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
+import AppButton from '@/components/ui/AppButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import useModuleUtils from '@/hooks/useModuleUtils';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection from './components/WorksSection';
@@ -27,6 +29,10 @@ const ProjectWorksPage = () => {
 
     const { loading: projectPermissionsLoading, can: canProject } = useModulePermissions('project', [
         'view', 'update', 'delete', 'audit-view', 'audit-view-model',
+    ]);
+
+    const { loading: signatoryPermissionsLoading, can: canSignatory } = useModulePermissions('project-signatory', [
+        'view',
     ]);
 
     const uiPermissions = useMemo(() => ({
@@ -50,10 +56,6 @@ const ProjectWorksPage = () => {
         manager: '',
     });
 
-    const [locations, setLocations] = useState([]);
-    const [managers, setManagers] = useState([]);
-    const [locationsLoading, setLocationsLoading] = useState(false);
-    const [managersLoading, setManagersLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     // ── Alert ─────────────────────────────────────────────────────────────────
@@ -99,41 +101,45 @@ const ProjectWorksPage = () => {
         }
     }, [data]);
 
-    // Load locations based on company ID
-    useEffect(() => {
-        if (!data) return;
-        const companyId = data.project_type?.company?.id;
-        if (companyId) {
-            setLocationsLoading(true);
-            projectApi.getUtils({ companyId })
-                .then(utils => {
-                    setLocations(utils.location || []);
-                })
-                .catch(() => setLocations([]))
-                .finally(() => setLocationsLoading(false));
-        }
-    }, [data]);
+    const companyId = data?.project_type?.company?.id || '';
 
-    // Load managers based on location selection
-    useEffect(() => {
-        const companyId = data?.project_type?.company?.id;
-        const locationId = formData.project_location;
-        if (companyId && locationId) {
-            setManagersLoading(true);
-            projectApi.getUtils({ companyId, location_id: locationId })
-                .then(utils => {
-                    setManagers(utils.employees || []);
+    const {
+        fetchLocation,
+        fetchEmployees: fetchManagers,
+    } = useModuleUtils(
+        projectApi.getUtils,
+        {
+            location: {
+                paginated: true,
+                default: [],
+                deps: [companyId],
+                singularKey: 'location',
+                searchParam: 'location_search',
+            },
+            employees: {
+                paginated: true,
+                default: [],
+                deps: [companyId, formData.project_location],
+                singularKey: 'employee',
+                searchParam: 'employee_search',
+                extraParams: () => ({
+                    location_id: formData.project_location || undefined,
                 })
-                .catch(() => setManagers([]))
-                .finally(() => setManagersLoading(false));
-        } else {
-            setManagers([]);
+            },
+        },
+        {
+            companyId,
+            useParamsObject: true,
+            skipMount: true,
         }
-    }, [data?.project_type?.company?.id, formData.project_location]);
+    );
 
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => {
-            const updated = { ...prev, [key]: value };
+            const updated = {
+ ...prev,
+[key]: value 
+};
             if (key === 'project_location') {
                 updated.manager = '';
             }
@@ -187,7 +193,7 @@ const ProjectWorksPage = () => {
     const progress = total > 0 ? Math.round((done / total) * 100) : 0;
 
     // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permissionsLoading || projectPermissionsLoading) {
+    if (permissionsLoading || projectPermissionsLoading || signatoryPermissionsLoading) {
         return <LoadingComponent subName="Project Management" title="Project Details" message="Checking Permissions…" />;
     }
 
@@ -225,6 +231,19 @@ const ProjectWorksPage = () => {
                             onCancelEdit={handleCancelEdit}
                             submitting={submitting}
                             saveDisabled={!formData.project_name.trim()}
+                            extraActions={
+                                canSignatory?.view && (
+                                    <AppButton
+                                        variant="soft-info"
+                                        size="sm"
+                                        className="d-inline-flex align-items-center text-nowrap gap-1"
+                                        onClick={() => router.push(`/project-management/project-signatory?company=${data?.project_type?.company?.id}&project=${data?.project_code}`)}
+                                    >
+                                        <IconifyIcon icon="solar:user-speak-broken" />
+                                        <span>Project Signatory</span>
+                                    </AppButton>
+                                )
+                            }
                         />
 
                         <Row>
@@ -234,10 +253,8 @@ const ProjectWorksPage = () => {
                                     isEditing={isEditing}
                                     formData={formData}
                                     onChange={handleFormChange}
-                                    locations={locations}
-                                    managers={managers}
-                                    locationsLoading={locationsLoading}
-                                    managersLoading={managersLoading}
+                                    fetchLocation={fetchLocation}
+                                    fetchManagers={fetchManagers}
                                 />
                                 <WorksSection
                                     uiPermissions={uiPermissions}

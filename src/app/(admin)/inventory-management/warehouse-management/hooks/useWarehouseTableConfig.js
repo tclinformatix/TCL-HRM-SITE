@@ -1,9 +1,21 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import CopyButton from '@/components/ui/CopyButton'
 
-export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) => {
+export const useWarehouseTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
     () => [
+      {
+        key: 'code',
+        label: 'Warehouse Code',
+        width: 120,
+        copyable: true,
+        render: (value, record) => (
+          <div className="text-wrap text-secondary cursor-pointer font-monospace fs-14" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+            {record.code || '—'}
+          </div>
+        ),
+      },
       {
         key: 'name',
         label: 'Warehouse Name',
@@ -12,16 +24,6 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         render: (value) => (
           <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
             {value || '—'}
-          </div>
-        ),
-      },
-      {
-        key: 'code',
-        label: 'Warehouse Code',
-        width: 120,
-        render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
-            {record.code || '—'}
           </div>
         ),
       },
@@ -40,15 +42,14 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         label: 'Project',
         width: 180,
         render: (value, record) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            {value ? (
-              <>
-                <span className="fw-semibold text-dark d-block">{record.project_code || ''}</span>
-                <span>{value}</span>
-              </>
-            ) : (
-              '—'
-            )}
+          <div className="d-flex flex-column" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+            <span className="text-dark fw-medium d-block text-wrap">{value || ''}</span>
+            <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
+              {record.project_code || '—'}
+              {record.project_code && (
+                <CopyButton text={String(record.project_code)} label="Project Code" />
+              )}
+            </small>
           </div>
         ),
       },
@@ -88,11 +89,6 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
         label: 'Status',
         align: 'center',
         width: 80,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [],
@@ -102,29 +98,18 @@ export const useWarehouseTableConfig = ({ can, onView, onDelete, onHistory }) =>
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
         onClick: onView,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.delete, can.auditView, onView, onDelete, onHistory],
+    [onView, onDelete, onHistory],
   )
 
   return { columns, actions, searchPlaceholder: 'search by name, code...' }

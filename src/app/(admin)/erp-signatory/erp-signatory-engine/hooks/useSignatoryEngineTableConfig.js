@@ -1,12 +1,9 @@
 import { useMemo } from "react";
 
 export const useSignatoryEngineTableConfig = ({
-    can,
-    fetchRecordDetails,
-    setModalMode,
-    setShowModal,
-    setShowDeleteModal,
-    handleShowRecordHistoryModal,
+    onView,
+    onDelete,
+    onHistory,
 }) => {
     // ── Column definitions ────────────────────────────────────────────────────
     const columns = useMemo(() => [
@@ -14,16 +11,8 @@ export const useSignatoryEngineTableConfig = ({
             key:    "name",
             label:  "Name",
             underlineOnHover: true,
-            render: (value, record) => (
-                <span 
-                    className="fw-medium text-dark cursor-pointer"
-                    onClick={(e) => {
-                        e.stopPropagation()
-                        fetchRecordDetails(record.id, record.company); 
-                        setModalMode("view"); 
-                        setShowModal(true);
-                    }}
-                >
+            render: (value) => (
+                <span className="fw-medium text-dark">
                     {value || "—"}
                 </span>
             )
@@ -42,53 +31,26 @@ export const useSignatoryEngineTableConfig = ({
                 <span className="text-muted">{value ?? "All Companies"}</span>
             ),
         }
-    ], [fetchRecordDetails, setModalMode, setShowModal]);
+    ], []);
 
     // ── Action definitions ────────────────────────────────────────────────────
     const actions = useMemo(() => [
         {
             key:     "view",
-            label:   "View",
-            icon:    "solar:eye-broken",
-            variant: "soft-info",
-            onClick: (record) => { 
-                fetchRecordDetails(record.id, record.company); 
-                setModalMode("view"); 
-                setShowModal(true); 
-            },
-        },
-        {
-            key:     "edit",
-            label:   "Edit",
-            icon:    "solar:pen-2-broken",
-            variant: "soft-primary",
-            visible: () => can.update,
-            onClick: (record) => { 
-                fetchRecordDetails(record.id, record.company); 
-                setModalMode("edit"); 
-                setShowModal(true); 
-            },
+            onClick: onView,
         },
         {
             key:     "delete",
-            label:   "Delete",
-            icon:    "solar:trash-bin-minimalistic-broken",
-            variant: "soft-danger",
-            visible: () => can.delete,
-            onClick: (record) => { 
-                fetchRecordDetails(record.id, record.company); 
-                setShowDeleteModal(true); 
-            },
+            onClick: onDelete,
         },
         {
-            key:     "audit",
-            label:   "Audit History",
-            icon:    "solar:history-broken",
-            variant: "soft-secondary",
-            visible: () => can.auditView,
-            onClick: (record) => handleShowRecordHistoryModal(record),
+            key:     "history",
+            onClick: onHistory,
         },
-    ], [can, fetchRecordDetails, setModalMode, setShowModal, setShowDeleteModal, handleShowRecordHistoryModal]);
+    ], [onView, onDelete, onHistory]);
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };

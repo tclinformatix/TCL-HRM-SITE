@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
+import CopyButton from '@/components/ui/CopyButton'
 
 export const useSupplierQuotationTableConfig = ({
-  can,
   setSelectedRecord,
   recordHistory,
   onView,
@@ -15,8 +15,9 @@ export const useSupplierQuotationTableConfig = ({
         label: 'Quotation No',
         width: '240px',
         underlineOnHover: true,
+        copyable: true,
         render: (value) => (
-          <span className="fw-semibold font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
+          <span className="text-secondary font-monospace fs-14 text-wrap text-break d-block" style={{ width: '240px' }}>
             {value ?? '—'}
           </span>
         ),
@@ -37,7 +38,12 @@ export const useSupplierQuotationTableConfig = ({
         render: (value, row) => (
           <div className="d-flex flex-column">
             <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
-            <small className="text-muted">{row.supplier_code || '—'}</small>
+            <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
+              {row.supplier_code || '—'}
+              {row.supplier_code && (
+                <CopyButton text={String(row.supplier_code)} label="Supplier Code" />
+              )}
+            </small>
           </div>
         ),
       },
@@ -92,27 +98,19 @@ export const useSupplierQuotationTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-info',
-        visible: true,
         onClick: (record) => {
           onView(record)
         },
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can.auditView,
         onClick: (record) => {
           setSelectedRecord(record)
           recordHistory.show()
         },
       },
     ],
-    [can.auditView, recordHistory, setSelectedRecord, onView],
+    [recordHistory, setSelectedRecord, onView],
   )
 
   return { columns, actions }

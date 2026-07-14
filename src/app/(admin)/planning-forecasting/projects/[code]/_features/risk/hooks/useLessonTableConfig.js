@@ -73,38 +73,22 @@ export const useLessonTableConfig = ({
     () => [
       {
         key: 'view',
-        label: 'View',
-        icon: 'solar:eye-broken',
-        variant: 'soft-primary',
-        visible: can?.view,
         onClick: onView,
       },
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-2-broken',
-        variant: 'soft-secondary',
-        visible: can?.update,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: can?.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: can?.auditView,
         onClick: onHistory,
       },
     ],
-    [can?.view, can?.update, can?.delete, can?.auditView, onView, onEdit, onDelete, onHistory]
+    [onView, onEdit, onDelete, onHistory]
   )
 
   return { columns, actions }

@@ -508,25 +508,43 @@ const RequisitionDetailsPage = () => {
 
                 <DetailsField label="From Store">
                   {requisition.from_store_name ? (
-                    <span className="text-dark fs-13 fw-semibold">
+                    <a
+                      href={`/inventory-management/warehouse-management/${requisition.from_store}?company=${requisition.company_id || searchParams.get('company') || searchParams.get('company_id') || ''}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                      style={{ whiteSpace: 'normal' }}
+                      title="Click to view From Store Details"
+                    >
                       {requisition.from_store_name}
-                      <small className="d-block text-muted fw-normal">
-                        {requisition.from_store_code}
-                        {requisition.from_store_type && ` · ${requisition.from_store_type}`}
-                      </small>
-                    </span>
+                      <span>
+                        <span className="font-monospace text-primary">{requisition.from_store_code || '—'}</span>
+                        {requisition.from_store_type && (
+                          <small className="text-muted fw-normal"> · {requisition.from_store_type}</small>
+                        )}
+                      </span>
+                    </a>
                   ) : '—'}
                 </DetailsField>
 
                 <DetailsField label="To Store">
                   {requisition.to_store_name ? (
-                    <span className="text-dark fs-13 fw-semibold">
+                    <a
+                      href={`/inventory-management/warehouse-management/${requisition.to_store}?company=${requisition.company_id || searchParams.get('company') || searchParams.get('company_id') || ''}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+                      style={{ whiteSpace: 'normal' }}
+                      title="Click to view To Store Details"
+                    >
                       {requisition.to_store_name}
-                      <small className="d-block text-muted fw-normal">
-                        {requisition.to_store_code}
-                        {requisition.to_store_type && ` · ${requisition.to_store_type}`}
-                      </small>
-                    </span>
+                      <span>
+                        <span className="font-monospace text-primary">{requisition.to_store_code || '—'}</span>
+                        {requisition.to_store_type && (
+                          <small className="text-muted fw-normal"> · {requisition.to_store_type}</small>
+                        )}
+                      </span>
+                    </a>
                   ) : '—'}
                 </DetailsField>
 

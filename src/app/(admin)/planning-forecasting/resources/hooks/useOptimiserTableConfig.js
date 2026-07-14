@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
-import StatusBadge from '@/components/planning/StatusBadge'
 
 export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
   const columns = useMemo(
@@ -49,7 +48,6 @@ export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
         key: 'status',
         label: 'Status',
         align: 'center',
-        render: (v) => <StatusBadge value={v} />,
       },
     ],
     []
@@ -62,7 +60,7 @@ export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
         label: 'Accept',
         icon: 'solar:check-circle-broken',
         variant: 'soft-success',
-        visible: () => can.update,
+        visible: can.update,
         visibleWhen: (r) => r.status !== 'accepted',
         onClick: onAccept,
       },
@@ -71,7 +69,7 @@ export const useOptimiserTableConfig = ({ can, onAccept, onDismiss }) => {
         label: 'Dismiss',
         icon: 'solar:close-circle-broken',
         variant: 'soft-danger',
-        visible: () => can.update,
+        visible: can.update,
         visibleWhen: (r) => r.status !== 'dismissed',
         onClick: onDismiss,
       },

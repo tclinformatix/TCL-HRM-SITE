@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Card, CardBody, CardHeader, Badge, Collapse } from 'react-bootstrap'
 import { usePathname } from 'next/navigation'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import TableView from '@/components/table/TableView'
 import TableSearch from '@/components/table/TableSearch'
 import PaginationBar from '@/components/table/PaginationBar'
@@ -47,13 +48,17 @@ const SmartTableSection = ({
   columns = [],
   actions = [],
   searchPlaceholder = 'Search...',
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+    currentPage: 1,
+    totalPage: 1,
+    totalRecords: 0,
+  },
   tableLoading = false,
   searchText = '',
   onSearchChange,
   pageSize = 20,
-  onPageSizeChange = () => { },
-  onPageChange = () => { },
+  onPageSizeChange,
+  onPageChange,
   company = '',
   onRowClick = () => { },
   emptyText = 'No records found.',
@@ -72,9 +77,20 @@ const SmartTableSection = ({
   collapsible = false,
   defaultCollapsed = true,
   hideSubHeader = false,
+  can = null, // ← NEW: pass can object for standard permission checking
 }) => {
   const [isCollapsed, setIsCollapsed] = useState(collapsible ? defaultCollapsed : false)
   const pathname = usePathname()
+  const patchUrl = useUrlFilter()
+
+  const handlePageChange = onPageChange || ((p) => patchUrl({ page: String(p) }))
+  const handlePageSizeChange =
+    onPageSizeChange ||
+    ((size) =>
+      patchUrl({
+        page_size: String(size),
+        page: '1',
+      }))
 
   const defaultLabel = (() => {
     // 1. Try to find the label from MENU_ITEMS matching the current pathname
@@ -117,109 +133,146 @@ const SmartTableSection = ({
 
   const displayLabel = label || title || defaultLabel
 
+  // The top header only takes over as the collapsible control when there are
+  // headerActions to show alongside the arrow. Otherwise the sub-header row
+  // (title/search) becomes the collapsible control.
+  const topHeaderIsCollapsible = collapsible && !!headerActions
+  const subHeaderIsCollapsible = collapsible && !headerActions
+
+  const toggleCollapsed = () => setIsCollapsed((prev) => !prev)
+
+  const arrowButton = (
+    <AppButton
+      variant="soft-secondary"
+      size="sm"
+      className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
+      onClick={(e) => {
+        e.stopPropagation()
+        toggleCollapsed()
+      }}
+      style={{
+        width: 24,
+        height: 24,
+      }}
+    >
+      <IconifyIcon
+        icon={isCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
+        className="fs-16"
+      />
+    </AppButton>
+  )
+
+  const titleBlock = (
+    <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
+      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
+      {displayLabel}
+      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}</Badge>
+      {titleBadge !== undefined && titleBadge !== null && (
+        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
+          {titleBadge}
+        </Badge>
+      )}
+    </span>
+  )
+
+  const subHeader = !hideSubHeader && (
+    <CardHeader
+      className={`py-2 border-bottom bg-transparent ${subHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}
+      onClick={subHeaderIsCollapsible ? toggleCollapsed : undefined}
+    >
+      <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <div className="d-flex align-items-center gap-3 flex-wrap">
+          {subHeaderIsCollapsible && arrowButton}
+          {company && titleBlock}
+          {bulkActionsSection}
+        </div>
+
+        {onSearchChange && !(subHeaderIsCollapsible && isCollapsed) && (
+          <div className="d-flex align-items-center gap-2">
+            {searchActions}
+
+            <TableSearch
+              value={searchText}
+              onChange={onSearchChange}
+              placeholder={searchPlaceholder}
+              disabled={!company}
+              width={searchWidth}
+            />
+          </div>
+        )}
+      </div>
+    </CardHeader>
+  )
+
+  const cardBody = (
+    <CardBody className="p-3">
+      <div className="w-100 overflow-hidden">
+        <TableView
+          data={data}
+          columns={columns}
+          actions={actions}
+          loading={tableLoading}
+          emptyText={!company ? selectCompanyText : emptyText}
+          onRowClick={onRowClick}
+          rowClassName="entity-list-row"
+          showSerial={showSerial}
+          striped={striped}
+          bordered={bordered}
+          can={can}
+        />
+      </div>
+
+      {company && !tableLoading && data.length > 0 && (
+        <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <small className="text-muted">
+            Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
+            <span className="fw-semibold text-dark">{pagination.totalPage}</span>
+          </small>
+          <PaginationBar
+            info={pagination}
+            onPage={handlePageChange}
+            pageSize={pageSize}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        </div>
+      )}
+    </CardBody>
+  )
+
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
-      {(headerActions || collapsible) && (
+      {headerActions && (
         <CardHeader
-          className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${collapsible ? 'cursor-pointer select-none' : ''}`}
-          onClick={collapsible ? () => setIsCollapsed(!isCollapsed) : undefined}
+          className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}
+          onClick={topHeaderIsCollapsible ? toggleCollapsed : undefined}
         >
-          <div className="d-flex align-items-center justify-content-end flex-wrap gap-2">
+          <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div className="d-flex align-items-center gap-2">
-              {headerActions && <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>}
-              {collapsible && (
-                <AppButton
-                  variant="soft-secondary"
-                  size="sm"
-                  className="p-1 border-0 shadow-none d-flex align-items-center justify-content-center"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setIsCollapsed(!isCollapsed)
-                  }}
-                  style={{ width: 24, height: 24 }}
-                >
-                  <IconifyIcon
-                    icon={isCollapsed ? 'solar:alt-arrow-down-linear' : 'solar:alt-arrow-up-linear'}
-                    className="fs-16"
-                  />
-                </AppButton>
-              )}
+              {topHeaderIsCollapsible && isCollapsed && titleBlock}
+            </div>
+            <div className="d-flex align-items-center gap-2">
+              <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>
+              {topHeaderIsCollapsible && arrowButton}
             </div>
           </div>
         </CardHeader>
       )}
 
-      <Collapse in={!isCollapsed}>
-        <div>
-          {!hideSubHeader && (
-            <CardHeader className="py-2 border-bottom bg-transparent">
-              <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-                <div className="d-flex align-items-center gap-3 flex-wrap">
-                  {company && (
-                    <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
-                      {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
-                      {displayLabel}
-                      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{pagination.totalRecords} record{pagination.totalRecords !== 1 ? 's' : ''}</Badge>
-                      {titleBadge !== undefined && titleBadge !== null && (
-                        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                          {titleBadge}
-                        </Badge>
-                      )}
-                    </span>
-                  )}
-                  {bulkActionsSection}
-                </div>
-
-                {onSearchChange && (
-                  <div className="d-flex align-items-center gap-2">
-                    {searchActions}
-
-                    <TableSearch
-                      value={searchText}
-                      onChange={onSearchChange}
-                      placeholder={searchPlaceholder}
-                      disabled={!company}
-                      width={searchWidth}
-                    />
-                  </div>
-                )}
-              </div>
-            </CardHeader>
-          )}
-
-          <CardBody className="p-3">
-            <div className="w-100 overflow-hidden">
-              <TableView
-                data={data}
-                columns={columns}
-                actions={actions}
-                loading={tableLoading}
-                emptyText={!company ? selectCompanyText : emptyText}
-                onRowClick={onRowClick}
-                rowClassName="entity-list-row"
-                showSerial={showSerial}
-                striped={striped}
-                bordered={bordered}
-              />
-            </div>
-
-            {company && !tableLoading && data.length > 0 && (
-              <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                <small className="text-muted">
-                  Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-                  <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-                </small>
-                <PaginationBar
-                  info={pagination}
-                  onPage={onPageChange}
-                  pageSize={pageSize}
-                  onPageSizeChange={onPageSizeChange}
-                />
-              </div>
-            )}
-          </CardBody>
-        </div>
-      </Collapse>
+      {subHeaderIsCollapsible ? (
+        <>
+          {subHeader}
+          <Collapse in={!isCollapsed}>
+            <div>{cardBody}</div>
+          </Collapse>
+        </>
+      ) : (
+        <Collapse in={!isCollapsed}>
+          <div>
+            {subHeader}
+            {cardBody}
+          </div>
+        </Collapse>
+      )}
     </Card>
   )
 }

@@ -1,9 +1,7 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 
 export const useBatchTableConfig = ({
-  can,
   onEdit,
   onDelete,
   onHistory,
@@ -61,11 +59,6 @@ export const useBatchTableConfig = ({
         label: 'Status',
         align: 'center',
         width: 120,
-        render: (value) => (
-          <Badge bg={value ? 'success' : 'secondary'} className="fw-semibold uppercase fs-11">
-            {value ? 'Active' : 'Inactive'}
-          </Badge>
-        ),
       },
     ],
     [hideItemColumn]
@@ -75,30 +68,18 @@ export const useBatchTableConfig = ({
     () => [
       {
         key: 'edit',
-        label: 'Edit',
-        icon: 'solar:pen-broken',
-        variant: 'soft-primary',
-        visible: () => can.update,
         onClick: onEdit,
       },
       {
         key: 'delete',
-        label: 'Delete',
-        icon: 'solar:trash-bin-trash-broken',
-        variant: 'soft-danger',
-        visible: () => can.delete,
         onClick: onDelete,
       },
       {
         key: 'history',
-        label: 'View History',
-        icon: 'solar:history-broken',
-        variant: 'soft-secondary',
-        visible: () => can.auditView,
         onClick: onHistory,
       },
     ],
-    [can.update, can.delete, can.auditView, onEdit, onDelete, onHistory]
+    [onEdit, onDelete, onHistory]
   )
 
   return { columns, actions, searchPlaceholder: 'search by item name, item sku' }

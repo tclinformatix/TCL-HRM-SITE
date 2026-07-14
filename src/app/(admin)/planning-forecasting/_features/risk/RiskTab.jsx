@@ -393,6 +393,7 @@ const ResponsesModal = ({ show, onHide, risk, can, projectCode }) => {
                 data={rows}
                 columns={columns}
                 actions={actions}
+                can={can}
                 emptyText="No responses registered for this risk."
                 bordered
                 showSerial={false}
