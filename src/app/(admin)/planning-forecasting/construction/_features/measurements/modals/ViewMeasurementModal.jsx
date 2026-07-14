@@ -6,7 +6,7 @@ import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import { measurementApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
-import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 const ViewMeasurementModal = ({ show, onHide, measurementId, details: prefetchedDetails }) => {
   const [details, setDetails] = useState(null)
@@ -78,7 +78,10 @@ const ViewMeasurementModal = ({ show, onHide, measurementId, details: prefetched
 
             {/* Scope / Location details */}
             <div>
-              <h6 className="fw-semibold text-muted text-uppercase mb-3" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>
+              <h6 className="fw-semibold text-muted text-uppercase mb-3" style={{
+ fontSize: '0.75rem',
+letterSpacing: '0.05em' 
+}}>
                 Scope & Location
               </h6>
               <Row className="g-3">
@@ -116,7 +119,10 @@ const ViewMeasurementModal = ({ show, onHide, measurementId, details: prefetched
 
             {/* Quantities & Financials */}
             <div>
-              <h6 className="fw-semibold text-muted text-uppercase mb-3" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>
+              <h6 className="fw-semibold text-muted text-uppercase mb-3" style={{
+ fontSize: '0.75rem',
+letterSpacing: '0.05em' 
+}}>
                 Quantities & Measured Value
               </h6>
               <Table responsive bordered hover className="align-middle mb-0">
@@ -145,7 +151,10 @@ const ViewMeasurementModal = ({ show, onHide, measurementId, details: prefetched
 
             {/* Audit Logs */}
             <div className="bg-light-subtle border p-3 rounded">
-              <h6 className="fw-semibold text-muted text-uppercase mb-2" style={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>
+              <h6 className="fw-semibold text-muted text-uppercase mb-2" style={{
+ fontSize: '0.75rem',
+letterSpacing: '0.05em' 
+}}>
                 Record Metadata
               </h6>
               <Row className="g-2 text-muted small">
@@ -187,11 +196,12 @@ const ViewMeasurementModal = ({ show, onHide, measurementId, details: prefetched
         )}
       </Modal.Body>
 
-      <Modal.Footer className="bg-light py-2">
-        <AppButton variant="light" onClick={onHide}>
-          Close
-        </AppButton>
-      </Modal.Footer>
+      <ModalFooter
+        showSubmit={false}
+        cancelLabel="Close"
+        onCancel={onHide}
+        cancelVariant="light"
+      />
     </Modal>
   )
 }
