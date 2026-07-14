@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 
-export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerify, can, staticUtils }) => {
+export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerify, onView, can, staticUtils }) => {
   const columns = useMemo(() => [
     {
       key: 'measurement_no',
@@ -67,6 +67,14 @@ export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerif
 
   const actions = useMemo(() => [
     {
+      key: 'view',
+      label: 'View',
+      icon: 'solar:eye-broken',
+      variant: 'soft-info',
+      title: 'View Details',
+      onClick: onView,
+    },
+    {
       key: 'verify',
       label: 'Verify',
       icon: 'solar:check-read-broken',
@@ -90,7 +98,7 @@ export const useMeasurementTableConfig = ({ onEdit, onDelete, onHistory, onVerif
       key: 'history',
       onClick: onHistory,
     },
-  ], [onEdit, onDelete, onHistory, onVerify, can])
+  ], [onEdit, onDelete, onHistory, onVerify, onView, can])
 
   return {
     columns,

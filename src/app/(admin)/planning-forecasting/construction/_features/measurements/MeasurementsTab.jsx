@@ -17,6 +17,8 @@ import MeasurementFilters from './components/MeasurementFilters'
 import MeasurementStats from './components/MeasurementStats'
 import useMeasurementTableConfig from './hooks/useMeasurementTableConfig'
 import CreateEditMeasurementModal from './modals/CreateEditMeasurementModal'
+import ViewMeasurementModal from './modals/ViewMeasurementModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const MeasurementsTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-measurement', [
@@ -178,6 +180,12 @@ const MeasurementsTab = ({ companyId }) => {
   const createEditModal = useModal()
   const [editingId, setEditingId] = useState(null)
 
+  const viewModal = useModal()
+  const [viewingId, setViewingId] = useState(null)
+
+  const [verifyingRecord, setVerifyingRecord] = useState(null)
+  const [verifyingSubmitting, setVerifyingSubmitting] = useState(false)
+
   const handleEdit = (row) => {
     setEditingId(row.id)
     createEditModal.show()
@@ -188,13 +196,27 @@ const MeasurementsTab = ({ companyId }) => {
     createEditModal.show()
   }
 
-  const verify = async (row) => {
+  const handleView = (row) => {
+    setViewingId(row.id)
+    viewModal.show()
+  }
+
+  const handleVerifyRequest = (row) => {
+    setVerifyingRecord(row)
+  }
+
+  const confirmVerify = async () => {
+    if (!verifyingRecord) return
+    setVerifyingSubmitting(true)
     try {
-      await measurementApi.verify(row.id)
+      await measurementApi.verify(verifyingRecord.id)
       showToast('Measurement verified — physical % pushed to schedule.', 'success')
+      setVerifyingRecord(null)
       load()
     } catch (err) {
       showToast(err.message || 'Verify failed.', 'danger')
+    } finally {
+      setVerifyingSubmitting(false)
     }
   }
 
@@ -202,7 +224,8 @@ const MeasurementsTab = ({ companyId }) => {
     onEdit: handleEdit,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-    onVerify: verify,
+    onVerify: handleVerifyRequest,
+    onView: handleView,
     can,
     staticUtils,
   })
@@ -259,6 +282,8 @@ const MeasurementsTab = ({ companyId }) => {
         onRowClick={(row) => {
           if (row.status === 'draft' && can.update) {
             handleEdit(row)
+          } else {
+            handleView(row)
           }
         }}
       />
@@ -269,6 +294,23 @@ const MeasurementsTab = ({ companyId }) => {
         project={activeFilters.project_code}
         measurementId={editingId}
         onSaved={load}
+      />
+
+      <ViewMeasurementModal
+        show={viewModal.open}
+        onHide={viewModal.hide}
+        measurementId={viewingId}
+      />
+
+      <ActionConfirmModal
+        show={!!verifyingRecord}
+        onHide={() => setVerifyingRecord(null)}
+        onConfirm={confirmVerify}
+        actionName="Verify"
+        variant="success"
+        message="Are you sure you want to verify this measurement? This will push the physical progress percentage to the schedule."
+        itemName={verifyingRecord ? `Measurement No: ${verifyingRecord.measurement_no}` : ''}
+        submitting={verifyingSubmitting}
       />
 
       <ModuleActionModals recordActions={recordActions} />
