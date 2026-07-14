@@ -246,7 +246,6 @@ const ContractsTab = ({ companyId }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        staticUtils={staticUtils}
         onSaved={load}
       />
 

@@ -13,7 +13,7 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 
-import { contractApi, contractMilestoneApi, CONTRACT_TYPES } from '../../utils/constructionApi'
+import { contractApi, contractMilestoneApi } from '../../utils/constructionApi'
 import MilestoneModal from '../../_features/contracts/modals/MilestoneModal'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
@@ -195,15 +195,7 @@ export default function ContractDetailPage() {
     }
   }, [options.contract_type, options.status])
 
-  const typeOptions = useMemo(() => {
-    const choices = Object.keys(staticUtils.contract_typer_choice || {}).length > 0
-      ? Object.entries(staticUtils.contract_typer_choice)
-      : CONTRACT_TYPES.map((t) => [t, t.replace(/_/g, ' ')])
-    return choices.map(([value, label]) => ({
-      value,
-      label,
-    }))
-  }, [staticUtils.contract_typer_choice])
+
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => ({
@@ -396,7 +388,7 @@ export default function ContractDetailPage() {
                         />
                         <DetailsFormField label="Contract Type" xl={3} lg={4} sm={6}>
                           <UniversalSearchableDropdown
-                            options={typeOptions}
+                            options={options.contract_type || []}
                             value={formData.contract_type}
                             onChange={(e) => handleFormChange('contract_type', e.target.value)}
                             placeholder="Select contract type"
@@ -540,7 +532,15 @@ export default function ContractDetailPage() {
                   <DetailsField label="Advance Recovery %" value={detail.advance_recovery_pct != null ? `${formatAmount(detail.advance_recovery_pct)}%` : '—'} fontMonospace />
                   <DetailsField label="Price Escalation" value={detail.has_escalation ? 'Yes' : 'No'} />
                   {detail.has_escalation && (
-                    <DetailsField label="Escalation Formula" value={typeof detail.escalation_formula === 'object' && detail.escalation_formula ? JSON.stringify(detail.escalation_formula) : detail.escalation_formula} xl={6} />
+                    <DetailsField
+                      label="Escalation Formula"
+                      value={
+                        typeof detail.escalation_formula === 'object' && detail.escalation_formula
+                          ? (detail.escalation_formula.formula || JSON.stringify(detail.escalation_formula))
+                          : (detail.escalation_formula || '—')
+                      }
+                      xl={6}
+                    />
                   )}
                   <DetailsField label="Created At" value={detail.created_at ? formatDate(detail.created_at) : '—'} />
                   <DetailsField label="Updated At" value={detail.updated_at ? formatDate(detail.updated_at) : '—'} />

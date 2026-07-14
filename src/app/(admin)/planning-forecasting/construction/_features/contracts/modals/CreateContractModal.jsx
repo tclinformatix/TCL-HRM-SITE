@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useMemo } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Modal, Row, Col, Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import ModalFooter from '@/components/ui/ModalFooter'
-import { contractApi, CONTRACT_TYPES } from '../../../utils/constructionApi'
+import { contractApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
@@ -10,7 +10,6 @@ const CreateContractModal = ({
   show,
   onHide,
   companyId,
-  staticUtils,
   onSaved,
 }) => {
   const [form, setForm] = useState({})
@@ -60,6 +59,14 @@ const CreateContractModal = ({
       valueKey: 'id',
       labelKey: 'cost_center_name',
     },
+    contract_type: {
+      apiKey: 'static',
+      responseKey: 'contract_typer_choice',
+      queryParamKey: 'contract_type',
+      label: 'Contract Type',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
   }, {
     syncUrl: false,
   })
@@ -68,7 +75,7 @@ const CreateContractModal = ({
     if (show) {
       setForm({
         company: companyId || '',
-        contract_type: 'item_rate',
+        contract_type: '',
         retention_pct: '',
         retention_cap_pct: '',
         mobilization_advance_pct: '',
@@ -76,11 +83,17 @@ const CreateContractModal = ({
         has_escalation: false,
       })
     } else {
-      setForm((f) => ({ ...f, company: '' }))
+      setForm((f) => ({
+        ...f,
+        company: '',
+      }))
     }
   }, [show, companyId])
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  const set = (k, v) => setForm((f) => ({
+    ...f,
+    [k]: v,
+  }))
   const num = (v) => (v === '' || v == null ? null : Number(v))
 
   const submit = async (e) => {
@@ -130,12 +143,7 @@ const CreateContractModal = ({
     }
   }
 
-  const typeOptions = useMemo(() => {
-    const choices = Object.keys(staticUtils.contract_typer_choice).length > 0
-      ? Object.entries(staticUtils.contract_typer_choice)
-      : CONTRACT_TYPES.map((t) => [t, t.replace(/_/g, ' ')])
-    return choices.map(([value, label]) => ({ value, label }))
-  }, [staticUtils.contract_typer_choice])
+
 
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
@@ -190,7 +198,7 @@ const CreateContractModal = ({
             <Col md={4}>
               <Form.Label>Contract Type</Form.Label>
               <UniversalSearchableDropdown
-                options={typeOptions}
+                options={options.contract_type || []}
                 value={form.contract_type || ''}
                 onChange={(e) => set('contract_type', e.target.value)}
                 placeholder="Select contract type"
