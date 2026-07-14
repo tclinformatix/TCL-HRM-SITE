@@ -75,6 +75,7 @@ const UniversalSearchableDropdown = ({
   const [localLoadingMore, setLocalLoadingMore] = useState(false)
   const [localPage, setLocalPage] = useState(1)
   const [localHasMore, setLocalHasMore] = useState(false)
+  const [localNextUrl, setLocalNextUrl] = useState(null)
   const searchTimer = useRef(null)
   const isSelectingRef = useRef(false)
   const lastSelectedRef = useRef(null)
@@ -114,7 +115,7 @@ const UniversalSearchableDropdown = ({
       setLocalLoading(true)
     }
     try {
-      const res = await fetchOptions(search, page)
+      const res = await fetchOptions(search, page, append ? localNextUrl : null)
       const newResults = res?.results || []
       const hasNext = Boolean(res?.next)
       
@@ -128,13 +129,14 @@ const UniversalSearchableDropdown = ({
       })
       setLocalPage(page)
       setLocalHasMore(hasNext)
+      setLocalNextUrl(res?.next || null)
     } catch (err) {
       console.error(err)
     } finally {
       setLocalLoading(false)
       setLocalLoadingMore(false)
     }
-  }, [fetchOptions, valueKey])
+  }, [fetchOptions, valueKey, localNextUrl])
 
   // Trigger initial load when dropdown is opened
   useEffect(() => {
@@ -155,6 +157,7 @@ const UniversalSearchableDropdown = ({
       setLocalOptions([])
       setLocalPage(1)
       setLocalHasMore(false)
+      setLocalNextUrl(null)
       setSearchTerm('')
     }
   }, [isOpen, fetchOptions])
@@ -167,6 +170,7 @@ const UniversalSearchableDropdown = ({
       setLocalOptions([])
       setLocalPage(1)
       setLocalHasMore(false)
+      setLocalNextUrl(null)
       return
     }
     searchTimer.current = setTimeout(() => {

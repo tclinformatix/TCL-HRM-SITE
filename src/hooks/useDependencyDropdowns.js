@@ -68,7 +68,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const handler = setTimeout(() => {
             const currentSearch = searchParams.get('search') || '';
             if (searchText !== currentSearch) {
-                patchUrl({ search: searchText, page: '1' });
+                patchUrl({
+                    search: searchText,
+                    page: '1',
+                });
             }
         }, 500);
         return () => clearTimeout(handler);
@@ -244,13 +247,35 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         const keys = Object.keys(config);
 
         keys.forEach((key) => {
-            resultFetchers[key] = async (search = '', page = 1) => {
+            resultFetchers[key] = async (search = '', page = 1, nextUrl = null) => {
                 const fieldConf = configRef.current[key];
                 if (!fieldConf) {
                     return {
                         results: [],
                         next: null,
                     };
+                }
+
+                if (nextUrl) {
+                    try {
+                        const urlObj = new URL(nextUrl, typeof window !== 'undefined' ? window.location.origin : undefined);
+                        const params = {};
+                        urlObj.searchParams.forEach((val, k) => {
+                            params[k] = val;
+                        });
+
+                        const res = await apiFn(params);
+                        const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                        const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                        const rawItems = data?.results || (Array.isArray(data) ? data : []);
+
+                        return {
+                            results: mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey),
+                            next: data?.next || null,
+                        };
+                    } catch (err) {
+                        console.error(`Error loading next page from URL for ${key}:`, err);
+                    }
                 }
 
                 if (fieldConf.dependsOn) {
