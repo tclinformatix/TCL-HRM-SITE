@@ -100,15 +100,18 @@ export const materialToScApi = {
 const MEASUREMENTS = `${C}/measurements`
 export const measurementApi = {
   list: (filters = {}) => GET(`${MEASUREMENTS}/fetch-measurements/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${MEASUREMENTS}/utils/${qs(filters)}`),
   get: (id) => GET(`${MEASUREMENTS}/${id}/get-measurement/`),
   create: (data) => POST(`${MEASUREMENTS}/create-measurement/`, data),
   update: (id, data) => PATCH(`${MEASUREMENTS}/${id}/update-measurement/`, data),
   remove: (id) => DELETE(`${MEASUREMENTS}/${id}/delete-measurement/`),
   verify: (id) => POST(`${MEASUREMENTS}/${id}/verify-measurement/`, {}),
+  getHistory: (id) => GET(`${MEASUREMENTS}/${id}/get-measurement-history/`),
+  getModelHistory: (filters = {}) => GET(`${MEASUREMENTS}/get-measurement-model-history/${qs(filters)}`),
   physicalProgress: (projectCode) => GET(`${MEASUREMENTS}/physical-progress/${qs({
- project_code: projectCode,
-project: projectCode 
-})}`),
+    project_code: projectCode,
+    project: projectCode 
+  })}`),
 }
 
 // ── Billing finance (retention / advances / escalation) ──
