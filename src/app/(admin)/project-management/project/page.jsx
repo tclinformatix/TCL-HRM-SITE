@@ -12,7 +12,6 @@ import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
 
 // Module-Specific API, Components, and Table Config
 import { projectApi } from './utils/projectApi'
@@ -306,12 +305,6 @@ export default function ProjectPage() {
     projectModal.show()
   }
 
-  // Options arrays constructed via useOpt
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const locationOptions = useOpt(locations, 'id', 'location_name')
-  const projectTypeOptions = useOpt(projectTypes, 'id', 'type_name')
-  const managerOptions = useOpt(employees, 'employee_id', '{employee_full_name} ({employee_id})')
-
   const { columns, actions } = useProjectTableConfig({
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
@@ -332,21 +325,21 @@ export default function ProjectPage() {
         <Row>
           <Col xl={12}>
             <ProjectFilters
-              companyOptions={companyOptions}
+              companyOptions={companies}
               company={company}
               onCompanyChange={onCompanyChange}
               
-              locationOptions={locationOptions}
+              locationOptions={locations}
               location={activeFilters.location_id || ''}
               selectedLocationName={selectedLocation?.location_name || ''}
               onLocationChange={handleLocationChange}
               
-              projectTypeOptions={projectTypeOptions}
+              projectTypeOptions={projectTypes}
               projectType={activeFilters.project_type || ''}
               selectedProjectTypeName={selectedProjectType?.type_name || ''}
               onProjectTypeChange={handleProjectTypeChange}
               
-              managerOptions={managerOptions}
+              managerOptions={employees}
               manager={activeFilters.manager_id || ''}
               selectedManagerName={selectedManager ? (selectedManager.employee_full_name ? `${selectedManager.employee_full_name} (${selectedManager.employee_id})` : selectedManager.employee_id) : ''}
               onManagerChange={handleManagerChange}

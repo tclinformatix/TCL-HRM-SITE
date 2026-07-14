@@ -77,6 +77,8 @@ value: selectedManagerName
                         placeholder="Select company..."
                         showIcon={false}
                         isClearable={false}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
 
