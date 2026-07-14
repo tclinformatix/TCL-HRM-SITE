@@ -76,6 +76,7 @@ value: selectedManagerName
                         onChange={(e) => onCompanyChange(e.target.value)}
                         placeholder="Select company..."
                         showIcon={false}
+                        isClearable={false}
                     />
                 </Col>
 
