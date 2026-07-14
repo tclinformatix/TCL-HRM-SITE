@@ -38,7 +38,7 @@ const CreateEditMeasurementModal = ({
       pageParam: 'boq_line_page',
       label: 'BOQ Line',
       valueKey: 'id',
-      labelKey: (item) => `${item.code} - ${item.item_name}`,
+      labelKey: (item) => (item.item_name && item.item_name !== 'null' && item.item_name !== 'None') ? `${item.code} - ${item.item_name}` : item.code,
     },
     schedule: {
       value: form.schedule || '',
