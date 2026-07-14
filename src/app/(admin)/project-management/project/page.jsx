@@ -97,41 +97,19 @@ export default function ProjectPage() {
     filterKeys,
   })
 
-  const selectedLocationId = activeFilters.location_id
-
   const {
     appliedFilters,
-    getDependentKeysToClear,
     fields,
+    handleFilterChange,
   } = useDependencyDropdowns(projectApi.getUtils, {
     company: {
       value: company,
       queryParamKey: 'company_id',
     },
-    location: {
-      ...dropdownFields.location,
-      value: selectedLocationId,
-    },
-    project_type: {
-      ...dropdownFields.project_type,
-      value: activeFilters.project_type,
-    },
-    employee: {
-      ...dropdownFields.employee,
-      value: activeFilters.manager_id,
-    },
+    location: dropdownFields.location,
+    project_type: dropdownFields.project_type,
+    employee: dropdownFields.employee,
   })
-
-  const handleFilterUpdate = (key, val) => {
-    const patch = {
-      [key]: val,
-      page: '1',
-    };
-    getDependentKeysToClear(key).forEach((descKey) => {
-      patch[descKey] = '';
-    });
-    patchUrl(patch);
-  }
 
   // 3. Fetch Paginated List with project_code mapping for row actions compatibility
   const fetchProjectsList = async (companyId, size, pageNum, filters) => {
@@ -236,7 +214,7 @@ export default function ProjectPage() {
               company={company}
               onCompanyChange={handleCompanyChange}
               fields={fields}
-              onFilterChange={handleFilterUpdate}
+              onFilterChange={handleFilterChange}
               onResetFilters={handleClearFilters}
               activeFilterCount={activeFilterCount}
               appliedFilters={appliedFilters}

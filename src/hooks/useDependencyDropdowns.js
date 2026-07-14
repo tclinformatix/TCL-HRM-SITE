@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import useUrlFilter from './useUrlFilter';
 
 /**
  * Transforms items to standard option objects { value, label } if mapping keys are provided.
@@ -43,6 +45,9 @@ const mapToOptions = (items, valueKey, labelKey) => {
  * @param {Object} config - The dependency configuration for all fields.
  */
 export function useDependencyDropdowns(apiFn, config) {
+    const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
+
     const [options, setOptions] = useState({});
     const [hasMoreMap, setHasMoreMap] = useState({});
     const [loading, setLoading] = useState(false);
@@ -53,14 +58,21 @@ export function useDependencyDropdowns(apiFn, config) {
         configRef.current = config;
     }, [config]);
 
-    // Track dependency values changes to trigger initial options loading
+    // Track active field values derived either from config override or URL params
     const depValues = useMemo(() => {
         const values = {};
         Object.keys(config).forEach((key) => {
-            values[key] = config[key].value;
+            const fieldConf = config[key];
+            if (fieldConf.value !== undefined) {
+                values[key] = fieldConf.value;
+            } else if (fieldConf.queryParamKey) {
+                values[key] = searchParams.get(fieldConf.queryParamKey) || '';
+            } else {
+                values[key] = '';
+            }
         });
         return values;
-    }, [config]);
+    }, [config, searchParams]);
 
     const prevValuesRef = useRef({});
 
@@ -144,8 +156,9 @@ export function useDependencyDropdowns(apiFn, config) {
                         while (currentKey) {
                             const parentConf = configRef.current[currentKey];
                             if (parentConf) {
-                                if (parentConf.queryParamKey && parentConf.value) {
-                                    params[parentConf.queryParamKey] = parentConf.value;
+                                const parentVal = depValues[currentKey];
+                                if (parentConf.queryParamKey && parentVal) {
+                                    params[parentConf.queryParamKey] = parentVal;
                                 }
                                 currentKey = parentConf.dependsOn;
                             } else {
@@ -215,7 +228,8 @@ export function useDependencyDropdowns(apiFn, config) {
 
                 if (fieldConf.dependsOn) {
                     const parentConf = configRef.current[fieldConf.dependsOn];
-                    if (!parentConf || !parentConf.value) {
+                    const parentVal = depValues[fieldConf.dependsOn];
+                    if (!parentConf || !parentVal) {
                         return {
                             results: [],
                             next: null,
@@ -232,8 +246,9 @@ export function useDependencyDropdowns(apiFn, config) {
                     while (currentKey) {
                         const parentConf = configRef.current[currentKey];
                         if (parentConf) {
-                            if (parentConf.queryParamKey && parentConf.value) {
-                                params[parentConf.queryParamKey] = parentConf.value;
+                            const parentVal = depValues[currentKey];
+                            if (parentConf.queryParamKey && parentVal) {
+                                params[parentConf.queryParamKey] = parentVal;
                             }
                             currentKey = parentConf.dependsOn;
                         } else {
@@ -268,25 +283,26 @@ export function useDependencyDropdowns(apiFn, config) {
         });
 
         return resultFetchers;
-    }, [config, apiFn]);
+    }, [config, apiFn, depValues]);
 
     // Dynamically calculate applied filters based on config and options
     const appliedFilters = useMemo(() => {
         const filters = [];
         Object.keys(config).forEach((key) => {
             const field = config[key];
-            if (field.label && field.queryParamKey && field.value !== undefined && field.value !== null && field.value !== '') {
+            const activeVal = depValues[key];
+            if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
                 const opts = options[key] || [];
-                const matchedOpt = opts.find((item) => String(item.value) === String(field.value));
+                const matchedOpt = opts.find((item) => String(item.value) === String(activeVal));
                 filters.push({
                     key: field.queryParamKey,
                     label: field.label,
-                    value: matchedOpt ? matchedOpt.label : String(field.fallback || field.value),
+                    value: matchedOpt ? matchedOpt.label : String(field.fallback || activeVal),
                 });
             }
         });
         return filters;
-    }, [config, options]);
+    }, [config, options, depValues]);
 
     // Compile list of dropdown fields for rendering
     const fields = useMemo(() => {
@@ -300,7 +316,8 @@ export function useDependencyDropdowns(apiFn, config) {
                 if (field.dependsOn) {
                     const parent = config[field.dependsOn];
                     if (parent) {
-                        disabled = !parent.value;
+                        const parentValue = depValues[field.dependsOn];
+                        disabled = !parentValue;
                         parentLabel = parent.label || field.dependsOn;
                     }
                 }
@@ -309,10 +326,12 @@ export function useDependencyDropdowns(apiFn, config) {
                     ? (field.disabledPlaceholder || `Select ${parentLabel} first`) 
                     : (field.placeholder || `All ${field.label || key}`);
 
+                const resolvedValue = depValues[key] || '';
+
                 return {
                     queryParamKey: field.queryParamKey,
                     label: field.label,
-                    value: field.value || '',
+                    value: resolvedValue,
                     options: options[key] || [],
                     fetchOptions: fetchers[key],
                     disabled,
@@ -320,10 +339,10 @@ export function useDependencyDropdowns(apiFn, config) {
                     hasMore: Boolean(hasMoreMap[key]),
                 };
             });
-    }, [config, options, fetchers, hasMoreMap]);
+    }, [config, options, fetchers, hasMoreMap, depValues]);
 
     // Get list of dependent query param keys that should be cleared recursively
-    const getDependentKeysToClear = (queryParamKey) => {
+    const getDependentKeysToClear = useCallback((queryParamKey) => {
         const key = Object.keys(config).find((k) => config[k].queryParamKey === queryParamKey);
         if (!key) return [];
 
@@ -341,7 +360,19 @@ export function useDependencyDropdowns(apiFn, config) {
         };
         findDescendants(key);
         return descendants;
-    };
+    }, [config]);
+
+    // Unified URL patch and recursive clear handler
+    const handleFilterChange = useCallback((queryParamKey, value) => {
+        const patch = {
+            [queryParamKey]: value,
+            page: '1',
+        };
+        getDependentKeysToClear(queryParamKey).forEach((descKey) => {
+            patch[descKey] = '';
+        });
+        patchUrl(patch);
+    }, [patchUrl, getDependentKeysToClear]);
 
     return {
         options,
@@ -350,6 +381,7 @@ export function useDependencyDropdowns(apiFn, config) {
         appliedFilters,
         getDependentKeysToClear,
         fields,
+        handleFilterChange,
     };
 }
 

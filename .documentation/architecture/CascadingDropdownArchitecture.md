@@ -178,26 +178,14 @@ export default function ProjectRegistry() {
   // 3. Setup cascading dropdown fields
   const {
     appliedFilters,
-    getDependentKeysToClear,
     fields,
+    handleFilterChange,
   } = useDependencyDropdowns(projectApi.getUtils, {
     company: { value: company, queryParamKey: 'company_id' },
-    location: { ...dropdownFields.location, value: activeFilters.location_id },
-    project_type: { ...dropdownFields.project_type, value: activeFilters.project_type },
-    employee: { ...dropdownFields.employee, value: activeFilters.manager_id },
+    location: dropdownFields.location,
+    project_type: dropdownFields.project_type,
+    employee: dropdownFields.employee,
   })
-
-  // Handles updating filter selections and clearing any dependent descendants recursively
-  const handleFilterUpdate = (key, val) => {
-    const patch = {
-      [key]: val,
-      page: '1',
-    }
-    getDependentKeysToClear(key).forEach((descendantKey) => {
-      patch[descendantKey] = ''
-    })
-    patchUrl(patch)
-  }
 
   return (
     <ProjectFilters
@@ -205,7 +193,7 @@ export default function ProjectRegistry() {
       companyOptions={companies}
       onCompanyChange={handleCompanyChange}
       fields={fields}
-      onFilterChange={handleFilterUpdate}
+      onFilterChange={handleFilterChange}
       onResetFilters={handleClearFilters}
       activeFilterCount={activeFilterCount}
       appliedFilters={appliedFilters}
