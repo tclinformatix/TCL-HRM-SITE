@@ -33,7 +33,7 @@ const CreateContractModal = ({
       searchParam: 'project_search',
       pageParam: 'projects_page',
       label: 'Project',
-      valueKey: 'id',
+      valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
     currency: {
@@ -333,6 +333,7 @@ const CreateContractModal = ({
           onCancel={onHide}
           submitLabel="Create"
           submitting={submitting}
+          submitDisabled={!form.project || !form.title || !form.contract_value}
         />
       </Form>
     </Modal>
