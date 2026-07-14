@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
-import AppButton from '@/components/ui/AppButton'
+import { useCallback, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { useModal } from '@/hooks/useModalView'
 import { contractApi } from '../../utils/constructionApi'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
@@ -16,9 +16,9 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import ContractFilters from './components/ContractFilters'
 import useContractTableConfig from './hooks/useContractTableConfig'
 import CreateContractModal from './modals/CreateContractModal'
-import ContractDetailModal from './modals/ContractDetailModal'
 
 const ContractsTab = ({ companyId }) => {
+  const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions('construction-contract')
 
   const {
@@ -33,7 +33,6 @@ const ContractsTab = ({ companyId }) => {
     activeFilterCount,
     appliedFilters,
     options,
-    fetchers,
     patchUrl,
   } = useDependencyDropdowns(contractApi.getUtils, {
     company: {
@@ -127,7 +126,12 @@ const ContractsTab = ({ companyId }) => {
   } = useFetchList(
     (compId, size, pageNum, activeFlts) => {
       if (!activeFlts.project_code) {
-        return Promise.resolve({ results: [], count: 0, total_pages: 1, current_page: 1 })
+        return Promise.resolve({
+          results: [],
+          count: 0,
+          total_pages: 1,
+          current_page: 1,
+        })
       }
       return contractApi.list({
         company_id: compId,
@@ -159,9 +163,7 @@ const ContractsTab = ({ companyId }) => {
     }
   )
 
-  const [selected, setSelected] = useState(null)
   const createModal = useModal()
-  const detailModal = useModal()
 
   const recordActions = useRecordActions({
     modelName: 'Contract',
@@ -179,14 +181,12 @@ const ContractsTab = ({ companyId }) => {
   const load = () => fetchContracts(companyId, pageNo, pageSize, activeFilters)
 
   const onCreate = () => {
-    setSelected(null)
     createModal.show()
   }
 
   const onViewDetails = useCallback((row) => {
-    setSelected(row)
-    detailModal.show()
-  }, [detailModal])
+    router.push(`/planning-forecasting/construction/contracts/${row.id}`)
+  }, [router])
 
   const { columns, actions } = useContractTableConfig({
     onViewDetails,
@@ -246,15 +246,6 @@ const ContractsTab = ({ companyId }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        staticUtils={staticUtils}
-        onSaved={load}
-      />
-
-      <ContractDetailModal
-        show={detailModal.open}
-        onHide={detailModal.hide}
-        contractId={selected?.id}
-        can={can}
         staticUtils={staticUtils}
         onSaved={load}
       />
