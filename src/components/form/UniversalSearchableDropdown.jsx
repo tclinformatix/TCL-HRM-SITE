@@ -138,10 +138,10 @@ const UniversalSearchableDropdown = ({
 
   // Trigger initial load when dropdown is opened
   useEffect(() => {
-    if (isOpen && fetchOptions && localOptions.length === 0) {
+    if (isOpen && fetchOptions && mappedOptions.length === 0 && localOptions.length === 0) {
       loadData('', 1)
     }
-  }, [isOpen, fetchOptions, loadData, localOptions.length])
+  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions.length])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -157,6 +157,12 @@ const UniversalSearchableDropdown = ({
   const handleLocalSearch = useCallback((term) => {
     if (!fetchOptions) return
     if (searchTimer.current) clearTimeout(searchTimer.current)
+    if (!term) {
+      setLocalOptions([])
+      setLocalPage(1)
+      setLocalHasMore(false)
+      return
+    }
     searchTimer.current = setTimeout(() => {
       loadData(term, 1, false)
     }, 300)
@@ -172,7 +178,12 @@ const UniversalSearchableDropdown = ({
   const emitChange = useCallback(
     (nextValue, selectedPayload) => {
       if (typeof onChange !== 'function') return
-      onChange({ target: { name, value: nextValue } }, selectedPayload)
+      onChange({
+ target: {
+ name,
+value: nextValue 
+} 
+}, selectedPayload)
     },
     [onChange, name],
   )
@@ -336,10 +347,8 @@ const UniversalSearchableDropdown = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
  
-  // ── Filtered options ───────────────────────────────────────────────────
- 
   const filteredOptions = useMemo(() => {
-    const list = fetchOptions ? internalLocalOptions : mappedOptions
+    const list = (fetchOptions && searchTerm) ? internalLocalOptions : mappedOptions
     let finalOptions = [...list]
     if (isMulti && fetchOptions && mappedOptions.length > 0) {
       mappedOptions.forEach((opt) => {
@@ -455,7 +464,11 @@ const UniversalSearchableDropdown = ({
         <IconifyIcon
           icon="solar:magnifer-linear"
           className="position-absolute text-muted"
-          style={{ left: '10px', fontSize: '15px', pointerEvents: 'none' }}
+          style={{
+ left: '10px',
+fontSize: '15px',
+pointerEvents: 'none' 
+}}
         />
         <input
           type="text"
@@ -501,7 +514,10 @@ const UniversalSearchableDropdown = ({
           <IconifyIcon
             icon="solar:close-circle-bold-duotone"
             className="position-absolute text-muted cursor-pointer"
-            style={{ right: '10px', fontSize: '15px' }}
+            style={{
+ right: '10px',
+fontSize: '15px' 
+}}
             onClick={() => {
               setSearchTerm('')
               if (fetchOptions) {
@@ -530,7 +546,12 @@ const UniversalSearchableDropdown = ({
   )
 
   const optionsSection = (
-    <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, padding: '4px' }}>
+    <div style={{
+ flex: 1,
+overflowY: 'auto',
+minHeight: 0,
+padding: '4px' 
+}}>
       {(fetchOptions ? localLoading : loading) ? (
         <div
           style={{
@@ -622,7 +643,11 @@ const UniversalSearchableDropdown = ({
                     onLoadMore()
                   }
                 }}
-                style={{ fontSize: '0.8125rem', color: 'var(--bs-primary, #604beb)', fontWeight: '600' }}>
+                style={{
+ fontSize: '0.8125rem',
+color: 'var(--bs-primary, #604beb)',
+fontWeight: '600' 
+}}>
                 {(fetchOptions ? localLoadingMore : loadingMore) ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
@@ -705,7 +730,10 @@ const UniversalSearchableDropdown = ({
         }}>
         <div
           className={`d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center gap-1 flex-grow-1`}
-          style={{ minWidth: 0, overflow: 'hidden' }}>
+          style={{
+ minWidth: 0,
+overflow: 'hidden' 
+}}>
           {isMulti && selected?.length > 0 ? (
             selected.map((item) => (
               <span key={item.value} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
@@ -727,16 +755,30 @@ const UniversalSearchableDropdown = ({
             <span
               className={`text-truncate text-${textAlign} d-block w-100`}
               title={getDisplayText(selected, false)}
-              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'inherit' }}>
+              style={{
+ whiteSpace: 'nowrap',
+overflow: 'hidden',
+textOverflow: 'ellipsis',
+color: 'inherit' 
+}}>
               {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block" style={{ verticalAlign: 'middle' }} />}
-              <span style={{ verticalAlign: 'middle', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <span style={{
+ verticalAlign: 'middle',
+whiteSpace: 'nowrap',
+overflow: 'hidden',
+textOverflow: 'ellipsis' 
+}}>
                 {getDisplayText(selected, true)}
               </span>
             </span>
           ) : (
             <span
               className={`text-muted text-truncate text-${textAlign} d-block w-100`}
-              style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              style={{
+ whiteSpace: 'nowrap',
+overflow: 'hidden',
+textOverflow: 'ellipsis' 
+}}>
               {formattedPlaceholder}
               {required && ' *'}
             </span>
@@ -770,7 +812,13 @@ const UniversalSearchableDropdown = ({
         (renderInPortal ? (
           createPortal(menuContent, resolvedPortalTarget || document.body)
         ) : (
-          <div style={{ position: 'absolute', top: '100%', left: 0, width: '100%', zIndex: 'auto' }}>{menuContent}</div>
+          <div style={{
+ position: 'absolute',
+top: '100%',
+left: 0,
+width: '100%',
+zIndex: 'auto' 
+}}>{menuContent}</div>
         ))}
     </div>
   )

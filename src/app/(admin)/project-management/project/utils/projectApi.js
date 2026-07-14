@@ -57,6 +57,8 @@ export const projectApi = {
         return handleApiError(response);
     },
 
+
+
     get: async ({ companyId, location_id, projectType, manager_id, search, page = 1, pageSize = 20 }) => {
         const queryParams = new URLSearchParams();
         if (companyId)    queryParams.append('company_id',  companyId);

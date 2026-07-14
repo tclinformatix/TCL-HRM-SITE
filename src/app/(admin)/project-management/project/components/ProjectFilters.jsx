@@ -1,8 +1,11 @@
 import React, { useMemo } from 'react';
-import { Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import useOpt from '@/hooks/useOpt';
+import { buildAppliedFilters } from '@/utils/filter';
+
 
 const ProjectFilters = ({
     companyOptions = [],
@@ -10,18 +13,18 @@ const ProjectFilters = ({
     onCompanyChange,
     
     locationOptions = [],
+    fetchLocations,
     location = '',
-    selectedLocationName = '',
     onLocationChange,
     
     projectTypeOptions = [],
+    fetchProjectTypes,
     projectType = '',
-    selectedProjectTypeName = '',
     onProjectTypeChange,
     
     managerOptions = [],
+    fetchManagers,
     manager = '',
-    selectedManagerName = '',
     onManagerChange,
     
     onResetFilters,
@@ -30,38 +33,39 @@ const ProjectFilters = ({
     canAuditViewModel = false,
     onCreateProject,
     onOpenHistory,
-    utilsLoading = false,
 }) => {
+    const locationOpts = useOpt(locationOptions, 'id', 'location_name')
+    const projectTypeOpts = useOpt(projectTypeOptions, 'id', 'type_name')
+    const managerOpts = useOpt(managerOptions, 'employee_id', (e) => e.employee_full_name ? `${e.employee_full_name} (${e.employee_id})` : e.employee_id)
+
     const appliedFilters = useMemo(() => {
-        const filters = [];
-        if (location && selectedLocationName) {
-            filters.push({
- key: 'location_id',
-label: 'Location',
-value: selectedLocationName 
-});
-        }
-        if (projectType && selectedProjectTypeName) {
-            filters.push({
- key: 'project_type',
-label: 'Project Type',
-value: selectedProjectTypeName 
-});
-        }
-        if (manager && selectedManagerName) {
-            filters.push({
- key: 'manager_id',
-label: 'Manager',
-value: selectedManagerName 
-});
-        }
-        return filters;
-    }, [location, selectedLocationName, projectType, selectedProjectTypeName, manager, selectedManagerName]);
+        return buildAppliedFilters([
+            {
+                key: 'location_id',
+                label: 'Location',
+                value: location,
+                options: locationOpts,
+            },
+            {
+                key: 'project_type',
+                label: 'Project Type',
+                value: projectType,
+                options: projectTypeOpts,
+            },
+            {
+                key: 'manager_id',
+                label: 'Manager',
+                value: manager,
+                options: managerOpts,
+                fallback: manager,
+            },
+        ]);
+    }, [locationOpts, location, projectTypeOpts, projectType, managerOpts, manager]);
 
     const handleRemoveFilter = (key) => {
-        if (key === 'location_id') onLocationChange('', null);
-        if (key === 'project_type') onProjectTypeChange('', null);
-        if (key === 'manager_id') onManagerChange('', null);
+        if (key === 'location_id') onLocationChange('');
+        if (key === 'project_type') onProjectTypeChange('');
+        if (key === 'manager_id') onManagerChange('');
     };
 
     return (
@@ -85,45 +89,45 @@ value: selectedManagerName
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Location"
-                        options={locationOptions}
+                        options={locationOpts}
+                        fetchOptions={fetchLocations}
                         value={location}
-                        onChange={(e, payload) => onLocationChange(e.target.value, payload)}
-                        placeholder={utilsLoading ? 'Loading...' : 'All locations'}
+                        onChange={(e) => onLocationChange(e.target.value)}
+                        placeholder="All locations"
                         showIcon={false}
-                        disabled={!company || utilsLoading}
-                        valueKey="id"
-                        labelKey="location_name"
-                        initialLabel={selectedLocationName || undefined}
+                        disabled={!company}
+                        valueKey="value"
+                        labelKey="label"
                     />
                 </Col>
 
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Project Type"
-                        options={projectTypeOptions}
+                        options={projectTypeOpts}
+                        fetchOptions={fetchProjectTypes}
                         value={projectType}
-                        onChange={(e, payload) => onProjectTypeChange(e.target.value, payload)}
-                        placeholder={utilsLoading ? 'Loading...' : 'All types'}
+                        onChange={(e) => onProjectTypeChange(e.target.value)}
+                        placeholder="All types"
                         showIcon={false}
-                        disabled={!company || utilsLoading}
-                        valueKey="id"
-                        labelKey="type_name"
-                        initialLabel={selectedProjectTypeName || undefined}
+                        disabled={!company}
+                        valueKey="value"
+                        labelKey="label"
                     />
                 </Col>
 
                 <Col xs={12} md={3}>
                     <UniversalSearchableDropdown
                         label="Manager"
-                        options={managerOptions}
+                        options={managerOpts}
+                        fetchOptions={fetchManagers}
                         value={manager}
-                        onChange={(e, payload) => onManagerChange(e.target.value, payload)}
-                        placeholder={!location ? 'Select location first' : utilsLoading ? 'Loading...' : 'All managers'}
+                        onChange={(e) => onManagerChange(e.target.value)}
+                        placeholder={!location ? 'Select location first' : 'All managers'}
                         showIcon={false}
-                        disabled={!location || utilsLoading}
-                        valueKey="employee_id"
-                        labelKey="{employee_full_name} ({employee_id})"
-                        initialLabel={selectedManagerName || undefined}
+                        disabled={!location}
+                        valueKey="value"
+                        labelKey="label"
                     />
                 </Col>
             </Row>
