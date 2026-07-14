@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
-// import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import PageTitle from '@/components/ui/PageTitle'
-import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
 import CompanySelector from '@/components/ui/CompanySelector'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -24,54 +24,46 @@ import WipTab from './_features/wip/WipTab'
 
 const TABS = [
   {
- eventKey: 'contracts',
-label: 'Contracts',
-icon: 'solar:document-broken' 
-},
+    eventKey: 'contracts',
+    label: 'Contracts',
+    icon: 'solar:document-broken'
+  },
   {
- eventKey: 'measurements',
-label: 'Measurement',
-icon: 'solar:ruler-pen-broken' 
-},
+    eventKey: 'measurements',
+    label: 'Measurement',
+    icon: 'solar:ruler-pen-broken'
+  },
   {
- eventKey: 'billing',
-label: 'Billing (IPC / RA)',
-icon: 'solar:bill-list-broken' 
-},
+    eventKey: 'billing',
+    label: 'Billing (IPC / RA)',
+    icon: 'solar:bill-list-broken'
+  },
   {
- eventKey: 'vo',
-label: 'Variations',
-icon: 'solar:diagram-up-broken' 
-},
+    eventKey: 'vo',
+    label: 'Variations',
+    icon: 'solar:diagram-up-broken'
+  },
   {
- eventKey: 'subcontracts',
-label: 'Subcontracts',
-icon: 'solar:users-group-rounded-broken' 
-},
+    eventKey: 'subcontracts',
+    label: 'Subcontracts',
+    icon: 'solar:users-group-rounded-broken'
+  },
   {
- eventKey: 'site',
-label: 'Site Execution',
-icon: 'solar:buildings-2-broken' 
-},
+    eventKey: 'site',
+    label: 'Site Execution',
+    icon: 'solar:buildings-2-broken'
+  },
   {
- eventKey: 'wip',
-label: 'WIP',
-icon: 'solar:wallet-money-broken' 
-},
+    eventKey: 'wip',
+    label: 'WIP',
+    icon: 'solar:wallet-money-broken'
+  },
 ]
-const CAN = {
- view: true,
-create: true,
-update: true,
-delete: true,
-certify: true,
-post: true 
-}
 
 const ConstructionPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  const { loading: permissionsLoading, can: constructionContractCan } = useModulePermissions('construction-contract')
+  const { loading: permissionsLoading } = useModulePermissions('construction-and-wip')
 
   const [activeTab, setActiveTab] = useTabState('tab', 'contracts')
   const [companies, setCompanies] = useState([])
@@ -115,55 +107,53 @@ const ConstructionPage = () => {
   }, [loadProjects, patchUrl])
 
   const companyOptions = useMemo(() => companies.map((c) => ({
- value: String(c.id),
-label: c.company_name 
-})), [companies])
+    value: String(c.id),
+    label: c.company_name
+  })), [companies])
   const projectOptions = useMemo(() => projects.map((p) => ({
- value: p.project_code,
-label: `${p.project_name} (${p.project_code})` 
-})), [projects])
+    value: p.project_code,
+    label: `${p.project_name} (${p.project_code})`
+  })), [projects])
 
-  if (permissionsLoading || initLoading) return <LoadingComponent message="Loading…" />
-
-  const contractsTabProps = {
- companyId: company,
-projectOptions,
-can: constructionContractCan 
-}
   const tabProps = {
- companyId: company,
-projectOptions,
-can: CAN 
-}
+    companyId: company,
+    projectOptions
+  }
 
   return (
-    /* TEMP: <PageAccessGuard featureName="construction-contract" requiredAction="view"> disabled for design review */
-    <>
-      <PageTitle title="Construction & WIP" />
+    <PageAccessGuard featureName="construction-and-wip" requiredAction="view">
+      <ModuleStateGuard
+        initLoading={permissionsLoading || initLoading}
+        subName="Planning & Forecasting"
+        title="Construction & WIP"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
+        <PageTitle title="Construction & WIP" />
 
-      <CompanySelector
-        options={companyOptions}
-        value={company}
-        onChange={(e) => handleCompanyChange(e.target.value)}
-        isClearable={false}
-      />
+        <CompanySelector
+          options={companyOptions}
+          value={company}
+          onChange={(e) => handleCompanyChange(e.target.value)}
+          isClearable={false}
+        />
 
-      <Card className="border">
-        <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
-        <CardBody>
-          {!company ? (
-            <div className="text-muted text-center py-5">Select a company to begin.</div>
-          ) : activeTab === 'contracts' ? <ContractsTab {...contractsTabProps} />
-            : activeTab === 'measurements' ? <MeasurementsTab {...tabProps} />
-            : activeTab === 'billing' ? <BillingTab {...tabProps} />
-            : activeTab === 'vo' ? <VariationOrdersTab {...tabProps} />
-            : activeTab === 'subcontracts' ? <SubcontractsTab {...tabProps} />
-            : activeTab === 'site' ? <SiteTab {...tabProps} />
-            : activeTab === 'wip' ? <WipTab {...tabProps} />
-            : null}
-        </CardBody>
-      </Card>
-    </>
+        <Card className="border">
+          <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />
+          <CardBody>
+            {!company ? (
+              <div className="text-muted text-center py-5">Select a company to begin.</div>
+            ) : activeTab === 'contracts' ? <ContractsTab {...tabProps} />
+              : activeTab === 'measurements' ? <MeasurementsTab {...tabProps} />
+              : activeTab === 'billing' ? <BillingTab {...tabProps} />
+              : activeTab === 'vo' ? <VariationOrdersTab {...tabProps} />
+              : activeTab === 'subcontracts' ? <SubcontractsTab {...tabProps} />
+              : activeTab === 'site' ? <SiteTab {...tabProps} />
+              : activeTab === 'wip' ? <WipTab {...tabProps} />
+              : null}
+          </CardBody>
+        </Card>
+      </ModuleStateGuard>
+    </PageAccessGuard>
   )
 }
 

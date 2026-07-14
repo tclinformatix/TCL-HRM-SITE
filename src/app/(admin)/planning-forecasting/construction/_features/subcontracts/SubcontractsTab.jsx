@@ -14,6 +14,9 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { subcontractPackageApi, workOrderApi, materialToScApi, lookupApi } from '../../utils/constructionApi'
 import LookupSelect from '../../components/LookupSelect'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const SUB_TABS = [
   { eventKey: 'packages', label: 'Packages', icon: 'solar:box-broken' },
@@ -21,17 +24,33 @@ const SUB_TABS = [
   { eventKey: 'material', label: 'Material to SC', icon: 'solar:transfer-horizontal-broken' },
 ]
 
-const SubcontractsTab = ({ companyId, projectOptions, can }) => {
+const SubcontractsTab = ({ companyId, projectOptions }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontract')
+  const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useState('packages')
+
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Subcontracts" />
+  }
+
   return (
-    <Card className="border">
-      <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
-      <CardBody>
-        {activeTab === 'packages' && <PackagesView companyId={companyId} projectOptions={projectOptions} can={can} />}
-        {activeTab === 'work_orders' && <WorkOrdersView companyId={companyId} projectOptions={projectOptions} can={can} />}
-        {activeTab === 'material' && <MaterialView companyId={companyId} can={can} />}
-      </CardBody>
-    </Card>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Subcontracts"
+      message="Checking permissions…"
+    >
+      <Card className="border">
+        <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+        <CardBody>
+          {activeTab === 'packages' && <PackagesView companyId={companyId} projectOptions={projectOptions} can={can} />}
+          {activeTab === 'work_orders' && <WorkOrdersView companyId={companyId} projectOptions={projectOptions} can={can} />}
+          {activeTab === 'material' && <MaterialView companyId={companyId} can={can} />}
+        </CardBody>
+      </Card>
+    </ModuleStateGuard>
   )
 }
 

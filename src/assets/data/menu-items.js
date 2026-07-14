@@ -885,14 +885,6 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
       },
       {
-        // slug: construction-contract (Construction + WIP)
-        key: 'construction-contract',
-        label: 'Construction Contract',
-        url: '/planning-forecasting/construction',
-        parentKey: 'planning-forecasting',
-        hideInMenu: true,
-      },
-      {
         // slug: planning-wip (deep-links straight to the WIP tab of Construction & WIP)
         key: 'planning-wip',
         label: 'Work in Progress (WIP)',
@@ -1067,7 +1059,27 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/portfolio-templates',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
-      }
+      },
+      {
+        key: 'construction-and-wip',
+        label: 'Construction & WIP',
+        url: '/planning-forecasting/construction',
+        parentKey: 'planning-forecasting',
+      },
+      {
+        key: 'construction-contract',
+        label: 'Construction Contract',
+        url: '/planning-forecasting/construction-contract',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'construction-measurement',
+        label: 'Construction Measurement',
+        url: '/planning-forecasting/construction-measurement',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
     ],
   },
   {

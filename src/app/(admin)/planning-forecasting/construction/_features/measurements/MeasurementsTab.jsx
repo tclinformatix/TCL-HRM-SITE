@@ -14,8 +14,13 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
 import { measurementApi, lookupApi } from '../../utils/constructionApi'
 import LookupSelect from '../../components/LookupSelect'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
-const MeasurementsTab = ({ companyId, projectOptions, can }) => {
+const MeasurementsTab = ({ companyId, projectOptions }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-measurement')
+  const [apiError, setApiError] = useState(null)
   const [project, setProject] = useState('')
   const [rows, setRows] = useState([])
   const [progress, setProgress] = useState(null)
@@ -32,7 +37,12 @@ const MeasurementsTab = ({ companyId, projectOptions, can }) => {
       ])
       setRows(m?.results || [])
       setProgress(p?.data || p)
-    } catch (err) { showToast(err.message || 'Failed to load measurements.', 'danger') } finally { setLoading(false) }
+    } catch (err) {
+      showToast(err.message || 'Failed to load measurements.', 'danger')
+      setApiError(err.message || 'Failed to load measurements.')
+    } finally {
+      setLoading(false)
+    }
   }, [companyId, project])
 
   useEffect(() => { load() }, [load])
@@ -48,8 +58,19 @@ const MeasurementsTab = ({ companyId, projectOptions, can }) => {
 
   const overall = progress?.overall_progress_pct ?? progress?.overall_pct ?? progress?.physical_progress_pct
 
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Measurement" />
+  }
+
   return (
-    <>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Measurement"
+      message="Checking permissions…"
+    >
       <Row className="g-2 align-items-end mb-3">
         <Col xs={12} sm={6} md={4}>
           <Form.Label className="mb-1 small">Project <span className="text-danger">*</span></Form.Label>
@@ -98,7 +119,7 @@ const MeasurementsTab = ({ companyId, projectOptions, can }) => {
       )}
 
       <CreateMeasurementModal show={createModal.open} onHide={createModal.hide} project={project} onSaved={load} />
-    </>
+    </ModuleStateGuard>
   )
 }
 

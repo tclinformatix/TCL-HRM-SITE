@@ -16,6 +16,9 @@ import ApprovalSummary from '@/components/planning/ApprovalSummary'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
 import { contractApi, ipcApi, raBillApi, subcontractPackageApi, measurementApi, revenueRecognitionApi, lookupApi } from '../../utils/constructionApi'
 import LookupSelect from '../../components/LookupSelect'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const SUB_TABS = [
   { eventKey: 'ipc', label: 'Client IPC', icon: 'solar:bill-check-broken' },
@@ -24,17 +27,33 @@ const SUB_TABS = [
 ]
 const n = (v) => Number(v) || 0
 
-const BillingTab = ({ companyId, can }) => {
+const BillingTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-billing')
+  const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useState('ipc')
+
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Billing (IPC / RA)" />
+  }
+
   return (
-    <Card className="border">
-      <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
-      <CardBody>
-        {activeTab === 'ipc' && <IpcView companyId={companyId} can={can} />}
-        {activeTab === 'ra' && <RaView companyId={companyId} can={can} />}
-        {activeTab === 'revrec' && <RevRecView companyId={companyId} can={can} />}
-      </CardBody>
-    </Card>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Billing (IPC / RA)"
+      message="Checking permissions…"
+    >
+      <Card className="border">
+        <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+        <CardBody>
+          {activeTab === 'ipc' && <IpcView companyId={companyId} can={can} />}
+          {activeTab === 'ra' && <RaView companyId={companyId} can={can} />}
+          {activeTab === 'revrec' && <RevRecView companyId={companyId} can={can} />}
+        </CardBody>
+      </Card>
+    </ModuleStateGuard>
   )
 }
 
