@@ -1,11 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Row, Col } from 'react-bootstrap'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
-import KpiStat from '@/components/planning/KpiStat'
 import { measurementApi } from '../../utils/constructionApi'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -17,6 +14,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 
 // Sub-components, hooks & modals
 import MeasurementFilters from './components/MeasurementFilters'
+import MeasurementStats from './components/MeasurementStats'
 import useMeasurementTableConfig from './hooks/useMeasurementTableConfig'
 import CreateEditMeasurementModal from './modals/CreateEditMeasurementModal'
 
@@ -201,7 +199,7 @@ const MeasurementsTab = ({ companyId }) => {
     staticUtils,
   })
 
-  const overall = progress?.overall_progress_pct ?? progress?.overall_pct ?? progress?.physical_progress_pct
+  const overall = progress?.overall_physical_pct
 
   if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Measurement" />
@@ -230,42 +228,11 @@ const MeasurementsTab = ({ companyId }) => {
         onHistory={recordActions.modelHistoryModal.show}
       />
 
-      {activeFilters.project_code && progress && (
-        <Row className="g-2 mb-3 animate__animated animate__fadeIn">
-          <Col xs={6} md={3}>
-            <KpiStat
-              label="Physical %"
-              value={overall != null ? `${Number(overall).toFixed(1)}%` : '—'}
-              icon="solar:ruler-broken"
-              variant="primary"
-            />
-          </Col>
-          <Col xs={6} md={3}>
-            <KpiStat
-              label="Measured Value"
-              value={progress.measured_value != null ? formatAmount(progress.measured_value) : '—'}
-              icon="solar:wallet-money-broken"
-              variant="info"
-            />
-          </Col>
-          <Col xs={6} md={3}>
-            <KpiStat
-              label="BOQ Lines"
-              value={progress.line_count ?? progress.total_lines ?? '—'}
-              icon="solar:list-broken"
-              variant="secondary"
-            />
-          </Col>
-          <Col xs={6} md={3}>
-            <KpiStat
-              label="Verified"
-              value={rows.filter((r) => r.status === 'verified' || r.status === 'billed').length}
-              icon="solar:check-circle-broken"
-              variant="success"
-            />
-          </Col>
-        </Row>
-      )}
+      <MeasurementStats
+        progress={progress}
+        rows={rows}
+        activeFilters={activeFilters}
+      />
 
       <SmartTableSection
         label="Work Measurements"
