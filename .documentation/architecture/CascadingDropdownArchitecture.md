@@ -28,13 +28,25 @@ graph TD
 ## 🚦 Hook Signature & Configuration Reference
 
 ```javascript
-import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const {
+  options,
+  fetchers,
+  loading,
   appliedFilters,
   getDependentKeysToClear,
   fields,
-} = useDependencyDropdowns(fetchUtilsFn, schemaConfig)
+  handleFilterChange,
+  handleClearFilters,
+  searchText,
+  setSearchText,
+  pageNo,
+  pageSize,
+  activeFilters,
+  activeFilterCount,
+  patchUrl,
+} = useDependencyDropdowns(fetchUtilsFn, schemaConfig, options)
 ```
 
 ### 1. The Schema Config Configuration
@@ -78,9 +90,21 @@ const dropdownFields = {
 
 ### 2. Return Values
 
+* **`options`** (object): Map of options arrays for each field.
+* **`fetchers`** (object): Map of search/page fetcher functions for each field.
+* **`loading`** (boolean): True while dropdown fetching is in-flight.
 * **`appliedFilters`** (Array<{key, label, value}>): Pre-computed list of active filter badges with resolved display labels.
 * **`getDependentKeysToClear(changedKey)`** (Function): Traverses the dependency tree recursively to return all descendant keys that must be reset when a parent key changes.
 * **`fields`** (Array): Pre-computed array of dropdown field properties, directly consumable by `<UniversalSearchableDropdown />`.
+* **`handleFilterChange(key, value)`** (Function): Updates URL query string and clears dependent keys recursively.
+* **`handleClearFilters()`** (Function): Clears all filters except company context.
+* **`searchText`** (string): Real-time search query string synced with URL query.
+* **`setSearchText`** (Function): Setter for `searchText`.
+* **`pageNo`** (number): Selected page number.
+* **`pageSize`** (number): Selected page size.
+* **`activeFilters`** (object): Map of all query parameters currently active.
+* **`activeFilterCount`** (number): Count of active filters (excluding company).
+* **`patchUrl`** (Function): Updates URL query string.
 
 #### Pre-computed Field Properties
 Each element in the `fields` array contains:
@@ -110,9 +134,9 @@ The parent page tracks company using `useCompanyFilter`, hook state, and URL fil
 'use client'
 
 import React, { useMemo } from 'react'
-import { useModuleFilters } from '@/hooks/useModuleFilters'
-import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
+import useFetchList from '@/hooks/useFetchList'
 import projectApi from './utils/projectApi'
 import ProjectFilters from './components/ProjectFilters'
 
@@ -167,6 +191,7 @@ export default function ProjectRegistry() {
     pageSize,
     activeFilters,
     activeFilterCount,
+    patchUrl,
   } = useDependencyDropdowns(projectApi.getUtils, {
     company: { value: company, queryParamKey: 'company_id' },
     location: dropdownFields.location,

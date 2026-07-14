@@ -105,15 +105,36 @@ Synchronizes page state (search query, selected company, page index, and custom 
   - `handleClearFilters()` (function): Clears all inputs and resets pagination (preserves company).
   - `handleCompanyChange(value)` (function): Updates company, resets pagination and search queries.
 
+### `useCompanyFilter(fetchFn, options?)`
+Encapsulates the URL-driven "get companies → auto-select first → sync URL" pattern that is repeated across every page.
+- **Parameters**:
+  - `fetchFn` (async function): Async function that resolves to an array of company objects. Called once on mount.
+  - `options` (object, optional):
+    - `urlKey` (string, default: `'company'`): The URL search-param key used to store/read the selected company ID.
+    - `onCompanySelected` (function, optional): Callback fired whenever a company becomes active.
+    - `onError` (function, optional): Callback when fetchFn rejects.
+- **Returns**:
+  - `companies` (Array): Raw list returned by fetchFn.
+  - `companyId` (string): Active company ID ('' if none).
+  - `selectedCompany` (object | null): Full company object corresponding to `companyId`.
+  - `loading` (boolean): True while fetchFn is in-flight.
+  - `handleCompanyChange(id)` (function): Updates the selected company ID and patches URL (clears other parameters).
+
 ### `useFetchList(fetchApiFn, options?)`
 Manages fetching of paginated database tables, handling loading state and errors.
 - **Parameters**:
   - `fetchApiFn` (async function): API method signature: `(companyId, limit, page, activeFilters) => Promise`
-  - `options` (object, optional):
-    - `errorMessage` (string): Fallback toast text.
-    - `mapData` (function): Maps response to rows (default: `(res) => res?.results || []`).
-    - `mapPagination` (function): Standardizes pagination responses.
-- **Returns**: `{ dataList, pagination, loading, apiError, fetchList }`
+- **Options Object**:
+  - `errorMessage` (string): Fallback toast text.
+  - `mapData` (function): Maps response to rows (default: `(res) => res?.results || []`).
+  - `mapPagination` (function): Standardizes pagination responses.
+  - `companyId` (string, optional): Active company ID to trigger auto-fetch.
+  - `page` (number, optional): Current page number to trigger auto-fetch.
+  - `pageSize` (number, optional): Current page size to trigger auto-fetch.
+  - `filters` (object, optional): Active filters object to trigger auto-fetch.
+  - `passAsObject` (boolean, default: `false`): Whether to pass parameters to `fetchApiFn` as a single object: `{ companyId, page, pageSize, ...filters }` instead of separate parameters.
+  - `autoFetch` (boolean, default: `true`): Whether to automatically trigger fetch on parameter change.
+- **Returns**: `{ dataList, setDataList, pagination, setPagination, loading, setLoading, apiError, setApiError, fetchList }`
 
 ### `useModuleUtils(fetchUtilsFn, config, options?)`
 Manages option lookups (dropdown source lists) declaratively with automatic dependency triggering.
@@ -132,8 +153,8 @@ Manages option lookups (dropdown source lists) declaratively with automatic depe
     ```
 - **Returns**: `{ initLoading, selectedCompany, setSelectedCompany, refetch, ...utilsFields }`
 
-### `useDependencyDropdowns(apiFn, config)`
-A declarative hook for managing cascading dropdown selections with automatic recursive state cleanup and preloaded dynamic field configurations.
+### `useDependencyDropdowns(apiFn, config, options?)`
+A declarative hook for managing cascading dropdown selections with automatic recursive state cleanup, server-side pagination, searching, and standard URL filter states.
 
 > [!NOTE]
 > For standardizing cascading dropdown dependencies, recursive cleanup, and dynamic field rendering without DRY violations, refer to the [Cascading Dropdown Architecture](../architecture/CascadingDropdownArchitecture.md) guide.
@@ -141,7 +162,24 @@ A declarative hook for managing cascading dropdown selections with automatic rec
 - **Parameters**:
   - `apiFn` (async function): The API method to retrieve options lookups.
   - `config` (object): Config object mapping query parameter keys, dependencies, and formatting details.
-- **Returns**: `{ appliedFilters, getDependentKeysToClear, fields }`
+  - `options` (object, optional):
+    - `defaultPageSize` (number, default: 10): Default page size.
+- **Returns**:
+  - `options` (object): Map of options arrays for each field key.
+  - `fetchers` (object): Map of page-load / search fetchers for each field.
+  - `loading` (boolean): Fetch loading state.
+  - `appliedFilters` (Array): Computed list of active filters with labels (excluding root company filter).
+  - `getDependentKeysToClear(key)` (function): Retrieves dependent query param keys that should be cleared recursively.
+  - `fields` (Array): Compiled list of dropdown fields configuration, directly consumable by `UniversalSearchableDropdown`.
+  - `handleFilterChange(key, value)` (function): Handles filter state change with recursive clearing.
+  - `handleClearFilters()` (function): Clears all filters except company context.
+  - `searchText` (string): Real-time search query.
+  - `setSearchText` (function): Setter for `searchText`.
+  - `pageNo` (number): Active page number.
+  - `pageSize` (number): Active page size limit.
+  - `activeFilters` (object): Formatted query parameters currently set.
+  - `activeFilterCount` (number): Count of active custom filters (excluding company).
+  - `patchUrl` (function): Utility to patch URL search params.
 
 ### `useOpt(source, valueKey?, labelKey?)`
 Converts raw lists or dictionaries into standardized `{ value, label }` arrays for select elements, fully memoized.
