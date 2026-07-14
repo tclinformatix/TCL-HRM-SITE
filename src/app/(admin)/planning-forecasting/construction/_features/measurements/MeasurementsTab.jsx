@@ -182,6 +182,8 @@ const MeasurementsTab = ({ companyId }) => {
 
   const viewModal = useModal()
   const [viewingId, setViewingId] = useState(null)
+  const [viewingDetails, setViewingDetails] = useState(null)
+  const [loadingViewId, setLoadingViewId] = useState(null)
 
   const [verifyingRecord, setVerifyingRecord] = useState(null)
   const [verifyingSubmitting, setVerifyingSubmitting] = useState(false)
@@ -196,9 +198,18 @@ const MeasurementsTab = ({ companyId }) => {
     createEditModal.show()
   }
 
-  const handleView = (row) => {
+  const handleView = async (row) => {
     setViewingId(row.id)
-    viewModal.show()
+    setLoadingViewId(row.id)
+    try {
+      const res = await measurementApi.get(row.id)
+      setViewingDetails(res?.data || res)
+      viewModal.show()
+    } catch (err) {
+      showToast(err.message || 'Failed to fetch details.', 'danger')
+    } finally {
+      setLoadingViewId(null)
+    }
   }
 
   const handleVerifyRequest = (row) => {
@@ -226,6 +237,7 @@ const MeasurementsTab = ({ companyId }) => {
     onHistory: recordActions.recordHistoryModal.show,
     onVerify: handleVerifyRequest,
     onView: handleView,
+    loadingViewId,
     can,
     staticUtils,
   })
@@ -298,8 +310,12 @@ const MeasurementsTab = ({ companyId }) => {
 
       <ViewMeasurementModal
         show={viewModal.open}
-        onHide={viewModal.hide}
+        onHide={() => {
+          viewModal.hide()
+          setViewingDetails(null)
+        }}
         measurementId={viewingId}
+        details={viewingDetails}
       />
 
       <ActionConfirmModal

@@ -8,27 +8,31 @@ import { measurementApi } from '../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
 
-const ViewMeasurementModal = ({ show, onHide, measurementId }) => {
+const ViewMeasurementModal = ({ show, onHide, measurementId, details: prefetchedDetails }) => {
   const [details, setDetails] = useState(null)
   const [loading, setLoading] = useState(false)
 
   useEffect(() => {
-    if (show && measurementId) {
-      setLoading(true)
-      measurementApi.get(measurementId)
-        .then((res) => {
-          setDetails(res?.data || res)
-        })
-        .catch((err) => {
-          showToast(err.message || 'Failed to fetch measurement details.', 'danger')
-        })
-        .finally(() => {
-          setLoading(false)
-        })
+    if (show) {
+      if (prefetchedDetails) {
+        setDetails(prefetchedDetails)
+      } else if (measurementId) {
+        setLoading(true)
+        measurementApi.get(measurementId)
+          .then((res) => {
+            setDetails(res?.data || res)
+          })
+          .catch((err) => {
+            showToast(err.message || 'Failed to fetch measurement details.', 'danger')
+          })
+          .finally(() => {
+            setLoading(false)
+          })
+      }
     } else {
       setDetails(null)
     }
-  }, [show, measurementId])
+  }, [show, measurementId, prefetchedDetails])
 
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
