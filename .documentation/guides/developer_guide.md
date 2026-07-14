@@ -2,6 +2,9 @@
 
 This document establishes the official architectural standards, folder structures, design guidelines, and code implementation patterns for the Nexora ERP application. All developers must follow these patterns strictly to maintain codebase consistency, code quality, and optimal performance.
 
+> [!NOTE]
+> For detailed guides on reusable global UI components (like `SmartTableSection`, `UniversalSearchableDropdown`, `AppButton`, and `FilterContainer`), refer to the [Global Components Guide](global_components.md).
+
 ---
 
 ## Table of Contents
@@ -116,7 +119,7 @@ Manages fetching of paginated database tables, handling loading state and errors
 Manages option lookups (dropdown source lists) declaratively with automatic dependency triggering.
 
 > [!NOTE]
-> For detailed guidelines, configuration schema, paginated autocomplete fetching, and design patterns, check the [Module Utilities Architecture](ModuleUtilsArchitecture.md) guide.
+> For detailed guidelines, configuration schema, paginated autocomplete fetching, and design patterns, check the [Module Utilities Architecture](../architecture/ModuleUtilsArchitecture.md) guide.
 
 - **Parameters**:
   - `fetchUtilsFn` (async function): API method to fetch lookup data.
@@ -128,6 +131,17 @@ Manages option lookups (dropdown source lists) declaratively with automatic depe
     }
     ```
 - **Returns**: `{ initLoading, selectedCompany, setSelectedCompany, refetch, ...utilsFields }`
+
+### `useDependencyDropdowns(apiFn, config)`
+A declarative hook for managing cascading dropdown selections with automatic recursive state cleanup and preloaded dynamic field configurations.
+
+> [!NOTE]
+> For standardizing cascading dropdown dependencies, recursive cleanup, and dynamic field rendering without DRY violations, refer to the [Cascading Dropdown Architecture](../architecture/CascadingDropdownArchitecture.md) guide.
+
+- **Parameters**:
+  - `apiFn` (async function): The API method to retrieve options lookups.
+  - `config` (object): Config object mapping query parameter keys, dependencies, and formatting details.
+- **Returns**: `{ appliedFilters, getDependentKeysToClear, fields }`
 
 ### `useOpt(source, valueKey?, labelKey?)`
 Converts raw lists or dictionaries into standardized `{ value, label }` arrays for select elements, fully memoized.
@@ -142,7 +156,7 @@ Provides lightweight modal show/hide state management.
 ## 4. Standardized page.jsx Registry Boilerplate
 
 > [!TIP]
-> For a comprehensive guide on List/Registry page design standards, including table columns, grid alignments, filter sections, and hooks orchestration, check the [List Page Architecture Guide](ListPageArchitecture.md).
+> For a comprehensive guide on List/Registry page design standards, including table columns, grid alignments, filter sections, and hooks orchestration, check the [List Page Architecture Guide](../architecture/ListPageArchitecture.md).
 
 This boilerplate demonstrates how to integrate all the core hooks and components together.
 
