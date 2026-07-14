@@ -242,12 +242,7 @@ const ContractsTab = ({ companyId }) => {
       <CreateContractModal
         show={createModal.open}
         onHide={createModal.hide}
-        projectOptions={options.project || []}
-        projectFetcher={fetchers.project}
-        currencyOptions={options.currency || []}
-        currencyFetcher={fetchers.currency}
-        costCenterOptions={options.cost_center || []}
-        costCenterFetcher={fetchers.cost_center}
+        companyId={companyId}
         staticUtils={staticUtils}
         onSaved={load}
       />

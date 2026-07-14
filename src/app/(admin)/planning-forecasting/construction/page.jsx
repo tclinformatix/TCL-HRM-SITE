@@ -141,7 +141,12 @@ can: CAN
     <>
       <PageTitle title="Construction & WIP" />
 
-      <CompanySelector options={companyOptions} value={company} onChange={(e) => handleCompanyChange(e.target.value)} />
+      <CompanySelector
+        options={companyOptions}
+        value={company}
+        onChange={(e) => handleCompanyChange(e.target.value)}
+        isClearable={false}
+      />
 
       <Card className="border">
         <CardTabs tabs={TABS} activeKey={activeTab} onSelect={setActiveTab} />

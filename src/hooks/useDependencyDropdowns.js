@@ -63,7 +63,7 @@ name: v
  * @param {number} [options.defaultPageSize=10] - Default table page size.
  */
 export function useDependencyDropdowns(apiFn, config, options = {}) {
-    const { defaultPageSize = 10 } = options;
+    const { defaultPageSize = 10, syncUrl = true } = options;
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
@@ -79,9 +79,17 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     }, [config]);
 
     // 1. Manage search input state initialized from URL with local debounce
-    const [searchText, setSearchText] = useState(() => searchParams.get('search') || '');
+    const [searchText, setSearchText] = useState(() => (syncUrl ? searchParams.get('search') || '' : ''));
+
+    const urlSearch = syncUrl ? searchParams.get('search') || '' : '';
+    useEffect(() => {
+        if (syncUrl) {
+            setSearchText(urlSearch);
+        }
+    }, [urlSearch, syncUrl]);
 
     useEffect(() => {
+        if (!syncUrl) return;
         const handler = setTimeout(() => {
             const currentSearch = searchParams.get('search') || '';
             if (searchText !== currentSearch) {
@@ -92,18 +100,20 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             }
         }, 500);
         return () => clearTimeout(handler);
-    }, [searchText, patchUrl, searchParams]);
+    }, [searchText, patchUrl, searchParams, syncUrl]);
 
     // 2. Parse pagination from URL
     const pageNo = useMemo(() => {
+        if (!syncUrl) return 1;
         const page = parseInt(searchParams.get('page'), 10);
         return isNaN(page) || page <= 0 ? 1 : page;
-    }, [searchParams]);
+    }, [searchParams, syncUrl]);
 
     const pageSize = useMemo(() => {
+        if (!syncUrl) return defaultPageSize;
         const size = parseInt(searchParams.get('page_size'), 10);
         return isNaN(size) || size <= 0 ? defaultPageSize : size;
-    }, [searchParams, defaultPageSize]);
+    }, [searchParams, defaultPageSize, syncUrl]);
 
     // Track active field values derived either from config override or URL params
     const depValues = useMemo(() => {
@@ -112,14 +122,14 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             const fieldConf = config[key];
             if (fieldConf.value !== undefined) {
                 values[key] = fieldConf.value;
-            } else if (fieldConf.queryParamKey) {
+            } else if (syncUrl && fieldConf.queryParamKey) {
                 values[key] = searchParams.get(fieldConf.queryParamKey) || '';
             } else {
                 values[key] = '';
             }
         });
         return values;
-    }, [config, searchParams]);
+    }, [config, searchParams, syncUrl]);
 
     const prevValuesRef = useRef({});
 
@@ -436,6 +446,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Compile active filters for API consumption
     const activeFilters = useMemo(() => {
+        if (!syncUrl) return {};
         const filters = {};
         Object.keys(config).forEach((key) => {
             const fieldConf = config[key];
@@ -451,7 +462,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             filters.search = searchVal;
         }
         return filters;
-    }, [config, searchParams]);
+    }, [config, searchParams, syncUrl]);
 
     // Dynamically calculate applied filter badges based on config and options
     const appliedFilters = useMemo(() => {
@@ -474,6 +485,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Count active filters (excluding root company parameter)
     const activeFilterCount = useMemo(() => {
+        if (!syncUrl) return 0;
         let count = 0;
         Object.keys(config).forEach((key) => {
             const fieldConf = config[key];
@@ -487,7 +499,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             count++;
         }
         return count;
-    }, [config, searchParams]);
+    }, [config, searchParams, syncUrl]);
 
     // Compile list of dropdown fields for rendering
     const fields = useMemo(() => {
@@ -550,6 +562,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Unified URL patch and recursive clear handler
     const handleFilterChange = useCallback((queryParamKey, value) => {
+        if (!syncUrl) return;
         const patch = {
             [queryParamKey]: value,
             page: '1',
@@ -558,11 +571,12 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             patch[descKey] = '';
         });
         patchUrl(patch);
-    }, [patchUrl, getDependentKeysToClear]);
+    }, [patchUrl, getDependentKeysToClear, syncUrl]);
 
     // Clear all filters except root company context
     const handleClearFilters = useCallback(() => {
         setSearchText('');
+        if (!syncUrl) return;
         
         const keysToReset = ['search', 'page'];
         Object.keys(config).forEach((key) => {
@@ -573,7 +587,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         });
 
         patchUrl({}, keysToReset);
-    }, [config, patchUrl]);
+    }, [config, patchUrl, syncUrl]);
 
     return {
         options: dropdownOptions,
