@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -98,19 +98,7 @@ export default function ProjectPage() {
     defaultPageSize: 20,
   })
 
-  // 3. Fetch Paginated List with project_code mapping for row actions compatibility
-  const fetchProjectsList = async (companyId, size, pageNum, filters) => {
-    return projectApi.get({
-      companyId,
-      pageSize: size,
-      page: pageNum,
-      location_id: filters?.location_id || undefined,
-      projectType: filters?.project_type || undefined,
-      manager_id: filters?.manager_id || undefined,
-      search: filters?.search || undefined,
-    })
-  }
-
+  // 4. Fetch Paginated List with project_code mapping for row actions compatibility
   const {
     dataList: projects,
     pagination,
@@ -118,22 +106,24 @@ export default function ProjectPage() {
     apiError,
     setApiError,
     fetchList: fetchProjects,
-  } = useFetchList(fetchProjectsList, {
+  } = useFetchList(projectApi.get, {
+    companyId: company,
+    page: pageNo,
+    pageSize: pageSize,
+    filters: {
+      location_id: activeFilters.location_id || undefined,
+      projectType: activeFilters.project_type || undefined,
+      manager_id: activeFilters.manager_id || undefined,
+      search: activeFilters.search || undefined,
+    },
+    passAsObject: true,
+    autoFetch: !initLoading,
     errorMessage: 'Failed to fetch projects.',
-    mapData: (res) => {
-      const list = res?.results || []
-      return list.map(item => ({
-        ...item,
-        id: item.project_code, // Map id to project_code for useRecordActions compatibility
-      }))
-    }
+    mapData: (res) => (res?.results || []).map(item => ({
+      ...item,
+      id: item.project_code, // Map id to project_code for useRecordActions compatibility
+    }))
   })
-
-  useEffect(() => {
-    if (company && !initLoading) {
-      fetchProjects(company, pageNo, pageSize, activeFilters)
-    }
-  }, [company, pageNo, pageSize, activeFilters, fetchProjects, initLoading])
 
   // Modals & Row Actions Setup
   const projectModal = useModal()
