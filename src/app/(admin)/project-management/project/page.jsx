@@ -58,7 +58,7 @@ export default function ProjectPage() {
       queryParamKey: 'manager_id',
       responseKey: 'employees',
       searchParam: 'employee_search',
-      pageParam: 'employee_page',
+      pageParam: 'employees_page',
       label: 'Manager',
       valueKey: 'employee_id',
       labelKey: (e) => e.employee_full_name ? `${e.employee_full_name} (${e.employee_id})` : e.employee_id,

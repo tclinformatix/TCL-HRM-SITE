@@ -54,6 +54,7 @@ const ProjectFilters = ({
                             valueKey="value"
                             labelKey="label"
                             hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
                         />
                     </Col>
                 ))}

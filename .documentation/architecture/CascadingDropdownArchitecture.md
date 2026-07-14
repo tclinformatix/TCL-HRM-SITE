@@ -94,6 +94,7 @@ Each element in the `fields` array contains:
   disabled,         // Boolean disabled state
   placeholder,      // Text placeholder
   hasMore,          // Boolean representing if a next page exists on server
+  nextUrl,          // Backend-provided next page URL string (optional)
 }
 ```
 
@@ -175,18 +176,47 @@ export default function ProjectRegistry() {
     defaultPageSize: 20,
   })
 
+  // 3. Fetch Paginated List with project_code mapping for row actions compatibility
+  const {
+    dataList: projects,
+    pagination,
+    loading: tableLoading,
+    fetchList: fetchProjects,
+  } = useFetchList(projectApi.get, {
+    companyId: company,
+    page: pageNo,
+    pageSize: pageSize,
+    filters: {
+      location_id: activeFilters.location_id || undefined,
+      projectType: activeFilters.project_type || undefined,
+      manager_id: activeFilters.manager_id || undefined,
+      search: activeFilters.search || undefined,
+    },
+    passAsObject: true,
+    autoFetch: !initLoading,
+    errorMessage: 'Failed to fetch projects.',
+    mapData: (res) => (res?.results || []).map(item => ({
+      ...item,
+      id: item.project_code,
+    }))
+  })
+
   return (
-    <ProjectFilters
-      company={company}
-      companyOptions={companies}
-      onCompanyChange={handleCompanyChange}
-      fields={fields}
-      onFilterChange={handleFilterChange}
-      onResetFilters={handleClearFilters}
-      activeFilterCount={activeFilterCount}
-      appliedFilters={appliedFilters}
-      utilsLoading={initLoading}
-    />
+    <>
+      <ProjectFilters
+        company={company}
+        companyOptions={companies}
+        onCompanyChange={handleCompanyChange}
+        fields={fields}
+        onFilterChange={handleFilterChange}
+        onResetFilters={handleClearFilters}
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        utilsLoading={initLoading}
+      />
+      
+      {/* Render table/list with projects, pagination, tableLoading... */}
+    </>
   )
 }
 ```
@@ -272,6 +302,7 @@ const ProjectFilters = ({
               valueKey="value"
               labelKey="label"
               hasMore={field.hasMore}
+              nextUrl={field.nextUrl}
             />
           </Col>
         ))}
@@ -306,5 +337,6 @@ To optimize network payloads and support pagination efficiently, the architectur
    * When opening a searchable dropdown (e.g., Manager), the component checks if it already has pre-loaded options from the mount fetch.
    * If preloaded options exist, it copies them and the `hasMore` boolean flag into local dropdown state, rendering the **"Load More..."** button immediately **without firing an extra API call**.
 3. **Scroll/Load More Fetching**:
-   * Clicking "Load More..." calls the generated `fetchOptions` function requesting page 2 (e.g. `employee=true&employees_page=2&location_id=...`).
-   * The returned results are appended to the local dropdown options, and `hasNext` is refreshed.
+   * Clicking "Load More..." calls the generated `fetchOptions(search, page, nextUrl)` function, passing the exact absolute or relative `next` URL string received in the previous page response (e.g. `...&employees_page=2`).
+   * The hook parses these query parameters using the native `URL` parser and calls the `apiFn` (e.g. `projectApi.getUtils`) with the parsed query parameters object, avoiding domain/proxy/CORS mismatches.
+   * The returned results are mapped and appended to the local dropdown options, and `hasNext` is refreshed.

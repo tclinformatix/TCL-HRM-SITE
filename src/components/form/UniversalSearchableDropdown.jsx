@@ -45,6 +45,7 @@ const UniversalSearchableDropdown = ({
   fetchOptions = null,
   initialOption = null,
   initialLabel = null,
+  nextUrl = null,
 }) => {
   const dropdownRef = useRef(null)
   const controlRef = useRef(null)
@@ -144,12 +145,13 @@ const UniversalSearchableDropdown = ({
       if (mappedOptions.length > 0 && localOptions.length === 0) {
         setLocalOptions(mappedOptions)
         setLocalHasMore(hasMore)
+        setLocalNextUrl(nextUrl)
         setLocalPage(1)
       } else if (localOptions.length === 0) {
         loadData('', 1)
       }
     }
-  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore])
+  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore, nextUrl])
 
   // Reset local state when dropdown is closed
   useEffect(() => {

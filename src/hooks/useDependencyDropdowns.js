@@ -53,6 +53,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     const [dropdownOptions, setDropdownOptions] = useState({});
     const [hasMoreMap, setHasMoreMap] = useState({});
+    const [nextUrlMap, setNextUrlMap] = useState({});
     const [loading, setLoading] = useState(false);
 
     // Keep a ref to the configuration object to avoid stale closures in async callbacks
@@ -166,6 +167,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 });
                 return nextHasMore;
             });
+            setNextUrlMap((prev) => {
+                const nextUrls = {
+                    ...prev,
+                };
+                fieldsToClear.forEach((key) => {
+                    nextUrls[key] = null;
+                });
+                return nextUrls;
+            });
         }
 
         if (fieldsToLoad.size > 0) {
@@ -229,6 +239,21 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         });
                         return nextHasMore;
                     });
+
+                    setNextUrlMap((prev) => {
+                        const nextUrls = {
+                            ...prev,
+                        };
+                        fieldsToLoad.forEach((key) => {
+                            const fieldConf = configRef.current[key];
+                            if (fieldConf) {
+                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                nextUrls[key] = data?.next || null;
+                            }
+                        });
+                        return nextUrls;
+                    });
                 } catch (err) {
                     console.error('Error loading dependency dropdowns:', err);
                 } finally {
@@ -268,9 +293,31 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         const resKey = fieldConf.responseKey || fieldConf.apiKey;
                         const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
                         const rawItems = data?.results || (Array.isArray(data) ? data : []);
+                        const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
+
+                        if (newOpts.length > 0) {
+                            setDropdownOptions((prev) => {
+                                const currentList = prev[key] || [];
+                                const existingVals = new Set(currentList.map((o) => String(o.value)));
+                                const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                                return {
+                                    ...prev,
+                                    [key]: [...currentList, ...uniqueNewOpts],
+                                };
+                            });
+                        }
+
+                        setHasMoreMap((prev) => ({
+                            ...prev,
+                            [key]: Boolean(data?.next),
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || null,
+                        }));
 
                         return {
-                            results: mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey),
+                            results: newOpts,
                             next: data?.next || null,
                         };
                     } catch (err) {
@@ -319,9 +366,33 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     const resKey = fieldConf.responseKey || fieldConf.apiKey;
                     const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
                     const rawItems = data?.results || (Array.isArray(data) ? data : []);
+                    const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
+
+                    if (newOpts.length > 0 && page > 1) {
+                        setDropdownOptions((prev) => {
+                            const currentList = prev[key] || [];
+                            const existingVals = new Set(currentList.map((o) => String(o.value)));
+                            const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                            return {
+                                ...prev,
+                                [key]: [...currentList, ...uniqueNewOpts],
+                            };
+                        });
+                    }
+
+                    if (page > 1) {
+                        setHasMoreMap((prev) => ({
+                            ...prev,
+                            [key]: Boolean(data?.next),
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || null,
+                        }));
+                    }
 
                     return {
-                        results: mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey),
+                        results: newOpts,
                         next: data?.next || null,
                     };
                 } catch (err) {
@@ -425,9 +496,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     disabled,
                     placeholder,
                     hasMore: Boolean(hasMoreMap[key]),
+                    nextUrl: nextUrlMap[key] || null,
                 };
             });
-    }, [config, dropdownOptions, fetchers, hasMoreMap, depValues]);
+    }, [config, dropdownOptions, fetchers, hasMoreMap, nextUrlMap, depValues]);
 
     // Get list of dependent query param keys that should be cleared recursively
     const getDependentKeysToClear = useCallback((queryParamKey) => {
