@@ -3,6 +3,39 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 
 /**
+ * Transforms items to standard option objects { value, label } if mapping keys are provided.
+ */
+const mapToOptions = (items, valueKey, labelKey) => {
+    if (!Array.isArray(items)) return [];
+    if (!valueKey && !labelKey) return items;
+    return items.map((item) => {
+        let label = '';
+        if (typeof labelKey === 'function') {
+            label = labelKey(item);
+        } else if (labelKey) {
+            label = item[labelKey];
+        } else {
+            label = item.label || item.name;
+        }
+
+        let value = '';
+        if (typeof valueKey === 'function') {
+            value = valueKey(item);
+        } else if (valueKey) {
+            value = item[valueKey];
+        } else {
+            value = item.value || item.id;
+        }
+
+        return {
+            ...item,
+            value: String(value),
+            label: String(label),
+        };
+    });
+};
+
+/**
  * A declarative hook for handling cascading/dependent dropdown selections
  * and server-side searching/pagination on-demand.
  *
@@ -122,7 +155,8 @@ export function useDependencyDropdowns(apiFn, config) {
                             if (fieldConf) {
                                 const resKey = fieldConf.responseKey || fieldConf.apiKey;
                                 const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                nextOptions[key] = data?.results || (Array.isArray(data) ? data : []);
+                                const rawItems = data?.results || (Array.isArray(data) ? data : []);
+                                nextOptions[key] = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
                             }
                         });
                         return nextOptions;
@@ -192,9 +226,10 @@ export function useDependencyDropdowns(apiFn, config) {
                     const res = await apiFn(params);
                     const resKey = fieldConf.responseKey || fieldConf.apiKey;
                     const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                    const rawItems = data?.results || (Array.isArray(data) ? data : []);
 
                     return {
-                        results: data?.results || (Array.isArray(data) ? data : []),
+                        results: mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey),
                         next: data?.next || null,
                     };
                 } catch (err) {
@@ -210,10 +245,85 @@ export function useDependencyDropdowns(apiFn, config) {
         return resultFetchers;
     }, [config, apiFn]);
 
+    // Dynamically calculate applied filters based on config and options
+    const appliedFilters = useMemo(() => {
+        const filters = [];
+        Object.keys(config).forEach((key) => {
+            const field = config[key];
+            if (field.label && field.queryParamKey && field.value !== undefined && field.value !== null && field.value !== '') {
+                const opts = options[key] || [];
+                const matchedOpt = opts.find((item) => String(item.value) === String(field.value));
+                filters.push({
+                    key: field.queryParamKey,
+                    label: field.label,
+                    value: matchedOpt ? matchedOpt.label : String(field.fallback || field.value),
+                });
+            }
+        });
+        return filters;
+    }, [config, options]);
+
+    // Compile list of dropdown fields for rendering
+    const fields = useMemo(() => {
+        return Object.keys(config)
+            .filter((key) => !!config[key].label)
+            .map((key) => {
+                const field = config[key];
+                
+                let disabled = false;
+                let parentLabel = '';
+                if (field.dependsOn) {
+                    const parent = config[field.dependsOn];
+                    if (parent) {
+                        disabled = !parent.value;
+                        parentLabel = parent.label || field.dependsOn;
+                    }
+                }
+
+                const placeholder = disabled 
+                    ? (field.disabledPlaceholder || `Select ${parentLabel} first`) 
+                    : (field.placeholder || `All ${field.label || key}`);
+
+                return {
+                    queryParamKey: field.queryParamKey,
+                    label: field.label,
+                    value: field.value || '',
+                    options: options[key] || [],
+                    fetchOptions: fetchers[key],
+                    disabled,
+                    placeholder,
+                };
+            });
+    }, [config, options, fetchers]);
+
+    // Get list of dependent query param keys that should be cleared recursively
+    const getDependentKeysToClear = (queryParamKey) => {
+        const key = Object.keys(config).find((k) => config[k].queryParamKey === queryParamKey);
+        if (!key) return [];
+
+        const descendants = [];
+        const findDescendants = (parentKey) => {
+            Object.keys(config).forEach((k) => {
+                const field = config[k];
+                if (field.dependsOn === parentKey) {
+                    if (field.queryParamKey) {
+                        descendants.push(field.queryParamKey);
+                    }
+                    findDescendants(k);
+                }
+            });
+        };
+        findDescendants(key);
+        return descendants;
+    };
+
     return {
         options,
         fetchers,
         loading,
+        appliedFilters,
+        getDependentKeysToClear,
+        fields,
     };
 }
 

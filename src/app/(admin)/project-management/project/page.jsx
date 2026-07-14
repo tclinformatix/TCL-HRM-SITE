@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -31,7 +31,50 @@ export default function ProjectPage() {
   const [company, setCompany] = useState('')
 
 
-  // 1. Sync Filters and Pagination with URL
+  // 1. Declare the dependency schema statically (without dynamic state values)
+  const dropdownFields = useMemo(() => ({
+    location: {
+      dependsOn: 'company',
+      apiKey: 'location',
+      queryParamKey: 'location_id',
+      searchParam: 'location_search',
+      pageParam: 'location_page',
+      label: 'Location',
+      valueKey: 'id',
+      labelKey: 'location_name',
+    },
+    project_type: {
+      dependsOn: 'company',
+      apiKey: 'project_types',
+      queryParamKey: 'project_type',
+      responseKey: 'project_types',
+      searchParam: 'project_types_search',
+      pageParam: 'project_types_page',
+      label: 'Project Type',
+      valueKey: 'id',
+      labelKey: 'type_name',
+    },
+    employee: {
+      dependsOn: 'location',
+      apiKey: 'employee',
+      queryParamKey: 'manager_id',
+      responseKey: 'employees',
+      searchParam: 'employee_search',
+      pageParam: 'employee_page',
+      label: 'Manager',
+      valueKey: 'employee_id',
+      labelKey: (e) => e.employee_full_name ? `${e.employee_full_name} (${e.employee_id})` : e.employee_id,
+    },
+  }), [])
+
+  // Derive filterKeys dynamically from the fields schema
+  const filterKeys = useMemo(() => {
+    return Object.values(dropdownFields)
+      .map((field) => field.queryParamKey)
+      .filter(Boolean);
+  }, [dropdownFields])
+
+  // 2. Sync Filters and Pagination with URL
   const {
     pageNo,
     pageSize,
@@ -40,13 +83,12 @@ export default function ProjectPage() {
     patchUrl,
     activeFilters,
     activeFilterCount,
-    handleFilterChange,
     handleClearFilters,
     handleCompanyChange,
   } = useModuleFilters({
     selectedCompany: company,
     setSelectedCompany: setCompany,
-    filterKeys: ['location_id', 'project_type', 'manager_id'],
+    filterKeys,
   })
 
   const {
@@ -69,58 +111,40 @@ export default function ProjectPage() {
   const selectedLocationId = activeFilters.location_id
 
   const {
-    options: dropdownOptions,
-    fetchers: dropdownFetchers,
+    appliedFilters,
+    getDependentKeysToClear,
+    fields,
   } = useDependencyDropdowns(projectApi.getUtils, {
     company: {
       value: company,
       queryParamKey: 'company_id',
     },
     location: {
+      ...dropdownFields.location,
       value: selectedLocationId,
-      dependsOn: 'company',
-      apiKey: 'location',
-      queryParamKey: 'location_id',
-      searchParam: 'location_search',
-      pageParam: 'location_page',
     },
     project_type: {
+      ...dropdownFields.project_type,
       value: activeFilters.project_type,
-      dependsOn: 'company',
-      apiKey: 'project_types',
-      responseKey: 'project_types',
-      searchParam: 'project_types_search',
-      pageParam: 'project_types_page',
     },
     employee: {
+      ...dropdownFields.employee,
       value: activeFilters.manager_id,
-      dependsOn: 'location',
-      apiKey: 'employee',
-      responseKey: 'employees',
-      searchParam: 'employee_search',
-      pageParam: 'employee_page',
     },
   })
 
-  const handleLocationChange = (val) => {
-    patchUrl({
-      location_id: val,
-      manager_id: '',
-      page: '1'
-    })
+  const handleFilterUpdate = (key, val) => {
+    const patch = {
+      [key]: val,
+      page: '1',
+    };
+    getDependentKeysToClear(key).forEach((descKey) => {
+      patch[descKey] = '';
+    });
+    patchUrl(patch);
   }
 
-  const handleProjectTypeChange = (val) => {
-    handleFilterChange('project_type', val)
-  }
 
-  const handleManagerChange = (val) => {
-    handleFilterChange('manager_id', val)
-  }
-
-  const handleResetFilters = () => {
-    handleClearFilters()
-  }
 
   const onCompanyChange = (newCompanyId) => {
     const targetCompanyId = newCompanyId || (companies[0]?.id ? String(companies[0].id) : '')
@@ -229,24 +253,11 @@ export default function ProjectPage() {
               companyOptions={companies}
               company={company}
               onCompanyChange={onCompanyChange}
-              
-              locationOptions={dropdownOptions.location || []}
-              fetchLocations={dropdownFetchers.location}
-              location={activeFilters.location_id || ''}
-              onLocationChange={handleLocationChange}
-              
-              projectTypeOptions={dropdownOptions.project_type || []}
-              fetchProjectTypes={dropdownFetchers.project_type}
-              projectType={activeFilters.project_type || ''}
-              onProjectTypeChange={handleProjectTypeChange}
-              
-              managerOptions={dropdownOptions.employee || []}
-              fetchManagers={dropdownFetchers.employee}
-              manager={activeFilters.manager_id || ''}
-              onManagerChange={handleManagerChange}
-              
-              onResetFilters={handleResetFilters}
+              fields={fields}
+              onFilterChange={handleFilterUpdate}
+              onResetFilters={handleClearFilters}
               activeFilterCount={activeFilterCount}
+              appliedFilters={appliedFilters}
               canCreate={can.create}
               canAuditViewModel={can.auditViewModel}
               onCreateProject={handleCreateClick}
