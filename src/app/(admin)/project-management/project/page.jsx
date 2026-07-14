@@ -219,7 +219,8 @@ export default function ProjectPage() {
   }
 
   const onCompanyChange = (newCompanyId) => {
-    handleCompanyChange(newCompanyId)
+    const targetCompanyId = newCompanyId || (companies[0]?.id ? String(companies[0].id) : '')
+    handleCompanyChange(targetCompanyId)
     setSelectedLocation(null)
     setSelectedProjectType(null)
     setSelectedManager(null)
