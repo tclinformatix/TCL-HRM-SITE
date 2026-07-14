@@ -9,7 +9,6 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
 import useFetchList from '@/hooks/useFetchList'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
-import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
@@ -66,13 +65,6 @@ export default function ProjectPage() {
     },
   }), [])
 
-  // Derive filterKeys dynamically from the fields schema
-  const filterKeys = useMemo(() => {
-    return Object.values(dropdownFields)
-      .map((field) => field.queryParamKey)
-      .filter(Boolean);
-  }, [dropdownFields])
-
   // 2. Fetch companies list & manage active company selection context
   const {
     companies,
@@ -81,26 +73,19 @@ export default function ProjectPage() {
     handleCompanyChange,
   } = useCompanyFilter(() => projectApi.getUtils({ static: 'true' }).then((r) => r.companies || []))
 
-  // 3. Sync Filters and Pagination with URL
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    patchUrl,
-    activeFilters,
-    activeFilterCount,
-    handleClearFilters,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: handleCompanyChange,
-    filterKeys,
-  })
-
+  // 3. Setup cascading dropdown filters & standard URL sync (search, page, activeFilters)
   const {
     appliedFilters,
     fields,
     handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    patchUrl,
   } = useDependencyDropdowns(projectApi.getUtils, {
     company: {
       value: company,
@@ -109,6 +94,8 @@ export default function ProjectPage() {
     location: dropdownFields.location,
     project_type: dropdownFields.project_type,
     employee: dropdownFields.employee,
+  }, {
+    defaultPageSize: 20,
   })
 
   // 3. Fetch Paginated List with project_code mapping for row actions compatibility

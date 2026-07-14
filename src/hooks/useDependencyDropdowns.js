@@ -38,17 +38,20 @@ const mapToOptions = (items, valueKey, labelKey) => {
 };
 
 /**
- * A declarative hook for handling cascading/dependent dropdown selections
- * and server-side searching/pagination on-demand.
+ * A declarative hook for handling cascading/dependent dropdown selections,
+ * server-side searching/pagination, and standard page filter states (search, page, page_size).
  *
  * @param {Function} apiFn - The API utility function (e.g. projectApi.getUtils)
  * @param {Object} config - The dependency configuration for all fields.
+ * @param {Object} [options={}] - Additional options for page filters.
+ * @param {number} [options.defaultPageSize=10] - Default table page size.
  */
-export function useDependencyDropdowns(apiFn, config) {
+export function useDependencyDropdowns(apiFn, config, options = {}) {
+    const { defaultPageSize = 10 } = options;
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
 
-    const [options, setOptions] = useState({});
+    const [dropdownOptions, setDropdownOptions] = useState({});
     const [hasMoreMap, setHasMoreMap] = useState({});
     const [loading, setLoading] = useState(false);
 
@@ -57,6 +60,30 @@ export function useDependencyDropdowns(apiFn, config) {
     useEffect(() => {
         configRef.current = config;
     }, [config]);
+
+    // 1. Manage search input state initialized from URL with local debounce
+    const [searchText, setSearchText] = useState(() => searchParams.get('search') || '');
+
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            const currentSearch = searchParams.get('search') || '';
+            if (searchText !== currentSearch) {
+                patchUrl({ search: searchText, page: '1' });
+            }
+        }, 500);
+        return () => clearTimeout(handler);
+    }, [searchText, patchUrl, searchParams]);
+
+    // 2. Parse pagination from URL
+    const pageNo = useMemo(() => {
+        const page = parseInt(searchParams.get('page'), 10);
+        return isNaN(page) || page <= 0 ? 1 : page;
+    }, [searchParams]);
+
+    const pageSize = useMemo(() => {
+        const size = parseInt(searchParams.get('page_size'), 10);
+        return isNaN(size) || size <= 0 ? defaultPageSize : size;
+    }, [searchParams, defaultPageSize]);
 
     // Track active field values derived either from config override or URL params
     const depValues = useMemo(() => {
@@ -118,7 +145,7 @@ export function useDependencyDropdowns(apiFn, config) {
         });
 
         if (fieldsToClear.size > 0) {
-            setOptions((prev) => {
+            setDropdownOptions((prev) => {
                 const nextOptions = {
                     ...prev,
                 };
@@ -169,7 +196,7 @@ export function useDependencyDropdowns(apiFn, config) {
 
                     const res = await apiFn(params);
 
-                    setOptions((prev) => {
+                    setDropdownOptions((prev) => {
                         const nextOptions = {
                             ...prev,
                         };
@@ -285,14 +312,33 @@ export function useDependencyDropdowns(apiFn, config) {
         return resultFetchers;
     }, [config, apiFn, depValues]);
 
-    // Dynamically calculate applied filters based on config and options
+    // Compile active filters for API consumption
+    const activeFilters = useMemo(() => {
+        const filters = {};
+        Object.keys(config).forEach((key) => {
+            const fieldConf = config[key];
+            if (fieldConf.queryParamKey) {
+                const val = searchParams.get(fieldConf.queryParamKey);
+                if (val) {
+                    filters[fieldConf.queryParamKey] = val;
+                }
+            }
+        });
+        const searchVal = searchParams.get('search');
+        if (searchVal) {
+            filters.search = searchVal;
+        }
+        return filters;
+    }, [config, searchParams]);
+
+    // Dynamically calculate applied filter badges based on config and options
     const appliedFilters = useMemo(() => {
         const filters = [];
         Object.keys(config).forEach((key) => {
             const field = config[key];
             const activeVal = depValues[key];
             if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
-                const opts = options[key] || [];
+                const opts = dropdownOptions[key] || [];
                 const matchedOpt = opts.find((item) => String(item.value) === String(activeVal));
                 filters.push({
                     key: field.queryParamKey,
@@ -302,7 +348,24 @@ export function useDependencyDropdowns(apiFn, config) {
             }
         });
         return filters;
-    }, [config, options, depValues]);
+    }, [config, dropdownOptions, depValues]);
+
+    // Count active filters (excluding root company parameter)
+    const activeFilterCount = useMemo(() => {
+        let count = 0;
+        Object.keys(config).forEach((key) => {
+            const fieldConf = config[key];
+            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
+                if (searchParams.get(fieldConf.queryParamKey)) {
+                    count++;
+                }
+            }
+        });
+        if (searchParams.get('search')) {
+            count++;
+        }
+        return count;
+    }, [config, searchParams]);
 
     // Compile list of dropdown fields for rendering
     const fields = useMemo(() => {
@@ -332,14 +395,14 @@ export function useDependencyDropdowns(apiFn, config) {
                     queryParamKey: field.queryParamKey,
                     label: field.label,
                     value: resolvedValue,
-                    options: options[key] || [],
+                    options: dropdownOptions[key] || [],
                     fetchOptions: fetchers[key],
                     disabled,
                     placeholder,
                     hasMore: Boolean(hasMoreMap[key]),
                 };
             });
-    }, [config, options, fetchers, hasMoreMap, depValues]);
+    }, [config, dropdownOptions, fetchers, hasMoreMap, depValues]);
 
     // Get list of dependent query param keys that should be cleared recursively
     const getDependentKeysToClear = useCallback((queryParamKey) => {
@@ -374,14 +437,37 @@ export function useDependencyDropdowns(apiFn, config) {
         patchUrl(patch);
     }, [patchUrl, getDependentKeysToClear]);
 
+    // Clear all filters except root company context
+    const handleClearFilters = useCallback(() => {
+        setSearchText('');
+        
+        const keysToReset = ['search', 'page'];
+        Object.keys(config).forEach((key) => {
+            const fieldConf = config[key];
+            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
+                keysToReset.push(fieldConf.queryParamKey);
+            }
+        });
+
+        patchUrl({}, keysToReset);
+    }, [config, patchUrl]);
+
     return {
-        options,
+        options: dropdownOptions,
         fetchers,
         loading,
         appliedFilters,
         getDependentKeysToClear,
         fields,
         handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
     };
 }
 

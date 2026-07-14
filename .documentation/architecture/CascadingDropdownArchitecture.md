@@ -154,37 +154,25 @@ export default function ProjectRegistry() {
     handleCompanyChange,
   } = useCompanyFilter(() => projectApi.getUtils({ static: 'true' }).then((r) => r.companies || []))
 
-  // Derive filterKeys dynamically from the fields schema
-  const filterKeys = useMemo(() => {
-    return Object.values(dropdownFields)
-      .map((field) => field.queryParamKey)
-      .filter(Boolean);
-  }, [])
-
-  // 2. Sync Filters and Pagination with URL
-  const {
-    pageNo,
-    pageSize,
-    patchUrl,
-    activeFilters,
-    activeFilterCount,
-    handleClearFilters,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: handleCompanyChange,
-    filterKeys,
-  })
-
-  // 3. Setup cascading dropdown fields
+  // 2. Setup cascading dropdown filters & standard URL sync (search, page, activeFilters)
   const {
     appliedFilters,
     fields,
     handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
   } = useDependencyDropdowns(projectApi.getUtils, {
     company: { value: company, queryParamKey: 'company_id' },
     location: dropdownFields.location,
     project_type: dropdownFields.project_type,
     employee: dropdownFields.employee,
+  }, {
+    defaultPageSize: 20,
   })
 
   return (
