@@ -11,6 +11,11 @@ const ContractFilters = ({
   appliedFilters,
   handleFilterChange,
   handleClearFilters,
+  showCreate = false,
+  onCreate,
+  createDisabled = false,
+  showHistory = false,
+  onHistory,
 }) => {
   return (
     <FilterContainer
@@ -44,9 +49,15 @@ const ContractFilters = ({
       <Row className="mt-2">
         <Col xs={12}>
           <FilterActionButtons
+            showCreate={showCreate}
+            onCreate={onCreate}
+            createLabel="New Contract"
+            createDisabled={createDisabled}
             showReset={true}
             onReset={handleClearFilters}
             resetDisabled={activeFilterCount === 0}
+            showHistory={showHistory}
+            onHistory={onHistory}
           />
         </Col>
       </Row>

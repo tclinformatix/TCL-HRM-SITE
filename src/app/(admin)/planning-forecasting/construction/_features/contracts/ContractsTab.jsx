@@ -126,6 +126,9 @@ const ContractsTab = ({ companyId }) => {
     fetchList: fetchContracts,
   } = useFetchList(
     (compId, size, pageNum, activeFlts) => {
+      if (!activeFlts.project_code) {
+        return Promise.resolve({ results: [], count: 0, total_pages: 1, current_page: 1 })
+      }
       return contractApi.list({
         company_id: compId,
         page: pageNum,
@@ -165,6 +168,8 @@ const ContractsTab = ({ companyId }) => {
     selectedCompany: companyId,
     urlCompanyKey: 'company_id',
     deleteApiFn: contractApi.remove,
+    historyApiFn: contractApi.getHistory,
+    modelHistoryApiFn: contractApi.getModelHistory,
     onDeleteSuccess: () => {
       load()
     },
@@ -186,6 +191,7 @@ const ContractsTab = ({ companyId }) => {
   const { columns, actions } = useContractTableConfig({
     onViewDetails,
     onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
     staticUtils,
   })
 
@@ -209,15 +215,12 @@ const ContractsTab = ({ companyId }) => {
         appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
         handleClearFilters={handleClearFilters}
+        showCreate={can.create}
+        onCreate={onCreate}
+        createDisabled={!companyId}
+        showHistory={can.auditViewModel}
+        onHistory={recordActions.modelHistoryModal.show}
       />
-
-      <div className="d-flex justify-content-end align-items-center gap-2 mb-2 mt-3">
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" disabled={!companyId} onClick={onCreate}>
-            New Contract
-          </AppButton>
-        )}
-      </div>
 
       <SmartTableSection
         label="Contracts List"
@@ -229,14 +232,14 @@ const ContractsTab = ({ companyId }) => {
         tableLoading={loading}
         searchText={searchText}
         onSearchChange={setSearchText}
-        searchPlaceholder="Search contracts…"
+        searchPlaceholder="Search by contract no, title, client name"
         pageSize={pageSize}
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
-        company={companyId}
+        company={companyId && activeFilters.project_code}
         onRowClick={onViewDetails}
         emptyText="No contracts yet."
-        selectCompanyText="Select a company first."
+        selectCompanyText={!companyId ? "Select a company first." : "Select a project to view contracts."}
       />
 
       <CreateContractModal

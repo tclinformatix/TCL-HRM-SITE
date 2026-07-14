@@ -42,6 +42,8 @@ export const contractApi = {
   update: (id, data) => PATCH(`${CONTRACTS}/${id}/update-contract/`, data),
   remove: (id) => DELETE(`${CONTRACTS}/${id}/delete-contract/`),
   submit: (id) => POST(`${CONTRACTS}/${id}/submit-contract/`, {}),
+  getHistory: (id) => GET(`${CONTRACTS}/${id}/get-contract-history/`),
+  getModelHistory: (filters = {}) => GET(`${CONTRACTS}/get-contract-model-history/${qs(filters)}`),
 }
 
 const MILESTONES = `${C}/contract-milestones`

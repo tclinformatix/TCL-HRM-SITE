@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 
-export const useContractTableConfig = ({ onViewDetails, onDelete, staticUtils }) => {
+export const useContractTableConfig = ({ onViewDetails, onDelete, onHistory, staticUtils }) => {
   const columns = useMemo(() => [
     {
       key: 'contract_no',
@@ -45,7 +45,11 @@ export const useContractTableConfig = ({ onViewDetails, onDelete, staticUtils })
       key: 'delete',
       onClick: onDelete,
     },
-  ], [onViewDetails, onDelete])
+    {
+      key: 'history',
+      onClick: onHistory,
+    },
+  ], [onViewDetails, onDelete, onHistory])
 
   return {
     columns,
