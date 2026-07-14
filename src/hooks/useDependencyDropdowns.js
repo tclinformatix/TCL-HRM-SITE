@@ -38,6 +38,22 @@ const mapToOptions = (items, valueKey, labelKey) => {
 };
 
 /**
+ * Extracts raw items from API response, supporting results wrapper, flat arrays, and key-value dictionaries.
+ */
+const getRawItems = (data) => {
+    if (!data) return [];
+    if (data.results) return data.results;
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'object') {
+        return Object.entries(data).map(([k, v]) => ({
+ id: k,
+name: v 
+}));
+    }
+    return [];
+};
+
+/**
  * A declarative hook for handling cascading/dependent dropdown selections,
  * server-side searching/pagination, and standard page filter states (search, page, page_size).
  *
@@ -148,6 +164,16 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             }
         });
 
+        const isFirstMount = Object.keys(prevValues).length === 0;
+        if (isFirstMount) {
+            keys.forEach((key) => {
+                const fieldConf = configRef.current[key];
+                if (fieldConf && !fieldConf.dependsOn && fieldConf.apiKey) {
+                    fieldsToLoad.add(key);
+                }
+            });
+        }
+
         if (fieldsToClear.size > 0) {
             setDropdownOptions((prev) => {
                 const nextOptions = {
@@ -218,7 +244,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             if (fieldConf) {
                                 const resKey = fieldConf.responseKey || fieldConf.apiKey;
                                 const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                const rawItems = data?.results || (Array.isArray(data) ? data : []);
+                                const rawItems = getRawItems(data);
                                 nextOptions[key] = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
                             }
                         });
@@ -292,7 +318,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         const res = await apiFn(params);
                         const resKey = fieldConf.responseKey || fieldConf.apiKey;
                         const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                        const rawItems = data?.results || (Array.isArray(data) ? data : []);
+                        const rawItems = getRawItems(data);
                         const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
 
                         if (newOpts.length > 0) {
@@ -365,7 +391,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     const res = await apiFn(params);
                     const resKey = fieldConf.responseKey || fieldConf.apiKey;
                     const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                    const rawItems = data?.results || (Array.isArray(data) ? data : []);
+                    const rawItems = getRawItems(data);
                     const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
 
                     if (newOpts.length > 0 && page > 1) {

@@ -12,8 +12,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import KpiStat from '@/components/planning/KpiStat'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
-import { measurementApi, lookupApi } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { measurementApi, lookupApi } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
 
 const MeasurementsTab = ({ companyId, projectOptions, can }) => {
   const [project, setProject] = useState('')

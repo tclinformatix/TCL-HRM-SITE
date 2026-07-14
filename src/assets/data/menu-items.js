@@ -887,9 +887,10 @@ export const MENU_ITEMS = [
       {
         // slug: construction-contract (Construction + WIP)
         key: 'construction-contract',
-        label: 'Construction & WIP',
+        label: 'Construction Contract',
         url: '/planning-forecasting/construction',
         parentKey: 'planning-forecasting',
+        hideInMenu: true,
       },
       {
         // slug: planning-wip (deep-links straight to the WIP tab of Construction & WIP)

@@ -13,8 +13,8 @@ import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
-import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi, lookupApi } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi, lookupApi } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'dpr', label: 'Daily Progress', icon: 'solar:notebook-broken' },

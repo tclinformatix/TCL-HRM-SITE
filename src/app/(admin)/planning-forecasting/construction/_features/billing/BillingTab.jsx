@@ -14,8 +14,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import { contractApi, ipcApi, raBillApi, subcontractPackageApi, measurementApi, revenueRecognitionApi, lookupApi } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { contractApi, ipcApi, raBillApi, subcontractPackageApi, measurementApi, revenueRecognitionApi, lookupApi } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'ipc', label: 'Client IPC', icon: 'solar:bill-check-broken' },

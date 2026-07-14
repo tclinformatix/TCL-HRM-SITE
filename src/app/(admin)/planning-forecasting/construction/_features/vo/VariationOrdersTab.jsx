@@ -13,8 +13,8 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
-import { variationOrderApi, contractApi, lookupApi, VO_TYPES, VO_LINE_ACTIONS } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { variationOrderApi, contractApi, lookupApi, VO_TYPES, VO_LINE_ACTIONS } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
 
 const n = (v) => Number(v) || 0
 

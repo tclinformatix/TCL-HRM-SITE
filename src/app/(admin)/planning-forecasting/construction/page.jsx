@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 // import PageAccessGuard from '@/components/guards/PageAccessGuard' // TEMP: permission gating disabled for design review
+import useModulePermissions from '@/hooks/useModulePermissions'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import CardTabs from '@/components/ui/CardTabs'
@@ -13,30 +14,64 @@ import useTabState from '@/hooks/useTabState'
 import { showToast } from '@/utils/toast'
 
 import { planningCommonApi } from '../_shared/planningApi'
-import ContractsTab from './components/ContractsTab'
-import MeasurementsTab from './components/MeasurementsTab'
-import BillingTab from './components/BillingTab'
-import VariationOrdersTab from './components/VariationOrdersTab'
-import SubcontractsTab from './components/SubcontractsTab'
-import SiteTab from './components/SiteTab'
-import WipTab from './components/WipTab'
+import ContractsTab from './_features/contracts/ContractsTab'
+import MeasurementsTab from './_features/measurements/MeasurementsTab'
+import BillingTab from './_features/billing/BillingTab'
+import VariationOrdersTab from './_features/vo/VariationOrdersTab'
+import SubcontractsTab from './_features/subcontracts/SubcontractsTab'
+import SiteTab from './_features/site/SiteTab'
+import WipTab from './_features/wip/WipTab'
 
 const TABS = [
-  { eventKey: 'contracts', label: 'Contracts', icon: 'solar:document-broken' },
-  { eventKey: 'measurements', label: 'Measurement', icon: 'solar:ruler-pen-broken' },
-  { eventKey: 'billing', label: 'Billing (IPC / RA)', icon: 'solar:bill-list-broken' },
-  { eventKey: 'vo', label: 'Variations', icon: 'solar:diagram-up-broken' },
-  { eventKey: 'subcontracts', label: 'Subcontracts', icon: 'solar:users-group-rounded-broken' },
-  { eventKey: 'site', label: 'Site Execution', icon: 'solar:buildings-2-broken' },
-  { eventKey: 'wip', label: 'WIP', icon: 'solar:wallet-money-broken' },
+  {
+ eventKey: 'contracts',
+label: 'Contracts',
+icon: 'solar:document-broken' 
+},
+  {
+ eventKey: 'measurements',
+label: 'Measurement',
+icon: 'solar:ruler-pen-broken' 
+},
+  {
+ eventKey: 'billing',
+label: 'Billing (IPC / RA)',
+icon: 'solar:bill-list-broken' 
+},
+  {
+ eventKey: 'vo',
+label: 'Variations',
+icon: 'solar:diagram-up-broken' 
+},
+  {
+ eventKey: 'subcontracts',
+label: 'Subcontracts',
+icon: 'solar:users-group-rounded-broken' 
+},
+  {
+ eventKey: 'site',
+label: 'Site Execution',
+icon: 'solar:buildings-2-broken' 
+},
+  {
+ eventKey: 'wip',
+label: 'WIP',
+icon: 'solar:wallet-money-broken' 
+},
 ]
-const CAN = { view: true, create: true, update: true, delete: true, certify: true, post: true }
+const CAN = {
+ view: true,
+create: true,
+update: true,
+delete: true,
+certify: true,
+post: true 
+}
 
 const ConstructionPage = () => {
   const searchParams = useSearchParams()
   const patchUrl = useUrlFilter()
-  // TEMP (design review): permission gating bypassed.
-  const permissionsLoading = false
+  const { loading: permissionsLoading, can: constructionContractCan } = useModulePermissions('construction-contract')
 
   const [activeTab, setActiveTab] = useTabState('tab', 'contracts')
   const [companies, setCompanies] = useState([])
@@ -79,12 +114,27 @@ const ConstructionPage = () => {
     patchUrl('company_id', id)
   }, [loadProjects, patchUrl])
 
-  const companyOptions = useMemo(() => companies.map((c) => ({ value: String(c.id), label: c.company_name })), [companies])
-  const projectOptions = useMemo(() => projects.map((p) => ({ value: p.project_code, label: `${p.project_name} (${p.project_code})` })), [projects])
+  const companyOptions = useMemo(() => companies.map((c) => ({
+ value: String(c.id),
+label: c.company_name 
+})), [companies])
+  const projectOptions = useMemo(() => projects.map((p) => ({
+ value: p.project_code,
+label: `${p.project_name} (${p.project_code})` 
+})), [projects])
 
   if (permissionsLoading || initLoading) return <LoadingComponent message="Loading…" />
 
-  const tabProps = { companyId: company, projectOptions, can: CAN }
+  const contractsTabProps = {
+ companyId: company,
+projectOptions,
+can: constructionContractCan 
+}
+  const tabProps = {
+ companyId: company,
+projectOptions,
+can: CAN 
+}
 
   return (
     /* TEMP: <PageAccessGuard featureName="construction-contract" requiredAction="view"> disabled for design review */
@@ -98,7 +148,7 @@ const ConstructionPage = () => {
         <CardBody>
           {!company ? (
             <div className="text-muted text-center py-5">Select a company to begin.</div>
-          ) : activeTab === 'contracts' ? <ContractsTab {...tabProps} />
+          ) : activeTab === 'contracts' ? <ContractsTab {...contractsTabProps} />
             : activeTab === 'measurements' ? <MeasurementsTab {...tabProps} />
             : activeTab === 'billing' ? <BillingTab {...tabProps} />
             : activeTab === 'vo' ? <VariationOrdersTab {...tabProps} />

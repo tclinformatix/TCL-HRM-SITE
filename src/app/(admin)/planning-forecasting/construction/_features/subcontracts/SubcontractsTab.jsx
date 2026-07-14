@@ -12,8 +12,8 @@ import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
-import { subcontractPackageApi, workOrderApi, materialToScApi, lookupApi } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { subcontractPackageApi, workOrderApi, materialToScApi, lookupApi } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
 
 const SUB_TABS = [
   { eventKey: 'packages', label: 'Packages', icon: 'solar:box-broken' },
