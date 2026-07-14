@@ -53,6 +53,7 @@ const ProjectFilters = ({
                             disabled={field.disabled}
                             valueKey="value"
                             labelKey="label"
+                            hasMore={field.hasMore}
                         />
                     </Col>
                 ))}

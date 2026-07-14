@@ -138,10 +138,16 @@ const UniversalSearchableDropdown = ({
 
   // Trigger initial load when dropdown is opened
   useEffect(() => {
-    if (isOpen && fetchOptions && mappedOptions.length === 0 && localOptions.length === 0) {
-      loadData('', 1)
+    if (isOpen && fetchOptions) {
+      if (mappedOptions.length > 0 && localOptions.length === 0) {
+        setLocalOptions(mappedOptions)
+        setLocalHasMore(hasMore)
+        setLocalPage(1)
+      } else if (localOptions.length === 0) {
+        loadData('', 1)
+      }
     }
-  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions.length])
+  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -348,7 +354,7 @@ value: nextValue
   }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
  
   const filteredOptions = useMemo(() => {
-    const list = (fetchOptions && searchTerm) ? internalLocalOptions : mappedOptions
+    const list = (fetchOptions && (searchTerm || localOptions.length > 0)) ? internalLocalOptions : mappedOptions
     let finalOptions = [...list]
     if (isMulti && fetchOptions && mappedOptions.length > 0) {
       mappedOptions.forEach((opt) => {

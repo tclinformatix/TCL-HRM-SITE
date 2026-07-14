@@ -44,6 +44,7 @@ const mapToOptions = (items, valueKey, labelKey) => {
  */
 export function useDependencyDropdowns(apiFn, config) {
     const [options, setOptions] = useState({});
+    const [hasMoreMap, setHasMoreMap] = useState({});
     const [loading, setLoading] = useState(false);
 
     // Keep a ref to the configuration object to avoid stale closures in async callbacks
@@ -114,6 +115,15 @@ export function useDependencyDropdowns(apiFn, config) {
                 });
                 return nextOptions;
             });
+            setHasMoreMap((prev) => {
+                const nextHasMore = {
+                    ...prev,
+                };
+                fieldsToClear.forEach((key) => {
+                    nextHasMore[key] = false;
+                });
+                return nextHasMore;
+            });
         }
 
         if (fieldsToLoad.size > 0) {
@@ -160,6 +170,21 @@ export function useDependencyDropdowns(apiFn, config) {
                             }
                         });
                         return nextOptions;
+                    });
+
+                    setHasMoreMap((prev) => {
+                        const nextHasMore = {
+                            ...prev,
+                        };
+                        fieldsToLoad.forEach((key) => {
+                            const fieldConf = configRef.current[key];
+                            if (fieldConf) {
+                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                nextHasMore[key] = Boolean(data?.next);
+                            }
+                        });
+                        return nextHasMore;
                     });
                 } catch (err) {
                     console.error('Error loading dependency dropdowns:', err);
@@ -292,9 +317,10 @@ export function useDependencyDropdowns(apiFn, config) {
                     fetchOptions: fetchers[key],
                     disabled,
                     placeholder,
+                    hasMore: Boolean(hasMoreMap[key]),
                 };
             });
-    }, [config, options, fetchers]);
+    }, [config, options, fetchers, hasMoreMap]);
 
     // Get list of dependent query param keys that should be cleared recursively
     const getDependentKeysToClear = (queryParamKey) => {
