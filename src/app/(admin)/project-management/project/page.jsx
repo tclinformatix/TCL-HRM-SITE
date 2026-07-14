@@ -110,10 +110,17 @@ export default function ProjectPage() {
     }
   }, [company, refetchTrigger])
 
-  // Load employees (managers) when location is selected
+  // Load location details and employees (managers) when location is selected
   const selectedLocationId = activeFilters.location_id
   useEffect(() => {
-    if (!company || !selectedLocationId) {
+    if (!company) {
+      setSelectedLocation(null)
+      setEmployees([])
+      return
+    }
+
+    if (!selectedLocationId) {
+      setSelectedLocation(null)
       setEmployees([])
       return
     }
@@ -122,13 +129,26 @@ export default function ProjectPage() {
     ;(async () => {
       setUtilsLoading(true)
       try {
-        const res = await projectApi.getUtils({
+        const needsLocationDetails = !selectedLocation || String(selectedLocation.id) !== String(selectedLocationId)
+        
+        const params = {
           company_id: company,
           location_id: selectedLocationId,
           employee: 'true',
-        })
+        }
+        if (needsLocationDetails) {
+          params.location = 'true'
+        }
+
+        const res = await projectApi.getUtils(params)
         if (!active) return
+
         setEmployees(res?.employees?.results || res?.employees || [])
+        
+        if (needsLocationDetails) {
+          const found = res?.location?.results?.find(item => String(item.id) === String(selectedLocationId))
+          if (found) setSelectedLocation(found)
+        }
       } catch (err) {
         showToast(err.message || 'Failed to load managers', 'danger')
       } finally {
@@ -139,28 +159,13 @@ export default function ProjectPage() {
     return () => {
       active = false
     }
-  }, [company, selectedLocationId, refetchTrigger])
+  }, [company, selectedLocationId, selectedLocation, refetchTrigger])
 
-  // Resolve filters from URL query parameters on mount / refresh
+  // Resolve other filters (project type) from URL query parameters on mount / refresh
   useEffect(() => {
     if (!company) {
-      setSelectedLocation(null)
       setSelectedProjectType(null)
-      setSelectedManager(null)
       return
-    }
-
-    if (activeFilters.location_id) {
-      projectApi.getUtils({
-        company_id: company,
-        location: 'true',
-        location_search: activeFilters.location_id,
-      }).then((res) => {
-        const found = res?.location?.results?.find(item => String(item.id) === String(activeFilters.location_id))
-        if (found) setSelectedLocation(found)
-      }).catch(() => {})
-    } else {
-      setSelectedLocation(null)
     }
 
     if (activeFilters.project_type) {
@@ -175,7 +180,7 @@ export default function ProjectPage() {
     } else {
       setSelectedProjectType(null)
     }
-  }, [company, activeFilters.location_id, activeFilters.project_type])
+  }, [company, activeFilters.project_type])
 
   useEffect(() => {
     if (!company || !activeFilters.manager_id) {
@@ -194,9 +199,12 @@ export default function ProjectPage() {
   }, [company, activeFilters.location_id, activeFilters.manager_id])
 
   const handleLocationChange = (val, opt) => {
-    handleFilterChange('location_id', val)
+    patchUrl({
+      location_id: val,
+      manager_id: '',
+      page: '1'
+    })
     setSelectedLocation(opt || null)
-    handleFilterChange('manager_id', '')
     setSelectedManager(null)
   }
 
@@ -310,6 +318,7 @@ export default function ProjectPage() {
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
   })
+
 
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
