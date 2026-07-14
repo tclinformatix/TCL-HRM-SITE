@@ -62,6 +62,8 @@ const ProjectCreateModal = ({
             queryParamKey: 'location_id',
             searchParam: 'location_search',
             pageParam: 'location_page',
+            valueKey: 'id',
+            labelKey: 'location_name',
         },
         project_type: {
             value: formData.project_type,
@@ -70,6 +72,8 @@ const ProjectCreateModal = ({
             responseKey: 'project_types',
             searchParam: 'project_types_search',
             pageParam: 'project_types_page',
+            valueKey: 'id',
+            labelKey: 'type_name',
         },
         employee: {
             value: formData.manager,
@@ -78,6 +82,8 @@ const ProjectCreateModal = ({
             responseKey: 'employees',
             searchParam: 'employee_search',
             pageParam: 'employee_page',
+            valueKey: 'employee_id',
+            labelKey: (e) => e.employee_full_name ? `${e.employee_full_name} (${e.employee_id})` : e.employee_id,
         },
     });
 
@@ -224,8 +230,8 @@ const ProjectCreateModal = ({
                                     required
                                     disabled={!formData.company}
                                     showIcon={false}
-                                    valueKey="id"
-                                    labelKey="type_name"
+                                    valueKey="value"
+                                    labelKey="label"
                                     initialLabel={initialLabels.project_type || undefined}
                                 />
 
@@ -323,8 +329,8 @@ const ProjectCreateModal = ({
                                     label="Location"
                                     disabled={!formData.company}
                                     showIcon={false}
-                                    valueKey="id"
-                                    labelKey="location_name"
+                                    valueKey="value"
+                                    labelKey="label"
                                     initialLabel={initialLabels.project_location || undefined}
                                 />
                             </Form.Group>
@@ -348,8 +354,8 @@ const ProjectCreateModal = ({
                                     label="Manager"
                                     disabled={!formData.company || !formData.project_location}
                                     showIcon={false}
-                                    valueKey="employee_id"
-                                    labelKey="{employee_full_name} ({employee_id})"
+                                    valueKey="value"
+                                    labelKey="label"
                                     initialLabel={initialLabels.manager || undefined}
                                 />
                             </Form.Group>
