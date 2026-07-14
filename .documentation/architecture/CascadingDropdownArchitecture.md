@@ -103,19 +103,21 @@ Each element in the `fields` array contains:
 
 ### 1. Parent Page Orchestrator (`page.jsx`)
 
-The parent page tracks company, hook state, and URL filter synchronization. It passes `fields` to the UI filters component and handles updates via a recursive clearing handler:
+The parent page tracks company using `useCompanyFilter`, hook state, and URL filter synchronization. It passes `fields` to the UI filters component and handles updates via a recursive clearing handler:
 
 ```jsx
 'use client'
 
-import React, { useState } from 'react'
+import React, { useMemo } from 'react'
 import { useModuleFilters } from '@/hooks/useModuleFilters'
 import { useDependencyDropdowns } from '@/hooks/useDependencyDropdowns'
+import useCompanyFilter from '@/hooks/useCompanyFilter'
 import projectApi from './utils/projectApi'
 import ProjectFilters from './components/ProjectFilters'
 
 const dropdownFields = {
   location: {
+    dependsOn: 'company',
     apiKey: 'location',
     queryParamKey: 'location_id',
     label: 'Location',
@@ -123,6 +125,7 @@ const dropdownFields = {
     labelKey: 'location_name',
   },
   project_type: {
+    dependsOn: 'company',
     apiKey: 'project_type',
     queryParamKey: 'project_type',
     label: 'Project Type',
@@ -143,8 +146,22 @@ const dropdownFields = {
 }
 
 export default function ProjectRegistry() {
-  const [company, setCompany] = useState('')
+  // 1. Fetch companies list & manage active company selection context
+  const {
+    companies,
+    companyId: company,
+    loading: initLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(() => projectApi.getUtils({ static: 'true' }).then((r) => r.companies || []))
 
+  // Derive filterKeys dynamically from the fields schema
+  const filterKeys = useMemo(() => {
+    return Object.values(dropdownFields)
+      .map((field) => field.queryParamKey)
+      .filter(Boolean);
+  }, [])
+
+  // 2. Sync Filters and Pagination with URL
   const {
     pageNo,
     pageSize,
@@ -152,13 +169,13 @@ export default function ProjectRegistry() {
     activeFilters,
     activeFilterCount,
     handleClearFilters,
-    handleCompanyChange,
   } = useModuleFilters({
     selectedCompany: company,
-    setSelectedCompany: setCompany,
-    filterKeys: Object.values(dropdownFields).map(f => f.queryParamKey),
+    setSelectedCompany: handleCompanyChange,
+    filterKeys,
   })
 
+  // 3. Setup cascading dropdown fields
   const {
     appliedFilters,
     getDependentKeysToClear,
@@ -185,16 +202,35 @@ export default function ProjectRegistry() {
   return (
     <ProjectFilters
       company={company}
+      companyOptions={companies}
       onCompanyChange={handleCompanyChange}
       fields={fields}
       onFilterChange={handleFilterUpdate}
       onResetFilters={handleClearFilters}
       activeFilterCount={activeFilterCount}
       appliedFilters={appliedFilters}
+      utilsLoading={initLoading}
     />
   )
 }
 ```
+
+---
+
+## 🧭 Hook Selection Decision Tree
+
+Developers often ask when to use `useCompanyFilter` + `useDependencyDropdowns` versus the older, heavier `useModuleUtils` hook:
+
+### 1. Use `useCompanyFilter` + `useDependencyDropdowns` when:
+* You are building a **Registry / List Page**.
+* You need **cascading filter dropdowns** (like Location → Manager) that sync to the URL parameters.
+* You need automatic, recursive clearing of child filters when a parent filter is updated or reset.
+* You want a highly presentational, declarative code structure inside the filter components.
+
+### 2. Use `useModuleUtils` when:
+* You are inside a **CRUD Modal or Form**.
+* You need to fetch non-URL-synced dropdown lookups.
+* You need to generate **singular, reactive, paginated autocomplete fetchers** (like `fetchProjects` or `fetchEmployees`) to pass down to select inputs inside modals.
 
 ---
 

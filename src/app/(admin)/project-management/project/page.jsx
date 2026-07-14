@@ -8,7 +8,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
 import useFetchList from '@/hooks/useFetchList'
-import useModuleUtils from '@/hooks/useModuleUtils'
+import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
@@ -28,7 +28,6 @@ export default function ProjectPage() {
   const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME)
   const { can: projectTypeCan } = useModulePermissions('project-types')
-  const [company, setCompany] = useState('')
 
 
   // 1. Declare the dependency schema statically (without dynamic state values)
@@ -74,7 +73,15 @@ export default function ProjectPage() {
       .filter(Boolean);
   }, [dropdownFields])
 
-  // 2. Sync Filters and Pagination with URL
+  // 2. Fetch companies list & manage active company selection context
+  const {
+    companies,
+    companyId: company,
+    loading: initLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(() => projectApi.getUtils({ static: 'true' }).then((r) => r.companies || []))
+
+  // 3. Sync Filters and Pagination with URL
   const {
     pageNo,
     pageSize,
@@ -84,29 +91,11 @@ export default function ProjectPage() {
     activeFilters,
     activeFilterCount,
     handleClearFilters,
-    handleCompanyChange,
   } = useModuleFilters({
     selectedCompany: company,
-    setSelectedCompany: setCompany,
+    setSelectedCompany: handleCompanyChange,
     filterKeys,
   })
-
-  const {
-    initLoading,
-    companies = [],
-  } = useModuleUtils(
-    projectApi.getUtils,
-    {
-      companies: [],
-    },
-    {
-      companyId: company,
-      setCompanyId: setCompany,
-      useParamsObject: true,
-      urlKey: 'company',
-      errorMessage: 'Failed to load project options',
-    }
-  )
 
   const selectedLocationId = activeFilters.location_id
 
@@ -142,13 +131,6 @@ export default function ProjectPage() {
       patch[descKey] = '';
     });
     patchUrl(patch);
-  }
-
-
-
-  const onCompanyChange = (newCompanyId) => {
-    const targetCompanyId = newCompanyId || (companies[0]?.id ? String(companies[0].id) : '')
-    handleCompanyChange(targetCompanyId)
   }
 
   // 3. Fetch Paginated List with project_code mapping for row actions compatibility
@@ -252,7 +234,7 @@ export default function ProjectPage() {
             <ProjectFilters
               companyOptions={companies}
               company={company}
-              onCompanyChange={onCompanyChange}
+              onCompanyChange={handleCompanyChange}
               fields={fields}
               onFilterChange={handleFilterUpdate}
               onResetFilters={handleClearFilters}
