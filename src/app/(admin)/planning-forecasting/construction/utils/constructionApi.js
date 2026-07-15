@@ -148,12 +148,16 @@ export const ipcApi = {
 const REVREC = `${C}/revenue-recognition`
 export const revenueRecognitionApi = {
   list: (filters = {}) => GET(`${REVREC}/fetch-runs/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${REVREC}/utils/${qs(filters)}`),
   get: (id) => GET(`${REVREC}/${id}/get-run/`),
   preview: (data) => POST(`${REVREC}/preview/`, data),
   createRun: (data) => POST(`${REVREC}/create-run/`, data),
+  update: (id, data) => PATCH(`${REVREC}/${id}/update-run/`, data),
   remove: (id) => DELETE(`${REVREC}/${id}/delete-run/`),
   post: (id) => POST(`${REVREC}/${id}/post-run/`, {}),
   reverse: (id) => POST(`${REVREC}/${id}/reverse-run/`, {}),
+  getHistory: (id) => GET(`${REVREC}/${id}/get-run-history/`),
+  getModelHistory: (filters = {}) => GET(`${REVREC}/get-run-model-history/${qs(filters)}`),
 }
 
 // ── Subcontractor RA bills ──
