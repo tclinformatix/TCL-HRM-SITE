@@ -73,7 +73,7 @@ export const useIpcTableConfig = ({
     },
     {
       key: 'delete',
-      visibleWhen: (row) => row.status === 'draft',
+      visibleWhen: (row) => row.status === 'draft' || row.status === 'rejected',
       onClick: onDelete,
     },
     {

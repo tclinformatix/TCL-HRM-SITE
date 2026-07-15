@@ -1,16 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Row, Col } from 'react-bootstrap'
+import { Row, Col, Form } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import AppButton from '@/components/ui/AppButton'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 import { ipcApi } from '../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
@@ -75,6 +76,17 @@ export default function IpcDetailPage() {
   const [apiError, setApiError] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
+  // Edit states
+  const [isEditing, setIsEditing] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [formData, setFormData] = useState({
+    period_from: '',
+    period_to: '',
+    escalation_amount: '',
+    vat_amount: '',
+    tax_amount: '',
+  })
+
   const receiptModal = useModal()
 
   const loadDetail = useCallback(async () => {
@@ -83,7 +95,15 @@ export default function IpcDetailPage() {
     setApiError(null)
     try {
       const res = await ipcApi.get(id)
-      setDetail(res?.data || res)
+      const data = res?.data || res
+      setDetail(data)
+      setFormData({
+        period_from: data.period_from || '',
+        period_to: data.period_to || '',
+        escalation_amount: data.escalation_amount != null ? Number(data.escalation_amount).toFixed(3) : '',
+        vat_amount: data.vat_amount != null ? Number(data.vat_amount).toFixed(3) : '',
+        tax_amount: data.tax_amount != null ? Number(data.tax_amount).toFixed(3) : '',
+      })
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -103,6 +123,54 @@ export default function IpcDetailPage() {
     router.push(`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`)
   }
 
+  const handleCancelEdit = () => {
+    if (detail) {
+      setFormData({
+        period_from: detail.period_from || '',
+        period_to: detail.period_to || '',
+        escalation_amount: detail.escalation_amount != null ? Number(detail.escalation_amount).toFixed(3) : '',
+        vat_amount: detail.vat_amount != null ? Number(detail.vat_amount).toFixed(3) : '',
+        tax_amount: detail.tax_amount != null ? Number(detail.tax_amount).toFixed(3) : '',
+      })
+    }
+    setIsEditing(false)
+  }
+
+  const handleSubmitEdit = async (e) => {
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault()
+    }
+    setSubmitting(true)
+    try {
+      const body = {
+        measurements: detail.billing_measurements?.map((m) => m.work_measurement || m.id) || [],
+        period_from: formData.period_from || null,
+        period_to: formData.period_to || null,
+        escalation_amount: formData.escalation_amount ? Number(formData.escalation_amount) : 0,
+        vat_amount: formData.vat_amount ? Number(formData.vat_amount) : 0,
+        tax_amount: formData.tax_amount ? Number(formData.tax_amount) : 0,
+      }
+      await ipcApi.update(id, body)
+      showToast('IPC updated successfully.', 'success')
+      setIsEditing(false)
+      await loadDetail()
+    } catch (err) {
+      showToast(err.message || 'Failed to update IPC.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleFormChange = (key, value) => {
+    setFormData((f) => {
+      const res = {
+        ...f,
+        [key]: value
+      }
+      return res
+    })
+  }
+
   const customButtons = useMemo(() => {
     if (!detail) return null
     if (['certified', 'invoiced'].includes(detail.status) && !detail.client_receipt && can.post) {
@@ -119,6 +187,52 @@ export default function IpcDetailPage() {
     }
     return null
   }, [detail, can.post, receiptModal])
+
+  const editContent = (
+    <Row className="gy-3 gx-3">
+      <DetailsFormField label="Period From" xl={3} lg={3} md={6}>
+        <Form.Control
+          type="date"
+          value={formData.period_from}
+          onChange={(e) => handleFormChange('period_from', e.target.value)}
+        />
+      </DetailsFormField>
+      <DetailsFormField label="Period To" xl={3} lg={3} md={6}>
+        <Form.Control
+          type="date"
+          value={formData.period_to}
+          onChange={(e) => handleFormChange('period_to', e.target.value)}
+        />
+      </DetailsFormField>
+      <DetailsFormField label="Escalation Value" xl={3} lg={3} md={6}>
+        <Form.Control
+          type="number"
+          step="0.001"
+          placeholder="0.000"
+          value={formData.escalation_amount}
+          onChange={(e) => handleFormChange('escalation_amount', e.target.value)}
+        />
+      </DetailsFormField>
+      <DetailsFormField label="VAT Value" xl={3} lg={3} md={6}>
+        <Form.Control
+          type="number"
+          step="0.001"
+          placeholder="0.000"
+          value={formData.vat_amount}
+          onChange={(e) => handleFormChange('vat_amount', e.target.value)}
+        />
+      </DetailsFormField>
+      <DetailsFormField label="Withholding Tax" xl={3} lg={3} md={6}>
+        <Form.Control
+          type="number"
+          step="0.001"
+          placeholder="0.000"
+          value={formData.tax_amount}
+          onChange={(e) => handleFormChange('tax_amount', e.target.value)}
+        />
+      </DetailsFormField>
+    </Row>
+  )
 
   return (
     <PageAccessGuard featureName="billing-ipc" requiredAction="view">
@@ -139,31 +253,41 @@ export default function IpcDetailPage() {
               modelName="Interim Payment Certificate"
               title={detail ? `IPC Details — ${detail.ipc_no}` : 'IPC Details'}
               subTitle={
-                detail?.contract_no ? (
-                  <span className="text-muted font-monospace">{detail.contract_no}</span>
-                ) : (
-                  ''
-                )
+                <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <StatusBadge value={detail.status} status_display={detail.status_display} />
+                  {detail.contract_no && (
+                    <span className="text-muted font-monospace">{detail.contract_no}</span>
+                  )}
+                </div>
               }
               onBack={handleBack}
               onDelete={() => ipcApi.remove(id)}
               onDeleteSuccess={handleBack}
               historyFetchData={() => ipcApi.getHistory(id)}
-              canUpdate={false}
-              canDelete={can.delete && detail.status === 'draft'}
+              canUpdate={can.update && ['draft', 'rejected'].includes(detail.status)}
+              isEditing={isEditing}
+              setIsEditing={setIsEditing}
+              onSubmitEdit={handleSubmitEdit}
+              onCancelEdit={handleCancelEdit}
+              submitting={submitting}
+              canDelete={can.delete && ['draft', 'rejected'].includes(detail.status)}
               enableWorkflow={true}
               onWorkflowSuccess={() => {
                 loadDetail()
                 setRefreshKey((k) => k + 1)
               }}
-              actions={['submit', 'delete', 'history']}
+              actions={['submit', 'edit', 'delete', 'history']}
               extraActions={customButtons}
             />
 
             <Row className="gy-3 gx-3">
               {/* Full Width IPC Specifications */}
               <Col xs={12}>
-                <DetailsCard title="IPC Specifications" isEditing={false}>
+                <DetailsCard
+                  title="IPC Specifications"
+                  isEditing={isEditing}
+                  editContent={editContent}
+                >
                   <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatAmount(detail.gross_work_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatAmount(detail.escalation_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
                   <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatAmount(detail.retention_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />

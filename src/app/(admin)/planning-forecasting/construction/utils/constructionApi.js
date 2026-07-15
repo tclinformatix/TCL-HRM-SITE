@@ -136,6 +136,7 @@ export const ipcApi = {
   getUtils: (filters = {}) => GET(`${IPC}/utils/${qs(filters)}`),
   get: (id) => GET(`${IPC}/${id}/get-ipc/`),
   create: (data) => POST(`${IPC}/create-ipc/`, data),
+  update: (id, data) => PATCH(`${PM_BASE}/construction/ipc/${id}/update-ipc/`, data),
   remove: (id) => DELETE(`${IPC}/${id}/delete-ipc/`),
   submit: (id) => POST(`${IPC}/${id}/submit-ipc/`, {}),
   postReceipt: (id, data) => POST(`${IPC}/${id}/post-receipt/`, data),
@@ -159,11 +160,14 @@ export const revenueRecognitionApi = {
 const RA = `${C}/ra-bills`
 export const raBillApi = {
   list: (filters = {}) => GET(`${RA}/fetch-ra-bills/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${RA}/utils/${qs(filters)}`),
   get: (id) => GET(`${RA}/${id}/get-ra-bill/`),
   create: (data) => POST(`${RA}/create-ra-bill/`, data),
   remove: (id) => DELETE(`${RA}/${id}/delete-ra-bill/`),
   submit: (id) => POST(`${RA}/${id}/submit-ra-bill/`, {}),
   pay: (id, data) => POST(`${RA}/${id}/pay-ra-bill/`, data),
+  getHistory: (id) => GET(`${RA}/${id}/get-ra-bill-history/`),
+  getModelHistory: (filters = {}) => GET(`${RA}/get-ra-bill-model-history/${qs(filters)}`),
 }
 
 // ── Site execution (no GL) ──

@@ -93,12 +93,12 @@ const GLPreviewPanel = ({ lines = [], title = 'GL Preview', note }) => {
                   ))}
                 </tbody>
                 <tfoot>
-                  <tr className="fw-semibold">
-                    <td className="text-end pe-3 ps-0 py-3 text-muted fs-12">Totals</td>
-                    <td className="text-end pe-0 py-3 font-monospace text-primary fs-13 fw-bold gl-total-cell">
+                  <tr className="fw-semibold gl-tfoot-row">
+                    <td className="text-end pe-3 ps-0 pt-3 pb-2 text-muted fs-12">Totals</td>
+                    <td className="text-end pe-0 pt-3 font-monospace text-primary fs-13 fw-bold">
                       {formatAmount(totalDr)}
                     </td>
-                    <td className="text-end pe-0 py-3 font-monospace text-primary fs-13 fw-bold gl-total-cell">
+                    <td className="text-end pe-0 pt-3 font-monospace text-primary fs-13 fw-bold">
                       {formatAmount(totalCr)}
                     </td>
                   </tr>
@@ -167,8 +167,8 @@ const GLPreviewPanel = ({ lines = [], title = 'GL Preview', note }) => {
         .gl-preview-container .gl-table-row {
           border-bottom: 1px solid #f8fafc;
         }
-        .gl-preview-container .gl-total-cell {
-          border-bottom: 2px double #cbd5e1;
+        .gl-preview-container .gl-tfoot-row {
+          border-top: 1px solid #cbd5e1;
         }
         .gl-preview-container .gl-preview-footer {
           font-size: 0.72rem;
