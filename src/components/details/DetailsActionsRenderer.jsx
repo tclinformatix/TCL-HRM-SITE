@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState, useCallback } from 'react'
-import { Form, Modal } from 'react-bootstrap'
+import { Dropdown, Form, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import HistoryButton from '@/components/ui/HistoryButton'
@@ -96,6 +97,7 @@ export default function DetailsActionsRenderer({
   const [historyOpen, setHistoryOpen] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
   const [exportingExcel, setExportingExcel] = useState(false)
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
 
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
@@ -494,6 +496,62 @@ export default function DetailsActionsRenderer({
             <span>Export Excel</span>
           </AppButton>
         )
+
+      case 'export': {
+        const canExportPdf = hasExportPdfApi && resolvedCanExport
+        const canExportExcel = hasExportExcelApi && resolvedCanExcelExport
+        if ((!canExportPdf && !canExportExcel) || isEditing) return null
+
+        return (
+          <Dropdown
+            key="action-export"
+            show={exportMenuOpen}
+            onToggle={setExportMenuOpen}
+            onMouseEnter={() => setExportMenuOpen(true)}
+            onMouseLeave={() => setExportMenuOpen(false)}
+            align="end"
+          >
+            <Dropdown.Toggle
+              as={AppButton}
+              variant="soft-primary"
+              size={size}
+              loading={exportingPdf || exportingExcel}
+              icon="solar:download-minimalistic-broken"
+              className="export-dropdown-toggle"
+            >
+              <span>Export</span>
+              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14 ms-1" />
+            </Dropdown.Toggle>
+            <Dropdown.Menu className="py-1 shadow-sm">
+              {canExportPdf && (
+                <Dropdown.Item
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf || exportingExcel}
+                  className="d-flex align-items-center gap-2"
+                >
+                  <IconifyIcon icon="solar:file-text-broken" className="fs-17 text-danger" />
+                  <span>Export PDF</span>
+                </Dropdown.Item>
+              )}
+              {canExportExcel && (
+                <Dropdown.Item
+                  onClick={handleExportExcel}
+                  disabled={exportingPdf || exportingExcel}
+                  className="d-flex align-items-center gap-2"
+                >
+                  <IconifyIcon icon="solar:document-add-broken" className="fs-17 text-success" />
+                  <span>Export Excel</span>
+                </Dropdown.Item>
+              )}
+            </Dropdown.Menu>
+            <style jsx global>{`
+              .export-dropdown-toggle::after {
+                display: none !important;
+              }
+            `}</style>
+          </Dropdown>
+        )
+      }
 
       case 'edit':
         if (!resolvedCanUpdate || !setIsEditing || isEditing) return null

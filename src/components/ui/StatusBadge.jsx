@@ -207,7 +207,7 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
       }}
     >
       <span
-        className={`bg-${bg} rounded-circle`}
+        className={`bg-${bg} rounded-circle me-1`}
         style={{
           width: '5px',
           height: '5px',

@@ -447,7 +447,7 @@ const RequisitionDetailsPage = () => {
                 can={canRequisition}
                 api={detailsApi}
                 modelName="Requisition"
-                actions={['submit', 'reopen', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history']}
+                actions={['submit', 'reopen', 'export', 'edit', 'delete', 'history']}
                 title={
                   <div className="d-flex align-items-center gap-2">
                     <span className="font-monospace">{requisition?.requisition_no}</span>
