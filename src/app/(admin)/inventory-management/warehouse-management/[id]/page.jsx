@@ -13,6 +13,7 @@ import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import WarehouseBinLocationsSection from './WarehouseBinLocationsSection'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -106,7 +107,10 @@ const WarehouseDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+      ...prev,
+      [key]: value,
+    }))
   }
 
   const handleCancelEdit = () => {
@@ -289,6 +293,11 @@ const WarehouseDetailsPage = () => {
           </Badge>
         </DetailsField>
       </DetailsCard>
+
+      <WarehouseBinLocationsSection
+        warehouseId={warehouseId}
+        companyId={details?.company || searchParams.get('company') || ''}
+      />
       </ModuleStateGuard>
     </PageAccessGuard>
   )
