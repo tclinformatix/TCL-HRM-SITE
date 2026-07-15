@@ -17,6 +17,7 @@ const SearchableCheckboxList = ({
   selectedIds = [], // Array of string IDs
   onToggle, // Callback function (id) => void
   onSelectAll, // Callback function (ids, select) => void
+  onSearchChange = null, // Optional callback function (searchText) => void
   placeholder = 'Search...',
   maxHeight = '280px',
   disabled = false,

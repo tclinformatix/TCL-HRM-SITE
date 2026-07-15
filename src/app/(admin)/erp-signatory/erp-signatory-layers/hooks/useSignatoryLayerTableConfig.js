@@ -44,10 +44,7 @@ export const useSignatoryLayerTableConfig = ({
         },
         {
             key: "delete",
-            onClick: (record) => {
-                setSelectedLayer(record);
-                setShowDelete(true);
-            },
+            onClick: setShowDelete,
         },
         {
             key: "history",
@@ -58,5 +55,8 @@ export const useSignatoryLayerTableConfig = ({
         },
     ], [openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };
