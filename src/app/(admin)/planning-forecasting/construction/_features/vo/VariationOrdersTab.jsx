@@ -43,6 +43,7 @@ const VariationOrdersTab = ({ companyId }) => {
       dependsOn: 'company',
       apiKey: 'contract',
       queryParamKey: 'contract',
+      label: 'Contract',
       valueKey: 'id',
       labelKey: (item) => `${item.contract_no} — ${item.title}`,
     },
