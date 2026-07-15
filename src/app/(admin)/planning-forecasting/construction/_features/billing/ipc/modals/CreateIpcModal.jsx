@@ -1,24 +1,21 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import InfoAlert from '@/components/ui/InfoAlert'
 import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
-import { ipcApi, measurementApi } from '../../../../utils/constructionApi'
+import { ipcApi } from '../../../../utils/constructionApi'
 
 const n = (v) => Number(v) || 0
 
 const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
   const [contract, setContract] = useState('')
-  const [measurements, setMeasurements] = useState([])
   const [picked, setPicked] = useState([])
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  const [loadingM, setLoadingM] = useState(false)
 
   const {
     options,
@@ -32,8 +29,16 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
     contract: {
       dependsOn: 'company',
       apiKey: 'contract',
+      queryParamKey: 'contract_id',
+      value: contract,
       valueKey: 'id',
       labelKey: (c) => `${c.contract_no} — ${c.title}`,
+    },
+    measurement: {
+      dependsOn: 'contract',
+      apiKey: 'measurement',
+      valueKey: 'id',
+      labelKey: 'measurement_no',
     },
   }, {
     syncUrl: false,
@@ -42,42 +47,23 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
   useEffect(() => {
     if (show) {
       setContract('')
-      setMeasurements([])
       setPicked([])
       setForm({})
       handleClearFilters()
     }
   }, [show, handleClearFilters])
 
-  const onContract = async (id) => {
+  const onContract = (id) => {
     setContract(id)
     setPicked([])
-    setMeasurements([])
-    const contractsList = options.contract || []
-    const c = contractsList.find((x) => String(x.id) === String(id))
-    if (!c?.project_code) return
-    setLoadingM(true)
-    try {
-      const d = await measurementApi.list({
-        company_id: companyId,
-        project_code: c.project_code,
-        project: c.project_code,
-        status: 'verified',
-      })
-      setMeasurements((d?.results || []).filter((m) => m.status === 'verified'))
-    } catch {
-      /* ignore */
-    } finally {
-      setLoadingM(false)
-    }
   }
 
-  const toggle = (id) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id])
-  
-  const gross = useMemo(
-    () => measurements.filter((m) => picked.includes(m.id)).reduce((s, m) => s + n(m.measured_value), 0),
-    [measurements, picked]
-  )
+  const gross = useMemo(() => {
+    const list = options.measurement || []
+    return list
+      .filter((m) => picked.includes(String(m.id || m.value)))
+      .reduce((s, m) => s + n(m.measured_value || m.measured_qty || 0), 0)
+  }, [options.measurement, picked])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -135,9 +121,9 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                 type="date"
                 value={form.period_from || ''}
                 onChange={(e) => setForm((f) => ({
-              ...f,
-              period_from: e.target.value 
-              }))}
+                  ...f,
+                  period_from: e.target.value 
+                }))}
               />
             </Col>  
             <Col md={3}>
@@ -146,48 +132,28 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                 type="date"
                 value={form.period_to || ''}
                 onChange={(e) => setForm((f) => ({
-                ...f,
-                period_to: e.target.value 
+                  ...f,
+                  period_to: e.target.value 
                 }))}
               />
             </Col>
           </Row>
           {contract && (
             <>
-              <div className="text-muted text-uppercase fw-semibold mb-1" style={{ fontSize: '0.62rem' }}>
-                Verified Measurements
+              <div className="mb-2">
+                <Form.Label>Verified Measurements <span className="text-danger">*</span></Form.Label>
+                <UniversalSearchableDropdown
+                  options={options.measurement || []}
+                  fetchOptions={fetchers.measurement}
+                  value={picked}
+                  onChange={(e) => setPicked(e.target.value || [])}
+                  placeholder="Select verified measurements"
+                  isMulti
+                  showIcon={false}
+                  valueKey="value"
+                  labelKey="label"
+                />
               </div>
-              {loadingM ? (
-                <div className="text-muted small">
-                  <Spinner size="sm" animation="border" className="me-2" />
-                  Loading…
-                </div>
-              ) : measurements.length === 0 ? (
-                <InfoAlert variant="warning" className="mb-2">
-                  No verified measurements on the project for this contract. Verify measurements first.
-                </InfoAlert>
-              ) : (
-                <div className="border rounded" style={{
-                maxHeight: 200,
-                overflow: 'auto' 
-                }}>
-                  <Table size="sm" hover className="mb-0 align-middle">
-                    <tbody>
-                      {measurements.map((m) => (
-                        <tr key={m.id} role="button" onClick={() => toggle(m.id)}>
-                          <td style={{ width: 36 }}>
-                            <Form.Check checked={picked.includes(m.id)} onChange={() => toggle(m.id)} />
-                          </td>
-                          <td className="font-monospace small">{m.measurement_no}</td>
-                          <td className="small">{m.boq_code || '—'}</td>
-                          <td className="small">{m.current_qty}</td>
-                          <td className="small text-end">{formatAmount(m.measured_value || 0)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </Table>
-                </div>
-              )}
               <Row className="g-3 mt-1">
                 <Col md={3}>
                   <Form.Label className="small">Escalation</Form.Label>
@@ -197,8 +163,8 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                     placeholder="0.000"
                     value={form.escalation_amount || ''}
                     onChange={(e) => setForm((f) => ({
-                    ...f,
-                    escalation_amount: e.target.value 
+                      ...f,
+                      escalation_amount: e.target.value 
                     }))}
                   />
                 </Col>
@@ -210,8 +176,8 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                     placeholder="0.000"
                     value={form.vat_amount || ''}
                     onChange={(e) => setForm((f) => ({
-                    ...f,
-                    vat_amount: e.target.value 
+                      ...f,
+                      vat_amount: e.target.value 
                     }))}
                   />
                 </Col>
@@ -223,8 +189,8 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                     placeholder="0.000"
                     value={form.tax_amount || ''}
                     onChange={(e) => setForm((f) => ({
-                    ...f,
-                    tax_amount: e.target.value 
+                      ...f,
+                      tax_amount: e.target.value 
                     }))}
                   />
                 </Col>

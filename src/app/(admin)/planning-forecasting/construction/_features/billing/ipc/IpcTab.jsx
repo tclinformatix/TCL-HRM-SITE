@@ -35,6 +35,7 @@ const IpcTab = ({ companyId }) => {
   const receiptModal = useModal()
 
   const [viewingDetails, setViewingDetails] = useState(null)
+  const [loadingViewId, setLoadingViewId] = useState(null)
 
   const {
     fields,
@@ -120,6 +121,7 @@ const IpcTab = ({ companyId }) => {
   })
 
   const handleView = (row) => {
+    setLoadingViewId(row.id)
     router.push(`/planning-forecasting/construction/ipc/${row.id}`)
   }
 
@@ -133,7 +135,7 @@ const IpcTab = ({ companyId }) => {
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     onView: handleView,
-    loadingViewId: null,
+    loadingViewId,
     can,
     optionMaps,
   })
