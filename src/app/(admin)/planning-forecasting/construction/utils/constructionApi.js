@@ -163,6 +163,7 @@ export const raBillApi = {
   getUtils: (filters = {}) => GET(`${RA}/utils/${qs(filters)}`),
   get: (id) => GET(`${RA}/${id}/get-ra-bill/`),
   create: (data) => POST(`${RA}/create-ra-bill/`, data),
+  update: (id, data) => PATCH(`${RA}/${id}/update-ra-bill/`, data),
   remove: (id) => DELETE(`${RA}/${id}/delete-ra-bill/`),
   submit: (id) => POST(`${RA}/${id}/submit-ra-bill/`, {}),
   pay: (id, data) => POST(`${RA}/${id}/pay-ra-bill/`, data),
