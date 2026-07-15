@@ -157,14 +157,8 @@ const JournalTypeManagementPage = () => {
         selectedCompany: company,
         onView: (row) => openJournalModal('view', row),
         onEdit: (row) => openJournalModal('edit', row),
-        onDelete: (row) => {
-            recordActions.setSelectedRecord(row)
-            recordActions.deleteConfirmModal.show()
-        },
-        onHistory: (row) => {
-            recordActions.setSelectedRecord(row)
-            recordActions.recordHistoryModal.show()
-        },
+        onDelete: recordActions.deleteConfirmModal.show,
+        onHistory: recordActions.recordHistoryModal.show,
     })
 
     // Filter list client-side to handle search

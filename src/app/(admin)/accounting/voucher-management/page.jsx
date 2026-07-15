@@ -239,15 +239,9 @@ const JournalManagementPage = () => {
     canExport: can.export,
     exportingId,
     onView: useCallback((row) => handleRecordClick(row.id, company), [handleRecordClick, company]),
-    onDelete: (row) => {
-      recordActions.setSelectedRecord(row)
-      recordActions.deleteConfirmModal.show()
-    },
+    onDelete: recordActions.deleteConfirmModal.show,
     onExport: handleExport,
-    onHistory: (row) => {
-      recordActions.setSelectedRecord(row)
-      recordActions.recordHistoryModal.show()
-    },
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
   return (
