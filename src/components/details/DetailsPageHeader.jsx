@@ -131,21 +131,21 @@ const DetailsPageHeader = ({
             <div className="d-flex align-items-center gap-3 flex-nowrap">
               {onBack && <BackButton />}
               <div>
-                <h5 className="mb-0">{displayTitle}</h5>
-                {subTitle ? (
-                  resolvedSubTitle
-                ) : (
-                  (recordStatus || resolvedSubTitle) && (
+                <div className="d-flex align-items-center gap-2">
+                  <h5 className="mb-0">{displayTitle}</h5>
+                  {recordStatus && (
+                    <StatusBadge value={recordStatus} status_display={record?.status_display} />
+                  )}
+                </div>
+                
+                {resolvedSubTitle && (
                     <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
-                      {recordStatus && (
-                        <StatusBadge value={recordStatus} status_display={record?.status_display} />
-                      )}
                       {resolvedSubTitle && (
                         <small className="text-muted font-monospace">{resolvedSubTitle}</small>
                       )}
                     </div>
                   )
-                )}
+                }
               </div>
             </div>
 
