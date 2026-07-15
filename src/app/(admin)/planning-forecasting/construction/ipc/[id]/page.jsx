@@ -143,6 +143,7 @@ export default function IpcDetailPage() {
     setSubmitting(true)
     try {
       const body = {
+        measurements: detail.billing_measurements?.map((m) => m.work_measurement || m.id) || [],
         period_from: formData.period_from || null,
         period_to: formData.period_to || null,
         escalation_amount: formData.escalation_amount ? Number(formData.escalation_amount) : 0,
@@ -263,19 +264,19 @@ export default function IpcDetailPage() {
               onDelete={() => ipcApi.remove(id)}
               onDeleteSuccess={handleBack}
               historyFetchData={() => ipcApi.getHistory(id)}
-              // canUpdate={can.update && detail.status === 'draft'}
+              canUpdate={can.update && ['draft', 'rejected'].includes(detail.status)}
               isEditing={isEditing}
               setIsEditing={setIsEditing}
               onSubmitEdit={handleSubmitEdit}
               onCancelEdit={handleCancelEdit}
               submitting={submitting}
-              canDelete={can.delete && detail.status === 'draft'}
+              canDelete={can.delete && ['draft', 'rejected'].includes(detail.status)}
               enableWorkflow={true}
               onWorkflowSuccess={() => {
                 loadDetail()
                 setRefreshKey((k) => k + 1)
               }}
-              actions={['submit', 'delete', 'history']}
+              actions={['submit', 'edit', 'delete', 'history']}
               extraActions={customButtons}
             />
 

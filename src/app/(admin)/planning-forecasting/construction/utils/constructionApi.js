@@ -136,7 +136,7 @@ export const ipcApi = {
   getUtils: (filters = {}) => GET(`${IPC}/utils/${qs(filters)}`),
   get: (id) => GET(`${IPC}/${id}/get-ipc/`),
   create: (data) => POST(`${IPC}/create-ipc/`, data),
-  update: (id, data) => PATCH(`${IPC}/${id}/update-ipc/`, data),
+  update: (id, data) => PATCH(`${PM_BASE}/construction/ipc/${id}/update-ipc/`, data),
   remove: (id) => DELETE(`${IPC}/${id}/delete-ipc/`),
   submit: (id) => POST(`${IPC}/${id}/submit-ipc/`, {}),
   postReceipt: (id, data) => POST(`${IPC}/${id}/post-receipt/`, data),
