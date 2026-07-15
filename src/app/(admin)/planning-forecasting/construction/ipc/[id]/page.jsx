@@ -1,16 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useState, useMemo } from 'react'
-import { Row, Col, Table, Card, CardBody } from 'react-bootstrap'
+import { Row, Col } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import ApprovalSummary from '@/components/planning/ApprovalSummary'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
 
 import { ipcApi } from '../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
@@ -19,6 +19,7 @@ import { formatAmount } from '@/utils/numberFormatter'
 import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import PostReceiptModal from '../../_features/billing/ipc/modals/PostReceiptModal'
+import useIpcMeasurementsTableConfig from '../../_features/billing/ipc/hooks/useIpcMeasurementsTableConfig'
 
 const n = (v) => Number(v) || 0
 
@@ -66,6 +67,8 @@ export default function IpcDetailPage() {
     'audit-view',
     'audit-view-model',
   ])
+
+  const { columns: measurementColumns } = useIpcMeasurementsTableConfig()
 
   const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -158,90 +161,72 @@ export default function IpcDetailPage() {
             />
 
             <Row className="gy-3 gx-3">
-              {/* Left Side (8 cols): Specs, GL Preview, Measurements */}
-              <Col lg={8} xs={12}>
-                <div className="d-flex flex-column gap-3">
-                  <DetailsCard title="Certificate Values" isEditing={false}>
-                    <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatAmount(detail.gross_work_value) : '—'} fontMonospace />
-                    <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatAmount(detail.escalation_amount)}` : '—'} fontMonospace />
-                    <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatAmount(detail.retention_amount)}` : '—'} fontMonospace />
-                    <DetailsField label="Advance Recovery" value={detail.advance_recovery_amount != null ? `−${formatAmount(detail.advance_recovery_amount)}` : '—'} fontMonospace />
-                    <DetailsField label="VAT Value" value={detail.vat_amount != null ? `+${formatAmount(detail.vat_amount)}` : '—'} fontMonospace />
-                    <DetailsField label="Withholding Tax" value={detail.tax_amount != null ? `−${formatAmount(detail.tax_amount)}` : '—'} fontMonospace />
-                    <DetailsField label="Net Certified Amount" value={detail.net_certified_amount != null ? formatAmount(detail.net_certified_amount) : '—'} fontMonospace className="fw-semibold text-primary" />
-                    <DetailsField label="Previous Cum. Value" value={detail.previous_cum_value != null ? formatAmount(detail.previous_cum_value) : '—'} fontMonospace />
-                  </DetailsCard>
-
-                  {detail.status === 'draft' && (
-                    <GLPreviewPanel
-                      lines={ipcGlLines(detail)}
-                      title="GL Preview — on certification"
-                      note="Posts Dr AR / Cr Revenue when the signatory approves."
-                    />
-                  )}
-
-                  <Card className="border">
-                    <CardBody className="p-3">
-                      <h6 className="fw-semibold mb-3 d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:ruler-broken" className="text-primary fs-18" />
-                        Billed Measurements
-                      </h6>
-                      {(detail.billing_measurements || []).length === 0 ? (
-                        <span className="text-muted small">No billed measurements associated with this Certificate.</span>
-                      ) : (
-                        <Table responsive bordered hover className="align-middle mb-0">
-                          <thead className="bg-light-subtle">
-                            <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-                              <th>WM No</th>
-                              <th>BOQ Line</th>
-                              <th className="text-end">Billed Qty</th>
-                              <th className="text-end">Billed Value</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {detail.billing_measurements.map((b) => (
-                              <tr key={b.id}>
-                                <td className="font-monospace small">{b.measurement_no || '—'}</td>
-                                <td className="small">{b.boq_code || '—'}</td>
-                                <td className="text-end font-monospace">{b.billed_qty != null ? formatAmount(b.billed_qty) : '—'}</td>
-                                <td className="text-end font-monospace">{b.billed_value != null ? formatAmount(b.billed_value) : '—'}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </Table>
-                      )}
-                    </CardBody>
-                  </Card>
-                </div>
+              {/* Full Width IPC Specifications */}
+              <Col xs={12}>
+                <DetailsCard title="IPC Specifications" isEditing={false}>
+                  <DetailsField label="Gross Work Value" value={detail.gross_work_value != null ? formatAmount(detail.gross_work_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Escalation Value" value={detail.escalation_amount != null ? `+${formatAmount(detail.escalation_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Retention Value" value={detail.retention_amount != null ? `−${formatAmount(detail.retention_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Advance Recovery" value={detail.advance_recovery_amount != null ? `−${formatAmount(detail.advance_recovery_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="VAT Value" value={detail.vat_amount != null ? `+${formatAmount(detail.vat_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Withholding Tax" value={detail.tax_amount != null ? `−${formatAmount(detail.tax_amount)}` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Net Certified Amount" value={detail.net_certified_amount != null ? formatAmount(detail.net_certified_amount) : '—'} fontMonospace className="fw-semibold text-primary" xl={3} lg={3} md={6} />
+                  <DetailsField label="Previous Cum. Value" value={detail.previous_cum_value != null ? formatAmount(detail.previous_cum_value) : '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="IPC Date" value={detail.created_at ? formatDate(detail.created_at) : '—'} xl={3} lg={3} md={6} />
+                  <DetailsField label="Billing Period" value={detail.period_from ? `${formatDate(detail.period_from)} to ${detail.period_to ? formatDate(detail.period_to) : '—'}` : '—'} xl={3} lg={3} md={6} />
+                  <DetailsField label="Journal Reference" value={detail.journal_doc_no || '—'} fontMonospace xl={3} lg={3} md={6} />
+                  <DetailsField label="Receipt Reference" value={detail.receipt_no ? `${detail.receipt_no} (${detail.receipt_status})` : '—'} fontMonospace xl={3} lg={3} md={6} />
+                </DetailsCard>
               </Col>
 
-              {/* Right Side (4 cols): Metadata & Approval workflow summary */}
-              <Col lg={4} xs={12}>
-                <div className="d-flex flex-column gap-3">
-                  <DetailsCard title="Metadata" isEditing={false}>
-                    <DetailsField label="IPC Date" value={detail.created_at ? formatDate(detail.created_at) : '—'} />
-                    <DetailsField label="Billing Period" value={detail.period_from ? `${formatDate(detail.period_from)} to ${detail.period_to ? formatDate(detail.period_to) : '—'}` : '—'} />
-                    {detail.journal_doc_no && (
-                      <DetailsField label="Journal Reference" value={detail.journal_doc_no} fontMonospace />
-                    )}
-                    {detail.receipt_no && (
-                      <DetailsField label="Receipt Reference" value={`${detail.receipt_no} (${detail.receipt_status})`} fontMonospace />
-                    )}
-                  </DetailsCard>
+              {/* GL Preview (only in draft) */}
+              {detail.status === 'draft' && (
+                <Col xs={12}>
+                  <GLPreviewPanel
+                    lines={ipcGlLines(detail)}
+                    title="GL Preview — on certification"
+                    note="Posts Dr AR / Cr Revenue when the signatory approves."
+                  />
+                </Col>
+              )}
 
-                  <Card className="border">
-                    <CardBody className="p-3">
-                      <h6 className="fw-semibold mb-3">Approval Progress</h6>
-                      <ApprovalSummary
-                        modelName="InterimPaymentCertificate"
-                        objectId={detail.id}
-                        status={detail.status}
-                        refreshKey={refreshKey}
-                      />
-                    </CardBody>
-                  </Card>
-                </div>
+              {/* Billed Measurements (full-width table) */}
+              <Col xs={12}>
+                <SmartTableSection
+                  title="Billed Measurements"
+                  titleIcon="solar:ruler-broken"
+                  company={detail.company || 'default'}
+                  data={detail.billing_measurements || []}
+                  columns={measurementColumns}
+                  showSerial={true}
+                  pagination={{
+                    currentPage: 1,
+                    totalPage: 1,
+                    totalRecords: detail.billing_measurements?.length || 0,
+                  }}
+                  onPageSizeChange={() => {}}
+                  onPageChange={() => {}}
+                  emptyText="No billed measurements associated with this Certificate."
+                />
               </Col>
+
+              {/* Signatory Approval panel */}
+              {detail.signatory_details && Object.keys(detail.signatory_details).length > 0 && (
+                <Col xs={12}>
+                  <SignatoryCard
+                    signatory_details={detail.signatory_details}
+                    signatory_history={detail.signatory_history}
+                    objectId={detail.id}
+                    modelName="InterimPaymentCertificate"
+                    status={detail.status}
+                    uiPermissions={can}
+                    onActionSuccess={() => {
+                      loadDetail()
+                      setRefreshKey((k) => k + 1)
+                    }}
+                  />
+                </Col>
+              )}
             </Row>
 
             <PostReceiptModal

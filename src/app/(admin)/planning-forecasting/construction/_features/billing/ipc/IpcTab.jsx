@@ -17,6 +17,7 @@ import PostReceiptModal from './modals/PostReceiptModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { ipcApi } from '../../../utils/constructionApi'
+import { formatAmount } from '@/utils/numberFormatter'
 
 const IpcTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('billing-ipc', [
@@ -212,6 +213,18 @@ const IpcTab = ({ companyId }) => {
 
       <ModuleActionModals recordActions={recordActions} />
     </ModuleStateGuard>
+  )
+}
+
+export const Amount = ({ label, value, sign = '', bold = false }) => {
+  return (
+    <div className={`d-flex justify-content-between align-items-center py-1 ${bold ? 'fw-bold border-top pt-2' : ''}`}>
+      <span className="text-muted small">{label}</span>
+      <span className="font-monospace">
+        {sign && `${sign}`}
+        {value != null ? formatAmount(value) : '—'}
+      </span>
+    </div>
   )
 }
 
