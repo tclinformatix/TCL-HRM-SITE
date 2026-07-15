@@ -36,12 +36,14 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
     package: {
       dependsOn: 'project',
       apiKey: 'subcontractor_package',
+      queryParamKey: 'subcontractor_package_id',
       value: packageId,
       valueKey: 'id',
       labelKey: (p) => `${p.package_no} — ${p.title || ''}`,
     },
     work_order: {
       dependsOn: 'project',
+      optionalDependsOn: 'package',
       apiKey: 'work_order',
       value: workOrderId,
       valueKey: 'id',
@@ -72,6 +74,11 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
   const onProject = (code) => {
     setProjectCode(code)
     setPackageId('')
+    setWorkOrderId('')
+  }
+
+  const onPackageChange = (id) => {
+    setPackageId(id)
     setWorkOrderId('')
   }
 
@@ -137,7 +144,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
                 options={options.package || []}
                 fetchOptions={fetchers.package}
                 value={packageId}
-                onChange={(e) => setPackageId(e.target.value)}
+                onChange={(e) => onPackageChange(e.target.value)}
                 placeholder={projectCode ? "Select package" : "Select project first"}
                 showIcon={false}
                 disabled={!projectCode}

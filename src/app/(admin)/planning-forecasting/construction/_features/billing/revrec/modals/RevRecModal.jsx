@@ -1,13 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
 import { revenueRecognitionApi } from '../../../../utils/constructionApi'
 import { Amount } from '../../ipc/IpcTab'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const n = (v) => Number(v) || 0
 
@@ -65,21 +67,52 @@ const revRecGlLines = (r) => {
   return lines
 }
 
-const RevRecModal = ({ show, onHide, contracts, onSaved }) => {
+const RevRecModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [preview, setPreview] = useState(null)
   const [busy, setBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  const {
+    options,
+    fetchers,
+    handleClearFilters,
+  } = useDependencyDropdowns(revenueRecognitionApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    contract: {
+      dependsOn: 'company',
+      apiKey: 'contract',
+      queryParamKey: 'contract_id',
+      valueKey: 'id',
+      labelKey: (c) => `${c.contract_no} — ${c.title}`,
+    },
+    method: {
+      apiKey: 'static',
+      responseKey: 'method_choice',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
+  }, {
+    syncUrl: false,
+  })
+
   useEffect(() => {
     if (show) {
       setForm({
-        method: 'percent_complete',
+        method: 'cost_to_cost',
         as_of_date: new Date().toISOString().slice(0, 10),
+        contract: '',
+        percent_complete: '',
+        estimated_cost: '',
+        period_label: '',
       })
       setPreview(null)
+      handleClearFilters()
     }
-  }, [show])
+  }, [show, handleClearFilters])
 
   const set = (k, v) => {
     setForm((f) => ({
@@ -94,12 +127,17 @@ const RevRecModal = ({ show, onHide, contracts, onSaved }) => {
       showToast('Select a contract.', 'warning')
       return
     }
+    if (['measured', 'manual'].includes(form.method) && (form.percent_complete === '' || form.percent_complete == null)) {
+      showToast('Percent Complete is required for the selected method.', 'warning')
+      return
+    }
     setBusy(true)
     try {
       const d = await revenueRecognitionApi.preview({
         contract: form.contract,
         method: form.method,
-        as_of_date: form.as_of_date,
+        percent_complete: ['measured', 'manual'].includes(form.method) ? Number(form.percent_complete) : undefined,
+        estimated_cost: form.estimated_cost ? Number(form.estimated_cost) : undefined,
       })
       setPreview(d?.data || d)
     } catch (err) {
@@ -109,9 +147,16 @@ const RevRecModal = ({ show, onHide, contracts, onSaved }) => {
     }
   }
 
-  const create = async () => {
+  const create = async (e) => {
+    if (e && typeof e.preventDefault === 'function') {
+      e.preventDefault()
+    }
     if (!form.contract) {
       showToast('Select a contract.', 'warning')
+      return
+    }
+    if (['measured', 'manual'].includes(form.method) && (form.percent_complete === '' || form.percent_complete == null)) {
+      showToast('Percent Complete is required for the selected method.', 'warning')
       return
     }
     setSubmitting(true)
@@ -119,6 +164,8 @@ const RevRecModal = ({ show, onHide, contracts, onSaved }) => {
       await revenueRecognitionApi.createRun({
         contract: form.contract,
         method: form.method,
+        percent_complete: ['measured', 'manual'].includes(form.method) ? Number(form.percent_complete) : undefined,
+        estimated_cost: form.estimated_cost ? Number(form.estimated_cost) : undefined,
         as_of_date: form.as_of_date,
         period_label: form.period_label || '',
       })
@@ -132,77 +179,129 @@ const RevRecModal = ({ show, onHide, contracts, onSaved }) => {
     }
   }
 
-  const contractOptions = contracts.map((c) => ({
-    value: String(c.id),
-    label: `${c.contract_no} — ${c.title}`,
-  }))
-
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
       <Modal.Header closeButton>
         <Modal.Title className="fs-16 fw-semibold text-primary">POC Revenue Recognition</Modal.Title>
       </Modal.Header>
-      <Modal.Body>
-        <Row className="g-3 mb-2">
-          <Col md={6}>
-            <Form.Label>Contract <span className="text-danger">*</span></Form.Label>
-            <UniversalSearchableDropdown
-              options={contractOptions}
-              value={form.contract || ''}
-              onChange={(e) => set('contract', e.target.value)}
-              placeholder="Select contract"
-              showIcon={false}
-            />
-          </Col>
-          <Col md={3}>
-            <Form.Label>Method</Form.Label>
-            <Form.Select value={form.method} onChange={(e) => set('method', e.target.value)}>
-              <option value="percent_complete">% Complete (cost)</option>
-              <option value="units_complete">Units complete</option>
-              <option value="manual">Manual</option>
-            </Form.Select>
-          </Col>
-          <Col md={3}>
-            <Form.Label>As Of</Form.Label>
-            <Form.Control
-              type="date"
-              value={form.as_of_date || ''}
-              onChange={(e) => set('as_of_date', e.target.value)}
-            />
-          </Col>
-        </Row>
-        <AppButton variant="soft-primary" size="sm" icon="solar:calculator-broken" loading={busy} onClick={runPreview}>
-          Preview
-        </AppButton>
-        {preview && (
-          <div className="mt-3">
-            <Row className="g-2 mb-2">
-              <Col md={3} xs={6} className="mb-2">
-                <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>% Complete</div>
-                <div className="fw-bold">
-                  {preview.percent_complete != null ? `${Number(preview.percent_complete).toFixed(1)}%` : '—'}
-                </div>
+      <Form onSubmit={create}>
+        <Modal.Body>
+          <Row className="g-3 mb-2">
+            <Col md={6}>
+              <Form.Label>Contract <span className="text-danger">*</span></Form.Label>
+              <UniversalSearchableDropdown
+                options={options.contract || []}
+                fetchOptions={fetchers.contract}
+                value={form.contract || ''}
+                onChange={(e) => set('contract', e.target.value)}
+                placeholder="Select contract"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={3}>
+              <UniversalSearchableDropdown
+                label="Method"
+                options={options.method || []}
+                value={form.method || ''}
+                onChange={(e) => set('method', e.target.value)}
+                showIcon={false}
+                isClearable={false}
+              />
+            </Col>
+            <Col md={3}>
+              <Form.Label>As Of</Form.Label>
+              <Form.Control
+                type="date"
+                value={form.as_of_date || ''}
+                onChange={(e) => set('as_of_date', e.target.value)}
+              />
+            </Col>
+
+            {['measured', 'manual'].includes(form.method) && (
+              <Col md={4}>
+                <Form.Label>Percent Complete (%) <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  type="number"
+                  step="0.001"
+                  min="0"
+                  max="100"
+                  placeholder="0.000"
+                  value={form.percent_complete || ''}
+                  onChange={(e) => set('percent_complete', e.target.value)}
+                />
               </Col>
-              <Amount label="Earned (Rev to date)" value={preview.recognised_revenue_to_date} />
-              <Amount label="Billed to date" value={preview.billed_to_date} />
-              <Amount label="Period Cost" value={preview.period_cost} />
-              <Amount label="Unbilled" value={preview.unbilled_amount} />
-              <Amount label="Deferred" value={preview.deferred_amount} />
-            </Row>
-            <GLPreviewPanel
-              lines={revRecGlLines(preview)}
-              title="GL Preview — on post"
-              note="Relieves cost to COGS and books the earned−billed difference."
-            />
+            )}
+
+            <Col md={4}>
+              <Form.Label>Estimated Cost Override</Form.Label>
+              <Form.Control
+                type="number"
+                step="0.001"
+                placeholder="0.000"
+                value={form.estimated_cost || ''}
+                onChange={(e) => set('estimated_cost', e.target.value)}
+              />
+            </Col>
+
+            <Col md={4}>
+              <Form.Label>Period Label</Form.Label>
+              <Form.Control
+                type="text"
+                placeholder="e.g. Jul-2026"
+                value={form.period_label || ''}
+                onChange={(e) => set('period_label', e.target.value)}
+              />
+            </Col>
+          </Row>
+
+          <div className="mt-3 mb-2">
+            <AppButton variant="soft-primary" size="sm" icon="solar:calculator-broken" loading={busy} onClick={runPreview}>
+              Preview Run
+            </AppButton>
           </div>
-        )}
-      </Modal.Body>
-      <Modal.Footer className="bg-light py-2">
-        <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-        <Button variant="primary" onClick={create} disabled={submitting || !form.contract}>
-          {submitting ? 'Creating…' : 'Create Draft Run'}
-        </Button>
-      </Modal.Footer>
+
+          {preview && (
+            <div className="mt-3 border p-3 rounded bg-light-subtle">
+              <Row className="g-2 mb-2">
+                <Col md={4} xs={6} className="mb-2">
+                  <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.65rem' }}>% Complete</div>
+                  <div className="fw-bold font-monospace fs-14">
+                    {preview.percent_complete != null ? `${Number(preview.percent_complete).toFixed(3)}%` : '—'}
+                  </div>
+                </Col>
+                <Col md={4} xs={6} className="mb-2">
+                  <Amount label="Earned (Rev to date)" value={preview.recognised_revenue_to_date} />
+                </Col>
+                <Col md={4} xs={6} className="mb-2">
+                  <Amount label="Billed to date" value={preview.billed_to_date} />
+                </Col>
+                <Col md={4} xs={6} className="mb-2">
+                  <Amount label="Period Cost" value={preview.period_cost} />
+                </Col>
+                <Col md={4} xs={6} className="mb-2">
+                  <Amount label="Unbilled" value={preview.unbilled_amount} />
+                </Col>
+                <Col md={4} xs={6} className="mb-2">
+                  <Amount label="Deferred" value={preview.deferred_amount} />
+                </Col>
+              </Row>
+              <GLPreviewPanel
+                lines={revRecGlLines(preview)}
+                title="GL Preview — on post"
+                note="Relieves cost to COGS and books the earned−billed difference."
+              />
+            </div>
+          )}
+        </Modal.Body>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create Run"
+          submitting={submitting}
+          submitDisabled={!form.contract}
+        />
+      </Form>
     </Modal>
   )
 }
