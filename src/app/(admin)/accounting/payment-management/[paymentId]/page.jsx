@@ -5,6 +5,7 @@ import { useCallback } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PaymentDetail from '../components/PaymentDetail'
 import { usePageSetup } from '../utils/usePageSetup'
 
@@ -24,8 +25,7 @@ const PaymentDetailPage = () => {
   }
 
   return (
-    // <PageAccessGuard featureName="payment-management" requiredAction="view">
-    <>
+    <PageAccessGuard featureName="payment-management" requiredAction="view">
       <PageTitle title="Payment Details" />
       <Row>
         <Col xl={12}>
@@ -41,8 +41,7 @@ const PaymentDetailPage = () => {
           </Card>
         </Col>
       </Row>
-    </>
-    // </PageAccessGuard>
+    </PageAccessGuard>
   )
 }
 

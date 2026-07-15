@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PaymentManagement from './components/PaymentManagement'
 import { usePageSetup } from './utils/usePageSetup'
 
@@ -15,9 +16,7 @@ const PaymentManagementPage = () => {
   }
 
   return (
-    // Permission gating disabled for development — re-enable for production:
-    // <PageAccessGuard featureName="payment-management" requiredAction="view">
-    <>
+    <PageAccessGuard featureName="payment-management" requiredAction="view">
       <PageTitle title="Payments (AP)" />
 
       <Row>
@@ -31,8 +30,7 @@ const PaymentManagementPage = () => {
           </Card>
         </Col>
       </Row>
-    </>
-    // </PageAccessGuard>
+    </PageAccessGuard>
   )
 }
 

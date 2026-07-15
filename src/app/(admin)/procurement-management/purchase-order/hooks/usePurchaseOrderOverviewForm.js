@@ -6,6 +6,8 @@ export const usePurchaseOrderOverviewForm = () => {
   const [editTermsText, setEditTermsText] = useState('')
   const [editExpectedDeliveryDate, setEditExpectedDeliveryDate] = useState('')
   const [editDeliveryAddress, setEditDeliveryAddress] = useState('')
+  const [editDeliveryContactPerson, setEditDeliveryContactPerson] = useState('')
+  const [editDeliveryContactNo, setEditDeliveryContactNo] = useState('')
   const [editRemarks, setEditRemarks] = useState('')
   const [editExchangeRate, setEditExchangeRate] = useState('')
   const [editPurchaseCurrencyId, setEditPurchaseCurrencyId] = useState('')
@@ -24,6 +26,11 @@ export const usePurchaseOrderOverviewForm = () => {
     setEditTermsText(record.terms_and_conditions_text || '')
     setEditExpectedDeliveryDate(record.expected_delivery_date || '')
     setEditDeliveryAddress(record.delivery_address || '')
+    // The FK's to_field is employee_id, so the serialized value is the employee id.
+    setEditDeliveryContactPerson(
+      record.delivery_contact_person ? String(record.delivery_contact_person) : ''
+    )
+    setEditDeliveryContactNo(record.delivery_contact_person_contact_no || '')
     setEditRemarks(record.remarks || '')
     setEditExchangeRate(record.exchange_rate || '1.000')
     setEditPurchaseCurrencyId(record.purchase_currency ? String(record.purchase_currency) : '')
@@ -46,6 +53,10 @@ export const usePurchaseOrderOverviewForm = () => {
     setEditExpectedDeliveryDate,
     editDeliveryAddress,
     setEditDeliveryAddress,
+    editDeliveryContactPerson,
+    setEditDeliveryContactPerson,
+    editDeliveryContactNo,
+    setEditDeliveryContactNo,
     editRemarks,
     setEditRemarks,
     editExchangeRate,

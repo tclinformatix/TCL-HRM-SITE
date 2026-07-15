@@ -1,45 +1,42 @@
 import { useMemo, useCallback } from 'react';
-// import { usePagePermissions } from '@/hooks/usePermissions';
+import { usePagePermissions } from '@/hooks/usePermissions';
 import { showToast } from '@/utils/toast';
 
 /**
  * Permissions + toast helper for the Payment Management module.
  *
- * NOTE: Permission checking is temporarily DISABLED for development (same as the
- * cheque-management / bank-management modules). Re-enable for production by
- * restoring the usePagePermissions block below (and a <PageAccessGuard> wrapper in
- * page.jsx). The approval actions are also gated by the signatory engine itself.
+ * The action list mirrors what the API actually enforces (see PaymentViewSet) — posting
+ * to the GL and releasing funds are separately grantable, so a user who may approve a
+ * payment does not automatically get to disburse it.
  */
 export const usePageSetup = () => {
-    // ── Production permission gating (re-enable later) ──────────────────────────
-    // const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-    //     'payment-management', ['view', 'create', 'update', 'delete', 'approve', 'reject', 'override', 'audit-view']
-    // );
-    // const uiPermissions = useMemo(() => ({
-    //     canView:     hasPermission('view'),
-    //     canCreate:   hasPermission('create'),
-    //     canUpdate:   hasPermission('update'),
-    //     canDelete:   hasPermission('delete'),
-    //     canApprove:  hasPermission('approve'),
-    //     canReject:   hasPermission('reject'),
-    //     canOverride: hasPermission('override'),
-    //     canAuditView: hasPermission('audit-view'),
-    //     isSuperUser,
-    // }), [hasPermission, isSuperUser]);
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
+        'payment-management',
+        [
+            'view', 'create', 'submit', 'approve', 'reject',
+            'release', 'post', 'cancel', 'reverse', 'override',
+        ]
+    );
 
-    // ── Dev stub: everything allowed, no permission load ───────────────────────
-    const permissionsLoading = false;
     const uiPermissions = useMemo(() => ({
-        canView: true,
-        canCreate: true,
-        canUpdate: true,
-        canDelete: true,
-        canApprove: true,
-        canReject: true,
-        canOverride: true,
-        canAuditView: true,
-        isSuperUser: true,
-    }), []);
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canSubmit: hasPermission('submit'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canRelease: hasPermission('release'),
+        canPost: hasPermission('post'),
+        canCancel: hasPermission('cancel'),
+        canReverse: hasPermission('reverse'),
+        canOverride: hasPermission('override'),
+        // No update/delete endpoint exists on PaymentViewSet — a payment is amended by
+        // cancelling or reversing it, so these stay false rather than promising an
+        // action the API cannot honour.
+        canUpdate: false,
+        canDelete: false,
+        canAuditView: hasPermission('view'),
+        isSuperUser,
+    }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type = 'success') => {
         showToast(message, type);

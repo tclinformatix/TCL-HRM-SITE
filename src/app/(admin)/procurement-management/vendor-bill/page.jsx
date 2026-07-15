@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import VendorBillManagement from './components/VendorBillManagement'
 import { usePageSetup } from './utils/usePageSetup'
 
@@ -15,8 +16,7 @@ const VendorBillPage = () => {
   }
 
   return (
-    // <PageAccessGuard featureName="vendor-bill" requiredAction="view">
-    <>
+    <PageAccessGuard featureName="vendor-bill" requiredAction="view">
       <PageTitle title="Vendor Bills" />
       <Row>
         <Col xl={12}>
@@ -29,8 +29,7 @@ const VendorBillPage = () => {
           </Card>
         </Col>
       </Row>
-    </>
-    // </PageAccessGuard>
+    </PageAccessGuard>
   )
 }
 
