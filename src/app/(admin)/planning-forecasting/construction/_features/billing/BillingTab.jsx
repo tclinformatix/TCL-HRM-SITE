@@ -50,9 +50,9 @@ const BillingTab = ({ companyId }) => {
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody>
-          {activeTab === 'ipc' && <IpcTab companyId={companyId} can={can} />}
-          {activeTab === 'ra' && <RaTab companyId={companyId} can={can} />}
-          {activeTab === 'revrec' && <RevRecTab companyId={companyId} can={can} />}
+          {activeTab === 'ipc' && <IpcTab companyId={companyId} />}
+          {activeTab === 'ra' && <RaTab companyId={companyId} />}
+          {activeTab === 'revrec' && <RevRecTab companyId={companyId} />}
         </CardBody>
       </Card>
     </ModuleStateGuard>

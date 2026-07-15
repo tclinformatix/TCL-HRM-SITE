@@ -14,6 +14,8 @@ import { raBillApi } from '../../../utils/constructionApi'
 import { Amount } from '../ipc/IpcTab'
 import CreateRaModal from './modals/CreateRaModal'
 import PayRaModal from './modals/PayRaModal'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
 const n = (v) => Number(v) || 0
 
@@ -50,7 +52,8 @@ credit: n(ra.ait_amount)
 } : null,
 ].filter(Boolean)
 
-const RaTab = ({ companyId, can }) => {
+const RaTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('billing-ra')
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
@@ -108,6 +111,19 @@ const RaTab = ({ companyId, can }) => {
     } finally {
       setActing(false)
     }
+  }
+
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5">
+        <Spinner animation="border" variant="primary" />
+        <p className="text-muted mt-2">Checking permissions...</p>
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Subcontractor RA" />
   }
 
   return (

@@ -589,8 +589,35 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         patchUrl({}, keysToReset);
     }, [config, patchUrl, syncUrl]);
 
+    const optionMaps = useMemo(() => {
+        const maps = {};
+        Object.keys(dropdownOptions).forEach((key) => {
+            const list = dropdownOptions[key] || [];
+            const map = {};
+            list.forEach((item) => {
+                map[item.value] = item.label;
+            });
+            maps[key] = map;
+        });
+        return maps;
+    }, [dropdownOptions]);
+
+    const handlePageChange = useCallback((p) => {
+        if (!syncUrl) return;
+        patchUrl({ page: String(p) });
+    }, [patchUrl, syncUrl]);
+
+    const handlePageSizeChange = useCallback((size) => {
+        if (!syncUrl) return;
+        patchUrl({
+            page_size: String(size),
+            page: '1',
+        });
+    }, [patchUrl, syncUrl]);
+
     return {
         options: dropdownOptions,
+        optionMaps,
         fetchers,
         loading,
         appliedFilters,
@@ -605,6 +632,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         activeFilters,
         activeFilterCount,
         patchUrl,
+        handlePageChange,
+        handlePageSizeChange,
     };
 }
 

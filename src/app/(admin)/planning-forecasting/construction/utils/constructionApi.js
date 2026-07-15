@@ -133,11 +133,14 @@ export const escalationApi = {
 const IPC = `${C}/ipc`
 export const ipcApi = {
   list: (filters = {}) => GET(`${IPC}/fetch-ipcs/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${IPC}/utils/${qs(filters)}`),
   get: (id) => GET(`${IPC}/${id}/get-ipc/`),
   create: (data) => POST(`${IPC}/create-ipc/`, data),
   remove: (id) => DELETE(`${IPC}/${id}/delete-ipc/`),
   submit: (id) => POST(`${IPC}/${id}/submit-ipc/`, {}),
   postReceipt: (id, data) => POST(`${IPC}/${id}/post-receipt/`, data),
+  getHistory: (id) => GET(`${IPC}/${id}/get-ipc-history/`),
+  getModelHistory: (filters = {}) => GET(`${IPC}/get-ipc-model-history/${qs(filters)}`),
 }
 
 // ── POC revenue recognition (under construction/) ──

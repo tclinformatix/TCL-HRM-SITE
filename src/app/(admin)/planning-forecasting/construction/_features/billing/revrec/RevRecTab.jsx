@@ -11,8 +11,11 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import { contractApi, revenueRecognitionApi } from '../../../utils/constructionApi'
 import RevRecModal from './modals/RevRecModal'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 
-const RevRecTab = ({ companyId, can }) => {
+const RevRecTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('billing-revrec')
   const [contracts, setContracts] = useState([])
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
@@ -53,6 +56,19 @@ status: 'active'
     } finally {
       setActing(false)
     }
+  }
+
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-5">
+        <Spinner animation="border" variant="primary" />
+        <p className="text-muted mt-2">Checking permissions...</p>
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="POC Revenue" />
   }
 
   return (

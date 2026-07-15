@@ -1085,6 +1085,27 @@ export const MENU_ITEMS = [
         label: 'Construction Billing',
         url: '/planning-forecasting/construction-billing',
         parentKey: 'planning-forecasting',
+      },
+      {
+        key: 'billing-ipc',
+        label: 'Billing IPC',
+        url: '/planning-forecasting/construction-billing/ipc',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'billing-ra',
+        label: 'Billing RA',
+        url: '/planning-forecasting/construction-billing/ra',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'billing-revrec',
+        label: 'Billing RevRec',
+        url: '/planning-forecasting/construction-billing/revrec',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },
