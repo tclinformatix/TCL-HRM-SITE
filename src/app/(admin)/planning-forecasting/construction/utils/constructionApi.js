@@ -58,13 +58,21 @@ export const contractMilestoneApi = {
 const VOS = `${C}/variation-orders`
 export const variationOrderApi = {
   list: (filters = {}) => GET(`${VOS}/fetch-vos/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${VOS}/utils/${qs(filters)}`),
   get: (id) => GET(`${VOS}/${id}/get-vo/`),
   create: (data) => POST(`${VOS}/create-vo/`, data),
   update: (id, data) => PATCH(`${VOS}/${id}/update-vo/`, data),
   remove: (id) => DELETE(`${VOS}/${id}/delete-vo/`),
-  addLine: (id, data) => POST(`${VOS}/${id}/add-line/`, data),
-  deleteLine: (id, lineId) => DELETE(`${VOS}/${id}/delete-line/${qs({ line_id: lineId })}`),
   submit: (id) => POST(`${VOS}/${id}/submit-vo/`, {}),
+  getHistory: (id) => GET(`${VOS}/${id}/get-vo-history/`),
+  getModelHistory: (filters = {}) => GET(`${VOS}/get-vo-model-history/${qs(filters)}`),
+  // Line mutations:
+  fetchLines: (voId) => GET(`${VOS}/${voId}/fetch-lines/`),
+  addLine: (voId, data) => POST(`${VOS}/${voId}/add-line/`, data),
+  updateLine: (lineId, data) => PATCH(`${VOS}/${lineId}/update-line/`, data),
+  deleteLine: (lineId) => DELETE(`${VOS}/delete-line/${lineId}/`),
+  getLineHistory: (lineId) => GET(`${VOS}/${lineId}/get-line-history/`),
+  getLineModelHistory: (filters = {}) => GET(`${VOS}/get-line-model-history/${qs(filters)}`),
 }
 
 // ── Subcontract packages + work orders + material issue ──
