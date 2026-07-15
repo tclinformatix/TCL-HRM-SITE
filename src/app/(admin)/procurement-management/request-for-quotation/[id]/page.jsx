@@ -582,10 +582,28 @@ const RfqDetailsPage = () => {
                   <div className="d-flex flex-wrap gap-2">
                     {Array.isArray(record.selected_suppliers_info) && record.selected_suppliers_info.length > 0 ? (
                       record.selected_suppliers_info.map((s) => (
-                        <Badge key={s.id} bg="primary-subtle" className="text-primary border border-primary-subtle fs-12 py-1 px-2">
-                          <IconifyIcon icon="solar:user-broken" className="me-1 align-middle" />
-                          <span className="align-middle">{s.supplier_name}</span>
-                          {s.supplier_code && <span className="align-middle text-muted small ms-1 font-monospace">({s.supplier_code})</span>}
+                        <Badge
+                          as="button"
+                          type="button"
+                          key={s.supplier_quotation_pk || s.id}
+                          bg="primary-subtle"
+                          className="text-primary border border-primary-subtle fs-14 py-2 px-2 d-inline-flex align-items-center gap-2 rounded-pill"
+                          onClick={() => router.push(
+                            `/procurement-management/supplier-quotation/${s.supplier_quotation_pk}?company_id=${activeCompanyId}`,
+                          )}
+                          title={`View ${s.supplier_name} quotation details`}
+                        >
+                          <span
+                            className="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white flex-shrink-0"
+                            style={{
+                              width: 28,
+                              height: 28,
+                            }}
+                          >
+                            <IconifyIcon icon="solar:user-broken" className="fs-18" />
+                          </span>
+                          <span>{s.supplier_name}</span>
+                          {s.supplier_code && <span className="text-muted fs-13 font-monospace">({s.supplier_code})</span>}
                         </Badge>
                       ))
                     ) : (
