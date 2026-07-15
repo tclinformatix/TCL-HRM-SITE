@@ -235,6 +235,7 @@ export default function RevRecDetailPage() {
 
   const customButtons = useMemo(() => {
     if (!detail) return null
+    console.log(detail.status, detail.can_post)
     const buttons = []
     if (detail.status === 'draft' && can.post && detail.can_post === true) {
       buttons.push(
