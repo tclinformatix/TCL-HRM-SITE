@@ -1,43 +1,97 @@
-'use client'
+ 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
-import LookupSelect from '../../../../components/LookupSelect'
-import { raBillApi, subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { raBillApi } from '../../../../utils/constructionApi'
 
 const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
-  const [packages, setPackages] = useState([])
+  const [projectCode, setProjectCode] = useState('')
+  const [packageId, setPackageId] = useState('')
+  const [workOrderId, setWorkOrderId] = useState('')
+  const [subcontractorId, setSubcontractorId] = useState('')
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
+  const {
+    options,
+    fetchers,
+    handleClearFilters,
+  } = useDependencyDropdowns(raBillApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      queryParamKey: 'project_code',
+      value: projectCode,
+      valueKey: 'project_code',
+      labelKey: 'project_name',
+    },
+    package: {
+      dependsOn: 'project',
+      apiKey: 'subcontractor_package',
+      value: packageId,
+      valueKey: 'id',
+      labelKey: (p) => `${p.package_no} — ${p.title || ''}`,
+    },
+    work_order: {
+      dependsOn: 'project',
+      apiKey: 'work_order',
+      value: workOrderId,
+      valueKey: 'id',
+      labelKey: 'wo_no',
+    },
+    subcontractor: {
+      dependsOn: 'company',
+      apiKey: 'vendor',
+      value: subcontractorId,
+      valueKey: 'id',
+      labelKey: 'vendor_code',
+    },
+  }, {
+    syncUrl: false,
+  })
+
   useEffect(() => {
     if (show) {
+      setProjectCode('')
+      setPackageId('')
+      setWorkOrderId('')
+      setSubcontractorId('')
       setForm({})
-      subcontractPackageApi.list({ company_id: companyId })
-        .then((d) => setPackages(d?.results || []))
-        .catch(() => {})
+      handleClearFilters()
     }
-  }, [show, companyId])
+  }, [show, handleClearFilters])
+
+  const onProject = (code) => {
+    setProjectCode(code)
+    setPackageId('')
+    setWorkOrderId('')
+  }
 
   const set = (k, v) => setForm((f) => ({
- ...f,
-[k]: v 
-}))
+    ...f,
+    [k]: v
+  }))
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.package || !form.gross_work_value) {
+    if (!packageId || !form.gross_work_value) {
       showToast('Package and gross work value are required.', 'warning')
       return
     }
     setSubmitting(true)
     try {
       const created = await raBillApi.create({
-        package: form.package,
-        work_order: form.work_order || null,
-        subcontractor: form.subcontractor || null,
+        package: packageId,
+        work_order: workOrderId || null,
+        subcontractor: subcontractorId || null,
         gross_work_value: Number(form.gross_work_value),
         period_from: form.period_from || null,
         period_to: form.period_to || null,
@@ -46,7 +100,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
         ait_amount: form.ait_amount ? Number(form.ait_amount) : 0,
         vat_amount: form.vat_amount ? Number(form.vat_amount) : 0,
       })
-      showToast('RA bill created.', 'success')
+      showToast('RA bill created successfully.', 'success')
       onSaved((created?.data || created)?.id)
       onHide()
     } catch (err) {
@@ -55,11 +109,6 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
       setSubmitting(false)
     }
   }
-
-  const packageOptions = packages.map((p) => ({
-    value: String(p.id),
-    label: `${p.package_no} — ${p.title || p.scope_description || ''}`,
-  }))
 
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
@@ -70,13 +119,57 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
         <Modal.Body>
           <Row className="g-3">
             <Col md={6}>
+              <Form.Label>Project <span className="text-danger">*</span></Form.Label>
+              <UniversalSearchableDropdown
+                options={options.project || []}
+                fetchOptions={fetchers.project}
+                value={projectCode}
+                onChange={(e) => onProject(e.target.value)}
+                placeholder="Select project"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
               <Form.Label>Package <span className="text-danger">*</span></Form.Label>
               <UniversalSearchableDropdown
-                options={packageOptions}
-                value={form.package || ''}
-                onChange={(e) => set('package', e.target.value)}
-                placeholder="Select package"
+                options={options.package || []}
+                fetchOptions={fetchers.package}
+                value={packageId}
+                onChange={(e) => setPackageId(e.target.value)}
+                placeholder={projectCode ? "Select package" : "Select project first"}
                 showIcon={false}
+                disabled={!projectCode}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Work Order</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.work_order || []}
+                fetchOptions={fetchers.work_order}
+                value={workOrderId}
+                onChange={(e) => setWorkOrderId(e.target.value)}
+                placeholder={projectCode ? "Select work order" : "Select project first"}
+                showIcon={false}
+                disabled={!projectCode}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Subcontractor (override)</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.subcontractor || []}
+                fetchOptions={fetchers.subcontractor}
+                value={subcontractorId}
+                onChange={(e) => setSubcontractorId(e.target.value)}
+                placeholder="Defaults to package's"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={6}>
@@ -84,21 +177,12 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
               <Form.Control
                 type="number"
                 step="0.001"
+                placeholder="0.000"
                 value={form.gross_work_value || ''}
                 onChange={(e) => set('gross_work_value', e.target.value)}
               />
             </Col>
-            <Col md={6}>
-              <LookupSelect
-                label="Subcontractor (override)"
-                fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null}
-                fetchKey={`sc-${companyId}-${show}`}
-                value={form.subcontractor}
-                onChange={(v) => set('subcontractor', v)}
-                placeholder="Defaults to package's"
-              />
-            </Col>
-            <Col md={6}>
+            <Col md={3}>
               <Form.Label>Period From</Form.Label>
               <Form.Control
                 type="date"
@@ -106,7 +190,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
                 onChange={(e) => set('period_from', e.target.value)}
               />
             </Col>
-            <Col md={6}>
+            <Col md={3}>
               <Form.Label>Period To</Form.Label>
               <Form.Control
                 type="date"
@@ -119,6 +203,7 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
               <Form.Control
                 type="number"
                 step="0.001"
+                placeholder="0.000"
                 value={form.escalation_amount || ''}
                 onChange={(e) => set('escalation_amount', e.target.value)}
               />
@@ -128,15 +213,17 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
               <Form.Control
                 type="number"
                 step="0.001"
+                placeholder="0.000"
                 value={form.material_recovery_amount || ''}
                 onChange={(e) => set('material_recovery_amount', e.target.value)}
               />
             </Col>
             <Col md={3}>
-              <Form.Label className="small">AIT</Form.Label>
+              <Form.Label className="small">AIT (Withholding Tax)</Form.Label>
               <Form.Control
                 type="number"
                 step="0.001"
+                placeholder="0.000"
                 value={form.ait_amount || ''}
                 onChange={(e) => set('ait_amount', e.target.value)}
               />
@@ -146,18 +233,18 @@ const CreateRaModal = ({ show, onHide, companyId, onSaved }) => {
               <Form.Control
                 type="number"
                 step="0.001"
+                placeholder="0.000"
                 value={form.vat_amount || ''}
                 onChange={(e) => set('vat_amount', e.target.value)}
               />
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Create RA Bill'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create RA Bill"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
