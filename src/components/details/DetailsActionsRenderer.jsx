@@ -282,7 +282,9 @@ export default function DetailsActionsRenderer({
     const newTab = exportPdfInNewTab ? window.open('', '_blank') : null
     try {
       const exportFn = api.exportPdf || api.getExport || api.export
-      const blob = await exportFn(targetId)
+      const result = await exportFn(targetId)
+      const blob = result?.blob instanceof Blob ? result.blob : result
+      const responseFilename = result?.filename || ''
       // Ensure the blob is typed as PDF so the browser renders it inline.
       const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' })
       const url = window.URL.createObjectURL(pdfBlob)
@@ -300,7 +302,7 @@ export default function DetailsActionsRenderer({
         const a = document.createElement('a')
         a.href = url
         const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
-        a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+        a.download = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
         document.body.appendChild(a)
         a.click()
         window.URL.revokeObjectURL(url)
@@ -319,12 +321,14 @@ export default function DetailsActionsRenderer({
     setExportingExcel(true)
     try {
       const exportFn = api.exportExcel || api.getExportExcel || api.excelExport
-      const blob = await exportFn(targetId)
+      const result = await exportFn(targetId)
+      const blob = result?.blob instanceof Blob ? result.blob : result
+      const responseFilename = result?.filename || ''
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
-      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
+      a.download = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)

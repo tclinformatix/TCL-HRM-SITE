@@ -16,6 +16,26 @@ const handleResponse = async (res) => {
   return res.json()
 }
 
+const getDownloadFilename = (response) => {
+  const contentDisposition = response.headers.get('content-disposition') || ''
+  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''))
+    } catch {
+      return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '')
+    }
+  }
+
+  const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim()
+}
+
+const getExportFile = async (response) => ({
+  blob: await response.blob(),
+  filename: getDownloadFilename(response),
+})
+
 export const detailsApi = {
   // ─── Requisition ──────────────────────────────────────────────────────────
   getRequisition: (id) =>
@@ -69,7 +89,7 @@ export const detailsApi = {
       const error = await response.json().catch(() => ({ error: 'Failed to export PDF' }))
       throw new Error(error.error || error.detail || 'Failed to export PDF')
     }
-    return response.blob()
+    return getExportFile(response)
   },
 
   exportExcel: async (requisitionId) => {
@@ -82,7 +102,7 @@ export const detailsApi = {
       const error = await response.json().catch(() => ({ error: 'Failed to export Excel' }))
       throw new Error(error.error || error.detail || 'Failed to export Excel')
     }
-    return response.blob()
+    return getExportFile(response)
   },
 
   // ─── Item Requisition History ─────────────────────────────────────────────

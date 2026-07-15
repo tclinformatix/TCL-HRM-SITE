@@ -448,7 +448,6 @@ const RequisitionDetailsPage = () => {
                 api={detailsApi}
                 modelName="Requisition"
                 actions={['submit', 'reopen', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history']}
-                exportPdfInNewTab
                 title={
                   <div className="d-flex align-items-center gap-2">
                     <span className="font-monospace">{requisition?.requisition_no}</span>
