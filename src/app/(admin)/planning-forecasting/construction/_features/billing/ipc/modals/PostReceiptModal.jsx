@@ -116,6 +116,7 @@ const PostReceiptModal = ({ show, onHide, companyId, ipc, onSaved }) => {
               <Form.Control
                 type="number"
                 step="0.001"
+                placeholder="0.000"
                 value={form.amount || ''}
                 onChange={(e) => setForm((f) => ({
                   ...f,

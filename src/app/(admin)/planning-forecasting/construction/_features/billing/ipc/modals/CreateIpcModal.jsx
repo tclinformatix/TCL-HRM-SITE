@@ -194,6 +194,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                   <Form.Control
                     type="number"
                     step="0.001"
+                    placeholder="0.000"
                     value={form.escalation_amount || ''}
                     onChange={(e) => setForm((f) => ({
                     ...f,
@@ -206,6 +207,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                   <Form.Control
                     type="number"
                     step="0.001"
+                    placeholder="0.000"
                     value={form.vat_amount || ''}
                     onChange={(e) => setForm((f) => ({
                     ...f,
@@ -218,6 +220,7 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
                   <Form.Control
                     type="number"
                     step="0.001"
+                    placeholder="0.000"
                     value={form.tax_amount || ''}
                     onChange={(e) => setForm((f) => ({
                     ...f,
