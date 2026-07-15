@@ -10,8 +10,8 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import useFetchList from '@/hooks/useFetchList'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { binLocationApi } from '../../bin-location/utils/binLocationApi'
-import { useBinLocationTableConfig } from '../../bin-location/hooks/useBinLocationTableConfig'
+import { binLocationApi } from '../../../bin-location/utils/binLocationApi'
+import { useBinLocationTableConfig } from '../../../bin-location/hooks/useBinLocationTableConfig'
 
 const STATUS_OPTIONS = [
   {
