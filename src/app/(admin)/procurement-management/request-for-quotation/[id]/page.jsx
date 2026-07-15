@@ -16,6 +16,7 @@ import { useModal } from '@/hooks/useModalView'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
+import { buildSupplierItems, buildPlainSupplierItems } from '../utils/vendorMatch'
 import { useRfqDetailTableConfig } from '../hooks/useRfqDetailTableConfig'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
@@ -85,14 +86,13 @@ const RfqDetailsPage = () => {
   const [suppliers, setSuppliers] = useState([])
   const [termsOptions, setTermsOptions] = useState([])
 
-  // Format suppliers for SearchableCheckboxList
+  // Vendors ranked by what they can deliver for THIS RFQ's line items.
+  const [matchedSuppliers, setMatchedSuppliers] = useState(null)
+
   const supplierItems = useMemo(() => {
-    return suppliers.map((sup) => ({
-      id: String(sup.id),
-      name: sup.supplier_name,
-      subtitle: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier',
-    }))
-  }, [suppliers])
+    if (matchedSuppliers) return buildSupplierItems(matchedSuppliers)
+    return buildPlainSupplierItems(suppliers)
+  }, [matchedSuppliers, suppliers])
 
   const [submitting, setSubmitting] = useState(false)
 
@@ -144,6 +144,14 @@ const RfqDetailsPage = () => {
         ? record.selected_suppliers_info.map((s) => String(s.id))
         : []
       setEditSelectedSupplierIds(initialSuppliers)
+
+      // Rank the supplier picker by who can actually deliver this RFQ's items.
+      if (activeCompanyId && id) {
+        rfqApi
+          .getCapableVendors({ companyId: activeCompanyId, rfqId: id })
+          .then((data) => setMatchedSuppliers(data?.suppliers || []))
+          .catch(() => setMatchedSuppliers(null)) // non-fatal: fall back to the plain list
+      }
 
       // Lazily fetch edit configurations only when starting edit
       if (activeCompanyId) {
@@ -486,12 +494,14 @@ const RfqDetailsPage = () => {
                         selectedIds={editSelectedSupplierIds}
                         onToggle={toggleSupplier}
                         onSelectAll={handleSelectAllSuppliers}
-                        placeholder="Search suppliers by name or code..."
+                        placeholder="Search suppliers by name, or by what they deliver…"
                         disabled={submitting}
                         label="Selected Suppliers"
                         required
                         emptyText="No suppliers available"
                         labelText={`Selected: ${editSelectedSupplierIds.length} supplier${editSelectedSupplierIds.length !== 1 ? 's' : ''}`}
+                        showIdBadge={false}
+                        gridMinWidth={matchedSuppliers ? '340px' : '260px'}
                       />
                     </Col>
 

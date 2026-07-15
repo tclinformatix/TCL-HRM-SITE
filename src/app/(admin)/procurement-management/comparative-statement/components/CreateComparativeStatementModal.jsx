@@ -215,6 +215,7 @@ const CreateComparativeStatementModal = ({ show = false, onHide = () => {}, comp
                       required
                       emptyText="No quotations found for the selected RFQ"
                       labelText={`Selected: ${selectedQuotationIds.length} quotation${selectedQuotationIds.length !== 1 ? 's' : ''}`}
+                      showIdBadge={false}
                     />
                   )}
                 </Col>

@@ -1,21 +1,22 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Card, CardBody, Col, Row, Badge, Form } from 'react-bootstrap'
-import dynamic from 'next/dynamic'
-import 'react-quill/dist/quill.snow.css'
+import { Col, Row, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import StatusBadge from '@/components/ui/StatusBadge'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
+import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
+import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
+import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
+import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -23,20 +24,8 @@ import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
-import SubmitResubmitReverseButtons from '@/components/legacy/SubmitResubmitReverseButtons'
 import { formatNumber } from '@/utils/numberFormatter'
 import Link from 'next/link'
-
-const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
-
-const quillModules = {
-  toolbar: [
-    [{ header: [1, 2, false] }],
-    ['bold', 'italic', 'underline', 'strike', 'blockquote'],
-    [{ list: 'ordered' }, { list: 'bullet' }],
-    ['link', 'clean'],
-  ],
-}
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -54,6 +43,8 @@ const PurchaseOrderDetailsPage = () => {
     'audit-view-model',
     'submit',
     'cancel',
+    'export',
+    'excel_export',
   ])
   const { loading: rfqPermLoading, can: rfqCan } = useModulePermissions('request-for-quotation', ['create'])
 
@@ -123,6 +114,7 @@ const PurchaseOrderDetailsPage = () => {
 
   // Modals state
   const raiseRfqModal = useModal()
+  const statusHistoryModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -158,45 +150,45 @@ const PurchaseOrderDetailsPage = () => {
   // Fetch dropdown utility options (suppliers, currencies, templates)
   const activeCompanyId = companyId || record?.company_id || record?.company || ''
 
-  useEffect(() => {
-    if (!activeCompanyId) return
-    purchaseOrderApi
-      .getUtils({ company_id: activeCompanyId })
-      .then((data) => {
-        // Map suppliers
-        const rawSuppliers = data?.suppliers || []
-        setSupplierOptions(
-          rawSuppliers.map((s) => ({
-            value: String(s.id),
-            label: s.supplier_name,
-          }))
-        )
+  const loadUtils = useCallback(async () => {
+    if (!activeCompanyId) return []
+    try {
+      const data = await purchaseOrderApi.getUtils({ company_id: activeCompanyId })
 
-        // Map currencies
-        const rawCurrencies = data?.currencies || []
-        setCurrencyOptions(
-          rawCurrencies.map((c) => ({
-            value: String(c.value),
-            label: c.code ? `${c.name} (${c.code})` : c.name,
-          }))
-        )
+      const rawSuppliers = data?.suppliers || []
+      setSupplierOptions(
+        rawSuppliers.map((s) => ({
+          value: String(s.id),
+          label: s.supplier_name,
+        }))
+      )
 
-        // Map terms and conditions
-        const rawTerms = data?.terms_and_conditions || []
-        setTermsTemplatesList(rawTerms)
-        setTermsOptions(
-          rawTerms.map((t) => ({
-            value: String(t.id),
-            label: t.title || t.name,
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error('Failed to load edit configurations:', err)
-      })
+      const rawCurrencies = data?.currencies || []
+      setCurrencyOptions(
+        rawCurrencies.map((c) => ({
+          value: String(c.value),
+          label: c.code ? `${c.name} (${c.code})` : c.name,
+        }))
+      )
+
+      const rawTerms = data?.terms_and_conditions || []
+      setTermsTemplatesList(rawTerms)
+      setTermsOptions(
+        rawTerms.map((t) => ({
+          value: String(t.id),
+          label: t.title || t.name,
+        }))
+      )
+      return rawTerms
+    } catch (err) {
+      console.error('Failed to load edit configurations:', err)
+      return []
+    }
   }, [activeCompanyId])
 
-
+  useEffect(() => {
+    loadUtils()
+  }, [loadUtils])
 
   // Toggle edit mode and load current values dynamically
   useEffect(() => {
@@ -205,20 +197,6 @@ const PurchaseOrderDetailsPage = () => {
       setActionError('')
     }
   }, [editMode, record])
-
-  // Handle template selection
-  const handleTermsTemplateChange = (e) => {
-    const val = e.target.value
-    setEditTermsId(val)
-    if (val) {
-      const template = termsTemplatesList.find((t) => String(t.id) === String(val))
-      if (template) {
-        setEditTermsText(template.text || '')
-      }
-    } else {
-      setEditTermsText('')
-    }
-  }
 
   // Save changes handler
   const handleSaveAllChanges = useCallback(async () => {
@@ -289,25 +267,6 @@ const PurchaseOrderDetailsPage = () => {
     return formatNumber(value)
   }
 
-  const getStatusBadge = (statusValue) => {
-    const text = record?.status_display || statusValue || '—'
-    let bgVariant = 'secondary'
-
-    if (statusValue === 'PENDING_APPROVAL') bgVariant = 'warning'
-    else if (statusValue === 'APPROVED') bgVariant = 'success'
-    else if (statusValue === 'SENT_TO_VENDOR') bgVariant = 'primary'
-    else if (['PARTIALLY_RECEIVED', 'PARTIALLY_BILLED'].includes(statusValue)) bgVariant = 'info'
-    else if (['FULLY_RECEIVED', 'FULLY_BILLED'].includes(statusValue)) bgVariant = 'success'
-    else if (['REJECTED', 'CANCELLED'].includes(statusValue)) bgVariant = 'danger'
-    else if (statusValue === 'CLOSED') bgVariant = 'dark'
-
-    return (
-      <Badge bg={bgVariant} className="fw-semibold">
-        {text}
-      </Badge>
-    )
-  }
-
   // Derived variables
   const isEditable = record?.status === 'DRAFT' || record?.status === 'REJECTED'
   const canEdit = can.update && isEditable
@@ -318,6 +277,17 @@ const PurchaseOrderDetailsPage = () => {
     if (!record) return []
     return record.line_items || []
   }, [record])
+
+  // Only render the actions that make sense for the current status. The header lays
+  // buttons out in a single nowrap row, so keeping the list short is what stops it
+  // from overflowing — and it is what gates exports to submitted POs.
+  const headerActions = useMemo(() => {
+    const status = record?.status
+    if (status === 'DRAFT') return ['submit', 'edit', 'delete', 'history']
+    if (status === 'PENDING_APPROVAL') return ['cancel', 'exportPdf', 'exportExcel', 'history']
+    if (status === 'REJECTED') return ['resubmit', 'edit', 'exportPdf', 'exportExcel', 'history']
+    return ['exportPdf', 'exportExcel', 'history']
+  }, [record?.status])
 
 
 
@@ -349,10 +319,12 @@ const PurchaseOrderDetailsPage = () => {
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.po_no || 'Purchase Order'}</span>
-              {getStatusBadge(record?.status)}
+              <StatusBadge value={record?.status} status_display={record?.status_display} />
             </div>
           }
           subTitle={record?.supplier_name ? `Supplier: ${record.supplier_name}` : ''}
+          actions={headerActions}
+          exportPdfInNewTab
           onBack={() => {
             router.push(`/procurement-management/purchase-order?company_id=${companyId}`)
           }}
@@ -382,6 +354,19 @@ const PurchaseOrderDetailsPage = () => {
                 </AppButton>
               )}
             </>
+          }
+          postActions={
+            !editMode && can.auditView ? (
+              <AppButton
+                variant="soft-secondary"
+                size="sm"
+                onClick={statusHistoryModal.show}
+                icon="solar:clock-circle-broken"
+                title="View status transitions"
+              >
+                <span>Status Log</span>
+              </AppButton>
+            ) : null
           }
         />
 
@@ -654,51 +639,9 @@ const PurchaseOrderDetailsPage = () => {
               </DetailsCard>
             </Col>
 
-            {/* Signatories panel */}
-
-
-            {/* Terms & Conditions Card */}
+            {/* Financial Summary — subtotal, tax, and the grand total */}
             <Col xs={12}>
-              <Card className="border shadow-none">
-                <CardBody className="p-3">
-                  <h5 className="card-title text-dark mb-3 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-20" />
-                    Terms & Conditions
-                  </h5>
-                  {editMode ? (
-                    <Row className="gy-3">
-                      <Col md={6}>
-                        <UniversalSearchableDropdown
-                          options={termsOptions}
-                          value={editTermsId}
-                          label="Terms & Conditions Template"
-                          onChange={handleTermsTemplateChange}
-                          placeholder="Select template..."
-                          showIcon={false}
-                        />
-                      </Col>
-                      <Col xs={12}>
-                        <Form.Label className="fw-semibold">Terms & Conditions Text <span className="text-danger">*</span></Form.Label>
-                        <div className="quill-editor-wrapper bg-white rounded border">
-                          <ReactQuill
-                            theme="snow"
-                            value={editTermsText}
-                            onChange={(val) => setEditTermsText(val)}
-                            modules={quillModules}
-                            placeholder="Enter terms and conditions text..."
-                            readOnly={submitting}
-                          />
-                        </div>
-                      </Col>
-                    </Row>
-                  ) : (
-                    <div
-                      className="bg-light p-3 rounded border text-break ql-editor font-monospace fs-13"
-                      dangerouslySetInnerHTML={{ __html: record.terms_and_conditions_text || 'No terms & conditions specified.' }}
-                    />
-                  )}
-                </CardBody>
-              </Card>
+              <PurchaseOrderFinancialSummary record={record} />
             </Col>
 
             {/* Line Items Card Component */}
@@ -715,6 +658,38 @@ const PurchaseOrderDetailsPage = () => {
                 fetchDetails={fetchDetails}
               />
             )}
+
+            {/* Fulfillment — only meaningful once the PO is live with a vendor */}
+            {!editMode && !isEditable && items.length > 0 && (
+              <Col xs={12}>
+                <PurchaseOrderFulfillmentCard items={items} />
+              </Col>
+            )}
+
+            {/* Budget variance & price intelligence */}
+            {!editMode && (
+              <Col xs={12}>
+                <PurchaseOrderInsightsSection record={record} items={items} />
+              </Col>
+            )}
+
+            {/* Terms & Conditions — last content card, above the signatories */}
+            <Col xs={12}>
+              <PurchaseOrderTermsCard
+                record={record}
+                isEditing={editMode}
+                submitting={submitting}
+                companyId={activeCompanyId}
+                termsOptions={termsOptions}
+                termsTemplatesList={termsTemplatesList}
+                editTermsId={editTermsId}
+                setEditTermsId={setEditTermsId}
+                editTermsText={editTermsText}
+                setEditTermsText={setEditTermsText}
+                onTemplateCreated={loadUtils}
+              />
+            </Col>
+
             {hasSignatories && (
               <Col xs={12}>
                 <SignatoryCard
@@ -737,8 +712,6 @@ const PurchaseOrderDetailsPage = () => {
         )}
 
         {/* Modals */}
-
-
         <CreateRfqModal
           show={raiseRfqModal.open}
           onHide={raiseRfqModal.hide}
@@ -747,21 +720,12 @@ const PurchaseOrderDetailsPage = () => {
           onSuccess={handleRaiseRfqSuccess}
         />
 
-
-        <style jsx global>{`
-          .quill-editor-wrapper .ql-toolbar {
-            border: none;
-            border-bottom: 1px solid #dee2e6;
-          }
-          .quill-editor-wrapper .ql-container {
-            border: none;
-          }
-          .quill-editor-wrapper .ql-editor {
-            min-height: 180px;
-            max-height: 320px;
-            font-size: 13px;
-          }
-        `}</style>
+        <PurchaseOrderStatusHistoryModal
+          show={statusHistoryModal.open}
+          onHide={statusHistoryModal.hide}
+          poId={id}
+          poNo={record?.po_no}
+        />
       </>
     </PageAccessGuard>
   )

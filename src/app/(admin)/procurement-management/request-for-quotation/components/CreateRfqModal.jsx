@@ -8,6 +8,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { showToast } from '@/utils/toast'
 import { rfqApi } from '../utils/rfqApi'
+import { buildSupplierItems, buildPlainSupplierItems } from '../utils/vendorMatch'
 
 const CreateRfqModal = ({
   show = false,
@@ -39,6 +40,12 @@ const CreateRfqModal = ({
   const [itemRequiredDeliveryDate, setItemRequiredDeliveryDate] = useState('')
   const [termsAndConditionsId, setTermsAndConditionsId] = useState('')
   const [autoPopulateLines, setAutoPopulateLines] = useState(true)
+
+  // Capability matching: which vendors can deliver the items of the chosen source?
+  const [matchedSuppliers, setMatchedSuppliers] = useState(null) // null = not matched yet
+  const [matchedItems, setMatchedItems] = useState([])
+  const [matchLoading, setMatchLoading] = useState(false)
+  const [onlyCapable, setOnlyCapable] = useState(false)
 
   // Load dropdown options based on selected mode and company
   const loadOptions = useCallback(async (mode) => {
@@ -155,15 +162,59 @@ const CreateRfqModal = ({
     })
   }, [])
 
-  // Filtered suppliers search
-  // Map suppliers to format expected by SearchableCheckboxList
+  // Once an RFQ source is chosen we know exactly which items are being quoted, so
+  // ask the backend which vendors can actually deliver them (matched on exact
+  // item / sub-category / category) and rank the picker by that.
+  const sourceId = creationMode === 'requisition' ? raisedForPoId : creationMode === 'po' ? poId : ''
+
+  useEffect(() => {
+    if (!show || !companyId || !sourceId) {
+      setMatchedSuppliers(null)
+      setMatchedItems([])
+      return
+    }
+    let cancelled = false
+
+    ;(async () => {
+      setMatchLoading(true)
+      try {
+        const data = await rfqApi.getCapableVendors({
+          companyId,
+          raisedForPoId: creationMode === 'requisition' ? sourceId : undefined,
+          poId: creationMode === 'po' ? sourceId : undefined,
+        })
+        if (cancelled) return
+        setMatchedSuppliers(data?.suppliers || [])
+        setMatchedItems(data?.items || [])
+      } catch (err) {
+        if (cancelled) return
+        // Non-fatal: fall back to the plain (unranked) supplier list.
+        setMatchedSuppliers(null)
+        setMatchedItems([])
+        showToast(err.message || 'Could not match vendor capabilities', 'warning')
+      } finally {
+        if (!cancelled) setMatchLoading(false)
+      }
+    })()
+
+    return () => { cancelled = true }
+  }, [show, companyId, sourceId, creationMode])
+
+  // Map suppliers to the shape SearchableCheckboxList expects. With match data we
+  // add coverage badges + capability pills (already ranked by the backend);
+  // without it (no source picked yet) we fall back to plain names.
   const supplierItems = useMemo(() => {
-    return suppliers.map((sup) => ({
-      id: String(sup.id),
-      name: sup.supplier_name,
-      subtitle: sup.supplier_code ? `Code: ${sup.supplier_code}` : 'Supplier',
-    }))
-  }, [suppliers])
+    if (!matchedSuppliers) return buildPlainSupplierItems(suppliers)
+
+    const items = buildSupplierItems(matchedSuppliers)
+    if (!onlyCapable) return items
+    return items.filter((i) => i.matchedCount > 0)
+  }, [matchedSuppliers, suppliers, onlyCapable])
+
+  const capableCount = useMemo(
+    () => (matchedSuppliers || []).filter((s) => (s.matched_count || 0) > 0).length,
+    [matchedSuppliers],
+  )
 
   // Handle Form Submission
   const handleSubmit = async (e) => {
@@ -362,19 +413,60 @@ const CreateRfqModal = ({
                     </Col>
                   )}
 
-                  {/* Selected Suppliers Checklist using SearchableCheckboxList */}
+                  {/* Suppliers — ranked by what they can actually deliver for this RFQ */}
                   <Col md={12}>
+                    {matchedSuppliers && (
+                      <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                        <div className="text-muted fs-12 d-flex align-items-center gap-1">
+                          <IconifyIcon
+                            icon={matchLoading ? 'solar:refresh-broken' : 'solar:magic-stick-3-broken'}
+                            className="fs-14"
+                          />
+                          {matchLoading ? (
+                            'Matching vendor capabilities…'
+                          ) : (
+                            <>
+                              <strong className="text-dark">{capableCount}</strong> of{' '}
+                              {matchedSuppliers.length} vendors can deliver{' '}
+                              {matchedItems.length > 0 && (
+                                <>
+                                  part of the <strong className="text-dark">{matchedItems.length}</strong>{' '}
+                                  item{matchedItems.length !== 1 ? 's' : ''} in this RFQ
+                                </>
+                              )}
+                              . Best matches first.
+                            </>
+                          )}
+                        </div>
+                        <Form.Check
+                          type="switch"
+                          id="rfq-only-capable"
+                          className="fs-12"
+                          label="Only vendors who can deliver these items"
+                          checked={onlyCapable}
+                          onChange={(e) => setOnlyCapable(e.target.checked)}
+                          disabled={submitting || matchLoading}
+                        />
+                      </div>
+                    )}
+
                     <SearchableCheckboxList
                       items={supplierItems}
                       selectedIds={selectedSupplierIds}
                       onToggle={toggleSupplier}
                       onSelectAll={handleSelectAllSuppliers}
-                      placeholder="Search suppliers by name or code..."
+                      placeholder="Search suppliers by name, or by what they deliver…"
                       disabled={submitting}
                       label="Selected Suppliers"
                       required
-                      emptyText="No suppliers available"
+                      emptyText={
+                        onlyCapable
+                          ? 'No vendor is tagged with these items. Turn off the filter, or tag capabilities in Vendor Management.'
+                          : 'No suppliers available'
+                      }
                       labelText={`Selected: ${selectedSupplierIds.length} supplier${selectedSupplierIds.length !== 1 ? 's' : ''}`}
+                      showIdBadge={false}
+                      gridMinWidth={matchedSuppliers ? '340px' : '260px'}
                     />
                   </Col>
 

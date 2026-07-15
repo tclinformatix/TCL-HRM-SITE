@@ -16,7 +16,9 @@ const statusVariant = (row) => {
   return STATUS_COLORS[code] ?? 'secondary'
 }
 
-export const useItemRequisitionHistoryTableConfig = () => {
+// showBudgetColumns=false drops the Project Work / BOQ Item / Budgeting Item columns
+// for items that are never budgeted (general-only), where they'd all be "—".
+export const useItemRequisitionHistoryTableConfig = (showBudgetColumns = true) => {
   const columns = useMemo(
     () => [
       {
@@ -26,31 +28,35 @@ export const useItemRequisitionHistoryTableConfig = () => {
         width: '130px',
         render: (v) => <span className="fw-semibold">{v || '—'}</span>,
       },
-      {
-        key: 'project_work_id',
-        label: 'Project Work',
-        width: '150px',
-        render: (v, r) => (
-          <span>
-            <span className="fw-medium">{r.project_work_name || v || '—'}</span>
-            {r.project_work_name && v && <span className="d-block text-muted small">{v}</span>}
-          </span>
-        ),
-      },
-      {
-        key: 'boq_title',
-        label: 'BOQ Item',
-        width: '150px',
-        whiteSpace: 'normal',
-        render: (v) => v || '—',
-      },
-      {
-        key: 'budget_title',
-        label: 'Budgeting Item',
-        width: '150px',
-        whiteSpace: 'normal',
-        render: (v) => v || '—',
-      },
+      ...(showBudgetColumns
+        ? [
+            {
+              key: 'project_work_id',
+              label: 'Project Work',
+              width: '150px',
+              render: (v, r) => (
+                <span>
+                  <span className="fw-medium">{r.project_work_name || v || '—'}</span>
+                  {r.project_work_name && v && <span className="d-block text-muted small">{v}</span>}
+                </span>
+              ),
+            },
+            {
+              key: 'boq_title',
+              label: 'BOQ Item',
+              width: '150px',
+              whiteSpace: 'normal',
+              render: (v) => v || '—',
+            },
+            {
+              key: 'budget_title',
+              label: 'Budgeting Item',
+              width: '150px',
+              whiteSpace: 'normal',
+              render: (v) => v || '—',
+            },
+          ]
+        : []),
       {
         key: 'requisition_quantity',
         label: 'Quantity',
@@ -88,7 +94,7 @@ export const useItemRequisitionHistoryTableConfig = () => {
         render: (v, r) => <Badge bg={statusVariant(r)}>{v || '—'}</Badge>,
       },
     ],
-    [],
+    [showBudgetColumns],
   )
 
   return { columns }

@@ -68,6 +68,31 @@ export const rfqApi = {
   },
 
   /**
+   * Vendors ranked by how much of this RFQ's items they can deliver.
+   *
+   * Pass the RFQ source (a raised requisition, a PO, or an existing RFQ) and the
+   * backend resolves its items, then matches them against each vendor's tagged
+   * capabilities on three tiers (exact item / sub-category / category).
+   *
+   * -> { items: [{id, label, sku}], suppliers: [{ id, vendor_name, matched_count,
+   *      total_items, coverage_pct, match_level, matched_items, other_capability_count,
+   *      is_preferred_any }] }
+   */
+  getCapableVendors: async ({ companyId, raisedForPoId, poId, rfqId } = {}) => {
+    const params = new URLSearchParams()
+    if (companyId) params.set('company_id', companyId)
+    if (raisedForPoId) params.set('raised_for_po_id', raisedForPoId)
+    if (poId) params.set('po_id', poId)
+    if (rfqId) params.set('rfq_id', rfqId)
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/utils/rfq/capable-vendors/?${params.toString()}`,
+      { headers: getHeaders() }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Fetch list of RFQs with pagination and optional filters
    */
   list: async (companyId, pageSize = 10, page = 1, filters = {}) => {

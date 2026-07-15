@@ -189,6 +189,7 @@ const CreateTermsAndConditionsModal = ({
                   required={false}
                   emptyText="No suppliers found for this company"
                   labelText={`Selected: ${selectedSupplierIds.length} supplier${selectedSupplierIds.length !== 1 ? 's' : ''}`}
+                  showIdBadge={false}
                 />
               )}
             </Col>

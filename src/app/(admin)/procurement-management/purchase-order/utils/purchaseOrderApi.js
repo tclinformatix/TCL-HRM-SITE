@@ -199,6 +199,81 @@ export const purchaseOrderApi = {
   },
 
   /**
+   * Export a purchase order as PDF.
+   * Returns a blob — DetailsActionsRenderer detects `exportPdf` by name and, with
+   * `exportPdfInNewTab`, opens it in a tab rather than downloading it.
+   */
+  exportPdf: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/reports/purchase-order-export/pdf/?purchase_order_id=${id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+        },
+      }
+    )
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.error || error.detail || 'Failed to export purchase order to PDF.')
+    }
+    return response.blob()
+  },
+
+  /**
+   * Export a purchase order as a formula-driven Excel workbook.
+   */
+  exportExcel: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/reports/purchase-order-export/excel/?purchase_order_id=${id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+        },
+      }
+    )
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.error || error.detail || 'Failed to export purchase order to Excel.')
+    }
+    return response.blob()
+  },
+
+  /**
+   * Planned BOQ rate vs actual purchase rate, per line item.
+   */
+  getBudgetComparison: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/budget-comparison/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Committed purchase prices for one item across suppliers, plus a trend series.
+   */
+  getItemPriceHistory: async (params = {}) => {
+    const queryParams = new URLSearchParams()
+    const itemId = params.itemId || params.item_id
+    const excludePoId = params.excludePoId || params.exclude_po_id
+    const limit = params.limit
+
+    if (itemId) queryParams.set('item_id', itemId)
+    if (excludePoId) queryParams.set('exclude_po_id', excludePoId)
+    if (limit) queryParams.set('limit', String(limit))
+
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/utils/item/price-history/?${queryParams.toString()}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Fetch audit history for a specific purchase order
    */
   getPoHistory: async (id) => {
