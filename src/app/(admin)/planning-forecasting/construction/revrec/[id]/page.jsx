@@ -18,6 +18,7 @@ import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 const n = (v) => Number(v) || 0
 
@@ -86,6 +87,7 @@ export default function RevRecDetailPage() {
     'update',
     'delete',
     'post',
+    'reverse',
     'audit-view',
     'audit-view-model',
   ])
@@ -107,6 +109,8 @@ export default function RevRecDetailPage() {
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState(null)
   const [acting, setActing] = useState(false)
+  const [showPostConfirm, setShowPostConfirm] = useState(false)
+  const [showReverseConfirm, setShowReverseConfirm] = useState(false)
 
   // Edit states
   const [isEditing, setIsEditing] = useState(false)
@@ -149,9 +153,7 @@ export default function RevRecDetailPage() {
     loadDetail()
   }, [loadDetail])
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/construction?tab=billing&sub_tab=revrec${detail?.company ? `&company_id=${detail.company}` : ''}`)
-  }
+
 
   const handleCancelEdit = () => {
     if (detail) {
@@ -206,6 +208,7 @@ export default function RevRecDetailPage() {
     try {
       await revenueRecognitionApi.post(id)
       showToast('Revenue recognition run posted successfully.', 'success')
+      setShowPostConfirm(false)
       await loadDetail()
     } catch (err) {
       showToast(err.message || 'Failed to post run.', 'danger')
@@ -219,6 +222,7 @@ export default function RevRecDetailPage() {
     try {
       await revenueRecognitionApi.reverse(id)
       showToast('Revenue recognition run reversed successfully.', 'success')
+      setShowReverseConfirm(false)
       await loadDetail()
     } catch (err) {
       showToast(err.message || 'Failed to reverse run.', 'danger')
@@ -229,8 +233,9 @@ export default function RevRecDetailPage() {
 
   const customButtons = useMemo(() => {
     if (!detail) return null
+    console.log(detail.status, detail.can_post)
     const buttons = []
-    if (detail.status === 'draft' && can.post && detail.can_post !== false) {
+    if (detail.status === 'draft' && can.post && detail.can_post === true) {
       buttons.push(
         <AppButton
           key="post"
@@ -238,13 +243,13 @@ export default function RevRecDetailPage() {
           size="sm"
           icon="solar:upload-broken"
           loading={acting}
-          onClick={handlePost}
+          onClick={() => setShowPostConfirm(true)}
         >
           Post
         </AppButton>
       )
     }
-    if (detail.status === 'posted' && can.post && detail.can_reverse !== false) {
+    if (detail.status === 'posted' && can.reverse && detail.can_reverse === true) {
       buttons.push(
         <AppButton
           key="reverse"
@@ -252,14 +257,14 @@ export default function RevRecDetailPage() {
           size="sm"
           icon="solar:undo-left-broken"
           loading={acting}
-          onClick={handleReverse}
+          onClick={() => setShowReverseConfirm(true)}
         >
           Reverse
         </AppButton>
       )
     }
     return buttons.length ? <div className="d-flex gap-1">{buttons}</div> : null
-  }, [detail, can.post, acting])
+  }, [detail, can.post, can.reverse, acting])
 
   const editContent = (
     <Row className="gy-3 gx-3">
@@ -344,9 +349,9 @@ export default function RevRecDetailPage() {
                   )}
                 </div>
               }
-              onBack={handleBack}
+              fallbackUrl={`/planning-forecasting/construction?tab=billing&sub_tab=revrec${detail?.company ? `&company_id=${detail.company}` : ''}`}
               onDelete={() => revenueRecognitionApi.remove(id)}
-              onDeleteSuccess={handleBack}
+              onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=billing&sub_tab=revrec${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => revenueRecognitionApi.getHistory(id)}
               canUpdate={can.update && ['draft'].includes(detail.status)}
               isEditing={isEditing}
@@ -402,6 +407,28 @@ export default function RevRecDetailPage() {
           </>
         )}
       </ModuleStateGuard>
+
+      <ActionConfirmModal
+        show={showPostConfirm}
+        onHide={() => setShowPostConfirm(false)}
+        onConfirm={handlePost}
+        actionName="Post"
+        variant="success"
+        message="Are you sure you want to post this revenue recognition run to GL?"
+        itemName={detail?.run_no}
+        submitting={acting}
+      />
+
+      <ActionConfirmModal
+        show={showReverseConfirm}
+        onHide={() => setShowReverseConfirm(false)}
+        onConfirm={handleReverse}
+        actionName="Reverse"
+        variant="warning"
+        message="Are you sure you want to reverse this revenue recognition run and its journal entry?"
+        itemName={detail?.run_no}
+        submitting={acting}
+      />
     </PageAccessGuard>
   )
 }

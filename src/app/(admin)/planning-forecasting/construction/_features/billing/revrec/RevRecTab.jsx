@@ -8,7 +8,6 @@ import useFetchList from '@/hooks/useFetchList'
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import { showToast } from '@/utils/toast'
 
 // Feature components & hooks
 import RevRecFilters from './components/RevRecFilters'
@@ -25,13 +24,13 @@ const RevRecTab = ({ companyId }) => {
     'update',
     'delete',
     'post',
+    'reverse',
     'audit-view',
     'audit-view-model',
   ])
   const router = useRouter()
   const createModal = useModal()
   const [loadingViewId, setLoadingViewId] = useState(null)
-  const [acting, setActing] = useState(false)
 
   const {
     fields,
@@ -120,35 +119,7 @@ const RevRecTab = ({ companyId }) => {
     router.push(`/planning-forecasting/construction/revrec/${row.id}`)
   }
 
-  const handlePost = async (row) => {
-    setActing(true)
-    try {
-      await revenueRecognitionApi.post(row.id)
-      showToast('Revenue recognition run posted successfully.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to post run.', 'danger')
-    } finally {
-      setActing(false)
-    }
-  }
-
-  const handleReverse = async (row) => {
-    setActing(true)
-    try {
-      await revenueRecognitionApi.reverse(row.id)
-      showToast('Revenue recognition run reversed successfully.', 'success')
-      load()
-    } catch (err) {
-      showToast(err.message || 'Failed to reverse run.', 'danger')
-    } finally {
-      setActing(false)
-    }
-  }
-
   const { columns, actions } = useRevRecTableConfig({
-    onPost: handlePost,
-    onReverse: handleReverse,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     onView: handleView,
@@ -165,7 +136,7 @@ const RevRecTab = ({ companyId }) => {
     <ModuleStateGuard
       apiError={apiError}
       setApiError={setApiError}
-      initLoading={permissionsLoading || acting}
+      initLoading={permissionsLoading}
       subName="Planning & Forecasting"
       title="POC Revenue"
       message={permissionsLoading ? 'Checking permissions…' : 'Processing action…'}

@@ -4,13 +4,10 @@ import StatusBadge from '@/components/planning/StatusBadge'
 import formatDate from '@/utils/formatDate'
 
 export const useRevRecTableConfig = ({
-  onPost,
-  onReverse,
   onDelete,
   onHistory,
   onView,
   loadingViewId,
-  can,
   optionMaps,
 }) => {
   const columns = useMemo(() => [
@@ -82,26 +79,6 @@ export const useRevRecTableConfig = ({
       loading: (row) => row.id === loadingViewId,
     },
     {
-      key: 'post',
-      label: 'Post',
-      icon: 'solar:upload-broken',
-      variant: 'soft-success',
-      title: 'Post to GL',
-      visible: !!can.post,
-      visibleWhen: (row) => row.status === 'draft',
-      onClick: onPost,
-    },
-    {
-      key: 'reverse',
-      label: 'Reverse',
-      icon: 'solar:undo-left-broken',
-      variant: 'soft-warning',
-      title: 'Reverse GL Entry',
-      visible: !!can.post,
-      visibleWhen: (row) => row.status === 'posted',
-      onClick: onReverse,
-    },
-    {
       key: 'delete',
       visibleWhen: (row) => row.status === 'draft',
       onClick: onDelete,
@@ -110,7 +87,7 @@ export const useRevRecTableConfig = ({
       key: 'history',
       onClick: onHistory,
     },
-  ], [onPost, onReverse, onDelete, onHistory, onView, loadingViewId, can])
+  ], [onDelete, onHistory, onView, loadingViewId])
 
   return {
     columns,

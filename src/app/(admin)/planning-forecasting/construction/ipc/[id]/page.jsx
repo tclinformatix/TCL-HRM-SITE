@@ -119,9 +119,7 @@ export default function IpcDetailPage() {
     loadDetail()
   }, [loadDetail, refreshKey])
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`)
-  }
+
 
   const handleCancelEdit = () => {
     if (detail) {
@@ -260,9 +258,9 @@ export default function IpcDetailPage() {
                   )}
                 </div>
               }
-              onBack={handleBack}
+              fallbackUrl={`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`}
               onDelete={() => ipcApi.remove(id)}
-              onDeleteSuccess={handleBack}
+              onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => ipcApi.getHistory(id)}
               canUpdate={can.update && ['draft', 'rejected'].includes(detail.status)}
               isEditing={isEditing}
