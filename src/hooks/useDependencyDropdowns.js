@@ -133,6 +133,22 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     const prevValuesRef = useRef({});
 
+    const addOptionalParams = useCallback((fieldKey, paramsObj) => {
+        const fieldConf = configRef.current[fieldKey];
+        if (fieldConf && fieldConf.optionalDependsOn) {
+            const optionals = Array.isArray(fieldConf.optionalDependsOn)
+                ? fieldConf.optionalDependsOn
+                : [fieldConf.optionalDependsOn];
+            optionals.forEach((optKey) => {
+                const parentConf = configRef.current[optKey];
+                const parentVal = depValues[optKey];
+                if (parentConf && parentConf.queryParamKey && parentVal) {
+                    paramsObj[parentConf.queryParamKey] = parentVal;
+                }
+            });
+        }
+    }, [depValues]);
+
     useEffect(() => {
         const prevValues = prevValuesRef.current;
         const keys = Object.keys(depValues);
@@ -160,14 +176,33 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             });
         };
 
+        const isOptionalDep = (childConf, parentKey) => {
+            if (!childConf || !childConf.optionalDependsOn) return false;
+            if (Array.isArray(childConf.optionalDependsOn)) {
+                return childConf.optionalDependsOn.includes(parentKey);
+            }
+            return childConf.optionalDependsOn === parentKey;
+        };
+
         changedKeys.forEach((key) => {
             const currentVal = depValues[key];
             if (!currentVal) {
                 markDescendantsForClear(key);
+                keys.forEach((childKey) => {
+                    const childConf = configRef.current[childKey];
+                    if (isOptionalDep(childConf, key)) {
+                        const requiredParentVal = childConf.dependsOn ? depValues[childConf.dependsOn] : null;
+                        if (!childConf.dependsOn || requiredParentVal) {
+                            fieldsToLoad.add(childKey);
+                        }
+                    }
+                });
             } else {
                 keys.forEach((childKey) => {
                     const childConf = configRef.current[childKey];
-                    if (childConf && childConf.dependsOn === key) {
+                    const isRequired = childConf && childConf.dependsOn === key;
+                    const isOptional = isOptionalDep(childConf, key);
+                    if (isRequired || isOptional) {
                         fieldsToLoad.add(childKey);
                     }
                 });
@@ -241,6 +276,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                                 currentKey = null;
                             }
                         }
+                        addOptionalParams(key, params);
                     });
 
                     const res = await apiFn(params);
@@ -390,6 +426,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                             currentKey = null;
                         }
                     }
+                    addOptionalParams(key, params);
 
                     if (search && fieldConf.searchParam) {
                         params[fieldConf.searchParam] = search;
