@@ -7,12 +7,12 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
-import { contractApi, ipcApi, measurementApi } from '../../../../utils/constructionApi'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import { ipcApi, measurementApi } from '../../../../utils/constructionApi'
 
 const n = (v) => Number(v) || 0
 
 const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
-  const [contracts, setContracts] = useState([])
   const [contract, setContract] = useState('')
   const [measurements, setMeasurements] = useState([])
   const [picked, setPicked] = useState([])
@@ -20,26 +20,41 @@ const CreateIpcModal = ({ show, onHide, companyId, onSaved }) => {
   const [submitting, setSubmitting] = useState(false)
   const [loadingM, setLoadingM] = useState(false)
 
+  const {
+    options,
+    fetchers,
+    handleClearFilters,
+  } = useDependencyDropdowns(ipcApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    contract: {
+      dependsOn: 'company',
+      apiKey: 'contract',
+      valueKey: 'id',
+      labelKey: (c) => `${c.contract_no} — ${c.title}`,
+    },
+  }, {
+    syncUrl: false,
+  })
+
   useEffect(() => {
     if (show) {
       setContract('')
       setMeasurements([])
       setPicked([])
       setForm({})
-      contractApi.list({
- company_id: companyId,
-status: 'active' 
-})
-        .then((d) => setContracts(d?.results || []))
-        .catch(() => {})
+      handleClearFilters()
     }
-  }, [show, companyId])
+  }, [show, handleClearFilters])
 
   const onContract = async (id) => {
     setContract(id)
     setPicked([])
     setMeasurements([])
-    const c = contracts.find((x) => String(x.id) === String(id))
+    const contractsList = options.contract || []
+    const c = contractsList.find((x) => String(x.id) === String(id))
     if (!c?.project_code) return
     setLoadingM(true)
     try {
@@ -91,11 +106,6 @@ status: 'active'
     }
   }
 
-  const contractOptions = contracts.map((c) => ({
-    value: String(c.id),
-    label: `${c.contract_no} — ${c.title}`,
-  }))
-
   return (
     <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
       <Modal.Header closeButton>
@@ -109,11 +119,14 @@ status: 'active'
             <Col md={6}>
               <Form.Label>Contract (active) <span className="text-danger">*</span></Form.Label>
               <UniversalSearchableDropdown
-                options={contractOptions}
+                options={options.contract || []}
+                fetchOptions={fetchers.contract}
                 value={contract}
                 onChange={(e) => onContract(e.target.value)}
                 placeholder="Select contract"
                 showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={3}>
@@ -122,20 +135,20 @@ status: 'active'
                 type="date"
                 value={form.period_from || ''}
                 onChange={(e) => setForm((f) => ({
- ...f,
-period_from: e.target.value 
-}))}
+              ...f,
+              period_from: e.target.value 
+              }))}
               />
-            </Col>
+            </Col>  
             <Col md={3}>
               <Form.Label>Period To</Form.Label>
               <Form.Control
                 type="date"
                 value={form.period_to || ''}
                 onChange={(e) => setForm((f) => ({
- ...f,
-period_to: e.target.value 
-}))}
+                ...f,
+                period_to: e.target.value 
+                }))}
               />
             </Col>
           </Row>
@@ -155,9 +168,9 @@ period_to: e.target.value
                 </InfoAlert>
               ) : (
                 <div className="border rounded" style={{
- maxHeight: 200,
-overflow: 'auto' 
-}}>
+                maxHeight: 200,
+                overflow: 'auto' 
+                }}>
                   <Table size="sm" hover className="mb-0 align-middle">
                     <tbody>
                       {measurements.map((m) => (
@@ -183,9 +196,9 @@ overflow: 'auto'
                     step="0.001"
                     value={form.escalation_amount || ''}
                     onChange={(e) => setForm((f) => ({
- ...f,
-escalation_amount: e.target.value 
-}))}
+                    ...f,
+                    escalation_amount: e.target.value 
+                    }))}
                   />
                 </Col>
                 <Col md={3}>
@@ -195,9 +208,9 @@ escalation_amount: e.target.value
                     step="0.001"
                     value={form.vat_amount || ''}
                     onChange={(e) => setForm((f) => ({
- ...f,
-vat_amount: e.target.value 
-}))}
+                    ...f,
+                    vat_amount: e.target.value 
+                    }))}
                   />
                 </Col>
                 <Col md={3}>
@@ -207,9 +220,9 @@ vat_amount: e.target.value
                     step="0.001"
                     value={form.tax_amount || ''}
                     onChange={(e) => setForm((f) => ({
- ...f,
-tax_amount: e.target.value 
-}))}
+                    ...f,
+                    tax_amount: e.target.value 
+                    }))}
                   />
                 </Col>
                 <Col md={3} className="d-flex align-items-end">

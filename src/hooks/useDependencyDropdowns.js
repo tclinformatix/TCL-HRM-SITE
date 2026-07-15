@@ -541,13 +541,13 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
     // Get list of dependent query param keys that should be cleared recursively
     const getDependentKeysToClear = useCallback((queryParamKey) => {
-        const key = Object.keys(config).find((k) => config[k].queryParamKey === queryParamKey);
+        const key = Object.keys(configRef.current).find((k) => configRef.current[k].queryParamKey === queryParamKey);
         if (!key) return [];
 
         const descendants = [];
         const findDescendants = (parentKey) => {
-            Object.keys(config).forEach((k) => {
-                const field = config[k];
+            Object.keys(configRef.current).forEach((k) => {
+                const field = configRef.current[k];
                 if (field.dependsOn === parentKey) {
                     if (field.queryParamKey) {
                         descendants.push(field.queryParamKey);
@@ -558,7 +558,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         };
         findDescendants(key);
         return descendants;
-    }, [config]);
+    }, []);
 
     // Unified URL patch and recursive clear handler
     const handleFilterChange = useCallback((queryParamKey, value) => {
@@ -579,15 +579,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         if (!syncUrl) return;
         
         const keysToReset = ['search', 'page'];
-        Object.keys(config).forEach((key) => {
-            const fieldConf = config[key];
+        Object.keys(configRef.current).forEach((key) => {
+            const fieldConf = configRef.current[key];
             if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
                 keysToReset.push(fieldConf.queryParamKey);
             }
         });
 
         patchUrl({}, keysToReset);
-    }, [config, patchUrl, syncUrl]);
+    }, [patchUrl, syncUrl]);
 
     const optionMaps = useMemo(() => {
         const maps = {};

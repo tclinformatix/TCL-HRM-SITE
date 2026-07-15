@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
 import ModalFooter from '@/components/ui/ModalFooter'
-import LookupSelect from '../../../../components/LookupSelect'
 import { ipcApi, lookupApi } from '../../../../utils/constructionApi'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const n = (v) => Number(v) || 0
 
@@ -14,14 +15,40 @@ const PostReceiptModal = ({ show, onHide, companyId, ipc, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => {
-    if (show && ipc) {
-      setForm({
-        amount: ipc.net_certified_amount,
-        receipt_date: new Date().toISOString().slice(0, 10),
-      })
+  const {
+    options,
+    fetchers,
+    handleClearFilters,
+  } = useDependencyDropdowns(
+    (params) => lookupApi.bankAccounts(params.company_id, params.search),
+    {
+      company: {
+        value: companyId || '',
+        queryParamKey: 'company_id',
+      },
+      bank_account: {
+        dependsOn: 'company',
+        apiKey: 'bank_account',
+        valueKey: 'id',
+        labelKey: 'label',
+      },
+    },
+    {
+      syncUrl: false,
     }
-  }, [show, ipc])
+  )
+
+  useEffect(() => {
+    if (show) {
+      handleClearFilters()
+      if (ipc) {
+        setForm({
+          amount: ipc.net_certified_amount,
+          receipt_date: new Date().toISOString().slice(0, 10),
+        })
+      }
+    }
+  }, [show, ipc, handleClearFilters])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -56,30 +83,32 @@ const PostReceiptModal = ({ show, onHide, companyId, ipc, onSaved }) => {
           <GLPreviewPanel
             lines={[
               {
- account: 'Bank',
-debit: n(form.amount) 
-},
+                account: 'Bank',
+                debit: n(form.amount) 
+              },
               {
- account: 'Accounts Receivable',
-credit: n(form.amount) 
-},
+                account: 'Accounts Receivable',
+                credit: n(form.amount) 
+              },
             ]}
             title="GL Preview — receipt"
             note="Creates a real Receipt (Dr Bank / Cr AR)."
           />
           <Row className="g-3">
             <Col md={12}>
-              <LookupSelect
-                label="Bank Account"
-                required
-                fetcher={companyId ? () => lookupApi.bankAccounts(companyId) : null}
-                fetchKey={`bank-${companyId}-${show}`}
-                value={form.bank_account}
-                onChange={(v) => setForm((f) => ({
- ...f,
-bank_account: v 
-}))}
+              <Form.Label>Bank Account <span className="text-danger">*</span></Form.Label>
+              <UniversalSearchableDropdown
+                options={options.bank_account || []}
+                fetchOptions={fetchers.bank_account}
+                value={form.bank_account || ''}
+                onChange={(e) => setForm((f) => ({
+                  ...f,
+                  bank_account: e.target.value
+                }))}
                 placeholder="Select bank account"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={6}>
@@ -89,9 +118,9 @@ bank_account: v
                 step="0.001"
                 value={form.amount || ''}
                 onChange={(e) => setForm((f) => ({
- ...f,
-amount: e.target.value 
-}))}
+                  ...f,
+                  amount: e.target.value 
+                }))}
               />
             </Col>
             <Col md={6}>
@@ -100,9 +129,9 @@ amount: e.target.value
                 type="date"
                 value={form.receipt_date || ''}
                 onChange={(e) => setForm((f) => ({
- ...f,
-receipt_date: e.target.value 
-}))}
+                  ...f,
+                  receipt_date: e.target.value 
+                }))}
               />
             </Col>
           </Row>
