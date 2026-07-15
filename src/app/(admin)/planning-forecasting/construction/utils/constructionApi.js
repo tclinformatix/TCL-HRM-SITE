@@ -67,7 +67,7 @@ export const variationOrderApi = {
   getHistory: (id) => GET(`${VOS}/${id}/get-vo-history/`),
   getModelHistory: (filters = {}) => GET(`${VOS}/get-vo-model-history/${qs(filters)}`),
   // Line mutations:
-  fetchLines: (voId) => GET(`${VOS}/${voId}/fetch-lines/`),
+  fetchLines: (voId, filters = {}) => GET(`${VOS}/${voId}/fetch-lines/${qs(filters)}`),
   addLine: (voId, data) => POST(`${VOS}/${voId}/add-line/`, data),
   updateLine: (lineId, data) => PATCH(`${VOS}/${lineId}/update-line/`, data),
   deleteLine: (lineId) => DELETE(`${VOS}/delete-line/${lineId}/`),

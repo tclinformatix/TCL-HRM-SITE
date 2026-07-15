@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Form, Row, Col, Table, Card, CardBody, Modal, Spinner } from 'react-bootstrap'
+import { Form, Row, Col } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -10,12 +10,16 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import StatusBadge from '@/components/ui/StatusBadge'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import EntityLink from '@/components/planning/EntityLink'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 
 import { variationOrderApi } from '../../utils/constructionApi'
 import VoLineModal from '../../_features/vo/modals/VoLineModal'
+import useVoLinesTableConfig from '../../_features/vo/hooks/useVoLinesTableConfig'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { formatAmount, ceilTo3Decimals } from '@/utils/numberFormatter'
@@ -44,8 +48,17 @@ export default function VariationOrderDetailPage() {
   const [lines, setLines] = useState([])
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState(null)
-  const [acting, setActing] = useState(false)
+  const [, setActing] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
+
+  // Line pagination states
+  const [linePage, setLinePage] = useState(1)
+  const [linePageSize, setLinePageSize] = useState(20)
+  const [linePagination, setLinePagination] = useState({
+    currentPage: 1,
+    totalPage: 1,
+    totalRecords: 0,
+  })
 
   // Edit states
   const [isEditing, setIsEditing] = useState(false)
@@ -64,6 +77,34 @@ export default function VariationOrderDetailPage() {
   const [activeLine, setActiveLine] = useState(null)
   const lineModal = useModal()
   const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
+
+  const loadLines = useCallback(async (page = linePage, size = linePageSize) => {
+    if (!id) return
+    try {
+      const linesData = await variationOrderApi.fetchLines(id, {
+        page,
+        page_size: size,
+      })
+      setLines(linesData?.results || linesData || [])
+      if (linesData && typeof linesData === 'object' && 'current_page' in linesData) {
+        setLinePagination({
+          currentPage: linesData.current_page || 1,
+          totalPage: linesData.total_pages || 1,
+          totalRecords: linesData.count || 0,
+        })
+      } else {
+        const total = Array.isArray(linesData) ? linesData.length : 0
+        setLinePagination({
+          currentPage: 1,
+          totalPage: 1,
+          totalRecords: total,
+        })
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to load VO lines.', 'danger')
+    }
+  }, [id, linePage, linePageSize])
 
   const loadDetail = useCallback(async () => {
     if (!id) return
@@ -73,10 +114,6 @@ export default function VariationOrderDetailPage() {
       const res = await variationOrderApi.get(id)
       const data = res?.data || res
       setDetail(data)
-
-      // Fetch lines
-      const linesData = await variationOrderApi.fetchLines(id)
-      setLines(linesData?.results || linesData || [])
 
       setFormData({
         title: data.title || '',
@@ -101,6 +138,10 @@ export default function VariationOrderDetailPage() {
   useEffect(() => {
     loadDetail()
   }, [loadDetail, refreshKey])
+
+  useEffect(() => {
+    loadLines(linePage, linePageSize)
+  }, [loadLines, linePage, linePageSize, refreshKey])
 
   const {
     options,
@@ -219,6 +260,14 @@ export default function VariationOrderDetailPage() {
 
   const isDraft = detail?.status === 'draft'
 
+  const { columns: lineColumns, actions: lineActions } = useVoLinesTableConfig({
+    onHistory: (line) => handleLineHistory(line),
+    onEdit: (line) => handleEditLine(line),
+    onDelete: (line) => handleDeleteLine(line.id),
+    isDraft,
+    can,
+  })
+
   const voTypeChoices = [
     {
  value: 'addition',
@@ -243,13 +292,6 @@ label: 'Extra Item'
     omission: 'Omission',
     rate_change: 'Rate Change',
     extra_item: 'Extra Item',
-  }
-
-  const voLineActionLabels = {
-    add: 'Add Quantity',
-    omit: 'Omit Quantity',
-    rate_change: 'Rate Change',
-    new_item: 'New Item',
   }
 
   return (
@@ -403,90 +445,39 @@ label: 'Extra Item'
                 <>
                   {/* VO Lines section */}
                   <Col xs={12}>
-                    <Card className="border">
-                      <CardBody className="p-3">
-                        <div className="d-flex justify-content-between align-items-center mb-2">
-                          <h6 className="mb-0 fw-semibold d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:list-broken" className="text-primary" />VO Lines
-                          </h6>
+                    <SmartTableSection
+                      label="VO Lines"
+                      titleIcon="solar:list-broken"
+                      data={lines}
+                      columns={lineColumns}
+                      actions={lineActions}
+                      can={can}
+                      company={detail?.company}
+                      showSerial={true}
+                      emptyText="No lines recorded."
+                      pagination={linePagination}
+                      pageSize={linePageSize}
+                      onPageSizeChange={(size) => {
+                        setLinePageSize(size)
+                        setLinePage(1)
+                      }}
+                      onPageChange={(page) => {
+                        setLinePage(page)
+                      }}
+                      headerActions={
+                        <div className="d-flex gap-2 align-items-center">
                           {isDraft && can.update && (
                             <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" onClick={handleAddLine}>
                               Add Line
                             </AppButton>
                           )}
+                          <ModelHistoryButton
+                            show={can.auditViewModel}
+                            onClick={lineModelHistoryModal.show}
+                          />
                         </div>
-                        {lines.length === 0 ? (
-                          <span className="text-muted small">No lines recorded.</span>
-                        ) : (
-                          <Table responsive bordered hover className="align-middle mb-0">
-                            <thead className="bg-light-subtle">
-                              <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-                                <th>Action</th>
-                                <th>BOQ Code</th>
-                                <th>New Item Payload</th>
-                                <th className="text-end">Quantity</th>
-                                <th className="text-end">Rate</th>
-                                <th className="text-end">Amount</th>
-                                <th style={{ width: '80px' }}>Applied</th>
-                                <th style={{ width: '130px' }} />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {lines.map((l) => (
-                                <tr key={l.id}>
-                                  <td className="small">{voLineActionLabels[l.action] || l.action_display || l.action}</td>
-                                  <td className="font-monospace small">{l.boq_code || '—'}</td>
-                                  <td className="small">
-                                    {l.new_item_payload ? (
-                                      <div>
-                                        <strong>Code:</strong> {l.new_item_payload.code || '—'}<br />
-                                        <strong>Desc:</strong> {l.new_item_payload.description || '—'}
-                                      </div>
-                                    ) : '—'}
-                                  </td>
-                                  <td className="text-end font-monospace">{l.quantity != null ? Number(l.quantity).toFixed(3) : '—'}</td>
-                                  <td className="text-end font-monospace">{l.rate != null ? formatAmount(l.rate) : '—'}</td>
-                                  <td className="text-end font-monospace fw-semibold">{l.amount != null ? formatAmount(l.amount) : '—'}</td>
-                                  <td>{l.applied ? <StatusBadge value="yes" status_display="Yes" /> : <StatusBadge value="no" status_display="No" />}</td>
-                                  <td className="text-end">
-                                    <div className="d-flex justify-content-end gap-1">
-                                      {can.auditView && (
-                                        <AppButton
-                                          variant="soft-info"
-                                          size="sm"
-                                          icon="solar:history-broken"
-                                          title="Line History"
-                                          onClick={() => handleLineHistory(l)}
-                                        />
-                                      )}
-                                      {isDraft && can.update && (
-                                        <AppButton
-                                          variant="soft-warning"
-                                          size="sm"
-                                          icon="solar:pen-broken"
-                                          title="Edit Line"
-                                          onClick={() => handleEditLine(l)}
-                                        />
-                                      )}
-                                      {isDraft && can.update && (
-                                        <AppButton
-                                          variant="soft-danger"
-                                          size="sm"
-                                          icon="solar:trash-bin-trash-broken"
-                                          title="Delete Line"
-                                          loading={acting}
-                                          onClick={() => handleDeleteLine(l.id)}
-                                        />
-                                      )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </Table>
-                        )}
-                      </CardBody>
-                    </Card>
+                      }
+                    />
                   </Col>
 
                   {/* Signatories Section */}
@@ -520,10 +511,17 @@ label: 'Extra Item'
               onSaved={loadDetail}
             />
 
-            <LineHistoryModal
+            <RecordHistoryModal
               show={lineHistoryModal.open}
               onHide={lineHistoryModal.hide}
-              lineId={activeLine?.id}
+              fetchData={() => variationOrderApi.getLineHistory(activeLine?.id)}
+              modelName="VO Line"
+            />
+
+            <HistoryViewModal
+              show={lineModelHistoryModal.open}
+              onHide={lineModelHistoryModal.hide}
+              fetchData={() => variationOrderApi.getLineModelHistory({ variation_order: detail.id })}
             />
           </>
         )}
@@ -532,60 +530,3 @@ label: 'Extra Item'
   )
 }
 
-function LineHistoryModal({ show, onHide, lineId }) {
-  const [history, setHistory] = useState([])
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (show && lineId) {
-      setLoading(true)
-      variationOrderApi.getLineHistory(lineId)
-        .then((d) => setHistory(d?.results || d || []))
-        .catch((err) => showToast(err.message || 'Failed to load line history.', 'danger'))
-        .finally(() => setLoading(false))
-    }
-  }, [show, lineId])
-
-  return (
-    <Modal show={show} onHide={onHide} centered size="lg">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Line Audit History</Modal.Title>
-      </Modal.Header>
-      <Modal.Body style={{
- maxHeight: '400px',
-overflowY: 'auto' 
-}}>
-        {loading ? (
-          <div className="text-center py-4">
-            <Spinner animation="border" size="sm" />
-          </div>
-        ) : history.length === 0 ? (
-          <div className="text-muted text-center py-4">No audit logs found.</div>
-        ) : (
-          <Table responsive bordered hover className="align-middle mb-0">
-            <thead className="bg-light-subtle">
-              <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-                <th>Action</th>
-                <th>User</th>
-                <th>Timestamp</th>
-                <th>Details</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map((h, i) => (
-                <tr key={i}>
-                  <td className="text-capitalize small">{h.action || '—'}</td>
-                  <td>{h.actor_name || h.actor || '—'}</td>
-                  <td className="small">{h.timestamp ? formatDate(h.timestamp) : '—'}</td>
-                  <td className="small">
-                    {h.changes_display || h.details || JSON.stringify(h.changes || {})}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </Modal.Body>
-    </Modal>
-  )
-}

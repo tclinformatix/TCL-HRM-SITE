@@ -72,10 +72,6 @@ export const useVoTableConfig = ({
   const actions = useMemo(() => [
     {
       key: 'view',
-      label: 'View',
-      icon: 'solar:eye-broken',
-      variant: 'soft-info',
-      title: 'View Details',
       onClick: onView,
       loading: (row) => row.id === loadingViewId,
     },
