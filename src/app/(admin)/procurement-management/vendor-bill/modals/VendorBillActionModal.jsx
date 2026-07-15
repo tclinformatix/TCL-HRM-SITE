@@ -37,9 +37,18 @@ const VendorBillActionModal = ({ action, onHide, onDone, showAlert }) => {
     try {
       setBusy(true); setError('')
       if (key === 'reject') {
-        await vendorBillApi.bills.reject(bill.id, { rejection_reason: reason, reason })
+        await vendorBillApi.bills.reject(bill.id, {
+ rejection_reason: reason,
+reason 
+})
       } else if (key === 'reverse') {
-        await vendorBillApi.bills.reverse(bill.id, { reversal_date: reversalDate, reason })
+        await vendorBillApi.bills.reverse(bill.id, {
+ reversal_date: reversalDate,
+reason 
+})
+      } else if (key === 'submitApproval') {
+        // Guard against the former silent no-op if this key is ever routed here.
+        await vendorBillApi.bills.submitApproval(bill.id)
       }
       showAlert?.(`${label} done`, 'success')
       onDone?.()

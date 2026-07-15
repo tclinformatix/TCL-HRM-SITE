@@ -28,7 +28,12 @@ const VendorBillManagement = ({ uiPermissions, showAlert }) => {
     ;(async () => {
       try {
         const data = await vendorBillApi.lookups.companies()
-        const list = toArray(data?.companies ?? data)
+        // Module lookup returns { results: [{ id, label }] } → normalize to { id, company_name }.
+        const list = toArray(data?.results ?? data?.companies ?? data)
+          .map((c) => ({
+ id: c.id,
+company_name: c.company_name || c.label 
+}))
         setCompanies(list)
         const current = searchParams.get('company')
         if (!current || !list.some((c) => String(c.id) === String(current))) {
@@ -47,7 +52,12 @@ const VendorBillManagement = ({ uiPermissions, showAlert }) => {
     ;(async () => {
       try {
         const res = await vendorBillApi.lookups.suppliers(companyId)
-        setSuppliers(toArray(res?.results ?? res?.data ?? res))
+        // Module lookup returns { results: [{ id, label }] } → normalize to { id, supplier_name }.
+        setSuppliers(toArray(res?.results ?? res?.data ?? res)
+          .map((s) => ({
+ id: s.id,
+supplier_name: s.supplier_name || s.label 
+})))
       } catch (err) {
         showAlert(err.message || 'Failed to load suppliers', 'danger')
       }

@@ -8,6 +8,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import DataTablePanel from '../../../accounting/accounting-configuration/shared/DataTablePanel'
 import VendorBillModal from '../modals/VendorBillModal'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import { vendorBillApi } from '../utils/vendorBillApi'
 import { toArray, parsePagination, fmt, STATUS_COLORS, MATCH_COLORS, BILL_STATUSES, MATCH_STATUSES, allowedActions } from '../utils/helper'
 
@@ -19,7 +25,11 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
 
   const [loading, setLoading] = useState(true)
   const [items, setItems] = useState([])
-  const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
+  const [pagination, setPagination] = useState({
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+})
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
 
@@ -30,11 +40,20 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
   const [showCreate, setShowCreate] = useState(false)
   const [action, setAction] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [historyRecord, setHistoryRecord] = useState(null)
+  const historyModal = useModal()
+  const modelHistoryModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true)
-      const res = await vendorBillApi.bills.fetch({ status, matchStatus, page, pageSize })
+      const res = await vendorBillApi.bills.fetch({
+ status,
+matchStatus,
+page,
+pageSize 
+})
       setItems(toArray(res?.results ?? res?.data ?? res))
       setPagination(parsePagination(res))
     } catch (e) {
@@ -57,24 +76,79 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
     )
   }, [items, search])
 
-  const handleAction = (bill, act) => setAction({ bill, ...act })
+  const runSimpleAction = async (bill, key) => {
+    try {
+      setBusy(true)
+      await vendorBillApi.bills[key](bill.id, {})
+      showAlert('Done', 'success')
+      await fetchData()
+    } catch (e) {
+      showAlert(e.message, 'danger')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleAction = (bill, act) => {
+    if (act.needs) {
+      // reject / reverse need extra input → dedicated modal
+      setAction({
+ bill,
+...act 
+})
+    } else {
+      // submit-for-approval → confirm first (this path previously silently no-op'd)
+      triggerConfirm({
+        actionName: act.label,
+        variant: 'primary',
+        message: `Submit bill ${bill.bill_no} for approval? This starts the signatory approval chain.`,
+        onConfirm: () => runSimpleAction(bill, act.key),
+      })
+    }
+  }
+
+  const openHistory = (bill) => { setHistoryRecord(bill); historyModal.show() }
 
   const columns = [
-    { key: 'bill_no', header: 'Bill No', render: (r) => <strong>{r.bill_no}</strong> },
-    { key: 'supplier_invoice_no', header: 'Invoice No', render: (r) => r.supplier_invoice_no || '—' },
-    { key: 'supplier_name', header: 'Supplier', render: (r) => r.supplier_name || '—' },
-    { key: 'po_no', header: 'PO', render: (r) => r.po_no || '—' },
-    { key: 'total_payable', header: 'Payable', render: (r) => <span className="fw-semibold">{fmt(r.total_payable)}</span> },
     {
-      key: 'match_status', header: 'Match',
+ key: 'bill_no',
+header: 'Bill No',
+render: (r) => <strong>{r.bill_no}</strong> 
+},
+    {
+ key: 'supplier_invoice_no',
+header: 'Invoice No',
+render: (r) => r.supplier_invoice_no || '—' 
+},
+    {
+ key: 'supplier_name',
+header: 'Supplier',
+render: (r) => r.supplier_name || '—' 
+},
+    {
+ key: 'po_no',
+header: 'PO',
+render: (r) => r.po_no || '—' 
+},
+    {
+ key: 'total_payable',
+header: 'Payable',
+render: (r) => <span className="fw-semibold">{fmt(r.total_payable)}</span> 
+},
+    {
+      key: 'match_status',
+header: 'Match',
       render: (r) => <Badge bg={MATCH_COLORS[r.match_status] || 'secondary'}>{r.match_status_display || r.match_status || '—'}</Badge>,
     },
     {
-      key: 'status', header: 'Status',
+      key: 'status',
+header: 'Status',
       render: (r) => <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>{r.status_display || r.status}</Badge>,
     },
     {
-      key: 'actions', header: 'Actions', style: { width: 200 },
+      key: 'actions',
+header: 'Actions',
+style: { width: 200 },
       render: (r) => {
         const acts = uiPermissions.canUpdate ? allowedActions(r) : []
         return (
@@ -82,6 +156,11 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
             <Button variant="soft-secondary" size="sm" title="View" onClick={() => openDetail(r)}>
               <IconifyIcon icon="solar:eye-broken" />
             </Button>
+            {uiPermissions.canAuditView && (
+              <Button variant="soft-secondary" size="sm" title="History" onClick={() => openHistory(r)}>
+                <IconifyIcon icon="solar:history-broken" />
+              </Button>
+            )}
             {acts.map((a) => (
               <Button key={a.key} variant={a.variant} size="sm" title={a.label} disabled={busy}
                 onClick={() => handleAction(r, a)}>
@@ -122,11 +201,16 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
         pageSize={pageSize}
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
-        rightActions={uiPermissions.canCreate ? (
-          <Button variant="primary" onClick={() => setShowCreate(true)}>
-            <IconifyIcon icon="solar:plus-broken" className="" /> New Vendor Bill
-          </Button>
-        ) : null}
+        rightActions={(
+          <div className="d-flex gap-2">
+            <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={modelHistoryModal.show} />
+            {uiPermissions.canCreate && (
+              <Button variant="primary" onClick={() => setShowCreate(true)}>
+                <IconifyIcon icon="solar:plus-broken" className="" /> New Vendor Bill
+              </Button>
+            )}
+          </div>
+        )}
       />
 
       <VendorBillModal
@@ -147,6 +231,22 @@ const VendorBillTableSection = ({ companyId, suppliers, uiPermissions, showAlert
         onHide={() => setAction(null)}
         onDone={() => { setAction(null); fetchData() }}
         showAlert={showAlert}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} submitting={busy} />
+
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={() => vendorBillApi.bills.getHistory(historyRecord?.id)}
+        modelName={`Vendor Bill: ${historyRecord?.bill_no || ''}`}
+      />
+
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={() => vendorBillApi.bills.getHistory()}
+        modelName="Vendor Bill"
       />
     </>
   )

@@ -12,7 +12,7 @@ import { showToast } from '@/utils/toast';
 export const usePageSetup = () => {
     const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
         'vendor-bill',
-        ['view', 'create', 'update', 'submit', 'reject', 'reverse']
+        ['view', 'create', 'update', 'submit', 'reject', 'reverse', 'audit-view', 'audit-view-model']
     );
 
     const uiPermissions = useMemo(() => ({
@@ -27,7 +27,8 @@ export const usePageSetup = () => {
         canOverride: hasPermission('submit'),
         // No delete endpoint on VendorBillViewSet.
         canDelete: false,
-        canAuditView: hasPermission('view'),
+        canAuditView: hasPermission('audit-view') || hasPermission('view'),
+        canAuditViewModel: hasPermission('audit-view-model') || hasPermission('view'),
         isSuperUser,
     }), [hasPermission, isSuperUser]);
 
@@ -35,5 +36,9 @@ export const usePageSetup = () => {
         showToast(message, type);
     }, []);
 
-    return { uiPermissions, permissionsLoading, showAlert };
+    return {
+ uiPermissions,
+permissionsLoading,
+showAlert 
+};
 };
