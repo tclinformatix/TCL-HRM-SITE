@@ -282,9 +282,7 @@ export default function ContractDetailPage() {
     }
   }
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/construction?tab=contracts${companyId ? `&company_id=${companyId}` : ''}`)
-  }
+
 
   const act = async (fn, msg) => {
     setActing(true)
@@ -328,14 +326,14 @@ export default function ContractDetailPage() {
                   </div>
                 )
               }
-              onBack={handleBack}
+              fallbackUrl={`/planning-forecasting/construction?tab=contracts${companyId ? `&company_id=${companyId}` : ''}`}
               isEditing={isEditing}
               setIsEditing={setIsEditing}
               submitting={submitting}
               onSubmitEdit={handleSubmitEdit}
               onCancelEdit={handleCancelEdit}
               onDelete={() => contractApi.remove(id)}
-              onDeleteSuccess={handleBack}
+              onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=contracts${companyId ? `&company_id=${companyId}` : ''}`)}
               historyFetchData={() => contractApi.getHistory(id)}
               canUpdate={can.update && detail.status === 'draft'}
               canDelete={can.delete && detail.status === 'draft'}

@@ -255,9 +255,7 @@ export default function VariationOrderDetailPage() {
     }
   }
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/construction?tab=vo${detail?.company ? `&company_id=${detail.company}` : ''}`)
-  }
+
 
   const act = async (fn, msg) => {
     setActing(true)
@@ -354,14 +352,14 @@ label: 'Extra Item'
                   )}
                 </div>
               }
-              onBack={handleBack}
+              fallbackUrl={`/planning-forecasting/construction?tab=vo${detail?.company ? `&company_id=${detail.company}` : ''}`}
               isEditing={isEditing}
               setIsEditing={setIsEditing}
               submitting={submitting}
               onSubmitEdit={handleSubmitEdit}
               onCancelEdit={handleCancelEdit}
               onDelete={() => variationOrderApi.remove(id)}
-              onDeleteSuccess={handleBack}
+              onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=vo${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => variationOrderApi.getHistory(id)}
               canUpdate={can.update && detail.status === 'draft'}
               canDelete={can.delete && detail.status === 'draft'}

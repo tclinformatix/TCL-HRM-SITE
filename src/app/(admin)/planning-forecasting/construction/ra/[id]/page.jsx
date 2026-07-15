@@ -123,9 +123,7 @@ export default function RaDetailPage() {
     loadDetail()
   }, [loadDetail, refreshKey])
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`)
-  }
+
 
   const handleCancelEdit = () => {
     if (detail) {
@@ -285,9 +283,9 @@ export default function RaDetailPage() {
                   )}
                 </div>
               }
-              onBack={handleBack}
+              fallbackUrl={`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`}
               onDelete={() => raBillApi.remove(id)}
-              onDeleteSuccess={handleBack}
+              onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=billing${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => raBillApi.getHistory(id)}
               canUpdate={can.update && ['draft', 'rejected'].includes(detail.status)}
               isEditing={isEditing}

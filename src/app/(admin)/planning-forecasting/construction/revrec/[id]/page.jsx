@@ -153,9 +153,7 @@ export default function RevRecDetailPage() {
     loadDetail()
   }, [loadDetail])
 
-  const handleBack = () => {
-    router.push(`/planning-forecasting/construction?tab=billing&sub_tab=revrec${detail?.company ? `&company_id=${detail.company}` : ''}`)
-  }
+
 
   const handleCancelEdit = () => {
     if (detail) {
@@ -351,9 +349,9 @@ export default function RevRecDetailPage() {
                   )}
                 </div>
               }
-              onBack={handleBack}
+              fallbackUrl={`/planning-forecasting/construction?tab=billing&sub_tab=revrec${detail?.company ? `&company_id=${detail.company}` : ''}`}
               onDelete={() => revenueRecognitionApi.remove(id)}
-              onDeleteSuccess={handleBack}
+              onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=billing&sub_tab=revrec${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => revenueRecognitionApi.getHistory(id)}
               canUpdate={can.update && ['draft'].includes(detail.status)}
               isEditing={isEditing}
