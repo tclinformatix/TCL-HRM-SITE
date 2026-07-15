@@ -14,7 +14,6 @@ import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink'
 
 import { voucherTypeApi, utilsApi } from './utils/voucherTypeApi'
 import VoucherTypeFilters from './components/VoucherTypeFilters'
@@ -182,8 +181,6 @@ const JournalTypeManagementPage = () => {
             >
                 <PageTitle title="Voucher Types" />
 
-                <BackToSetupLink />
-
                 <Row>
                     <Col xl={12}>
                         <VoucherTypeFilters
@@ -201,6 +198,7 @@ const JournalTypeManagementPage = () => {
                             titleIcon="solar:clipboard-list-broken"
                             company={company}
                             data={filteredJournals}
+                            recordCount={searchText.trim() ? filteredJournals.length : pagination?.totalRecords}
                             columns={columns}
                             actions={actions}
                             can={can}

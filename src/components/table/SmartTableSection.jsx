@@ -67,6 +67,7 @@ const SmartTableSection = ({
   label = '',
   titleIcon = '',
   titleBadge = null,
+  recordCount = null,
   headerActions = null,
   searchActions = null,
   bulkActionsSection = null,
@@ -128,6 +129,7 @@ const SmartTableSection = ({
   })()
 
   const displayLabel = label || title || defaultLabel
+  const displayedRecordCount = recordCount ?? pagination?.totalRecords ?? data.length
 
   // The top header only takes over as the collapsible control when there are
   // headerActions to show alongside the arrow. Otherwise the sub-header row
@@ -162,7 +164,7 @@ const SmartTableSection = ({
     <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
       {titleIcon && <IconifyIcon icon={titleIcon} className="fs-18 text-primary" />}
       {displayLabel}
-      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{(pagination?.totalRecords || data.length)} record{(pagination?.totalRecords || data.length) !== 1 ? 's' : ''}</Badge>
+      <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
       {titleBadge !== undefined && titleBadge !== null && (
         <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
           {titleBadge}
