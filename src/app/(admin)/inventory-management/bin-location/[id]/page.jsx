@@ -126,81 +126,81 @@ const BinLocationDetailsPage = () => {
       >
         <PageTitle title={isEditing ? 'Edit Bin Location' : 'Bin Location Details'} />
 
-      <DetailsPageHeader
-        record={details}
-        can={can}
-        api={binLocationApi}
-        modelName="Bin Location"
-        onBack={handleBack}
-        isEditing={isEditing}
-        setIsEditing={setIsEditing}
-        submitting={submitting}
-        onSubmitEdit={handleSubmitEdit}
-        onCancelEdit={handleCancelEdit}
-        onDeleteSuccess={handleDeleteSuccess}
-      />
+        <DetailsPageHeader
+          record={details}
+          can={can}
+          api={binLocationApi}
+          modelName="Bin Location"
+          onBack={handleBack}
+          isEditing={isEditing}
+          setIsEditing={setIsEditing}
+          submitting={submitting}
+          onSubmitEdit={handleSubmitEdit}
+          onCancelEdit={handleCancelEdit}
+          onDeleteSuccess={handleDeleteSuccess}
+        />
 
-      <DetailsCard
-        title="Bin Location Specifications"
-        isEditing={isEditing}
-        editContent={
-          <Form onSubmit={handleSubmitEdit}>
-            <Row className="g-3">
-              <DetailsFormField
-                label="Bin Location Name"
-                required
-                xl={6}
-                lg={6}
-                sm={12}
-                type="text"
-                value={formData.name}
-                onChange={(e) => handleFormChange('name', e.target.value)}
-              />
-
-              <DetailsFormField label="Warehouse" xl={6} lg={6} sm={12}>
-                <Form.Control
+        <DetailsCard
+          title="Bin Location Specifications"
+          isEditing={isEditing}
+          editContent={
+            <Form onSubmit={handleSubmitEdit}>
+              <Row className="g-3">
+                <DetailsFormField
+                  label="Bin Location Name"
+                  required
+                  xl={6}
+                  lg={6}
+                  sm={12}
                   type="text"
-                  value={details?.warehouse_name ? `${details.warehouse_code || ''} - ${details.warehouse_name}` : ''}
-                  disabled
-                  className="bg-light"
+                  value={formData.name}
+                  onChange={(e) => handleFormChange('name', e.target.value)}
                 />
-              </DetailsFormField>
 
-              <Col xl={12}>
-                <Form.Check
-                  type="checkbox"
-                  id="bin-active-checkbox-edit"
-                  label="Is Active"
-                  checked={formData.is_active}
-                  onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                />
-              </Col>
-            </Row>
-          </Form>
-        }
-      >
-        <DetailsField label="Bin Location Code" value={details?.code} fontMonospace />
-        <DetailsField label="Bin Location Name" value={details?.name} />
-        <DetailsField label="Warehouse">
-          <a
-            href={`/inventory-management/warehouse-management/${details?.warehouse_pk}?company=${details?.company?.id || ''}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
-            style={{ whiteSpace: 'normal' }}
-            title="Click to view Warehouse Details"
-          >
-            {details?.warehouse_name || ''}
-            <span className="font-monospace text-primary">{details?.warehouse_code ? `${details.warehouse_code}` : '—'}</span>
-          </a>
-        </DetailsField>
-        <DetailsField label="Warehouse Type" value={details?.warehouse_type_display} />
-        <DetailsField label="Status" xl={3} lg={4} sm={6}>
-          <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
-            {details?.is_active ? 'Active' : 'Inactive'}
-          </Badge>
-        </DetailsField>
-      </DetailsCard>
+                <DetailsFormField label="Warehouse" xl={6} lg={6} sm={12}>
+                  <Form.Control
+                    type="text"
+                    value={details?.warehouse_name ? `${details.warehouse_code || ''} - ${details.warehouse_name}` : ''}
+                    disabled
+                    className="bg-light"
+                  />
+                </DetailsFormField>
+
+                <Col xl={12}>
+                  <Form.Check
+                    type="checkbox"
+                    id="bin-active-checkbox-edit"
+                    label="Is Active"
+                    checked={formData.is_active}
+                    onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                  />
+                </Col>
+              </Row>
+            </Form>
+          }
+        >
+          <DetailsField label="Bin Location Code" value={details?.code} fontMonospace />
+          <DetailsField label="Bin Location Name" value={details?.name} />
+          <DetailsField label="Warehouse">
+            <a
+              href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company?.id || ''}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+              style={{ whiteSpace: 'normal' }}
+              title="Click to view Warehouse Details"
+            >
+              {details?.warehouse_name || ''}
+              <span className="font-monospace text-primary">{details?.warehouse_code ? `${details.warehouse_code}` : '—'}</span>
+            </a>
+          </DetailsField>
+          <DetailsField label="Warehouse Type" value={details?.warehouse_type_display} />
+          <DetailsField label="Status" xl={3} lg={4} sm={6}>
+            <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
+              {details?.is_active ? 'Active' : 'Inactive'}
+            </Badge>
+          </DetailsField>
+        </DetailsCard>
       </ModuleStateGuard>
     </PageAccessGuard>
   )

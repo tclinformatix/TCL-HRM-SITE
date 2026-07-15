@@ -280,10 +280,19 @@ const WarehouseDetailsPage = () => {
         <DetailsField label="Warehouse Code" value={details?.code} fontMonospace />
         <DetailsField label="Warehouse Name" value={details?.name} />
         <DetailsField label="Type" value={details?.warehouse_type_display} />
-        <DetailsField
-          label="Project"
-          value={details?.project_code ? `${details.project_code} - ${details.project_name || ''}` : '—'}
-        />
+        <DetailsField label="Project">
+          <a
+            href={`/project-management/project/${details?.project_code}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+            style={{ whiteSpace: 'normal' }}
+            title="Click to view Project Details"
+          >
+            {details?.project_name || ''}
+            <span className="font-monospace text-primary">{details?.project_code || '—'}</span>
+          </a>
+        </DetailsField>
         <DetailsField label="Cost Center" value={details?.cost_center_name} />
         <DetailsField label="Address" value={details?.address} />
         <DetailsField label="Bin Count" value={details?.bin_count ?? 0} fontMonospace />
