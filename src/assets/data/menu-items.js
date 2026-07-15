@@ -1080,6 +1080,12 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
+      {
+        key: 'construction-billing',
+        label: 'Construction Billing',
+        url: '/planning-forecasting/construction-billing',
+        parentKey: 'planning-forecasting',
+      }
     ],
   },
   {
