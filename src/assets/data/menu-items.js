@@ -1106,6 +1106,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction-billing/revrec',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'construction-vouchers',
+        label: 'Construction Vouchers',
+        url: '/planning-forecasting/construction-billing/vouchers',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },

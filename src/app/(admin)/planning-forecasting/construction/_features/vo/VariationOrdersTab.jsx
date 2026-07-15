@@ -22,7 +22,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 const n = (v) => Number(v) || 0
 
 const VariationOrdersTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-vo')
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-vouchers')
   const [apiError, setApiError] = useState(null)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
