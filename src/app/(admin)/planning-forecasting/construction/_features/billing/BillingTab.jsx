@@ -6,6 +6,7 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import CardTabs from '@/components/ui/CardTabs'
+import useTabState from '@/hooks/useTabState'
 
 import IpcTab from './ipc/IpcTab'
 import RaTab from './ra/RaTab'
@@ -32,7 +33,7 @@ icon: 'solar:pie-chart-2-broken'
 const BillingTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-billing')
   const [apiError, setApiError] = useState(null)
-  const [activeTab, setActiveTab] = useState('ipc')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'ipc')
 
   if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Billing (IPC / RA)" />

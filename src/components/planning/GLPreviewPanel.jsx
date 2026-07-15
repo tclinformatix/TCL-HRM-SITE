@@ -29,25 +29,44 @@ const GLPreviewPanel = ({ lines = [], title = 'GL Preview', note }) => {
         {lines.length === 0 ? (
           <div className="text-muted small">No GL impact for these figures.</div>
         ) : (
-          <Table size="sm" borderless className="mb-1 align-middle">
-            <thead><tr className="text-muted" style={{ fontSize: '0.72rem' }}><th>Account</th><th className="text-end">Debit</th><th className="text-end">Credit</th></tr></thead>
+          <Table
+            size="sm"
+            borderless
+            className="mb-1 align-middle"
+            style={{
+              tableLayout: 'fixed',
+              width: '100%',
+            }}
+          >
+            <colgroup>
+              <col style={{ width: '50%' }} />
+              <col style={{ width: '25%' }} />
+              <col style={{ width: '25%' }} />
+            </colgroup>
+            <thead>
+              <tr className="text-muted" style={{ fontSize: '0.72rem' }}>
+                <th className="ps-0">Account</th>
+                <th className="text-end pe-0">Debit</th>
+                <th className="text-end pe-0">Credit</th>
+              </tr>
+            </thead>
             <tbody>
               {lines.map((l, i) => (
                 <tr key={i}>
-                  <td className="small">
+                  <td className="small ps-0">
                     <div className="fw-medium">{l.account}</div>
                     {l.description && <div className="text-muted" style={{ fontSize: '0.7rem' }}>{l.description}</div>}
                   </td>
-                  <td className="text-end small">{l.debit ? formatAmount(l.debit) : ''}</td>
-                  <td className="text-end small">{l.credit ? formatAmount(l.credit) : ''}</td>
+                  <td className="text-end small pe-0 font-monospace">{l.debit ? formatAmount(l.debit) : '—'}</td>
+                  <td className="text-end small pe-0 font-monospace">{l.credit ? formatAmount(l.credit) : '—'}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr className="border-top fw-semibold">
-                <td className="small text-end">Totals</td>
-                <td className="text-end small">{formatAmount(totalDr)}</td>
-                <td className="text-end small">{formatAmount(totalCr)}</td>
+                <td className="small text-end pe-3 ps-0">Totals</td>
+                <td className="text-end small pe-0 font-monospace">{formatAmount(totalDr)}</td>
+                <td className="text-end small pe-0 font-monospace">{formatAmount(totalCr)}</td>
               </tr>
             </tfoot>
           </Table>

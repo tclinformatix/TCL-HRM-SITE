@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Button, Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
+import { Col, Form, Modal, Row, Spinner, Table } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import InfoAlert from '@/components/ui/InfoAlert'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
 import { contractApi, ipcApi, measurementApi } from '../../../../utils/constructionApi'
@@ -221,12 +222,11 @@ tax_amount: e.target.value
             </>
           )}
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Create IPC'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create IPC"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

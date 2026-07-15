@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import { showToast } from '@/utils/toast'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
+import ModalFooter from '@/components/ui/ModalFooter'
 import LookupSelect from '../../../../components/LookupSelect'
 import { ipcApi, lookupApi } from '../../../../utils/constructionApi'
 
@@ -106,12 +107,12 @@ receipt_date: e.target.value
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>Cancel</Button>
-          <Button variant="success" type="submit" disabled={submitting}>
-            {submitting ? 'Posting…' : 'Post Receipt'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Post Receipt"
+          submitVariant="success"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
