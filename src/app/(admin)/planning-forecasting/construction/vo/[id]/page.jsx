@@ -136,9 +136,11 @@ export default function VariationOrderDetailPage() {
     }
   }, [id, linePage, linePageSize])
 
-  const loadDetail = useCallback(async () => {
+  const loadDetail = useCallback(async (showLoading = true) => {
     if (!id) return
-    setLoading(true)
+    if (showLoading === true) {
+      setLoading(true)
+    }
     setApiError(null)
     try {
       const res = await variationOrderApi.get(id)
@@ -161,7 +163,9 @@ export default function VariationOrderDetailPage() {
         showToast(err.message || 'Failed to load variation order details.', 'danger')
       }
     } finally {
-      setLoading(false)
+      if (showLoading === true) {
+        setLoading(false)
+      }
     }
   }, [id])
 
@@ -243,7 +247,7 @@ export default function VariationOrderDetailPage() {
       await variationOrderApi.update(id, body)
       showToast('Variation order updated successfully.', 'success')
       setIsEditing(false)
-      await loadDetail()
+      await loadDetail(false)
     } catch (err) {
       showToast(err.message || 'Failed to update variation order.', 'danger')
     } finally {
@@ -260,7 +264,7 @@ export default function VariationOrderDetailPage() {
     try {
       await fn()
       showToast(msg, 'success')
-      await loadDetail()
+      await loadDetail(false)
       setRefreshKey((k) => k + 1)
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
@@ -363,7 +367,7 @@ label: 'Extra Item'
               canDelete={can.delete && detail.status === 'draft'}
               enableWorkflow={true}
               onWorkflowSuccess={() => {
-                loadDetail()
+                loadDetail(false)
                 setRefreshKey((k) => k + 1)
               }}
               actions={['submit', 'edit', 'delete', 'history']}
@@ -521,7 +525,7 @@ label: 'Extra Item'
                         status={detail.status}
                         uiPermissions={can}
                         onActionSuccess={() => {
-                          loadDetail()
+                          loadDetail(false)
                           setRefreshKey((k) => k + 1)
                         }}
                       />
@@ -538,7 +542,10 @@ label: 'Extra Item'
               project={detail.project}
               companyId={detail.company}
               line={activeLine}
-              onSaved={loadDetail}
+              onSaved={() => {
+                loadDetail(false)
+                loadLines()
+              }}
             />
 
             <RecordHistoryModal
