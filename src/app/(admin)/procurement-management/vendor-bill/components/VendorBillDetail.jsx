@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import Button from '@/components/ui/AppButton';
 import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -126,7 +127,20 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
             <Field label="Supplier Invoice No">{bill.supplier_invoice_no}</Field>
             <Field label="Invoice Date">{bill.supplier_invoice_date}</Field>
             <Field label="Payment Status">{bill.payment_status_display || bill.payment_status}</Field>
-            <Field label="Posted Journal">{bill.journal_doc_no || '— (not posted)'}</Field>
+            <Field label="Posted Journal">
+              {bill.journal_entry ? (
+                <Link
+                  href={`/accounting/voucher-details/${bill.journal_entry}/?comp=${bill.company || ''}`}
+                  className="text-primary fw-semibold font-monospace fs-13"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {bill.journal_doc_no || 'View voucher'}
+                </Link>
+              ) : (
+                '— (not posted)'
+              )}
+            </Field>
             <Field label="Exchange Rate">{bill.exchange_rate}</Field>
           </Row>
         </CardBody>

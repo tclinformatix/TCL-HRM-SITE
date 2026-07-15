@@ -12,18 +12,18 @@ const PaymentManagementPage = () => {
   const { uiPermissions, permissionsLoading, showAlert } = usePageSetup()
 
   if (permissionsLoading) {
-    return <LoadingComponent subName="Accounting" title="Payments (AP)" message="Checking permissions..." />
+    return <LoadingComponent subName="Accounting" title="Payments" message="Checking permissions..." />
   }
 
   return (
     <PageAccessGuard featureName="payment-management" requiredAction="view">
-      <PageTitle title="Payments (AP)" />
+      <PageTitle title="Payments" />
 
       <Row>
         <Col xl={12}>
           <Card>
             <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Accounting" title="Payments (AP)" message="Loading…" />}>
+              <Suspense fallback={<LoadingComponent subName="Accounting" title="Payments" message="Loading…" />}>
                 <PaymentManagement uiPermissions={uiPermissions} showAlert={showAlert} />
               </Suspense>
             </CardBody>

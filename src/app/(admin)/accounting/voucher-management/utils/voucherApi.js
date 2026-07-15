@@ -293,6 +293,21 @@ export const voucherLineApi = {
   },
 
   /**
+   * Fetch subsidiary (sub-ledger / party) entities for a company — used to tag a
+   * journal line to a supplier / customer / employee / project.
+   */
+  getSubsidiaries: async (compId, params = {}) => {
+    const queryParams = new URLSearchParams({ company_id: compId, page_size: 200, is_active: true, ...params })
+    const respo = await fetch(
+      `${API_BASE_URL}/api/accounting/subsidiary-entity/fetch-entities/?${queryParams.toString()}`,
+      {
+        headers: getHeaders(),
+      },
+    )
+    return handleApiError(respo)
+  },
+
+  /**
    * Download the template for bulk uploading journal lines.
    */
   downloadTemplate: async (entryId) => {

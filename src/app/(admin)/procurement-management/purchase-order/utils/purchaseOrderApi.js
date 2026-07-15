@@ -274,6 +274,19 @@ export const purchaseOrderApi = {
   },
 
   /**
+   * Related GRNs / Vendor Bills (+ their vouchers) and payment progress for this PO.
+   */
+  getAccountingSummary: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/accounting-summary/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Fetch audit history for a specific purchase order
    */
   getPoHistory: async (id) => {

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -357,6 +358,27 @@ const GrnDetailsPage = () => {
               </DetailsField>
               <DetailsField label="Payable Status" value={details?.payable_status} fontMonospace />
               <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
+              <DetailsField label="Accounting Voucher" fontMonospace>
+                {details?.journal_entry ? (
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Link
+                      href={`/accounting/voucher-details/${details.journal_entry}/?comp=${searchParams.get('company') || ''}`}
+                      className="text-primary fw-semibold font-monospace fs-13"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {details.journal_doc_no || 'View voucher'}
+                    </Link>
+                    {details?.journal_entry_status && (
+                      <Badge bg={details.journal_entry_status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
+                        {details.journal_entry_status === 'DRAFT' ? 'Draft (auto)' : details.journal_entry_status}
+                      </Badge>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted fs-13">—</span>
+                )}
+              </DetailsField>
               <DetailsField label="Received By" value={details?.received_by_name} fontMonospace />
               <DetailsField label="Remarks" xl={12} lg={12} sm={12} value={details?.remarks} />
               {details?.is_reversed && (

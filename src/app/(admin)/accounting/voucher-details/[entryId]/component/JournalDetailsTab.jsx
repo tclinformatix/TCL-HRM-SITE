@@ -16,7 +16,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
-const EMPTY_LINE = { account: '', cost_center: '', description: '', debit: '0.00', credit: '0.00' }
+const EMPTY_LINE = { account: '', cost_center: '', subsidiary_entity: '', description: '', debit: '0.00', credit: '0.00' }
 
 const ENTRY_ACTIONS = {
   submit: { icon: 'solar:check-circle-broken', actionName: 'Submit', variant: 'success', label: 'posted' },
@@ -28,6 +28,7 @@ const BASE_TABLE_COLS = [
   ['#', 'center'],
   ['Account', 'start'],
   ['Cost Center', 'start'],
+  ['Subsidiary / Party', 'start'],
   ['Description', 'start'],
   ['Debit', 'end'],
   ['Credit', 'end'],
@@ -166,6 +167,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     setEditingData({
       account: String(line.account ?? ''),
       cost_center: String(line.cost_center ?? ''),
+      subsidiary_entity: String(line.subsidiary_entity ?? ''),
       description: line.description || '',
       debit: line.debit,
       credit: line.credit,
@@ -188,6 +190,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         entry_id: entryId,
         account_id: newLine.account,
         cost_center_id: newLine.cost_center,
+        subsidiary_entity_id: newLine.subsidiary_entity || null,
         description: newLine.description || '',
         debit: newLine.debit,
         credit: newLine.credit,
@@ -218,6 +221,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       await voucherLineApi.update(line.id, {
         account_id: d.account,
         cost_center_id: d.cost_center,
+        subsidiary_entity_id: d.subsidiary_entity || null,
         description: d.description || '',
         debit: d.debit,
         credit: d.credit,
@@ -318,7 +322,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const q = lineSearch.toLowerCase().trim()
     if (!q) return lines
     return lines.filter(
-      (l) => l.account_name?.toLowerCase().includes(q) || l.cost_center_name?.toLowerCase().includes(q) || l.description?.toLowerCase().includes(q),
+      (l) =>
+        l.account_name?.toLowerCase().includes(q) ||
+        l.cost_center_name?.toLowerCase().includes(q) ||
+        l.subsidiary_name?.toLowerCase().includes(q) ||
+        l.description?.toLowerCase().includes(q),
     )
   }, [entry?.lines, lineSearch])
 
@@ -531,7 +539,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                       )}
 
                       <tr className="table-light fw-bold">
-                        <td colSpan={4} className="text-end pe-3 text-muted small">
+                        <td colSpan={5} className="text-end pe-3 text-muted small">
                           Totals
                         </td>
                         <td className="text-end text-success">{fmt(totals.debit)}</td>

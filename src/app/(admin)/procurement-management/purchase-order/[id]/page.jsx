@@ -16,6 +16,7 @@ import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHi
 import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
 import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
+import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -696,6 +697,13 @@ const PurchaseOrderDetailsPage = () => {
             {!editMode && (
               <Col xs={12}>
                 <PurchaseOrderInsightsSection record={record} items={items} />
+              </Col>
+            )}
+
+            {/* Procurement → Accounting trail (GRNs / Bills / vouchers / payment progress) */}
+            {!editMode && (
+              <Col xs={12}>
+                <PurchaseOrderAccountingPanel poId={id} companyId={activeCompanyId} />
               </Col>
             )}
 

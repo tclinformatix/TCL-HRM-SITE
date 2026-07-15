@@ -64,7 +64,7 @@ const PaymentManagement = ({ uiPermissions, showAlert }) => {
   const onCompany = useCallback((value) => patchUrl({ company: value }), [patchUrl])
 
   if (initLoading) {
-    return <LoadingComponent subName="Accounting" title="Payments (AP)" message="Loading companies…" />
+    return <LoadingComponent subName="Accounting" title="Payments" message="Loading companies…" />
   }
 
   return (

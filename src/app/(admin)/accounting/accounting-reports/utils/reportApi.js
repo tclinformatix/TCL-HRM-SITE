@@ -143,3 +143,47 @@ export const reportApi = {
         return response.blob();
     },
 };
+
+// ==================== PAYABLES (AP / VAT / AIT / GR-IR) ====================
+//
+// Procurement→accounting integration reports. Backend:
+//   /api/procurement/reports/payables-report/{ap-aging|gr-ir|vat|ait}/
+// All honour the ?company= selector (scoped company snapshot id).
+
+export const payablesReportApi = {
+    apAging: async ({ company, asOf, supplier } = {}) => {
+        const query = buildQuery({ company, as_of: asOf, supplier });
+        const response = await fetch(
+            `${API_BASE_URL}/api/procurement/reports/payables-report/ap-aging/?${query}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    grIr: async ({ company, supplier } = {}) => {
+        const query = buildQuery({ company, supplier });
+        const response = await fetch(
+            `${API_BASE_URL}/api/procurement/reports/payables-report/gr-ir/?${query}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    vat: async ({ company, dateFrom, dateTo, supplier } = {}) => {
+        const query = buildQuery({ company, date_from: dateFrom, date_to: dateTo, supplier });
+        const response = await fetch(
+            `${API_BASE_URL}/api/procurement/reports/payables-report/vat/?${query}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    ait: async ({ company, dateFrom, dateTo, supplier } = {}) => {
+        const query = buildQuery({ company, date_from: dateFrom, date_to: dateTo, supplier });
+        const response = await fetch(
+            `${API_BASE_URL}/api/procurement/reports/payables-report/ait/?${query}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+};

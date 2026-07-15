@@ -144,6 +144,59 @@ const VoucherLineDropdown = ({
   )
 }
 
+/**
+ * Optional sub-ledger / party picker for a journal line. Fetches up to 200 active
+ * subsidiary entities for the company once and filters locally. Tagging is optional at
+ * the UI level; REQUIRED-policy accounts are enforced by the backend at posting time.
+ */
+const SubsidiaryDropdown = ({ compId, value, onChange, initialLabel = '' }) => {
+  const [options, setOptions] = useState([])
+
+  useEffect(() => {
+    let active = true
+    if (!compId) return
+    ;(async () => {
+      try {
+        const data = await voucherLineApi.getSubsidiaries(compId)
+        const list = Array.isArray(data) ? data : data?.results || data?.entities || []
+        if (!active) return
+        setOptions(
+          toOpt(
+            list,
+            (e) => e.id,
+            (e) => `${e.display_name || e.name || e.code}${e.code ? ` (${e.code})` : ''}`,
+          ),
+        )
+      } catch (err) {
+        console.error('Failed to load subsidiary entities:', err)
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [compId])
+
+  const mergedOptions = useMemo(() => {
+    const hasValue = value !== undefined && value !== null && value !== ''
+    if (hasValue && !options.some((opt) => String(opt.value) === String(value))) {
+      return [{ value, label: initialLabel || `ID: ${value}` }, ...options]
+    }
+    return options
+  }, [value, initialLabel, options])
+
+  return (
+    <UniversalSearchableDropdown
+      options={mergedOptions}
+      value={value || ''}
+      onChange={onChange}
+      placeholder="— Party (optional)"
+      name="subsidiary_entity"
+      showIcon={false}
+      emptyPlaceholder="No sub-ledger parties"
+    />
+  )
+}
+
 const isLineValid = (d) => !!d.account && !!d.cost_center
 
 // Reusable props for small square icon-only buttons
@@ -187,7 +240,17 @@ const LineRow = ({
         <td>
           <span className="text-muted small">{line.cost_center_name || '—'}</span>
         </td>
-        <td style={{ minWidth: 200, width: '45%' }}>
+        <td style={{ whiteSpace: 'nowrap' }}>
+          {line.subsidiary_name ? (
+            <>
+              <div className="fw-medium small">{line.subsidiary_name}</div>
+              {line.subsidiary_code && <code className="text-info small">{line.subsidiary_code}</code>}
+            </>
+          ) : (
+            <span className="text-muted small">—</span>
+          )}
+        </td>
+        <td style={{ minWidth: 200, width: '40%' }}>
           <span className="text-muted small">{line.description || '—'}</span>
         </td>
         <td className="text-end text-success fw-medium" style={{ whiteSpace: 'nowrap', width: 90 }}>
@@ -266,7 +329,15 @@ const LineRow = ({
       <td className="text-muted text-center align-middle small" style={{ width: 36, padding: '6px 8px' }}>{serialNo}</td>
       <td style={{ minWidth: 180, padding: '6px 8px' }}>{selectField('account', 'account', '-- Account')}</td>
       <td style={{ minWidth: 160, padding: '6px 8px' }}>{selectField('cost_center', 'cost_center', '-- Cost Center')}</td>
-      <td style={{ width: '40%', padding: '6px 8px' }}>
+      <td style={{ minWidth: 160, padding: '6px 8px' }}>
+        <SubsidiaryDropdown
+          compId={compId}
+          value={formData.subsidiary_entity ?? ''}
+          onChange={(e) => onChange('subsidiary_entity', e.target.value || '')}
+          initialLabel={mode === 'edit' && line ? line.subsidiary_name : ''}
+        />
+      </td>
+      <td style={{ width: '35%', padding: '6px 8px' }}>
         <Form.Control
           size="sm"
           value={formData.description}

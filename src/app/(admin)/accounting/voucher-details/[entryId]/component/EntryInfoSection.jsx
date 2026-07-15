@@ -1,6 +1,7 @@
 import { STATUS_COLORS } from "../../../voucher-management/utils/helper";
 import formatDate from "@/utils/formatDate";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Row, Col, Card, CardBody, CardHeader, Badge, Spinner, Form, Alert } from "react-bootstrap";
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from "@/components/wrappers/IconifyIcon";
@@ -19,6 +20,26 @@ const InfoField = ({ label, children, value, isId }) => (
         </span>
     </div>
 );
+
+/** Ensure a backend-provided frontend_route (no leading slash) is app-absolute. */
+const toHref = (route) => (route ? (route.startsWith("/") ? route : `/${route}`) : "#");
+
+/** A single clickable source-document chip. */
+const SourceDocLink = ({ doc }) => {
+    if (!doc?.frontend_route) return null;
+    return (
+        <Link
+            href={toHref(doc.frontend_route)}
+            className="btn btn-soft-primary btn-sm d-inline-flex align-items-center gap-1"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            <IconifyIcon icon="solar:link-broken" className="fs-13" />
+            <span className="fw-semibold">{doc.source_type}:</span>
+            <span className="font-monospace">{doc.source_label}</span>
+        </Link>
+    );
+};
 
 /** Required asterisk */
 const Req = () => <span className="text-danger ms-1">*</span>;
@@ -123,6 +144,12 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                         <span className="fw-medium d-flex align-items-center gap-2">
                             <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary" />
                             Voucher Information
+                            {entry.is_system_generated && (
+                                <Badge bg="info-subtle" text="info" className="d-inline-flex align-items-center gap-1 fs-11 fw-semibold">
+                                    <IconifyIcon icon="solar:cpu-bolt-broken" className="fs-12" />
+                                    Auto-generated{entry.system_source ? ` · from ${entry.system_source}` : ""}
+                                </Badge>
+                            )}
                         </span>
                         {canEdit && (
                             <Button variant="soft-warning" size="sm" onClick={startEditing}>
@@ -157,6 +184,24 @@ const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, show
                                 <InfoField label={label} value={value} isId={isId} />
                             </Col>
                         ))}
+
+                        {/* Source & related documents — click through to the originating GRN / PO / Bill */}
+                        {(entry.source_document || (entry.related_documents?.length ?? 0) > 0) && (
+                            <Col xs={12}>
+                                <div className="border-top pt-3 mt-1">
+                                    <span className="text-muted fs-12 mb-2 d-block d-flex align-items-center gap-1">
+                                        <IconifyIcon icon="solar:link-circle-broken" className="fs-14" />
+                                        Related Documents
+                                    </span>
+                                    <div className="d-flex flex-wrap gap-2">
+                                        <SourceDocLink doc={entry.source_document} />
+                                        {(entry.related_documents || []).map((doc) => (
+                                            <SourceDocLink key={`${doc.source_model}-${doc.source_id}`} doc={doc} />
+                                        ))}
+                                    </div>
+                                </div>
+                            </Col>
+                        )}
                     </Row>
                 </CardBody>
             </Card>
