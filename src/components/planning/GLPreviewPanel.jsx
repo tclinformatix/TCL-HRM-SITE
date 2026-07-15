@@ -19,42 +19,166 @@ const GLPreviewPanel = ({ lines = [], title = 'GL Preview', note }) => {
   const balanced = Math.abs(totalDr - totalCr) < 0.01
 
   return (
-    <Card className="border border-info-subtle bg-info-subtle bg-opacity-10 mb-3">
-      <CardBody className="p-2 px-3">
-        <div className="d-flex align-items-center gap-2 mb-2">
-          <IconifyIcon icon="solar:bill-list-broken" className="text-info fs-16" />
-          <span className="fw-semibold fs-13">{title}</span>
-          <span className={`badge ms-auto ${balanced ? 'bg-success' : 'bg-danger'}`}>{balanced ? 'Balanced' : 'Unbalanced'}</span>
-        </div>
-        {lines.length === 0 ? (
-          <div className="text-muted small">No GL impact for these figures.</div>
-        ) : (
-          <Table size="sm" borderless className="mb-1 align-middle">
-            <thead><tr className="text-muted" style={{ fontSize: '0.72rem' }}><th>Account</th><th className="text-end">Debit</th><th className="text-end">Credit</th></tr></thead>
-            <tbody>
-              {lines.map((l, i) => (
-                <tr key={i}>
-                  <td className="small">
-                    <div className="fw-medium">{l.account}</div>
-                    {l.description && <div className="text-muted" style={{ fontSize: '0.7rem' }}>{l.description}</div>}
-                  </td>
-                  <td className="text-end small">{l.debit ? formatAmount(l.debit) : ''}</td>
-                  <td className="text-end small">{l.credit ? formatAmount(l.credit) : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-top fw-semibold">
-                <td className="small text-end">Totals</td>
-                <td className="text-end small">{formatAmount(totalDr)}</td>
-                <td className="text-end small">{formatAmount(totalCr)}</td>
-              </tr>
-            </tfoot>
-          </Table>
-        )}
-        {note && <div className="text-muted" style={{ fontSize: '0.7rem' }}><IconifyIcon icon="solar:info-circle-broken" className="me-1" />{note}</div>}
-      </CardBody>
-    </Card>
+    <div className="gl-preview-container mb-4">
+      <Card className="border-0 shadow-sm overflow-hidden gl-preview-card">
+        <CardBody className="p-3">
+          <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2 gl-preview-header">
+            <div className="d-flex align-items-center gap-2">
+              <div className="d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-circle gl-preview-icon-wrapper">
+                <IconifyIcon icon="solar:bill-list-bold-duotone" className="fs-16" />
+              </div>
+              <span className="fw-semibold text-dark fs-14 m-0">{title}</span>
+            </div>
+            <div>
+              {balanced ? (
+                <span className="badge d-inline-flex align-items-center gap-1.5 px-3 py-1.5 rounded-pill fs-11 fw-medium gl-badge-balanced">
+                  <span className="rounded-circle d-inline-block bg-success gl-dot-pulse" />
+                  Balanced
+                </span>
+              ) : (
+                <span className="badge d-inline-flex align-items-center gap-1.5 px-3 py-1.5 rounded-pill fs-11 fw-medium gl-badge-unbalanced">
+                  <span className="rounded-circle d-inline-block bg-danger gl-dot-static" />
+                  Unbalanced
+                </span>
+              )}
+            </div>
+          </div>
+
+          {lines.length === 0 ? (
+            <div className="text-center py-4 text-muted small">
+              <IconifyIcon icon="solar:notes-broken" className="fs-24 text-muted opacity-50 mb-2" />
+              <div>No GL impact for these figures.</div>
+            </div>
+          ) : (
+            <div className="table-responsive">
+              <Table
+                size="sm"
+                borderless
+                className="mb-0 align-middle gl-preview-table"
+              >
+                <colgroup>
+                  <col style={{
+                    width: '50%'
+                  }} />
+                  <col style={{
+                    width: '25%'
+                  }} />
+                  <col style={{
+                    width: '25%'
+                  }} />
+                </colgroup>
+                <thead>
+                  <tr className="text-muted text-uppercase fw-semibold gl-table-header-row">
+                    <th className="ps-0 pb-2">Account</th>
+                    <th className="text-end pe-0 pb-2">Debit</th>
+                    <th className="text-end pe-0 pb-2">Credit</th>
+                  </tr>
+                </thead>
+                <tbody className="gl-table-body">
+                  {lines.map((l, i) => (
+                    <tr key={i} className="hover-highlight gl-table-row">
+                      <td className="py-2 ps-0">
+                        <div className="fw-semibold text-dark fs-13">{l.account}</div>
+                        {l.description && (
+                          <div className="text-muted fs-11 mt-0.5">{l.description}</div>
+                        )}
+                      </td>
+                      <td className="text-end py-2 pe-0 font-monospace text-dark fs-12 fw-medium">
+                        {l.debit ? formatAmount(l.debit) : <span className="text-muted opacity-30">—</span>}
+                      </td>
+                      <td className="text-end py-2 pe-0 font-monospace text-dark fs-12 fw-medium">
+                        {l.credit ? formatAmount(l.credit) : <span className="text-muted opacity-30">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="fw-semibold">
+                    <td className="text-end pe-3 ps-0 py-3 text-muted fs-12">Totals</td>
+                    <td className="text-end pe-0 py-3 font-monospace text-primary fs-13 fw-bold gl-total-cell">
+                      {formatAmount(totalDr)}
+                    </td>
+                    <td className="text-end pe-0 py-3 font-monospace text-primary fs-13 fw-bold gl-total-cell">
+                      {formatAmount(totalCr)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </Table>
+            </div>
+          )}
+
+          {note && (
+            <div className="d-flex align-items-center gap-1.5 text-muted mt-2 pt-2 border-top gl-preview-footer">
+              <IconifyIcon icon="solar:info-circle-broken" className="fs-12 text-primary opacity-80" />
+              <span>{note}</span>
+            </div>
+          )}
+        </CardBody>
+      </Card>
+      <style>{`
+        @keyframes glPulse {
+          0% { transform: scale(0.9); opacity: 0.6; }
+          50% { transform: scale(1.2); opacity: 1; }
+          100% { transform: scale(0.9); opacity: 0.6; }
+        }
+        .gl-preview-container .gl-preview-card {
+          border-radius: 12px;
+          background: linear-gradient(145deg, #ffffff, #fcfdfe);
+          border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        .gl-preview-container .gl-preview-header {
+          border-color: #f1f5f9;
+        }
+        .gl-preview-container .gl-preview-icon-wrapper {
+          width: 28px;
+          height: 28px;
+        }
+        .gl-preview-container .gl-badge-balanced {
+          background-color: #ecfdf5;
+          color: #059669;
+          border: 1px solid #a7f3d0;
+        }
+        .gl-preview-container .gl-badge-unbalanced {
+          background-color: #fef2f2;
+          color: #dc2626;
+          border: 1px solid #fca5a5;
+        }
+        .gl-preview-container .gl-dot-pulse {
+          width: 6px;
+          height: 6px;
+          animation: glPulse 2s infinite;
+        }
+        .gl-preview-container .gl-dot-static {
+          width: 6px;
+          height: 6px;
+        }
+        .gl-preview-container .gl-preview-table {
+          table-layout: fixed;
+          width: 100%;
+        }
+        .gl-preview-container .gl-table-header-row {
+          font-size: 0.68rem;
+          letter-spacing: 0.05em;
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .gl-preview-container .gl-table-body {
+          border-bottom: 1px solid #f1f5f9;
+        }
+        .gl-preview-container .gl-table-row {
+          border-bottom: 1px solid #f8fafc;
+        }
+        .gl-preview-container .gl-total-cell {
+          border-bottom: 2px double #cbd5e1;
+        }
+        .gl-preview-container .gl-preview-footer {
+          font-size: 0.72rem;
+          border-color: #f1f5f9;
+        }
+        .gl-preview-container .hover-highlight:hover {
+          background-color: #f8fafc;
+        }
+      `}</style>
+    </div>
   )
 }
 

@@ -1,0 +1,640 @@
+'use client';
+
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
+import useUrlFilter from './useUrlFilter';
+
+/**
+ * Transforms items to standard option objects { value, label } if mapping keys are provided.
+ */
+const mapToOptions = (items, valueKey, labelKey) => {
+    if (!Array.isArray(items)) return [];
+    if (!valueKey && !labelKey) return items;
+    return items.map((item) => {
+        let label = '';
+        if (typeof labelKey === 'function') {
+            label = labelKey(item);
+        } else if (labelKey) {
+            label = item[labelKey];
+        } else {
+            label = item.label || item.name;
+        }
+
+        let value = '';
+        if (typeof valueKey === 'function') {
+            value = valueKey(item);
+        } else if (valueKey) {
+            value = item[valueKey];
+        } else {
+            value = item.value || item.id;
+        }
+
+        return {
+            ...item,
+            value: String(value),
+            label: String(label),
+        };
+    });
+};
+
+/**
+ * Extracts raw items from API response, supporting results wrapper, flat arrays, and key-value dictionaries.
+ */
+const getRawItems = (data) => {
+    if (!data) return [];
+    if (data.results) return data.results;
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'object') {
+        return Object.entries(data).map(([k, v]) => ({
+ id: k,
+name: v 
+}));
+    }
+    return [];
+};
+
+/**
+ * A declarative hook for handling cascading/dependent dropdown selections,
+ * server-side searching/pagination, and standard page filter states (search, page, page_size).
+ *
+ * @param {Function} apiFn - The API utility function (e.g. projectApi.getUtils)
+ * @param {Object} config - The dependency configuration for all fields.
+ * @param {Object} [options={}] - Additional options for page filters.
+ * @param {number} [options.defaultPageSize=10] - Default table page size.
+ */
+export function useDependencyDropdowns(apiFn, config, options = {}) {
+    const { defaultPageSize = 10, syncUrl = true } = options;
+    const searchParams = useSearchParams();
+    const patchUrl = useUrlFilter();
+
+    const [dropdownOptions, setDropdownOptions] = useState({});
+    const [hasMoreMap, setHasMoreMap] = useState({});
+    const [nextUrlMap, setNextUrlMap] = useState({});
+    const [loading, setLoading] = useState(false);
+
+    // Keep a ref to the configuration object to avoid stale closures in async callbacks
+    const configRef = useRef(config);
+    useEffect(() => {
+        configRef.current = config;
+    }, [config]);
+
+    // 1. Manage search input state initialized from URL with local debounce
+    const [searchText, setSearchText] = useState(() => (syncUrl ? searchParams.get('search') || '' : ''));
+
+    const urlSearch = syncUrl ? searchParams.get('search') || '' : '';
+    useEffect(() => {
+        if (syncUrl) {
+            setSearchText(urlSearch);
+        }
+    }, [urlSearch, syncUrl]);
+
+    useEffect(() => {
+        if (!syncUrl) return;
+        const handler = setTimeout(() => {
+            const currentSearch = searchParams.get('search') || '';
+            if (searchText !== currentSearch) {
+                patchUrl({
+                    search: searchText,
+                    page: '1',
+                });
+            }
+        }, 500);
+        return () => clearTimeout(handler);
+    }, [searchText, patchUrl, searchParams, syncUrl]);
+
+    // 2. Parse pagination from URL
+    const pageNo = useMemo(() => {
+        if (!syncUrl) return 1;
+        const page = parseInt(searchParams.get('page'), 10);
+        return isNaN(page) || page <= 0 ? 1 : page;
+    }, [searchParams, syncUrl]);
+
+    const pageSize = useMemo(() => {
+        if (!syncUrl) return defaultPageSize;
+        const size = parseInt(searchParams.get('page_size'), 10);
+        return isNaN(size) || size <= 0 ? defaultPageSize : size;
+    }, [searchParams, defaultPageSize, syncUrl]);
+
+    // Track active field values derived either from config override or URL params
+    const depValues = useMemo(() => {
+        const values = {};
+        Object.keys(config).forEach((key) => {
+            const fieldConf = config[key];
+            if (fieldConf.value !== undefined) {
+                values[key] = fieldConf.value;
+            } else if (syncUrl && fieldConf.queryParamKey) {
+                values[key] = searchParams.get(fieldConf.queryParamKey) || '';
+            } else {
+                values[key] = '';
+            }
+        });
+        return values;
+    }, [config, searchParams, syncUrl]);
+
+    const prevValuesRef = useRef({});
+
+    useEffect(() => {
+        const prevValues = prevValuesRef.current;
+        const keys = Object.keys(depValues);
+
+        // Find which values changed
+        const changedKeys = keys.filter((key) => {
+            return depValues[key] !== prevValues[key];
+        });
+
+        if (changedKeys.length === 0) {
+            prevValuesRef.current = depValues;
+            return;
+        }
+
+        const fieldsToClear = new Set();
+        const fieldsToLoad = new Set();
+
+        const markDescendantsForClear = (parentKey) => {
+            keys.forEach((key) => {
+                const fieldConf = configRef.current[key];
+                if (fieldConf && fieldConf.dependsOn === parentKey) {
+                    fieldsToClear.add(key);
+                    markDescendantsForClear(key);
+                }
+            });
+        };
+
+        changedKeys.forEach((key) => {
+            const currentVal = depValues[key];
+            if (!currentVal) {
+                markDescendantsForClear(key);
+            } else {
+                keys.forEach((childKey) => {
+                    const childConf = configRef.current[childKey];
+                    if (childConf && childConf.dependsOn === key) {
+                        fieldsToLoad.add(childKey);
+                    }
+                });
+            }
+        });
+
+        const isFirstMount = Object.keys(prevValues).length === 0;
+        if (isFirstMount) {
+            keys.forEach((key) => {
+                const fieldConf = configRef.current[key];
+                if (fieldConf && !fieldConf.dependsOn && fieldConf.apiKey) {
+                    fieldsToLoad.add(key);
+                }
+            });
+        }
+
+        if (fieldsToClear.size > 0) {
+            setDropdownOptions((prev) => {
+                const nextOptions = {
+                    ...prev,
+                };
+                fieldsToClear.forEach((key) => {
+                    nextOptions[key] = [];
+                });
+                return nextOptions;
+            });
+            setHasMoreMap((prev) => {
+                const nextHasMore = {
+                    ...prev,
+                };
+                fieldsToClear.forEach((key) => {
+                    nextHasMore[key] = false;
+                });
+                return nextHasMore;
+            });
+            setNextUrlMap((prev) => {
+                const nextUrls = {
+                    ...prev,
+                };
+                fieldsToClear.forEach((key) => {
+                    nextUrls[key] = null;
+                });
+                return nextUrls;
+            });
+        }
+
+        if (fieldsToLoad.size > 0) {
+            const executeLoad = async () => {
+                setLoading(true);
+                try {
+                    const params = {};
+
+                    fieldsToLoad.forEach((key) => {
+                        const fieldConf = configRef.current[key];
+                        if (fieldConf && fieldConf.apiKey) {
+                            params[fieldConf.apiKey] = 'true';
+                        }
+                    });
+
+                    fieldsToLoad.forEach((key) => {
+                        let currentKey = configRef.current[key]?.dependsOn;
+                        while (currentKey) {
+                            const parentConf = configRef.current[currentKey];
+                            if (parentConf) {
+                                const parentVal = depValues[currentKey];
+                                if (parentConf.queryParamKey && parentVal) {
+                                    params[parentConf.queryParamKey] = parentVal;
+                                }
+                                currentKey = parentConf.dependsOn;
+                            } else {
+                                currentKey = null;
+                            }
+                        }
+                    });
+
+                    const res = await apiFn(params);
+
+                    setDropdownOptions((prev) => {
+                        const nextOptions = {
+                            ...prev,
+                        };
+                        fieldsToLoad.forEach((key) => {
+                            const fieldConf = configRef.current[key];
+                            if (fieldConf) {
+                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                const rawItems = getRawItems(data);
+                                nextOptions[key] = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
+                            }
+                        });
+                        return nextOptions;
+                    });
+
+                    setHasMoreMap((prev) => {
+                        const nextHasMore = {
+                            ...prev,
+                        };
+                        fieldsToLoad.forEach((key) => {
+                            const fieldConf = configRef.current[key];
+                            if (fieldConf) {
+                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                nextHasMore[key] = Boolean(data?.next);
+                            }
+                        });
+                        return nextHasMore;
+                    });
+
+                    setNextUrlMap((prev) => {
+                        const nextUrls = {
+                            ...prev,
+                        };
+                        fieldsToLoad.forEach((key) => {
+                            const fieldConf = configRef.current[key];
+                            if (fieldConf) {
+                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                nextUrls[key] = data?.next || null;
+                            }
+                        });
+                        return nextUrls;
+                    });
+                } catch (err) {
+                    console.error('Error loading dependency dropdowns:', err);
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            executeLoad();
+        }
+
+        prevValuesRef.current = depValues;
+    }, [depValues, apiFn]);
+
+    const fetchers = useMemo(() => {
+        const resultFetchers = {};
+        const keys = Object.keys(config);
+
+        keys.forEach((key) => {
+            resultFetchers[key] = async (search = '', page = 1, nextUrl = null) => {
+                const fieldConf = configRef.current[key];
+                if (!fieldConf) {
+                    return {
+                        results: [],
+                        next: null,
+                    };
+                }
+
+                if (nextUrl) {
+                    try {
+                        const urlObj = new URL(nextUrl, typeof window !== 'undefined' ? window.location.origin : undefined);
+                        const params = {};
+                        urlObj.searchParams.forEach((val, k) => {
+                            params[k] = val;
+                        });
+
+                        const res = await apiFn(params);
+                        const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                        const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                        const rawItems = getRawItems(data);
+                        const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
+
+                        if (newOpts.length > 0) {
+                            setDropdownOptions((prev) => {
+                                const currentList = prev[key] || [];
+                                const existingVals = new Set(currentList.map((o) => String(o.value)));
+                                const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                                return {
+                                    ...prev,
+                                    [key]: [...currentList, ...uniqueNewOpts],
+                                };
+                            });
+                        }
+
+                        setHasMoreMap((prev) => ({
+                            ...prev,
+                            [key]: Boolean(data?.next),
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || null,
+                        }));
+
+                        return {
+                            results: newOpts,
+                            next: data?.next || null,
+                        };
+                    } catch (err) {
+                        console.error(`Error loading next page from URL for ${key}:`, err);
+                    }
+                }
+
+                if (fieldConf.dependsOn) {
+                    const parentConf = configRef.current[fieldConf.dependsOn];
+                    const parentVal = depValues[fieldConf.dependsOn];
+                    if (!parentConf || !parentVal) {
+                        return {
+                            results: [],
+                            next: null,
+                        };
+                    }
+                }
+
+                try {
+                    const params = {
+                        [fieldConf.apiKey]: 'true',
+                    };
+
+                    let currentKey = fieldConf.dependsOn;
+                    while (currentKey) {
+                        const parentConf = configRef.current[currentKey];
+                        if (parentConf) {
+                            const parentVal = depValues[currentKey];
+                            if (parentConf.queryParamKey && parentVal) {
+                                params[parentConf.queryParamKey] = parentVal;
+                            }
+                            currentKey = parentConf.dependsOn;
+                        } else {
+                            currentKey = null;
+                        }
+                    }
+
+                    if (search && fieldConf.searchParam) {
+                        params[fieldConf.searchParam] = search;
+                    }
+                    if (page && fieldConf.pageParam) {
+                        params[fieldConf.pageParam] = page;
+                    }
+
+                    const res = await apiFn(params);
+                    const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                    const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                    const rawItems = getRawItems(data);
+                    const newOpts = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
+
+                    if (newOpts.length > 0 && page > 1) {
+                        setDropdownOptions((prev) => {
+                            const currentList = prev[key] || [];
+                            const existingVals = new Set(currentList.map((o) => String(o.value)));
+                            const uniqueNewOpts = newOpts.filter((o) => !existingVals.has(String(o.value)));
+                            return {
+                                ...prev,
+                                [key]: [...currentList, ...uniqueNewOpts],
+                            };
+                        });
+                    }
+
+                    if (page > 1) {
+                        setHasMoreMap((prev) => ({
+                            ...prev,
+                            [key]: Boolean(data?.next),
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || null,
+                        }));
+                    }
+
+                    return {
+                        results: newOpts,
+                        next: data?.next || null,
+                    };
+                } catch (err) {
+                    console.error(`Error searching options for ${key}:`, err);
+                    return {
+                        results: [],
+                        next: null,
+                    };
+                }
+            };
+        });
+
+        return resultFetchers;
+    }, [config, apiFn, depValues]);
+
+    // Compile active filters for API consumption
+    const activeFilters = useMemo(() => {
+        if (!syncUrl) return {};
+        const filters = {};
+        Object.keys(config).forEach((key) => {
+            const fieldConf = config[key];
+            if (fieldConf.queryParamKey) {
+                const val = searchParams.get(fieldConf.queryParamKey);
+                if (val) {
+                    filters[fieldConf.queryParamKey] = val;
+                }
+            }
+        });
+        const searchVal = searchParams.get('search');
+        if (searchVal) {
+            filters.search = searchVal;
+        }
+        return filters;
+    }, [config, searchParams, syncUrl]);
+
+    // Dynamically calculate applied filter badges based on config and options
+    const appliedFilters = useMemo(() => {
+        const filters = [];
+        Object.keys(config).forEach((key) => {
+            const field = config[key];
+            const activeVal = depValues[key];
+            if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
+                const opts = dropdownOptions[key] || [];
+                const matchedOpt = opts.find((item) => String(item.value) === String(activeVal));
+                filters.push({
+                    key: field.queryParamKey,
+                    label: field.label,
+                    value: matchedOpt ? matchedOpt.label : String(field.fallback || activeVal),
+                });
+            }
+        });
+        return filters;
+    }, [config, dropdownOptions, depValues]);
+
+    // Count active filters (excluding root company parameter)
+    const activeFilterCount = useMemo(() => {
+        if (!syncUrl) return 0;
+        let count = 0;
+        Object.keys(config).forEach((key) => {
+            const fieldConf = config[key];
+            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
+                if (searchParams.get(fieldConf.queryParamKey)) {
+                    count++;
+                }
+            }
+        });
+        if (searchParams.get('search')) {
+            count++;
+        }
+        return count;
+    }, [config, searchParams, syncUrl]);
+
+    // Compile list of dropdown fields for rendering
+    const fields = useMemo(() => {
+        return Object.keys(config)
+            .filter((key) => !!config[key].label)
+            .map((key) => {
+                const field = config[key];
+                
+                let disabled = false;
+                let parentLabel = '';
+                if (field.dependsOn) {
+                    const parent = config[field.dependsOn];
+                    if (parent) {
+                        const parentValue = depValues[field.dependsOn];
+                        disabled = !parentValue;
+                        parentLabel = parent.label || field.dependsOn;
+                    }
+                }
+
+                const placeholder = disabled 
+                    ? (field.disabledPlaceholder || `Select ${parentLabel} first`) 
+                    : (field.placeholder || `All ${field.label || key}`);
+
+                const resolvedValue = depValues[key] || '';
+
+                return {
+                    queryParamKey: field.queryParamKey,
+                    label: field.label,
+                    value: resolvedValue,
+                    options: dropdownOptions[key] || [],
+                    fetchOptions: fetchers[key],
+                    disabled,
+                    placeholder,
+                    hasMore: Boolean(hasMoreMap[key]),
+                    nextUrl: nextUrlMap[key] || null,
+                };
+            });
+    }, [config, dropdownOptions, fetchers, hasMoreMap, nextUrlMap, depValues]);
+
+    // Get list of dependent query param keys that should be cleared recursively
+    const getDependentKeysToClear = useCallback((queryParamKey) => {
+        const key = Object.keys(configRef.current).find((k) => configRef.current[k].queryParamKey === queryParamKey);
+        if (!key) return [];
+
+        const descendants = [];
+        const findDescendants = (parentKey) => {
+            Object.keys(configRef.current).forEach((k) => {
+                const field = configRef.current[k];
+                if (field.dependsOn === parentKey) {
+                    if (field.queryParamKey) {
+                        descendants.push(field.queryParamKey);
+                    }
+                    findDescendants(k);
+                }
+            });
+        };
+        findDescendants(key);
+        return descendants;
+    }, []);
+
+    // Unified URL patch and recursive clear handler
+    const handleFilterChange = useCallback((queryParamKey, value) => {
+        if (!syncUrl) return;
+        const patch = {
+            [queryParamKey]: value,
+            page: '1',
+        };
+        getDependentKeysToClear(queryParamKey).forEach((descKey) => {
+            patch[descKey] = '';
+        });
+        patchUrl(patch);
+    }, [patchUrl, getDependentKeysToClear, syncUrl]);
+
+    // Clear all filters except root company context
+    const handleClearFilters = useCallback(() => {
+        setSearchText('');
+        if (!syncUrl) return;
+        
+        const keysToReset = ['search', 'page'];
+        Object.keys(configRef.current).forEach((key) => {
+            const fieldConf = configRef.current[key];
+            if (fieldConf.queryParamKey && fieldConf.queryParamKey !== 'company' && fieldConf.queryParamKey !== 'company_id') {
+                keysToReset.push(fieldConf.queryParamKey);
+            }
+        });
+
+        patchUrl({}, keysToReset);
+    }, [patchUrl, syncUrl]);
+
+    const optionMaps = useMemo(() => {
+        const maps = {};
+        Object.keys(dropdownOptions).forEach((key) => {
+            const list = dropdownOptions[key] || [];
+            const map = {};
+            list.forEach((item) => {
+                map[item.value] = item.label;
+            });
+            maps[key] = map;
+        });
+        return maps;
+    }, [dropdownOptions]);
+
+    const handlePageChange = useCallback((p) => {
+        if (!syncUrl) return;
+        patchUrl({ page: String(p) });
+    }, [patchUrl, syncUrl]);
+
+    const handlePageSizeChange = useCallback((size) => {
+        if (!syncUrl) return;
+        patchUrl({
+            page_size: String(size),
+            page: '1',
+        });
+    }, [patchUrl, syncUrl]);
+
+    return {
+        options: dropdownOptions,
+        optionMaps,
+        fetchers,
+        loading,
+        appliedFilters,
+        getDependentKeysToClear,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
+        handlePageChange,
+        handlePageSizeChange,
+    };
+}
+
+export default useDependencyDropdowns;

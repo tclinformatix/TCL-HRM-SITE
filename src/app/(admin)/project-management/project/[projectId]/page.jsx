@@ -12,7 +12,7 @@ import { projectApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useModuleUtils from '@/hooks/useModuleUtils';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection from './components/WorksSection';
@@ -104,35 +104,37 @@ const ProjectWorksPage = () => {
     const companyId = data?.project_type?.company?.id || '';
 
     const {
-        fetchLocation,
-        fetchEmployees: fetchManagers,
-    } = useModuleUtils(
-        projectApi.getUtils,
-        {
-            location: {
-                paginated: true,
-                default: [],
-                deps: [companyId],
-                singularKey: 'location',
-                searchParam: 'location_search',
-            },
-            employees: {
-                paginated: true,
-                default: [],
-                deps: [companyId, formData.project_location],
-                singularKey: 'employee',
-                searchParam: 'employee_search',
-                extraParams: () => ({
-                    location_id: formData.project_location || undefined,
-                })
-            },
+        fields,
+    } = useDependencyDropdowns(projectApi.getUtils, {
+        company: {
+            value: companyId,
+            queryParamKey: 'company_id',
         },
-        {
-            companyId,
-            useParamsObject: true,
-            skipMount: true,
-        }
-    );
+        location: {
+            value: formData.project_location,
+            dependsOn: 'company',
+            apiKey: 'location',
+            queryParamKey: 'location_id',
+            searchParam: 'location_search',
+            pageParam: 'location_page',
+            valueKey: 'id',
+            labelKey: 'location_name',
+            label: 'Location',
+        },
+        employee: {
+            value: formData.manager,
+            dependsOn: 'location',
+            apiKey: 'employee',
+            responseKey: 'employees',
+            searchParam: 'employee_search',
+            pageParam: 'employees_page',
+            valueKey: 'employee_id',
+            labelKey: (e) => e.employee_full_name ? `${e.employee_full_name} (${e.employee_id})` : e.employee_id,
+            label: 'Manager',
+        },
+    }, {
+        skipMount: true,
+    });
 
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => {
@@ -253,8 +255,7 @@ const ProjectWorksPage = () => {
                                     isEditing={isEditing}
                                     formData={formData}
                                     onChange={handleFormChange}
-                                    fetchLocation={fetchLocation}
-                                    fetchManagers={fetchManagers}
+                                    fields={fields}
                                 />
                                 <WorksSection
                                     uiPermissions={uiPermissions}

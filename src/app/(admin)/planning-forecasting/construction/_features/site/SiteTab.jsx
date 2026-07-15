@@ -13,8 +13,11 @@ import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
-import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi, lookupApi } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { dprApi, equipmentLogApi, materialReconciliationApi, productivityNormApi, lookupApi } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const SUB_TABS = [
   { eventKey: 'dpr', label: 'Daily Progress', icon: 'solar:notebook-broken' },
@@ -24,11 +27,25 @@ const SUB_TABS = [
 ]
 const WEATHER = ['clear', 'cloudy', 'rain', 'storm', 'extreme_heat']
 
-const SiteTab = ({ companyId, projectOptions, can }) => {
+const SiteTab = ({ companyId, projectOptions }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
+  const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useState('dpr')
   const [project, setProject] = useState('')
+
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Site Execution" />
+  }
+
   return (
-    <>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Site Execution"
+      message="Checking permissions…"
+    >
       <Row className="g-2 align-items-end mb-3">
         <Col xs={12} sm={6} md={4}><Form.Label className="mb-1 small">Project filter</Form.Label><UniversalSearchableDropdown options={[{ value: '', label: 'All projects' }, ...projectOptions]} value={project} onChange={(e) => setProject(e.target.value)} placeholder="All projects" showIcon={false} /></Col>
       </Row>
@@ -41,7 +58,7 @@ const SiteTab = ({ companyId, projectOptions, can }) => {
           {activeTab === 'norms' && <NormsView companyId={companyId} projectOptions={projectOptions} can={can} />}
         </CardBody>
       </Card>
-    </>
+    </ModuleStateGuard>
   )
 }
 

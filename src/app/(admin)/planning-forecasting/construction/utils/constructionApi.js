@@ -15,9 +15,20 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const PATCH = (url, body) => fetch(url, { method: 'PATCH', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
-const DELETE = (url) => fetch(url, { method: 'DELETE', headers: getHeaders() }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const PATCH = (url, body) => fetch(url, {
+ method: 'PATCH',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
+const DELETE = (url) => fetch(url, {
+ method: 'DELETE',
+headers: getHeaders() 
+}).then(handleApiError)
 
 export { toPagination }
 
@@ -25,11 +36,14 @@ export { toPagination }
 const CONTRACTS = `${C}/contracts`
 export const contractApi = {
   list: (filters = {}) => GET(`${CONTRACTS}/fetch-contracts/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${CONTRACTS}/utils/${qs(filters)}`),
   get: (id) => GET(`${CONTRACTS}/${id}/get-contract/`),
   create: (data) => POST(`${CONTRACTS}/create-contract/`, data),
   update: (id, data) => PATCH(`${CONTRACTS}/${id}/update-contract/`, data),
   remove: (id) => DELETE(`${CONTRACTS}/${id}/delete-contract/`),
   submit: (id) => POST(`${CONTRACTS}/${id}/submit-contract/`, {}),
+  getHistory: (id) => GET(`${CONTRACTS}/${id}/get-contract-history/`),
+  getModelHistory: (filters = {}) => GET(`${CONTRACTS}/get-contract-model-history/${qs(filters)}`),
 }
 
 const MILESTONES = `${C}/contract-milestones`
@@ -86,12 +100,18 @@ export const materialToScApi = {
 const MEASUREMENTS = `${C}/measurements`
 export const measurementApi = {
   list: (filters = {}) => GET(`${MEASUREMENTS}/fetch-measurements/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${MEASUREMENTS}/utils/${qs(filters)}`),
   get: (id) => GET(`${MEASUREMENTS}/${id}/get-measurement/`),
   create: (data) => POST(`${MEASUREMENTS}/create-measurement/`, data),
   update: (id, data) => PATCH(`${MEASUREMENTS}/${id}/update-measurement/`, data),
   remove: (id) => DELETE(`${MEASUREMENTS}/${id}/delete-measurement/`),
   verify: (id) => POST(`${MEASUREMENTS}/${id}/verify-measurement/`, {}),
-  physicalProgress: (projectCode) => GET(`${MEASUREMENTS}/physical-progress/${qs({ project_code: projectCode, project: projectCode })}`),
+  getHistory: (id) => GET(`${MEASUREMENTS}/${id}/get-measurement-history/`),
+  getModelHistory: (filters = {}) => GET(`${MEASUREMENTS}/get-measurement-model-history/${qs(filters)}`),
+  physicalProgress: (projectCode) => GET(`${MEASUREMENTS}/physical-progress/${qs({
+    project_code: projectCode,
+    project: projectCode 
+  })}`),
 }
 
 // ── Billing finance (retention / advances / escalation) ──
@@ -113,11 +133,14 @@ export const escalationApi = {
 const IPC = `${C}/ipc`
 export const ipcApi = {
   list: (filters = {}) => GET(`${IPC}/fetch-ipcs/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${IPC}/utils/${qs(filters)}`),
   get: (id) => GET(`${IPC}/${id}/get-ipc/`),
   create: (data) => POST(`${IPC}/create-ipc/`, data),
   remove: (id) => DELETE(`${IPC}/${id}/delete-ipc/`),
   submit: (id) => POST(`${IPC}/${id}/submit-ipc/`, {}),
   postReceipt: (id, data) => POST(`${IPC}/${id}/post-receipt/`, data),
+  getHistory: (id) => GET(`${IPC}/${id}/get-ipc-history/`),
+  getModelHistory: (filters = {}) => GET(`${IPC}/get-ipc-model-history/${qs(filters)}`),
 }
 
 // ── POC revenue recognition (under construction/) ──
@@ -175,14 +198,29 @@ export const productivityNormApi = {
 // ── Reference-data picker sources (backend lookups) ──
 const LOOKUPS = `${C}/lookups`
 export const lookupApi = {
-  costCenters: (companyId, search) => GET(`${LOOKUPS}/cost-centers/${qs({ company_id: companyId, search })}`),
-  bankAccounts: (companyId, search) => GET(`${LOOKUPS}/bank-accounts/${qs({ company_id: companyId, search })}`),
-  subcontractors: (companyId, search) => GET(`${LOOKUPS}/subcontractors/${qs({ company_id: companyId, search })}`),
-  boqLines: (projectCodeOrId, search) => GET(`${LOOKUPS}/boq-lines/${qs({ project: projectCodeOrId, search })}`),
+  costCenters: (companyId, search) => GET(`${LOOKUPS}/cost-centers/${qs({
+ company_id: companyId,
+search 
+})}`),
+  bankAccounts: (companyId, search) => GET(`${LOOKUPS}/bank-accounts/${qs({
+ company_id: companyId,
+search 
+})}`),
+  subcontractors: (companyId, search) => GET(`${LOOKUPS}/subcontractors/${qs({
+ company_id: companyId,
+search 
+})}`),
+  boqLines: (projectCodeOrId, search) => GET(`${LOOKUPS}/boq-lines/${qs({
+ project: projectCodeOrId,
+search 
+})}`),
 }
 
 /** Map a lookup result row ({id, label}) → UniversalSearchableDropdown option. */
-export const toOption = (row) => ({ value: String(row.id), label: row.label })
+export const toOption = (row) => ({
+ value: String(row.id),
+label: row.label 
+})
 
 // ── Enum option helpers ──
 export const CONTRACT_TYPES = ['lump_sum', 'item_rate', 'cost_plus', 'epc', 'percentage_rate']

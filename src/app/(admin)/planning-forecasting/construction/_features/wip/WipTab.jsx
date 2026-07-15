@@ -15,9 +15,12 @@ import KpiStat from '@/components/planning/KpiStat'
 import StatusBadge from '@/components/planning/StatusBadge'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
 import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
-import { wipApi } from '../utils/wipApi'
-import { lookupApi } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { wipApi } from '../../utils/wipApi'
+import { lookupApi } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const SUB_TABS = [
   { eventKey: 'ledger', label: 'Balances & Ledger', icon: 'solar:notebook-bookmark-broken' },
@@ -26,11 +29,25 @@ const SUB_TABS = [
 ]
 const n = (v) => Number(v) || 0
 
-const WipTab = ({ companyId, projectOptions, can }) => {
+const WipTab = ({ companyId, projectOptions }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('planning-wip')
+  const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useState('ledger')
   const [project, setProject] = useState('')
+
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="WIP" />
+  }
+
   return (
-    <>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="WIP"
+      message="Checking permissions…"
+    >
       <Row className="g-2 align-items-end mb-3">
         <Col xs={12} sm={6} md={4}><Form.Label className="mb-1 small">Project</Form.Label><UniversalSearchableDropdown options={[{ value: '', label: 'All projects' }, ...projectOptions]} value={project} onChange={(e) => setProject(e.target.value)} placeholder="All projects" showIcon={false} /></Col>
       </Row>
@@ -42,7 +59,7 @@ const WipTab = ({ companyId, projectOptions, can }) => {
           {activeTab === 'report' && <ReportView project={project} />}
         </CardBody>
       </Card>
-    </>
+    </ModuleStateGuard>
   )
 }
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 import { showToast } from '@/utils/toast'
 
@@ -10,9 +10,17 @@ import { showToast } from '@/utils/toast'
  * @param {Function} fetchApiFn - The API function to call (e.g. `api.list(companyId, size, pageNum, activeFilters)`)
  * @param {Object} [options]
  * @param {string} [options.errorMessage='Failed to fetch records.'] - Fallback toast message in case of error
- * @param {Function} [options.onError] - Custom error handler callback. If not provided, it falls back to default 404/500 handler.
+ * @param {Function} [options.onError] - Custom error handler callback.
  * @param {Function} [options.mapData] - Custom data mapper: (apiResponse) => Array
  * @param {Function} [options.mapPagination] - Custom pagination mapper: (apiResponse, pageNum) => Object
+ * 
+ * // Auto-fetch options:
+ * @param {string} [options.companyId] - Active company ID to trigger auto-fetch
+ * @param {number} [options.page] - Current page number to trigger auto-fetch
+ * @param {number} [options.pageSize] - Current page size to trigger auto-fetch
+ * @param {Object} [options.filters] - Active filters object to trigger auto-fetch
+ * @param {boolean} [options.passAsObject=false] - Whether to pass parameters to fetchApiFn as a single object
+ * @param {boolean} [options.autoFetch=true] - Whether to automatically trigger fetch on param change
  */
 export function useFetchList(fetchApiFn, options = {}) {
   const {
@@ -37,9 +45,16 @@ export function useFetchList(fetchApiFn, options = {}) {
         totalRecords: data?.pagination?.total_count ?? 0,
       }
     },
+    // Auto-fetch options
+    companyId,
+    page,
+    pageSize,
+    filters,
+    passAsObject = false,
+    autoFetch = true,
   } = options
 
-  // Use refs to make the fetchList reference 100% stable and avoid infinite rendering loops
+  // Use refs to make reference 100% stable and avoid infinite rendering loops
   const fetchApiFnRef = useRef(fetchApiFn)
   fetchApiFnRef.current = fetchApiFn
 
@@ -61,15 +76,25 @@ export function useFetchList(fetchApiFn, options = {}) {
   const [apiError, setApiError] = useState(null)
 
   const fetchList = useCallback(
-    async (companyId, pageNum, size, activeFilters) => {
-      if (!companyId || companyId === 'undefined') {
+    async (targetCompanyId, pageNum, size, activeFilters) => {
+      if (!targetCompanyId || targetCompanyId === 'undefined') {
         setDataList([])
         setPagination(EMPTY_PAGINATION)
         return
       }
       setLoading(true)
       try {
-        const data = await fetchApiFnRef.current(companyId, size, pageNum, activeFilters)
+        let data
+        if (passAsObject) {
+          data = await fetchApiFnRef.current({
+            companyId: targetCompanyId,
+            page: pageNum,
+            pageSize: size,
+            ...activeFilters,
+          })
+        } else {
+          data = await fetchApiFnRef.current(targetCompanyId, size, pageNum, activeFilters)
+        }
         setDataList(mapDataRef.current(data))
         setPagination(mapPaginationRef.current(data, pageNum))
       } catch (err) {
@@ -86,8 +111,17 @@ export function useFetchList(fetchApiFn, options = {}) {
         setLoading(false)
       }
     },
-    []
+    [passAsObject]
   )
+
+  const filtersStr = JSON.stringify(filters || {})
+
+  useEffect(() => {
+    if (companyId && page !== undefined && pageSize !== undefined && autoFetch) {
+      const parsedFilters = filtersStr ? JSON.parse(filtersStr) : {}
+      fetchList(companyId, page, pageSize, parsedFilters)
+    }
+  }, [companyId, page, pageSize, filtersStr, autoFetch, fetchList])
 
   return {
     dataList,

@@ -20,7 +20,7 @@ const PUBLIC_MENU_ITEMS = [
     'planning-portfolio',   // Portfolios & Programs (structure)
     'planning-calendar',    // Calendars
     'pf-reports',           // Dashboards & Reports
-    'construction-contract',// Construction & WIP
+    'construction-and-wip',// Construction & WIP
 ];
 
 export const useMenuPermissions = () => {
@@ -220,7 +220,10 @@ export const useMenuPermissions = () => {
             const apiPermissionMap = parseFeaturePermissions(featurePermissions);
 
             // Merge with base permissions (public items take precedence)
-            const finalPermissionMap = { ...basePermissions, ...apiPermissionMap };
+            const finalPermissionMap = {
+                ...basePermissions,
+                ...apiPermissionMap
+            };
 
             // console.log('📋 Final permission map (including public items):', finalPermissionMap);
 

@@ -153,7 +153,7 @@ const ActionButton = memo(({ action, record, can }) => {
 
   const handleClick = () => {
     if (isDisabled) return
-    if (isView) {
+    if (isView && action.loading === undefined) {
       setClickedLoading(true)
       // Automatically reset loading after 3 seconds in case navigation is cancelled or doesn't happen
       setTimeout(() => {
@@ -188,9 +188,17 @@ const ActionButton = memo(({ action, record, can }) => {
         onClick={handleClick}
         disabled={isDisabled}
         className="d-inline-flex align-items-center justify-content-center"
-        style={{ width: '32px', height: '32px', padding: 0, pointerEvents: isDisabled ? 'none' : 'auto' }}>
+        style={{
+ width: '32px',
+height: '32px',
+padding: 0,
+pointerEvents: isDisabled ? 'none' : 'auto' 
+}}>
         {isLoading ? (
-          <Spinner animation="border" size="sm" style={{ width: '1rem', height: '1rem' }} />
+          <Spinner animation="border" size="sm" style={{
+ width: '1rem',
+height: '1rem' 
+}} />
         ) : (
           icon && <IconifyIcon icon={icon} className="fs-18" />
         )}
@@ -286,7 +294,10 @@ const TableView = ({
         <tr
           key={record.id ?? idx}
           className={customClass}
-          style={{ verticalAlign: 'middle', cursor: onRowClick ? 'pointer' : 'default' }}
+          style={{
+ verticalAlign: 'middle',
+cursor: onRowClick ? 'pointer' : 'default' 
+}}
           onClick={(e) => onRowClick?.(record, e)}>
           {checkboxCol && (
             <td
@@ -354,7 +365,10 @@ const TableView = ({
           })}
 
           {hasActions && (
-            <td style={{ whiteSpace: 'nowrap', width: 1 }} onClick={(e) => e.stopPropagation?.()}>
+            <td style={{
+ whiteSpace: 'nowrap',
+width: 1 
+}} onClick={(e) => e.stopPropagation?.()}>
               <div className="d-flex gap-1 align-items-center justify-content-end">
                 {actions.map((action) => (
                   <ActionButton key={action.key} action={action} record={record} can={can} />
@@ -386,7 +400,10 @@ const TableView = ({
                 {checkboxCol.label}
               </th>
             )}
-            {showSerial && <th style={{ ...thStyle, width: 40 }}>#</th>}
+            {showSerial && <th style={{
+ ...thStyle,
+width: 40 
+}}>#</th>}
             {otherColumns.map((col, ind) => (
               <th
                 key={col.id ?? col.key ?? ind}
@@ -398,13 +415,20 @@ const TableView = ({
                 {col.label}
               </th>
             ))}
-            {hasActions && <th style={{ ...thStyle, textAlign: 'center' }}>Actions</th>}
+            {hasActions && <th style={{
+            ...thStyle,
+            textAlign: 'center' 
+            }}>Actions</th>}
           </tr>
         </thead>
         <tbody>{renderBody()}</tbody>
         {footerCells && footerCells.length > 0 && data.length > 0 && (
           <tfoot>
-            <tr style={{ borderTop: '2px solid var(--bs-border-color)', backgroundColor: 'var(--bs-light-bg-subtle)', verticalAlign: 'middle' }}>
+            <tr style={{
+              borderTop: '2px solid var(--bs-border-color)',
+              backgroundColor: 'var(--bs-light-bg-subtle)',
+              verticalAlign: 'middle' 
+            }}>
               {footerCells.map((cell, i) => (
                 <td
                   key={i}

@@ -13,12 +13,17 @@ import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/planning/StatusBadge'
 import EntityLink from '@/components/planning/EntityLink'
 import ApprovalSummary from '@/components/planning/ApprovalSummary'
-import { variationOrderApi, contractApi, lookupApi, VO_TYPES, VO_LINE_ACTIONS } from '../utils/constructionApi'
-import LookupSelect from './LookupSelect'
+import { variationOrderApi, contractApi, lookupApi, VO_TYPES, VO_LINE_ACTIONS } from '../../utils/constructionApi'
+import LookupSelect from '../../components/LookupSelect'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
 
 const n = (v) => Number(v) || 0
 
-const VariationOrdersTab = ({ companyId, can }) => {
+const VariationOrdersTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-vo')
+  const [apiError, setApiError] = useState(null)
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
@@ -31,7 +36,10 @@ const VariationOrdersTab = ({ companyId, can }) => {
   const load = useCallback(async (keepId) => {
     setLoading(true)
     try { const d = await variationOrderApi.list({ company_id: companyId }); const list = d?.results || []; setRows(list); setSelectedId(keepId || (list[0]?.id ?? null)) }
-    catch (err) { showToast(err.message, 'danger') } finally { setLoading(false) }
+    catch (err) {
+      showToast(err.message, 'danger')
+      setApiError(err.message || 'Failed to load variation orders.')
+    } finally { setLoading(false) }
   }, [companyId])
   const loadDetail = useCallback(async (id) => { if (!id) { setDetail(null); return } try { const d = await variationOrderApi.get(id); setDetail(d?.data || d) } catch (err) { showToast(err.message, 'danger') } }, [])
   useEffect(() => { load() }, [load])
@@ -40,64 +48,77 @@ const VariationOrdersTab = ({ companyId, can }) => {
 
   const isDraft = detail?.status === 'draft'
 
-  return (
-    <Row>
-      <Col lg={4}>
-        <div className="d-flex align-items-center justify-content-between mb-2"><h6 className="mb-0 fw-semibold">Variation Orders</h6>{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>New VO</AppButton>}</div>
-        {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No variation orders yet.</InfoAlert> : (
-          <div className="d-flex flex-column gap-1" style={{ maxHeight: 540, overflow: 'auto' }}>
-            {rows.map((r) => (
-              <Card key={r.id} className={`border ${selectedId === r.id ? 'border-primary' : ''}`} role="button" onClick={() => setSelectedId(r.id)}><CardBody className="p-2 px-3">
-                <div className="d-flex justify-content-between align-items-center"><span className="fw-semibold fs-13">{r.vo_no}</span><StatusBadge value={r.status} status_display={r.status_display} /></div>
-                <div className="small text-truncate">{r.title}</div>
-                <div className="small"><span className={n(r.contract_value_impact) < 0 ? 'text-danger' : 'text-success'}>{formatAmount(r.contract_value_impact || 0)}</span> · {r.time_impact_days ?? 0}d</div>
-              </CardBody></Card>
-            ))}
-          </div>
-        )}
-      </Col>
-      <Col lg={8}>
-        {!detail ? <InfoAlert variant="info" className="mb-0">Select a variation order.</InfoAlert> : (
-          <>
-            <Card className="border mb-3"><CardBody>
-              <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
-                <div><div className="d-flex align-items-center gap-2"><h6 className="mb-0 fw-semibold">{detail.vo_no} · {detail.title}</h6><StatusBadge value={detail.status} status_display={detail.status_display} /></div>
-                  <div className="text-muted small">{detail.contract_no} · {detail.vo_type_display || detail.vo_type}{detail.scope_change_request && <> · <EntityLink type="cr" id={detail.scope_change_request} projectCode={detail.project} label="scope CR" /></>}</div></div>
-                <div className="d-flex gap-1">
-                  {isDraft && can.create && <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" loading={acting} onClick={() => act(() => variationOrderApi.submit(detail.id), 'Submitted for approval.')}>Submit</AppButton>}
-                  {isDraft && can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" loading={acting} onClick={() => act(async () => { await variationOrderApi.remove(detail.id); setSelectedId(null) }, 'VO deleted.')}>Delete</AppButton>}
-                </div>
-              </div>
-              <Row>
-                <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Value Impact</div><div className={`fw-bold ${n(detail.contract_value_impact) < 0 ? 'text-danger' : 'text-success'}`}>{formatAmount(detail.contract_value_impact || 0)}</div></Col>
-                <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Time Impact</div><div className="fw-bold">{detail.time_impact_days ?? 0} days</div></Col>
-                <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Revised Value</div><div className="fw-bold">{detail.revised_contract_value != null ? formatAmount(detail.revised_contract_value) : '—'}</div></Col>
-                <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Decided</div><div>{detail.decided_at ? formatDate(detail.decided_at) : '—'}</div></Col>
-              </Row>
-              {detail.description && <div className="small text-muted">{detail.description}</div>}
-              <div className="mt-2"><ApprovalSummary modelName="VariationOrder" objectId={detail.id} status={detail.status} refreshKey={refreshKey} /></div>
-            </CardBody></Card>
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Variations" />
+  }
 
-            <Card className="border"><CardBody>
-              <div className="d-flex justify-content-between align-items-center mb-2">
-                <h6 className="mb-0 fw-semibold d-flex align-items-center gap-2"><IconifyIcon icon="solar:list-broken" className="text-primary" />VO Lines</h6>
-                {isDraft && can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" onClick={lineModal.show}>Add Line</AppButton>}
-              </div>
-              {(detail.lines || []).length === 0 ? <span className="text-muted small">No lines.</span> : (
-                <Table responsive bordered hover className="align-middle mb-0"><thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.76rem' }}><th>Action</th><th>BOQ</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Applied</th>{isDraft && <th />}</tr></thead>
-                  <tbody>{detail.lines.map((l) => (
-                    <tr key={l.id}><td className="text-capitalize small">{l.action_display || l.action}</td><td className="small">{l.boq_code || l.boq_line || (l.new_item_payload ? 'new item' : '—')}</td><td>{l.quantity ?? '—'}</td><td className="small">{l.rate != null ? formatAmount(l.rate) : '—'}</td><td>{l.amount != null ? formatAmount(l.amount) : '—'}</td><td>{l.applied ? <Badge bg="success">Yes</Badge> : '—'}</td>
-                      {isDraft && <td className="text-end"><AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => act(() => variationOrderApi.deleteLine(detail.id, l.id), 'Line removed.')} /></td>}</tr>
-                  ))}</tbody>
-                </Table>
-              )}
-            </CardBody></Card>
-          </>
-        )}
-      </Col>
-      <CreateVoModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={(id) => load(id)} />
-      <VoLineModal show={lineModal.open} onHide={lineModal.hide} voId={detail?.id} project={detail?.project} onSaved={() => loadDetail(selectedId)} />
-    </Row>
+  return (
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Variations"
+      message="Checking permissions…"
+    >
+      <Row>
+        <Col lg={4}>
+          <div className="d-flex align-items-center justify-content-between mb-2"><h6 className="mb-0 fw-semibold">Variation Orders</h6>{can.create && <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>New VO</AppButton>}</div>
+          {loading ? <div className="text-center py-4 text-muted"><Spinner animation="border" size="sm" /></div> : rows.length === 0 ? <InfoAlert variant="info" className="mb-0">No variation orders yet.</InfoAlert> : (
+            <div className="d-flex flex-column gap-1" style={{ maxHeight: 540, overflow: 'auto' }}>
+              {rows.map((r) => (
+                <Card key={r.id} className={`border ${selectedId === r.id ? 'border-primary' : ''}`} role="button" onClick={() => setSelectedId(r.id)}><CardBody className="p-2 px-3">
+                  <div className="d-flex justify-content-between align-items-center"><span className="fw-semibold fs-13">{r.vo_no}</span><StatusBadge value={r.status} status_display={r.status_display} /></div>
+                  <div className="small text-truncate">{r.title}</div>
+                  <div className="small"><span className={n(r.contract_value_impact) < 0 ? 'text-danger' : 'text-success'}>{formatAmount(r.contract_value_impact || 0)}</span> · {r.time_impact_days ?? 0}d</div>
+                </CardBody></Card>
+              ))}
+            </div>
+          )}
+        </Col>
+        <Col lg={8}>
+          {!detail ? <InfoAlert variant="info" className="mb-0">Select a variation order.</InfoAlert> : (
+            <>
+              <Card className="border mb-3"><CardBody>
+                <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                  <div><div className="d-flex align-items-center gap-2"><h6 className="mb-0 fw-semibold">{detail.vo_no} · {detail.title}</h6><StatusBadge value={detail.status} status_display={detail.status_display} /></div>
+                    <div className="text-muted small">{detail.contract_no} · {detail.vo_type_display || detail.vo_type}{detail.scope_change_request && <> · <EntityLink type="cr" id={detail.scope_change_request} projectCode={detail.project} label="scope CR" /></>}</div></div>
+                  <div className="d-flex gap-1">
+                    {isDraft && can.create && <AppButton variant="soft-warning" size="sm" icon="solar:plain-broken" loading={acting} onClick={() => act(() => variationOrderApi.submit(detail.id), 'Submitted for approval.')}>Submit</AppButton>}
+                    {isDraft && can.delete && <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" loading={acting} onClick={() => act(async () => { await variationOrderApi.remove(detail.id); setSelectedId(null) }, 'VO deleted.')}>Delete</AppButton>}
+                  </div>
+                </div>
+                <Row>
+                  <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Value Impact</div><div className={`fw-bold ${n(detail.contract_value_impact) < 0 ? 'text-danger' : 'text-success'}`}>{formatAmount(detail.contract_value_impact || 0)}</div></Col>
+                  <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Time Impact</div><div className="fw-bold">{detail.time_impact_days ?? 0} days</div></Col>
+                  <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Revised Value</div><div className="fw-bold">{detail.revised_contract_value != null ? formatAmount(detail.revised_contract_value) : '—'}</div></Col>
+                  <Col md={3} xs={6} className="mb-2"><div className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.6rem' }}>Decided</div><div>{detail.decided_at ? formatDate(detail.decided_at) : '—'}</div></Col>
+                </Row>
+                {detail.description && <div className="small text-muted">{detail.description}</div>}
+                <div className="mt-2"><ApprovalSummary modelName="VariationOrder" objectId={detail.id} status={detail.status} refreshKey={refreshKey} /></div>
+              </CardBody></Card>
+
+              <Card className="border"><CardBody>
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <h6 className="mb-0 fw-semibold d-flex align-items-center gap-2"><IconifyIcon icon="solar:list-broken" className="text-primary" />VO Lines</h6>
+                  {isDraft && can.update && <AppButton variant="soft-primary" size="sm" icon="solar:add-circle-broken" onClick={lineModal.show}>Add Line</AppButton>}
+                </div>
+                {(detail.lines || []).length === 0 ? <span className="text-muted small">No lines.</span> : (
+                  <Table responsive bordered hover className="align-middle mb-0"><thead className="bg-light-subtle"><tr className="text-muted" style={{ fontSize: '0.76rem' }}><th>Action</th><th>BOQ</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Applied</th>{isDraft && <th />}</tr></thead>
+                    <tbody>{detail.lines.map((l) => (
+                      <tr key={l.id}><td className="text-capitalize small">{l.action_display || l.action}</td><td className="small">{l.boq_code || l.boq_line || (l.new_item_payload ? 'new item' : '—')}</td><td>{l.quantity ?? '—'}</td><td className="small">{l.rate != null ? formatAmount(l.rate) : '—'}</td><td>{l.amount != null ? formatAmount(l.amount) : '—'}</td><td>{l.applied ? <Badge bg="success">Yes</Badge> : '—'}</td>
+                        {isDraft && <td className="text-end"><AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => act(() => variationOrderApi.deleteLine(detail.id, l.id), 'Line removed.')} /></td>}</tr>
+                    ))}</tbody>
+                  </Table>
+                )}
+              </CardBody></Card>
+            </>
+          )}
+        </Col>
+        <CreateVoModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={(id) => load(id)} />
+        <VoLineModal show={lineModal.open} onHide={lineModal.hide} voId={detail?.id} project={detail?.project} onSaved={() => loadDetail(selectedId)} />
+      </Row>
+    </ModuleStateGuard>
   )
 }
 

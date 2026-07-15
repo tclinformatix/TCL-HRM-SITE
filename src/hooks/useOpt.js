@@ -34,7 +34,9 @@ const useOpt = (source, valueKey, labelKey) =>
           ? valueKey
           : typeof valueKey === 'string' && valueKey.includes('{')
             ? (item) => valueKey.replace(/\{([^}]+)\}/g, (_, key) => item?.[key] ?? '')
-            : (item) => item?.[valueKey]
+            : valueKey === undefined
+              ? (item) => (item && typeof item === 'object' ? (Array.isArray(item) ? item[0] : item) : item)
+              : (item) => item?.[valueKey]
     const getLabel =
       isMapSource && valueKey === undefined && labelKey === undefined
         ? (entry) => entry?.[1]
@@ -42,7 +44,9 @@ const useOpt = (source, valueKey, labelKey) =>
           ? labelKey
           : typeof labelKey === 'string' && labelKey.includes('{')
             ? (item) => labelKey.replace(/\{([^}]+)\}/g, (_, key) => item?.[key] ?? '').trim().replace(/\s*\(\s*\)$/, '')
-            : (item) => item?.[labelKey]
+            : labelKey === undefined
+              ? (item) => (item && typeof item === 'object' ? (Array.isArray(item) ? item[1] : item) : String(item).replace(/_/g, ' '))
+              : (item) => item?.[labelKey]
 
     return sourceList
       .map((item) => ({

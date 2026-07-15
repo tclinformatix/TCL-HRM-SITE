@@ -11,9 +11,10 @@ const ProjectInfoSection = ({
     isEditing,
     formData,
     onChange,
-    fetchLocation,
-    fetchManagers,
+    fields = [],
 }) => {
+    const locationField = fields.find((f) => f.label === 'Location') || {};
+    const managerField = fields.find((f) => f.label === 'Manager') || {};
 
     const editContent = (
         <Row className="g-3">
@@ -49,27 +50,34 @@ const ProjectInfoSection = ({
 
             <DetailsFormField label="Location" xl={3} lg={4} sm={6}>
                 <UniversalSearchableDropdown
-                    fetchOptions={fetchLocation}
+                    options={locationField.options || []}
+                    fetchOptions={locationField.fetchOptions}
                     value={formData?.project_location ?? ''}
                     onChange={(e) => onChange('project_location', e.target.value)}
-                    placeholder="Select Location"
+                    placeholder={locationField.placeholder || 'Select Location'}
                     showIcon={false}
-                    valueKey="id"
-                    labelKey="location_name"
+                    disabled={locationField.disabled}
+                    valueKey="value"
+                    labelKey="label"
+                    hasMore={locationField.hasMore}
+                    nextUrl={locationField.nextUrl}
                     initialLabel={data?.project_location?.location_name || undefined}
                 />
             </DetailsFormField>
 
             <DetailsFormField label="Manager" xl={3} lg={4} sm={6}>
                 <UniversalSearchableDropdown
-                    fetchOptions={fetchManagers}
+                    options={managerField.options || []}
+                    fetchOptions={managerField.fetchOptions}
                     value={formData?.manager ?? ''}
                     onChange={(e) => onChange('manager', e.target.value)}
-                    placeholder={!formData?.project_location ? 'Select location first' : 'Search manager…'}
-                    disabled={!formData?.project_location}
+                    placeholder={managerField.placeholder || 'Search manager…'}
+                    disabled={managerField.disabled}
                     showIcon={false}
-                    valueKey="employee_id"
-                    labelKey="{employee_full_name} ({employee_id})"
+                    valueKey="value"
+                    labelKey="label"
+                    hasMore={managerField.hasMore}
+                    nextUrl={managerField.nextUrl}
                     initialLabel={
                         data?.manager?.employee_id
                             ? (data.manager.employee_full_name ? `${data.manager.employee_full_name} (${data.manager.employee_id})` : String(data.manager.employee_id))
