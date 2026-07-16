@@ -25,7 +25,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
  *     </div>
  *   );
  */
-export default function useTabState(paramName = 'tab', defaultTab = '') {
+export default function useTabState(paramName = 'tab', defaultTab = '', options = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -33,9 +33,27 @@ export default function useTabState(paramName = 'tab', defaultTab = '') {
   // Get current active tab or fall back to defaultTab
   const activeTab = searchParams.get(paramName) || defaultTab;
 
+  const preserveParamsStr = options.preserveParams ? options.preserveParams.join(',') : '';
+
   const setTab = useCallback(
     (tabName) => {
-      const currentParams = new URLSearchParams(searchParams.toString());
+      const currentParams = new URLSearchParams();
+
+      if (preserveParamsStr) {
+        const toPreserve = preserveParamsStr.split(',');
+        toPreserve.forEach((param) => {
+          const val = searchParams.get(param);
+          if (val) {
+            currentParams.set(param, val);
+          }
+        });
+      } else {
+        // Copy all existing params
+        const temp = new URLSearchParams(searchParams.toString());
+        temp.forEach((val, key) => {
+          currentParams.set(key, val);
+        });
+      }
       
       if (tabName && tabName !== defaultTab) {
         currentParams.set(paramName, tabName);
@@ -53,7 +71,7 @@ export default function useTabState(paramName = 'tab', defaultTab = '') {
         router.push(nextUrl, { scroll: false });
       });
     },
-    [router, pathname, searchParams, paramName, defaultTab]
+    [router, pathname, searchParams, paramName, defaultTab, preserveParamsStr]
   );
 
   return [activeTab, setTab];
