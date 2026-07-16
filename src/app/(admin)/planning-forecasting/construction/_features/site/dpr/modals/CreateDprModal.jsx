@@ -116,7 +116,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
         Logging weather-lost hours auto-creates a Forecast weather DelayEvent on submit.
       </InfoAlert>
       <Row className="g-3">
-        <Col md={6}>
+        <Col md={8}>
           <Form.Label>Project <span className="text-danger">*</span></Form.Label>
           <UniversalSearchableDropdown
             options={options.project || []}
@@ -125,13 +125,13 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             nextUrl={nextUrlMap.project}
             value={form.project || ''}
             onChange={(e) => set('project', e.target.value)}
-            placeholder="Select project"
+            placeholder="Search and select project..."
             showIcon={false}
             valueKey="value"
             labelKey="label"
           />
         </Col>
-        <Col md={3}>
+        <Col md={4}>
           <Form.Label>Date <span className="text-danger">*</span></Form.Label>
           <Form.Control
             type="date"
@@ -139,14 +139,15 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             onChange={(e) => set('report_date', e.target.value)}
           />
         </Col>
-        <Col md={3}>
+        <Col md={12}>
           <Form.Label>Location</Form.Label>
           <Form.Control
             value={form.location_ref || ''}
             onChange={(e) => set('location_ref', e.target.value)}
+            placeholder="e.g. Sector A, Block 3"
           />
         </Col>
-        <Col md={4}>
+        <Col md={6}>
           <Form.Label>Weather</Form.Label>
           <Form.Select
             value={form.weather || 'clear'}
@@ -159,14 +160,15 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             ))}
           </Form.Select>
         </Col>
-        <Col md={4}>
+        <Col md={6}>
           <Form.Label>Weather Lost Hours</Form.Label>
           <Form.Control
             type="number"
-            step="0.1"
+            step="0.001"
             min="0"
             value={form.weather_lost_hours || ''}
             onChange={(e) => set('weather_lost_hours', e.target.value)}
+            placeholder="0.000"
           />
         </Col>
         <Col md={12}>
@@ -176,6 +178,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             rows={2}
             value={form.summary || ''}
             onChange={(e) => set('summary', e.target.value)}
+            placeholder="Enter daily progress summary..."
           />
         </Col>
         <Col md={12}>
@@ -185,6 +188,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             rows={2}
             value={form.issues || ''}
             onChange={(e) => set('issues', e.target.value)}
+            placeholder="Enter issues, delays or blockages..."
           />
         </Col>
       </Row>
