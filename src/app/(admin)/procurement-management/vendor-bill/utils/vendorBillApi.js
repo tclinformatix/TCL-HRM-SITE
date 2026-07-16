@@ -34,8 +34,16 @@ const buildQuery = (params = {}) => {
 };
 
 const get = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError);
-const post = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
-const put = (url, body) => fetch(url, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(body || {}) }).then(handleApiError);
+const post = (url, body) => fetch(url, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(body || {}),
+}).then(handleApiError);
+const put = (url, body) => fetch(url, {
+    method: 'PUT',
+    headers: getHeaders(),
+    body: JSON.stringify(body || {}),
+}).then(handleApiError);
 
 // ====================================================================
 // Vendor Bill API — the AP *creation* document (three-way match GRN→PO→Bill,
@@ -46,10 +54,17 @@ const put = (url, body) => fetch(url, { method: 'PUT', headers: getHeaders(), bo
 // ====================================================================
 export const vendorBillApi = {
     bills: {
-        fetch: ({ status, matchStatus, supplier, purchaseOrder, dateFrom, dateTo, page, pageSize } = {}) =>
+        fetch: ({ status, matchStatus, supplier, purchaseOrder, dateFrom, dateTo, search, page, pageSize } = {}) =>
             get(`${VB}/vendor-bill/fetch/?${buildQuery({
-                status, match_status: matchStatus, supplier, purchase_order: purchaseOrder,
-                date_from: dateFrom, date_to: dateTo, page, page_size: pageSize,
+                status,
+                match_status: matchStatus,
+                supplier,
+                purchase_order: purchaseOrder,
+                date_from: dateFrom,
+                date_to: dateTo,
+                search,
+                page,
+                page_size: pageSize,
             })}`),
         detail: (id) => get(`${VB}/vendor-bill/${id}/detail/`),
         create: (data) => post(`${VB}/vendor-bill/create/`, data),
@@ -58,9 +73,15 @@ export const vendorBillApi = {
 
         // GRN lines available to bill (three-way match source)
         billableGrns: ({ supplier, purchaseOrder } = {}) =>
-            get(`${VB}/vendor-bill/billable-grns/?${buildQuery({ supplier, purchase_order: purchaseOrder })}`),
+            get(`${VB}/vendor-bill/billable-grns/?${buildQuery({
+                supplier,
+                purchase_order: purchaseOrder,
+            })}`),
         billableLandedGrns: ({ supplier, purchaseOrder } = {}) =>
-            get(`${VB}/vendor-bill/billable-landed-grns/?${buildQuery({ supplier, purchase_order: purchaseOrder })}`),
+            get(`${VB}/vendor-bill/billable-landed-grns/?${buildQuery({
+                supplier,
+                purchase_order: purchaseOrder,
+            })}`),
 
         // lifecycle
         submitApproval: (id) => post(`${VB}/vendor-bill/${id}/submit-approval/`),
@@ -73,5 +94,13 @@ export const vendorBillApi = {
         suppliers: (company) => get(`${API_BASE_URL}/api/supplier-management/supplier/dropdown/?${buildQuery({ company_id: company })}`),
     },
 
-    _http: { get, post, put, buildQuery, getHeaders, VB, API_BASE_URL },
+    _http: {
+        get,
+        post,
+        put,
+        buildQuery,
+        getHeaders,
+        VB,
+        API_BASE_URL,
+    },
 };
