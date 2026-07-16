@@ -5,16 +5,37 @@ import formatDate from '@/utils/formatDate'
 const n = (v) => Number(v) || 0
 
 export const useMaterialsTableConfig = ({
+  onView,
+  onEdit,
   onDelete,
   onHistory,
+  optionMaps = {},
   can,
 }) => {
   const columns = useMemo(() => [
     {
-      key: 'material_issue_ref',
-      label: 'Issue Ref',
+      key: 'item_ref',
+      label: 'Item / Issue Ref',
+      underlineOnHover: true,
       whiteSpace: 'normal',
-      render: (v, r) => <span className="fw-semibold font-monospace fs-13">{r.item_ref || v || '—'}</span>,
+      render: (v, r) => (
+        <div className="d-flex flex-column">
+          <span className="fw-semibold text-primary">{v || '—'}</span>
+          {r.material_issue_ref && (
+            <span className="text-muted font-monospace fs-11">{r.material_issue_ref}</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'package',
+      label: 'Package',
+      render: (v) => optionMaps.package?.[v] || v || '—',
+    },
+    {
+      key: 'subcontractor',
+      label: 'Subcontractor',
+      render: (v) => optionMaps.subcontractor?.[v] || v || '—',
     },
     {
       key: 'issued_qty',
@@ -45,9 +66,18 @@ export const useMaterialsTableConfig = ({
       label: 'Date',
       render: (v) => (v ? formatDate(v) : '—'),
     },
-  ], [])
+  ], [optionMaps])
 
   const actions = useMemo(() => [
+    {
+      key: 'view',
+      onClick: onView,
+    },
+    {
+      key: 'edit',
+      visibleWhen: () => can.update,
+      onClick: onEdit,
+    },
     {
       key: 'delete',
       visibleWhen: () => can.delete,
@@ -58,7 +88,7 @@ export const useMaterialsTableConfig = ({
       onClick: onHistory,
       visibleWhen: () => can.auditView,
     },
-  ], [onDelete, onHistory, can])
+  ], [onView, onEdit, onDelete, onHistory, can])
 
   return {
     columns,
@@ -67,3 +97,4 @@ export const useMaterialsTableConfig = ({
 }
 
 export default useMaterialsTableConfig
+
