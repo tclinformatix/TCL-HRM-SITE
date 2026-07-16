@@ -61,7 +61,7 @@ const WorkOrdersTab = ({ companyId }) => {
     },
     issued_to_type: {
       apiKey: 'static',
-      responseKey: 'issued_to_type',
+      responseKey: 'issued_to_choices',
       queryParamKey: 'issued_to_type',
       label: 'Issued To Type',
       valueKey: 'id',
