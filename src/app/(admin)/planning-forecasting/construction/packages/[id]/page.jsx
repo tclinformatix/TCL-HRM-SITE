@@ -31,7 +31,7 @@ export default function SubcontractPackageDetailPage() {
   const searchParams = useSearchParams()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
+  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-packages')
 
   const [detail, setDetail] = useState(null)
   const [lines, setLines] = useState([])
@@ -288,13 +288,15 @@ export default function SubcontractPackageDetailPage() {
     lineHistoryModal.show()
   }
 
-  const isDraft = detail?.status === 'draft'
+  const canEdit = can.update && !!detail?.can_edit
+  const canDelete = can.delete && !!detail?.can_delete
+  const canAward = can.update && !!detail?.can_award
 
   const { columns: lineColumns, actions: lineActions } = usePackageLinesTableConfig({
     onHistory: (line) => handleLineHistory(line),
     onEdit: (line) => handleEditLine(line),
     onDelete: (line) => handleDeleteLine(line.id),
-    isDraft,
+    canEdit,
     can,
   })
 
@@ -349,11 +351,11 @@ export default function SubcontractPackageDetailPage() {
               onDelete={() => subcontractPackageApi.remove(id)}
               onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=subcontracts&sub_tab=packages${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => subcontractPackageApi.getHistory(id)}
-              canUpdate={can.update && detail.status === 'draft'}
-              canDelete={can.delete && detail.status === 'draft'}
+              canUpdate={canEdit}
+              canDelete={canDelete}
               enableWorkflow={false}
               extraActions={
-                detail.status === 'draft' && can.update && (
+                canAward && (
                   <AppButton
                     variant="soft-success"
                     size="sm"
@@ -503,7 +505,7 @@ export default function SubcontractPackageDetailPage() {
                         setLinePage(page)
                       }}
                       headerActions={
-                        isDraft && can.update && (
+                        canEdit && (
                           <AppButton
                             variant="soft-primary"
                             size="sm"

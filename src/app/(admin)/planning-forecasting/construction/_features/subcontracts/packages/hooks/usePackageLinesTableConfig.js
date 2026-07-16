@@ -7,7 +7,7 @@ export const usePackageLinesTableConfig = ({
   onHistory,
   onEdit,
   onDelete,
-  isDraft,
+  canEdit,
   can,
 }) => {
   const columns = useMemo(() => [
@@ -72,19 +72,19 @@ export const usePackageLinesTableConfig = ({
     {
       key: 'edit',
       onClick: onEdit,
-      visibleWhen: () => isDraft && can.update,
+      visibleWhen: () => canEdit,
     },
     {
       key: 'delete',
       onClick: onDelete,
-      visibleWhen: () => isDraft && can.update,
+      visibleWhen: () => canEdit,
     },
     {
       key: 'history',
       onClick: onHistory,
       visibleWhen: () => can.auditView,
     },
-  ], [onHistory, onEdit, onDelete, isDraft, can])
+  ], [onHistory, onEdit, onDelete, canEdit, can])
 
   return {
     columns,
