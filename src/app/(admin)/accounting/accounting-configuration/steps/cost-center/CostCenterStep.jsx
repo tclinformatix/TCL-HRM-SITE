@@ -3,7 +3,10 @@ import { Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import DataTablePanel from '../../shared/DataTablePanel';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { useModal } from '@/hooks/useModalView';
 import CostCenterModal from './CostCenterModal';
 import CostCenterTypeModal from './CostCenterTypeModal';
 import { costCenterApi } from '../../utils/costCenterApi';
@@ -26,6 +29,8 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [showDelete, setShowDelete] = useState(false);
     const [toDelete, setToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
+
+    const historyModal = useModal();
 
     const fetchData = async () => {
         if (!companyId) return;
@@ -101,58 +106,64 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         }
     };
 
+    const can = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
+
     const columns = [
-        { key: 'cost_center_name', header: 'Name', render: (r) => <strong>{r.cost_center_name}</strong> },
-        { key: 'short_name', header: 'Short', render: (r) => r.short_name || '—' },
+        { key: 'cost_center_name', label: 'Name', render: (_, r) => <strong>{r.cost_center_name}</strong> },
+        { key: 'short_name', label: 'Short', render: (_, r) => r.short_name || '—' },
         {
-            key: 'cost_center_type_name', header: 'Type',
-            render: (r) => r.cost_center_type_name ? <Badge bg="info">{r.cost_center_type_name}</Badge> : '—',
+            key: 'cost_center_type_name',
+            label: 'Type',
+            render: (_, r) => r.cost_center_type_name ? <Badge bg="info">{r.cost_center_type_name}</Badge> : '—',
         },
         {
-            key: 'is_active', header: 'Status',
-            render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            key: 'is_active',
+            label: 'Status',
+            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
-        {
-            key: 'actions', header: 'Actions', style: { width: 110 },
-            render: (r) => (
-                <div className="d-flex gap-1">
-                    {uiPermissions.canUpdate && (
-                        <AppButton variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
-                            <IconifyIcon icon="solar:pen-2-broken" />
-                        </AppButton>
-                    )}
-                    {uiPermissions.canDelete && (
-                        <AppButton variant="soft-danger" size="sm" title="Delete"
-                            onClick={() => { setToDelete(r); setDeleteError(''); setShowDelete(true); }}>
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </AppButton>
-                    )}
-                </div>
-            ),
-        },
+    ];
+
+    const actions = [
+        { key: 'edit', onClick: openEdit },
+        { key: 'delete', onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); } },
     ];
 
     return (
         <>
-            <DataTablePanel
-                loading={loading}
-                items={filtered}
+            <SmartTableSection
+                label="Cost Centers"
+                titleIcon="solar:pie-chart-2-broken"
+                company={companyId}
+                data={filtered}
                 columns={columns}
-                search={search}
-                onSearch={setSearch}
+                actions={actions}
+                can={can}
+                tableLoading={loading}
+                searchText={search}
+                onSearchChange={setSearch}
                 searchPlaceholder="Search by name, short name or type…"
-                canCreate={uiPermissions.canCreate}
-                onCreate={openCreate}
-                createLabel="Add Cost Center"
-                emptyIcon="solar:pie-chart-2-broken"
-                emptyTitle="No cost centers"
-                emptySubtitle="Cost centers tag every journal line and cheque for profitability analysis."
-                footerNote={`Showing ${filtered.length} of ${items.length} cost centers`}
-                rightActions={
-                    <AppButton variant="soft-secondary" onClick={() => setShowTypes(true)}>
-                        <IconifyIcon icon="solar:tag-broken" className="" />
-                        Types
-                    </AppButton>
+                pagination={{ currentPage: 1, totalPage: 1, totalRecords: filtered.length }}
+                pageSize={filtered.length || 20}
+                emptyText="No cost centers yet. Cost centers tag every journal line and cheque for profitability analysis."
+                headerActions={
+                    <div className="d-flex gap-2">
+                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
+                        <AppButton variant="soft-secondary" size="sm" onClick={() => setShowTypes(true)}>
+                            <IconifyIcon icon="solar:tag-broken" className="me-1" />Types
+                        </AppButton>
+                        {uiPermissions.canCreate && (
+                            <AppButton variant="primary" size="sm" onClick={openCreate}>
+                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Cost Center
+                            </AppButton>
+                        )}
+                    </div>
                 }
             />
 
@@ -186,6 +197,12 @@ const CostCenterStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 itemName={toDelete ? toDelete.cost_center_name : ''}
                 submitting={submitting}
                 error={deleteError}
+            />
+
+            <HistoryViewModal
+                show={historyModal.open}
+                onHide={historyModal.hide}
+                fetchData={costCenterApi.getModelHistory}
             />
         </>
     );

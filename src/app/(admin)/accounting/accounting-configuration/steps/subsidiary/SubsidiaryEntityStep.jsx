@@ -3,7 +3,10 @@ import { Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import DataTablePanel from '../../shared/DataTablePanel';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { useModal } from '@/hooks/useModalView';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
@@ -37,6 +40,8 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     const [showDelete, setShowDelete] = useState(false);
     const [toDelete, setToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
+
+    const historyModal = useModal();
 
     const fetchData = async () => {
         if (!companyId) return;
@@ -125,57 +130,69 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
         }
     };
 
+    const can = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
+
     const columns = [
         {
-            key: 'entity_type', header: 'Type',
-            render: (r) => <Badge bg={TYPE_BADGE[r.entity_type] || 'secondary'}>{r.entity_type_display || typeLabel(r.entity_type)}</Badge>,
+            key: 'entity_type',
+            label: 'Type',
+            render: (_, r) => <Badge bg={TYPE_BADGE[r.entity_type] || 'secondary'}>{r.entity_type_display || typeLabel(r.entity_type)}</Badge>,
         },
-        { key: 'code', header: 'Code' },
-        { key: 'display_name', header: 'Name', render: (r) => <span className="fw-medium">{r.display_name}</span> },
+        { key: 'code', label: 'Code' },
+        { key: 'display_name', label: 'Name', render: (_, r) => <span className="fw-medium">{r.display_name}</span> },
         {
-            key: 'is_active', header: 'Status',
-            render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            key: 'is_active',
+            label: 'Status',
+            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
+    ];
+
+    const actions = [
+        { key: 'edit', onClick: openEdit },
         {
-            key: 'actions', header: 'Actions', style: { width: 110 },
-            render: (r) => (
-                <div className="d-flex gap-1">
-                    {uiPermissions.canUpdate && (
-                        <AppButton variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
-                            <IconifyIcon icon="solar:pen-2-broken" />
-                        </AppButton>
-                    )}
-                    {uiPermissions.canDelete && r.is_active && (
-                        <AppButton variant="soft-danger" size="sm" title="Deactivate"
-                            onClick={() => { setToDelete(r); setDeleteError(''); setShowDelete(true); }}>
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </AppButton>
-                    )}
-                </div>
-            ),
+            key: 'delete',
+            title: 'Deactivate',
+            visibleWhen: (r) => !!r.is_active,
+            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
         },
     ];
 
     return (
         <>
-            <DataTablePanel
-                loading={loading}
-                items={filtered}
+            <SmartTableSection
+                label="Subsidiary Entities"
+                titleIcon="solar:users-group-rounded-broken"
+                company={companyId}
+                data={filtered}
                 columns={columns}
-                search={search}
-                onSearch={setSearch}
+                actions={actions}
+                can={can}
+                tableLoading={loading}
+                searchText={search}
+                onSearchChange={setSearch}
                 searchPlaceholder="Search by code, name or type…"
-                canCreate={uiPermissions.canCreate}
-                onCreate={openCreate}
-                createLabel="Add Entity"
-                emptyIcon="solar:users-group-rounded-broken"
-                emptyTitle="No subsidiary entities"
-                emptySubtitle="Suppliers/customers register automatically; add manual entries here when needed."
-                footerNote={`Showing ${filtered.length} of ${pagination.totalRecords} entities`}
                 pagination={pagination}
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
+                emptyText="No subsidiary entities yet. Suppliers/customers register automatically; add manual entries here when needed."
+                headerActions={
+                    <div className="d-flex gap-2">
+                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
+                        {uiPermissions.canCreate && (
+                            <AppButton variant="primary" size="sm" onClick={openCreate}>
+                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Entity
+                            </AppButton>
+                        )}
+                    </div>
+                }
             />
 
             <SubsidiaryEntityModal
@@ -198,6 +215,12 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 itemName={toDelete ? `${toDelete.code} - ${toDelete.display_name}` : ''}
                 submitting={submitting}
                 error={deleteError}
+            />
+
+            <HistoryViewModal
+                show={historyModal.open}
+                onHide={historyModal.hide}
+                fetchData={subsidiaryEntityApi.getModelHistory}
             />
         </>
     );

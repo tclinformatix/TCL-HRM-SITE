@@ -63,4 +63,10 @@ export const taxCodeApi = {
         const response = await fetch(url, { method: 'DELETE', headers: getHeaders() });
         return handleApiError(response);
     },
+
+    getModelHistory: async () => {
+        const url = `${API_BASE_URL}/api/accounting/tax-codes/model-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };

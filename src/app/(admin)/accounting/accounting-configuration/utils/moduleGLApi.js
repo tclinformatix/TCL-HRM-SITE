@@ -21,21 +21,9 @@ const handleApiError = async (response) => {
     return response.json();
 };
 
-// ---- Procurement (GR-IR) config: company resolved from the user session ----
-export const procurementConfigApi = {
-    get: async () => {
-        const res = await fetch(`${API_BASE_URL}/api/procurement/accounting-config/fetch/`, { headers: getHeaders() });
-        return handleApiError(res);
-    },
-    setup: async (data) => {
-        const res = await fetch(`${API_BASE_URL}/api/procurement/accounting-config/setup/`, {
-            method: 'POST',
-            headers: getHeaders(),
-            body: JSON.stringify(data),
-        });
-        return handleApiError(res);
-    },
-};
+// NOTE: The hub's Procurement GL wiring now uses the company-scoped
+// `procurement-accounting-config` module API (see ProcurementConfigPanel), not the
+// old session-scoped `/api/procurement/accounting-config/` endpoint.
 
 // ---- Treasury config: company scoped via ?company= ----
 export const treasuryConfigApi = {
@@ -63,23 +51,28 @@ export const treasuryConfigApi = {
     },
 };
 
-// ---- Asset Category GL configs (per category) ----
+// ---- Asset Category GL configs (per category): company scoped via ?company= ----
 export const assetGLConfigApi = {
-    getConfigs: async (search = '') => {
-        const q = search ? `?search=${encodeURIComponent(search)}` : '';
+    getConfigs: async (companyId, search = '') => {
+        const params = new URLSearchParams();
+        if (companyId) params.set('company', companyId);
+        if (search) params.set('search', search);
+        const q = params.toString() ? `?${params.toString()}` : '';
         const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/fetch-configs/${q}`, { headers: getHeaders() });
         return handleApiError(res);
     },
-    create: async (data) => {
-        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/create-config/`, {
+    create: async (data, companyId) => {
+        const q = companyId ? `?company=${companyId}` : '';
+        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/create-config/${q}`, {
             method: 'POST',
             headers: getHeaders(),
-            body: JSON.stringify(data),
+            body: JSON.stringify({ ...data, company: companyId }),
         });
         return handleApiError(res);
     },
-    update: async (id, data) => {
-        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/${id}/update-config/`, {
+    update: async (id, data, companyId) => {
+        const q = companyId ? `?company=${companyId}` : '';
+        const res = await fetch(`${API_BASE_URL}/api/accounting/gl-config/${id}/update-config/${q}`, {
             method: 'PUT',
             headers: getHeaders(),
             body: JSON.stringify(data),

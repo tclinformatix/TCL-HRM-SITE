@@ -3,16 +3,17 @@ import { Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import DataTablePanel from '../../shared/DataTablePanel';
+import HistoryViewModal from '@/components/modals/HistoryViewModal';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { useModal } from '@/hooks/useModalView';
 import SubLedgerPolicyModal from './SubLedgerPolicyModal';
 import { subLedgerApi, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
 import { toArray } from '../../shared/normalize';
-import { accountApi } from '../../../chart-of-accounts/utils/accountApi';
 
 const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [loading, setLoading] = useState(true);
     const [items, setItems] = useState([]);
-    const [accounts, setAccounts] = useState([]);
     const [search, setSearch] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -30,14 +31,13 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
     const [toDelete, setToDelete] = useState(null);
     const [deleteError, setDeleteError] = useState('');
 
+    const historyModal = useModal();
+
     const fetchData = async () => {
         if (!companyId) return;
         try {
             setLoading(true);
-            const [policiesRes, accsRes] = await Promise.all([
-                subLedgerApi.getAll(companyId, pageSize, page),
-                accountApi.getAll(companyId).catch(() => []),
-            ]);
+            const policiesRes = await subLedgerApi.getAll(companyId, pageSize, page);
             const policies = policiesRes?.results || [];
             setItems(toArray(policies));
             setPagination({
@@ -45,7 +45,6 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 totalPage: policiesRes?.total_pages || 1,
                 totalRecords: policiesRes?.count || 0
             });
-            setAccounts(toArray(accsRes).filter((a) => a.is_active !== false));
         } catch (e) {
             showAlert(`Failed to load sub-ledger policies: ${e.message}`, 'danger');
         } finally {
@@ -64,8 +63,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
 
     const accountLabel = (row) => {
         if (row.account_code || row.account_name) return `${row.account_code || ''}${row.account_code ? ' — ' : ''}${row.account_name || ''}`;
-        const a = accounts.find((x) => String(x.id) === String(row.account));
-        return a ? `${a.code || ''}${a.code ? ' — ' : ''}${a.name}` : `Account #${row.account}`;
+        return `Account #${row.account}`;
     };
 
     const filtered = useMemo(() => {
@@ -73,7 +71,7 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         if (!q) return items;
         return items.filter((p) => accountLabel(p).toLowerCase().includes(q) || p.strictness?.toLowerCase().includes(q));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [items, search, accounts]);
+    }, [items, search]);
 
     const openCreate = () => {
         if (!uiPermissions.canCreate) return showAlert('You do not have permission to create policies', 'warning');
@@ -120,15 +118,26 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         }
     };
 
+    const can = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
+
     const columns = [
-        { key: 'account', header: 'Control Account', render: (r) => <span className="fw-medium">{accountLabel(r)}</span> },
+        { key: 'account', label: 'Control Account', render: (_, r) => <span className="fw-medium">{accountLabel(r)}</span> },
         {
-            key: 'strictness', header: 'Strictness',
-            render: (r) => <Badge bg={r.strictness === 'REQUIRED' ? 'danger' : 'info'}>{r.strictness}</Badge>,
+            key: 'strictness',
+            label: 'Strictness',
+            render: (_, r) => <Badge bg={r.strictness === 'REQUIRED' ? 'danger' : 'info'}>{r.strictness}</Badge>,
         },
         {
-            key: 'allowed', header: 'Allowed Tags',
-            render: (r) => {
+            key: 'allowed',
+            label: 'Allowed Tags',
+            render: (_, r) => {
                 const allowed = SUBLEDGER_ENTITY_FLAGS.filter((f) => r[f.key]);
                 if (!allowed.length) return <span className="text-muted">—</span>;
                 return (
@@ -139,56 +148,58 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
             },
         },
         {
-            key: 'is_active', header: 'Status',
-            render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
+            key: 'is_active',
+            label: 'Status',
+            render: (_, r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
         },
+    ];
+
+    const actions = [
+        { key: 'edit', onClick: openEdit },
         {
-            key: 'actions', header: 'Actions', style: { width: 110 },
-            render: (r) => (
-                <div className="d-flex gap-1">
-                    {uiPermissions.canUpdate && (
-                        <AppButton variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
-                            <IconifyIcon icon="solar:pen-2-broken" />
-                        </AppButton>
-                    )}
-                    {uiPermissions.canDelete && r.is_active && (
-                        <AppButton variant="soft-danger" size="sm" title="Deactivate"
-                            onClick={() => { setToDelete(r); setDeleteError(''); setShowDelete(true); }}>
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </AppButton>
-                    )}
-                </div>
-            ),
+            key: 'delete',
+            title: 'Deactivate',
+            visibleWhen: (r) => !!r.is_active,
+            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
         },
     ];
 
     return (
         <>
-            <DataTablePanel
-                loading={loading}
-                items={filtered}
+            <SmartTableSection
+                label="Sub-ledger Policies"
+                titleIcon="solar:shield-check-broken"
+                company={companyId}
+                data={filtered}
                 columns={columns}
-                search={search}
-                onSearch={setSearch}
+                actions={actions}
+                can={can}
+                tableLoading={loading}
+                searchText={search}
+                onSearchChange={setSearch}
                 searchPlaceholder="Search by account or strictness…"
-                canCreate={uiPermissions.canCreate}
-                onCreate={openCreate}
-                createLabel="Add Policy"
-                emptyIcon="solar:shield-check-broken"
-                emptyTitle="No sub-ledger policies"
-                emptySubtitle="Define which control accounts must be tagged with a supplier, customer, etc."
-                footerNote={`Showing ${filtered.length} of ${pagination.totalRecords} policies`}
                 pagination={pagination}
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
+                emptyText="No sub-ledger policies yet. Define which control accounts must be tagged with a supplier, customer, etc."
+                headerActions={
+                    <div className="d-flex gap-2">
+                        <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />
+                        {uiPermissions.canCreate && (
+                            <AppButton variant="primary" size="sm" onClick={openCreate}>
+                                <IconifyIcon icon="solar:plus-broken" className="me-1" />Add Policy
+                            </AppButton>
+                        )}
+                    </div>
+                }
             />
 
             <SubLedgerPolicyModal
                 show={showModal}
                 mode={modalMode}
                 policy={selected}
-                accounts={accounts}
+                companyId={companyId}
                 onHide={() => setShowModal(false)}
                 onSave={handleSave}
                 submitting={submitting}
@@ -204,6 +215,12 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
                 itemName={toDelete ? accountLabel(toDelete) : ''}
                 submitting={submitting}
                 error={deleteError}
+            />
+
+            <HistoryViewModal
+                show={historyModal.open}
+                onHide={historyModal.hide}
+                fetchData={subLedgerApi.getModelHistory}
             />
         </>
     );
