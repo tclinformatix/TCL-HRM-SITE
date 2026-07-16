@@ -13,7 +13,6 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  const [weatherChoices, setWeatherChoices] = useState([])
 
   const {
     options,
@@ -33,6 +32,13 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
+    weather: {
+      dependsOn: 'company',
+      apiKey: 'static',
+      responseKey: 'weather_choice',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
   }, {
     syncUrl: false,
   })
@@ -46,26 +52,6 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
       })
     }
   }, [show])
-
-  useEffect(() => {
-    if (!show || !companyId) return
-    dprApi.getUtils({
-      company_id: companyId,
-      static: 'true',
-    })
-      .then((data) => {
-        const weatherData = data?.weather_choice || {}
-        setWeatherChoices(
-          Object.entries(weatherData).map(([k, v]) => ({
-            value: k,
-            label: v,
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error(err)
-      })
-  }, [show, companyId])
 
   const set = (k, v) => setForm((f) => ({
     ...f,
@@ -153,7 +139,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             value={form.weather || 'clear'}
             onChange={(e) => set('weather', e.target.value)}
           >
-            {weatherChoices.map((w) => (
+            {(options.weather || []).map((w) => (
               <option key={w.value} value={w.value}>
                 {w.label}
               </option>

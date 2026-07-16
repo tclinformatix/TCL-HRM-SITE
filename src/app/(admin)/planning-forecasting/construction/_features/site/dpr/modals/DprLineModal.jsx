@@ -9,25 +9,6 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { dprApi } from '../../utils/siteApi'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
-const LINE_TYPES = [
-  {
-    value: 'labour',
-    label: 'Labour',
-  },
-  {
-    value: 'equipment',
-    label: 'Equipment',
-  },
-  {
-    value: 'work_done',
-    label: 'Work Done',
-  },
-  {
-    value: 'material',
-    label: 'Material',
-  },
-]
-
 const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }) => {
   const [form, setForm] = useState({
     line_type: 'work_done',
@@ -39,7 +20,6 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
     remarks: '',
   })
   const [submitting, setSubmitting] = useState(false)
-
   const {
     options,
     fetchers,
@@ -59,6 +39,13 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
       queryParamKey: 'project_code',
       valueKey: 'id',
       labelKey: (item) => `${item.code} — ${item.item_name}`,
+    },
+    line_type: {
+      dependsOn: 'company',
+      apiKey: 'static',
+      responseKey: 'line_type_choice',
+      valueKey: 'id',
+      labelKey: 'name',
     },
   }, {
     syncUrl: false,
@@ -146,7 +133,7 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
         <Col md={6}>
           <Form.Label>Line Type <span className="text-danger">*</span></Form.Label>
           <UniversalSearchableDropdown
-            options={LINE_TYPES}
+            options={options.line_type || []}
             value={form.line_type}
             onChange={(e) => set('line_type', e.target.value)}
             placeholder="Select Line Type"
