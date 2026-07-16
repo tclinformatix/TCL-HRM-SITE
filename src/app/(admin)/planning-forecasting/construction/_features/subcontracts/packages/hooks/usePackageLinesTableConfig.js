@@ -33,7 +33,7 @@ export const usePackageLinesTableConfig = ({
       key: 'unit',
       label: 'Unit',
       align: 'center',
-      render: (v) => v || '—',
+      render: (v, r) => r.unit_symbol || v || '—',
     },
     {
       key: 'sub_rate',

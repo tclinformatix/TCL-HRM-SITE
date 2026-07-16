@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
-import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
-import { subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
+import { subcontractPackageApi } from '../../../../utils/constructionApi'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 import ModalFooter from '@/components/ui/ModalFooter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -29,12 +28,24 @@ const PackageLineModal = ({ show, onHide, packageId, project, companyId, line, o
       value: companyId || '',
       queryParamKey: 'company_id',
     },
+    project: {
+      value: project || '',
+      queryParamKey: 'project_code',
+    },
     uom: {
       dependsOn: 'company',
       apiKey: 'uom',
       queryParamKey: 'company_id',
-      valueKey: 'symbol',
+      valueKey: 'id',
       labelKey: (item) => `${item.name} (${item.symbol})`,
+    },
+    boq_line: {
+      dependsOn: 'project',
+      optionalDependsOn: 'company',
+      apiKey: 'boq_line',
+      queryParamKey: 'project_code',
+      valueKey: 'id',
+      labelKey: (item) => `${item.code} — ${item.item_name}`,
     },
   }, {
     syncUrl: false,
@@ -137,14 +148,16 @@ const PackageLineModal = ({ show, onHide, packageId, project, companyId, line, o
               />
             </Col>
             <Col md={12}>
-              <LookupSelect
-                label="Link BOQ Line (optional)"
-                fetcher={project ? () => lookupApi.boqLines(project) : null}
-                fetchKey={`boq-${project}-${show}`}
-                value={form.boq_line}
-                onChange={(v) => set('boq_line', v)}
-                placeholder="Select BOQ line"
-                disabledHint="No project on package"
+              <Form.Label>Link BOQ Line (optional)</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.boq_line || []}
+                value={form.boq_line || ''}
+                onChange={(e) => set('boq_line', e.target.value)}
+                placeholder={project ? "Select BOQ line" : "No project on package"}
+                disabled={!project}
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={4}>

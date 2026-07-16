@@ -173,7 +173,7 @@ export default function SubcontractPackageDetailPage() {
     options,
   } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
     company: {
-      value: detail?.company || '',
+      value: (isEditing && detail?.company) ? detail.company : '',
       queryParamKey: 'company_id',
     },
     currency: {
@@ -182,6 +182,11 @@ export default function SubcontractPackageDetailPage() {
       queryParamKey: 'company_id',
       valueKey: 'id',
       labelKey: (item) => `${item.currency_name} (${item.currency_code})`,
+    },
+    execution_mode: {
+      dependsOn: 'company',
+      apiKey: 'execution_mode',
+      queryParamKey: 'company_id',
     },
   }, {
     syncUrl: false,
@@ -300,21 +305,6 @@ export default function SubcontractPackageDetailPage() {
     can,
   })
 
-  const executionModeChoices = [
-    {
-      value: 'subcontract',
-      label: 'Subcontract',
-    },
-    {
-      value: 'self',
-      label: 'Self-execution',
-    },
-  ]
-
-  const executionModeLabels = {
-    subcontract: 'Subcontract',
-    self: 'Self-execution',
-  }
 
   return (
     <PageAccessGuard featureName="construction-subcontracts" requiredAction="view">
@@ -387,7 +377,7 @@ export default function SubcontractPackageDetailPage() {
                         />
                         <DetailsFormField label="Execution Mode" xl={3} lg={4} sm={6}>
                           <UniversalSearchableDropdown
-                            options={executionModeChoices}
+                            options={options.execution_mode || []}
                             value={formData.execution_mode}
                             onChange={(e) => handleFormChange('execution_mode', e.target.value)}
                             placeholder="Select Mode"
@@ -463,7 +453,7 @@ export default function SubcontractPackageDetailPage() {
                   <DetailsField label="Package Number" value={detail.package_no} fontMonospace />
                   <DetailsField label="Title" value={detail.title} />
                   <DetailsField label="Project Code" value={detail.project_code} fontMonospace />
-                  <DetailsField label="Execution Mode" value={executionModeLabels[detail.execution_mode] || detail.execution_mode_display || detail.execution_mode} />
+                  <DetailsField label="Execution Mode" value={detail.execution_mode_display || detail.execution_mode || '—'} />
                   {detail.execution_mode === 'subcontract' && (
                     <DetailsField label="Subcontractor" value={detail.subcontractor_code || detail.subcontractor || '—'} />
                   )}
