@@ -33,9 +33,13 @@ export const materialReconciliationApi = {
 
 export const equipmentLogApi = {
   list: (filters = {}) => GET(`${C}/equipment-logs/fetch/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${C}/equipment-logs/utils/${qs(filters)}`),
+  get: (id) => GET(`${C}/equipment-logs/${id}/get/`),
   create: (data) => POST(`${C}/equipment-logs/create/`, data),
   update: (id, data) => PATCH(`${C}/equipment-logs/${id}/update/`, data),
   remove: (id) => DELETE(`${C}/equipment-logs/${id}/delete/`),
+  getHistory: (id) => GET(`${C}/equipment-logs/${id}/get-history/`),
+  getModelHistory: (filters = {}) => GET(`${C}/equipment-logs/get-model-history/${qs(filters)}`),
 }
 
 export const dprApi = {

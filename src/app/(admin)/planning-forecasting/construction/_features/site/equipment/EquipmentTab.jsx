@@ -1,108 +1,176 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table, Col, Row, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useCallback, useMemo, useState } from 'react'
+import { Badge } from 'react-bootstrap'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { planningCommonApi } from '../../../../_shared/planningApi'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+
+// Sub-components, hooks & modals
+import EquipmentFilters from './components/EquipmentFilters'
+import useEquipmentTableConfig from './hooks/useEquipmentTableConfig'
+import EquipmentModal from './modals/EquipmentModal'
+import ViewEquipmentModal from './modals/ViewEquipmentModal'
 import { equipmentLogApi } from '../utils/siteApi'
-import CreateEquipmentModal from './modals/CreateEquipmentModal'
 
 const EquipmentTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
-  const [projectOptions, setProjectOptions] = useState([])
-  const [project, setProject] = useState('')
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const createModal = useModal()
+  const { loading: permissionsLoading, can } = useModulePermissions('site-equipment')
 
-  useEffect(() => {
-    if (!companyId) return
-    planningCommonApi.getUtils(companyId)
-      .then((data) => {
-        const projects = data?.projects || []
-        setProjectOptions(
-          projects.map((p) => ({
-            value: p.project_code,
-            label: `${p.project_name} (${p.project_code})`
-          }))
-        )
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    appliedFilters,
+    options,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useDependencyDropdowns(equipmentLogApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      responseKey: 'projects',
+      queryParamKey: 'project_code',
+      label: 'Project',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+    // Resource options to resolve IDs to display names in list table
+    resource: {
+      dependsOn: 'company',
+      apiKey: 'resource',
+      valueKey: 'id',
+      labelKey: (item) => `${item.name} (${item.code})`,
+    },
+  })
+
+  const optionMaps = useMemo(() => {
+    const resource = {}
+    ;(options.resource || []).forEach((o) => {
+      resource[o.value] = o.label
+    })
+    return {
+      resource,
+    }
+  }, [options])
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchLogs,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return equipmentLogApi.list({
+        company_id: compId,
+        page: pageNum,
+        page_size: size,
+        project_code: activeFlts.project_code || undefined,
       })
-      .catch(() => setProjectOptions([]))
-  }, [companyId])
-
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const d = await equipmentLogApi.list({
- company_id: companyId,
-project_code: project 
-})
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+    },
+    {
+      companyId: companyId,
+      page: pageNo,
+      pageSize: pageSize,
+      filters: {
+        project_code: activeFilters.project_code || undefined,
+      },
+      autoFetch: !permissionsLoading && !!companyId,
+      passAsObject: false,
+      errorMessage: 'Failed to load equipment logs.',
     }
-  }, [companyId, project])
+  )
 
-  useEffect(() => {
-    load()
-  }, [load])
+  const createModal = useModal()
+  const editModal = useModal()
+  const viewModal = useModal()
+  const [activeRecord, setActiveRecord] = useState(null)
 
-  const remove = async (r) => {
-    try {
-      await equipmentLogApi.remove(r.id)
-      showToast('Log deleted.', 'success')
+  const recordActions = useRecordActions({
+    modelName: 'EquipmentLog',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: equipmentLogApi.remove,
+    historyApiFn: equipmentLogApi.getHistory,
+    modelHistoryApiFn: equipmentLogApi.getModelHistory,
+    onDeleteSuccess: () => {
       load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    }
+    },
+    recordLabel: (r) => r.log_date || `#${r.id}`,
+  })
+
+  const load = useCallback(() => {
+    fetchLogs(companyId, pageNo, pageSize, activeFilters)
+  }, [fetchLogs, companyId, pageNo, pageSize, activeFilters])
+
+  const onCreate = () => {
+    createModal.show()
   }
 
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-4 text-muted">
-        <Spinner animation="border" size="sm" />
-      </div>
-    )
-  }
+  const onEdit = useCallback((row) => {
+    setActiveRecord(row)
+    editModal.show()
+  }, [editModal])
 
-  if (!can.view) {
+  const onViewDetails = useCallback((row) => {
+    setActiveRecord(row)
+    viewModal.show()
+  }, [viewModal])
+
+  const { columns, actions } = useEquipmentTableConfig({
+    onEdit: onEdit,
+    onView: onViewDetails,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+    optionMaps,
+  })
+
+  if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Equipment Logs" />
   }
 
-  const avgUtil = rows.length
+  const avgUtil = rows?.length
     ? (rows.reduce((s, r) => s + (Number(r.utilisation_pct) || 0), 0) / rows.length).toFixed(1)
     : null
 
   return (
-    <>
-      <Row className="g-2 align-items-end mb-3">
-        <Col xs={12} sm={6} md={4}>
-          <Form.Label className="mb-1 small">Project filter</Form.Label>
-          <UniversalSearchableDropdown
-            options={[{
- value: '',
-label: 'All projects' 
-}, ...projectOptions]}
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            placeholder="All projects"
-            showIcon={false}
-          />
-        </Col>
-      </Row>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Equipment Logs"
+      message="Checking permissions…"
+    >
+      <EquipmentFilters
+        fields={fields}
+        filterKeys={['project_code']}
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        handleFilterChange={handleFilterChange}
+        handleClearFilters={handleClearFilters}
+        showCreate={can.create}
+        onCreate={onCreate}
+        createDisabled={!companyId}
+        showHistory={can.auditViewModel}
+        onHistory={recordActions.modelHistoryModal.show}
+      />
 
-      <div className="d-flex align-items-center justify-content-between mb-2">
+      <div className="d-flex align-items-center mb-2 mt-3">
         <h6 className="mb-0 fw-semibold">
           Equipment Logs{' '}
           {avgUtil != null && (
@@ -111,87 +179,54 @@ label: 'All projects'
             </Badge>
           )}
         </h6>
-        {can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={createModal.show}
-          >
-            New Log
-          </AppButton>
-        )}
       </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No equipment logs yet.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-              <th>Date</th>
-              <th>Working</th>
-              <th>Idle</th>
-              <th>Breakdown</th>
-              <th>Util %</th>
-              <th>Fuel</th>
-              <th>Hire</th>
-              {can.delete && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="small">{r.log_date ? formatDate(r.log_date) : '—'}</td>
-                <td>{r.working_hours ?? 0}h</td>
-                <td>{r.idle_hours ?? 0}h</td>
-                <td>{r.breakdown_hours ?? 0}h</td>
-                <td>
-                  <Badge
-                    bg={
-                      Number(r.utilisation_pct) >= 75
-                        ? 'success'
-                        : Number(r.utilisation_pct) >= 50
-                          ? 'warning'
-                          : 'danger'
-                    }
-                  >
-                    {r.utilisation_pct ?? '—'}%
-                  </Badge>
-                </td>
-                <td className="small">
-                  {r.fuel_cost != null ? formatAmount(r.fuel_cost) : '—'}
-                </td>
-                <td className="small">
-                  {r.hire_cost != null ? formatAmount(r.hire_cost) : '—'}
-                </td>
-                {can.delete && (
-                  <td className="text-end">
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      onClick={() => remove(r)}
-                    />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <CreateEquipmentModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
-        onSaved={load}
+
+      <SmartTableSection
+        label="Equipment Logs List"
+        data={rows}
+        columns={columns}
+        actions={actions}
+        can={can}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
+        company={companyId}
+        onRowClick={onViewDetails}
+        emptyText="No equipment logs yet."
+        selectCompanyText="Select a company first to view equipment logs."
       />
-    </>
+
+      {createModal.open && (
+        <EquipmentModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          companyId={companyId}
+          onSaved={load}
+        />
+      )}
+
+      {editModal.open && activeRecord && (
+        <EquipmentModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          companyId={companyId}
+          record={activeRecord}
+          onSaved={load}
+        />
+      )}
+
+      {viewModal.open && activeRecord && (
+        <ViewEquipmentModal
+          show={viewModal.open}
+          onHide={viewModal.hide}
+          equipmentId={activeRecord.id}
+        />
+      )}
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 
