@@ -17,6 +17,7 @@ const AppModal = ({
   submitting = false,
   submitDisabled = false,
   showFooter = true,
+  showSubmit = true,
   children,
   extraFooterContent,
   className = '',
@@ -35,6 +36,7 @@ const AppModal = ({
       cancelLabel={cancelLabel}
       submitting={submitting}
       submitDisabled={submitDisabled}
+      showSubmit={showSubmit}
     >
       {extraFooterContent}
     </ModalFooter>
