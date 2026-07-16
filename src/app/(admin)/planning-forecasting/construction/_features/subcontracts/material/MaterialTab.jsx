@@ -1,99 +1,172 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
 import { materialToScApi } from '../../../utils/constructionApi'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+
+// Sub-components, hooks & modals
+import MaterialsFilters from './components/MaterialsFilters'
+import useMaterialsTableConfig from './hooks/useMaterialsTableConfig'
 import CreateMaterialModal from './modals/CreateMaterialModal'
 
-const MaterialTab = ({ companyId, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
+const MaterialTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
+
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    appliedFilters,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useDependencyDropdowns(materialToScApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      queryParamKey: 'project_code',
+      label: 'Project',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+    subcontractor: {
+      dependsOn: 'company',
+      apiKey: 'vendor',
+      queryParamKey: 'subcontractor_id',
+      label: 'Subcontractor',
+      valueKey: 'id',
+      labelKey: 'vendor_name',
+    },
+  })
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchMaterials,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return materialToScApi.list({
+        company_id: compId,
+        page: pageNum,
+        page_size: size,
+        project_code: activeFlts.project_code || undefined,
+        subcontractor_id: activeFlts.subcontractor_id || undefined,
+      })
+    },
+    {
+      companyId: companyId,
+      page: pageNo,
+      pageSize: pageSize,
+      filters: {
+        project_code: activeFilters.project_code || undefined,
+        subcontractor_id: activeFilters.subcontractor_id || undefined,
+      },
+      autoFetch: !permissionsLoading && !!companyId,
+      passAsObject: false,
+      errorMessage: 'Failed to load material records.',
+    }
+  )
+
   const createModal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await materialToScApi.list({ company_id: companyId })
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
-  const remove = async (r) => {
-    try {
-      await materialToScApi.remove(r.id)
-      showToast('Record deleted.', 'success')
+  const recordActions = useRecordActions({
+    modelName: 'MaterialIssueToSubcontractor',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: materialToScApi.remove,
+    historyApiFn: materialToScApi.getHistory,
+    modelHistoryApiFn: materialToScApi.getModelHistory,
+    onDeleteSuccess: () => {
       load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    }
+    },
+    recordLabel: (r) => r.item_ref || r.material_issue_ref || `#${r.id}`,
+  })
+
+  const load = () => fetchMaterials(companyId, pageNo, pageSize, activeFilters)
+
+  const onCreate = () => {
+    createModal.show()
+  }
+
+  const { columns, actions } = useMaterialsTableConfig({
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+    can,
+  })
+
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Material Issued to SC" />
   }
 
   return (
-    <>
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <h6 className="mb-0 fw-semibold">Material Issued to Subcontractor</h6>
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>
-            New
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No material issues yet.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-              <th>Item</th>
-              <th>Issued Qty</th>
-              <th>Issue Value</th>
-              <th>Recovered</th>
-              <th>Outstanding</th>
-              <th>Date</th>
-              {can.delete && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="small">{r.item_ref || r.material_issue_ref || '—'}</td>
-                <td>{r.issued_qty ?? '—'}</td>
-                <td>{formatAmount(r.issue_value || 0)}</td>
-                <td>{formatAmount(r.recovered_value || 0)}</td>
-                <td className="text-warning">{formatAmount(r.outstanding_recovery || 0)}</td>
-                <td className="small">{r.issue_date ? formatDate(r.issue_date) : '—'}</td>
-                {can.delete && (
-                  <td className="text-end">
-                    <AppButton variant="soft-danger" size="sm" icon="solar:trash-bin-trash-broken" onClick={() => remove(r)} />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <CreateMaterialModal show={createModal.open} onHide={createModal.hide} companyId={companyId} onSaved={load} />
-    </>
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Material Issued to Subcontractor"
+      message="Checking permissions…"
+    >
+      <MaterialsFilters
+        fields={fields}
+        filterKeys={['project_code', 'subcontractor_id']}
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        handleFilterChange={handleFilterChange}
+        handleClearFilters={handleClearFilters}
+        showCreate={can.create}
+        onCreate={onCreate}
+        createDisabled={!companyId}
+        showHistory={can.auditViewModel}
+        onHistory={recordActions.modelHistoryModal.show}
+      />
+
+      <SmartTableSection
+        label="Material Issues List"
+        data={rows}
+        columns={columns}
+        actions={actions}
+        can={can}
+        pagination={pagination}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search issue records..."
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
+        company={companyId}
+        emptyText="No material issues yet."
+        selectCompanyText="Select a company first to view material issues."
+      />
+
+      <CreateMaterialModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        companyId={companyId}
+        onSaved={load}
+      />
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 

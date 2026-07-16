@@ -26,8 +26,9 @@ is_back_to_back: false
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.project || !form.title || !form.subcontractor || !form.package_value) {
-      showToast('Project, title, subcontractor and value are required.', 'warning')
+    const isSubcontract = form.execution_mode === 'subcontract'
+    if (!form.project || !form.title || (isSubcontract && !form.subcontractor) || !form.package_value) {
+      showToast(isSubcontract ? 'Project, title, subcontractor and value are required.' : 'Project, title and value are required.', 'warning')
       return
     }
     setSubmitting(true)
@@ -36,7 +37,7 @@ is_back_to_back: false
         company: companyId,
         project: form.project,
         execution_mode: form.execution_mode,
-        subcontractor: form.subcontractor,
+        subcontractor: isSubcontract ? form.subcontractor : null,
         title: form.title,
         package_value: Number(form.package_value),
         retention_pct: num(form.retention_pct),
@@ -80,17 +81,19 @@ is_back_to_back: false
               </Form.Label>
               <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} />
             </Col>
-            <Col md={6}>
-              <LookupSelect
-                label="Subcontractor"
-                required
-                fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null}
-                fetchKey={`sc-${companyId}-${show}`}
-                value={form.subcontractor}
-                onChange={(v) => set('subcontractor', v)}
-                placeholder="Select subcontractor"
-              />
-            </Col>
+            {form.execution_mode === 'subcontract' && (
+              <Col md={6}>
+                <LookupSelect
+                  label="Subcontractor"
+                  required
+                  fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null}
+                  fetchKey={`sc-${companyId}-${show}`}
+                  value={form.subcontractor}
+                  onChange={(v) => set('subcontractor', v)}
+                  placeholder="Select subcontractor"
+                />
+              </Col>
+            )}
             <Col md={3}>
               <Form.Label>
                 Package Value <span className="text-danger">*</span>

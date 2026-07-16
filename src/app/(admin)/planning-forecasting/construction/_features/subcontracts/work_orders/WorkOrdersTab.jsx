@@ -1,123 +1,188 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import StatusBadge from '@/components/planning/StatusBadge'
+import React from 'react'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import formatDate from '@/utils/formatDate'
-import { formatAmount } from '@/utils/numberFormatter'
 import { workOrderApi } from '../../../utils/constructionApi'
-import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
-const WorkOrdersTab = ({ companyId, projectOptions, can }) => {
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [acting, setActing] = useState(false)
+// Sub-components, hooks & modals
+import WorkOrdersFilters from './components/WorkOrdersFilters'
+import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig'
+import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
+import { showToast } from '@/utils/toast'
+
+const WorkOrdersTab = ({ companyId, projectOptions }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
+
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    appliedFilters,
+    optionMaps,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useDependencyDropdowns(workOrderApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      queryParamKey: 'project_code',
+      label: 'Project',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+    status: {
+      apiKey: 'static',
+      responseKey: 'status',
+      queryParamKey: 'status',
+      label: 'Status',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
+    issued_to_type: {
+      apiKey: 'static',
+      responseKey: 'issued_to_type',
+      queryParamKey: 'issued_to_type',
+      label: 'Issued To Type',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
+  })
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchWorkOrders,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return workOrderApi.list({
+        company_id: compId,
+        page: pageNum,
+        page_size: size,
+        project_code: activeFlts.project_code || undefined,
+        status: activeFlts.status || undefined,
+        issued_to_type: activeFlts.issued_to_type || undefined,
+      })
+    },
+    {
+      companyId: companyId,
+      page: pageNo,
+      pageSize: pageSize,
+      filters: {
+        project_code: activeFilters.project_code || undefined,
+        status: activeFilters.status || undefined,
+        issued_to_type: activeFilters.issued_to_type || undefined,
+      },
+      autoFetch: !permissionsLoading && !!companyId,
+      passAsObject: false,
+      errorMessage: 'Failed to load work orders.',
+    }
+  )
+
   const createModal = useModal()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const d = await workOrderApi.list({ company_id: companyId })
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
+  const recordActions = useRecordActions({
+    modelName: 'WorkOrder',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: workOrderApi.remove,
+    historyApiFn: workOrderApi.getHistory,
+    modelHistoryApiFn: workOrderApi.getModelHistory,
+    onDeleteSuccess: () => {
+      load()
+    },
+    recordLabel: (r) => r.wo_no || `#${r.id}`,
+  })
 
-  useEffect(() => {
-    load()
-  }, [load])
+  const load = () => fetchWorkOrders(companyId, pageNo, pageSize, activeFilters)
 
-  const act = async (fn, msg) => {
-    setActing(true)
+  const onCreate = () => {
+    createModal.show()
+  }
+
+  const handleIssue = async (row) => {
     try {
-      await fn()
-      showToast(msg, 'success')
+      await workOrderApi.issue(row.id)
+      showToast('Work order issued.', 'success')
       load()
     } catch (err) {
-      showToast(err.message || 'Action failed.', 'danger')
-    } finally {
-      setActing(false)
+      showToast(err.message || 'Failed to issue work order.', 'danger')
     }
   }
 
+  const { columns, actions } = useWorkOrdersTableConfig({
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+    onIssue: handleIssue,
+    optionMaps,
+    can,
+  })
+
+  if (!can.view && !permissionsLoading) {
+    return <AccessDeniedView tabName="Work Orders" />
+  }
+
   return (
-    <>
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <h6 className="mb-0 fw-semibold">Work Orders</h6>
-        {can.create && (
-          <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={createModal.show}>
-            New WO
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No work orders yet.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-              <th>WO No</th>
-              <th>Issued To</th>
-              <th>Value</th>
-              <th>Start</th>
-              <th>Due</th>
-              <th>Status</th>
-              <th className="text-end">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((w) => (
-              <tr key={w.id}>
-                <td className="font-monospace small">{w.wo_no}</td>
-                <td className="small text-capitalize">{(w.issued_to_type || '').replace(/_/g, ' ')}</td>
-                <td>{formatAmount(w.value || 0)}</td>
-                <td className="small">{w.start_date ? formatDate(w.start_date) : '—'}</td>
-                <td className="small">{w.due_date ? formatDate(w.due_date) : '—'}</td>
-                <td>
-                  <StatusBadge value={w.status} status_display={w.status_display} />
-                </td>
-                <td className="text-end">
-                  <div className="d-flex gap-1 justify-content-end">
-                    {w.status === 'draft' && can.update && (
-                      <AppButton
-                        variant="soft-success"
-                        size="sm"
-                        icon="solar:plain-broken"
-                        loading={acting}
-                        onClick={() => act(() => workOrderApi.issue(w.id), 'Work order issued.')}
-                        title="Issue"
-                      />
-                    )}
-                    {w.status === 'draft' && can.delete && (
-                      <AppButton
-                        variant="soft-danger"
-                        size="sm"
-                        icon="solar:trash-bin-trash-broken"
-                        loading={acting}
-                        onClick={() => act(() => workOrderApi.remove(w.id), 'Work order deleted.')}
-                        title="Delete"
-                      />
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Work Orders"
+      message="Checking permissions…"
+    >
+      <WorkOrdersFilters
+        fields={fields}
+        filterKeys={['project_code', 'status', 'issued_to_type']}
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        handleFilterChange={handleFilterChange}
+        handleClearFilters={handleClearFilters}
+        showCreate={can.create}
+        onCreate={onCreate}
+        createDisabled={!companyId}
+        showHistory={can.auditViewModel}
+        onHistory={recordActions.modelHistoryModal.show}
+      />
+
+      <SmartTableSection
+        label="Work Orders List"
+        data={rows}
+        columns={columns}
+        actions={actions}
+        can={can}
+        pagination={pagination}
+        tableLoading={loading}
+        searchText={searchText}
+        onSearchChange={setSearchText}
+        searchPlaceholder="Search work orders..."
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
+        company={companyId}
+        emptyText="No work orders yet."
+        selectCompanyText="Select a company first to view work orders."
+      />
+
       <CreateWorkOrderModal
         show={createModal.open}
         onHide={createModal.hide}
@@ -125,7 +190,9 @@ const WorkOrdersTab = ({ companyId, projectOptions, can }) => {
         projectOptions={projectOptions}
         onSaved={load}
       />
-    </>
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 

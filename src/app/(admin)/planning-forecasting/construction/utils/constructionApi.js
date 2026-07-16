@@ -79,29 +79,59 @@ export const variationOrderApi = {
 const PACKAGES = `${C}/subcontract-packages`
 export const subcontractPackageApi = {
   list: (filters = {}) => GET(`${PACKAGES}/fetch-packages/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${PACKAGES}/utils/${qs(filters)}`),
   get: (id) => GET(`${PACKAGES}/${id}/get-package/`),
   create: (data) => POST(`${PACKAGES}/create-package/`, data),
   update: (id, data) => PATCH(`${PACKAGES}/${id}/update-package/`, data),
   remove: (id) => DELETE(`${PACKAGES}/${id}/delete-package/`),
-  addLine: (id, data) => POST(`${PACKAGES}/${id}/add-line/`, data),
   award: (id) => POST(`${PACKAGES}/${id}/award-package/`, {}),
+  getHistory: (id) => GET(`${PACKAGES}/${id}/get-package-history/`),
+  getModelHistory: (filters = {}) => GET(`${PACKAGES}/get-package-model-history/${qs(filters)}`),
+  // Lines endpoints
+  fetchLines: (packageId, filters = {}) => GET(`${PACKAGES}/${packageId}/fetch-lines/${qs(filters)}`),
+  addLine: (id, data) => POST(`${PACKAGES}/${id}/add-line/`, data),
+  updateLine: (lineId, data) => PATCH(`${PACKAGES}/${lineId}/update-line/`, data),
+  deleteLine: (lineId) => DELETE(`${PACKAGES}/${lineId}/delete-line/`),
+  getLineHistory: (lineId) => GET(`${PACKAGES}/${lineId}/get-line-history/`),
+  getLineModelHistory: (filters = {}) => GET(`${PACKAGES}/get-line-model-history/${qs(filters)}`),
 }
 
 const WORK_ORDERS = `${C}/work-orders`
 export const workOrderApi = {
   list: (filters = {}) => GET(`${WORK_ORDERS}/fetch-work-orders/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${WORK_ORDERS}/utils/${qs(filters)}`),
   get: (id) => GET(`${WORK_ORDERS}/${id}/get-work-order/`),
   create: (data) => POST(`${WORK_ORDERS}/create-work-order/`, data),
   update: (id, data) => PATCH(`${WORK_ORDERS}/${id}/update-work-order/`, data),
   remove: (id) => DELETE(`${WORK_ORDERS}/${id}/delete-work-order/`),
   issue: (id) => POST(`${WORK_ORDERS}/${id}/issue-work-order/`, {}),
+  getHistory: (id) => GET(`${WORK_ORDERS}/${id}/get-work-order-history/`),
+  getModelHistory: (filters = {}) => GET(`${WORK_ORDERS}/get-work-order-model-history/${qs(filters)}`),
+  // Lines endpoints
+  fetchLines: (woId, filters = {}) => GET(`${WORK_ORDERS}/${woId}/fetch-lines/${qs(filters)}`),
+  addLine: (id, data) => POST(`${WORK_ORDERS}/${id}/add-line/`, data),
+  updateLine: (lineId, data) => PATCH(`${WORK_ORDERS}/${lineId}/update-line/`, data),
+  deleteLine: (lineId) => DELETE(`${WORK_ORDERS}/${lineId}/delete-line/`),
+  getLineHistory: (lineId) => GET(`${WORK_ORDERS}/${lineId}/get-line-history/`),
 }
 
 const MAT_TO_SC = `${C}/material-to-subcontractor`
 export const materialToScApi = {
   list: (filters = {}) => GET(`${MAT_TO_SC}/fetch-records/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${MAT_TO_SC}/utils/${qs(filters)}`),
+  get: (id) => GET(`${MAT_TO_SC}/${id}/get-record/`),
   create: (data) => POST(`${MAT_TO_SC}/create-record/`, data),
+  update: (id, data) => PATCH(`${MAT_TO_SC}/${id}/update-record/`, data),
   remove: (id) => DELETE(`${MAT_TO_SC}/${id}/delete-record/`),
+  postRecord: (id) => POST(`${MAT_TO_SC}/${id}/post-record/`, {}),
+  getHistory: (id) => GET(`${MAT_TO_SC}/${id}/get-record-history/`),
+  getModelHistory: (filters = {}) => GET(`${MAT_TO_SC}/get-record-model-history/${qs(filters)}`),
+  // Lines endpoints
+  fetchLines: (matId, filters = {}) => GET(`${MAT_TO_SC}/${matId}/fetch-lines/${qs(filters)}`),
+  addLine: (id, data) => POST(`${MAT_TO_SC}/${id}/add-line/`, data),
+  updateLine: (lineId, data) => PATCH(`${MAT_TO_SC}/${lineId}/update-line/`, data),
+  deleteLine: (lineId) => DELETE(`${MAT_TO_SC}/${lineId}/delete-line/`),
+  getLineHistory: (lineId) => GET(`${MAT_TO_SC}/${lineId}/get-line-history/`),
 }
 
 // ── Work measurements ──

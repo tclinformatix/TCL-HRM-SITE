@@ -5,19 +5,60 @@ import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
 import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
 import { subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
+import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
-const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
-  const [form, setForm] = useState({})
+const PackageLineModal = ({ show, onHide, packageId, project, line, onSaved }) => {
+  const [form, setForm] = useState({
+    boq_line: '',
+    description: '',
+    quantity: '',
+    sub_rate: '',
+    client_rate: '',
+    amount: '',
+    unit: '',
+  })
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
-    if (show) setForm({})
-  }, [show])
+    if (show) {
+      if (line) {
+        setForm({
+          boq_line: line.boq_line || '',
+          description: line.description || '',
+          quantity: line.quantity != null ? Number(line.quantity).toFixed(3) : '',
+          sub_rate: line.sub_rate != null ? Number(line.sub_rate).toFixed(3) : '',
+          client_rate: line.client_rate != null ? Number(line.client_rate).toFixed(3) : '',
+          amount: line.amount != null ? Number(line.amount).toFixed(3) : '',
+          unit: line.unit || '',
+        })
+      } else {
+        setForm({
+          boq_line: '',
+          description: '',
+          quantity: '',
+          sub_rate: '',
+          client_rate: '',
+          amount: '',
+          unit: '',
+        })
+      }
+    }
+  }, [show, line])
 
   const set = (k, v) => setForm((f) => ({
- ...f,
-[k]: v 
-}))
+    ...f,
+    [k]: v,
+  }))
+
+  // Auto-calculate amount when quantity or sub_rate changes
+  useEffect(() => {
+    const q = Number(form.quantity)
+    const sr = Number(form.sub_rate)
+    if (!isNaN(q) && !isNaN(sr) && form.quantity !== '' && form.sub_rate !== '') {
+      const computed = q * sr
+      set('amount', ceilTo3Decimals(computed).toFixed(3))
+    }
+  }, [form.quantity, form.sub_rate])
 
   const submit = async (e) => {
     e.preventDefault()
@@ -27,29 +68,38 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
     }
     setSubmitting(true)
     try {
-      await subcontractPackageApi.addLine(packageId, {
+      const payload = {
         boq_line: form.boq_line || null,
         description: form.description,
-        quantity: form.quantity ? Number(form.quantity) : null,
-        sub_rate: form.sub_rate ? Number(form.sub_rate) : null,
-        client_rate: form.client_rate ? Number(form.client_rate) : null,
-        amount: form.amount ? Number(form.amount) : null,
+        quantity: form.quantity ? ceilTo3Decimals(form.quantity).toFixed(3) : '0.000',
+        sub_rate: form.sub_rate ? ceilTo3Decimals(form.sub_rate).toFixed(3) : '0.000',
+        client_rate: form.client_rate ? ceilTo3Decimals(form.client_rate).toFixed(3) : '0.000',
+        amount: form.amount ? ceilTo3Decimals(form.amount).toFixed(3) : '0.000',
         unit: form.unit || '',
-      })
-      showToast('Line added.', 'success')
+      }
+
+      if (line?.id) {
+        await subcontractPackageApi.updateLine(line.id, payload)
+        showToast('Package BOQ line updated.', 'success')
+      } else {
+        await subcontractPackageApi.addLine(packageId, payload)
+        showToast('Package BOQ line added.', 'success')
+      }
       onSaved()
       onHide()
     } catch (err) {
-      showToast(err.message || 'Failed to add line.', 'danger')
+      showToast(err.message || 'Failed to save line.', 'danger')
     } finally {
       setSubmitting(false)
     }
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
+    <Modal show={show} onHide={onHide} centered backdrop="static" size="lg">
       <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">Add Package BOQ Line</Modal.Title>
+        <Modal.Title className="fs-16 fw-semibold text-primary">
+          {line ? 'Edit Package BOQ Line' : 'Add Package BOQ Line'}
+        </Modal.Title>
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
@@ -58,7 +108,12 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
               <Form.Label>
                 Description <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.description || ''} onChange={(e) => set('description', e.target.value)} />
+              <Form.Control
+                value={form.description || ''}
+                onChange={(e) => set('description', e.target.value)}
+                placeholder="Enter item description"
+                required
+              />
             </Col>
             <Col md={12}>
               <LookupSelect
@@ -78,19 +133,26 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
                 step="0.001"
                 value={form.quantity || ''}
                 onChange={(e) => set('quantity', e.target.value)}
+                placeholder="0.000"
               />
             </Col>
             <Col md={4}>
               <Form.Label>Unit</Form.Label>
-              <Form.Control value={form.unit || ''} onChange={(e) => set('unit', e.target.value)} />
+              <Form.Control
+                value={form.unit || ''}
+                onChange={(e) => set('unit', e.target.value)}
+                placeholder="e.g. m³"
+              />
             </Col>
             <Col md={4}>
-              <Form.Label>Amount</Form.Label>
+              <Form.Label>Amount (Auto-calculated)</Form.Label>
               <Form.Control
                 type="number"
                 step="0.001"
                 value={form.amount || ''}
                 onChange={(e) => set('amount', e.target.value)}
+                placeholder="0.000"
+                disabled
               />
             </Col>
             <Col md={6}>
@@ -100,6 +162,7 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
                 step="0.001"
                 value={form.sub_rate || ''}
                 onChange={(e) => set('sub_rate', e.target.value)}
+                placeholder="0.000"
               />
             </Col>
             <Col md={6}>
@@ -109,6 +172,7 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
                 step="0.001"
                 value={form.client_rate || ''}
                 onChange={(e) => set('client_rate', e.target.value)}
+                placeholder="0.000"
               />
             </Col>
           </Row>
@@ -118,7 +182,7 @@ const PackageLineModal = ({ show, onHide, packageId, project, onSaved }) => {
             Cancel
           </Button>
           <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Add Line'}
+            {submitting ? 'Saving…' : line ? 'Update Line' : 'Add Line'}
           </Button>
         </Modal.Footer>
       </Form>
