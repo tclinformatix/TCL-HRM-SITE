@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useCallback, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { useModal } from '@/hooks/useModalView'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { workOrderApi } from '../../../utils/constructionApi'
@@ -17,10 +16,10 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import WorkOrdersFilters from './components/WorkOrdersFilters'
 import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig'
 import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
+import ViewWorkOrderModal from './modals/ViewWorkOrderModal'
 import { showToast } from '@/utils/toast'
 
 const WorkOrdersTab = ({ companyId }) => {
-  const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions('subcontract-work-orders')
 
   const {
@@ -104,8 +103,10 @@ const WorkOrdersTab = ({ companyId }) => {
   )
 
   const createModal = useModal()
+  const viewModal = useModal()
   const issueConfirmModal = useModal()
   const [selectedWorkOrder, setSelectedWorkOrder] = useState(null)
+  const [viewWorkOrderId, setViewWorkOrderId] = useState(null)
 
   const recordActions = useRecordActions({
     modelName: 'WorkOrder',
@@ -144,8 +145,9 @@ const WorkOrdersTab = ({ companyId }) => {
   }
 
   const onViewDetails = useCallback((row) => {
-    router.push(`/planning-forecasting/construction/work-orders/${row.id}`)
-  }, [router])
+    setViewWorkOrderId(row.id)
+    viewModal.show()
+  }, [viewModal])
 
   const { columns, actions } = useWorkOrdersTableConfig({
     onView: onViewDetails,
@@ -222,6 +224,16 @@ const WorkOrdersTab = ({ companyId }) => {
       />
 
       <ModuleActionModals recordActions={recordActions} />
+
+      <ViewWorkOrderModal
+        show={viewModal.open}
+        onHide={() => {
+          viewModal.hide()
+          setViewWorkOrderId(null)
+        }}
+        workOrderId={viewWorkOrderId}
+        onSaved={load}
+      />
     </ModuleStateGuard>
   )
 }
