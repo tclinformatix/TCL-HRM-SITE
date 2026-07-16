@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Form, Row, Col } from 'react-bootstrap'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
@@ -32,7 +32,7 @@ const n = (v) => Number(v) || 0
 export default function VariationOrderDetailPage() {
   const params = useParams()
   const router = useRouter()
-  const searchParams = useSearchParams()
+
   const id = params.id
 
   const { loading: permissionsLoading, can } = useModulePermissions('construction-vouchers', [
@@ -46,49 +46,12 @@ export default function VariationOrderDetailPage() {
   ])
 
   const [detail, setDetail] = useState(null)
-  const [lines, setLines] = useState([])
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState(null)
   const [, setActing] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // Line pagination states
-  const [linePage, setLinePage] = useState(() => Number(searchParams.get('line_page')) || 1)
-  const [linePageSize, setLinePageSize] = useState(() => Number(searchParams.get('line_page_size')) || 20)
-  const [linePagination, setLinePagination] = useState({
-    currentPage: 1,
-    totalPage: 1,
-    totalRecords: 0,
-  })
-
-  // Sync state to URL search params
-  useEffect(() => {
-    const paramsObj = new URLSearchParams(window.location.search)
-    let changed = false
-    if (Number(paramsObj.get('line_page')) !== linePage) {
-      paramsObj.set('line_page', String(linePage))
-      changed = true
-    }
-    if (Number(paramsObj.get('line_page_size')) !== linePageSize) {
-      paramsObj.set('line_page_size', String(linePageSize))
-      changed = true
-    }
-    if (changed) {
-      router.replace(`${window.location.pathname}?${paramsObj.toString()}`, { scroll: false })
-    }
-  }, [linePage, linePageSize, router])
-
-  // Sync URL search params to state
-  useEffect(() => {
-    const urlPage = Number(searchParams.get('line_page')) || 1
-    const urlSize = Number(searchParams.get('line_page_size')) || 20
-    if (urlPage !== linePage) {
-      setLinePage(urlPage)
-    }
-    if (urlSize !== linePageSize) {
-      setLinePageSize(urlSize)
-    }
-  }, [searchParams, linePage, linePageSize])
+  // Line pagination parameters are managed by URL query parameters automatically
 
   // Edit states
   const [isEditing, setIsEditing] = useState(false)
@@ -109,32 +72,7 @@ export default function VariationOrderDetailPage() {
   const lineHistoryModal = useModal()
   const lineModelHistoryModal = useModal()
 
-  const loadLines = useCallback(async (page = linePage, size = linePageSize) => {
-    if (!id) return
-    try {
-      const linesData = await variationOrderApi.fetchLines(id, {
-        page,
-        page_size: size,
-      })
-      setLines(linesData?.results || linesData || [])
-      if (linesData && typeof linesData === 'object' && 'current_page' in linesData) {
-        setLinePagination({
-          currentPage: linesData.current_page || 1,
-          totalPage: linesData.total_pages || 1,
-          totalRecords: linesData.count || 0,
-        })
-      } else {
-        const total = Array.isArray(linesData) ? linesData.length : 0
-        setLinePagination({
-          currentPage: 1,
-          totalPage: 1,
-          totalRecords: total,
-        })
-      }
-    } catch (err) {
-      showToast(err.message || 'Failed to load VO lines.', 'danger')
-    }
-  }, [id, linePage, linePageSize])
+  // Managed by useVoLinesTableConfig hook
 
   const loadDetail = useCallback(async (showLoading = true) => {
     if (!id) return
@@ -173,9 +111,7 @@ export default function VariationOrderDetailPage() {
     loadDetail()
   }, [loadDetail, refreshKey])
 
-  useEffect(() => {
-    loadLines(linePage, linePageSize)
-  }, [loadLines, linePage, linePageSize, refreshKey])
+  // Hook handles auto-loading of lines
 
   const {
     options,
@@ -263,7 +199,7 @@ export default function VariationOrderDetailPage() {
       await fn()
       showToast(msg, 'success')
       await loadDetail(false)
-      setRefreshKey((k) => k + 1)
+      await loadLines()
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
     } finally {
@@ -292,12 +228,20 @@ export default function VariationOrderDetailPage() {
 
   const isDraft = detail?.status === 'draft'
 
-  const { columns: lineColumns, actions: lineActions } = useVoLinesTableConfig({
-    onHistory: (line) => handleLineHistory(line),
-    onEdit: (line) => handleEditLine(line),
-    onDelete: (line) => handleDeleteLine(line.id),
+  const {
+    columns: lineColumns,
+    actions: lineActions,
+    lines,
+    pagination: linePagination,
+    loadLines,
+    linePageSize,
+  } = useVoLinesTableConfig({
+    voId: id,
     isDraft,
     can,
+    onEdit: handleEditLine,
+    onDelete: (line) => handleDeleteLine(line.id),
+    onHistory: handleLineHistory,
   })
 
   const voTypeChoices = [
@@ -489,13 +433,6 @@ label: 'Extra Item'
                       emptyText="No lines recorded."
                       pagination={linePagination}
                       pageSize={linePageSize}
-                      onPageSizeChange={(size) => {
-                        setLinePageSize(size)
-                        setLinePage(1)
-                      }}
-                      onPageChange={(page) => {
-                        setLinePage(page)
-                      }}
                       headerActions={
                         <div className="d-flex gap-2 align-items-center">
                           {isDraft && can.update && (
@@ -540,9 +477,9 @@ label: 'Extra Item'
               project={detail.project}
               companyId={detail.company}
               line={activeLine}
-              onSaved={() => {
-                loadDetail(false)
-                loadLines()
+              onSaved={async () => {
+                await loadDetail(false)
+                await loadLines()
               }}
             />
 

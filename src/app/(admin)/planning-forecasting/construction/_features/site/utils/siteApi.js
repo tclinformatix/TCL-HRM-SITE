@@ -40,12 +40,23 @@ export const equipmentLogApi = {
 
 export const dprApi = {
   list: (filters = {}) => GET(`${C}/daily-progress-reports/fetch/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${C}/daily-progress-reports/utils/${qs(filters)}`),
   get: (id) => GET(`${C}/daily-progress-reports/${id}/get/`),
   create: (data) => POST(`${C}/daily-progress-reports/create/`, data),
-  addLine: (id, data) => POST(`${C}/daily-progress-reports/${id}/add-line/`, data),
+  update: (id, data) => PATCH(`${C}/daily-progress-reports/${id}/update/`, data),
+  remove: (id) => DELETE(`${C}/daily-progress-reports/${id}/delete/`),
   submit: (id) => POST(`${C}/daily-progress-reports/${id}/submit/`, {}),
   approve: (id) => POST(`${C}/daily-progress-reports/${id}/approve/`, {}),
-  remove: (id) => DELETE(`${C}/daily-progress-reports/${id}/delete/`),
+  getHistory: (id) => GET(`${C}/daily-progress-reports/${id}/get-history/`),
+  getModelHistory: (filters = {}) => GET(`${C}/daily-progress-reports/get-model-history/${qs(filters)}`),
+
+  // Lines endpoints
+  getLines: (id, filters = {}) => GET(`${C}/daily-progress-reports/${id}/get-lines/${qs(filters)}`),
+  addLine: (id, data) => POST(`${C}/daily-progress-reports/${id}/add-line/`, data),
+  updateLine: (lineId, data) => PATCH(`${C}/daily-progress-reports/${lineId}/update-line/`, data),
+  deleteLine: (lineId) => DELETE(`${C}/daily-progress-reports/${lineId}/delete-line/`),
+  getLineHistory: (lineId) => GET(`${C}/daily-progress-reports/${lineId}/get-line-history/`),
+  getLineModelHistory: (filters = {}) => GET(`${C}/daily-progress-reports/get-line-model-history/${qs(filters)}`),
 }
 
 export const productivityNormApi = {

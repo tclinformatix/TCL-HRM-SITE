@@ -41,7 +41,10 @@ const ReconciliationTab = ({ companyId }) => {
     if (!companyId) return
     setLoading(true)
     try {
-      const d = await materialReconciliationApi.list({ company_id: companyId, project_code: project })
+      const d = await materialReconciliationApi.list({
+ company_id: companyId,
+project_code: project 
+})
       setRows(d?.results || [])
     } catch (err) {
       showToast(err.message, 'danger')
@@ -82,7 +85,10 @@ const ReconciliationTab = ({ companyId }) => {
         <Col xs={12} sm={6} md={4}>
           <Form.Label className="mb-1 small">Project filter</Form.Label>
           <UniversalSearchableDropdown
-            options={[{ value: '', label: 'All projects' }, ...projectOptions]}
+            options={[{
+ value: '',
+label: 'All projects' 
+}, ...projectOptions]}
             value={project}
             onChange={(e) => setProject(e.target.value)}
             placeholder="All projects"
@@ -169,7 +175,6 @@ const ReconciliationTab = ({ companyId }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        projectOptions={projectOptions}
         onSaved={load}
       />
     </>

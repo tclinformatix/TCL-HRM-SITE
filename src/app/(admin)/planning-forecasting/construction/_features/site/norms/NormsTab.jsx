@@ -8,31 +8,14 @@ import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { planningCommonApi } from '../../../../_shared/planningApi'
 import { productivityNormApi } from '../utils/siteApi'
 import CreateNormModal from './modals/CreateNormModal'
 
 const NormsTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
-  const [projectOptions, setProjectOptions] = useState([])
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const createModal = useModal()
-
-  useEffect(() => {
-    if (!companyId) return
-    planningCommonApi.getUtils(companyId)
-      .then((data) => {
-        const projects = data?.projects || []
-        setProjectOptions(
-          projects.map((p) => ({
-            value: p.project_code,
-            label: `${p.project_name} (${p.project_code})`
-          }))
-        )
-      })
-      .catch(() => setProjectOptions([]))
-  }, [companyId])
 
   const load = useCallback(async () => {
     if (!companyId) return
@@ -141,7 +124,6 @@ const NormsTab = ({ companyId }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        projectOptions={projectOptions}
         onSaved={load}
       />
     </>
