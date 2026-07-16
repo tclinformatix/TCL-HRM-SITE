@@ -160,6 +160,14 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, onSaved }) => {
       showToast('Team is required.', 'warning')
       return
     }
+    if (form.start_date && form.due_date) {
+      const start = new Date(form.start_date)
+      const due = new Date(form.due_date)
+      if (start > due) {
+        showToast('Start date cannot be after due date.', 'warning')
+        return
+      }
+    }
 
     setSubmitting(true)
     try {
