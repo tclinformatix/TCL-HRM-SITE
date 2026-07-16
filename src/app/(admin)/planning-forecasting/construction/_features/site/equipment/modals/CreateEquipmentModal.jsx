@@ -5,11 +5,12 @@ import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { equipmentLogApi } from '../../utils/siteApi'
+import { equipmentLogApi, dprApi } from '../../utils/siteApi'
 
-const CreateEquipmentModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
+const CreateEquipmentModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [projectOptions, setProjectOptions] = useState([])
 
   useEffect(() => {
     if (show) {
@@ -18,6 +19,27 @@ const CreateEquipmentModal = ({ show, onHide, companyId, projectOptions, onSaved
       })
     }
   }, [show])
+
+  useEffect(() => {
+    if (!show || !companyId) return
+    dprApi.getUtils({
+      company_id: companyId,
+      project: 'true',
+    })
+      .then((data) => {
+        const projData = data?.project || data?.projects || {}
+        const projList = projData.results || (Array.isArray(projData) ? projData : [])
+        setProjectOptions(
+          projList.map((p) => ({
+            value: p.project_code,
+            label: `${p.project_name} (${p.project_code})`,
+          }))
+        )
+      })
+      .catch((err) => {
+        console.error('Failed to load project options in CreateEquipmentModal', err)
+      })
+  }, [show, companyId])
 
   const set = (k, v) => setForm((f) => ({
     ...f,

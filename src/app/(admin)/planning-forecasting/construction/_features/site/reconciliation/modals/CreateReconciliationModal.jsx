@@ -7,16 +7,38 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import InfoAlert from '@/components/ui/InfoAlert'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { materialReconciliationApi, lookupApi } from '../../utils/siteApi'
+import { materialReconciliationApi, lookupApi, dprApi } from '../../utils/siteApi'
 import LookupSelect from '../../../../components/LookupSelect'
 
-const CreateReconciliationModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
+const CreateReconciliationModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [projectOptions, setProjectOptions] = useState([])
 
   useEffect(() => {
     if (show) setForm({})
   }, [show])
+
+  useEffect(() => {
+    if (!show || !companyId) return
+    dprApi.getUtils({
+      company_id: companyId,
+      project: 'true',
+    })
+      .then((data) => {
+        const projData = data?.project || data?.projects || {}
+        const projList = projData.results || (Array.isArray(projData) ? projData : [])
+        setProjectOptions(
+          projList.map((p) => ({
+            value: p.project_code,
+            label: `${p.project_name} (${p.project_code})`,
+          }))
+        )
+      })
+      .catch((err) => {
+        console.error('Failed to load project options in CreateReconciliationModal', err)
+      })
+  }, [show, companyId])
 
   const set = (k, v) => setForm((f) => ({
     ...f,

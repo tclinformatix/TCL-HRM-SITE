@@ -8,12 +8,34 @@ import InfoAlert from '@/components/ui/InfoAlert'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { dprApi } from '../../utils/siteApi'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
-  const [projectOptions, setProjectOptions] = useState([])
   const [weatherChoices, setWeatherChoices] = useState([])
+
+  const {
+    options,
+    fetchers,
+    hasMoreMap,
+    nextUrlMap,
+  } = useDependencyDropdowns(dprApi.getUtils, {
+    company: {
+      value: show ? companyId : '',
+      queryParamKey: 'company_id',
+    },
+    project: {
+      value: form.project || '',
+      dependsOn: 'company',
+      apiKey: 'project',
+      queryParamKey: 'project_code',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+  }, {
+    syncUrl: false,
+  })
 
   useEffect(() => {
     if (show) {
@@ -29,18 +51,9 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
     if (!show || !companyId) return
     dprApi.getUtils({
       company_id: companyId,
-      project: 'true',
+      static: 'true',
     })
       .then((data) => {
-        const projData = data?.project || data?.projects || {}
-        const projList = projData.results || (Array.isArray(projData) ? projData : [])
-        setProjectOptions(
-          projList.map((p) => ({
-            value: p.project_code,
-            label: `${p.project_name} (${p.project_code})`,
-          }))
-        )
-
         const weatherData = data?.weather_choice || {}
         setWeatherChoices(
           Object.entries(weatherData).map(([k, v]) => ({
@@ -106,11 +119,16 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
         <Col md={6}>
           <Form.Label>Project <span className="text-danger">*</span></Form.Label>
           <UniversalSearchableDropdown
-            options={projectOptions}
+            options={options.project || []}
+            fetchOptions={fetchers.project}
+            hasMore={hasMoreMap.project}
+            nextUrl={nextUrlMap.project}
             value={form.project || ''}
             onChange={(e) => set('project', e.target.value)}
             placeholder="Select project"
             showIcon={false}
+            valueKey="value"
+            labelKey="label"
           />
         </Col>
         <Col md={3}>

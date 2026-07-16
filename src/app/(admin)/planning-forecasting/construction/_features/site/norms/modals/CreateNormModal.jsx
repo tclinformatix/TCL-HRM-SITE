@@ -5,23 +5,47 @@ import { Col, Form, Row } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { productivityNormApi, lookupApi } from '../../utils/siteApi'
+import { productivityNormApi, lookupApi, dprApi } from '../../utils/siteApi'
 import LookupSelect from '../../../../components/LookupSelect'
 
-const CreateNormModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
+const CreateNormModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [projectOptions, setProjectOptions] = useState([])
 
   useEffect(() => {
-    if (show) setForm({
-      is_active: true,
-      project: ''
-    })
+    if (show) {
+      setForm({
+        is_active: true,
+        project: '',
+      })
+    }
   }, [show])
+
+  useEffect(() => {
+    if (!show || !companyId) return
+    dprApi.getUtils({
+      company_id: companyId,
+      project: 'true',
+    })
+      .then((data) => {
+        const projData = data?.project || data?.projects || {}
+        const projList = projData.results || (Array.isArray(projData) ? projData : [])
+        setProjectOptions(
+          projList.map((p) => ({
+            value: p.project_code,
+            label: `${p.project_name} (${p.project_code})`,
+          }))
+        )
+      })
+      .catch((err) => {
+        console.error('Failed to load project options in CreateNormModal', err)
+      })
+  }, [show, companyId])
 
   const set = (k, v) => setForm((f) => ({
     ...f,
-    [k]: v
+    [k]: v,
   }))
 
   const submit = async (e) => {
