@@ -40,17 +40,12 @@ export default function DailyProgressDetailPage() {
   ])
 
   const [detail, setDetail] = useState(null)
-  const [lines, setLines] = useState([])
   const [loading, setLoading] = useState(true)
   const [apiError, setApiError] = useState(null)
   const [acting, setActing] = useState(false)
 
   // Weather choices resolved from backend utils
   const [weatherChoices, setWeatherChoices] = useState([])
-
-  // Local Line pagination states (client-side paginated because lines are returned nested in get detail)
-  const [linePage, setLinePage] = useState(1)
-  const [linePageSize, setLinePageSize] = useState(20)
 
   // Edit states
   const [isEditing, setIsEditing] = useState(false)
@@ -90,6 +85,8 @@ static: 'true'
       })
   }, [detail?.company])
 
+  // Line items state and pagination are now managed internally by useDprLinesTableConfig
+
   const loadDetail = useCallback(async (showLoading = true) => {
     if (!id) return
     if (showLoading) {
@@ -100,7 +97,6 @@ static: 'true'
       const res = await dprApi.get(id)
       const data = res?.data || res
       setDetail(data)
-      setLines(data.lines || [])
 
       setFormData({
         location_ref: data.location_ref || '',
@@ -125,6 +121,8 @@ static: 'true'
   useEffect(() => {
     loadDetail()
   }, [loadDetail])
+
+  // Hook handles auto-loading of lines
 
   const handleFormChange = (key, value) => {
     setFormData((prev) => ({
@@ -176,6 +174,7 @@ static: 'true'
       await fn()
       showToast(msg, 'success')
       await loadDetail(false)
+      await loadLines()
     } catch (err) {
       showToast(err.message || 'Action failed.', 'danger')
     } finally {
@@ -210,24 +209,23 @@ static: 'true'
   const isDraft = detail?.status === 'draft'
   const isApproved = detail?.status === 'approved'
 
-  const { columns: lineColumns, actions: lineActions } = useDprLinesTableConfig({
-    onHistory: handleLineHistory,
-    onEdit: handleEditLine,
-    onDelete: (line) => handleDeleteLine(line.id),
+  const {
+    columns: lineColumns,
+    actions: lineActions,
+    lines,
+    pagination: linePagination,
+    loadLines,
+    linePageSize,
+  } = useDprLinesTableConfig({
+    dprId: id,
     isDraft,
     can,
+    onEdit: handleEditLine,
+    onDelete: (line) => handleDeleteLine(line.id),
+    onHistory: handleLineHistory,
   })
 
-  // Client-side pagination of nested lines
-  const totalRecords = lines.length
-  const totalPages = Math.max(1, Math.ceil(totalRecords / linePageSize))
-  const paginatedLines = lines.slice((linePage - 1) * linePageSize, linePage * linePageSize)
-
-  const linePagination = {
-    currentPage: linePage,
-    totalPage: totalPages,
-    totalRecords: totalRecords,
-  }
+  // Server-side pagination is loaded directly from the API
 
   const showApproveButton = (detail?.status === 'submitted' || detail?.status === 'draft') && can.approve
   const postActions = showApproveButton ? (
@@ -372,7 +370,7 @@ static: 'true'
                     <SmartTableSection
                       label="DPR Line Items"
                       titleIcon="solar:list-broken"
-                      data={paginatedLines}
+                      data={lines}
                       columns={lineColumns}
                       actions={lineActions}
                       can={can}
@@ -381,13 +379,6 @@ static: 'true'
                       emptyText="No line items recorded."
                       pagination={linePagination}
                       pageSize={linePageSize}
-                      onPageSizeChange={(size) => {
-                        setLinePageSize(size)
-                        setLinePage(1)
-                      }}
-                      onPageChange={(page) => {
-                        setLinePage(page)
-                      }}
                       headerActions={
                         isDraft && can.create && (
                           <AppButton
@@ -413,7 +404,10 @@ static: 'true'
               project={detail.project_code}
               companyId={detail.company}
               line={activeLine}
-              onSaved={loadDetail}
+              onSaved={async () => {
+                await loadDetail(false)
+                await loadLines()
+              }}
             />
 
             {lineHistoryModal.open && activeLine && (

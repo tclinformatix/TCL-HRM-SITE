@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { dprApi } from '../../utils/siteApi'
 
 const dprLineTypeLabels = {
   labour: 'Labour',
@@ -8,12 +10,52 @@ const dprLineTypeLabels = {
 }
 
 export const useDprLinesTableConfig = ({
-  onHistory,
-  onEdit,
-  onDelete,
+  dprId,
   isDraft,
   can,
+  onEdit,
+  onDelete,
+  onHistory,
 }) => {
+  const searchParams = useSearchParams()
+  const pageNo = Number(searchParams.get('page')) || 1
+  const pageSize = Number(searchParams.get('page_size')) || 20
+
+  const [lines, setLines] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPage: 1,
+    totalRecords: 0,
+  })
+
+  const loadLines = useCallback(async () => {
+    if (!dprId) return
+    setLoading(true)
+    try {
+      const data = await dprApi.getLines(dprId, {
+        page: pageNo,
+        page_size: pageSize,
+      })
+      setLines(data.results)
+      setPagination({
+        currentPage: data.current_page,
+        totalPage: data.total_pages,
+        totalRecords: data.count,
+      })
+    } catch (err) {
+      console.error('Failed to load lines in hook', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [dprId, pageNo, pageSize])
+
+  useEffect(() => {
+    loadLines()
+  }, [loadLines])
+
+
+
   const columns = useMemo(() => [
     {
       key: 'line_type',
@@ -42,7 +84,7 @@ export const useDprLinesTableConfig = ({
       key: 'hours',
       label: 'Hours',
       align: 'end',
-      render: (v) => (v != null ? Number(v).toFixed(1) : '—'),
+      render: (v) => (v != null ? Number(v).toFixed(3) : '—'),
     },
     {
       key: 'quantity_done',
@@ -79,6 +121,11 @@ export const useDprLinesTableConfig = ({
   return {
     columns,
     actions,
+    lines,
+    loading,
+    pagination,
+    loadLines,
+    linePageSize: pageSize,
   }
 }
 

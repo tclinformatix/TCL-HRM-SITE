@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { formatAmount } from '@/utils/numberFormatter'
 import StatusBadge from '@/components/ui/StatusBadge'
+import { variationOrderApi } from '../../../utils/constructionApi'
 
 const voLineActionLabels = {
   add: 'Add Quantity',
@@ -10,12 +12,49 @@ const voLineActionLabels = {
 }
 
 export const useVoLinesTableConfig = ({
-  onHistory,
-  onEdit,
-  onDelete,
+  voId,
   isDraft,
   can,
+  onEdit,
+  onDelete,
+  onHistory,
 }) => {
+  const searchParams = useSearchParams()
+  const pageNo = Number(searchParams.get('page')) || 1
+  const pageSize = Number(searchParams.get('page_size')) || 20
+
+  const [lines, setLines] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    totalPage: 1,
+    totalRecords: 0,
+  })
+
+  const loadLines = useCallback(async () => {
+    if (!voId) return
+    setLoading(true)
+    try {
+      const data = await variationOrderApi.fetchLines(voId, {
+        page: pageNo,
+        page_size: pageSize,
+      })
+      setLines(data.results)
+      setPagination({
+        currentPage: data.current_page,
+        totalPage: data.total_pages,
+        totalRecords: data.count,
+      })
+    } catch (err) {
+      console.error('Failed to load VO lines in hook', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [voId, pageNo, pageSize])
+
+  useEffect(() => {
+    loadLines()
+  }, [loadLines])
   const columns = useMemo(() => [
     {
       key: 'action',
@@ -89,6 +128,11 @@ export const useVoLinesTableConfig = ({
   return {
     columns,
     actions,
+    lines,
+    loading,
+    pagination,
+    loadLines,
+    linePageSize: pageSize,
   }
 }
 

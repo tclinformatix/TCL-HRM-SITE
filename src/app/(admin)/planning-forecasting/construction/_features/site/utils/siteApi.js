@@ -51,6 +51,7 @@ export const dprApi = {
   getModelHistory: (filters = {}) => GET(`${C}/daily-progress-reports/get-model-history/${qs(filters)}`),
 
   // Lines endpoints
+  getLines: (id, filters = {}) => GET(`${C}/daily-progress-reports/${id}/get-lines/${qs(filters)}`),
   addLine: (id, data) => POST(`${C}/daily-progress-reports/${id}/add-line/`, data),
   updateLine: (lineId, data) => PATCH(`${C}/daily-progress-reports/${lineId}/update-line/`, data),
   deleteLine: (lineId) => DELETE(`${C}/daily-progress-reports/${lineId}/delete-line/`),
