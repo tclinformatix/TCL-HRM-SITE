@@ -16,6 +16,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import WorkOrdersFilters from './components/WorkOrdersFilters'
 import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig'
 import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
+import EditWorkOrderModal from './modals/EditWorkOrderModal'
 import ViewWorkOrderModal from './modals/ViewWorkOrderModal'
 import { showToast } from '@/utils/toast'
 
@@ -103,9 +104,11 @@ const WorkOrdersTab = ({ companyId }) => {
   )
 
   const createModal = useModal()
+  const editModal = useModal()
   const viewModal = useModal()
   const issueConfirmModal = useModal()
   const [selectedWorkOrder, setSelectedWorkOrder] = useState(null)
+  const [editWorkOrder, setEditWorkOrder] = useState(null)
   const [viewWorkOrderId, setViewWorkOrderId] = useState(null)
 
   const recordActions = useRecordActions({
@@ -149,8 +152,14 @@ const WorkOrdersTab = ({ companyId }) => {
     viewModal.show()
   }, [viewModal])
 
+  const handleEditClick = useCallback((row) => {
+    setEditWorkOrder(row)
+    editModal.show()
+  }, [editModal])
+
   const { columns, actions } = useWorkOrdersTableConfig({
     onView: onViewDetails,
+    onEdit: handleEditClick,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
     onIssue: handleIssueClick,
@@ -224,6 +233,16 @@ const WorkOrdersTab = ({ companyId }) => {
       />
 
       <ModuleActionModals recordActions={recordActions} />
+
+      <EditWorkOrderModal
+        show={editModal.open}
+        onHide={() => {
+          editModal.hide()
+          setEditWorkOrder(null)
+        }}
+        detail={editWorkOrder}
+        onSaved={load}
+      />
 
       <ViewWorkOrderModal
         show={viewModal.open}
