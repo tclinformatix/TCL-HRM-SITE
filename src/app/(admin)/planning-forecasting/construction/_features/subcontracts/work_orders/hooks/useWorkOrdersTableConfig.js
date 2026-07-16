@@ -6,6 +6,7 @@ import formatDate from '@/utils/formatDate'
 const n = (v) => Number(v) || 0
 
 export const useWorkOrdersTableConfig = ({
+  onEdit,
   onDelete,
   onHistory,
   onView,
@@ -61,6 +62,11 @@ export const useWorkOrdersTableConfig = ({
       loading: (row) => row.id === loadingViewId,
     },
     {
+      key: 'edit',
+      visibleWhen: (row) => row.can_edit && can.update,
+      onClick: onEdit,
+    },
+    {
       key: 'issue',
       label: 'Issue',
       icon: 'solar:plain-broken',
@@ -78,7 +84,7 @@ export const useWorkOrdersTableConfig = ({
       onClick: onHistory,
       visibleWhen: () => can.auditView,
     },
-  ], [onDelete, onHistory, onView, onIssue, loadingViewId, can])
+  ], [onEdit, onDelete, onHistory, onView, onIssue, loadingViewId, can])
 
   return {
     columns,

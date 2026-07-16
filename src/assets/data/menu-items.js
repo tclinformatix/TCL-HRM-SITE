@@ -1141,6 +1141,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction-subcontracts/material',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'construction-site',
+        label: 'Construction Site',
+        url: '/planning-forecasting/construction-site',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },

@@ -1,7 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useCallback, useState } from 'react'
 import { useModal } from '@/hooks/useModalView'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { workOrderApi } from '../../../utils/constructionApi'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -15,10 +16,12 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import WorkOrdersFilters from './components/WorkOrdersFilters'
 import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig'
 import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
+import EditWorkOrderModal from './modals/EditWorkOrderModal'
+import ViewWorkOrderModal from './modals/ViewWorkOrderModal'
 import { showToast } from '@/utils/toast'
 
-const WorkOrdersTab = ({ companyId, projectOptions }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
+const WorkOrdersTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-work-orders')
 
   const {
     fields,
@@ -43,23 +46,25 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
       dependsOn: 'company',
       apiKey: 'project',
       queryParamKey: 'project_code',
+      searchParam: 'project_search',
       label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+    package: {
+      dependsOn: 'project',
+      apiKey: 'subcontractor_package',
+      queryParamKey: 'package',
+      searchParam: 'subcontractor_package_search',
+      label: 'Package',
+      valueKey: 'id',
+      labelKey: (item) => `${item.title} (${item.package_no})`,
     },
     status: {
       apiKey: 'static',
       responseKey: 'status',
       queryParamKey: 'status',
       label: 'Status',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    issued_to_type: {
-      apiKey: 'static',
-      responseKey: 'issued_to_type',
-      queryParamKey: 'issued_to_type',
-      label: 'Issued To Type',
       valueKey: 'id',
       labelKey: 'name',
     },
@@ -80,7 +85,7 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
         page_size: size,
         project_code: activeFlts.project_code || undefined,
         status: activeFlts.status || undefined,
-        issued_to_type: activeFlts.issued_to_type || undefined,
+        package: activeFlts.package || undefined,
       })
     },
     {
@@ -90,7 +95,7 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
-        issued_to_type: activeFilters.issued_to_type || undefined,
+        package: activeFilters.package || undefined,
       },
       autoFetch: !permissionsLoading && !!companyId,
       passAsObject: false,
@@ -99,6 +104,12 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
   )
 
   const createModal = useModal()
+  const editModal = useModal()
+  const viewModal = useModal()
+  const issueConfirmModal = useModal()
+  const [selectedWorkOrder, setSelectedWorkOrder] = useState(null)
+  const [editWorkOrder, setEditWorkOrder] = useState(null)
+  const [viewWorkOrderId, setViewWorkOrderId] = useState(null)
 
   const recordActions = useRecordActions({
     modelName: 'WorkOrder',
@@ -119,20 +130,39 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
     createModal.show()
   }
 
-  const handleIssue = async (row) => {
+  const handleIssueClick = (row) => {
+    setSelectedWorkOrder(row)
+    issueConfirmModal.show()
+  }
+
+  const handleConfirmIssue = async () => {
+    if (!selectedWorkOrder) return
+    issueConfirmModal.hide()
     try {
-      await workOrderApi.issue(row.id)
-      showToast('Work order issued.', 'success')
+      await workOrderApi.issue(selectedWorkOrder.id)
+      showToast('Work order issued successfully.', 'success')
       load()
     } catch (err) {
       showToast(err.message || 'Failed to issue work order.', 'danger')
     }
   }
 
+  const onViewDetails = useCallback((row) => {
+    setViewWorkOrderId(row.id)
+    viewModal.show()
+  }, [viewModal])
+
+  const handleEditClick = useCallback((row) => {
+    setEditWorkOrder(row)
+    editModal.show()
+  }, [editModal])
+
   const { columns, actions } = useWorkOrdersTableConfig({
+    onView: onViewDetails,
+    onEdit: handleEditClick,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-    onIssue: handleIssue,
+    onIssue: handleIssueClick,
     optionMaps,
     can,
   })
@@ -152,7 +182,7 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
     >
       <WorkOrdersFilters
         fields={fields}
-        filterKeys={['project_code', 'status', 'issued_to_type']}
+        filterKeys={['project_code', 'package', 'status']}
         activeFilterCount={activeFilterCount}
         appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
@@ -179,6 +209,7 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
         company={companyId}
+        onRowClick={onViewDetails}
         emptyText="No work orders yet."
         selectCompanyText="Select a company first to view work orders."
       />
@@ -187,11 +218,41 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        projectOptions={projectOptions}
         onSaved={load}
       />
 
+      <ActionConfirmModal
+        show={issueConfirmModal.open}
+        onHide={issueConfirmModal.hide}
+        onConfirm={handleConfirmIssue}
+        title="Issue Work Order"
+        message={`Are you sure you want to issue the work order ${selectedWorkOrder?.wo_no || '#' + selectedWorkOrder?.id}? Once issued, it will lock work order specifications and become active for site execution/measurements.`}
+        actionName="Issue Work Order"
+        variant="success"
+        icon="solar:plain-broken"
+      />
+
       <ModuleActionModals recordActions={recordActions} />
+
+      <EditWorkOrderModal
+        show={editModal.open}
+        onHide={() => {
+          editModal.hide()
+          setEditWorkOrder(null)
+        }}
+        detail={editWorkOrder}
+        onSaved={load}
+      />
+
+      <ViewWorkOrderModal
+        show={viewModal.open}
+        onHide={() => {
+          viewModal.hide()
+          setViewWorkOrderId(null)
+        }}
+        workOrderId={viewWorkOrderId}
+        onSaved={load}
+      />
     </ModuleStateGuard>
   )
 }

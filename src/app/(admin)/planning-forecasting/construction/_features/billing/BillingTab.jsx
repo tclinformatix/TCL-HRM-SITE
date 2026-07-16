@@ -33,7 +33,9 @@ icon: 'solar:pie-chart-2-broken'
 const BillingTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-billing')
   const [apiError, setApiError] = useState(null)
-  const [activeTab, setActiveTab] = useTabState('sub_tab', 'ipc')
+  const [activeTab, setActiveTab] = useTabState('sub_tab', 'ipc', {
+    preserveParams: ['company_id', 'tab'],
+  })
 
   if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Billing (IPC / RA)" />

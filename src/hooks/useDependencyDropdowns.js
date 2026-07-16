@@ -253,46 +253,62 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             const executeLoad = async () => {
                 setLoading(true);
                 try {
-                    const params = {};
-
+                    // Group fieldsToLoad by their apiKey to avoid making duplicate requests for the same API key
+                    const groups = {};
                     fieldsToLoad.forEach((key) => {
                         const fieldConf = configRef.current[key];
                         if (fieldConf && fieldConf.apiKey) {
-                            params[fieldConf.apiKey] = 'true';
-                        }
-                    });
-
-                    fieldsToLoad.forEach((key) => {
-                        let currentKey = configRef.current[key]?.dependsOn;
-                        while (currentKey) {
-                            const parentConf = configRef.current[currentKey];
-                            if (parentConf) {
-                                const parentVal = depValues[currentKey];
-                                if (parentConf.queryParamKey && parentVal) {
-                                    params[parentConf.queryParamKey] = parentVal;
-                                }
-                                currentKey = parentConf.dependsOn;
-                            } else {
-                                currentKey = null;
+                            const apiKey = fieldConf.apiKey;
+                            if (!groups[apiKey]) {
+                                groups[apiKey] = [];
                             }
+                            groups[apiKey].push(key);
                         }
-                        addOptionalParams(key, params);
                     });
 
-                    const res = await apiFn(params);
+                    const promises = Object.entries(groups).map(async ([apiKey, keysInGroup]) => {
+                        const params = { [apiKey]: 'true' };
+                        
+                        keysInGroup.forEach((key) => {
+                            let currentKey = configRef.current[key]?.dependsOn;
+                            while (currentKey) {
+                                const parentConf = configRef.current[currentKey];
+                                if (parentConf) {
+                                    const parentVal = depValues[currentKey];
+                                    if (parentConf.queryParamKey && parentVal) {
+                                        params[parentConf.queryParamKey] = parentVal;
+                                    }
+                                    currentKey = parentConf.dependsOn;
+                                } else {
+                                    currentKey = null;
+                                }
+                            }
+                            addOptionalParams(key, params);
+                        });
+
+                        const res = await apiFn(params);
+                        return {
+                            keysInGroup,
+                            res,
+                        };
+                    });
+
+                    const results = await Promise.all(promises);
 
                     setDropdownOptions((prev) => {
                         const nextOptions = {
                             ...prev,
                         };
-                        fieldsToLoad.forEach((key) => {
-                            const fieldConf = configRef.current[key];
-                            if (fieldConf) {
-                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
-                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                const rawItems = getRawItems(data);
-                                nextOptions[key] = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
-                            }
+                        results.forEach(({ keysInGroup, res }) => {
+                            keysInGroup.forEach((key) => {
+                                const fieldConf = configRef.current[key];
+                                if (fieldConf) {
+                                    const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                    const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                    const rawItems = getRawItems(data);
+                                    nextOptions[key] = mapToOptions(rawItems, fieldConf.valueKey, fieldConf.labelKey);
+                                }
+                            });
                         });
                         return nextOptions;
                     });
@@ -301,13 +317,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         const nextHasMore = {
                             ...prev,
                         };
-                        fieldsToLoad.forEach((key) => {
-                            const fieldConf = configRef.current[key];
-                            if (fieldConf) {
-                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
-                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                nextHasMore[key] = Boolean(data?.next);
-                            }
+                        results.forEach(({ keysInGroup, res }) => {
+                            keysInGroup.forEach((key) => {
+                                const fieldConf = configRef.current[key];
+                                if (fieldConf) {
+                                    const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                    const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                    nextHasMore[key] = Boolean(data?.next);
+                                }
+                            });
                         });
                         return nextHasMore;
                     });
@@ -316,13 +334,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                         const nextUrls = {
                             ...prev,
                         };
-                        fieldsToLoad.forEach((key) => {
-                            const fieldConf = configRef.current[key];
-                            if (fieldConf) {
-                                const resKey = fieldConf.responseKey || fieldConf.apiKey;
-                                const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
-                                nextUrls[key] = data?.next || null;
-                            }
+                        results.forEach(({ keysInGroup, res }) => {
+                            keysInGroup.forEach((key) => {
+                                const fieldConf = configRef.current[key];
+                                if (fieldConf) {
+                                    const resKey = fieldConf.responseKey || fieldConf.apiKey;
+                                    const data = res?.[resKey] || res?.[resKey + 's'] || res || {};
+                                    nextUrls[key] = data?.next || null;
+                                }
+                            });
                         });
                         return nextUrls;
                     });
@@ -428,8 +448,9 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     }
                     addOptionalParams(key, params);
 
-                    if (search && fieldConf.searchParam) {
-                        params[fieldConf.searchParam] = search;
+                    const searchParamKey = fieldConf.searchParam !== undefined ? fieldConf.searchParam : (fieldConf.apiKey ? `${fieldConf.apiKey}_search` : null);
+                    if (search && searchParamKey) {
+                        params[searchParamKey] = search;
                     }
                     if (page && fieldConf.pageParam) {
                         params[fieldConf.pageParam] = page;
@@ -671,6 +692,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         patchUrl,
         handlePageChange,
         handlePageSizeChange,
+        hasMoreMap,
+        nextUrlMap,
     };
 }
 
