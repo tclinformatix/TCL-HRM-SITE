@@ -207,7 +207,6 @@ static: 'true'
   }
 
   const isDraft = detail?.status === 'draft'
-  const isApproved = detail?.status === 'approved'
 
   const {
     columns: lineColumns,
@@ -273,8 +272,8 @@ static: 'true'
               onDelete={() => dprApi.remove(id)}
               onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=site&subtab=dpr${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => dprApi.getHistory(id)}
-              canUpdate={can.update && !isApproved}
-              canDelete={can.delete && !isApproved}
+              canUpdate={can.update && detail.can_edit}
+              canDelete={can.delete && detail.can_delete}
               enableWorkflow={true}
               onWorkflowSuccess={() => {
                 loadDetail(false)
