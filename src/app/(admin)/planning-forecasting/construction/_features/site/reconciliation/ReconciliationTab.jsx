@@ -1,21 +1,44 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
+import { Badge, Spinner, Table, Col, Row, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import InfoAlert from '@/components/ui/InfoAlert'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
 import { formatAmount } from '@/utils/numberFormatter'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import { planningCommonApi } from '../../../../_shared/planningApi'
 import { materialReconciliationApi } from '../utils/siteApi'
 import CreateReconciliationModal from './modals/CreateReconciliationModal'
 
-const ReconciliationTab = ({ companyId, project, projectOptions, can }) => {
+const ReconciliationTab = ({ companyId }) => {
+  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
+  const [projectOptions, setProjectOptions] = useState([])
+  const [project, setProject] = useState('')
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const createModal = useModal()
 
+  useEffect(() => {
+    if (!companyId) return
+    planningCommonApi.getUtils(companyId)
+      .then((data) => {
+        const projects = data?.projects || []
+        setProjectOptions(
+          projects.map((p) => ({
+            value: p.project_code,
+            label: `${p.project_name} (${p.project_code})`
+          }))
+        )
+      })
+      .catch(() => setProjectOptions([]))
+  }, [companyId])
+
   const load = useCallback(async () => {
+    if (!companyId) return
     setLoading(true)
     try {
       const d = await materialReconciliationApi.list({ company_id: companyId, project_code: project })
@@ -41,8 +64,33 @@ const ReconciliationTab = ({ companyId, project, projectOptions, can }) => {
     }
   }
 
+  if (permissionsLoading) {
+    return (
+      <div className="text-center py-4 text-muted">
+        <Spinner animation="border" size="sm" />
+      </div>
+    )
+  }
+
+  if (!can.view) {
+    return <AccessDeniedView tabName="Material Reconciliation" />
+  }
+
   return (
     <>
+      <Row className="g-2 align-items-end mb-3">
+        <Col xs={12} sm={6} md={4}>
+          <Form.Label className="mb-1 small">Project filter</Form.Label>
+          <UniversalSearchableDropdown
+            options={[{ value: '', label: 'All projects' }, ...projectOptions]}
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+            placeholder="All projects"
+            showIcon={false}
+          />
+        </Col>
+      </Row>
+
       <div className="d-flex align-items-center justify-content-between mb-2">
         <h6 className="mb-0 fw-semibold">Material Reconciliation</h6>
         {can.create && (
