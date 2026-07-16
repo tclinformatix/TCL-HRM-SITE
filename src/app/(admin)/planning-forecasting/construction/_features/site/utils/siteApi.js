@@ -26,9 +26,13 @@ const DELETE = (url) => fetch(url, {
 
 export const materialReconciliationApi = {
   list: (filters = {}) => GET(`${C}/material-reconciliation/fetch/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${C}/material-reconciliation/utils/${qs(filters)}`),
   get: (id) => GET(`${C}/material-reconciliation/${id}/get/`),
   create: (data) => POST(`${C}/material-reconciliation/create/`, data),
+  update: (id, data) => PATCH(`${C}/material-reconciliation/${id}/update/`, data),
   remove: (id) => DELETE(`${C}/material-reconciliation/${id}/delete/`),
+  getHistory: (id) => GET(`${C}/material-reconciliation/${id}/get-history/`),
+  getModelHistory: (filters = {}) => GET(`${C}/material-reconciliation/get-model-history/${qs(filters)}`),
 }
 
 export const equipmentLogApi = {

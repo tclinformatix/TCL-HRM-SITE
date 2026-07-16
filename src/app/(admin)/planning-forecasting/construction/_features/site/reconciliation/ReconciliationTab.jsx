@@ -1,183 +1,233 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table, Col, Row, Form } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useCallback, useMemo, useState } from 'react'
+import { Badge } from 'react-bootstrap'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
-import { formatAmount } from '@/utils/numberFormatter'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import { planningCommonApi } from '../../../../_shared/planningApi'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+
+// Sub-components, hooks & modals
+import ReconciliationFilters from './components/ReconciliationFilters'
+import useReconciliationTableConfig from './hooks/useReconciliationTableConfig'
+import ReconciliationModal from './modals/ReconciliationModal'
+import ViewReconciliationModal from './modals/ViewReconciliationModal'
 import { materialReconciliationApi } from '../utils/siteApi'
-import CreateReconciliationModal from './modals/CreateReconciliationModal'
 
 const ReconciliationTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
-  const [projectOptions, setProjectOptions] = useState([])
-  const [project, setProject] = useState('')
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
-  const createModal = useModal()
 
-  useEffect(() => {
-    if (!companyId) return
-    planningCommonApi.getUtils(companyId)
-      .then((data) => {
-        const projects = data?.projects || []
-        setProjectOptions(
-          projects.map((p) => ({
-            value: p.project_code,
-            label: `${p.project_name} (${p.project_code})`
-          }))
-        )
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    appliedFilters,
+    options,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useDependencyDropdowns(materialReconciliationApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      responseKey: 'projects',
+      queryParamKey: 'project_code',
+      label: 'Project',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+    // Item options to resolve IDs to display names in list table
+    item: {
+      dependsOn: 'company',
+      apiKey: 'item',
+      responseKey: 'key',
+      valueKey: 'id',
+      labelKey: (item) => `${item.name} (${item.sku})`,
+    },
+  })
+
+  const optionMaps = useMemo(() => {
+    const item = {}
+    ;(options.item || []).forEach((o) => {
+      item[o.value] = o.label
+    })
+    return {
+      item,
+    }
+  }, [options])
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchListRows,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return materialReconciliationApi.list({
+        company_id: compId,
+        page: pageNum,
+        page_size: size,
+        project_code: activeFlts.project_code || undefined,
       })
-      .catch(() => setProjectOptions([]))
-  }, [companyId])
-
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const d = await materialReconciliationApi.list({
- company_id: companyId,
-project_code: project 
-})
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
+    },
+    {
+      companyId: companyId,
+      page: pageNo,
+      pageSize: pageSize,
+      filters: {
+        project_code: activeFilters.project_code || undefined,
+      },
+      autoFetch: !permissionsLoading && !!companyId,
+      passAsObject: false,
+      errorMessage: 'Failed to load material reconciliations.',
     }
-  }, [companyId, project])
+  )
 
-  useEffect(() => {
-    load()
-  }, [load])
+  const createModal = useModal()
+  const editModal = useModal()
+  const viewModal = useModal()
+  const [activeRecord, setActiveRecord] = useState(null)
 
-  const remove = async (r) => {
-    try {
-      await materialReconciliationApi.remove(r.id)
-      showToast('Record deleted.', 'success')
+  const recordActions = useRecordActions({
+    modelName: 'MaterialReconciliation',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: materialReconciliationApi.remove,
+    historyApiFn: materialReconciliationApi.getHistory,
+    modelHistoryApiFn: materialReconciliationApi.getModelHistory,
+    onDeleteSuccess: () => {
       load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    }
+    },
+    recordLabel: (r) => r.item_ref || r.boq_code || `#${r.id}`,
+  })
+
+  const load = useCallback(() => {
+    fetchListRows(companyId, pageNo, pageSize, activeFilters)
+  }, [fetchListRows, companyId, pageNo, pageSize, activeFilters])
+
+  const onCreate = () => {
+    createModal.show()
   }
 
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-4 text-muted">
-        <Spinner animation="border" size="sm" />
-      </div>
-    )
-  }
+  const onEdit = useCallback((row) => {
+    setActiveRecord(row)
+    editModal.show()
+  }, [editModal])
 
-  if (!can.view) {
+  const onViewDetails = useCallback((row) => {
+    setActiveRecord(row)
+    viewModal.show()
+  }, [viewModal])
+
+  const { columns, actions } = useReconciliationTableConfig({
+    onEdit: onEdit,
+    onView: onViewDetails,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+    optionMaps,
+  })
+
+  if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Material Reconciliation" />
   }
 
-  return (
-    <>
-      <Row className="g-2 align-items-end mb-3">
-        <Col xs={12} sm={6} md={4}>
-          <Form.Label className="mb-1 small">Project filter</Form.Label>
-          <UniversalSearchableDropdown
-            options={[{
- value: '',
-label: 'All projects' 
-}, ...projectOptions]}
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            placeholder="All projects"
-            showIcon={false}
-          />
-        </Col>
-      </Row>
+  const avgWastage = rows?.length
+    ? (rows.reduce((s, r) => s + (Number(r.wastage_pct) || 0), 0) / rows.length).toFixed(2)
+    : null
 
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <h6 className="mb-0 fw-semibold">Material Reconciliation</h6>
-        {can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={createModal.show}
-          >
-            New
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No reconciliations yet.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-              <th>Item</th>
-              <th>Theoretical</th>
-              <th>Issued</th>
-              <th>Consumed</th>
-              <th>Wastage</th>
-              <th>Wastage %</th>
-              <th>Value</th>
-              {can.delete && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="small">{r.item_ref || r.boq_code || '—'}</td>
-                <td>{r.theoretical_qty ?? '—'}</td>
-                <td>{r.issued_qty ?? '—'}</td>
-                <td>{r.consumed_qty ?? '—'}</td>
-                <td>{r.wastage_qty ?? '—'}</td>
-                <td>
-                  <Badge
-                    bg={
-                      Number(r.wastage_pct) > 5
-                        ? 'danger'
-                        : Number(r.wastage_pct) > 2
-                          ? 'warning'
-                          : 'success'
-                    }
-                  >
-                    {r.wastage_pct ?? '—'}%
-                  </Badge>
-                </td>
-                <td className="small">
-                  {r.wastage_value != null ? formatAmount(r.wastage_value) : '—'}
-                </td>
-                {can.delete && (
-                  <td className="text-end">
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      onClick={() => remove(r)}
-                    />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <CreateReconciliationModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
-        onSaved={load}
+  return (
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Material Reconciliation"
+      message="Checking permissions…"
+    >
+      <ReconciliationFilters
+        fields={fields}
+        filterKeys={['project_code']}
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        handleFilterChange={handleFilterChange}
+        handleClearFilters={handleClearFilters}
+        showCreate={can.create}
+        onCreate={onCreate}
+        createDisabled={!companyId}
+        showHistory={can.auditViewModel}
+        onHistory={recordActions.modelHistoryModal.show}
       />
-    </>
+
+      <div className="d-flex align-items-center mb-2 mt-3">
+        <h6 className="mb-0 fw-semibold">
+          Material Reconciliation{' '}
+          {avgWastage != null && (
+            <Badge bg="info" className="ms-2">
+              Avg wastage {avgWastage}%
+            </Badge>
+          )}
+        </h6>
+      </div>
+
+      <SmartTableSection
+        label="Material Reconciliation List"
+        data={rows}
+        columns={columns}
+        actions={actions}
+        can={can}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
+        company={companyId}
+        onRowClick={onViewDetails}
+        emptyText="No material reconciliations yet."
+        selectCompanyText="Select a company first to view material reconciliations."
+      />
+
+      {createModal.open && (
+        <ReconciliationModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          companyId={companyId}
+          onSaved={load}
+        />
+      )}
+
+      {editModal.open && activeRecord && (
+        <ReconciliationModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          companyId={companyId}
+          record={activeRecord}
+          onSaved={load}
+        />
+      )}
+
+      {viewModal.open && activeRecord && (
+        <ViewReconciliationModal
+          show={viewModal.open}
+          onHide={viewModal.hide}
+          reconciliationId={activeRecord.id}
+        />
+      )}
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 
