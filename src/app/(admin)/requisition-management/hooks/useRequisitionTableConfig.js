@@ -59,7 +59,13 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
       {
         key: 'created_by_name',
         label: 'Creator',
-        render: (v) => <small className="text-muted">{v || '—'}</small>,
+        render: (v, r) => (
+          <span>
+            <span className="fw-medium">{v || '—'}</span>
+            {r.created_by && <small className="d-block text-muted">{r.created_by}</small>}
+          </span>
+          
+        ),
       },
       {
         key: 'line_item_count',

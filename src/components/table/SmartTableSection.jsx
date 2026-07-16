@@ -57,7 +57,9 @@ const SmartTableSection = ({
   onPageChange,
   company = '',
   onRowClick = () => { },
+  rowClassName = 'entity-list-row',
   emptyText = 'No records found.',
+  emptyAction = null,
   selectCompanyText = 'Select a company to load records.',
   searchWidth = 320,
   showSerial = true,
@@ -212,8 +214,9 @@ const SmartTableSection = ({
           actions={actions}
           loading={tableLoading}
           emptyText={!company ? selectCompanyText : emptyText}
+          emptyAction={emptyAction}
           onRowClick={onRowClick}
-          rowClassName="entity-list-row"
+          rowClassName={rowClassName}
           showSerial={showSerial}
           striped={striped}
           bordered={bordered}
