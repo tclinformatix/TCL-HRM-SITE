@@ -67,7 +67,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
     setSubmitting(true)
     try {
       const lostHoursVal = form.weather_lost_hours ? Number(form.weather_lost_hours) : 0
-      await dprApi.create({
+       const res = await dprApi.create({
         company: companyId,
         project: form.project,
         report_date: form.report_date,
@@ -77,8 +77,9 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
         summary: form.summary || '',
         issues: form.issues || '',
       })
+      const createdRecord = res?.data || res
       showToast('DPR created.', 'success')
-      onSaved()
+      onSaved(createdRecord)
       onHide()
     } catch (err) {
       showToast(err.message || 'Failed to create DPR.', 'danger')

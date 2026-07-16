@@ -31,7 +31,6 @@ const DprTab = ({ companyId }) => {
     activeFilterCount,
     appliedFilters,
     options,
-    patchUrl,
     handlePageChange,
     handlePageSizeChange,
   } = useDependencyDropdowns(dprApi.getUtils, {
@@ -186,7 +185,13 @@ const DprTab = ({ companyId }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        onSaved={load}
+        onSaved={(newRecord) => {
+          if (newRecord?.id) {
+            router.push(`/planning-forecasting/construction/daily-progress/${newRecord.id}`)
+          } else {
+            load()
+          }
+        }}
       />
 
       <ModuleActionModals recordActions={recordActions} />
