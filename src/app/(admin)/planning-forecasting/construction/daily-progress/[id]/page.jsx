@@ -1,19 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Form, Row, Col } from 'react-bootstrap'
+import { Row, Col } from 'react-bootstrap'
 import { useParams, useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
-import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
 import AppButton from '@/components/ui/AppButton'
 import EntityLink from '@/components/planning/EntityLink'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import DprModal from '../../_features/site/dpr/modals/DprModal'
 
 import { dprApi } from '../../_features/site/utils/siteApi'
 import DprLineModal from '../../_features/site/dpr/modals/DprLineModal'
@@ -44,48 +44,13 @@ export default function DailyProgressDetailPage() {
   const [apiError, setApiError] = useState(null)
   const [acting, setActing] = useState(false)
 
-  // Weather choices resolved from backend utils
-  const [weatherChoices, setWeatherChoices] = useState([])
-
-  // Edit states
-  const [isEditing, setIsEditing] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [formData, setFormData] = useState({
-    location_ref: '',
-    weather: 'clear',
-    weather_lost_hours: '',
-    summary: '',
-    issues: '',
-  })
+  const editDprModal = useModal()
 
   // Selected line for editing or history
   const [activeLine, setActiveLine] = useState(null)
   const lineModal = useModal()
   const lineHistoryModal = useModal()
   const [showApproveConfirm, setShowApproveConfirm] = useState(false)
-
-  // Fetch weather choices when companyId is available
-  useEffect(() => {
-    if (!detail?.company) return
-    dprApi.getUtils({
- company_id: detail.company,
-static: 'true' 
-})
-      .then((data) => {
-        const weatherData = data?.weather_choice || {}
-        setWeatherChoices(
-          Object.entries(weatherData).map(([k, v]) => ({
-            value: k,
-            label: v
-          }))
-        )
-      })
-      .catch((err) => {
-        console.error('Failed to load weather choices', err)
-      })
-  }, [detail?.company])
-
-  // Line items state and pagination are now managed internally by useDprLinesTableConfig
 
   const loadDetail = useCallback(async (showLoading = true) => {
     if (!id) return
@@ -98,13 +63,7 @@ static: 'true'
       const data = res?.data || res
       setDetail(data)
 
-      setFormData({
-        location_ref: data.location_ref || '',
-        weather: data.weather || 'clear',
-        weather_lost_hours: data.weather_lost_hours != null ? Number(data.weather_lost_hours).toFixed(3) : '0.000',
-        summary: data.summary || '',
-        issues: data.issues || '',
-      })
+      // Done loading detail
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
         setApiError(err)
@@ -124,49 +83,7 @@ static: 'true'
 
   // Hook handles auto-loading of lines
 
-  const handleFormChange = (key, value) => {
-    setFormData((prev) => ({
-      ...prev,
-      [key]: value,
-    }))
-  }
-
-  const handleCancelEdit = () => {
-    if (detail) {
-      setFormData({
-        location_ref: detail.location_ref || '',
-        weather: detail.weather || 'clear',
-        weather_lost_hours: detail.weather_lost_hours != null ? Number(detail.weather_lost_hours).toFixed(3) : '0.000',
-        summary: detail.summary || '',
-        issues: detail.issues || '',
-      })
-    }
-    setIsEditing(false)
-  }
-
-  const handleSubmitEdit = async (e) => {
-    if (e && typeof e.preventDefault === 'function') {
-      e.preventDefault()
-    }
-    setSubmitting(true)
-    try {
-      const body = {
-        location_ref: formData.location_ref || '',
-        weather: formData.weather,
-        weather_lost_hours: formData.weather_lost_hours ? Number(formData.weather_lost_hours).toFixed(3) : '0.000',
-        summary: formData.summary || '',
-        issues: formData.issues || '',
-      }
-      await dprApi.update(id, body)
-      showToast('Daily progress report updated.', 'success')
-      setIsEditing(false)
-      await loadDetail(false)
-    } catch (err) {
-      showToast(err.message || 'Failed to update Daily progress report.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  // Editing and form handlers are managed inside DprModal
 
   const act = async (fn, msg) => {
     setActing(true)
@@ -264,11 +181,8 @@ static: 'true'
                 </div>
               }
               fallbackUrl={`/planning-forecasting/construction?tab=site&subtab=dpr${detail?.company ? `&company_id=${detail.company}` : ''}`}
-              isEditing={isEditing}
-              setIsEditing={setIsEditing}
-              submitting={submitting}
-              onSubmitEdit={handleSubmitEdit}
-              onCancelEdit={handleCancelEdit}
+              isEditing={false}
+              setIsEditing={() => editDprModal.show()}
               onDelete={() => dprApi.remove(id)}
               onDeleteSuccess={() => router.push(`/planning-forecasting/construction?tab=site&subtab=dpr${detail?.company ? `&company_id=${detail.company}` : ''}`)}
               historyFetchData={() => dprApi.getHistory(id)}
@@ -286,58 +200,7 @@ static: 'true'
               <Col xs={12}>
                 <DetailsCard
                   title="Daily progress report Specifications"
-                  isEditing={isEditing}
-                  editContent={
-                    <Form onSubmit={handleSubmitEdit}>
-                      <Row className="g-3">
-                        <DetailsFormField label="Location / Reference">
-                          <Form.Control
-                            value={formData.location_ref}
-                            onChange={(e) => handleFormChange('location_ref', e.target.value)}
-                            placeholder="e.g. Block A, Zone 2"
-                          />
-                        </DetailsFormField>
-                        <DetailsFormField label="Weather">
-                          <UniversalSearchableDropdown
-                            options={weatherChoices}
-                            value={formData.weather}
-                            onChange={(e) => handleFormChange('weather', e.target.value)}
-                            placeholder="Select weather"
-                            showIcon={false}
-                            valueKey="value"
-                            labelKey="label"
-                          />
-                        </DetailsFormField>
-                        <DetailsFormField label="Lost Hours">
-                          <Form.Control
-                            type="number"
-                            step="0.001"
-                            value={formData.weather_lost_hours}
-                            onChange={(e) => handleFormChange('weather_lost_hours', e.target.value)}
-                            placeholder="0.000"
-                          />
-                        </DetailsFormField>
-                        <DetailsFormField label="Summary" xl={12}>
-                          <Form.Control
-                            as="textarea"
-                            rows={3}
-                            value={formData.summary}
-                            onChange={(e) => handleFormChange('summary', e.target.value)}
-                            placeholder="Enter summary of work done today..."
-                          />
-                        </DetailsFormField>
-                        <DetailsFormField label="Issues / Delays" xl={12}>
-                          <Form.Control
-                            as="textarea"
-                            rows={3}
-                            value={formData.issues}
-                            onChange={(e) => handleFormChange('issues', e.target.value)}
-                            placeholder="Enter any issues or delays encountered..."
-                          />
-                        </DetailsFormField>
-                      </Row>
-                    </Form>
-                  }
+                  isEditing={false}
                 >
                   <DetailsField label="Report Date" value={formatDate(detail.report_date)} />
                   <DetailsField label="Project Code" value={detail.project_code} fontMonospace />
@@ -363,8 +226,7 @@ static: 'true'
                 </DetailsCard>
               </Col>
 
-              {!isEditing && (
-                <>
+
                   <Col xs={12}>
                     <SmartTableSection
                       label="DPR Line Items"
@@ -392,8 +254,7 @@ static: 'true'
                       }
                     />
                   </Col>
-                </>
-              )}
+
             </Row>
 
             <DprLineModal
@@ -406,6 +267,16 @@ static: 'true'
               onSaved={async () => {
                 await loadDetail(false)
                 await loadLines()
+              }}
+            />
+
+            <DprModal
+              show={editDprModal.open}
+              onHide={editDprModal.hide}
+              companyId={detail.company}
+              record={detail}
+              onSaved={async () => {
+                await loadDetail(false)
               }}
             />
 

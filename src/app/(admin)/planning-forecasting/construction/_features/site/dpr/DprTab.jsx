@@ -14,7 +14,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 // Sub-components, hooks & modals
 import DprFilters from './components/DprFilters'
 import useDprTableConfig from './hooks/useDprTableConfig'
-import CreateDprModal from './modals/CreateDprModal'
+import DprModal from './modals/DprModal'
 import { dprApi } from '../utils/siteApi'
 
 const DprTab = ({ companyId }) => {
@@ -181,7 +181,7 @@ const DprTab = ({ companyId }) => {
         selectCompanyText="Select a company first to view daily progress reports."
       />
 
-      <CreateDprModal
+      <DprModal
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}

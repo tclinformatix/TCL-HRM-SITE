@@ -10,9 +10,11 @@ import { showToast } from '@/utils/toast'
 import { dprApi } from '../../utils/siteApi'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
-const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
+const DprModal = ({ show, onHide, companyId, record, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  const isEdit = !!record
 
   const {
     options,
@@ -21,7 +23,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
     nextUrlMap,
   } = useDependencyDropdowns(dprApi.getUtils, {
     company: {
-      value: show ? companyId : '',
+      value: show ? (companyId || record?.company || '') : '',
       queryParamKey: 'company_id',
     },
     project: {
@@ -45,13 +47,28 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
 
   useEffect(() => {
     if (show) {
-      setForm({
-        weather: 'clear',
-        report_date: new Date().toISOString().slice(0, 10),
-        weather_lost_hours: '0.000',
-      })
+      if (isEdit) {
+        setForm({
+          project: record.project_code || record.project || '',
+          report_date: record.report_date || '',
+          location_ref: record.location_ref || '',
+          weather: record.weather || 'clear',
+          weather_lost_hours: record.weather_lost_hours != null ? Number(record.weather_lost_hours).toFixed(3) : '',
+          summary: record.summary || '',
+          issues: record.issues || '',
+        })
+      } else {
+        setForm({
+          weather: 'clear',
+          report_date: new Date().toISOString().slice(0, 10),
+          weather_lost_hours: '0.000',
+          location_ref: '',
+          summary: '',
+          issues: '',
+        })
+      }
     }
-  }, [show])
+  }, [show, record, isEdit])
 
   const set = (k, v) => setForm((f) => ({
     ...f,
@@ -67,8 +84,8 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
     setSubmitting(true)
     try {
       const lostHoursVal = form.weather_lost_hours ? Number(form.weather_lost_hours) : 0
-       const res = await dprApi.create({
-        company: companyId,
+      const payload = {
+        company: companyId || record?.company,
         project: form.project,
         report_date: form.report_date,
         location_ref: form.location_ref || '',
@@ -76,13 +93,22 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
         weather_lost_hours: lostHoursVal.toFixed(3),
         summary: form.summary || '',
         issues: form.issues || '',
-      })
-      const createdRecord = res?.data || res
-      showToast('DPR created.', 'success')
-      onSaved(createdRecord)
+      }
+
+      let res
+      if (isEdit) {
+        res = await dprApi.update(record.id, payload)
+        showToast('DPR updated.', 'success')
+      } else {
+        res = await dprApi.create(payload)
+        showToast('DPR created.', 'success')
+      }
+
+      const savedRecord = res?.data || res
+      onSaved(savedRecord)
       onHide()
     } catch (err) {
-      showToast(err.message || 'Failed to create DPR.', 'danger')
+      showToast(err.message || `Failed to ${isEdit ? 'update' : 'create'} DPR.`, 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -93,15 +119,17 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
       show={show}
       onHide={onHide}
       size="lg"
-      title="New Daily Progress Report"
+      title={isEdit ? 'Edit Daily Progress Report' : 'New Daily Progress Report'}
       onSubmit={submit}
-      submitLabel="Create"
+      submitLabel={isEdit ? 'Save Changes' : 'Create'}
       submitting={submitting}
     >
-      <InfoAlert variant="info" className="mb-3">
-        <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-        Logging weather-lost hours auto-creates a Forecast weather DelayEvent on submit.
-      </InfoAlert>
+      {!isEdit && (
+        <InfoAlert variant="info" className="mb-3">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+          Logging weather-lost hours auto-creates a Forecast weather DelayEvent on submit.
+        </InfoAlert>
+      )}
       <Row className="g-3">
         <Col md={8}>
           <Form.Label>Project <span className="text-danger">*</span></Form.Label>
@@ -116,6 +144,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             showIcon={false}
             valueKey="value"
             labelKey="label"
+            disabled={isEdit}
           />
         </Col>
         <Col md={4}>
@@ -124,6 +153,7 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
             type="date"
             value={form.report_date || ''}
             onChange={(e) => set('report_date', e.target.value)}
+            disabled={isEdit}
           />
         </Col>
         <Col md={12}>
@@ -183,4 +213,4 @@ const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
   )
 }
 
-export default CreateDprModal
+export default DprModal
