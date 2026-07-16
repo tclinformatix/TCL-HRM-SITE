@@ -43,14 +43,11 @@ const TaxCodeStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         if (!companyId) return;
         try {
             setLoading(true);
-            const codesRes = await taxCodeApi.getAll(companyId, pageSize, page);
-            const codes = codesRes?.results || [];
-            setItems(toArray(codes));
-            setPagination({
-                currentPage: codesRes?.current_page || 1,
-                totalPage: codesRes?.total_pages || 1,
-                totalRecords: codesRes?.count || 0
-            });
+            // tax-codes/fetch returns { data: [...] } (not server-paginated); toArray
+            // normalises { data }, { results } or a bare list alike.
+            const list = toArray(await taxCodeApi.getAll(companyId, pageSize, page));
+            setItems(list);
+            setPagination({ currentPage: 1, totalPage: 1, totalRecords: list.length });
         } catch (e) {
             showAlert(`Failed to load tax codes: ${e.message}`, 'danger');
         } finally {

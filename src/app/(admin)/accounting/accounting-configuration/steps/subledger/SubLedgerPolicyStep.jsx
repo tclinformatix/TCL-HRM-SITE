@@ -37,14 +37,11 @@ const SubLedgerPolicyStep = ({ uiPermissions, showAlert, companyId, onChanged })
         if (!companyId) return;
         try {
             setLoading(true);
-            const policiesRes = await subLedgerApi.getAll(companyId, pageSize, page);
-            const policies = policiesRes?.results || [];
-            setItems(toArray(policies));
-            setPagination({
-                currentPage: policiesRes?.current_page || 1,
-                totalPage: policiesRes?.total_pages || 1,
-                totalRecords: policiesRes?.count || 0
-            });
+            // fetch-policies returns a plain array (not server-paginated); toArray
+            // normalises a bare list, { data } or { results } alike.
+            const list = toArray(await subLedgerApi.getAll(companyId, pageSize, page));
+            setItems(list);
+            setPagination({ currentPage: 1, totalPage: 1, totalRecords: list.length });
         } catch (e) {
             showAlert(`Failed to load sub-ledger policies: ${e.message}`, 'danger');
         } finally {
