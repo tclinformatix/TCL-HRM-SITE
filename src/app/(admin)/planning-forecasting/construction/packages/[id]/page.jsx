@@ -12,7 +12,8 @@ import AppButton from '@/components/ui/AppButton'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { subcontractPackageApi } from '../../_features/subcontracts/utils/subcontractApi'
 import PackageLineModal from '../../_features/subcontracts/packages/modals/PackageLineModal'
 import EditPackageModal from '../../_features/subcontracts/packages/modals/EditPackageModal'
@@ -83,6 +84,7 @@ export default function SubcontractPackageDetailPage() {
   const [activeLine, setActiveLine] = useState(null)
   const lineModal = useModal()
   const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
   const awardConfirmModal = useModal()
 
   const loadLines = useCallback(async (page = linePage, size = linePageSize) => {
@@ -297,16 +299,22 @@ export default function SubcontractPackageDetailPage() {
                     setLinePage(page)
                   }}
                   headerActions={
-                    canEdit && (
-                      <AppButton
-                        variant="soft-primary"
-                        size="sm"
-                        icon="solar:add-circle-broken"
-                        onClick={handleAddLine}
-                      >
-                        Add Line
-                      </AppButton>
-                    )
+                    <div className="d-flex align-items-center gap-2">
+                      {canEdit && (
+                        <AppButton
+                          variant="soft-primary"
+                          size="sm"
+                          icon="solar:add-circle-broken"
+                          onClick={handleAddLine}
+                        >
+                          Add Line
+                        </AppButton>
+                      )}
+                      <ModelHistoryButton
+                        show={can.auditViewModel}
+                        onClick={lineModelHistoryModal.show}
+                      />
+                    </div>
                   }
                 />
               </Col>
@@ -333,6 +341,13 @@ export default function SubcontractPackageDetailPage() {
                 loadLines(linePage, linePageSize)
                 loadDetail(false)
               }}
+            />
+
+            <HistoryViewModal
+              show={lineModelHistoryModal.open}
+              onHide={lineModelHistoryModal.hide}
+              fetchData={() => subcontractPackageApi.getLineModelHistory({ package: id, package_id: id })}
+              modelName="Subcontract Package BOQ Lines"
             />
 
             {activeLine && (
