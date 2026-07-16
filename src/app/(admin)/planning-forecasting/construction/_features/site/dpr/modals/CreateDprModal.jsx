@@ -8,17 +8,43 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { showToast } from '@/utils/toast'
 import { dprApi } from '../../utils/siteApi'
 
-const WEATHER = ['clear', 'cloudy', 'rain', 'storm', 'extreme_heat']
-
-const CreateDprModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
+const CreateDprModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [projectOptions, setProjectOptions] = useState([])
+  const [weatherChoices, setWeatherChoices] = useState([])
 
   useEffect(() => {
     if (show) {
-      setForm({ weather: 'clear', report_date: new Date().toISOString().slice(0, 10) })
+      setForm({ weather: 'clear', report_date: new Date().toISOString().slice(0, 10), weather_lost_hours: '0.000' })
     }
   }, [show])
+
+  useEffect(() => {
+    if (!show || !companyId) return
+    dprApi.getUtils({ company_id: companyId, project: 'true' })
+      .then((data) => {
+        const projData = data?.project || data?.projects || {}
+        const projList = projData.results || (Array.isArray(projData) ? projData : [])
+        setProjectOptions(
+          projList.map((p) => ({
+            value: p.project_code,
+            label: `${p.project_name} (${p.project_code})`
+          }))
+        )
+
+        const weatherData = data?.weather_choice || {}
+        setWeatherChoices(
+          Object.entries(weatherData).map(([k, v]) => ({
+            value: k,
+            label: v
+          }))
+        )
+      })
+      .catch((err) => {
+        console.error(err)
+      })
+  }, [show, companyId])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -30,13 +56,14 @@ const CreateDprModal = ({ show, onHide, companyId, projectOptions, onSaved }) =>
     }
     setSubmitting(true)
     try {
+      const lostHoursVal = form.weather_lost_hours ? Number(form.weather_lost_hours) : 0
       await dprApi.create({
         company: companyId,
         project: form.project,
         report_date: form.report_date,
         location_ref: form.location_ref || '',
         weather: form.weather,
-        weather_lost_hours: form.weather_lost_hours ? Number(form.weather_lost_hours) : 0,
+        weather_lost_hours: lostHoursVal.toFixed(3),
         summary: form.summary || '',
         issues: form.issues || ''
       })
@@ -90,12 +117,12 @@ const CreateDprModal = ({ show, onHide, companyId, projectOptions, onSaved }) =>
             <Col md={4}>
               <Form.Label>Weather</Form.Label>
               <Form.Select
-                value={form.weather}
+                value={form.weather || 'clear'}
                 onChange={(e) => set('weather', e.target.value)}
               >
-                {WEATHER.map((w) => (
-                  <option key={w} value={w}>
-                    {w.replace(/_/g, ' ')}
+                {weatherChoices.map((w) => (
+                  <option key={w.value} value={w.value}>
+                    {w.label}
                   </option>
                 ))}
               </Form.Select>
@@ -104,7 +131,8 @@ const CreateDprModal = ({ show, onHide, companyId, projectOptions, onSaved }) =>
               <Form.Label>Weather Lost Hours</Form.Label>
               <Form.Control
                 type="number"
-                step="0.5"
+                step="0.1"
+                min="0"
                 value={form.weather_lost_hours || ''}
                 onChange={(e) => set('weather_lost_hours', e.target.value)}
               />

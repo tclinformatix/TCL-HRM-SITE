@@ -1148,6 +1148,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction-site',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'site-daily-progress',
+        label: 'Site Daily Progress',
+        url: '/planning-forecasting/construction-site/daily-progress',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },
