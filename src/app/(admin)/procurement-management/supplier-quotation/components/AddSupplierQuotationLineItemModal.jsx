@@ -9,9 +9,9 @@ import { showToast } from '@/utils/toast'
 
 const AddSupplierQuotationLineItemModal = ({
   show = false,
-  onHide = () => {},
+  onHide = () => { },
   availableRfqLineItems = [],
-  onSubmit = () => {},
+  onSubmit = () => { },
   submitting = false,
 }) => {
   const [rfqLineItemId, setRfqLineItemId] = useState('')
@@ -44,7 +44,7 @@ const AddSupplierQuotationLineItemModal = ({
     const price = Number(unitPrice || 0)
     const subtotal = quantity * price
     const vatAmount = subtotal * (Number(vatPercentage || 0) / 100)
-    const aitAmount = subtotal * (Number(aitPercentage || 0) / 100)
+    const aitAmount = (subtotal + vatAmount) * (Number(aitPercentage || 0) / 100)
     const discount = Number(discountAmount || 0)
 
     return subtotal + vatAmount - aitAmount - discount
