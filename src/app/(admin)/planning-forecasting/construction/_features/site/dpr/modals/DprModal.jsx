@@ -166,16 +166,15 @@ const DprModal = ({ show, onHide, companyId, record, onSaved }) => {
         </Col>
         <Col md={6}>
           <Form.Label>Weather</Form.Label>
-          <Form.Select
+          <UniversalSearchableDropdown
+            options={options.weather || []}
             value={form.weather || 'clear'}
             onChange={(e) => set('weather', e.target.value)}
-          >
-            {(options.weather || []).map((w) => (
-              <option key={w.value} value={w.value}>
-                {w.label}
-              </option>
-            ))}
-          </Form.Select>
+            placeholder="Select weather..."
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+          />
         </Col>
         <Col md={6}>
           <Form.Label>Weather Lost Hours</Form.Label>
