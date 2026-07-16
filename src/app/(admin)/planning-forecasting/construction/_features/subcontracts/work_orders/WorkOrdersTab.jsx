@@ -51,19 +51,20 @@ const WorkOrdersTab = ({ companyId }) => {
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
+    package: {
+      dependsOn: 'project',
+      apiKey: 'subcontractor_package',
+      queryParamKey: 'package',
+      searchParam: 'subcontractor_package_search',
+      label: 'Package',
+      valueKey: 'id',
+      labelKey: (item) => `${item.title} (${item.package_no})`,
+    },
     status: {
       apiKey: 'static',
       responseKey: 'status',
       queryParamKey: 'status',
       label: 'Status',
-      valueKey: 'id',
-      labelKey: 'name',
-    },
-    issued_to_type: {
-      apiKey: 'static',
-      responseKey: 'issued_to_choices',
-      queryParamKey: 'issued_to_type',
-      label: 'Issued To Type',
       valueKey: 'id',
       labelKey: 'name',
     },
@@ -84,7 +85,7 @@ const WorkOrdersTab = ({ companyId }) => {
         page_size: size,
         project_code: activeFlts.project_code || undefined,
         status: activeFlts.status || undefined,
-        issued_to_type: activeFlts.issued_to_type || undefined,
+        package: activeFlts.package || undefined,
       })
     },
     {
@@ -94,7 +95,7 @@ const WorkOrdersTab = ({ companyId }) => {
       filters: {
         project_code: activeFilters.project_code || undefined,
         status: activeFilters.status || undefined,
-        issued_to_type: activeFilters.issued_to_type || undefined,
+        package: activeFilters.package || undefined,
       },
       autoFetch: !permissionsLoading && !!companyId,
       passAsObject: false,
@@ -170,7 +171,7 @@ const WorkOrdersTab = ({ companyId }) => {
     >
       <WorkOrdersFilters
         fields={fields}
-        filterKeys={['project_code', 'status', 'issued_to_type']}
+        filterKeys={['project_code', 'package', 'status']}
         activeFilterCount={activeFilterCount}
         appliedFilters={appliedFilters}
         handleFilterChange={handleFilterChange}
