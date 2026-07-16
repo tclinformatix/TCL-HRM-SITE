@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { Card, CardBody, Col, Badge, Form } from 'react-bootstrap'
+import { Col, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import TableView from '@/components/table/TableView'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { usePurchaseOrderLineItems } from '../hooks/usePurchaseOrderLineItems'
 import { usePurchaseOrderLineItemsTableConfig } from '../hooks/usePurchaseOrderLineItemsTableConfig'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
@@ -276,17 +276,25 @@ const PurchaseOrderLineItemsSection = ({
   return (
     <>
       <Col xs={12}>
-        <Card className="border shadow-none">
-          <CardBody className="p-4">
-            <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-              <h5 className="card-title text-dark mb-0 fw-semibold d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-20" />
-                Purchase Line Items
-                <Badge bg="light" text="dark" className="border ms-1">
-                  {items.length}
-                </Badge>
-              </h5>
-              <div className="d-flex gap-2">
+        <Form onSubmit={handleSaveRow}>
+          <SmartTableSection
+            data={tableData}
+            columns={columns}
+            actions={tableActions}
+            company={companyId || record?.company || 'purchase-order'}
+            label="Purchase Line Items"
+            titleIcon="solar:checklist-minimalistic-broken"
+            recordCount={items.length}
+            showSerial
+            bordered
+            emptyText="No line items for this purchase order."
+            footerCells={items.length > 0 ? footerCells : null}
+            searchActions={(
+              lineItemCan.auditViewModel ||
+              lineItemCan.auditView ||
+              (creationMode === 'direct' && lineItemCan.create && isEditable && editingLineItemId !== 'new')
+            ) ? (
+              <>
                 {(lineItemCan.auditViewModel || lineItemCan.auditView) && (
                   <ModelHistoryButton
                     size="sm"
@@ -296,24 +304,9 @@ const PurchaseOrderLineItemsSection = ({
                     Model History
                   </ModelHistoryButton>
                 )}
-              </div>
-            </div>
-
-            <Form onSubmit={handleSaveRow}>
-              <TableView
-                data={tableData}
-                columns={columns}
-                actions={tableActions}
-                showSerial={true}
-                bordered={true}
-                emptyText="No line items for this purchase order."
-                footerCells={items.length > 0 ? footerCells : null}
-              />
-            </Form>
-
-            {creationMode === 'direct' && lineItemCan.create && isEditable && editingLineItemId !== 'new' && (
-              <div className="mt-3">
+                {creationMode === 'direct' && lineItemCan.create && isEditable && editingLineItemId !== 'new' && (
                 <AppButton
+                  type="button"
                   variant="soft-primary"
                   size="sm"
                   className="d-inline-flex align-items-center"
@@ -322,48 +315,40 @@ const PurchaseOrderLineItemsSection = ({
                   <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
                   Add Line Item
                 </AppButton>
-              </div>
-            )}
-          </CardBody>
-        </Card>
+                )}
+              </>
+            ) : null}
+          />
+        </Form>
       </Col>
 
       {creationMode !== 'direct' && record?.excluded_lines?.length > 0 && (
         <Col xs={12} className="mt-4">
-          <Card className="border shadow-none">
-            <CardBody className="p-4">
-              <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-                <h5 className="card-title text-danger mb-0 fw-semibold d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:close-circle-broken" className="text-danger fs-20" />
-                  Excluded Requisition Lines
-                  <Badge bg="danger" className="bg-opacity-10 text-danger border border-danger-subtle ms-1">
-                    {record.excluded_lines.length}
-                  </Badge>
-                </h5>
-                {record?.status === 'DRAFT' && lineItemCan.update && selectedExcludedIds.length > 0 && (
-                  <AppButton
-                    variant="soft-success"
-                    size="sm"
-                    className="d-inline-flex align-items-center"
-                    onClick={handleStartIncludeSelected}
-                    disabled={actionLoading}
-                  >
-                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                    Include Selected ({selectedExcludedIds.length})
-                  </AppButton>
-                )}
-              </div>
-
-              <TableView
-                data={record.excluded_lines}
-                columns={excludedColumns}
-                actions={[]}
-                showSerial={true}
-                bordered={true}
-                emptyText="No excluded requisition lines found."
-              />
-            </CardBody>
-          </Card>
+          <SmartTableSection
+            data={record.excluded_lines}
+            columns={excludedColumns}
+            actions={[]}
+            company={companyId || record?.company || 'purchase-order'}
+            label="Excluded Requisition Lines"
+            titleIcon="solar:close-circle-broken"
+            recordCount={record.excluded_lines.length}
+            showSerial
+            bordered
+            emptyText="No excluded requisition lines found."
+            headerActions={record?.status === 'DRAFT' && lineItemCan.update && selectedExcludedIds.length > 0 ? (
+              <AppButton
+                type="button"
+                variant="soft-success"
+                size="sm"
+                className="d-inline-flex align-items-center"
+                onClick={handleStartIncludeSelected}
+                disabled={actionLoading}
+              >
+                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                Include Selected ({selectedExcludedIds.length})
+              </AppButton>
+            ) : null}
+          />
         </Col>
       )}
 

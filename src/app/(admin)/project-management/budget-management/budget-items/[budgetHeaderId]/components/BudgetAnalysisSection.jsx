@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card, CardBody, CardHeader, Col, Row, ProgressBar, Alert, Spinner, Table, Badge } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Col, Row, Alert, Spinner, Table, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import dynamic from 'next/dynamic';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -36,6 +36,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedChartItem, setSelectedChartItem] = useState(null);
+    const [comparisonOpen, setComparisonOpen] = useState(false);
 
     // Filters State
     const [selectedItemType, setSelectedItemType] = useState('');
@@ -240,7 +241,7 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
     return (
         <div>
             {/* Header section with Title and Download Button */}
-            <div className="d-flex align-items-center justify-content-between mb-3 mt-2">
+            <div className="d-flex align-items-center justify-content-between mb-3 mt-3">
                 <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-16">
                     <IconifyIcon icon="solar:chart-square-broken" className="text-primary fs-20" />
                     Budget Version Trend Analysis (Grand Total)
@@ -430,13 +431,24 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                         border-bottom-color: #3b424a !important;
                     }
                 `}</style>
-                <CardHeader className="py-3 border-bottom bg-transparent d-flex align-items-center justify-content-between">
-                    <h5 className="mb-0 fw-bold d-flex align-items-center gap-2 text-dark fs-15">
+                <CardHeader className={`py-3 bg-transparent d-flex align-items-center justify-content-between ${comparisonOpen ? 'border-bottom' : 'border-bottom-0'}`}>
+                    <button
+                        type="button"
+                        className="btn btn-link p-0 border-0 shadow-none text-decoration-none d-flex align-items-center gap-2 text-dark"
+                        onClick={() => setComparisonOpen((isOpen) => !isOpen)}
+                        aria-expanded={comparisonOpen}
+                    >
                         <IconifyIcon icon="solar:list-arrow-down-broken" className="text-primary fs-18" />
-                        Item-wise Version Comparison
-                    </h5>
+                        <span className="fw-bold fs-15">Item-wise Version Comparison</span>
+                        <IconifyIcon
+                            icon={comparisonOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
+                            className="fs-16 text-muted"
+                        />
+                    </button>
                 </CardHeader>
-                <div className="px-3 py-2 border-bottom bg-light-subtle">
+                <Collapse in={comparisonOpen}>
+                    <div>
+                        <div className="px-3 py-2 border-bottom bg-light-subtle">
                     <Row className="g-2 align-items-center">
                         <Col xs={12} md={3}>
                             <UniversalSearchableDropdown
@@ -497,8 +509,8 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                             )}
                         </Col>
                     </Row>
-                </div>
-                <CardBody className="p-0">
+                        </div>
+                        <CardBody className="p-0">
                     <div className="table-responsive">
                         <Table hover className="analytics-table align-middle mb-0">
                             <thead>
@@ -665,7 +677,9 @@ const BudgetAnalysisSection = ({ budgetHeaderId, estimatedCost, grandTotal, canE
                             </tbody>
                         </Table>
                     </div>
-                </CardBody>
+                        </CardBody>
+                    </div>
+                </Collapse>
             </Card>
 
             <ItemAnalysisModal

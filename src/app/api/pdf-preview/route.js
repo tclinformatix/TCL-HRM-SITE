@@ -1,0 +1,48 @@
+import { getDownloadFilename, getExportUrl, sanitizeFilename } from './pdfPreviewUtils'
+
+export async function POST(request) {
+  const formData = await request.formData()
+  const source = String(formData.get('source') || '')
+  const id = String(formData.get('id') || '')
+  const token = String(formData.get('token') || '')
+  const exportUrl = getExportUrl(source, id)
+
+  if (!exportUrl || !id || !token) {
+    return new Response('Invalid PDF preview request.', { status: 400 })
+  }
+
+  const upstream = await fetch(exportUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: 'no-store',
+  })
+
+  if (!upstream.ok) {
+    const message = await upstream.text().catch(() => 'Failed to load PDF preview.')
+    return new Response(message || 'Failed to load PDF preview.', { status: upstream.status })
+  }
+
+  const filename = sanitizeFilename(getDownloadFilename(upstream))
+  await upstream.body?.cancel()
+
+  const ticket = crypto.randomUUID()
+  const cookieName = `pdf_preview_${ticket.replace(/-/g, '')}`
+  const payload = Buffer.from(JSON.stringify({ source, id, token })).toString('base64url')
+  const previewPath = `/api/pdf-preview/${ticket}/${encodeURIComponent(filename)}`
+  const isSecure = new URL(request.url).protocol === 'https:'
+  const cookie = [
+    `${cookieName}=${payload}`,
+    `Path=/api/pdf-preview/${ticket}/`,
+    'HttpOnly',
+    'SameSite=Strict',
+    isSecure ? 'Secure' : '',
+  ].filter(Boolean).join('; ')
+
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: previewPath,
+      'Set-Cookie': cookie,
+      'Cache-Control': 'no-store',
+    },
+  })
+}

@@ -37,6 +37,8 @@ const getExportFile = async (response) => ({
 })
 
 export const detailsApi = {
+  pdfPreviewSource: 'requisition',
+
   // ─── Requisition ──────────────────────────────────────────────────────────
   getRequisition: (id) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/get-requisition/`, {

@@ -57,12 +57,15 @@ const SmartTableSection = ({
   onPageChange,
   company = '',
   onRowClick = () => { },
+  rowClassName = 'entity-list-row',
   emptyText = 'No records found.',
+  emptyAction = null,
   selectCompanyText = 'Select a company to load records.',
   searchWidth = 320,
   showSerial = true,
   striped = false,
   bordered = true,
+  footerCells = null,
   title = '',
   label = '',
   titleIcon = '',
@@ -131,6 +134,12 @@ const SmartTableSection = ({
   const displayLabel = label || title || defaultLabel
   const displayedRecordCount = recordCount ?? pagination?.totalRecords ?? data.length
 
+  // The top header only takes over as the collapsible control when there are
+  // headerActions to show alongside the arrow. Otherwise the sub-header row
+  // (title/search) becomes the collapsible control.
+  const topHeaderIsCollapsible = collapsible && !!headerActions
+  const subHeaderIsCollapsible = collapsible && !headerActions
+
   const toggleCollapsed = () => setIsCollapsed((prev) => !prev)
 
   const arrowButton = (
@@ -167,26 +176,23 @@ const SmartTableSection = ({
     </span>
   )
 
-  const isHeaderCollapsible = collapsible
-  const headerClick = isHeaderCollapsible ? toggleCollapsed : undefined
-
-  const singleHeader = !hideSubHeader && (
+  const subHeader = !hideSubHeader && (
     <CardHeader
-      className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${isHeaderCollapsible ? 'cursor-pointer select-none' : ''}`}
-      onClick={headerClick}
+      className={`py-2 border-bottom bg-transparent ${subHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}
+      onClick={subHeaderIsCollapsible ? toggleCollapsed : undefined}
     >
       <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
         <div className="d-flex align-items-center gap-3 flex-wrap">
-          {isHeaderCollapsible && arrowButton}
+          {subHeaderIsCollapsible && arrowButton}
           {company && titleBlock}
           {bulkActionsSection}
         </div>
 
-        <div className="d-flex align-items-center gap-2">
-          {onSearchChange && !(isHeaderCollapsible && isCollapsed) && (
-            <div className="d-flex align-items-center gap-2">
-              {searchActions}
+        {!(subHeaderIsCollapsible && isCollapsed) && (
+          <div className="d-flex align-items-center gap-2">
+            {searchActions}
 
+            {onSearchChange && (
               <TableSearch
                 value={searchText}
                 onChange={onSearchChange}
@@ -194,15 +200,10 @@ const SmartTableSection = ({
                 disabled={!company}
                 width={searchWidth}
               />
-            </div>
-          )}
-
-          {headerActions && (
-            <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>
-              {headerActions}
-            </div>
-          )}
-        </div>
+            )}
+            
+          </div>
+        )}
       </div>
     </CardHeader>
   )
@@ -216,11 +217,13 @@ const SmartTableSection = ({
           actions={actions}
           loading={tableLoading}
           emptyText={!company ? selectCompanyText : emptyText}
+          emptyAction={emptyAction}
           onRowClick={onRowClick}
-          rowClassName="entity-list-row"
+          rowClassName={rowClassName}
           showSerial={showSerial}
           striped={striped}
           bordered={bordered}
+          footerCells={footerCells}
           can={can}
         />
       </div>
@@ -244,10 +247,38 @@ const SmartTableSection = ({
 
   return (
     <Card className="mb-3 border-0 shadow-sm animate__animated animate__fadeIn">
-      {singleHeader}
-      <Collapse in={!isCollapsed}>
-        <div>{cardBody}</div>
-      </Collapse>
+      {headerActions && (
+        <CardHeader
+          className={`py-2 bg-transparent ${!isCollapsed ? 'border-bottom' : ''} ${topHeaderIsCollapsible ? 'cursor-pointer select-none' : ''}`}
+          onClick={topHeaderIsCollapsible ? toggleCollapsed : undefined}
+        >
+          <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div className="d-flex align-items-center gap-2">
+              {topHeaderIsCollapsible && isCollapsed && titleBlock}
+            </div>
+            <div className="d-flex align-items-center gap-2">
+              <div className="d-flex gap-2" onClick={(e) => e.stopPropagation()}>{headerActions}</div>
+              {topHeaderIsCollapsible && arrowButton}
+            </div>
+          </div>
+        </CardHeader>
+      )}
+
+      {subHeaderIsCollapsible ? (
+        <>
+          {subHeader}
+          <Collapse in={!isCollapsed}>
+            <div>{cardBody}</div>
+          </Collapse>
+        </>
+      ) : (
+        <Collapse in={!isCollapsed}>
+          <div>
+            {subHeader}
+            {cardBody}
+          </div>
+        </Collapse>
+      )}
     </Card>
   )
 }
