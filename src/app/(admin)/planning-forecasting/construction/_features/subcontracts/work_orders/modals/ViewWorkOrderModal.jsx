@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Modal, Row, Col, Spinner } from 'react-bootstrap'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
+import ModalFooter from '@/components/ui/ModalFooter'
 import { workOrderApi } from '../../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
@@ -144,6 +145,12 @@ export default function ViewWorkOrderModal({ show, onHide, workOrderId }) {
           </Row>
         ) : null}
       </Modal.Body>
+
+      <ModalFooter
+        onCancel={onHide}
+        cancelLabel="Close"
+        showSubmit={false}
+      />
     </Modal>
   )
 }
