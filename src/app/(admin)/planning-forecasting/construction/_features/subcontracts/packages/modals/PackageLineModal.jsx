@@ -7,8 +7,10 @@ import { showToast } from '@/utils/toast'
 import { subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
 import ModalFooter from '@/components/ui/ModalFooter'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
-const PackageLineModal = ({ show, onHide, packageId, project, line, onSaved }) => {
+const PackageLineModal = ({ show, onHide, packageId, project, companyId, line, onSaved }) => {
   const [form, setForm] = useState({
     boq_line: '',
     description: '',
@@ -19,6 +21,24 @@ const PackageLineModal = ({ show, onHide, packageId, project, line, onSaved }) =
     unit: '',
   })
   const [submitting, setSubmitting] = useState(false)
+
+  const {
+    options,
+  } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
+    company: {
+      value: companyId || '',
+      queryParamKey: 'company_id',
+    },
+    uom: {
+      dependsOn: 'company',
+      apiKey: 'uom',
+      queryParamKey: 'company_id',
+      valueKey: 'symbol',
+      labelKey: (item) => `${item.name} (${item.symbol})`,
+    },
+  }, {
+    syncUrl: false,
+  })
 
   useEffect(() => {
     if (show) {
@@ -139,10 +159,14 @@ const PackageLineModal = ({ show, onHide, packageId, project, line, onSaved }) =
             </Col>
             <Col md={4}>
               <Form.Label>Unit</Form.Label>
-              <Form.Control
+              <UniversalSearchableDropdown
+                options={options.uom || []}
                 value={form.unit || ''}
                 onChange={(e) => set('unit', e.target.value)}
-                placeholder="e.g. m³"
+                placeholder="Select Unit"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={4}>

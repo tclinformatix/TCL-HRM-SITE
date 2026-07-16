@@ -64,7 +64,7 @@ export const usePackagesTableConfig = ({
     },
     {
       key: 'delete',
-      visibleWhen: (row) => row.status === 'draft',
+      visibleWhen: (row) => row.can_delete,
       onClick: onDelete,
     },
     {

@@ -527,6 +527,7 @@ export default function SubcontractPackageDetailPage() {
               onHide={lineModal.hide}
               packageId={id}
               project={detail.project_code}
+              companyId={detail.company}
               line={activeLine}
               onSaved={() => {
                 loadLines(linePage, linePageSize)
