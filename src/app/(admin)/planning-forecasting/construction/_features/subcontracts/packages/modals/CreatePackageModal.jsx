@@ -1,11 +1,12 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
 import { subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
@@ -148,14 +149,11 @@ is_back_to_back: false
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Create'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Create"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )

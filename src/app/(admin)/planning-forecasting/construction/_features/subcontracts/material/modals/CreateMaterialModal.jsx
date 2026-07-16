@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
 import { materialToScApi, lookupApi } from '../../../../utils/constructionApi'
+import ModalFooter from '@/components/ui/ModalFooter'
 
 const CreateMaterialModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
@@ -110,14 +111,11 @@ const CreateMaterialModal = ({ show, onHide, companyId, onSaved }) => {
             </Col>
           </Row>
         </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Record'}
-          </Button>
-        </Modal.Footer>
+        <ModalFooter
+          onCancel={onHide}
+          submitLabel="Record"
+          submitting={submitting}
+        />
       </Form>
     </Modal>
   )
