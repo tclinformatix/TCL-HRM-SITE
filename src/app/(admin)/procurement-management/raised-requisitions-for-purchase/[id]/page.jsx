@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Col, Row, Table, Badge, Form, Card, CardBody } from 'react-bootstrap'
+import { Col, Row, Badge, Form } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
@@ -16,6 +16,8 @@ import { raisedRequisitionApi } from '../utils/raisedRequisitionApi'
 import CreateRfqModal from '@/app/(admin)/procurement-management/request-for-quotation/components/CreateRfqModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const DetailCodeLink = ({ href, children, title, className = '' }) => {
   if (!href) {
@@ -131,36 +133,20 @@ const RaisedRequisitionDetailsPage = () => {
     })
   }
 
-  const getStatusBadge = (statusValue) => {
-    const text = record?.status_display || statusValue || '—'
-    let variant = 'secondary'
-    if (statusValue === 'PENDING') variant = 'warning'
-    else if (statusValue === 'RFQ') variant = 'info'
-    else if (statusValue === 'PO_CREATED') variant = 'primary'
-    else if (statusValue === 'PO_APPROVED') variant = 'success'
-    else if (statusValue === 'CANCELLED') variant = 'danger'
-
-    return (
-      <Badge bg={variant} className="fw-semibold">
-        {text}
-      </Badge>
-    )
-  }
-
-  const getOrderStatusBadge = (statusValue, displayText) => {
+  const getOrderStatusVariant = (statusValue) => {
     if (!statusValue) return '—'
     let variant = 'secondary'
     if (statusValue.includes('PARTIAL')) variant = 'info'
     else if (statusValue.includes('FULLY') || (statusValue.includes('ORDERED') && statusValue !== 'NOT_ORDERED')) variant = 'success'
-    return <Badge bg={variant} className="small fw-semibold">{displayText || statusValue}</Badge>
+    return variant
   }
 
-  const getReceiveStatusBadge = (statusValue, displayText) => {
+  const getReceiveStatusVariant = (statusValue) => {
     if (!statusValue) return '—'
     let variant = 'secondary'
     if (statusValue.includes('PARTIAL')) variant = 'info'
     else if (statusValue.includes('FULLY') || (statusValue.includes('RECEIVED') && statusValue !== 'NOT_RECEIVED')) variant = 'success'
-    return <Badge bg={variant} className="small fw-semibold">{displayText || statusValue}</Badge>
+    return variant
   }
 
   // Derived editable permissions
@@ -188,6 +174,138 @@ const RaisedRequisitionDetailsPage = () => {
     }, 0)
   }, [items])
 
+  const lineItemColumns = [
+    {
+      key: 'item_name',
+      label: 'Item Name',
+      whiteSpace: 'normal',
+      render: (_, item) => {
+        const itemName = item.item_name || item.requisition_item_name || item.item_info?.item_name || '—'
+        return (
+          <div className="fw-medium text-dark">
+            <div>{itemName}</div>
+            <div className="d-flex flex-wrap gap-1 align-items-center mt-1">
+              {item.item_type_display && (
+                <Badge
+                  bg="light"
+                  text="dark"
+                  className="border fw-normal"
+                  style={{
+                    fontSize: '9px',
+                    padding: '2px 4px',
+                  }}
+                >
+                  {item.item_type_display}
+                </Badge>
+              )}
+              {item.specification && (
+                <span className="text-muted small fw-normal ms-1" style={{ fontSize: '10px' }} title="Specification">
+                  • Spec: {item.specification}
+                </span>
+              )}
+            </div>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'item_sku',
+      label: 'SKU / Code',
+      copyable: true,
+      render: (_, item) => (
+        <span className="font-monospace text-muted">
+          {item.item_sku || item.requisition_item_sku || item.item_info?.item_sku || item.item_code || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'requisition_quantity',
+      label: 'Req. Qty',
+      align: 'end',
+      width: 120,
+      render: (_, item) => {
+        const qty = item.requisition_quantity ?? item.quantity ?? 0
+        const unitSymbol = item.unit_symbol || item.unit_name || ''
+        return (
+          <span className="fw-semibold text-dark">
+            {qty} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
+          </span>
+        )
+      },
+    },
+    {
+      key: 'unit_price',
+      label: 'Est. Rate',
+      align: 'end',
+      width: 130,
+      render: (_, item) => <span className="text-muted">{formatCurrency(item.unit_price ?? item.estimated_rate ?? item.rate ?? 0)}</span>,
+    },
+    {
+      key: 'line_total',
+      label: 'Total Amount',
+      align: 'end',
+      width: 130,
+      render: (_, item) => {
+        const qty = item.requisition_quantity ?? item.quantity ?? 0
+        const rate = item.unit_price ?? item.estimated_rate ?? item.rate ?? 0
+        const lineTotal = item.line_total ?? item.total_amount ?? item.amount ?? (qty * rate)
+        return <span className="fw-semibold text-dark">{formatCurrency(lineTotal)}</span>
+      },
+    },
+    {
+      key: 'order_status',
+      label: 'Order Status',
+      align: 'center',
+      width: 150,
+      render: (_, item) => (
+        <>
+          <span className="fw-semibold text-dark d-block mb-1">{item.ordered_quantity ?? 0}</span>
+          <StatusBadge value={item.order_status} status_display={item.order_status_display} variant={getOrderStatusVariant(item.order_status)}/>
+        </>
+      ),
+    },
+    {
+      key: 'receive_status',
+      label: 'Receive Status',
+      align: 'center',
+      width: 150,
+      render: (_, item) => (
+        <>
+          <span className="fw-semibold text-dark d-block mb-1">{item.received_quantity ?? 0}</span>
+          <StatusBadge value={item.receive_status} status_display={item.receive_status_display} variant={getReceiveStatusVariant(item.receive_status)}/>
+        </>
+      ),
+    },
+    {
+      key: 'remarks',
+      label: 'Remarks',
+      whiteSpace: 'normal',
+      render: (_, item) => (
+        <span className="text-muted text-wrap d-block" style={{ maxWidth: '200px' }}>
+          {item.requisition_remarks || item.remarks || '—'}
+        </span>
+      ),
+    },
+  ]
+
+  const lineItemFooterCells = items.length > 0 ? [
+    {
+      colSpan: 5,
+      content: 'Grand Total',
+      align: 'end',
+      className: 'fw-semibold',
+    },
+    {
+      content: formatCurrency(grandTotal),
+      align: 'end',
+      className: 'text-dark font-monospace fw-semibold',
+    },
+    {
+      colSpan: 3,
+      content: '',
+    },
+  ] : null
+
   if (permissionsLoading || loading) {
     return (
       <LoadingComponent
@@ -213,7 +331,6 @@ const RaisedRequisitionDetailsPage = () => {
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.raise_no || 'Raised Requisition'}</span>
-              {getStatusBadge(record?.status)}
             </div>
           }
           subTitle={record?.requisition_info?.project_name ? `Project: ${record.requisition_info.project_name}` : ''}
@@ -348,6 +465,7 @@ const RaisedRequisitionDetailsPage = () => {
                     {record.requisition_no_display || '—'}
                   </DetailCodeLink>
                 </DetailsField>
+                <DetailsField label="Project Name" value={record.requisition_info?.project_name} />
                 <DetailsField label="Project Code">
                   <DetailCodeLink
                     href={projectId ? `/project-management/project/${projectId}` : ''}
@@ -356,7 +474,6 @@ const RaisedRequisitionDetailsPage = () => {
                     {record.requisition_info?.project_code || '—'}
                   </DetailCodeLink>
                 </DetailsField>
-                <DetailsField label="Project Name" value={record.requisition_info?.project_name} />
                 <DetailsField label="Created By">
                   <span className="text-dark fw-medium">
                     {record.created_by_name || '—'}
@@ -376,102 +493,18 @@ const RaisedRequisitionDetailsPage = () => {
 
             {/* Line Items Card */}
             <Col xs={12}>
-              <Card className="border shadow-none">
-                <CardBody className="p-3">
-                  <h5 className="card-title text-dark mb-4 fw-semibold d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-20" />
-                    Raised Line Items
-                    <Badge bg="light" text="dark" className="border ms-1">
-                      {items.length}
-                    </Badge>
-                  </h5>
-
-                  <div className="table-responsive">
-                    <Table className="table-sm table-bordered table-hover mb-0 align-middle fs-13">
-                      <thead className="table-light">
-                        <tr>
-                          <th style={{ width: 50 }} className="text-center">#</th>
-                          <th>Item Name</th>
-                          <th>SKU / Code</th>
-                          <th className="text-end" style={{ width: 120 }}>Req. Qty</th>
-                          <th className="text-end" style={{ width: 130 }}>Est. Rate</th>
-                          <th className="text-end" style={{ width: 130 }}>Total Amount</th>
-                          <th className="text-center" style={{ width: 150 }}>Order Status</th>
-                          <th className="text-center" style={{ width: 150 }}>Receive Status</th>
-                          <th>Remarks</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {items.length === 0 ? (
-                          <tr>
-                            <td colSpan={9} className="text-center py-5 text-muted">
-                              <IconifyIcon icon="solar:box-broken" className="fs-32 d-block mx-auto mb-2 opacity-50" />
-                              No line items raised for this purchase requisition.
-                            </td>
-                          </tr>
-                        ) : (
-                          items.map((item, index) => {
-                            const itemName = item.item_name || item.requisition_item_name || item.item_info?.item_name || '—'
-                            const itemSku = item.item_sku || item.requisition_item_sku || item.item_info?.item_sku || item.item_code || '—'
-                            const qty = item.requisition_quantity ?? item.quantity ?? 0
-                            const unitSymbol = item.unit_symbol || item.unit_name || ''
-                            const rate = item.unit_price ?? item.estimated_rate ?? item.rate ?? 0
-                            const lineTotal = item.line_total ?? item.total_amount ?? item.amount ?? (qty * rate)
-                            const itemRemarks = item.requisition_remarks || item.remarks || '—'
-                            const orderedQty = item.ordered_quantity ?? 0
-                            const receivedQty = item.received_quantity ?? 0
-
-                            return (
-                              <tr key={item.id || index}>
-                                <td className="text-center text-muted">{index + 1}</td>
-                                <td className="fw-medium text-dark">
-                                  <div>{itemName}</div>
-                                  <div className="d-flex flex-wrap gap-1 align-items-center mt-1">
-                                    {item.item_type_display && (
-                                      <Badge bg="light" text="dark" className="border fw-normal" style={{ fontSize: '9px', padding: '2px 4px' }}>
-                                        {item.item_type_display}
-                                      </Badge>
-                                    )}
-                                    {item.specification && (
-                                      <span className="text-muted small fw-normal ms-1" style={{ fontSize: '10px' }} title="Specification">
-                                        • Spec: {item.specification}
-                                      </span>
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="font-monospace text-muted">{itemSku}</td>
-                                <td className="text-end fw-semibold text-dark">
-                                  {qty} {unitSymbol && <span className="text-muted small fw-normal">({unitSymbol})</span>}
-                                </td>
-                                <td className="text-end text-muted">{formatCurrency(rate)}</td>
-                                <td className="text-end fw-semibold text-dark">{formatCurrency(lineTotal)}</td>
-                                <td className="text-center">
-                                  <span className="fw-semibold text-dark d-block mb-1">{orderedQty}</span>
-                                  {getOrderStatusBadge(item.order_status, item.order_status_display)}
-                                </td>
-                                <td className="text-center">
-                                  <span className="fw-semibold text-dark d-block mb-1">{receivedQty}</span>
-                                  {getReceiveStatusBadge(item.receive_status, item.receive_status_display)}
-                                </td>
-                                <td className="text-muted text-wrap" style={{ maxWidth: '200px' }}>{itemRemarks}</td>
-                              </tr>
-                            )
-                          })
-                        )}
-                      </tbody>
-                      {items.length > 0 && (
-                        <tfoot>
-                          <tr className="table-light align-middle fw-semibold">
-                            <td colSpan={5} className="text-end">Grand Total</td>
-                            <td className="text-end text-dark font-monospace">{formatCurrency(grandTotal)}</td>
-                            <td colSpan={3} />
-                          </tr>
-                        </tfoot>
-                      )}
-                    </Table>
-                  </div>
-                </CardBody>
-              </Card>
+              <SmartTableSection
+                data={items}
+                columns={lineItemColumns}
+                actions={[]}
+                company={record.company || record.company_id || companyId || 'details'}
+                label="Raised Line Items"
+                titleIcon="solar:checklist-minimalistic-broken"
+                showSerial
+                bordered
+                footerCells={lineItemFooterCells}
+                emptyText="No line items raised for this purchase requisition."
+              />
             </Col>
 
             {/* Signatories panel */}

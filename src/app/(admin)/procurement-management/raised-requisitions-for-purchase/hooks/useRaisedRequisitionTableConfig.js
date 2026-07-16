@@ -3,6 +3,7 @@ import { Badge } from 'react-bootstrap'
 import dayjs from 'dayjs'
 import { truncateText } from '@/utils/text'
 import CopyButton from '@/components/ui/CopyButton'
+import formatDate from '@/utils/formatDate'
 
 export const useRaisedRequisitionTableConfig = ({
   setSelectedRecord,
@@ -39,11 +40,6 @@ export const useRaisedRequisitionTableConfig = ({
         ),
       },
       {
-        key: 'status',
-        label: 'Status',
-        align: 'center',
-      },
-      {
         key: 'line_items_count',
         label: 'Line Items',
         align: 'center',
@@ -73,7 +69,12 @@ export const useRaisedRequisitionTableConfig = ({
         key: 'created_at',
         label: 'Created At',
         align: 'center',
-        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{dayjs(value).format('DD-MMM-YYYY')}</span> : '—'),
+        render: (value) => (value ? <span className="font-monospace fs-13 text-dark">{formatDate(value)}</span> : '—'),
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        align: 'center',
       },
     ],
     [],

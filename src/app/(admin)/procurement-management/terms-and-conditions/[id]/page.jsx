@@ -359,7 +359,7 @@ const TermsAndConditionsDetailsPage = () => {
                   </DetailsField>
                   <DetailsField label="Terms & Conditions" xl={12} lg={12} sm={12}>
                     <div
-                      className="p-3 rounded border bg-light-subtle text-dark fs-13 ql-editor"
+                      className="p-3 rounded border bg-light-subtle text-dark fs-13 ql-editor h-auto"
                       style={{ wordBreak: 'break-word', minHeight: '100px' }}
                       dangerouslySetInnerHTML={{ __html: details.terms_and_conditions || '—' }}
                     />

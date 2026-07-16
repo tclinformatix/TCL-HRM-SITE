@@ -63,6 +63,7 @@ const SmartTableSection = ({
   showSerial = true,
   striped = false,
   bordered = true,
+  footerCells = null,
   title = '',
   label = '',
   titleIcon = '',
@@ -216,6 +217,7 @@ const SmartTableSection = ({
           showSerial={showSerial}
           striped={striped}
           bordered={bordered}
+          footerCells={footerCells}
           can={can}
         />
       </div>
