@@ -13,6 +13,8 @@ import EntityLink from '@/components/planning/EntityLink'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import DprModal from '../../_features/site/dpr/modals/DprModal'
 
 import { dprApi } from '../../_features/site/utils/siteApi'
@@ -50,6 +52,7 @@ export default function DailyProgressDetailPage() {
   const [activeLine, setActiveLine] = useState(null)
   const lineModal = useModal()
   const lineHistoryModal = useModal()
+  const lineModelHistoryModal = useModal()
   const [showApproveConfirm, setShowApproveConfirm] = useState(false)
 
   const loadDetail = useCallback(async (showLoading = true) => {
@@ -240,17 +243,23 @@ export default function DailyProgressDetailPage() {
                       emptyText="No line items recorded."
                       pagination={linePagination}
                       pageSize={linePageSize}
-                      headerActions={
-                        isDraft && can.create && (
-                          <AppButton
-                            variant="primary"
-                            size="sm"
-                            icon="solar:add-circle-broken"
-                            onClick={handleAddLine}
-                          >
-                            Add Line
-                          </AppButton>
-                        )
+                      searchActions={
+                        <div className="d-flex gap-2 align-items-center">
+                          {isDraft && can.create && (
+                            <AppButton
+                              variant="primary"
+                              size="sm"
+                              icon="solar:add-circle-broken"
+                              onClick={handleAddLine}
+                            >
+                              Add Line
+                            </AppButton>
+                          )}
+                          <ModelHistoryButton
+                            show={can.auditViewModel}
+                            onClick={lineModelHistoryModal.show}
+                          />
+                        </div>
                       }
                     />
                   </Col>
@@ -301,6 +310,12 @@ export default function DailyProgressDetailPage() {
                 submitting={acting}
               />
             )}
+
+            <HistoryViewModal
+              show={lineModelHistoryModal.open}
+              onHide={lineModelHistoryModal.hide}
+              fetchData={() => dprApi.getLineModelHistory({ daily_progress_report: detail.id })}
+            />
           </>
         )}
       </ModuleStateGuard>
