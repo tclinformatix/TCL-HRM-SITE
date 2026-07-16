@@ -25,8 +25,6 @@ const MaterialTab = ({ companyId }) => {
     fields,
     handleFilterChange,
     handleClearFilters,
-    searchText,
-    setSearchText,
     pageNo,
     pageSize,
     activeFilters,
@@ -190,9 +188,6 @@ const MaterialTab = ({ companyId }) => {
         can={can}
         pagination={pagination}
         tableLoading={loading}
-        searchText={searchText}
-        onSearchChange={setSearchText}
-        searchPlaceholder="Search issue records..."
         pageSize={pageSize}
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
