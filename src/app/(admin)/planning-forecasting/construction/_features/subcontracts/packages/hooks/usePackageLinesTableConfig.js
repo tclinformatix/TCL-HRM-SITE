@@ -21,7 +21,14 @@ export const usePackageLinesTableConfig = ({
       key: 'boq_line',
       label: 'BOQ Line',
       whiteSpace: 'normal',
-      render: (v, r) => r.boq_code || r.boq_line_display || v || '—',
+      render: (v, r) => {
+        if (r.boq_code) return r.boq_code
+        if (r.boq_line_display) return r.boq_line_display
+        if (v && typeof v === 'object') {
+          return `${v.item_name || ''} (${v.code || ''})`.trim()
+        }
+        return v || '—'
+      },
     },
     {
       key: 'quantity',
