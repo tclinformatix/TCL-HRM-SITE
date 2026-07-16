@@ -30,7 +30,7 @@ icon: 'solar:transfer-horizontal-broken'
 },
 ]
 
-const SubcontractsTab = ({ companyId, projectOptions }) => {
+const SubcontractsTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
   const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useTabState('sub_tab', 'packages')
@@ -51,8 +51,8 @@ const SubcontractsTab = ({ companyId, projectOptions }) => {
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody>
-          {activeTab === 'packages' && <PackagesTab companyId={companyId} projectOptions={projectOptions} can={can} />}
-          {activeTab === 'work_orders' && <WorkOrdersTab companyId={companyId} projectOptions={projectOptions} can={can} />}
+          {activeTab === 'packages' && <PackagesTab companyId={companyId} can={can} />}
+          {activeTab === 'work_orders' && <WorkOrdersTab companyId={companyId} can={can} />}
           {activeTab === 'material' && <MaterialTab companyId={companyId} can={can} />}
         </CardBody>
       </Card>

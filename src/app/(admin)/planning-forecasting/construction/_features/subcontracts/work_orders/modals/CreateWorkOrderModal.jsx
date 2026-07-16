@@ -7,10 +7,32 @@ import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
 import { workOrderApi, lookupApi } from '../../../../utils/constructionApi'
 import ModalFooter from '@/components/ui/ModalFooter'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
-const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
+const CreateWorkOrderModal = ({ show, onHide, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  const {
+    options,
+    fetchers,
+    hasMoreMap,
+    nextUrlMap,
+  } = useDependencyDropdowns(workOrderApi.getUtils, {
+    company: {
+      value: show ? companyId : '',
+      queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      queryParamKey: 'project_code',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
+    },
+  }, {
+    syncUrl: false,
+  })
 
   const issuedToTypeOptions = [
     {
@@ -76,11 +98,16 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
                 Project <span className="text-danger">*</span>
               </Form.Label>
               <UniversalSearchableDropdown
-                options={projectOptions}
+                options={options.project || []}
+                fetchOptions={fetchers.project}
+                hasMore={hasMoreMap.project}
+                nextUrl={nextUrlMap.project}
                 value={form.project || ''}
                 onChange={(e) => set('project', e.target.value)}
                 placeholder="Select Project"
                 showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={6}>

@@ -9,7 +9,7 @@ import { subcontractPackageApi } from '../../utils/subcontractApi'
 import ModalFooter from '@/components/ui/ModalFooter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
-const CreatePackageModal = ({ show, onHide, projectOptions, onSaved }) => {
+const CreatePackageModal = ({ show, onHide, onSaved }) => {
   const searchParams = useSearchParams()
   const companyId = searchParams.get('company_id') || ''
   const [form, setForm] = useState({})
@@ -17,10 +17,20 @@ const CreatePackageModal = ({ show, onHide, projectOptions, onSaved }) => {
 
   const {
     options,
+    fetchers,
+    hasMoreMap,
+    nextUrlMap,
   } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
     company: {
       value: show ? companyId : '',
       queryParamKey: 'company_id',
+    },
+    project: {
+      dependsOn: 'company',
+      apiKey: 'project',
+      queryParamKey: 'project_code',
+      valueKey: 'project_code',
+      labelKey: (item) => `${item.project_name} (${item.project_code})`,
     },
     execution_mode: {
       dependsOn: 'company',
@@ -100,11 +110,16 @@ const CreatePackageModal = ({ show, onHide, projectOptions, onSaved }) => {
                 Project <span className="text-danger">*</span>
               </Form.Label>
               <UniversalSearchableDropdown
-                options={projectOptions}
+                options={options.project || []}
+                fetchOptions={fetchers.project}
+                hasMore={hasMoreMap.project}
+                nextUrl={nextUrlMap.project}
                 value={form.project || ''}
                 onChange={(e) => set('project', e.target.value)}
                 placeholder="Select Project"
                 showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={6}>
@@ -135,6 +150,9 @@ const CreatePackageModal = ({ show, onHide, projectOptions, onSaved }) => {
               </Form.Label>
               <UniversalSearchableDropdown
                 options={options.subcontractor || []}
+                fetchOptions={fetchers.subcontractor}
+                hasMore={hasMoreMap.subcontractor}
+                nextUrl={nextUrlMap.subcontractor}
                 value={form.subcontractor || ''}
                 onChange={(e) => set('subcontractor', e.target.value)}
                 placeholder="Select subcontractor"

@@ -27,6 +27,7 @@ const EditPackageModal = ({ show, onHide, detail, onSaved }) => {
       dependsOn: 'company',
       apiKey: 'currency',
       queryParamKey: 'company_id',
+      searchParam: 'currency_search',
       valueKey: 'id',
       labelKey: (item) => `${item.currency_name} (${item.currency_code})`,
     },
@@ -39,6 +40,7 @@ const EditPackageModal = ({ show, onHide, detail, onSaved }) => {
       dependsOn: 'company',
       apiKey: 'vendor',
       queryParamKey: 'company_id',
+      searchParam: 'vendor_search',
       valueKey: 'id',
       labelKey: (item) => {
         const name = item.supplier_name || item.name || ''

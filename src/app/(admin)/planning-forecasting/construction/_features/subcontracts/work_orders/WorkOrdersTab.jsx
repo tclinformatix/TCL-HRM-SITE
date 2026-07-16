@@ -17,7 +17,7 @@ import useWorkOrdersTableConfig from './hooks/useWorkOrdersTableConfig'
 import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
 import { showToast } from '@/utils/toast'
 
-const WorkOrdersTab = ({ companyId, projectOptions }) => {
+const WorkOrdersTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
 
   const {
@@ -43,6 +43,7 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
       dependsOn: 'company',
       apiKey: 'project',
       queryParamKey: 'project_code',
+      searchParam: 'project_search',
       label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
@@ -187,7 +188,6 @@ const WorkOrdersTab = ({ companyId, projectOptions }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        projectOptions={projectOptions}
         onSaved={load}
       />
 

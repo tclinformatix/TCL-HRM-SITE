@@ -17,7 +17,7 @@ import PackagesFilters from './components/PackagesFilters'
 import usePackagesTableConfig from './hooks/usePackagesTableConfig'
 import CreatePackageModal from './modals/CreatePackageModal'
 
-const PackagesTab = ({ companyId, projectOptions }) => {
+const PackagesTab = ({ companyId }) => {
   const router = useRouter()
   const { loading: permissionsLoading, can } = useModulePermissions('subcontract-packages')
 
@@ -44,6 +44,7 @@ const PackagesTab = ({ companyId, projectOptions }) => {
       dependsOn: 'company',
       apiKey: 'project',
       queryParamKey: 'project_code',
+      searchParam: 'project_search',
       label: 'Project',
       valueKey: 'project_code',
       labelKey: (item) => `${item.project_name} (${item.project_code})`,
@@ -173,7 +174,6 @@ const PackagesTab = ({ companyId, projectOptions }) => {
         show={createModal.open}
         onHide={createModal.hide}
         companyId={companyId}
-        projectOptions={projectOptions}
         onSaved={load}
       />
 

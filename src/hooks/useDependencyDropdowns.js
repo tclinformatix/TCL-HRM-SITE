@@ -428,8 +428,9 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     }
                     addOptionalParams(key, params);
 
-                    if (search && fieldConf.searchParam) {
-                        params[fieldConf.searchParam] = search;
+                    const searchParamKey = fieldConf.searchParam !== undefined ? fieldConf.searchParam : (fieldConf.apiKey ? `${fieldConf.apiKey}_search` : null);
+                    if (search && searchParamKey) {
+                        params[searchParamKey] = search;
                     }
                     if (page && fieldConf.pageParam) {
                         params[fieldConf.pageParam] = page;
@@ -671,6 +672,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         patchUrl,
         handlePageChange,
         handlePageSizeChange,
+        hasMoreMap,
+        nextUrlMap,
     };
 }
 

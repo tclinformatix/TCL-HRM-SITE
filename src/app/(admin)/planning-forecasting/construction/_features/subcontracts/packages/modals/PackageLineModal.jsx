@@ -44,6 +44,7 @@ const PackageLineModal = ({ show, onHide, packageId, project, companyId, line, o
       optionalDependsOn: 'company',
       apiKey: 'boq_line',
       queryParamKey: 'project_code',
+      searchParam: 'boq_line_search',
       valueKey: 'id',
       labelKey: (item) => `${item.code} — ${item.item_name}`,
     },
