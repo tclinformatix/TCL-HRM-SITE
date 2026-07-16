@@ -30,11 +30,13 @@ export const useMaterialsTableConfig = ({
     {
       key: 'package',
       label: 'Package',
+      whiteSpace: 'normal',
       render: (v) => optionMaps.package?.[v] || v || '—',
     },
     {
       key: 'subcontractor',
       label: 'Subcontractor',
+      whiteSpace: 'normal',
       render: (v) => optionMaps.subcontractor?.[v] || v || '—',
     },
     {
