@@ -7,27 +7,33 @@ import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
 import { subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
 import ModalFooter from '@/components/ui/ModalFooter'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  const executionModeOptions = [
-    {
-      value: 'subcontract',
-      label: 'Subcontract',
+  const {
+    options,
+  } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
+    company: {
+      value: (show && companyId) ? companyId : '',
+      queryParamKey: 'company_id',
     },
-    {
-      value: 'self',
-      label: 'Self-execution',
+    execution_mode: {
+      dependsOn: 'company',
+      apiKey: 'execution_mode',
+      queryParamKey: 'company_id',
     },
-  ]
+  }, {
+    syncUrl: false,
+  })
 
   useEffect(() => {
     if (show) setForm({
- execution_mode: 'subcontract',
-is_back_to_back: false 
-})
+      execution_mode: 'subcontract',
+      is_back_to_back: false 
+    })
   }, [show])
 
   const set = (k, v) => setForm((f) => ({
@@ -100,7 +106,7 @@ is_back_to_back: false
             <Col md={6}>
               <Form.Label>Execution Mode</Form.Label>
               <UniversalSearchableDropdown
-                options={executionModeOptions}
+                options={options.execution_mode || []}
                 value={form.execution_mode || ''}
                 onChange={(e) => set('execution_mode', e.target.value)}
                 placeholder="Select Mode"

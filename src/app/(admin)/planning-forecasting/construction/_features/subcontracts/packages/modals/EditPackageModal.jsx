@@ -42,7 +42,7 @@ const EditPackageModal = ({ show, onHide, detail, onSaved }) => {
       setForm({
         title: detail.title || '',
         execution_mode: detail.execution_mode || 'subcontract',
-        subcontractor: detail.subcontractor || '',
+        subcontractor: detail.subcontractor?.id || '',
         package_value: detail.package_value != null ? ceilTo3Decimals(detail.package_value).toFixed(3) : '',
         currency: detail.currency || '',
         retention_pct: detail.retention_pct != null ? Number(detail.retention_pct).toFixed(2) : '',

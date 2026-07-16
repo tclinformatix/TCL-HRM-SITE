@@ -252,7 +252,14 @@ export default function SubcontractPackageDetailPage() {
                   <DetailsField label="Project Code" value={detail.project_code} fontMonospace />
                   <DetailsField label="Execution Mode" value={detail.execution_mode_display || detail.execution_mode || '—'} />
                   {detail.execution_mode === 'subcontract' && (
-                    <DetailsField label="Subcontractor" value={detail.subcontractor_code || detail.subcontractor || '—'} />
+                    <DetailsField
+                      label="Subcontractor"
+                      value={
+                        detail.subcontractor?.code
+                          ? `${detail.subcontractor.supplier_name} (${detail.subcontractor.code})`
+                          : detail.subcontractor?.supplier_name || '—'
+                      }
+                    />
                   )}
                   <DetailsField
                     label="Value"

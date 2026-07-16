@@ -55,13 +55,13 @@ const PackageLineModal = ({ show, onHide, packageId, project, companyId, line, o
     if (show) {
       if (line) {
         setForm({
-          boq_line: line.boq_line || '',
+          boq_line: line.boq_line?.id || line.boq_line || '',
           description: line.description || '',
           quantity: line.quantity != null ? Number(line.quantity).toFixed(3) : '',
           sub_rate: line.sub_rate != null ? Number(line.sub_rate).toFixed(3) : '',
           client_rate: line.client_rate != null ? Number(line.client_rate).toFixed(3) : '',
           amount: line.amount != null ? Number(line.amount).toFixed(3) : '',
-          unit: line.unit || '',
+          unit: line.unit?.id || line.unit || '',
         })
       } else {
         setForm({
