@@ -16,6 +16,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { showToast } from '@/utils/toast'
+import { secureTokenManager } from '@/utils/secureTokenManager'
 
 /**
  * A highly reusable action button renderer component.
@@ -279,6 +280,47 @@ export default function DetailsActionsRenderer({
 
   const handleExportPdf = async () => {
     setExportingPdf(true)
+    if (exportPdfInNewTab && api?.pdfPreviewSource) {
+      const previewName = `pdf-preview-${Date.now()}`
+      const newTab = window.open('', previewName)
+
+      try {
+        const token = secureTokenManager.getToken('access_token')
+        if (!token) throw new Error('Authentication token is unavailable.')
+
+        const form = document.createElement('form')
+        form.method = 'POST'
+        form.action = '/api/pdf-preview'
+        form.target = newTab ? previewName : '_blank'
+        form.style.display = 'none'
+
+        const fields = {
+          source: api.pdfPreviewSource,
+          id: targetId,
+          token,
+        }
+
+        Object.entries(fields).forEach(([name, value]) => {
+          const input = document.createElement('input')
+          input.type = 'hidden'
+          input.name = name
+          input.value = String(value ?? '')
+          form.appendChild(input)
+        })
+
+        document.body.appendChild(form)
+        form.submit()
+        document.body.removeChild(form)
+        showToast(`${resolvedModelName} exported to PDF successfully.`, 'success')
+      } catch (err) {
+        if (newTab) newTab.close()
+        showToast(err.message || `Failed to export ${resolvedModelName.toLowerCase()} to PDF.`, 'danger')
+      } finally {
+        setExportingPdf(false)
+      }
+      return
+    }
+
     // Open the tab synchronously (inside the click gesture) so it isn't blocked
     // by the popup blocker while the blob is being fetched.
     const newTab = exportPdfInNewTab ? window.open('', '_blank') : null
@@ -289,7 +331,12 @@ export default function DetailsActionsRenderer({
       const responseFilename = result?.filename || ''
       // Ensure the blob is typed as PDF so the browser renders it inline.
       const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' })
-      const url = window.URL.createObjectURL(pdfBlob)
+      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.requisition_no || record?.no || record?.code || targetId || ''
+      const filename = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+      // A blob URL backed by a File preserves its name for the browser's native
+      // PDF viewer, unlike a URL created from an anonymous Blob.
+      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' })
+      const url = window.URL.createObjectURL(pdfFile)
 
       if (exportPdfInNewTab) {
         if (newTab) {
@@ -298,13 +345,12 @@ export default function DetailsActionsRenderer({
           // Popup was blocked — best-effort fallback.
           window.open(url, '_blank')
         }
-        // Revoke after the tab has had time to load the document.
+        // Revoke after the viewer has loaded the named File.
         setTimeout(() => window.URL.revokeObjectURL(url), 60000)
       } else {
         const a = document.createElement('a')
         a.href = url
-        const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
-        a.download = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+        a.download = filename
         document.body.appendChild(a)
         a.click()
         window.URL.revokeObjectURL(url)

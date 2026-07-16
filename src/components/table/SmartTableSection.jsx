@@ -188,17 +188,20 @@ const SmartTableSection = ({
           {bulkActionsSection}
         </div>
 
-        {onSearchChange && !(subHeaderIsCollapsible && isCollapsed) && (
+        {!(subHeaderIsCollapsible && isCollapsed) && (
           <div className="d-flex align-items-center gap-2">
             {searchActions}
 
-            <TableSearch
-              value={searchText}
-              onChange={onSearchChange}
-              placeholder={searchPlaceholder}
-              disabled={!company}
-              width={searchWidth}
-            />
+            {onSearchChange && (
+              <TableSearch
+                value={searchText}
+                onChange={onSearchChange}
+                placeholder={searchPlaceholder}
+                disabled={!company}
+                width={searchWidth}
+              />
+            )}
+            
           </div>
         )}
       </div>

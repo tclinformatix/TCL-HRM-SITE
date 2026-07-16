@@ -3,6 +3,21 @@ import { secureTokenManager } from '@/utils/secureTokenManager'
 
 const API_BASE_URL = ERP_BASE_URL
 
+const getDownloadFilename = (response) => {
+  const contentDisposition = response.headers.get('content-disposition') || ''
+  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''))
+    } catch {
+      return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '')
+    }
+  }
+
+  const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim()
+}
+
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')
   return {
@@ -49,6 +64,8 @@ const handleApiError = async (response) => {
 }
 
 export const purchaseOrderApi = {
+  pdfPreviewSource: 'purchase-order',
+
   /**
    * Fetch utilities for dropdowns and filters
    * Supports: company_id, po_creation_type, raised_for_po_id
@@ -216,7 +233,10 @@ export const purchaseOrderApi = {
       const error = await response.json().catch(() => ({}))
       throw new Error(error.error || error.detail || 'Failed to export purchase order to PDF.')
     }
-    return response.blob()
+    return {
+      blob: await response.blob(),
+      filename: getDownloadFilename(response),
+    }
   },
 
   /**

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Card, CardBody, Table } from 'react-bootstrap'
+import { Card, CardBody, Col, Row, Table } from 'react-bootstrap'
 
 import { formatAmount } from '@/utils/numberFormatter'
 import { PoStat, PoStatStrip } from './PoStat'
@@ -53,49 +53,57 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
   return (
     <Card>
       <CardBody className="p-3">
-        <PoStatStrip className="mb-3">
-          <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of line gross amounts" />
-          <PoStat
-            label="Net tax"
-            value={money(taxNet)}
-            sub={`VAT ${formatAmount(vat)} − AIT ${formatAmount(ait)}`}
-          />
-          <PoStat
-            label="Discount & charges"
-            value={money(others - discount)}
-            sub={`${othersLabel} − discount`}
-          />
-          <PoStat
-            label="Grand total"
-            value={money(grandTotal)}
-            sub={`Payable in ${currency || 'purchase currency'}`}
-            tone="primary"
-          />
-        </PoStatStrip>
+        <Row className="g-5 align-items-stretch">
+          <Col md={12} lg={6}>
+            <PoStatStrip className="mb-3">
+              <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of line gross amounts" />
+              <PoStat
+                label="Net tax"
+                value={money(taxNet)}
+                sub={`VAT ${formatAmount(vat)} − AIT ${formatAmount(ait)}`}
+              />
+            </PoStatStrip>
 
-        <div className="d-flex justify-content-end">
-          <div style={{ minWidth: '320px', maxWidth: '100%' }}>
-            <Table size="sm" borderless className="mb-0 fs-13">
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.label}>
-                    <td className="text-muted ps-0">{row.label}</td>
-                    <td className="text-end fw-semibold font-monospace pe-0 text-nowrap">
-                      {row.sign && row.value !== 0 ? `${row.sign} ` : ''}
-                      {money(row.value)}
+            <PoStatStrip>
+              <PoStat
+                label="Discount & charges"
+                value={money(others - discount)}
+                sub={`${othersLabel} − discount`}
+              />
+              <PoStat
+                label="Grand total"
+                value={money(grandTotal)}
+                sub={`Payable in ${currency || 'purchase currency'}`}
+                tone="primary"
+              />
+            </PoStatStrip>
+          </Col>
+          
+          <Col md={12} lg={6}>
+            <div style={{ minWidth: '320px', maxWidth: '100%' }}>
+              <Table size="sm" borderless className="mb-0 fs-13">
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.label}>
+                      <td className="text-muted ps-0">{row.label}</td>
+                      <td className="text-end fw-semibold font-monospace pe-0 text-nowrap">
+                        {row.sign && row.value !== 0 ? `${row.sign} ` : ''}
+                        {money(row.value)}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="border-top">
+                    <td className="fw-bold ps-0 pt-2">Grand Total</td>
+                    <td className="text-end fw-bold font-monospace pe-0 pt-2 fs-15 text-primary text-nowrap">
+                      {money(grandTotal)}
                     </td>
                   </tr>
-                ))}
-                <tr className="border-top">
-                  <td className="fw-bold ps-0 pt-2">Grand Total</td>
-                  <td className="text-end fw-bold font-monospace pe-0 pt-2 fs-15 text-primary text-nowrap">
-                    {money(grandTotal)}
-                  </td>
-                </tr>
-              </tbody>
-            </Table>
-          </div>
-        </div>
+                </tbody>
+              </Table>
+            </div>
+          </Col>
+        </Row>
+        
       </CardBody>
     </Card>
   )
