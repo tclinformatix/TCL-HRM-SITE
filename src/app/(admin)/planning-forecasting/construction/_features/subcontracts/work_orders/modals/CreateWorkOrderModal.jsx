@@ -12,6 +12,17 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
+  const issuedToTypeOptions = [
+    {
+      value: 'subcontractor',
+      label: 'Subcontractor',
+    },
+    {
+      value: 'own_team',
+      label: 'Own Team',
+    },
+  ]
+
   useEffect(() => {
     if (show) setForm({ issued_to_type: 'subcontractor' })
   }, [show])
@@ -68,11 +79,11 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
                 options={projectOptions}
                 value={form.project || ''}
                 onChange={(e) => set('project', e.target.value)}
-                placeholder="Select project"
+                placeholder="Select Project"
                 showIcon={false}
               />
             </Col>
-            <Col md={3}>
+            <Col md={6}>
               <Form.Label>
                 Value <span className="text-danger">*</span>
               </Form.Label>
@@ -81,28 +92,30 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
                 step="0.001"
                 value={form.value || ''}
                 onChange={(e) => set('value', e.target.value)}
+                placeholder="0.000"
               />
             </Col>
-            <Col md={3}>
-              <Form.Label>Issued To</Form.Label>
-              <Form.Select value={form.issued_to_type} onChange={(e) => set('issued_to_type', e.target.value)}>
-                <option value="subcontractor">Subcontractor</option>
-                <option value="own_team">Own Team</option>
-              </Form.Select>
-            </Col>
             <Col md={6}>
-              <Form.Label>Package</Form.Label>
-              <Form.Control
-                value={form.package || ''}
-                onChange={(e) => set('package', e.target.value)}
-                placeholder="package id (optional)"
+              <Form.Label>Issued To</Form.Label>
+              <UniversalSearchableDropdown
+                options={issuedToTypeOptions}
+                value={form.issued_to_type || ''}
+                onChange={(e) => set('issued_to_type', e.target.value)}
+                placeholder="Select Issued To"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={6}>
               {form.issued_to_type === 'own_team' ? (
                 <>
                   <Form.Label>Team</Form.Label>
-                  <Form.Control value={form.team || ''} onChange={(e) => set('team', e.target.value)} placeholder="team id" />
+                  <Form.Control
+                    value={form.team || ''}
+                    onChange={(e) => set('team', e.target.value)}
+                    placeholder="Enter team ID"
+                  />
                 </>
               ) : (
                 <LookupSelect
@@ -116,6 +129,14 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
               )}
             </Col>
             <Col md={6}>
+              <Form.Label>Package</Form.Label>
+              <Form.Control
+                value={form.package || ''}
+                onChange={(e) => set('package', e.target.value)}
+                placeholder="Enter package ID (optional)"
+              />
+            </Col>
+            <Col md={3}>
               <Form.Label>Start Date</Form.Label>
               <Form.Control
                 type="date"
@@ -123,9 +144,13 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
                 onChange={(e) => set('start_date', e.target.value)}
               />
             </Col>
-            <Col md={6}>
+            <Col md={3}>
               <Form.Label>Due Date</Form.Label>
-              <Form.Control type="date" value={form.due_date || ''} onChange={(e) => set('due_date', e.target.value)} />
+              <Form.Control
+                type="date"
+                value={form.due_date || ''}
+                onChange={(e) => set('due_date', e.target.value)}
+              />
             </Col>
             <Col md={12}>
               <Form.Label>Scope Description</Form.Label>
@@ -134,6 +159,7 @@ const CreateWorkOrderModal = ({ show, onHide, companyId, projectOptions, onSaved
                 rows={2}
                 value={form.scope_description || ''}
                 onChange={(e) => set('scope_description', e.target.value)}
+                placeholder="Enter work scope description..."
               />
             </Col>
           </Row>

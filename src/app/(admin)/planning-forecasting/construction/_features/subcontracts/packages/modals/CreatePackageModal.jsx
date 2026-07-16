@@ -12,6 +12,17 @@ const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
+  const executionModeOptions = [
+    {
+      value: 'subcontract',
+      label: 'Subcontract',
+    },
+    {
+      value: 'self',
+      label: 'Self-execution',
+    },
+  ]
+
   useEffect(() => {
     if (show) setForm({
  execution_mode: 'subcontract',
@@ -72,7 +83,7 @@ is_back_to_back: false
                 options={projectOptions}
                 value={form.project || ''}
                 onChange={(e) => set('project', e.target.value)}
-                placeholder="Select project"
+                placeholder="Select Project"
                 showIcon={false}
               />
             </Col>
@@ -80,22 +91,37 @@ is_back_to_back: false
               <Form.Label>
                 Title <span className="text-danger">*</span>
               </Form.Label>
-              <Form.Control value={form.title || ''} onChange={(e) => set('title', e.target.value)} />
+              <Form.Control
+                value={form.title || ''}
+                onChange={(e) => set('title', e.target.value)}
+                placeholder="Enter package title"
+              />
             </Col>
-            {form.execution_mode === 'subcontract' && (
-              <Col md={6}>
-                <LookupSelect
-                  label="Subcontractor"
-                  required
-                  fetcher={companyId ? () => lookupApi.subcontractors(companyId) : null}
-                  fetchKey={`sc-${companyId}-${show}`}
-                  value={form.subcontractor}
-                  onChange={(v) => set('subcontractor', v)}
-                  placeholder="Select subcontractor"
-                />
-              </Col>
-            )}
-            <Col md={3}>
+            <Col md={6}>
+              <Form.Label>Execution Mode</Form.Label>
+              <UniversalSearchableDropdown
+                options={executionModeOptions}
+                value={form.execution_mode || ''}
+                onChange={(e) => set('execution_mode', e.target.value)}
+                placeholder="Select Mode"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <LookupSelect
+                label="Subcontractor"
+                required={form.execution_mode === 'subcontract'}
+                fetcher={form.execution_mode === 'subcontract' && companyId ? () => lookupApi.subcontractors(companyId) : null}
+                fetchKey={`sc-${companyId}-${show}-${form.execution_mode}`}
+                value={form.subcontractor || ''}
+                onChange={(v) => set('subcontractor', v)}
+                placeholder="Select subcontractor"
+                disabledHint="Disabled for Self-execution"
+              />
+            </Col>
+            <Col md={6}>
               <Form.Label>
                 Package Value <span className="text-danger">*</span>
               </Form.Label>
@@ -104,40 +130,37 @@ is_back_to_back: false
                 step="0.001"
                 value={form.package_value || ''}
                 onChange={(e) => set('package_value', e.target.value)}
+                placeholder="0.000"
               />
             </Col>
-            <Col md={3}>
-              <Form.Label>Execution Mode</Form.Label>
-              <Form.Select value={form.execution_mode} onChange={(e) => set('execution_mode', e.target.value)}>
-                <option value="subcontract">Subcontract</option>
-                <option value="self">Self-execution</option>
-              </Form.Select>
-            </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>Retention %</Form.Label>
               <Form.Control
                 type="number"
                 step="0.01"
                 value={form.retention_pct || ''}
                 onChange={(e) => set('retention_pct', e.target.value)}
+                placeholder="0.00"
               />
             </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>Advance %</Form.Label>
               <Form.Control
                 type="number"
                 step="0.01"
                 value={form.advance_pct || ''}
                 onChange={(e) => set('advance_pct', e.target.value)}
+                placeholder="0.00"
               />
             </Col>
-            <Col md={4}>
+            <Col md={6}>
               <Form.Label>Adv. Recovery %</Form.Label>
               <Form.Control
                 type="number"
                 step="0.01"
                 value={form.advance_recovery_pct || ''}
                 onChange={(e) => set('advance_recovery_pct', e.target.value)}
+                placeholder="0.00"
               />
             </Col>
             <Col md={12}>
