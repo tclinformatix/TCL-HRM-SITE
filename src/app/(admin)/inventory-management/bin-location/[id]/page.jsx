@@ -183,7 +183,7 @@ const BinLocationDetailsPage = () => {
           <DetailsField label="Bin Location Name" value={details?.name} />
           <DetailsField label="Warehouse">
             <a
-              href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company?.id || ''}`}
+              href={`/inventory-management/warehouse-management/${details?.warehouse}?company=${details?.company || searchParams.get('company')}`}
               target="_blank"
               rel="noopener noreferrer"
               className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
