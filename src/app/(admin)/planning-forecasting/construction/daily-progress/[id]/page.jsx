@@ -28,7 +28,7 @@ export default function DailyProgressDetailPage() {
   const router = useRouter()
   const id = params.id
 
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site', [
+  const { loading: permissionsLoading, can } = useModulePermissions('site-daily-progress', [
     'view',
     'create',
     'update',
@@ -243,7 +243,7 @@ static: 'true'
   ) : null
 
   return (
-    <PageAccessGuard featureName="construction-site" requiredAction="view">
+    <PageAccessGuard featureName="site-daily-progress" requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}

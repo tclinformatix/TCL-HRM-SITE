@@ -298,7 +298,7 @@ export default function SubcontractPackageDetailPage() {
                   onPageChange={(page) => {
                     setLinePage(page)
                   }}
-                  headerActions={
+                  searchActions={
                     <div className="d-flex align-items-center gap-2">
                       {canEdit && (
                         <AppButton

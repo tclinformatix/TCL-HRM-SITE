@@ -1,9 +1,9 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row } from 'react-bootstrap'
+import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import ModalFooter from '@/components/ui/ModalFooter'
+import AppModal from '@/components/ui/AppModal'
 import { showToast } from '@/utils/toast'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { dprApi } from '../../utils/siteApi'
@@ -11,21 +11,21 @@ import { ceilTo3Decimals } from '@/utils/numberFormatter'
 
 const LINE_TYPES = [
   {
- value: 'labour',
-label: 'Labour' 
-},
+    value: 'labour',
+    label: 'Labour',
+  },
   {
- value: 'equipment',
-label: 'Equipment' 
-},
+    value: 'equipment',
+    label: 'Equipment',
+  },
   {
- value: 'work_done',
-label: 'Work Done' 
-},
+    value: 'work_done',
+    label: 'Work Done',
+  },
   {
- value: 'material',
-label: 'Material' 
-},
+    value: 'material',
+    label: 'Material',
+  },
 ]
 
 const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }) => {
@@ -92,9 +92,9 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
   }, [show, line, handleClearFilters])
 
   const set = (k, v) => setForm((f) => ({
- ...f,
-[k]: v 
-}))
+    ...f,
+    [k]: v,
+  }))
 
   const submit = async (e) => {
     e.preventDefault()
@@ -133,109 +133,103 @@ const DprLineModal = ({ show, onHide, dprId, project, companyId, line, onSaved }
   const isLabourOrEquipment = form.line_type === 'labour' || form.line_type === 'equipment'
 
   return (
-    <Modal show={show} onHide={onHide} centered size="lg" backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">
-          {line ? 'Edit DPR Line' : 'Add DPR Line'}
-        </Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <Row className="g-3">
+    <AppModal
+      show={show}
+      onHide={onHide}
+      size="lg"
+      title={line ? 'Edit DPR Line' : 'Add DPR Line'}
+      onSubmit={submit}
+      submitLabel={line ? 'Update Line' : 'Add Line'}
+      submitting={submitting}
+    >
+      <Row className="g-3">
+        <Col md={6}>
+          <Form.Label>Line Type <span className="text-danger">*</span></Form.Label>
+          <UniversalSearchableDropdown
+            options={LINE_TYPES}
+            value={form.line_type}
+            onChange={(e) => set('line_type', e.target.value)}
+            placeholder="Select Line Type"
+            showIcon={false}
+            valueKey="value"
+            labelKey="label"
+          />
+        </Col>
+
+        {isLabourOrEquipment ? (
+          <>
             <Col md={6}>
-              <Form.Label>Line Type <span className="text-danger">*</span></Form.Label>
+              <Form.Label>Resource / Trade Reference</Form.Label>
+              <Form.Control
+                value={form.trade_resource_ref}
+                onChange={(e) => set('trade_resource_ref', e.target.value)}
+                placeholder="e.g. Mason Crew, Excavator 01"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Headcount</Form.Label>
+              <Form.Control
+                type="number"
+                step="1"
+                min="0"
+                value={form.headcount}
+                onChange={(e) => set('headcount', e.target.value)}
+                placeholder="e.g. 5"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Hours</Form.Label>
+              <Form.Control
+                type="number"
+                step="0.1"
+                min="0"
+                value={form.hours}
+                onChange={(e) => set('hours', e.target.value)}
+                placeholder="e.g. 40.0"
+              />
+            </Col>
+          </>
+        ) : (
+          <>
+            <Col md={6}>
+              <Form.Label>BOQ Line</Form.Label>
               <UniversalSearchableDropdown
-                options={LINE_TYPES}
-                value={form.line_type}
-                onChange={(e) => set('line_type', e.target.value)}
-                placeholder="Select Line Type"
+                options={options.boq_line || []}
+                fetchOptions={fetchers.boq_line}
+                value={form.boq_line}
+                onChange={(e) => set('boq_line', e.target.value)}
+                placeholder="Select BOQ Line"
                 showIcon={false}
                 valueKey="value"
                 labelKey="label"
               />
             </Col>
-
-            {isLabourOrEquipment ? (
-              <>
-                <Col md={6}>
-                  <Form.Label>Resource / Trade Reference</Form.Label>
-                  <Form.Control
-                    value={form.trade_resource_ref}
-                    onChange={(e) => set('trade_resource_ref', e.target.value)}
-                    placeholder="e.g. Mason Crew, Excavator 01"
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Label>Headcount</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="1"
-                    min="0"
-                    value={form.headcount}
-                    onChange={(e) => set('headcount', e.target.value)}
-                    placeholder="e.g. 5"
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Label>Hours</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    value={form.hours}
-                    onChange={(e) => set('hours', e.target.value)}
-                    placeholder="e.g. 40.0"
-                  />
-                </Col>
-              </>
-            ) : (
-              <>
-                <Col md={6}>
-                  <Form.Label>BOQ Line</Form.Label>
-                  <UniversalSearchableDropdown
-                    options={options.boq_line || []}
-                    fetchOptions={fetchers.boq_line}
-                    value={form.boq_line}
-                    onChange={(e) => set('boq_line', e.target.value)}
-                    placeholder="Select BOQ Line"
-                    showIcon={false}
-                    valueKey="value"
-                    labelKey="label"
-                  />
-                </Col>
-                <Col md={6}>
-                  <Form.Label>Quantity Done</Form.Label>
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    value={form.quantity_done}
-                    onChange={(e) => set('quantity_done', e.target.value)}
-                    placeholder="0.000"
-                  />
-                </Col>
-              </>
-            )}
-
-            <Col md={12}>
-              <Form.Label>Remarks</Form.Label>
+            <Col md={6}>
+              <Form.Label>Quantity Done</Form.Label>
               <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.remarks}
-                onChange={(e) => set('remarks', e.target.value)}
-                placeholder="Enter remarks"
+                type="number"
+                step="0.001"
+                min="0"
+                value={form.quantity_done}
+                onChange={(e) => set('quantity_done', e.target.value)}
+                placeholder="0.000"
               />
             </Col>
-          </Row>
-        </Modal.Body>
-        <ModalFooter
-          onCancel={onHide}
-          submitLabel={line ? "Update Line" : "Add Line"}
-          submitting={submitting}
-        />
-      </Form>
-    </Modal>
+          </>
+        )}
+
+        <Col md={12}>
+          <Form.Label>Remarks</Form.Label>
+          <Form.Control
+            as="textarea"
+            rows={2}
+            value={form.remarks}
+            onChange={(e) => set('remarks', e.target.value)}
+            placeholder="Enter remarks"
+          />
+        </Col>
+      </Row>
+    </AppModal>
   )
 }
 
