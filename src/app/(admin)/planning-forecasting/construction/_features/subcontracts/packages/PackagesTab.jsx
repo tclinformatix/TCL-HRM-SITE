@@ -3,7 +3,7 @@
 import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { useModal } from '@/hooks/useModalView'
-import { subcontractPackageApi } from '../../../utils/constructionApi'
+import { subcontractPackageApi } from '../utils/subcontractApi'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'

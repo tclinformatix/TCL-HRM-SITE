@@ -3,13 +3,15 @@
 import { useEffect, useState } from 'react'
 import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import LookupSelect from '../../../../components/LookupSelect'
 import { showToast } from '@/utils/toast'
-import { subcontractPackageApi, lookupApi } from '../../../../utils/constructionApi'
+import { useSearchParams } from 'next/navigation'
+import { subcontractPackageApi } from '../../utils/subcontractApi'
 import ModalFooter from '@/components/ui/ModalFooter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
-const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }) => {
+const CreatePackageModal = ({ show, onHide, projectOptions, onSaved }) => {
+  const searchParams = useSearchParams()
+  const companyId = searchParams.get('company_id') || ''
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -17,13 +19,25 @@ const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }
     options,
   } = useDependencyDropdowns(subcontractPackageApi.getUtils, {
     company: {
-      value: (show && companyId) ? companyId : '',
+      value: show ? companyId : '',
       queryParamKey: 'company_id',
     },
     execution_mode: {
       dependsOn: 'company',
-      apiKey: 'execution_mode',
+      apiKey: 'static',
+      responseKey: 'execution_mode',
+    },
+    subcontractor: {
+      dependsOn: 'company',
+      apiKey: 'vendor',
       queryParamKey: 'company_id',
+      valueKey: 'id',
+      labelKey: (item) => {
+        const name = item.supplier_name || item.name || ''
+        const code = item.vendor_code || ''
+        if (name && code) return `${name} - ${code}`
+        return name || code || `Vendor (${item.id ? item.id.substring(0, 8) : ''})`
+      },
     },
   }, {
     syncUrl: false,
@@ -111,20 +125,23 @@ const CreatePackageModal = ({ show, onHide, companyId, projectOptions, onSaved }
                 onChange={(e) => set('execution_mode', e.target.value)}
                 placeholder="Select Mode"
                 showIcon={false}
-                valueKey="value"
-                labelKey="label"
+                valueKey="id"
+                labelKey="name"
               />
             </Col>
-            <Col md={6}>
-              <LookupSelect
-                label="Subcontractor"
-                required={form.execution_mode === 'subcontract'}
-                fetcher={form.execution_mode === 'subcontract' && companyId ? () => lookupApi.subcontractors(companyId) : null}
-                fetchKey={`sc-${companyId}-${show}-${form.execution_mode}`}
+             <Col md={6}>
+              <Form.Label>
+                Subcontractor <span className="text-danger">*</span>
+              </Form.Label>
+              <UniversalSearchableDropdown
+                options={options.subcontractor || []}
                 value={form.subcontractor || ''}
-                onChange={(v) => set('subcontractor', v)}
+                onChange={(e) => set('subcontractor', e.target.value)}
                 placeholder="Select subcontractor"
-                disabledHint="Disabled for Self-execution"
+                disabled={form.execution_mode !== 'subcontract'}
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
               />
             </Col>
             <Col md={6}>

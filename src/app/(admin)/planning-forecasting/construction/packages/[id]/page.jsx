@@ -13,7 +13,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 
-import { subcontractPackageApi } from '../../utils/constructionApi'
+import { subcontractPackageApi } from '../../_features/subcontracts/utils/subcontractApi'
 import PackageLineModal from '../../_features/subcontracts/packages/modals/PackageLineModal'
 import EditPackageModal from '../../_features/subcontracts/packages/modals/EditPackageModal'
 import usePackageLinesTableConfig from '../../_features/subcontracts/packages/hooks/usePackageLinesTableConfig'
