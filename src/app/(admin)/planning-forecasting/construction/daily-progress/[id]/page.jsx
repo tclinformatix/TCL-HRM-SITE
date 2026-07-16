@@ -146,8 +146,8 @@ export default function DailyProgressDetailPage() {
 
   // Server-side pagination is loaded directly from the API
 
-  const showApproveButton = (detail?.status === 'submitted' || detail?.status === 'draft') && can.approve
-  const postActions = showApproveButton ? (
+  const showApproveButton = can.approve && detail?.can_approve
+  const approveButton = showApproveButton ? (
     <AppButton
       variant="soft-success"
       size="sm"
@@ -196,7 +196,7 @@ export default function DailyProgressDetailPage() {
                 loadDetail(false)
               }}
               actions={['submit', 'edit', 'delete', 'history']}
-              postActions={postActions}
+              extraActions={approveButton}
             />
 
             <Row className="gy-3 gx-3">
@@ -266,28 +266,32 @@ export default function DailyProgressDetailPage() {
 
             </Row>
 
-            <DprLineModal
-              show={lineModal.open}
-              onHide={lineModal.hide}
-              dprId={id}
-              project={detail.project_code}
-              companyId={detail.company}
-              line={activeLine}
-              onSaved={async () => {
-                await loadDetail(false)
-                await loadLines()
-              }}
-            />
+            {lineModal.open && (
+              <DprLineModal
+                show={lineModal.open}
+                onHide={lineModal.hide}
+                dprId={id}
+                project={detail.project_code}
+                companyId={detail.company}
+                line={activeLine}
+                onSaved={async () => {
+                  await loadDetail(false)
+                  await loadLines()
+                }}
+              />
+            )}
 
-            <DprModal
-              show={editDprModal.open}
-              onHide={editDprModal.hide}
-              companyId={detail.company}
-              record={detail}
-              onSaved={async () => {
-                await loadDetail(false)
-              }}
-            />
+            {editDprModal.open && (
+              <DprModal
+                show={editDprModal.open}
+                onHide={editDprModal.hide}
+                companyId={detail.company}
+                record={detail}
+                onSaved={async () => {
+                  await loadDetail(false)
+                }}
+              />
+            )}
 
             {lineHistoryModal.open && activeLine && (
               <RecordHistoryModal
