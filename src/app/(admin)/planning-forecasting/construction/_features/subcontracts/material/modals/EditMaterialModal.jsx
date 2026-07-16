@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
+import { Col, Form, Modal, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
-import { materialToScApi, subcontractPackageApi, workOrderApi } from '../../../../utils/constructionApi'
+import { materialToScApi } from '../../../../utils/constructionApi'
 import ModalFooter from '@/components/ui/ModalFooter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { ceilTo3Decimals } from '@/utils/numberFormatter'
@@ -21,7 +21,6 @@ const EditMaterialModal = ({ show, onHide, detail, onSaved }) => {
     issue_value: '',
     issue_date: '',
   })
-  const [loadingProject, setLoadingProject] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const companyId = detail?.company || ''
@@ -78,38 +77,26 @@ const EditMaterialModal = ({ show, onHide, detail, onSaved }) => {
   })
 
   useEffect(() => {
-    const resolveProjectAndSetForm = async () => {
-      if (!show || !detail) return
+    if (!show || !detail) return
 
-      let resolvedProject = ''
-      setLoadingProject(true)
-      try {
-        if (detail.package) {
-          const pkg = await subcontractPackageApi.get(detail.package)
-          resolvedProject = pkg?.project_code || pkg?.project || ''
-        } else if (detail.work_order) {
-          const wo = await workOrderApi.get(detail.work_order)
-          resolvedProject = wo?.project_code || wo?.project || ''
-        }
-      } catch (err) {
-        console.error('Failed to resolve project for material issue:', err)
-      } finally {
-        setLoadingProject(false)
-        setForm({
-          project: resolvedProject,
-          package: detail.package || '',
-          work_order: detail.work_order || '',
-          subcontractor: detail.subcontractor || '',
-          material_issue_ref: detail.material_issue_ref || '',
-          item_ref: detail.item_ref || '',
-          issued_qty: detail.issued_qty != null ? ceilTo3Decimals(detail.issued_qty).toFixed(3) : '',
-          issue_value: detail.issue_value != null ? ceilTo3Decimals(detail.issue_value).toFixed(3) : '',
-          issue_date: detail.issue_date || '',
-        })
-      }
+    let resolvedProject = ''
+    if (detail.package) {
+      resolvedProject = detail.package.project_code || detail.package.project || ''
+    } else if (detail.work_order) {
+      resolvedProject = detail.work_order.project_code || detail.work_order.project || ''
     }
 
-    resolveProjectAndSetForm()
+    setForm({
+      project: resolvedProject,
+      package: detail.package?.id || '',
+      work_order: detail.work_order?.id || '',
+      subcontractor: detail.subcontractor?.id || '',
+      material_issue_ref: detail.material_issue_ref || '',
+      item_ref: detail.item_ref || '',
+      issued_qty: detail.issued_qty != null ? ceilTo3Decimals(detail.issued_qty).toFixed(3) : '',
+      issue_value: detail.issue_value != null ? ceilTo3Decimals(detail.issue_value).toFixed(3) : '',
+      issue_date: detail.issue_date || '',
+    })
   }, [show, detail])
 
   const set = (k, v) => setForm((f) => ({
@@ -160,129 +147,121 @@ const EditMaterialModal = ({ show, onHide, detail, onSaved }) => {
       </Modal.Header>
       <Form onSubmit={submit}>
         <Modal.Body>
-          {loadingProject ? (
-            <div className="d-flex justify-content-center align-items-center py-5">
-              <Spinner animation="border" variant="primary" className="me-2" />
-              <span>Resolving project context...</span>
-            </div>
-          ) : (
-            <Row className="g-3">
-              <Col md={6}>
-                <Form.Label>Project</Form.Label>
-                <UniversalSearchableDropdown
-                  options={options.project || []}
-                  fetchOptions={fetchers.project}
-                  hasMore={hasMoreMap.project}
-                  nextUrl={nextUrlMap.project}
-                  value={form.project || ''}
-                  onChange={handleProjectChange}
-                  placeholder="Select Project"
-                  showIcon={false}
-                  valueKey="value"
-                  labelKey="label"
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Package</Form.Label>
-                <UniversalSearchableDropdown
-                  options={options.package || []}
-                  fetchOptions={fetchers.package}
-                  hasMore={hasMoreMap.package}
-                  nextUrl={nextUrlMap.package}
-                  value={form.package || ''}
-                  onChange={(e) => set('package', e.target.value)}
-                  placeholder="Select Package"
-                  disabled={!form.project}
-                  showIcon={false}
-                  valueKey="value"
-                  labelKey="label"
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Work Order</Form.Label>
-                <UniversalSearchableDropdown
-                  options={options.work_order || []}
-                  fetchOptions={fetchers.work_order}
-                  hasMore={hasMoreMap.work_order}
-                  nextUrl={nextUrlMap.work_order}
-                  value={form.work_order || ''}
-                  onChange={(e) => set('work_order', e.target.value)}
-                  placeholder="Select Work Order"
-                  disabled={!form.project}
-                  showIcon={false}
-                  valueKey="value"
-                  labelKey="label"
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Subcontractor</Form.Label>
-                <UniversalSearchableDropdown
-                  options={options.subcontractor || []}
-                  fetchOptions={fetchers.subcontractor}
-                  hasMore={hasMoreMap.subcontractor}
-                  nextUrl={nextUrlMap.subcontractor}
-                  value={form.subcontractor || ''}
-                  onChange={(e) => set('subcontractor', e.target.value)}
-                  placeholder="Select Subcontractor"
-                  showIcon={false}
-                  valueKey="value"
-                  labelKey="label"
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Item Ref / Name</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={form.item_ref || ''}
-                  onChange={(e) => set('item_ref', e.target.value)}
-                  placeholder="e.g. Cement OPC, Rebar 16mm"
-                />
-              </Col>
-              <Col md={6}>
-                <Form.Label>Material Issue Ref</Form.Label>
-                <Form.Control
-                  type="text"
-                  value={form.material_issue_ref || ''}
-                  onChange={(e) => set('material_issue_ref', e.target.value)}
-                  placeholder="e.g. MI-2026-001"
-                />
-              </Col>
-              <Col md={4}>
-                <Form.Label>Issued Qty</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={form.issued_qty || ''}
-                  onChange={(e) => set('issued_qty', e.target.value)}
-                  placeholder="0.000"
-                />
-              </Col>
-              <Col md={4}>
-                <Form.Label>Issue Value</Form.Label>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  value={form.issue_value || ''}
-                  onChange={(e) => set('issue_value', e.target.value)}
-                  placeholder="0.000"
-                />
-              </Col>
-              <Col md={4}>
-                <Form.Label>Issue Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={form.issue_date || ''}
-                  onChange={(e) => set('issue_date', e.target.value)}
-                />
-              </Col>
-            </Row>
-          )}
+          <Row className="g-3">
+            <Col md={6}>
+              <Form.Label>Project</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.project || []}
+                fetchOptions={fetchers.project}
+                hasMore={hasMoreMap.project}
+                nextUrl={nextUrlMap.project}
+                value={form.project || ''}
+                onChange={handleProjectChange}
+                placeholder="Select Project"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Package</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.package || []}
+                fetchOptions={fetchers.package}
+                hasMore={hasMoreMap.package}
+                nextUrl={nextUrlMap.package}
+                value={form.package || ''}
+                onChange={(e) => set('package', e.target.value)}
+                placeholder="Select Package"
+                disabled={!form.project}
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Work Order</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.work_order || []}
+                fetchOptions={fetchers.work_order}
+                hasMore={hasMoreMap.work_order}
+                nextUrl={nextUrlMap.work_order}
+                value={form.work_order || ''}
+                onChange={(e) => set('work_order', e.target.value)}
+                placeholder="Select Work Order"
+                disabled={!form.project}
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Subcontractor</Form.Label>
+              <UniversalSearchableDropdown
+                options={options.subcontractor || []}
+                fetchOptions={fetchers.subcontractor}
+                hasMore={hasMoreMap.subcontractor}
+                nextUrl={nextUrlMap.subcontractor}
+                value={form.subcontractor || ''}
+                onChange={(e) => set('subcontractor', e.target.value)}
+                placeholder="Select Subcontractor"
+                showIcon={false}
+                valueKey="value"
+                labelKey="label"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Item Ref / Name</Form.Label>
+              <Form.Control
+                type="text"
+                value={form.item_ref || ''}
+                onChange={(e) => set('item_ref', e.target.value)}
+                placeholder="e.g. Cement OPC, Rebar 16mm"
+              />
+            </Col>
+            <Col md={6}>
+              <Form.Label>Material Issue Ref</Form.Label>
+              <Form.Control
+                type="text"
+                value={form.material_issue_ref || ''}
+                onChange={(e) => set('material_issue_ref', e.target.value)}
+                placeholder="e.g. MI-2026-001"
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Issued Qty</Form.Label>
+              <Form.Control
+                type="number"
+                step="0.001"
+                value={form.issued_qty || ''}
+                onChange={(e) => set('issued_qty', e.target.value)}
+                placeholder="0.000"
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Issue Value</Form.Label>
+              <Form.Control
+                type="number"
+                step="0.001"
+                value={form.issue_value || ''}
+                onChange={(e) => set('issue_value', e.target.value)}
+                placeholder="0.000"
+              />
+            </Col>
+            <Col md={4}>
+              <Form.Label>Issue Date</Form.Label>
+              <Form.Control
+                type="date"
+                value={form.issue_date || ''}
+                onChange={(e) => set('issue_date', e.target.value)}
+              />
+            </Col>
+          </Row>
         </Modal.Body>
         <ModalFooter
           onCancel={onHide}
           submitLabel="Update"
           submitting={submitting}
-          submitDisabled={loadingProject}
         />
       </Form>
     </Modal>

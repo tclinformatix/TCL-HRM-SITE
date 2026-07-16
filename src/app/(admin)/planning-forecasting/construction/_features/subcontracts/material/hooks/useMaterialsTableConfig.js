@@ -31,13 +31,24 @@ export const useMaterialsTableConfig = ({
       key: 'package',
       label: 'Package',
       whiteSpace: 'normal',
-      render: (v) => optionMaps.package?.[v] || v || '—',
+      render: (v, r) => {
+        const pkg = r.package
+        if (!pkg) return '—'
+        return `${pkg.title || ''} (${pkg.package_no || ''})`
+      },
     },
     {
       key: 'subcontractor',
       label: 'Subcontractor',
       whiteSpace: 'normal',
-      render: (v) => optionMaps.subcontractor?.[v] || v || '—',
+      render: (v, r) => {
+        const sc = r.subcontractor
+        if (!sc) return '—'
+        const name = sc.supplier_name || sc.name || ''
+        const code = sc.vendor_code || ''
+        if (name && code) return `${name} (${code})`
+        return name || code || '—'
+      },
     },
     {
       key: 'issued_qty',

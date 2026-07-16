@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Modal, Row, Col, Spinner } from 'react-bootstrap'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import ModalFooter from '@/components/ui/ModalFooter'
-import { materialToScApi, subcontractPackageApi, workOrderApi, lookupApi } from '../../../../utils/constructionApi'
+import { materialToScApi } from '../../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
 import formatDate from '@/utils/formatDate'
 import { formatAmount } from '@/utils/numberFormatter'
@@ -33,35 +33,25 @@ export default function ViewMaterialModal({ show, onHide, materialId }) {
       const data = res?.data || res
       setDetail(data)
 
-      // Fetch extra descriptive labels asynchronously
-      let pLabel = data.package || '—'
-      let woLabel = data.work_order || '—'
-      let scLabel = data.subcontractor || '—'
+      // Fetch extra descriptive labels from nested objects strictly
+      let pLabel = '—'
+      let woLabel = '—'
+      let scLabel = '—'
 
-      try {
-        if (data.package) {
-          const pkg = await subcontractPackageApi.get(data.package)
-          if (pkg) pLabel = `${pkg.title} (${pkg.package_no})`
-        }
-      } catch {}
+      if (data.package) {
+        pLabel = `${data.package.title || ''} (${data.package.package_no || ''})`
+      }
 
-      try {
-        if (data.work_order) {
-          const wo = await workOrderApi.get(data.work_order)
-          if (wo) woLabel = wo.wo_no || wo.id
-        }
-      } catch {}
+      if (data.work_order) {
+        woLabel = data.work_order.wo_no || data.work_order.id || '—'
+      }
 
-      try {
-        if (data.subcontractor && data.company) {
-          const scRes = await lookupApi.subcontractors(data.company)
-          const list = scRes?.results || scRes || []
-          const match = list.find((x) => String(x.id) === String(data.subcontractor))
-          if (match) {
-            scLabel = match.label || match.vendor_name || match.name || scLabel
-          }
-        }
-      } catch {}
+      if (data.subcontractor) {
+        const name = data.subcontractor.supplier_name || data.subcontractor.name || ''
+        const code = data.subcontractor.vendor_code || ''
+        if (name && code) scLabel = `${name} (${code})`
+        else scLabel = name || code || '—'
+      }
 
       setExtraDetails({
         packageLabel: pLabel,
