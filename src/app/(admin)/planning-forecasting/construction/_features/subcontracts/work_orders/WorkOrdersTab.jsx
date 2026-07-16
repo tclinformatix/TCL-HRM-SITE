@@ -1,7 +1,9 @@
 'use client'
 
-import React from 'react'
+import React, { useCallback, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useModal } from '@/hooks/useModalView'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import { workOrderApi } from '../../../utils/constructionApi'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -18,7 +20,8 @@ import CreateWorkOrderModal from './modals/CreateWorkOrderModal'
 import { showToast } from '@/utils/toast'
 
 const WorkOrdersTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-subcontracts')
+  const router = useRouter()
+  const { loading: permissionsLoading, can } = useModulePermissions('subcontract-work-orders')
 
   const {
     fields,
@@ -100,6 +103,8 @@ const WorkOrdersTab = ({ companyId }) => {
   )
 
   const createModal = useModal()
+  const issueConfirmModal = useModal()
+  const [selectedWorkOrder, setSelectedWorkOrder] = useState(null)
 
   const recordActions = useRecordActions({
     modelName: 'WorkOrder',
@@ -120,20 +125,32 @@ const WorkOrdersTab = ({ companyId }) => {
     createModal.show()
   }
 
-  const handleIssue = async (row) => {
+  const handleIssueClick = (row) => {
+    setSelectedWorkOrder(row)
+    issueConfirmModal.show()
+  }
+
+  const handleConfirmIssue = async () => {
+    if (!selectedWorkOrder) return
+    issueConfirmModal.hide()
     try {
-      await workOrderApi.issue(row.id)
-      showToast('Work order issued.', 'success')
+      await workOrderApi.issue(selectedWorkOrder.id)
+      showToast('Work order issued successfully.', 'success')
       load()
     } catch (err) {
       showToast(err.message || 'Failed to issue work order.', 'danger')
     }
   }
 
+  const onViewDetails = useCallback((row) => {
+    router.push(`/planning-forecasting/construction/work-orders/${row.id}`)
+  }, [router])
+
   const { columns, actions } = useWorkOrdersTableConfig({
+    onView: onViewDetails,
     onDelete: recordActions.deleteConfirmModal.show,
     onHistory: recordActions.recordHistoryModal.show,
-    onIssue: handleIssue,
+    onIssue: handleIssueClick,
     optionMaps,
     can,
   })
@@ -180,6 +197,7 @@ const WorkOrdersTab = ({ companyId }) => {
         onPageSizeChange={handlePageSizeChange}
         onPageChange={handlePageChange}
         company={companyId}
+        onRowClick={onViewDetails}
         emptyText="No work orders yet."
         selectCompanyText="Select a company first to view work orders."
       />
@@ -189,6 +207,17 @@ const WorkOrdersTab = ({ companyId }) => {
         onHide={createModal.hide}
         companyId={companyId}
         onSaved={load}
+      />
+
+      <ActionConfirmModal
+        show={issueConfirmModal.open}
+        onHide={issueConfirmModal.hide}
+        onConfirm={handleConfirmIssue}
+        title="Issue Work Order"
+        message={`Are you sure you want to issue the work order ${selectedWorkOrder?.wo_no || '#' + selectedWorkOrder?.id}? Once issued, it will lock work order specifications and become active for site execution/measurements.`}
+        actionName="Issue Work Order"
+        variant="success"
+        icon="solar:plain-broken"
       />
 
       <ModuleActionModals recordActions={recordActions} />
