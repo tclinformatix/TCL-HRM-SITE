@@ -33,9 +33,15 @@ const PATCH = (url, body) => fetch(url, {
 export { toPagination }
 
 export const wipApi = {
-  balances: (projectCode) => GET(`${W}/fetch-balances/${qs({ project_code: projectCode })}`),
+  balances: (params = {}) => {
+    const p = typeof params === 'string' ? { project_code: params } : params
+    return GET(`${W}/fetch-balances/${qs(p)}`)
+  },
   ledger: (filters = {}) => GET(`${W}/fetch-ledger/${qs(filters)}`),
-  analytics: (projectCode) => GET(`${W}/analytics/${qs({ project_code: projectCode })}`),
+  analytics: (params = {}) => {
+    const p = typeof params === 'string' ? { project_code: params } : params
+    return GET(`${W}/analytics/${qs(p)}`)
+  },
   report: (filters = {}) => GET(`${W}/wip-report/${qs(filters)}`),
 
   // Relief documents (Dr COGS / Cr WIP)

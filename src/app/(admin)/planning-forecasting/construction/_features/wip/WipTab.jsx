@@ -73,7 +73,7 @@ const WipTab = ({ companyId, projectOptions }) => {
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody>
-          {activeTab === 'ledger' && <LedgerTab project={project} />}
+          {activeTab === 'ledger' && <LedgerTab project={project} companyId={companyId} />}
           {activeTab === 'relief' && (
             <ReliefTab
               project={project}
