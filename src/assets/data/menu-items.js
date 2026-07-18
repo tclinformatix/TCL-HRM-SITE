@@ -1177,6 +1177,13 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
+      {
+        key: 'wip-relief',
+        label: 'WIP Relief',
+        url: '/planning-forecasting/construction/wip-relief',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
     ],
   },
   {

@@ -1,28 +1,53 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Col, Form, Modal, Row } from 'react-bootstrap'
-import GLPreviewPanel from '@/components/planning/GLPreviewPanel'
+import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import LookupSelect from '../../../../components/LookupSelect'
+import AppModal from '@/components/ui/AppModal'
 import { wipApi } from '../../../../utils/wipApi'
-import { lookupApi } from '../../../../utils/constructionApi'
 import { showToast } from '@/utils/toast'
-
-const n = (v) => Number(v) || 0
 
 const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, onSaved }) => {
   const [form, setForm] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const [contractOptions, setContractOptions] = useState([])
+  const [triggerOptions, setTriggerOptions] = useState([])
 
   useEffect(() => {
     if (show) {
       setForm({
         project: project || '',
+        trigger: 'manual',
         relief_date: new Date().toISOString().slice(0, 10),
+        narration: '',
       })
     }
   }, [show, project])
+
+  useEffect(() => {
+    if (show && companyId) {
+      wipApi.wipReliefUtils({
+        company_id: companyId,
+        contract: 'true',
+        static: 'true',
+      })
+        .then((res) => {
+          const list = res?.contract?.results || []
+          setContractOptions(list.map((c) => ({
+            value: c.id,
+            label: `${c.contract_no} — ${c.title}`,
+          })))
+          const triggerChoiceMap = res?.trigger_choice || {}
+          setTriggerOptions(
+            Object.entries(triggerChoiceMap).map(([value, label]) => ({
+              value,
+              label,
+            }))
+          )
+        })
+        .catch((err) => console.error('Failed to load contract options:', err))
+    }
+  }, [show, companyId])
 
   const set = (k, v) =>
     setForm((f) => {
@@ -33,8 +58,8 @@ const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, o
 
   const submit = async (e) => {
     e.preventDefault()
-    if (!form.project || !form.amount) {
-      showToast('Project and amount are required.', 'warning')
+    if (!form.project) {
+      showToast('Project is required.', 'warning')
       return
     }
     setSubmitting(true)
@@ -42,15 +67,9 @@ const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, o
       const created = await wipApi.createRelief({
         project: form.project,
         contract: form.contract || null,
-        trigger: 'manual',
-        relief_date: form.relief_date,
+        trigger: form.trigger || 'manual',
+        relief_date: form.relief_date || null,
         narration: form.narration || '',
-        lines: [
-          {
-            cost_center: form.cost_center || null,
-            amount_base: Number(form.amount),
-          },
-        ],
       })
       showToast('Relief document created (draft).', 'success')
       onSaved((created?.data || created)?.id)
@@ -63,97 +82,66 @@ const CreateReliefModal = ({ show, onHide, project, projectOptions, companyId, o
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered backdrop="static">
-      <Modal.Header closeButton>
-        <Modal.Title className="fs-16 fw-semibold text-primary">New WIP Relief</Modal.Title>
-      </Modal.Header>
-      <Form onSubmit={submit}>
-        <Modal.Body>
-          <GLPreviewPanel
-            lines={[
-              {
-                account: 'COGS',
-                debit: n(form.amount)
-              },
-              {
-                account: 'WIP',
-                credit: n(form.amount)
-              },
-            ]}
-            title="GL Preview"
-            note="Relieves cost from WIP to COGS on approval (balance-guarded)."
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title="New WIP Relief"
+      onSubmit={submit}
+      submitting={submitting}
+      submitLabel="Create"
+    >
+      <Row className="g-3">
+        <Col md={12}>
+          <Form.Label>
+            Project <span className="text-danger">*</span>
+          </Form.Label>
+          <UniversalSearchableDropdown
+            options={projectOptions}
+            value={form.project || ''}
+            onChange={(e) => set('project', e.target.value)}
+            placeholder="Select project"
+            showIcon={false}
           />
-          <Row className="g-3">
-            <Col md={12}>
-              <Form.Label>
-                Project <span className="text-danger">*</span>
-              </Form.Label>
-              <UniversalSearchableDropdown
-                options={projectOptions}
-                value={form.project || ''}
-                onChange={(e) => set('project', e.target.value)}
-                placeholder="Select project"
-                showIcon={false}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>
-                Amount <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                type="number"
-                step="0.001"
-                value={form.amount || ''}
-                onChange={(e) => set('amount', e.target.value)}
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Relief Date</Form.Label>
-              <Form.Control
-                type="date"
-                value={form.relief_date || ''}
-                onChange={(e) => set('relief_date', e.target.value)}
-              />
-            </Col>
-            <Col md={6}>
-              <LookupSelect
-                label="Cost Center (optional)"
-                fetcher={companyId ? () => lookupApi.costCenters(companyId) : null}
-                fetchKey={`cc-${companyId}-${show}`}
-                value={form.cost_center}
-                onChange={(v) => set('cost_center', v)}
-                placeholder="Select cost center"
-              />
-            </Col>
-            <Col md={6}>
-              <Form.Label>Contract</Form.Label>
-              <Form.Control
-                value={form.contract || ''}
-                onChange={(e) => set('contract', e.target.value)}
-                placeholder="contract id (optional)"
-              />
-            </Col>
-            <Col md={12}>
-              <Form.Label>Narration</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={2}
-                value={form.narration || ''}
-                onChange={(e) => set('narration', e.target.value)}
-              />
-            </Col>
-          </Row>
-        </Modal.Body>
-        <Modal.Footer className="bg-light py-2">
-          <Button variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Create'}
-          </Button>
-        </Modal.Footer>
-      </Form>
-    </Modal>
+        </Col>
+        <Col md={12}>
+          <Form.Label>Contract</Form.Label>
+          <UniversalSearchableDropdown
+            options={contractOptions}
+            value={form.contract || ''}
+            onChange={(e) => set('contract', e.target.value)}
+            placeholder="No contract (optional)"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <Form.Label>Trigger</Form.Label>
+          <UniversalSearchableDropdown
+            options={triggerOptions}
+            value={form.trigger || 'manual'}
+            onChange={(e) => set('trigger', e.target.value)}
+            placeholder="Select Trigger"
+            showIcon={false}
+          />
+        </Col>
+        <Col md={6}>
+          <Form.Label>Relief Date</Form.Label>
+          <Form.Control
+            type="date"
+            value={form.relief_date || ''}
+            onChange={(e) => set('relief_date', e.target.value)}
+          />
+        </Col>
+        <Col md={12}>
+          <Form.Label>Narration</Form.Label>
+          <Form.Control
+            as="textarea"
+            rows={2}
+            value={form.narration || ''}
+            onChange={(e) => set('narration', e.target.value)}
+          />
+        </Col>
+      </Row>
+    </AppModal>
   )
 }
 
