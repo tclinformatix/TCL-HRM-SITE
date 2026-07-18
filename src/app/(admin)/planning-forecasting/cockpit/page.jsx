@@ -185,7 +185,7 @@ const CockpitPage = () => {
         </Row>
 
         <Row>
-          <Col lg={8}>
+          <Col lg={12}>
             <SmartTableSection
               label="Portfolios"
               data={portfolios}
@@ -198,8 +198,10 @@ const CockpitPage = () => {
               selectCompanyText="Select a company to load portfolios."
             />
           </Col>
+        </Row>
 
-          <Col lg={4}>
+        <Row className="mt-3 g-3">
+          <Col lg={8}>
             <InsightPanel
               insights={insights}
               loading={insightsLoading}
@@ -207,7 +209,9 @@ const CockpitPage = () => {
               onDismiss={dismissInsight}
               emptyText="No open AI early-warnings across your portfolios."
             />
-            <Card className="border shadow-sm">
+          </Col>
+          <Col lg={4}>
+            <Card className="border shadow-sm h-100">
               <CardBody>
                 <div className="d-flex align-items-center gap-2 mb-2">
                   <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-16" />
