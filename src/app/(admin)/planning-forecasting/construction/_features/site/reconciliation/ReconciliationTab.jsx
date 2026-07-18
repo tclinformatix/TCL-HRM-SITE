@@ -19,7 +19,7 @@ import ViewReconciliationModal from './modals/ViewReconciliationModal'
 import { materialReconciliationApi } from '../utils/siteApi'
 
 const ReconciliationTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
+  const { loading: permissionsLoading, can } = useModulePermissions('site-reconciliation')
 
   const {
     fields,
@@ -59,9 +59,9 @@ const ReconciliationTab = ({ companyId }) => {
 
   const optionMaps = useMemo(() => {
     const item = {}
-    ;(options.item || []).forEach((o) => {
-      item[o.value] = o.label
-    })
+      ; (options.item || []).forEach((o) => {
+        item[o.value] = o.label
+      })
     return {
       item,
     }
