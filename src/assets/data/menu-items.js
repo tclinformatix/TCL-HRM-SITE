@@ -1169,6 +1169,13 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction-site/reconciliation',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
+      },
+      {
+        key: 'site-norm',
+        label: 'Site Norm',
+        url: '/planning-forecasting/construction-site/norm',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
       }
     ],
   },

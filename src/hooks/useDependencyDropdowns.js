@@ -529,7 +529,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             const field = config[key];
             const activeVal = depValues[key];
             if (field.label && field.queryParamKey && activeVal !== undefined && activeVal !== null && activeVal !== '') {
-                const opts = dropdownOptions[key] || [];
+                const opts = dropdownOptions[key] || field.options || [];
                 const matchedOpt = opts.find((item) => String(item.value) === String(activeVal));
                 filters.push({
                     key: field.queryParamKey,
@@ -559,7 +559,6 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         return count;
     }, [config, searchParams, syncUrl]);
 
-    // Compile list of dropdown fields for rendering
     const fields = useMemo(() => {
         return Object.keys(config)
             .filter((key) => !!config[key].label)
@@ -587,7 +586,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     queryParamKey: field.queryParamKey,
                     label: field.label,
                     value: resolvedValue,
-                    options: dropdownOptions[key] || [],
+                    options: dropdownOptions[key] || field.options || [],
                     fetchOptions: fetchers[key],
                     disabled,
                     placeholder,

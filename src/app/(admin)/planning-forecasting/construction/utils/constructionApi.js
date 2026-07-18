@@ -237,9 +237,13 @@ export const dprApi = {
 }
 export const productivityNormApi = {
   list: (filters = {}) => GET(`${C}/productivity-norms/fetch/${qs(filters)}`),
+  getUtils: (filters = {}) => GET(`${C}/productivity-norms/utils/${qs(filters)}`),
+  get: (id) => GET(`${C}/productivity-norms/${id}/details/`),
   create: (data) => POST(`${C}/productivity-norms/create/`, data),
   update: (id, data) => PATCH(`${C}/productivity-norms/${id}/update/`, data),
   remove: (id) => DELETE(`${C}/productivity-norms/${id}/delete/`),
+  getHistory: (id) => GET(`${C}/productivity-norms/${id}/get-history/`),
+  getModelHistory: (filters = {}) => GET(`${C}/productivity-norms/get-model-history/${qs(filters)}`),
 }
 
 // ── Reference-data picker sources (backend lookups) ──

@@ -1,132 +1,221 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Badge, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
-import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import { useCallback, useMemo, useState } from 'react'
 import { useModal } from '@/hooks/useModalView'
-import { showToast } from '@/utils/toast'
+import AccessDeniedView from '@/components/guards/AccessDeniedView'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
+import useFetchList from '@/hooks/useFetchList'
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+
+// Sub-components, hooks & modals
+import NormsFilters from './components/NormsFilters'
+import useNormsTableConfig from './hooks/useNormsTableConfig'
+import NormsModal from './modals/NormsModal'
+import ViewNormModal from './modals/ViewNormModal'
 import { productivityNormApi } from '../utils/siteApi'
-import CreateNormModal from './modals/CreateNormModal'
 
 const NormsTab = ({ companyId }) => {
-  const { loading: permissionsLoading, can } = useModulePermissions('construction-site')
-  const [rows, setRows] = useState([])
-  const [loading, setLoading] = useState(false)
+  const { loading: permissionsLoading, can } = useModulePermissions('site-norm')
+
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    appliedFilters,
+    options,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useDependencyDropdowns(productivityNormApi.getUtils, {
+    company: {
+      value: companyId,
+      queryParamKey: 'company_id',
+    },
+    is_active: {
+      queryParamKey: 'is_active',
+      label: 'Status',
+      placeholder: 'All Statuses',
+      options: [
+        { value: 'true', label: 'Active' },
+        { value: 'false', label: 'Inactive' },
+      ],
+    },
+    // Load UOM details so we can resolve UOM IDs to symbols/labels in the table columns
+    uom: {
+      dependsOn: 'company',
+      apiKey: 'uom',
+      responseKey: 'uom',
+      valueKey: 'id',
+      labelKey: (item) => `${item.name} (${item.symbol})`,
+    },
+  })
+
+  const optionMaps = useMemo(() => {
+    const uom = {}
+      ; (options.uom || []).forEach((o) => {
+        uom[o.value] = o.label
+      })
+    return {
+      uom,
+    }
+  }, [options])
+
+  const {
+    dataList: rows,
+    pagination,
+    loading,
+    apiError,
+    setApiError,
+    fetchList: fetchListRows,
+  } = useFetchList(
+    (compId, size, pageNum, activeFlts) => {
+      return productivityNormApi.list({
+        company_id: compId,
+        page: pageNum,
+        page_size: size,
+        is_active: activeFlts.is_active || undefined,
+      })
+    },
+    {
+      companyId: companyId,
+      page: pageNo,
+      pageSize: pageSize,
+      filters: {
+        is_active: activeFilters.is_active || undefined,
+      },
+      autoFetch: !permissionsLoading && !!companyId,
+      passAsObject: false,
+      errorMessage: 'Failed to load productivity norms.',
+    }
+  )
+
   const createModal = useModal()
+  const editModal = useModal()
+  const viewModal = useModal()
+  const [activeRecord, setActiveRecord] = useState(null)
 
-  const load = useCallback(async () => {
-    if (!companyId) return
-    setLoading(true)
-    try {
-      const d = await productivityNormApi.list({ company_id: companyId })
-      setRows(d?.results || [])
-    } catch (err) {
-      showToast(err.message, 'danger')
-    } finally {
-      setLoading(false)
-    }
-  }, [companyId])
-
-  useEffect(() => {
-    load()
-  }, [load])
-
-  const remove = async (r) => {
-    try {
-      await productivityNormApi.remove(r.id)
-      showToast('Norm deleted.', 'success')
+  const recordActions = useRecordActions({
+    modelName: 'ProductivityNorm',
+    selectedCompany: companyId,
+    urlCompanyKey: 'company_id',
+    deleteApiFn: productivityNormApi.remove,
+    historyApiFn: productivityNormApi.getHistory,
+    modelHistoryApiFn: productivityNormApi.getModelHistory,
+    onDeleteSuccess: () => {
       load()
-    } catch (err) {
-      showToast(err.message, 'danger')
-    }
+    },
+    recordLabel: (r) => r.crew_definition || r.boq_code || `#${r.id}`,
+  })
+
+  const load = useCallback(() => {
+    fetchListRows(companyId, pageNo, pageSize, activeFilters)
+  }, [fetchListRows, companyId, pageNo, pageSize, activeFilters])
+
+  const onCreate = () => {
+    createModal.show()
   }
 
-  if (permissionsLoading) {
-    return (
-      <div className="text-center py-4 text-muted">
-        <Spinner animation="border" size="sm" />
-      </div>
-    )
-  }
+  const onEdit = useCallback((row) => {
+    setActiveRecord(row)
+    editModal.show()
+  }, [editModal])
 
-  if (!can.view) {
+  const onViewDetails = useCallback((row) => {
+    setActiveRecord(row)
+    viewModal.show()
+  }, [viewModal])
+
+  const { columns, actions } = useNormsTableConfig({
+    onEdit: onEdit,
+    onView: onViewDetails,
+    onDelete: recordActions.deleteConfirmModal.show,
+    onHistory: recordActions.recordHistoryModal.show,
+    optionMaps,
+  })
+
+  if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="Productivity Norms" />
   }
 
   return (
-    <>
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <h6 className="mb-0 fw-semibold">Productivity Norms</h6>
-        {can.create && (
-          <AppButton
-            variant="primary"
-            size="sm"
-            icon="solar:add-circle-broken"
-            onClick={createModal.show}
-          >
-            New
-          </AppButton>
-        )}
-      </div>
-      {loading ? (
-        <div className="text-center py-4 text-muted">
-          <Spinner animation="border" size="sm" />
-        </div>
-      ) : rows.length === 0 ? (
-        <InfoAlert variant="info" className="mb-0">
-          No productivity norms yet.
-        </InfoAlert>
-      ) : (
-        <Table responsive bordered hover className="align-middle mb-0">
-          <thead className="bg-light-subtle">
-            <tr className="text-muted" style={{ fontSize: '0.76rem' }}>
-              <th>BOQ</th>
-              <th>Crew</th>
-              <th>Expected Output/Day</th>
-              <th>Unit</th>
-              <th>Active</th>
-              {can.delete && <th />}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td className="small">{r.boq_code || r.boq_line || '—'}</td>
-                <td className="small">{r.crew_definition || '—'}</td>
-                <td>{r.expected_output_per_day ?? '—'}</td>
-                <td className="small">{r.unit || '—'}</td>
-                <td>
-                  {r.is_active ? (
-                    <Badge bg="success">Yes</Badge>
-                  ) : (
-                    <Badge bg="secondary">No</Badge>
-                  )}
-                </td>
-                {can.delete && (
-                  <td className="text-end">
-                    <AppButton
-                      variant="soft-danger"
-                      size="sm"
-                      icon="solar:trash-bin-trash-broken"
-                      onClick={() => remove(r)}
-                    />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      )}
-      <CreateNormModal
-        show={createModal.open}
-        onHide={createModal.hide}
-        companyId={companyId}
-        onSaved={load}
+    <ModuleStateGuard
+      apiError={apiError}
+      setApiError={setApiError}
+      initLoading={permissionsLoading}
+      subName="Planning & Forecasting"
+      title="Productivity Norms"
+      message="Checking permissions…"
+    >
+      <NormsFilters
+        fields={fields}
+        filterKeys={['is_active']}
+        activeFilterCount={activeFilterCount}
+        appliedFilters={appliedFilters}
+        handleFilterChange={handleFilterChange}
+        handleClearFilters={handleClearFilters}
+        showCreate={can.create}
+        onCreate={onCreate}
+        createDisabled={!companyId}
+        showHistory={can.auditViewModel}
+        onHistory={recordActions.modelHistoryModal.show}
       />
-    </>
+
+      <div className="d-flex align-items-center mb-2 mt-3">
+        <h6 className="mb-0 fw-semibold">Productivity Norms</h6>
+      </div>
+
+      <SmartTableSection
+        label="Productivity Norms List"
+        data={rows}
+        columns={columns}
+        actions={actions}
+        can={can}
+        pagination={pagination}
+        tableLoading={loading}
+        pageSize={pageSize}
+        onPageSizeChange={handlePageSizeChange}
+        onPageChange={handlePageChange}
+        company={companyId}
+        onRowClick={onViewDetails}
+        emptyText="No productivity norms yet."
+        selectCompanyText="Select a company first to view productivity norms."
+      />
+
+      {createModal.open && (
+        <NormsModal
+          show={createModal.open}
+          onHide={createModal.hide}
+          companyId={companyId}
+          onSaved={load}
+        />
+      )}
+
+      {editModal.open && activeRecord && (
+        <NormsModal
+          show={editModal.open}
+          onHide={editModal.hide}
+          companyId={companyId}
+          record={activeRecord}
+          onSaved={load}
+        />
+      )}
+
+      {viewModal.open && activeRecord && (
+        <ViewNormModal
+          show={viewModal.open}
+          onHide={viewModal.hide}
+          normId={activeRecord.id}
+        />
+      )}
+
+      <ModuleActionModals recordActions={recordActions} />
+    </ModuleStateGuard>
   )
 }
 
