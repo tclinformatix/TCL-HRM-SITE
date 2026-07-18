@@ -1176,7 +1176,7 @@ export const MENU_ITEMS = [
         url: '/planning-forecasting/construction-site/norm',
         parentKey: 'planning-forecasting',
         hideInMenu: true,
-      }
+      },
     ],
   },
   {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Badge } from 'react-bootstrap'
 import { useModal } from '@/hooks/useModalView'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
@@ -30,7 +30,7 @@ const ReconciliationTab = ({ companyId }) => {
     activeFilters,
     activeFilterCount,
     appliedFilters,
-    options,
+    optionMaps,
     handlePageChange,
     handlePageSizeChange,
   } = useDependencyDropdowns(materialReconciliationApi.getUtils, {
@@ -56,16 +56,6 @@ const ReconciliationTab = ({ companyId }) => {
       labelKey: (item) => `${item.name} (${item.sku})`,
     },
   })
-
-  const optionMaps = useMemo(() => {
-    const item = {}
-      ; (options.item || []).forEach((o) => {
-        item[o.value] = o.label
-      })
-    return {
-      item,
-    }
-  }, [options])
 
   const {
     dataList: rows,

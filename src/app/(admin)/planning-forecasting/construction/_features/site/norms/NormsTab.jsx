@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useModal } from '@/hooks/useModalView'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -29,7 +29,7 @@ const NormsTab = ({ companyId }) => {
     activeFilters,
     activeFilterCount,
     appliedFilters,
-    options,
+    optionMaps,
     handlePageChange,
     handlePageSizeChange,
   } = useDependencyDropdowns(productivityNormApi.getUtils, {
@@ -42,8 +42,14 @@ const NormsTab = ({ companyId }) => {
       label: 'Status',
       placeholder: 'All Statuses',
       options: [
-        { value: 'true', label: 'Active' },
-        { value: 'false', label: 'Inactive' },
+        {
+          value: 'true',
+          label: 'Active'
+        },
+        {
+          value: 'false',
+          label: 'Inactive'
+        },
       ],
     },
     // Load UOM details so we can resolve UOM IDs to symbols/labels in the table columns
@@ -55,16 +61,6 @@ const NormsTab = ({ companyId }) => {
       labelKey: (item) => `${item.name} (${item.symbol})`,
     },
   })
-
-  const optionMaps = useMemo(() => {
-    const uom = {}
-      ; (options.uom || []).forEach((o) => {
-        uom[o.value] = o.label
-      })
-    return {
-      uom,
-    }
-  }, [options])
 
   const {
     dataList: rows,
