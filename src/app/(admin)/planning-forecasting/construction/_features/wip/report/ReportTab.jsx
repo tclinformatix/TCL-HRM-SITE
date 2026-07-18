@@ -15,49 +15,21 @@ import ReportFilters from './components/ReportFilters'
 
 const n = (v) => Number(v) || 0
 
-// Standard KPI Widget with description/helper text
-const KpiWidget = ({ title, value, icon, colorClass = 'primary', subtext, explainer }) => (
-  <Card className="border-0 shadow-sm h-100 bg-white">
-    <CardBody className="p-3 d-flex flex-column justify-content-between">
-      <div className="d-flex align-items-center justify-content-between mb-2">
-        <span className="text-uppercase text-muted fw-semibold tracking-wider" style={{ fontSize: '0.62rem' }}>
-          {title}
-        </span>
-        <div className={`rounded-3 bg-${colorClass}-subtle p-2 text-${colorClass} d-flex align-items-center justify-content-center`}>
-          <IconifyIcon icon={icon} width={18} height={18} />
-        </div>
-      </div>
-      <div>
-        <h4 className="fw-extrabold text-dark mb-1 font-monospace">{value}</h4>
-        {subtext && <span className="text-muted fw-medium d-block fs-8" style={{ fontSize: '0.72rem' }}>{subtext}</span>}
-        {explainer && (
-          <span className="text-muted d-block mt-1 fs-8 border-top pt-1 text-opacity-75" style={{
- fontSize: '0.68rem',
-lineHeight: '1.2' 
-}}>
-            {explainer}
-          </span>
-        )}
-      </div>
-    </CardBody>
-  </Card>
-)
-
 // Dotted-ledger-style line item row
 const StatementLine = ({ label, value, money = true, highlight, accent, explainer }) => (
   <div 
-    className="d-flex flex-column py-2.5 border-bottom"
+    className="d-flex flex-column py-3 border-bottom"
     style={{ borderColor: '#f1f3f5' }}
   >
-    <div className="d-flex align-items-center justify-content-between">
+    <div className="d-flex align-items-center justify-content-between mb-1">
       <span className={`fs-7 ${highlight ? 'fw-bold text-dark' : 'text-secondary'}`}>{label}</span>
       <div 
         className="flex-grow-1 mx-2 border-bottom" 
         style={{
- borderStyle: 'dotted',
-borderColor: '#dee2e6',
-height: '1em' 
-}}
+          borderStyle: 'dotted',
+          borderColor: '#dee2e6',
+          height: '1em'
+        }}
       />
       <div className={`fs-7 font-monospace fw-bold ${accent ? `text-${accent}` : 'text-dark'}`}>
         {value == null ? '—' : money ? formatAmount(value) : value}
@@ -153,6 +125,7 @@ const ReportTab = ({ project, companyId }) => {
   const revisedEstimate = report ? n(report.revised_estimated_cost) : 0
   const wipRelieved = report ? n(report.wip_relieved) : 0
 
+  const percentComplete = n(report?.percent_complete)
   const costBurnRate = revisedEstimate > 0 ? (totalCosts / revisedEstimate) * 100 : 0
   const reliefRate = totalCosts > 0 ? (wipRelieved / totalCosts) * 100 : 0
 
@@ -196,16 +169,16 @@ const ReportTab = ({ project, companyId }) => {
       ) : (
         <>
           {/* Header Summary Banner */}
-          <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between pb-3 border-bottom mb-4 gap-2">
+          <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between pb-3 border-bottom mb-4 mt-3 gap-2">
             <div>
               <span className="text-uppercase text-muted fw-bold tracking-widest" style={{ fontSize: '0.62rem' }}>
                 WIP Statement of Position
               </span>
-              <h4 className="fw-extrabold text-dark mb-0 d-flex align-items-center gap-2">
+              <h4 className="fw-extrabold text-dark mb-0 d-flex align-items-center gap-2 mt-1">
                 <IconifyIcon icon="solar:folder-with-files-broken" className="text-primary" />
                 {report.project_code}
                 {report.contract_no && (
-                  <span className="badge bg-light text-muted border font-monospace fs-7 fw-normal py-1">
+                  <span className="badge bg-light text-muted border font-monospace fs-7 fw-normal py-1 px-2">
                     {report.contract_no}
                   </span>
                 )}
@@ -225,99 +198,92 @@ const ReportTab = ({ project, companyId }) => {
             </div>
           </div>
 
-          {/* Top Level Financial KPIs with simple business explanations */}
-          <Row className="g-3 mb-4">
-            <Col lg={4} md={6}>
-              <Card 
-                className="border-0 shadow-sm overflow-hidden h-100"
-                style={{
-                  background: net >= 0 
-                    ? 'linear-gradient(135deg, rgba(25, 135, 84, 0.05) 0%, rgba(25, 135, 84, 0.01) 100%)'
-                    : 'linear-gradient(135deg, rgba(220, 53, 69, 0.05) 0%, rgba(220, 53, 69, 0.01) 100%)',
-                  borderLeft: `4px solid ${net >= 0 ? 'var(--bs-success)' : 'var(--bs-danger)'}`
-                }}
-              >
-                <CardBody className="p-3 d-flex flex-column justify-content-between">
-                  <div className="d-flex align-items-center justify-content-between mb-2">
-                    <span className="text-uppercase text-muted fw-semibold tracking-wider" style={{ fontSize: '0.62rem' }}>
-                      Net Billing Position
-                    </span>
-                    <div className={`p-2 rounded-3 bg-${net >= 0 ? 'success' : 'danger'}-subtle text-${net >= 0 ? 'success' : 'danger'}`}>
-                      <IconifyIcon icon={net >= 0 ? 'solar:arrow-up-right-broken' : 'solar:arrow-down-left-broken'} width={18} height={18} />
-                    </div>
+          {/* Graphical WIP Calculation Flow */}
+          <Card className="border-0 shadow-sm mb-4 bg-white overflow-hidden">
+            <CardBody className="p-4">
+              <h6 className="fw-extrabold text-dark mb-3 d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:calculator-minimalistic-broken" className="text-primary" />
+                WIP Revenue & Billing Flow Calculations
+              </h6>
+              
+              {/* Formula Part 1: Earned Revenue */}
+              <div className="bg-light p-3 rounded-3 mb-3 border">
+                <div className="text-muted fw-bold text-uppercase fs-8 mb-2 tracking-wider text-primary">
+                  Step 1: Calculate Earned Revenue
+                </div>
+                <div className="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 gap-md-4 text-center text-md-start">
+                  
+                  <div className="flex-grow-1" style={{ minWidth: 150 }}>
+                    <span className="text-muted fs-8 d-block mb-1">Contract Value</span>
+                    <span className="font-monospace fw-bold text-dark fs-5">{formatAmount(totalContract)}</span>
                   </div>
-                  <div>
-                    <h3 className={`fw-extrabold mb-1 font-monospace text-${net >= 0 ? 'success' : 'danger'}`}>
+                  
+                  <div className="text-muted fs-5 fw-bold px-2">×</div>
+                  
+                  <div className="flex-grow-1" style={{ minWidth: 150 }}>
+                    <span className="text-muted fs-8 d-block mb-1">Completion Progress</span>
+                    <span className="font-monospace fw-bold text-dark fs-5">{percentComplete.toFixed(1)}%</span>
+                    <span className="text-muted d-block fs-9 mt-0.5">(Actual Cost / Est. Cost)</span>
+                  </div>
+                  
+                  <div className="text-muted fs-5 fw-bold px-2">=</div>
+                  
+                  <div 
+                    className="flex-grow-1 bg-primary bg-opacity-10 border p-3 rounded-3"
+                    style={{
+                      minWidth: 180,
+                      borderColor: 'var(--bs-primary-border-subtle)'
+                    }}
+                  >
+                    <span className="text-primary fw-semibold fs-8 d-block mb-1">Earned Revenue</span>
+                    <span className="font-monospace fw-extrabold text-primary fs-5">{formatAmount(earnedRevenue)}</span>
+                  </div>
+                  
+                </div>
+              </div>
+
+              {/* Formula Part 2: Net Billing Position */}
+              <div className="bg-light p-3 rounded-3 border">
+                <div className="text-muted fw-bold text-uppercase fs-8 mb-2 tracking-wider text-success">
+                  Step 2: Compare Earned Revenue vs Billings
+                </div>
+                <div className="d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 gap-md-4 text-center text-md-start">
+                  
+                  <div className="flex-grow-1" style={{ minWidth: 150 }}>
+                    <span className="text-muted fs-8 d-block mb-1">Earned Revenue</span>
+                    <span className="font-monospace fw-bold text-dark fs-5">{formatAmount(earnedRevenue)}</span>
+                  </div>
+                  
+                  <div className="text-muted fs-5 fw-bold px-2">−</div>
+                  
+                  <div className="flex-grow-1" style={{ minWidth: 150 }}>
+                    <span className="text-muted fs-8 d-block mb-1">Amount Billed to Date</span>
+                    <span className="font-monospace fw-bold text-dark fs-5">{formatAmount(amountBilled)}</span>
+                    <span className="text-muted d-block fs-9 mt-0.5">(Client Invoices Raised)</span>
+                  </div>
+                  
+                  <div className="text-muted fs-5 fw-bold px-2">=</div>
+                  
+                  <div 
+                    className={`flex-grow-1 p-3 rounded-3 border ${net >= 0 ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10'}`}
+                    style={{
+                      minWidth: 220,
+                      borderColor: net >= 0 ? 'var(--bs-success-border-subtle)' : 'var(--bs-danger-border-subtle)'
+                    }}
+                  >
+                    <span className={`fw-semibold fs-8 d-block mb-1 ${net >= 0 ? 'text-success' : 'text-danger'}`}>
+                      {net >= 0 ? 'Underbilled Asset (Unbilled)' : 'Overbilled Liability (Deferred)'}
+                    </span>
+                    <span className={`font-monospace fw-extrabold fs-5 ${net >= 0 ? 'text-success' : 'text-danger'}`}>
                       {formatAmount(Math.abs(net))}
-                    </h3>
-                    <span className="fw-semibold text-dark fs-8 d-block mb-1" style={{ fontSize: '0.72rem' }}>
-                      {net >= 0 ? 'Underbilled Asset (Unbilled Revenue)' : 'Overbilled Liability (Deferred Revenue)'}
-                    </span>
-                    <span className="text-muted d-block fs-8 border-top pt-1.5" style={{
- fontSize: '0.68rem',
-lineHeight: '1.3' 
-}}>
-                      {net >= 0 
-                        ? 'You have performed more work than billed. This is earned value that can be billed to the client.' 
-                        : 'You have billed the client in advance of work progress. This represents future work obligations.'
-                      }
                     </span>
                   </div>
-                </CardBody>
-              </Card>
-            </Col>
-            <Col lg={2.6} md={6}>
-              <KpiWidget
-                title="Total Contract Value"
-                value={formatAmount(totalContract)}
-                icon="solar:case-minimalistic-broken"
-                colorClass="primary"
-                subtext="Agreed budget scope"
-                explainer="The total value of the contract, representing the maximum billable revenue."
-              />
-            </Col>
-            <Col lg={2.6} md={6}>
-              <KpiWidget
-                title="Earned Revenue"
-                value={formatAmount(earnedRevenue)}
-                icon="solar:banknote-broken"
-                colorClass="info"
-                subtext="Work recognized to date"
-                explainer="Contract Value multiplied by the Progress %. Represents value completed."
-              />
-            </Col>
-            <Col lg={2.8} md={6}>
-              <Card className="border-0 shadow-sm h-100 bg-white">
-                <CardBody className="p-3 d-flex flex-column justify-content-between">
-                  <div>
-                    <div className="d-flex align-items-center justify-content-between mb-1">
-                      <span className="text-uppercase text-muted fw-semibold tracking-wider" style={{ fontSize: '0.62rem' }}>
-                        Progress Complete
-                      </span>
-                      <span className="fw-bold text-dark font-monospace fs-7">
-                        {n(report.percent_complete).toFixed(1)}%
-                      </span>
-                    </div>
-                    <ProgressBar 
-                      now={n(report.percent_complete)} 
-                      variant="primary" 
-                      className="my-2" 
-                      style={{ height: 6 }} 
-                    />
-                    <span className="text-muted small d-block" style={{ fontSize: '0.72rem' }}>
-                      Cost Completion Method
-                    </span>
-                  </div>
-                  <span className="text-muted d-block mt-2 fs-8 border-top pt-1 text-opacity-75" style={{
- fontSize: '0.68rem',
-lineHeight: '1.2' 
-}}>
-                    Calculated as: Total Costs to Date divided by Revised Estimated Cost.
-                  </span>
-                </CardBody>
-              </Card>
-            </Col>
-          </Row>
+                  
+                </div>
+              </div>
+
+            </CardBody>
+          </Card>
 
           <Row className="g-4">
             {/* Left Column: Cost & Revenue Statement */}
@@ -352,7 +318,7 @@ lineHeight: '1.2'
                     explainer="Actual cash collected from the client for issued billings."
                   />
                   
-                  <div className="mt-4 border-bottom pb-2 mb-3">
+                  <div className="mt-4 pt-3 border-bottom pb-2 mb-3">
                     <h6 className="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                       <IconifyIcon icon="solar:pie-chart-2-broken" className="text-primary" />
                       2. Cost & Budget Forecasting
@@ -431,7 +397,7 @@ lineHeight: '1.3'
                     </div>
                     
                     {/* Unbilled Asset Line */}
-                    <div className="d-flex justify-content-between align-items-center py-2 border-bottom">
+                    <div className="d-flex justify-content-between align-items-center py-2.5 border-bottom">
                       <span className="text-dark fs-7 fw-medium">Unbilled Asset</span>
                       <div className="d-flex gap-4 font-monospace fs-7 text-end">
                         <span className="text-dark fw-bold" style={{ width: 80 }}>
@@ -441,13 +407,20 @@ lineHeight: '1.3'
                           {gl.gl_unbilled_receivable != null ? formatAmount(gl.gl_unbilled_receivable) : '—'}
                         </span>
                         <span className={`fw-bold ${unbilledDiff < 1 ? 'text-success' : 'text-danger'}`} style={{ width: 80 }}>
-                          {formatAmount(unbilledDiff)}
+                          {unbilledDiff < 1 ? (
+                            <span className="d-flex align-items-center justify-content-end gap-1">
+                              <IconifyIcon icon="solar:check-circle-broken" className="text-success" width={14} height={14} />
+                              {formatAmount(unbilledDiff)}
+                            </span>
+                          ) : (
+                            formatAmount(unbilledDiff)
+                          )}
                         </span>
                       </div>
                     </div>
 
                     {/* Deferred Revenue Liability Line */}
-                    <div className="d-flex justify-content-between align-items-center py-2">
+                    <div className="d-flex justify-content-between align-items-center py-2.5">
                       <span className="text-dark fs-7 fw-medium">Deferred Liab.</span>
                       <div className="d-flex gap-4 font-monospace fs-7 text-end">
                         <span className="text-dark fw-bold" style={{ width: 80 }}>
@@ -457,7 +430,14 @@ lineHeight: '1.3'
                           {gl.gl_deferred_revenue != null ? formatAmount(gl.gl_deferred_revenue) : '—'}
                         </span>
                         <span className={`fw-bold ${deferredDiff < 1 ? 'text-success' : 'text-danger'}`} style={{ width: 80 }}>
-                          {formatAmount(deferredDiff)}
+                          {deferredDiff < 1 ? (
+                            <span className="d-flex align-items-center justify-content-end gap-1">
+                              <IconifyIcon icon="solar:check-circle-broken" className="text-success" width={14} height={14} />
+                              {formatAmount(deferredDiff)}
+                            </span>
+                          ) : (
+                            formatAmount(deferredDiff)
+                          )}
                         </span>
                       </div>
                     </div>
