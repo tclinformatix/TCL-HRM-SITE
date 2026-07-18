@@ -11,6 +11,7 @@ const CockpitFilters = ({
       options={companyOptions}
       value={company}
       onChange={(e) => onCompanyChange(e.target.value)}
+      isClearable={false}
     />
   )
 }

@@ -2,38 +2,37 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import InfoAlert from '@/components/ui/InfoAlert'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 
 import KpiStat from '@/components/planning/KpiStat'
-import RagChip from '@/components/planning/RagChip'
-import StatusBadge from '@/components/planning/StatusBadge'
-import EntityLink from '@/components/planning/EntityLink'
 import InsightPanel from '@/components/planning/InsightPanel'
-import { planningCommonApi } from '../_shared/planningApi'
 import { portfolioApi } from '../structure/utils/structureApi'
-import { dashboardApi } from '../analytics/utils/dashboardApi'
 import { insightApi, toPanelInsight } from '../_features/ai/aiApi'
 
 // Centralized ERP Architecture Hooks and Components
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
+import useFetchList from '@/hooks/useFetchList'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useOpt from '@/hooks/useOpt'
 import CockpitFilters from './components/CockpitFilters'
+import useCockpitTableConfig from './hooks/useCockpitTableConfig'
 
 const CockpitPage = () => {
   const [company, setCompany] = useState('')
-  const [portfolios, setPortfolios] = useState([]) // [{ portfolio, health }]
-  const [tier4, setTier4] = useState(false)
   const [insights, setInsights] = useState([])
   const [insightsLoading, setInsightsLoading] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [apiError, setApiError] = useState(null)
+  const [portfolioHealths, setPortfolioHealths] = useState({})
+
+  const searchParams = useSearchParams()
+  const pageNo = parseInt(searchParams.get('page') || '1', 10)
+  const pageSize = parseInt(searchParams.get('page_size') || '20', 10)
 
   // 1. Fetch Module Permissions
   const { loading: permissionsLoading } = useModulePermissions('pf-dashboard')
@@ -42,15 +41,18 @@ const CockpitPage = () => {
   const {
     initLoading,
     companies = [],
+    status: statusOptions = {},
   } = useModuleUtils(
-    planningCommonApi.getUtils,
+    portfolioApi.utils,
     {
       companies: [],
+      status: {},
     },
     {
       companyId: company,
       setCompanyId: setCompany,
       urlKey: 'company_id',
+      useParamsObject: true,
     }
   )
 
@@ -80,60 +82,82 @@ const CockpitPage = () => {
     try { await insightApi.dismiss(ins.id); loadInsights() } catch (err) { showToast(err.message || 'Failed.', 'danger') }
   }, [loadInsights])
 
-  const loadCockpit = useCallback(async (compId) => {
-    if (!compId) return
-    setLoading(true)
-    setPortfolios([])
-    setApiError(null)
-    try {
-      // Tier 4 — full cockpit bundle (preferred). Portfolio-health (no portfolio) → {portfolios:[{portfolio_id,name,health}]}.
-      const t4 = await dashboardApi.portfolioHealth(compId).catch(() => null)
-      if (t4?.portfolios) {
-        setTier4(true)
-        setPortfolios(t4.portfolios.map((p) => ({ portfolio: { id: p.portfolio_id, name: p.name }, health: p.health })))
-        return
-      }
-      // Tier 1 fallback — list portfolios + structure-only health rollup.
-      setTier4(false)
-      const list = await portfolioApi.list(compId)
-      const rows = list?.results || []
-      const withHealth = await Promise.all(
-        rows.map(async (pf) => {
-          const h = await portfolioApi.health(pf.id).catch(() => null)
-          return { portfolio: pf, health: h?.composite || h?.health || 'not_planned', rag: h?.rag }
-        }),
-      )
-      setPortfolios(withHealth)
-    } catch (err) {
-      showToast(err.message || 'Failed to load cockpit.', 'danger')
-      setApiError(err)
-      setPortfolios([])
-    } finally {
-      setLoading(false)
-    }
+  // 4. Fetch Portfolios
+  const fetchPortfoliosFn = useCallback(async (compId, size, pageNum) => {
+    return portfolioApi.list(compId, {
+      page: pageNum,
+      page_size: size,
+    })
   }, [])
+
+  const {
+    dataList: portfolios,
+    pagination,
+    loading: portfoliosLoading,
+    apiError,
+    setApiError,
+  } = useFetchList(fetchPortfoliosFn, {
+    companyId: company,
+    page: pageNo,
+    pageSize: pageSize,
+    autoFetch: !permissionsLoading && !!company,
+  })
+
+  // 5. Dynamic Health Rollup Loading
+  useEffect(() => {
+    if (portfolios.length > 0) {
+      portfolios.forEach(async (pf) => {
+        try {
+          const h = await portfolioApi.health(pf.id)
+          setPortfolioHealths((prev) => ({
+            ...prev,
+            [pf.id]: h,
+          }))
+        } catch (e) {
+          console.error(`Failed to fetch health for portfolio ${pf.id}:`, e)
+        }
+      })
+    } else {
+      setPortfolioHealths({})
+    }
+  }, [portfolios])
 
   useEffect(() => {
     if (company && !initLoading) {
-      loadCockpit(company)
       loadInsights()
     }
-  }, [company, initLoading, loadCockpit, loadInsights])
+  }, [company, initLoading, loadInsights])
 
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
+  const { columns, actions } = useCockpitTableConfig({
+    portfolioHealths,
+    optionMaps: statusOptions,
+  })
+
   const kpis = useMemo(() => {
-    const agg = { green: 0, amber: 0, red: 0, unknown: 0 }
-    portfolios.forEach(({ rag }) => {
-      if (rag) ['green', 'amber', 'red', 'unknown'].forEach((k) => (agg[k] += rag[k] || 0))
+    let projectCount = 0
+    let onTrack = 0
+    let atRisk = 0
+
+    portfolios.forEach((pf) => {
+      const h = portfolioHealths[pf.id]
+      if (h) {
+        projectCount += h.project_count || 0
+        if (h.rag_breakdown) {
+          onTrack += h.rag_breakdown.green || 0
+          atRisk += (h.rag_breakdown.amber || 0) + (h.rag_breakdown.red || 0)
+        }
+      }
     })
+
     return {
-      portfolioCount: portfolios.length,
-      projectCount: agg.green + agg.amber + agg.red + agg.unknown,
-      onTrack: agg.green,
-      atRisk: agg.amber + agg.red,
+      portfolioCount: pagination?.totalRecords || portfolios.length,
+      projectCount,
+      onTrack,
+      atRisk,
     }
-  }, [portfolios])
+  }, [portfolios, portfolioHealths, pagination?.totalRecords])
 
   return (
     <PageAccessGuard featureName="pf-dashboard" requiredAction="view">
@@ -153,14 +177,7 @@ const CockpitPage = () => {
           onCompanyChange={handleCompanyChange}
         />
 
-        {!tier4 && (
-          <InfoAlert variant="info">
-            Showing <strong>structure-only health</strong> (portfolio RAG rollups). The full KPI bundle
-            (on-time %, on-budget %, exposure, AI warnings) lights up once the Dashboard engine ships in Tier 4.
-          </InfoAlert>
-        )}
-
-        <Row className="g-3 mb-1">
+        <Row className="g-3 mb-1 animate__animated animate__fadeIn">
           <Col xs={6} md={3}><KpiStat label="Portfolios" value={kpis.portfolioCount} icon="solar:folder-with-files-broken" variant="primary" /></Col>
           <Col xs={6} md={3}><KpiStat label="Projects" value={kpis.projectCount} icon="solar:case-round-broken" variant="info" /></Col>
           <Col xs={6} md={3}><KpiStat label="On Track" value={kpis.onTrack} icon="solar:check-circle-broken" variant="success" /></Col>
@@ -169,39 +186,17 @@ const CockpitPage = () => {
 
         <Row>
           <Col lg={8}>
-            {loading ? (
-              <Card className="border"><CardBody className="text-center py-5 text-muted">Loading portfolios…</CardBody></Card>
-            ) : portfolios.length === 0 ? (
-              <Card className="border">
-                <CardBody className="text-center py-5">
-                  <IconifyIcon icon="solar:folder-open-broken" className="text-muted mb-2" style={{ fontSize: 40 }} />
-                  <p className="text-muted mb-0">No portfolios yet — create one in Portfolios &amp; Programs.</p>
-                  <a href="/planning-forecasting/structure" className="btn btn-sm btn-soft-primary mt-3">Go to Portfolios &amp; Programs</a>
-                </CardBody>
-              </Card>
-            ) : (
-              <Row className="g-3">
-                {portfolios.map(({ portfolio, health }) => (
-                  <Col md={6} key={portfolio.id}>
-                    <Card className="border h-100">
-                      <CardBody>
-                        <div className="d-flex justify-content-between align-items-start mb-2">
-                          <div>
-                            <EntityLink type="portfolio" id={portfolio.id} label={portfolio.name} plain />
-                            <div className="text-muted font-monospace small">{portfolio.code}</div>
-                          </div>
-                          <RagChip level={health} />
-                        </div>
-                        <div className="d-flex align-items-center gap-2">
-                          <StatusBadge value={portfolio.status} status_display={portfolio.status_display} />
-                          {portfolio.owner_name && <span className="text-muted small">· {portfolio.owner_name}</span>}
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-            )}
+            <SmartTableSection
+              label="Portfolios"
+              data={portfolios}
+              columns={columns}
+              actions={actions}
+              pagination={pagination}
+              tableLoading={portfoliosLoading}
+              company={company}
+              emptyText="No portfolios yet — create one in Portfolios & Programs."
+              selectCompanyText="Select a company to load portfolios."
+            />
           </Col>
 
           <Col lg={4}>
@@ -212,7 +207,7 @@ const CockpitPage = () => {
               onDismiss={dismissInsight}
               emptyText="No open AI early-warnings across your portfolios."
             />
-            <Card className="border">
+            <Card className="border shadow-sm">
               <CardBody>
                 <div className="d-flex align-items-center gap-2 mb-2">
                   <IconifyIcon icon="solar:checklist-minimalistic-broken" className="text-primary fs-16" />
