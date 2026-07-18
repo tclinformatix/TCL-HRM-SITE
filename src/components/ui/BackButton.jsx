@@ -1,5 +1,6 @@
 import React from 'react'
 
+import { useRouter } from 'next/navigation'
 import Button from '@/components/ui/AppButton';
 import clsx from 'clsx'
 import { useNavigationHistory } from '@/context/NavigationHistoryContext'
@@ -13,7 +14,8 @@ const BackButton = React.forwardRef(({
   loading: externalLoading,
   ...props
 }, ref) => {
-  const { goBack } = useNavigationHistory()
+  const router = useRouter()
+  const { goBack, getPreviousUrl } = useNavigationHistory()
   const [internalLoading, setInternalLoading] = React.useState(false)
 
   const loading = externalLoading !== undefined ? externalLoading : internalLoading
@@ -23,7 +25,32 @@ const BackButton = React.forwardRef(({
       e.preventDefault()
     }
     setInternalLoading(true)
-    goBack(fallbackUrl)
+
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
+    const previousUrl = typeof getPreviousUrl === 'function' ? getPreviousUrl() : null
+    const isLoop = previousUrl && previousUrl.split('?')[0] === currentPath
+
+    try {
+      if (isLoop) {
+        router.push(fallbackUrl)
+      } else if (typeof goBack === 'function') {
+        goBack(fallbackUrl)
+      } else {
+        router.push(fallbackUrl)
+      }
+    } catch (err) {
+      console.error('BackButton context navigation failed:', err)
+      try {
+        router.push(fallbackUrl)
+      } catch (routerErr) {
+        console.error('BackButton router navigation failed:', routerErr)
+        window.location.href = fallbackUrl
+      }
+    } finally {
+      setTimeout(() => {
+        setInternalLoading(false)
+      }, 1500)
+    }
   }
 
   return (
