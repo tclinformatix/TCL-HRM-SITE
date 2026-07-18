@@ -33,27 +33,29 @@ export default function useTabState(paramName = 'tab', defaultTab = '', options 
   // Get current active tab or fall back to defaultTab
   const activeTab = searchParams.get(paramName) || defaultTab;
 
-  const preserveParamsStr = options.preserveParams ? options.preserveParams.join(',') : '';
+  const getPreservedParams = useCallback(() => {
+    if (options.preserveParams) {
+      return options.preserveParams;
+    }
+    // Default preserve params list:
+    const params = ['company_id', 'company'];
+    if (paramName === 'sub_tab' || paramName === 'subTab') {
+      params.push('tab');
+    }
+    return params;
+  }, [options.preserveParams, paramName]);
 
   const setTab = useCallback(
     (tabName) => {
       const currentParams = new URLSearchParams();
+      const toPreserve = getPreservedParams();
 
-      if (preserveParamsStr) {
-        const toPreserve = preserveParamsStr.split(',');
-        toPreserve.forEach((param) => {
-          const val = searchParams.get(param);
-          if (val) {
-            currentParams.set(param, val);
-          }
-        });
-      } else {
-        // Copy all existing params
-        const temp = new URLSearchParams(searchParams.toString());
-        temp.forEach((val, key) => {
-          currentParams.set(key, val);
-        });
-      }
+      toPreserve.forEach((param) => {
+        const val = searchParams.get(param);
+        if (val) {
+          currentParams.set(param, val);
+        }
+      });
       
       if (tabName && tabName !== defaultTab) {
         currentParams.set(paramName, tabName);
@@ -71,7 +73,7 @@ export default function useTabState(paramName = 'tab', defaultTab = '', options 
         router.push(nextUrl, { scroll: false });
       });
     },
-    [router, pathname, searchParams, paramName, defaultTab, preserveParamsStr]
+    [router, pathname, searchParams, paramName, defaultTab, getPreservedParams]
   );
 
   return [activeTab, setTab];
