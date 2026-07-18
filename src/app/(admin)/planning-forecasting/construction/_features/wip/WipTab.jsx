@@ -82,7 +82,7 @@ const WipTab = ({ companyId, projectOptions }) => {
               can={can}
             />
           )}
-          {activeTab === 'report' && <ReportTab project={project} />}
+          {activeTab === 'report' && <ReportTab project={project} companyId={companyId} />}
         </CardBody>
       </Card>
     </ModuleStateGuard>

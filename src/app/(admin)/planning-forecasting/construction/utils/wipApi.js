@@ -40,6 +40,7 @@ export const wipApi = {
 
   // Relief documents (Dr COGS / Cr WIP)
   wipReliefUtils: (params = {}) => GET(`${W}/wip-relief-utils/${qs(params)}`),
+  wipReportUtils: (params = {}) => GET(`${W}/wip-report-utils/${qs(params)}`),
   reliefs: (filters = {}) => GET(`${W}/fetch-reliefs/${qs(filters)}`),
   getRelief: (id) => GET(`${W}/${id}/get-relief/`),
   createRelief: (data) => POST(`${W}/create-relief/`, data),

@@ -1184,6 +1184,20 @@ export const MENU_ITEMS = [
         parentKey: 'planning-forecasting',
         hideInMenu: true,
       },
+      {
+        key: 'wip-report',
+        label: 'WIP Report',
+        url: '/planning-forecasting/construction/wip-report',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      },
+      {
+        key: 'wip-ledger',
+        label: 'WIP Ledger',
+        url: '/planning-forecasting/construction/wip-ledger',
+        parentKey: 'planning-forecasting',
+        hideInMenu: true,
+      }
     ],
   },
   {
