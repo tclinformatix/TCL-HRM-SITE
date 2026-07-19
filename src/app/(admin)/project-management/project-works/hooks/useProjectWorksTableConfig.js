@@ -5,7 +5,6 @@ import StatusBadge from '@/components/ui/StatusBadge';
 
 export const useProjectWorksTableConfig = ({
     can = {},
-    onView,
     onEdit,
     onViewBoq,
     onCreateBoq,
@@ -85,15 +84,7 @@ export const useProjectWorksTableConfig = ({
 
     const actions = useMemo(
         () => [
-            {
-                key: 'view',
-                onClick: onView || onViewBoq,
-            },
-            {
-                key: 'edit',
-                visible: can?.update,
-                onClick: onEdit,
-            },
+            
             {
                 key: 'boq-item-view',
                 label: 'BOQ Items',
@@ -102,6 +93,11 @@ export const useProjectWorksTableConfig = ({
                 visible: can?.viewBoqItems,
                 visibleWhen: (row) => row.boq_header_pk != null,
                 onClick: onViewBoq,
+            },
+            {
+                key: 'edit',
+                visible: can?.update,
+                onClick: onEdit,
             },
             {
                 key: 'boq-item-create',
@@ -123,7 +119,7 @@ export const useProjectWorksTableConfig = ({
                 onClick: onHistory,
             },
         ],
-        [can?.update, can?.viewBoqItems, can?.createBoq, can?.delete, can?.auditView, onView, onViewBoq, onEdit, onCreateBoq, onDelete, onHistory]
+        [can?.update, can?.viewBoqItems, can?.createBoq, can?.delete, can?.auditView, onViewBoq, onEdit, onCreateBoq, onDelete, onHistory]
     );
 
     return {

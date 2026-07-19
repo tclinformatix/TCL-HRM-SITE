@@ -33,7 +33,7 @@ const ProjectWorksFilters = ({
             onRemoveFilter={handleRemoveFilter}
         >
             <Row className="align-items-end g-2">
-                <Col xs={12} md="auto" style={{ minWidth: '250px' }}>
+                <Col xs={12} md={3}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -44,7 +44,7 @@ const ProjectWorksFilters = ({
                 </Col>
 
                 {fields.map((field) => (
-                    <Col xs={12} md="auto" style={{ minWidth: '250px' }} key={field.queryParamKey}>
+                    <Col xs={12} md={3} key={field.queryParamKey}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
