@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -24,6 +24,7 @@ import { showToast } from '@/utils/toast';
 
 export default function ProjectTypesPage() {
     const FEATURE_NAME = 'project-types';
+    const router = useRouter();
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
     const searchParams = useSearchParams();
     const patchUrl = useUrlFilter();
@@ -93,12 +94,19 @@ export default function ProjectTypesPage() {
         },
     });
 
+    const handleProjectsClick = (row) => {
+        const companyId = row?.company?.id || row?.company || company;
+        const projectTypeId = row?.id;
+        router.push(`/project-management/project?company_id=${companyId}&project_type=${projectTypeId}`);
+    };
+
     // 6. Table Config
     const { columns, actions } = useProjectTypeTableConfig({
         can,
         onView: recordActions.handleView,
         onDelete: recordActions.deleteConfirmModal.show,
         onHistory: recordActions.recordHistoryModal.show,
+        onProjectsClick: handleProjectsClick,
     });
 
     return (
