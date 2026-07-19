@@ -213,8 +213,15 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         if (isFirstMount) {
             keys.forEach((key) => {
                 const fieldConf = configRef.current[key];
-                if (fieldConf && !fieldConf.dependsOn && fieldConf.apiKey) {
-                    fieldsToLoad.add(key);
+                if (fieldConf && fieldConf.apiKey) {
+                    if (!fieldConf.dependsOn) {
+                        fieldsToLoad.add(key);
+                    } else {
+                        const parentVal = depValues[fieldConf.dependsOn];
+                        if (parentVal) {
+                            fieldsToLoad.add(key);
+                        }
+                    }
                 }
             });
         }

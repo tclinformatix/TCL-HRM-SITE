@@ -20,6 +20,7 @@ import ProjectFilters from './components/ProjectFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useProjectTableConfig } from './hooks/useProjectTableConfig'
 import ProjectCreateModal from './components/ProjectCreateModal'
+import ProjectEditModal from './components/ProjectEditModal'
 import { showToast } from '@/utils/toast'
 
 export default function ProjectPage() {
@@ -127,7 +128,9 @@ export default function ProjectPage() {
 
   // Modals & Row Actions Setup
   const projectModal = useModal()
+  const editProjectModal = useModal()
   const [submitting, setSubmitting] = useState(false)
+  const [editingSubmitting, setEditingSubmitting] = useState(false)
 
   const recordActions = useRecordActions({
     modelName: 'Project',
@@ -161,15 +164,43 @@ export default function ProjectPage() {
     }
   }
 
+  // Form Submission for Edit Project
+  const handleUpdateProject = async (projectCode, data) => {
+    setEditingSubmitting(true)
+    try {
+      await projectApi.update(projectCode, data)
+      showToast('Project updated successfully.', 'success')
+      editProjectModal.hide()
+      fetchProjects(company, pageNo, pageSize, activeFilters)
+    } catch (err) {
+      showToast(err.message || 'Failed to update project.', 'danger')
+    } finally {
+      setEditingSubmitting(false)
+    }
+  }
+
   const handleCreateClick = () => {
     recordActions.setSelectedRecord(null)
     projectModal.show()
   }
 
+  const handleEditClick = (row) => {
+    recordActions.setSelectedRecord(row)
+    editProjectModal.show()
+  }
+
+  const handleWorksClick = (row) => {
+    const compId = row?.company?.id || row?.company || company
+    const projectCode = row?.project_code
+    router.push(`/project-management/project-works?company_id=${compId}&project=${projectCode}`)
+  }
+
   const { columns, actions } = useProjectTableConfig({
     onView: recordActions.handleView,
+    onEdit: handleEditClick,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
+    onWorksClick: handleWorksClick,
   })
 
 
@@ -234,6 +265,16 @@ export default function ProjectPage() {
             submitting={submitting}
             companyId={company}
             canCreateProjectType={projectTypeCan.create}
+          />
+        )}
+
+        {editProjectModal.open && (
+          <ProjectEditModal
+            show={editProjectModal.open}
+            onHide={editProjectModal.hide}
+            onSave={handleUpdateProject}
+            submitting={editingSubmitting}
+            project={recordActions.selectedRecord}
           />
         )}
 

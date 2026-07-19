@@ -1,6 +1,6 @@
 import React from 'react';
-import { Col, Row } from 'react-bootstrap'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { Col, Row } from 'react-bootstrap';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
@@ -18,14 +18,12 @@ const ProjectTypeFilters = ({
         <FilterContainer activeFilterCount={0}>
             <Row className="align-items-end g-2">
                 <Col xs={12} md={4}>
-                    <UniversalSearchableDropdown
-                        label="Company"
-                        required
+                    <CompanyFilter
                         options={companyOptions}
                         value={company}
                         onChange={(e) => onCompanyChange(e.target.value)}
-                        placeholder="Select company..."
-                        showIcon={false}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
             </Row>
@@ -37,7 +35,6 @@ const ProjectTypeFilters = ({
                         onCreate={onCreateProjectType}
                         createLabel="Create Project Type"
                         createDisabled={!company || utilsLoading}
-                        
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
                     />

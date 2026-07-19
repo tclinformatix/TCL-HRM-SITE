@@ -129,8 +129,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
             <div className="d-flex align-items-center gap-3">
               <div>
                 <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Target Entity</small>
-                <span className="fw-bold text-dark fs-15 d-flex align-items-center gap-1.5">
-                  <IconifyIcon icon="solar:document-text-bold" className="text-primary" />
+                <span className="fw-bold text-dark fs-15">
                   {entityTitle}
                 </span>
               </div>
@@ -138,7 +137,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
               <div className="border-start ps-3 ms-1">
                 <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Total Changes</small>
                 <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-bold py-1 px-2.5">
-                  <IconifyIcon icon="solar:database-bold" className="me-1" />
                   {totalChanges}
                 </span>
               </div>
@@ -147,7 +145,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
                 <div className="border-start ps-3 ms-1">
                   <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Created By</small>
                   <span className="badge bg-light text-dark border fs-12 fw-normal py-1 px-2">
-                    <IconifyIcon icon="solar:user-bold" className="text-primary me-1" />
                     {historyData.created_by}
                   </span>
                 </div>

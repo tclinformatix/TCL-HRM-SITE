@@ -10,7 +10,11 @@ const GroupedSmartTableSection = ({
   sections = {},
   renderSectionTable,
   labelMap = {},
-  pagination = { currentPage: 1, totalPage: 1, totalRecords: 0 },
+  pagination = {
+ currentPage: 1,
+totalPage: 1,
+totalRecords: 0 
+},
   tableLoading = false,
   searchPlaceholder = 'Search...',
   searchText = '',
@@ -85,7 +89,10 @@ const GroupedSmartTableSection = ({
                 <div
                   className="px-3 py-2 bg-light d-flex align-items-center gap-2"
                   onClick={() => toggleSection(typeKey)}
-                  style={{ cursor: 'pointer', userSelect: 'none' }}
+                  style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}
                 >
                   <IconifyIcon
                     icon={isCollapsed ? 'solar:alt-arrow-right-bold' : 'solar:alt-arrow-down-bold'}
@@ -115,10 +122,12 @@ const GroupedSmartTableSection = ({
         {/* Pagination */}
         {company && (
           <div className="px-3 pb-3 pt-2 d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <small className="text-muted">
-              Page <span className="fw-semibold text-dark">{pagination.currentPage}</span> of{' '}
-              <span className="fw-semibold text-dark">{pagination.totalPage}</span>
-            </small>
+            <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+              <span>Page</span>
+              <span className="fw-semibold text-primary font-monospace">{pagination.currentPage}</span>
+              <span className="text-muted">of</span>
+              <span className="fw-semibold text-dark font-monospace">{pagination.totalPage}</span>
+            </div>
             <PaginationBar
               info={pagination}
               onPage={onPageChange}

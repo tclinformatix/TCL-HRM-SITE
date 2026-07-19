@@ -642,10 +642,10 @@ padding: '4px'
             </button>
           ))}
           {(fetchOptions ? localHasMore : hasMore) && (
-            <div className="p-1 text-center border-top mt-1" key="load-more-container">
+            <div className="p-2 text-center" key="load-more-container">
               <button
                 type="button"
-                className="btn btn-sm btn-link text-decoration-none w-100 py-1"
+                className="w-100 py-2 d-flex align-items-center justify-content-center border-0"
                 disabled={fetchOptions ? localLoadingMore : loadingMore}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -656,10 +656,20 @@ padding: '4px'
                   }
                 }}
                 style={{
- fontSize: '0.8125rem',
-color: 'var(--bs-primary, #604beb)',
-fontWeight: '600' 
-}}>
+                  fontSize: '0.8125rem',
+                  color: 'var(--bs-primary, #604beb)',
+                  fontWeight: '600',
+                  backgroundColor: isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.06)',
+                  borderRadius: '6px',
+                  transition: 'all 0.2s ease-in-out',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = isDarkTheme ? 'rgba(96, 75, 235, 0.25)' : 'rgba(96, 75, 235, 0.12)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = isDarkTheme ? 'rgba(96, 75, 235, 0.15)' : 'rgba(96, 75, 235, 0.06)';
+                }}
+              >
                 {(fetchOptions ? localLoadingMore : loadingMore) ? (
                   <>
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>

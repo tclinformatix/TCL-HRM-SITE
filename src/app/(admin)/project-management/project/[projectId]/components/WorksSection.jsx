@@ -21,18 +21,14 @@ import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
 import { boqApi } from '../../../boq-management/utils/boqApi';
 import { useProjectWorksTableConfig } from '@/app/(admin)/project-management/project-works/hooks/useProjectWorksTableConfig';
 
-
-
-
 // ─────────────────────────────────────────────────────────────────────────────
 const WorksSection = ({
     uiPermissions,
-    projectCode,    // used in API calls and passed to WorkModal for the create payload
-    projectName,    // display only — shown in the disabled Project field inside WorkModal
+    projectCode, // used in API calls and passed to WorkModal for the create payload
+    projectName, // display only — shown in the disabled Project field inside WorkModal
     companyId,
     showAlert,
 }) => {
-
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -59,9 +55,9 @@ const WorksSection = ({
         const handler = setTimeout(() => {
             if (searchText !== urlSearch) {
                 patchUrl({
- search: searchText,
-page: '1' 
-});
+                    search: searchText,
+                    page: '1',
+                });
             }
         }, 450);
         return () => clearTimeout(handler);
@@ -72,16 +68,19 @@ page: '1'
 
     useEffect(() => {
         if (!companyId) return;
-        projectWorkApi.getUtils({ companyId }).then(data => {
-            if (data.project_work_status) {
-                setStatusOptions(
-                    Object.entries(data.project_work_status).map(([value, label]) => ({
- value,
-label 
-}))
-                );
-            }
-        }).catch(() => { });
+        projectWorkApi
+            .getUtils({ companyId })
+            .then((data) => {
+                if (data.project_work_status) {
+                    setStatusOptions(
+                        Object.entries(data.project_work_status).map(([value, label]) => ({
+                            value,
+                            label,
+                        }))
+                    );
+                }
+            })
+            .catch(() => {});
     }, [companyId]);
 
     // ── Table data ────────────────────────────────────────────────────────────
@@ -97,7 +96,7 @@ label
 
     // ── Work modal state ──────────────────────────────────────────────────────
     const [selectedWork, setSelectedWork] = useState(null);
-    const [modalMode, setModalMode] = useState('create');   // 'create' | 'edit'
+    const [modalMode, setModalMode] = useState('create'); // 'create' | 'edit'
     const [submitting, setSubmitting] = useState(false);
 
     // ── Delete modal state ────────────────────────────────────────────────────
@@ -107,8 +106,8 @@ label
     // ── Modal instances ───────────────────────────────────────────────────────
     const workModal = useModal();
     const deleteModal = useModal();
-    const historyModal = useModal();   // model-level history
-    const recordHistory = useModal();   // single-record history
+    const historyModal = useModal(); // model-level history
+    const recordHistory = useModal(); // single-record history
 
     // ── BOQ auto-create state ─────────────────────────────────────────────────
     const [creatingBoqRowId, setCreatingBoqRowId] = useState(null);
@@ -154,60 +153,94 @@ label
     };
 
     // ── Fetch works ───────────────────────────────────────────────────────────
-    const fetchWorks = useCallback(async (status, search, pg, size) => {
-        if (!companyId) return;
-        setTableLoading(true);
-        try {
-            const data = await projectWorkApi.getAll({
-                companyId,
-                projectCode,
-                status: status || undefined,
-                search: search || undefined,
-                page: pg,
-                pageSize: size,
-            });
-            setWorks(data.results || []);
-            setPagination({
-                currentPage: data.current_page ?? 1,
-                totalPage: data.total_pages ?? 1,
-                previousPage: data.previous,
-                nextPage: data.next,
-                totalRecords: data.count ?? 0,
-            });
-        } catch (err) {
-            showAlert(err.message || 'Failed to fetch works.', 'danger');
-        } finally {
-            setTableLoading(false);
-        }
-    }, [companyId, projectCode, showAlert]);
+    const fetchWorks = useCallback(
+        async (status, search, pg, size) => {
+            if (!companyId) return;
+            setTableLoading(true);
+            try {
+                const data = await projectWorkApi.getAll({
+                    companyId,
+                    projectCode,
+                    status: status || undefined,
+                    search: search || undefined,
+                    page: pg,
+                    pageSize: size,
+                });
+                setWorks(data.results || []);
+                setPagination({
+                    currentPage: data.current_page ?? 1,
+                    totalPage: data.total_pages ?? 1,
+                    previousPage: data.previous,
+                    nextPage: data.next,
+                    totalRecords: data.count ?? 0,
+                });
+            } catch (err) {
+                showAlert(err.message || 'Failed to fetch works.', 'danger');
+            } finally {
+                setTableLoading(false);
+            }
+        },
+        [companyId, projectCode, showAlert]
+    );
 
     useEffect(() => {
         fetchWorks(urlStatus, urlSearch, page, pageSize);
     }, [fetchWorks, urlStatus, urlSearch, page, pageSize]);
 
     // ── Save (create / edit) ──────────────────────────────────────────────────
-    const handleSaveWork = useCallback(async ({ payload }) => {
-        setSubmitting(true);
-        try {
-            if (modalMode === 'create') {
-                await projectWorkApi.create(payload);
-                showAlert('Work created successfully.', 'success');
-            } else {
-                await projectWorkApi.update(selectedWork.project_work_id, payload);
-                showAlert('Work updated successfully.', 'success');
+    const handleSaveWork = useCallback(
+        async ({ payload }) => {
+            setSubmitting(true);
+            try {
+                if (modalMode === 'create') {
+                    const res = await projectWorkApi.create(payload);
+                    showAlert('Work created successfully.', 'success');
+                    closeWorkModal();
+
+                    const pCode =
+                        res?.project_code ||
+                        res?.project?.project_code ||
+                        (typeof res?.project === 'string' ? res.project : payload.project);
+                    const wId = res?.project_work_id || res?.id;
+                    const wName = res?.project_work_name || payload.project_work_name;
+
+                    if (res?.boq_header_pk != null) {
+                        router.push(
+                            `/project-management/boq-management/boq-items/${res.boq_header_pk}?company_id=${companyId}`
+                        );
+                    } else {
+                        try {
+                            const createdBoq = await boqApi.create({
+                                project: pCode,
+                                project_work: wId,
+                                title: wName,
+                            });
+                            router.push(
+                                `/project-management/boq-management/boq-items/${createdBoq.id}?company_id=${companyId}`
+                            );
+                        } catch {
+                            fetchWorks(urlStatus, urlSearch, page, pageSize);
+                        }
+                    }
+                } else {
+                    await projectWorkApi.update(selectedWork.project_work_id, payload);
+                    showAlert('Work updated successfully.', 'success');
+                    closeWorkModal();
+                    fetchWorks(urlStatus, urlSearch, page, pageSize);
+                }
+            } catch (err) {
+                showAlert(err.message || 'Failed to save work.', 'danger');
+            } finally {
+                setSubmitting(false);
             }
-            closeWorkModal();
-            fetchWorks(urlStatus, urlSearch, page, pageSize);
-        } catch (err) {
-            showAlert(err.message || 'Failed to save work.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    }, [modalMode, selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]);
+        },
+        [modalMode, selectedWork, companyId, router, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]
+    );
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
-        setDeleting(true); setDeleteError('');
+        setDeleting(true);
+        setDeleteError('');
         try {
             await projectWorkApi.delete(selectedWork.project_work_id);
             showAlert('Work deleted successfully.', 'success');
@@ -221,46 +254,58 @@ label
     }, [selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]);
 
     // ── Auto-create BOQ Header from this page ────────────────────────────────
-    const handleAutoCreateBoq = useCallback(async (row) => {
-        if (creatingBoqRowId) return;
-        setCreatingBoqRowId(row.project_work_id);
-        try {
-            const created = await boqApi.create({
-                project: row.project_code,
-                project_work: row.project_work_id,
-                title: row.project_work_name,
-            });
-            showAlert('BOQ Header created successfully.', 'success');
-            router.push(`/project-management/boq-management/boq-items/${created.id}?company_id=${companyId}`);
-        } catch (err) {
-            showAlert(err.message || 'Failed to create BOQ Header.', 'danger');
-        } finally {
-            setCreatingBoqRowId(null);
-        }
-    }, [companyId, router, showAlert, creatingBoqRowId]);
+    const handleAutoCreateBoq = useCallback(
+        async (row) => {
+            if (creatingBoqRowId) return;
+            setCreatingBoqRowId(row.project_work_id);
+            try {
+                const created = await boqApi.create({
+                    project: row.project_code,
+                    project_work: row.project_work_id,
+                    title: row.project_work_name,
+                });
+                showAlert('BOQ Header created successfully.', 'success');
+                router.push(
+                    `/project-management/boq-management/boq-items/${created.id}?company_id=${companyId}`
+                );
+            } catch (err) {
+                showAlert(err.message || 'Failed to create BOQ Header.', 'danger');
+            } finally {
+                setCreatingBoqRowId(null);
+            }
+        },
+        [companyId, router, showAlert, creatingBoqRowId]
+    );
 
     // ── Row click handler (navigate or auto-create BOQ) ───────────────────────
-    const handleRowClick = useCallback((row) => {
-        if (row.boq_header_pk != null) {
-            router.push(
-                `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
-            );
-        } else if (hasBoqMgmtPerm('create')) {
-            handleAutoCreateBoq(row);
-        }
-    }, [companyId, router, hasBoqMgmtPerm, handleAutoCreateBoq]);
+    const handleRowClick = useCallback(
+        (row) => {
+            if (row.boq_header_pk != null) {
+                router.push(
+                    `/project-management/boq-management/boq-items/${row.boq_header_pk}?company_id=${companyId}`
+                );
+            } else if (hasBoqMgmtPerm('create')) {
+                handleAutoCreateBoq(row);
+            }
+        },
+        [companyId, router, hasBoqMgmtPerm, handleAutoCreateBoq]
+    );
 
     // ── Table columns & actions (reused from project-works module) ────────────
-    const can = useMemo(() => ({
-        update: uiPermissions.canUpdate,
-        delete: uiPermissions.canDelete,
-        auditView: uiPermissions.canAuditView,
-        viewBoqItems: hasBoqItemsPerm('view'),
-        createBoq: hasBoqMgmtPerm('create'),
-    }), [uiPermissions, hasBoqItemsPerm, hasBoqMgmtPerm]);
+    const can = useMemo(
+        () => ({
+            update: uiPermissions.canUpdate,
+            delete: uiPermissions.canDelete,
+            auditView: uiPermissions.canAuditView,
+            viewBoqItems: hasBoqItemsPerm('view'),
+            createBoq: hasBoqMgmtPerm('create'),
+        }),
+        [uiPermissions, hasBoqItemsPerm, hasBoqMgmtPerm]
+    );
 
     const { columns: rawColumns, actions } = useProjectWorksTableConfig({
         can,
+        onView: handleRowClick,
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
         onCreateBoq: handleAutoCreateBoq,
@@ -270,47 +315,54 @@ label
     });
 
     // Remove redundant 'Project' column since we're already on the project details page
-    const columns = useMemo(() => rawColumns.filter(col => col.key !== 'project_name'), [rawColumns]);
+    const columns = useMemo(() => rawColumns.filter((col) => col.key !== 'project_name'), [rawColumns]);
 
-    const headerActions = useMemo(() => (
-        <>
-            {uiPermissions.canCreate && (
-                <AppButton variant="primary" size="sm" onClick={openCreateModal}>
-                    <IconifyIcon icon="solar:add-circle-broken" /> Add Work
-                </AppButton>
-            )}
-            <ModelHistoryButton
-                show={uiPermissions.canAuditViewModel}
-                onClick={historyModal.show}
-            />
-        </>
-    ), [uiPermissions.canCreate, uiPermissions.canAuditViewModel, openCreateModal, historyModal.show]);
+    const headerActions = useMemo(
+        () => (
+            <>
+                {uiPermissions.canCreate && (
+                    <AppButton variant="primary" size="sm" onClick={openCreateModal}>
+                        <IconifyIcon icon="solar:add-circle-broken" /> Add Work
+                    </AppButton>
+                )}
+                <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} />
+            </>
+        ),
+        [uiPermissions.canCreate, uiPermissions.canAuditViewModel, openCreateModal, historyModal.show]
+    );
 
-    const searchActions = useMemo(() => (
-        <div className="d-flex align-items-center gap-2">
-            <div style={{ minWidth: 160 }}>
-                <UniversalSearchableDropdown
-                    options={statusOptions}
-                    value={urlStatus}
-                    onChange={e => patchUrl({
- status: e.target.value || '',
-page: '1' 
-})}
-                    placeholder="All statuses"
-                    showIcon={false}
-                    searchable={false}
-                    isClearable={false}
-                />
+    const searchActions = useMemo(
+        () => (
+            <div className="d-flex align-items-center gap-2">
+                <div style={{ minWidth: 160 }}>
+                    <UniversalSearchableDropdown
+                        options={statusOptions}
+                        value={urlStatus}
+                        onChange={(e) =>
+                            patchUrl({
+                                status: e.target.value || '',
+                                page: '1',
+                            })
+                        }
+                        placeholder="All statuses"
+                        showIcon={false}
+                        searchable={false}
+                        isClearable={false}
+                    />
+                </div>
+                {activeFilterCount > 0 && (
+                    <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}>
+                        <IconifyIcon icon="solar:close-circle-broken" />
+                        Clear
+                        <Badge bg="primary" pill className="ms-1">
+                            {activeFilterCount}
+                        </Badge>
+                    </AppButton>
+                )}
             </div>
-            {activeFilterCount > 0 && (
-                <AppButton variant="outline-secondary" size="sm" onClick={clearFilters}>
-                    <IconifyIcon icon="solar:close-circle-broken" />
-                    Clear
-                    <Badge bg="primary" pill className="ms-1">{activeFilterCount}</Badge>
-                </AppButton>
-            )}
-        </div>
-    ), [statusOptions, urlStatus, activeFilterCount, clearFilters, patchUrl]);
+        ),
+        [statusOptions, urlStatus, activeFilterCount, clearFilters, patchUrl]
+    );
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -324,11 +376,13 @@ page: '1'
                 pagination={pagination}
                 tableLoading={tableLoading}
                 pageSize={pageSize}
-                onPageSizeChange={size => patchUrl({
- page_size: String(size),
-page: '1' 
-})}
-                onPageChange={pg => patchUrl({ page: String(pg) })}
+                onPageSizeChange={(size) =>
+                    patchUrl({
+                        page_size: String(size),
+                        page: '1',
+                    })
+                }
+                onPageChange={(pg) => patchUrl({ page: String(pg) })}
                 company={companyId}
                 onRowClick={handleRowClick}
                 searchText={searchText}

@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
+import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
 import { formatAmount } from '@/utils/numberFormatter';
 
 export const useProjectTableConfig = ({
     onView,
+    onEdit,
     onDelete,
     onHistory,
+    onWorksClick,
 }) => {
     const columns = useMemo(
         () => [
@@ -14,7 +17,11 @@ export const useProjectTableConfig = ({
                 label: 'Project Code',
                 width: 220,
                 copyable: true,
-                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>{v || '—'}</span>,
+                render: (v) => (
+                    <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>
+                        {v || '—'}
+                    </span>
+                ),
             },
             {
                 key: 'project_name',
@@ -47,12 +54,14 @@ export const useProjectTableConfig = ({
                 label: 'Manager',
                 width: 230,
                 render: (val) => (
-                    val !== undefined && val !== null
-                        ? <span className='text-wrap d-block' style={{ minWidth: 180 }}>
+                    val !== undefined && val !== null ? (
+                        <span className="text-wrap d-block" style={{ minWidth: 180 }}>
                             {val}
                         </span>
-                        : '—'
-                    ),
+                    ) : (
+                        '—'
+                    )
+                ),
             },
             {
                 key: 'project_value',
@@ -70,16 +79,15 @@ export const useProjectTableConfig = ({
                 label: 'Works Count',
                 align: 'center',
                 width: 110,
-                render: (val) => (
-                    val !== undefined && val !== null ? (
-                        <span className="badge bg-light text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
-                            {val}
-                        </span>
-                    ) : '—'
+                render: (val, row) => (
+                    <CountBadge
+                        count={val}
+                        onClick={onWorksClick ? () => onWorksClick(row) : undefined}
+                    />
                 ),
             },
         ],
-        []
+        [onWorksClick]
     );
 
     const actions = useMemo(
@@ -89,6 +97,7 @@ export const useProjectTableConfig = ({
                 label: 'Project Works',
                 onClick: onView,
             },
+
             {
                 key: 'delete',
                 onClick: onDelete,
@@ -98,8 +107,11 @@ export const useProjectTableConfig = ({
                 onClick: onHistory,
             },
         ],
-        [onView, onDelete, onHistory]
+        [onView, onEdit, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };

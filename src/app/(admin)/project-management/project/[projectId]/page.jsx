@@ -12,7 +12,8 @@ import { projectApi } from '../utils/projectApi';
 import { showToast } from '@/utils/toast';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { useModal } from '@/hooks/useModalView';
+import ProjectEditModal from '../components/ProjectEditModal';
 
 import ProjectInfoSection from './components/ProjectInfoSection';
 import WorksSection from './components/WorksSection';
@@ -47,16 +48,8 @@ const ProjectWorksPage = () => {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const [isEditing, setIsEditing] = useState(false);
-    const [formData, setFormData] = useState({
-        project_name: '',
-        short_name: '',
-        project_value: '',
-        project_location: '',
-        manager: '',
-    });
-
     const [submitting, setSubmitting] = useState(false);
+    const editModal = useModal();
 
     // ── Alert ─────────────────────────────────────────────────────────────────
     const showAlert = useCallback((message, type) => {
@@ -88,105 +81,19 @@ const ProjectWorksPage = () => {
         fetchData();
     }, [fetchData]);
 
-    // Sync formData with loaded project data
-    useEffect(() => {
-        if (data) {
-            setFormData({
-                project_name: data.project_name || '',
-                short_name: data.short_name || '',
-                project_value: data.project_value || '',
-                project_location: data.project_location?.id || '',
-                manager: data.manager?.employee_id || '',
-            });
-        }
-    }, [data]);
-
-    const companyId = data?.project_type?.company?.id || '';
-
-    const {
-        fields,
-    } = useDependencyDropdowns(projectApi.getUtils, {
-        company: {
-            value: companyId,
-            queryParamKey: 'company_id',
-        },
-        location: {
-            value: formData.project_location,
-            dependsOn: 'company',
-            apiKey: 'location',
-            queryParamKey: 'location_id',
-            searchParam: 'location_search',
-            pageParam: 'location_page',
-            valueKey: 'id',
-            labelKey: 'location_name',
-            label: 'Location',
-        },
-        employee: {
-            value: formData.manager,
-            dependsOn: 'location',
-            apiKey: 'employee',
-            responseKey: 'employees',
-            searchParam: 'employee_search',
-            pageParam: 'employees_page',
-            valueKey: 'employee_id',
-            labelKey: (e) => e.employee_full_name ? `${e.employee_full_name} (${e.employee_id})` : e.employee_id,
-            label: 'Manager',
-        },
-    }, {
-        skipMount: true,
-    });
-
-    const handleFormChange = useCallback((key, value) => {
-        setFormData((prev) => {
-            const updated = {
- ...prev,
-[key]: value 
-};
-            if (key === 'project_location') {
-                updated.manager = '';
-            }
-            return updated;
-        });
-    }, []);
-
-    const handleCancelEdit = useCallback(() => {
-        if (data) {
-            setFormData({
-                project_name: data.project_name || '',
-                short_name: data.short_name || '',
-                project_value: data.project_value || '',
-                project_location: data.project_location?.id || '',
-                manager: data.manager?.employee_id || '',
-            });
-        }
-        setIsEditing(false);
-    }, [data]);
-
-    const handleSubmitEdit = useCallback(async (e) => {
-        if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.project_name.trim()) {
-            showAlert('Project Name is required.', 'warning');
-            return;
-        }
-
+    const handleUpdateProject = useCallback(async (projectCode, payload) => {
         setSubmitting(true);
         try {
-            await projectApi.update(data.project_code, {
-                project_name: formData.project_name.trim(),
-                short_name: formData.short_name?.trim() || null,
-                project_value: formData.project_value ? parseFloat(formData.project_value) : null,
-                project_location: formData.project_location || null,
-                manager: formData.manager || null,
-            });
+            await projectApi.update(projectCode, payload);
             showAlert('Project updated successfully.', 'success');
-            setIsEditing(false);
+            editModal.hide();
             await fetchData();
         } catch (err) {
             showAlert(err.message || 'Failed to update project.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    }, [data?.project_code, formData, fetchData, showAlert]);
+    }, [fetchData, showAlert, editModal]);
 
     // ── Derived ───────────────────────────────────────────────────────────────
     const breakdown = data?.statistics?.status_breakdown ?? {};
@@ -227,12 +134,7 @@ const ProjectWorksPage = () => {
                             showDelete={canProject?.delete}
                             showHistory={canProject?.auditView}
                             historyFetchData={() => projectApi.getHistory(data?.project_code)}
-                            isEditing={isEditing}
-                            setIsEditing={setIsEditing}
-                            onSubmitEdit={handleSubmitEdit}
-                            onCancelEdit={handleCancelEdit}
-                            submitting={submitting}
-                            saveDisabled={!formData.project_name.trim()}
+                            setIsEditing={editModal.show}
                             extraActions={
                                 canSignatory?.view && (
                                     <AppButton
@@ -252,10 +154,7 @@ const ProjectWorksPage = () => {
                             <Col xl={12}>
                                 <ProjectInfoSection
                                     data={data}
-                                    isEditing={isEditing}
-                                    formData={formData}
-                                    onChange={handleFormChange}
-                                    fields={fields}
+                                    isEditing={false}
                                 />
                                 <WorksSection
                                     uiPermissions={uiPermissions}
@@ -272,6 +171,16 @@ const ProjectWorksPage = () => {
                                 />
                             </Col>
                         </Row>
+
+                        {editModal.open && (
+                            <ProjectEditModal
+                                show={editModal.open}
+                                onHide={editModal.hide}
+                                onSave={handleUpdateProject}
+                                submitting={submitting}
+                                project={data}
+                            />
+                        )}
                     </>
                 )}
             </>
