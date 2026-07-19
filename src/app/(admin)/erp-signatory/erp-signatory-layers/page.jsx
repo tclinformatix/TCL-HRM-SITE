@@ -24,7 +24,12 @@ import ViewLayerModal from "./components/ViewLayerModal";
 import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 
 const FEATURE_NAME = "erp-signatory-layers";
-const EMPTY_FORM_DATA = { name: "", layer_number: "", employee_ids: [], can_override: false };
+const EMPTY_FORM_DATA = {
+    name: "",
+    layer_number: "",
+    employee_ids: [],
+    can_override: false,
+};
 
 const SignatoryLayersPage = () => {
     // 1. Permissions

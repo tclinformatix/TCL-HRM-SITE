@@ -1,7 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { useMemo } from 'react'
