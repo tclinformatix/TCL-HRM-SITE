@@ -70,7 +70,10 @@ const CockpitPage = () => {
   // Dynamic Status Options from backend utils
   const statusOptions = useMemo(() => {
     if (Array.isArray(status)) {
-      return status.map((s) => (typeof s === 'string' ? { value: s, label: s } : s))
+      return status.map((s) => (typeof s === 'string' ? {
+ value: s,
+label: s 
+} : s))
     }
     if (status && typeof status === 'object') {
       return Object.entries(status).map(([val, label]) => ({
