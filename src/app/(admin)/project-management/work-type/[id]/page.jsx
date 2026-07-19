@@ -88,6 +88,7 @@ const WorkTypeDetailsPage = () => {
         pageSize: Number(pageSize),
         filters: {
             work_type_id: workTypeId,
+            work_type: workTypeId,
             search: urlSearch,
         },
         passAsObject: true,
@@ -287,6 +288,7 @@ const WorkTypeDetailsPage = () => {
                 companies={details?.company ? [details.company] : []}
                 preselectedCompany={companyId || ''}
                 preselectedWorkType={workTypeId}
+                disableWorkType={true}
                 submitting={submittingBreakdown}
             />
 

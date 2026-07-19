@@ -15,6 +15,7 @@ const CreateWorkBreakdownModal = ({
     companies = [],
     preselectedCompany = '',
     preselectedWorkType = '',
+    disableWorkType = false,
     submitting = false,
 }) => {
     const [formData, setFormData] = useState({
@@ -118,7 +119,7 @@ const CreateWorkBreakdownModal = ({
                         onChange={(e) => handleChange('work_type', e.target.value)}
                         placeholder={workTypeField?.placeholder || 'Select Work Type'}
                         showIcon={false}
-                        disabled={workTypeField?.disabled}
+                        disabled={disableWorkType || workTypeField?.disabled}
                         valueKey="value"
                         labelKey="label"
                         hasMore={workTypeField?.hasMore}

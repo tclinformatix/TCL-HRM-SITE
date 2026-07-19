@@ -54,7 +54,7 @@ export function useFetchList(fetchApiFn, options = {}) {
     autoFetch = true,
   } = options
 
-  // Use refs to make reference 100% stable and avoid infinite rendering loops
+  // Use refs to make references 100% stable and avoid infinite rendering loops
   const fetchApiFnRef = useRef(fetchApiFn)
   fetchApiFnRef.current = fetchApiFn
 
@@ -70,6 +70,18 @@ export function useFetchList(fetchApiFn, options = {}) {
   const errorMessageRef = useRef(errorMessage)
   errorMessageRef.current = errorMessage
 
+  const companyIdRef = useRef(companyId)
+  companyIdRef.current = companyId
+
+  const pageRef = useRef(page)
+  pageRef.current = page
+
+  const pageSizeRef = useRef(pageSize)
+  pageSizeRef.current = pageSize
+
+  const filtersRef = useRef(filters)
+  filtersRef.current = filters
+
   const [dataList, setDataList] = useState([])
   const [pagination, setPagination] = useState(EMPTY_PAGINATION)
   const [loading, setLoading] = useState(false)
@@ -77,7 +89,12 @@ export function useFetchList(fetchApiFn, options = {}) {
 
   const fetchList = useCallback(
     async (targetCompanyId, pageNum, size, activeFilters) => {
-      if (!targetCompanyId || targetCompanyId === 'undefined') {
+      const resolvedCompanyId = targetCompanyId || companyIdRef.current
+      const resolvedPage = pageNum !== undefined ? pageNum : pageRef.current
+      const resolvedSize = size !== undefined ? size : pageSizeRef.current
+      const resolvedFilters = activeFilters !== undefined ? activeFilters : (filtersRef.current || {})
+
+      if (!resolvedCompanyId || resolvedCompanyId === 'undefined') {
         setDataList([])
         setPagination(EMPTY_PAGINATION)
         return
@@ -87,16 +104,16 @@ export function useFetchList(fetchApiFn, options = {}) {
         let data
         if (passAsObject) {
           data = await fetchApiFnRef.current({
-            companyId: targetCompanyId,
-            page: pageNum,
-            pageSize: size,
-            ...activeFilters,
+            companyId: resolvedCompanyId,
+            page: resolvedPage,
+            pageSize: resolvedSize,
+            ...resolvedFilters,
           })
         } else {
-          data = await fetchApiFnRef.current(targetCompanyId, size, pageNum, activeFilters)
+          data = await fetchApiFnRef.current(resolvedCompanyId, resolvedSize, resolvedPage, resolvedFilters)
         }
         setDataList(mapDataRef.current(data))
-        setPagination(mapPaginationRef.current(data, pageNum))
+        setPagination(mapPaginationRef.current(data, resolvedPage))
       } catch (err) {
         if (onErrorRef.current) {
           onErrorRef.current(err)

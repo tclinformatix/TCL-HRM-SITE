@@ -62,8 +62,14 @@ export const workBreakdownApi = {
         const queryParams = new URLSearchParams();
         Object.entries(paramsObj).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
-                const k = key === 'companyId' ? 'company_id' : (key === 'pageSize' ? 'page_size' : (key === 'workTypeId' ? 'work_type_id' : key));
+                let k = key;
+                if (key === 'companyId') k = 'company_id';
+                else if (key === 'pageSize') k = 'page_size';
+                else if (key === 'workTypeId') k = 'work_type_id';
                 queryParams.append(k, value);
+                if (k === 'work_type_id' && !queryParams.has('work_type')) {
+                    queryParams.append('work_type', value);
+                }
             }
         });
 
