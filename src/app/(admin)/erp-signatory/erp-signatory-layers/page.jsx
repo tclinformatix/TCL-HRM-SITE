@@ -71,8 +71,14 @@ const SignatoryLayersPage = () => {
         fetchLayersUtils,
         {
             companies: [],
-            engines: { default: [], deps: [company] },
-            employees: { default: [], deps: [company] },
+            engines: {
+                default: [],
+                deps: [company],
+            },
+            employees: {
+                default: [],
+                deps: [company],
+            },
         },
         {
             companyId: company,
@@ -106,7 +112,12 @@ const SignatoryLayersPage = () => {
 
     const onCompanyChange = useCallback((newCompanyId) => {
         handleCompanyChange(newCompanyId);
-        patchUrl({ company: newCompanyId, engine: "", page: "1", search: "" });
+        patchUrl({
+            company: newCompanyId,
+            engine: "",
+            page: "1",
+            search: "",
+        });
     }, [handleCompanyChange, patchUrl]);
 
     // 4. Fetch Paginated List
@@ -139,7 +150,6 @@ const SignatoryLayersPage = () => {
     // Modals & Record Actions Setup
     const [selectedLayer, setSelectedLayer] = useState(null);
     const [viewLayerDetail, setViewLayerDetail] = useState(null);
-    const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [loadingLayerDetail, setLoadingLayerDetail] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [showCreate, setShowCreate] = useState(false);
@@ -149,7 +159,10 @@ const SignatoryLayersPage = () => {
     const [showRecordHistory, setShowRecordHistory] = useState(false);
 
     const [formData, setFormData] = useState(EMPTY_FORM_DATA);
-    const patchForm = (patch) => setFormData((prev) => ({ ...prev, ...patch }));
+    const patchForm = (patch) => setFormData((prev) => ({
+        ...prev,
+        ...patch,
+    }));
     const resetForm = () => setFormData(EMPTY_FORM_DATA);
 
     const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(company)) || null, [companies, company]);
@@ -351,7 +364,10 @@ const SignatoryLayersPage = () => {
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}
-                    onPageSizeChange={(sz) => patchUrl({ page_size: String(sz), page: "1" })}
+                    onPageSizeChange={(sz) => patchUrl({
+                        page_size: String(sz),
+                        page: "1",
+                    })}
                     onPageChange={(p) => patchUrl({ page: String(p) })}
                     onRowClick={(r) => {
                         if (can.view) {
@@ -371,7 +387,7 @@ const SignatoryLayersPage = () => {
                     formData={formData}
                     onChange={patchForm}
                     employees={employees}
-                    loadingEmployees={loadingEmployees}
+                    loadingEmployees={initLoading}
                     submitting={submitting}
                     onSubmit={handleCreate}
                 />
@@ -383,7 +399,7 @@ const SignatoryLayersPage = () => {
                     formData={formData}
                     onChange={patchForm}
                     employees={employees}
-                    loadingEmployees={loadingEmployees}
+                    loadingEmployees={initLoading}
                     loadingDetail={loadingLayerDetail}
                     submitting={submitting}
                     onSubmit={handleEdit}

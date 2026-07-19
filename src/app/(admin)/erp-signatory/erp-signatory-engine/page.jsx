@@ -17,7 +17,8 @@ import { signatoryEngineApi } from "./utils/signatoryEngineApi";
 import SignatoryEngineFilters from "./components/SignatoryEngineFilters";
 import { useSignatoryEngineTableConfig } from "./hooks/useSignatoryEngineTableConfig";
 import SmartTableSection from "@/components/table/SmartTableSection";
-import SignatoryEngineModal from "./components/SignatoryEngineModal";
+import { useModal } from "@/hooks/useModalView";
+import CreateEngineModal from "./modals/CreateEngineModal";
 
 const FEATURE_NAME = "erp-signatory-engine";
 
@@ -107,7 +108,7 @@ const SignatoryEngine = () => {
 
     // Modals & Record Actions Setup
     const [submitting, setSubmitting] = useState(false);
-    const [showModal, setShowModal] = useState(false);
+    const createModal = useModal();
 
     const recordActions = useRecordActions({
         modelName: "Signatory Engine Configuration",
@@ -135,11 +136,11 @@ const SignatoryEngine = () => {
         try {
             const res = await signatoryEngineApi.create(formData);
             showToast("Signatory Engine saved successfully", "success");
-            setShowModal(false);
+            createModal.hide();
             if (res && res.id) {
                 router.push(`/erp-signatory/erp-signatory-engine/${res.id}?company=${company}`);
             } else {
-                fetchItems(company, pageNo, pageSize, activeFilters);
+                fetchItems(company, company ? pageNo : 1, pageSize, activeFilters);
             }
         } catch (error) {
             showToast(`Failed to save signatory engine: ${error.message}`, "danger");
@@ -167,7 +168,7 @@ const SignatoryEngine = () => {
                     contentFilter={activeFilters.content_type || ""}
                     onContentChange={(val) => handleFilterChange("content_type", val)}
                     can={can}
-                    onCreateClick={() => { setShowModal(true); }}
+                    onCreateClick={createModal.show}
                     onAuditHistoryClick={recordActions.modelHistoryModal.show}
                     clearFilters={handleClearFilters}
                 />
@@ -200,15 +201,14 @@ const SignatoryEngine = () => {
                     selectCompanyText="Select A Company To Load Configurations."
                 />
 
-                <SignatoryEngineModal
-                    show={showModal}
-                    mode="create"
-                    record={null}
+                <CreateEngineModal
+                    show={createModal.open}
+                    onHide={createModal.hide}
+                    onSubmit={handleSave}
+                    submitting={submitting}
                     companies={companies}
                     contents={contents}
-                    onHide={() => { setShowModal(false); }}
-                    onSave={handleSave}
-                    submitting={submitting}
+                    preselectedCompanyId={company}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
