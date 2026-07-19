@@ -69,10 +69,14 @@ export default function ProjectTypesPage() {
     const handleSaveProjectType = async (data) => {
         setSubmitting(true);
         try {
-            await projectTypeApi.create(data);
+            const res = await projectTypeApi.create(data);
             showToast('Project type created successfully.', 'success');
             createModal.hide();
-            fetchProjectTypes(company, pageNo, pageSize, { search: urlSearch });
+            if (res && res.id) {
+                router.push(`/project-management/project-types/${res.id}`);
+            } else {
+                fetchProjectTypes(company, pageNo, pageSize, { search: urlSearch });
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create project type.', 'danger');
         } finally {
@@ -143,7 +147,12 @@ export default function ProjectTypesPage() {
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) =>
+                                patchUrl({
+                                    page_size: String(size),
+                                    page: '1',
+                                })
+                            }
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={recordActions.handleView}

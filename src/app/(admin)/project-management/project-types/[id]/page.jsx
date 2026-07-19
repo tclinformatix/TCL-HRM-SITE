@@ -86,10 +86,12 @@ const ProjectTypeDetailsPage = () => {
         fetchList: fetchProjects,
     } = useFetchList(projectApi.get, {
         companyId,
-        projectType: projectTypeId,
         page: Number(page),
         pageSize: Number(pageSize),
-        search: urlSearch,
+        filters: {
+            projectType: projectTypeId,
+            search: urlSearch,
+        },
         passAsObject: true,
         autoFetch: !pageLoading && !!companyId && !!projectTypeId,
         errorMessage: 'Failed to fetch projects.',
