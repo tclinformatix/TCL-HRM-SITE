@@ -27,19 +27,43 @@ const handleApiError = async (response) => {
 };
 
 export const projectTypeApi = {
-    getUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/project-management/project-management-utils/project-type/utils`, {
-            headers: getHeaders(),
-        });
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (typeof params === 'object' && params !== null) {
+            Object.entries(params).forEach(([key, val]) => {
+                if (val !== undefined && val !== null && val !== '') {
+                    queryParams.append(key, val);
+                }
+            });
+        }
+        const queryString = queryParams.toString();
+        const url = `${API_BASE_URL}/api/project-management/project-management-utils/project-type/utils${queryString ? `?${queryString}` : ''}`;
+        const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
 
-    get: async (compId, page = 1, pageSize = 10, search = '') => {
+    get: async (compIdOrParams, page = 1, pageSize = 10, search = '') => {
         const queryParams = new URLSearchParams();
-        if (compId) queryParams.append('company_id', compId);
-        if (page) queryParams.append('page', page);
-        if (pageSize) queryParams.append('page_size', pageSize);
-        if (search) queryParams.append('search', search);
+
+        if (typeof compIdOrParams === 'object' && compIdOrParams !== null) {
+            const { companyId, page: p, pageSize: ps, filters = {} } = compIdOrParams;
+            if (companyId) queryParams.append('company_id', companyId);
+            if (p) queryParams.append('page', p);
+            if (ps) queryParams.append('page_size', ps);
+
+            if (typeof filters === 'object' && filters !== null) {
+                Object.entries(filters).forEach(([key, val]) => {
+                    if (val !== undefined && val !== null && val !== '') {
+                        queryParams.append(key, val);
+                    }
+                });
+            }
+        } else {
+            if (compIdOrParams) queryParams.append('company_id', compIdOrParams);
+            if (page) queryParams.append('page', page);
+            if (pageSize) queryParams.append('page_size', pageSize);
+            if (search) queryParams.append('search', search);
+        }
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-types/fetch-project-types/?${queryParams.toString()}`,
