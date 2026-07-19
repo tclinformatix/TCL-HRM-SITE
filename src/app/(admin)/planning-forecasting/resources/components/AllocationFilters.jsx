@@ -56,23 +56,23 @@ const AllocationFilters = ({
         </Col>
         <Col xs={12} sm={6} md={4} lg className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2 small fw-semibold">From</Form.Label>
+            <Form.Label className="mb-1 small fw-semibold">From</Form.Label>
             <Form.Control
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>
         <Col xs={12} sm={6} md={4} lg className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2 small fw-semibold">To</Form.Label>
+            <Form.Label className="mb-1 small fw-semibold">To</Form.Label>
             <Form.Control
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>

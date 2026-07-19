@@ -824,8 +824,8 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Form.Label>Date From</Form.Label>
                   <Form.Control
                     type="date"
-                    className="form-control-sm"
-                    style={{ height: 38 }}
+                    className="form-control-sm rounded"
+                    style={{ height: 42 }}
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
                     disabled={!company}
@@ -837,8 +837,8 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Form.Label>Date To</Form.Label>
                   <Form.Control
                     type="date"
-                    className="form-control-sm"
-                    style={{ height: 38 }}
+                    className="form-control-sm rounded"
+                    style={{ height: 42 }}
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
                     disabled={!company}

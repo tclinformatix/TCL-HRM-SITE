@@ -160,26 +160,26 @@ function AssetAssignmentFilters({
 
         <Col xs={12} sm={6} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Assigned From</Form.Label>
+            <Form.Label className="mb-1">Assigned From</Form.Label>
             <Form.Control
               type="date"
               value={assignedFrom || ''}
               onChange={(e) => onAssignedFromChange?.(e.target.value)}
               disabled={disabled || !company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>
 
         <Col xs={12} sm={6} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Assigned To</Form.Label>
+            <Form.Label className="mb-1">Assigned To</Form.Label>
             <Form.Control
               type="date"
               value={assignedTo || ''}
               onChange={(e) => onAssignedToChange?.(e.target.value)}
               disabled={disabled || !company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>
