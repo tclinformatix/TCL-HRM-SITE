@@ -4,11 +4,10 @@ import formatDateText from "@/utils/formatDateText";
 
 export const useProjectSignatoryTableConfig = ({
     can,
-    openView,
-    openEdit,
-    setSelectedLayer,
-    setShowDelete,
-    setShowRecordHistory,
+    onView,
+    onEdit,
+    onDelete,
+    onHistory,
 }) => {
     const columns = useMemo(() => [
         {
@@ -110,7 +109,7 @@ export const useProjectSignatoryTableConfig = ({
             icon: "solar:eye-broken",
             variant: "soft-info",
             visible: can.view,
-            onClick: openView,
+            onClick: onView,
         },
         {
             key: "edit",
@@ -118,7 +117,7 @@ export const useProjectSignatoryTableConfig = ({
             icon: "solar:pen-2-broken",
             variant: "soft-warning",
             visible: can.update,
-            onClick: openEdit,
+            onClick: onEdit,
         },
         {
             key: "delete",
@@ -126,10 +125,7 @@ export const useProjectSignatoryTableConfig = ({
             icon: "solar:trash-bin-trash-broken",
             variant: "soft-danger",
             visible: can.delete,
-            onClick: (record) => {
-                setSelectedLayer(record);
-                setShowDelete(true);
-            },
+            onClick: onDelete,
         },
         {
             key: "history",
@@ -137,12 +133,9 @@ export const useProjectSignatoryTableConfig = ({
             icon: "solar:history-broken",
             variant: "soft-secondary",
             visible: can.auditView,
-            onClick: (record) => {
-                setSelectedLayer(record);
-                setShowRecordHistory(true);
-            },
+            onClick: onHistory,
         },
-    ], [can, openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
+    ], [can, onView, onEdit, onDelete, onHistory]);
 
     return {
         columns,
