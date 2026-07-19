@@ -151,15 +151,13 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
             <div className="mt-3 pt-2.5 border-top">
               {hasDescription && (
                 <div className="alert alert-light py-2 px-3 mb-2 border fs-13">
-                  <IconifyIcon icon="solar:document-text-bold" className="me-2 text-primary" />
                   {record.description}
                 </div>
               )}
 
               {hasChanges && (
                 <>
-                  <div className="small text-muted fw-semibold mb-2 d-flex align-items-center gap-1 fs-12">
-                    <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-14" />
+                  <div className="small text-muted fw-semibold mb-2 fs-12">
                     Recorded Field Changes ({record.changes_made.length}):
                   </div>
                   <ChangesTable changes={record.changes_made} />

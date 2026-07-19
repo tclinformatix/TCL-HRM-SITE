@@ -246,8 +246,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
             <div className="d-flex align-items-center gap-3">
               <div>
                 <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Target Entity</small>
-                <span className="fw-bold text-dark fs-15 d-flex align-items-center gap-1.5">
-                  <IconifyIcon icon="solar:document-text-bold" className="text-primary" />
+                <span className="fw-bold text-dark fs-15">
                   {filteredHistoryData.model_name || 'Records'}
                 </span>
               </div>
@@ -255,7 +254,6 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
               <div className="border-start ps-3 ms-1">
                 <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Total Changes</small>
                 <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-bold py-1 px-2.5">
-                  <IconifyIcon icon="solar:database-bold" className="me-1" />
                   {filteredHistoryData.total_changes || 0}
                 </span>
               </div>
@@ -263,7 +261,6 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
               <div className="border-start ps-3 ms-1">
                 <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Instances Affected</small>
                 <span className="badge bg-info-subtle text-info border border-info-subtle fs-13 fw-bold py-1 px-2.5">
-                  <IconifyIcon icon="solar:layers-minimalistic-bold" className="me-1" />
                   {filteredHistoryData.total_instances_affected || 0}
                 </span>
               </div>
