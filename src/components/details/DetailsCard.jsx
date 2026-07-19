@@ -79,6 +79,7 @@ export const DetailsFormField = ({
  */
 const DetailsCard = ({
   title,
+  titleTrailing,
   isEditing,
   children,
   editContent,
@@ -92,8 +93,9 @@ const DetailsCard = ({
 
   return (
     <Card className={cardClass}>
-      <CardHeader className="py-2 border-bottom">
+      <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between gap-2">
         <h6 className="mb-0">{title}</h6>
+        {titleTrailing && <div>{titleTrailing}</div>}
       </CardHeader>
       <CardBody className="p-3">
         {isEditing ? (

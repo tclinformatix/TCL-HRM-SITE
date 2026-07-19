@@ -25,6 +25,10 @@
   text-underline-offset: 2px;
 }
 
+.requisition-not-raised-for-po > td:first-child {
+  box-shadow: inset 4px 0 0 var(--bs-primary);
+}
+
 // Support generic utility class
 tr:hover .row-hover-underline,
 .row-hover-underline:hover {

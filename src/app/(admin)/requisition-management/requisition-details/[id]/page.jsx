@@ -451,12 +451,7 @@ const RequisitionDetailsPage = () => {
                 actions={['submit', 'reopen', 'export', 'edit', 'delete', 'history']}
                 exportPdfInNewTab
                 title={
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="font-monospace">{requisition?.requisition_no}</span>
-                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
-                      {requisition?.priority_display}
-                    </Badge>
-                  </div>
+                  <span className="font-monospace">{requisition?.requisition_no}</span>
                 }
                 onBack={() => {
                   const issueId = searchParams.get('issueId')
@@ -480,7 +475,15 @@ const RequisitionDetailsPage = () => {
             </Col>
 
             <Col xs={12}>
-              <DetailsCard title="Overview">
+              <DetailsCard title="Overview" titleTrailing={
+                <span className="d-flex align-items-center gap-1">
+                  <span className="text-muted fs-12">Priority:</span>
+                  <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
+                    {requisition?.priority_display}
+                  </Badge>
+                </span>
+                
+              }>
                 <DetailsField label="Project">
                   {requisition.project_code ? (
                     <Link
