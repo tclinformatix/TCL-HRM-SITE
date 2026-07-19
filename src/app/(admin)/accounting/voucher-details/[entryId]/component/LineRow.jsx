@@ -15,7 +15,7 @@ import { voucherLineApi } from '../../../voucher-management/utils/voucherApi'
  * Enter key submits in edit/new mode (Shift+Enter on textarea inserts a newline).
  */
 
-const VoucherLineDropdown = ({
+export const VoucherLineDropdown = ({
   compId,
   coaEntityId = null,
   type, // 'account' or 'cost_center'
@@ -59,7 +59,7 @@ const VoucherLineDropdown = ({
         if (coaEntityId != null) {
           params.coa_entity_id = coaEntityId
         }
-        
+
         if (type === 'account') {
           params.account_search = query
         } else {

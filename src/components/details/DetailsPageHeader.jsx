@@ -74,20 +74,20 @@ const DetailsPageHeader = ({
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
   const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
-  
+
   const resolvedTitle = title || recordName || ''
   const resolvedSubTitle = subTitle || record?.code || record?.subTitle || record?.symbol || ''
   const resolvedCanUpdate = canUpdate !== undefined ? canUpdate : undefined
   const resolvedCanDelete = canDelete !== undefined ? canDelete : undefined
   const resolvedCanHistory = canHistory || can?.auditView || false
   const resolvedDeleteItemName = deleteItemName || recordName || ''
-  
+
   const resolvedHistoryModelName = historyModelName || 
     (modelName ? `${modelName}: ${recordName}` : '')
-    
+
   const resolvedDeleteTitle = deleteTitle !== 'Confirm Deletion' ? deleteTitle : 
     (modelName ? `Delete ${modelName}` : 'Confirm Deletion')
-    
+
   const resolvedDeleteMessage = deleteMessage !== 'Are you sure you want to delete this item?' ? deleteMessage :
     (modelName ? `Are you sure you want to permanently delete this ${modelName.toLowerCase()}?` : 'Are you sure you want to delete this item?')
 
@@ -130,7 +130,12 @@ const DetailsPageHeader = ({
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
             {/* Left section: Back navigation & Title area */}
             <div className="d-flex align-items-center gap-3 flex-nowrap">
-              {onBack !== false && <BackButton fallbackUrl={fallbackUrl} />}
+              {onBack !== false && (
+                <BackButton
+                  fallbackUrl={fallbackUrl}
+                  onClick={typeof onBack === 'function' ? onBack : undefined}
+                />
+              )}
               <div>
                 <div className="d-flex align-items-center gap-2">
                   <h5 className="mb-0">{displayTitle}</h5>
@@ -138,13 +143,13 @@ const DetailsPageHeader = ({
                     <StatusBadge value={recordStatus} status_display={record?.status_display} />
                   )}
                 </div>
-                
+
                 {resolvedSubTitle && (
-                    <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                  <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
                       {resolvedSubTitle && (
                         <small className="text-muted font-monospace">{resolvedSubTitle}</small>
                       )}
-                    </div>
+                  </div>
                   )
                 }
               </div>

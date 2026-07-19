@@ -11,6 +11,10 @@ export const getExportUrl = (source, id) => {
     return `${ERP_BASE_URL}/api/requisition-management/requisitions-export/pdf/?requisition_id=${encodedId}`
   }
 
+  if (source === 'voucher') {
+    return `${ERP_BASE_URL}/api/accounting/journal-entry/${encodedId}/export-journal-entry/`
+  }
+
   return null
 }
 

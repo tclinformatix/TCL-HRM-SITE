@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -22,6 +22,7 @@ import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import SmartTableSection from '@/components/table/SmartTableSection'
 
 const FEATURE_NAME = 'voucher-management'
@@ -70,7 +71,10 @@ const JournalManagementPage = () => {
     {
       companies: [],
       statuses: [],
-      journals: { default: [], deps: [company] },
+      journals: {
+        default: [],
+        deps: [company],
+      },
     },
     {
       companyId: company,
@@ -107,7 +111,11 @@ const JournalManagementPage = () => {
 
   // 4. Fetch Paginated List
   const fetchVouchersList = useCallback(async (companyId, size, pageNum, filters) => {
-    return voucherApi.getAll(companyId, { ...filters, pageNo: pageNum, pageSize: size })
+    return voucherApi.getAll(companyId, {
+      ...filters,
+      pageNo: pageNum,
+      pageSize: size,
+    })
   }, [])
 
   const {
@@ -195,11 +203,14 @@ const JournalManagementPage = () => {
     const selectedRecord = recordActions.selectedRecord
     if (!selectedRecord) return
 
-    const apiCall = { 
-      submit: () => voucherApi.submitJournal(selectedRecord.id), 
-      resubmit: () => voucherApi.resubmit(selectedRecord.id) 
+    const apiCall = {
+      submit: () => voucherApi.submitJournal(selectedRecord.id),
+      resubmit: () => voucherApi.resubmit(selectedRecord.id),
     }[action]
-    const label = { submit: 'posted', resubmit: 'resubmitted' }[action]
+    const label = {
+      submit: 'posted',
+      resubmit: 'resubmitted',
+    }[action]
 
     setSubmitting(true)
     try {
@@ -216,13 +227,14 @@ const JournalManagementPage = () => {
     }
   }, [company, pageNo, pageSize, activeFilters, recordActions, submitModal, resubmitModal, fetchItems])
 
-  const handleExport = async (vou) => {
+  const handleExport = (vou) => {
     if (!vou) return
     setExportingId(vou.id)
     try {
-      const blob = await voucherApi.getExport(vou.id)
-      const url = window.URL.createObjectURL(blob)
-      window.open(url, '_blank')
+      openPdfPreview({
+        source: voucherApi.pdfPreviewSource,
+        id: vou.id,
+      })
       showToast('Voucher report opened in a new tab.', 'success')
     } catch (error) {
       showToast(error?.message || 'Failed to export voucher', 'danger')
@@ -296,7 +308,12 @@ const JournalManagementPage = () => {
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
               pageSize={pageSize}
-              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+              onPageSizeChange={(size) =>
+                patchUrl({
+                  page_size: String(size),
+                  page: '1',
+                })
+              }
               onRowClick={(r) => handleRecordClick(r.id, company)}
               rowClassName="entity-list-row cursor-pointer"
               emptyText="No Voucher Entries Found."

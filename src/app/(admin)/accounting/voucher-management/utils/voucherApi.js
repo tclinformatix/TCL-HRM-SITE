@@ -69,6 +69,8 @@ export const voucherUtilsApi = {
 // ============================ voucher management ====================================
 
 export const voucherApi = {
+  pdfPreviewSource: 'voucher',
+
   /**
    * Fetch a paginated list of voucher management.
    */
@@ -189,10 +191,17 @@ export const voucherApi = {
    * Reverse a voucher management.
    */
   reverse: async (id, data) => {
+    const payload =
+      typeof data === 'string'
+        ? {
+            reversal_date: new Date().toLocaleDateString('en-CA'),
+            reason: data,
+          }
+        : data
     const response = await fetch(`${API_BASE_URL}/api/accounting/journal-entry/${id}/reverse-journal-entry/`, {
       method: 'PATCH',
       headers: getHeaders(),
-      body: JSON.stringify(data),
+      body: JSON.stringify(payload),
     })
     return handleApiError(response)
   },
@@ -282,7 +291,10 @@ export const voucherLineApi = {
    * Fetch journal-line lookups for a company.
    */
   getUtils: async (compId, params = {}) => {
-    const queryParams = new URLSearchParams({ company_id: compId, ...params })
+    const queryParams = new URLSearchParams({
+      company_id: compId,
+      ...params,
+    })
     const respo = await fetch(
       `${API_BASE_URL}/api/accounting/accounting-utils/journal-lines/utils/?${queryParams.toString()}`,
       {
