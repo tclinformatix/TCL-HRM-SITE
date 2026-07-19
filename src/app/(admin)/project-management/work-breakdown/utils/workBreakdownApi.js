@@ -27,22 +27,51 @@ const handleApiError = async (response) => {
 };
 
 export const workBreakdownApi = {
-    getUtils: async (companyId = null) => {
+    getUtils: async (params = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
+        if (typeof params === 'object' && params !== null) {
+            Object.entries(params).forEach(([key, value]) => {
+                if (value !== undefined && value !== null && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+        } else if (params) {
+            queryParams.append('company_id', params);
+        }
 
-        const url = `${API_BASE_URL}/api/project-management/work-breakdowns/utils/?${queryParams.toString()}`;
+        const queryString = queryParams.toString();
+        const url = `${API_BASE_URL}/api/project-management/work-breakdowns/utils/${queryString ? `?${queryString}` : ''}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
 
     get: async (companyId, page = 1, pageSize = 10, search = '', workTypeId = '') => {
+        let paramsObj = {};
+        if (typeof companyId === 'object' && companyId !== null) {
+            paramsObj = companyId;
+        } else {
+            paramsObj = {
+                company_id: companyId,
+                page,
+                page_size: pageSize,
+                search,
+                work_type_id: workTypeId,
+            };
+        }
+
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (page) queryParams.append('page', page);
-        if (pageSize) queryParams.append('page_size', pageSize);
-        if (search) queryParams.append('search', search);
-        if (workTypeId) queryParams.append('work_type_id', workTypeId);
+        Object.entries(paramsObj).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                let k = key;
+                if (key === 'companyId') k = 'company_id';
+                else if (key === 'pageSize') k = 'page_size';
+                else if (key === 'workTypeId') k = 'work_type_id';
+                queryParams.append(k, value);
+                if (k === 'work_type_id' && !queryParams.has('work_type')) {
+                    queryParams.append('work_type', value);
+                }
+            }
+        });
 
         const url = `${API_BASE_URL}/api/project-management/work-breakdowns/fetch-work-breakdowns/?${queryParams.toString()}`;
         const response = await fetch(url, { headers: getHeaders() });
