@@ -14,7 +14,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import WorkModal from './WorkModal';
+import CreateWorkModal from '../modals/CreateWorkModal';
+import EditWorkModal from '../modals/EditWorkModal';
 import { useModal } from '@/hooks/useModalView';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
@@ -189,7 +190,7 @@ const WorksSection = ({
 
     // ── Save (create / edit) ──────────────────────────────────────────────────
     const handleSaveWork = useCallback(
-        async ({ payload }) => {
+        async (payload) => {
             setSubmitting(true);
             try {
                 if (modalMode === 'create') {
@@ -371,16 +372,24 @@ const WorksSection = ({
                 showSerial={true}
             />
 
-            {/* ── Modals ───────────────────────────────────────── */}
-            <WorkModal
-                show={workModal.open}
-                mode={modalMode}
+            <CreateWorkModal
+                show={workModal.open && modalMode === 'create'}
+                projectCode={projectCode}
+                projectName={projectName}
+                companyId={companyId}
+                onHide={closeWorkModal}
+                onSubmit={handleSaveWork}
+                submitting={submitting}
+            />
+
+            <EditWorkModal
+                show={workModal.open && modalMode === 'edit'}
                 work={selectedWork}
                 projectCode={projectCode}
                 projectName={projectName}
                 companyId={companyId}
                 onHide={closeWorkModal}
-                onSave={handleSaveWork}
+                onSubmit={handleSaveWork}
                 submitting={submitting}
             />
 
