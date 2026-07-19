@@ -1,16 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
 import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
 import { useModulePermissions } from "@/hooks/useModulePermissions";
-import useModuleUtils from "@/hooks/useModuleUtils";
-import useModuleFilters from "@/hooks/useModuleFilters";
+import useCompanyFilter from "@/hooks/useCompanyFilter";
+import useDependencyDropdowns from "@/hooks/useDependencyDropdowns";
 import useFetchList from "@/hooks/useFetchList";
 import { useRecordActions, ModuleActionModals } from "@/hooks/useRecordActions";
-import useOpt from "@/hooks/useOpt";
 import { showToast } from "@/utils/toast";
 
 import { signatoryEngineApi } from "./utils/signatoryEngineApi";
@@ -30,62 +29,57 @@ const SignatoryEngine = () => {
         "view", "create", "update", "delete", "audit-view", "audit-view-model"
     ]);
 
-    // 2. Utils Loader
-    const [company, setCompany] = useState("");
-
-    const fetchSignatoryUtils = useCallback(async () => {
-        return signatoryEngineApi.getUtils();
-    }, []);
-
+    // 2. Global Company Context
     const {
-        initLoading,
-        companies = [],
-        contents = [],
-    } = useModuleUtils(
-        fetchSignatoryUtils,
-        {
-            companies: [],
-            contents: [],
-        },
-        {
-            companyId: company,
-            setCompanyId: setCompany,
-            urlKey: "company",
-            errorMessage: "Failed to load signatory options",
-        }
-    );
+        companies,
+        companyId: company,
+        loading: initLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(() => signatoryEngineApi.getUtils({ static: "true" }).then((r) => r.companies || []));
 
-    const companyOptions = useOpt(companies, "id", "company_name");
-    const contentOptions = useOpt(contents, "id", "display_name");
-
-    // 3. Filters setup
+    // 3. Cascading Dropdowns & URL Sync
     const {
-        pageNo,
-        pageSize,
-        searchText,
-        setSearchText,
-        patchUrl,
-        activeFilters,
+        appliedFilters,
+        fields,
         handleFilterChange,
         handleClearFilters,
-        handleCompanyChange,
-    } = useModuleFilters({
-        selectedCompany: company,
-        setSelectedCompany: setCompany,
-        filterKeys: ["content_type"],
-        defaultPageSize: 20,
-        urlCompanyKey: "company",
-    });
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
+    } = useDependencyDropdowns(
+        signatoryEngineApi.getUtils,
+        {
+            company: {
+                value: company,
+                queryParamKey: "company_id",
+            },
+            content_type: {
+                dependsOn: "company",
+                apiKey: "content_type",
+                responseKey: "content_type",
+                queryParamKey: "task_content_type",
+                valueKey: "id",
+                labelKey: "model",
+                pageParam: "content_type_page",
+                label: "Task Type",
+            },
+        },
+        { defaultPageSize: 20 }
+    );
 
     // 4. Fetch Paginated List
-    const fetchEngineList = useCallback(async (companyId, size, pageNum, filters) => {
+    const fetchEngineList = useCallback(async ({ companyId, page, pageSize, search, task_content_type }) => {
         return signatoryEngineApi.getData(
             companyId,
             null,
-            size,
-            pageNum,
-            filters.search || undefined,
-            filters.content_type || undefined
+            pageSize,
+            page,
+            search || undefined,
+            task_content_type || undefined
         );
     }, []);
 
@@ -97,14 +91,14 @@ const SignatoryEngine = () => {
         setApiError,
         fetchList: fetchItems,
     } = useFetchList(fetchEngineList, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: activeFilters,
+        passAsObject: true,
+        autoFetch: !initLoading && !!company,
         errorMessage: "Failed to fetch signatory engine records.",
     });
-
-    useEffect(() => {
-        if (company && !initLoading) {
-            fetchItems(company, pageNo, pageSize, activeFilters);
-        }
-    }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading]);
 
     // Modals & Record Actions Setup
     const [submitting, setSubmitting] = useState(false);
@@ -140,7 +134,7 @@ const SignatoryEngine = () => {
             if (res && res.id) {
                 router.push(`/erp-signatory/erp-signatory-engine/${res.id}?company=${company}`);
             } else {
-                fetchItems(company, company ? pageNo : 1, pageSize, activeFilters);
+                fetchItems(company, pageNo, pageSize, activeFilters);
             }
         } catch (error) {
             showToast(`Failed to save signatory engine: ${error.message}`, "danger");
@@ -161,16 +155,17 @@ const SignatoryEngine = () => {
                 <PageTitle title="Signatory Engine" />
 
                 <SignatoryEngineFilters
-                    companies={companyOptions}
-                    companyFilter={company}
+                    companyOptions={companies}
+                    company={company}
                     onCompanyChange={handleCompanyChange}
-                    contents={contentOptions}
-                    contentFilter={activeFilters.content_type || ""}
-                    onContentChange={(val) => handleFilterChange("content_type", val)}
+                    fields={fields}
+                    onFilterChange={handleFilterChange}
+                    onResetFilters={handleClearFilters}
+                    activeFilterCount={activeFilterCount}
+                    appliedFilters={appliedFilters}
                     can={can}
                     onCreateClick={createModal.show}
                     onAuditHistoryClick={recordActions.modelHistoryModal.show}
-                    clearFilters={handleClearFilters}
                 />
 
                 <SmartTableSection
@@ -206,8 +201,6 @@ const SignatoryEngine = () => {
                     onHide={createModal.hide}
                     onSubmit={handleSave}
                     submitting={submitting}
-                    companies={companies}
-                    contents={contents}
                     preselectedCompanyId={company}
                 />
 
