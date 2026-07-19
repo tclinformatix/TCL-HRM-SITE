@@ -1,0 +1,39 @@
+import React from 'react'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+
+/**
+ * CompanyFilter is a global form field component designed to sit directly inside filter panels/containers.
+ * It is non-clearable by default to enforce an active company context.
+ */
+const CompanyFilter = ({
+  options = [],
+  value = '',
+  onChange,
+  disabled = false,
+  required = true,
+  isClearable = false,
+  label = 'Company',
+  placeholder = 'Select Company',
+  className = 'h-100 w-100 d-flex flex-column',
+  truncateLength = 30,
+  ...rest
+}) => {
+  return (
+    <UniversalSearchableDropdown
+      className={className}
+      options={options}
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      label={label}
+      showIcon={false}
+      required={required}
+      disabled={disabled}
+      isClearable={isClearable}
+      truncateLength={truncateLength}
+      {...rest}
+    />
+  )
+}
+
+export default CompanyFilter

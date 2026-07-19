@@ -135,8 +135,8 @@ label: s
         setPortfolios(
           t4.portfolios.map((p) => ({
             portfolio: {
-            id: p.portfolio_id,
-            name: p.name 
+              id: p.portfolio_id,
+              name: p.name,
             },
             health: p.health,
             rag: p.rag,
@@ -180,10 +180,10 @@ label: s
   // KPIs aggregation
   const kpis = useMemo(() => {
     const agg = {
-    green: 0,
-    amber: 0,
-    red: 0,
-    unknown: 0 
+      green: 0,
+      amber: 0,
+      red: 0,
+      unknown: 0,
     }
     portfolios.forEach(({ rag }) => {
       if (rag) ['green', 'amber', 'red', 'unknown'].forEach((k) => (agg[k] += rag[k] || 0))
@@ -213,7 +213,7 @@ label: s
       >
         <PageTitle title="Portfolio Cockpit" />
 
-        {/* Global Standard FilterContainer Component */}
+        {/* Global Standard FilterContainer Component with Embedded CompanyFilter */}
         <CockpitFilters
           companyOptions={companyOptions}
           company={company}
