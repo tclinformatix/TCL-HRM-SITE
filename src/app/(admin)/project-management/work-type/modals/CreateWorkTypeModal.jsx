@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 
 const CreateWorkTypeModal = ({
     show,
@@ -59,17 +59,12 @@ const CreateWorkTypeModal = ({
         >
             <Row className="g-3">
                 <Col md={12}>
-                    <UniversalSearchableDropdown
-                        label="Company"
-                        required
-                        options={companies.map((c) => ({
-                            value: c.id,
-                            label: c.company_name,
-                        }))}
+                    <CompanyFilter
+                        options={companies}
                         value={formData.company}
                         onChange={(e) => handleChange('company', e.target.value)}
-                        placeholder="Select Company"
-                        showIcon={false}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
 
