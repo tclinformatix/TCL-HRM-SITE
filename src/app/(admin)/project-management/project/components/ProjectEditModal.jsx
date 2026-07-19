@@ -26,9 +26,8 @@ const ProjectEditModal = ({
         manager: '',
     });
 
-    const companyId = project?.company?.id || project?.company || '';
+    const companyId = project?.project_type?.company?.id || project?.company?.id || project?.company || '';
     const projectTypeName = project?.project_type_name || project?.project_type?.type_name || '';
-    const companyName = project?.company?.company_name || '';
 
     const {
         options: dropdownOptions,
@@ -115,25 +114,6 @@ const ProjectEditModal = ({
             submitDisabled={!formData.project_name.trim()}
         >
             <Row className="g-3">
-                {/* Company (disabled) */}
-                <Col md={6}>
-                    <Form.Group>
-                        <Form.Label className="fw-medium text-dark">Company</Form.Label>
-                        <div
-                            className="p-2 px-3 rounded d-flex align-items-center"
-                            style={{
-                                minHeight: '38px',
-                                backgroundColor: 'var(--bs-tertiary-bg, #f1f5f9)',
-                                cursor: 'not-allowed',
-                            }}
-                        >
-                            <span className="fw-semibold text-dark">
-                                {companyName || '—'}
-                            </span>
-                        </div>
-                    </Form.Group>
-                </Col>
-
                 {/* Project Type (disabled) */}
                 <Col md={6}>
                     <Form.Group>

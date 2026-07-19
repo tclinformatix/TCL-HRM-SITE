@@ -97,10 +97,7 @@ export const useProjectTableConfig = ({
                 label: 'Project Works',
                 onClick: onView,
             },
-            // {
-            //     key: 'edit',
-            //     onClick: onEdit,
-            // },
+
             {
                 key: 'delete',
                 onClick: onDelete,
