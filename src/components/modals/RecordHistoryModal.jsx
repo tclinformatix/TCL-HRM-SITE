@@ -1,159 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { Alert, Spinner, Badge, Collapse, Button } from 'react-bootstrap'
+import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatTime from '@/utils/formatTime'
-import formatDateText from '@/utils/formatDateText'
-import ChangesTable from './ChangesTable'
-
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-const ACTION_CONFIG = {
-  CREATE: {
-    variant: 'success',
-    subtleBg: 'bg-success-subtle',
-    textColor: 'text-success',
-    borderColor: 'border-success-subtle',
-    icon: 'solar:add-circle-bold',
-    label: 'Create',
-  },
-  UPDATE: {
-    variant: 'primary',
-    subtleBg: 'bg-primary-subtle',
-    textColor: 'text-primary',
-    borderColor: 'border-primary-subtle',
-    icon: 'solar:pen-2-bold',
-    label: 'Update',
-  },
-  DELETE: {
-    variant: 'danger',
-    subtleBg: 'bg-danger-subtle',
-    textColor: 'text-danger',
-    borderColor: 'border-danger-subtle',
-    icon: 'solar:trash-bin-minimalistic-bold',
-    label: 'Delete',
-  },
-}
-
-const getActionConfig = (action) =>
-  ACTION_CONFIG[action?.toUpperCase()] ?? {
-    variant: 'secondary',
-    subtleBg: 'bg-secondary-subtle',
-    textColor: 'text-secondary',
-    borderColor: 'border-secondary-subtle',
-    icon: 'solar:history-bold',
-    label: action || 'Action',
-  }
-
-const formatTimestamp = (ts) => {
-  if (!ts) return '—'
-  return `${formatDateText(ts)} ${formatTime(ts)}`
-}
-
-const HistoryRecord = ({ record, isExpanded, onToggle, fallbackIp }) => {
-  const config = getActionConfig(record.action || record.action_type)
-  const hasChanges = record.changes_made && record.changes_made.length > 0
-  const ipAddress = record.ip_address || fallbackIp
-
-  return (
-    <div className="card border-0 shadow-sm rounded-3 p-3 mb-2 bg-white transition-all hover-shadow">
-      {/* ── Header Row: Action Badge + Summary + Chevron ── */}
-      <div
-        className="d-flex justify-content-between align-items-start flex-wrap gap-2 cursor-pointer user-select-none"
-        onClick={onToggle}>
-        <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
-          <IconifyIcon
-            icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-            className="text-muted fs-14 me-1"
-          />
-
-          <Badge
-            bg={config.variant}
-            className="d-inline-flex align-items-center justify-content-center gap-1 px-2.5 py-1 fs-12 fw-bold text-uppercase rounded-2 lh-1">
-            <IconifyIcon icon={config.icon} className="fs-13" />
-            {record.action_type || config.label}
-          </Badge>
-
-          <span className="fw-bold text-dark fs-14 me-auto line-clamp-1">
-            {record.summary || record.description || record.object_display}
-          </span>
-        </div>
-
-        <div className="d-flex align-items-center gap-2">
-          {(hasChanges || record.changes_count > 0) && (
-            <Badge bg="light" text="dark" className="border text-muted font-normal py-1 px-2 fs-11">
-              <IconifyIcon icon="solar:pen-new-square-bold" className="me-1 text-primary" />
-              {record.changes_count || record.changes_made?.length || 0} change
-              {(record.changes_count || record.changes_made?.length) !== 1 ? 's' : ''}
-            </Badge>
-          )}
-
-          <small className="text-muted d-inline-flex align-items-center gap-1 bg-light px-2 py-1 rounded border fs-12 text-nowrap">
-            <IconifyIcon icon="solar:clock-circle-bold" className="text-secondary" />
-            {formatTimestamp(record.timestamp || record.time)}
-          </small>
-        </div>
-      </div>
-
-      {/* ── Metadata Badge Pills ── */}
-      <div className="d-flex flex-wrap align-items-center gap-2 mt-2 pt-1">
-        {record.performed_by && (
-          <span className="badge bg-light text-dark border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
-            <IconifyIcon icon="solar:user-bold" className="text-primary fs-13 me-1 d-inline-block align-middle" />
-            <span className="text-muted me-1 align-middle">Performed by:</span>
-            <strong className="text-dark align-middle">{record.performed_by}</strong>
-          </span>
-        )}
-
-        {record.user_type && (
-          <span className="badge bg-light text-dark border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
-            <IconifyIcon icon="solar:shield-user-bold" className="text-info fs-13 me-1 d-inline-block align-middle" />
-            <span className="text-muted me-1 align-middle">User Type:</span>
-            <strong className="text-dark align-middle">{record.user_type}</strong>
-          </span>
-        )}
-
-        {ipAddress && (
-          <span className="badge bg-light text-dark border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
-            <IconifyIcon icon="solar:global-bold" className="text-secondary fs-13 me-1 d-inline-block align-middle" />
-            <span className="text-muted me-1 align-middle">IP Address:</span>
-            <strong className="font-monospace text-dark align-middle">{ipAddress}</strong>
-          </span>
-        )}
-      </div>
-
-      {/* ── Collapsible Changes Body ── */}
-      <Collapse in={isExpanded}>
-        <div>
-          <div className="mt-3 pt-2.5 border-top">
-            {record.description && record.description !== record.summary && (
-              <Alert variant="light" className="py-2 px-3 mb-2 border fs-13">
-                <IconifyIcon icon="solar:document-text-bold" className="me-2 text-primary" />
-                {record.description}
-              </Alert>
-            )}
-
-            {hasChanges ? (
-              <>
-                <div className="small text-muted fw-semibold mb-2 d-flex align-items-center gap-1 fs-12">
-                  <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-14" />
-                  Recorded Field Changes ({record.changes_made.length}):
-                </div>
-                <ChangesTable changes={record.changes_made} />
-              </>
-            ) : (
-              (!record.description || record.description === record.summary) && (
-                <div className="text-muted fs-12 fst-italic py-1">No detailed field changes recorded.</div>
-              )
-            )}
-          </div>
-        </div>
-      </Collapse>
-    </div>
-  )
-}
-
-// ─── Main Modal ──────────────────────────────────────────────────────────────
+import HistoryRecordCard from './history/HistoryRecordCard'
 
 const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const [historyData, setHistoryData] = useState(null)
@@ -358,7 +207,7 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
         </Alert>
       )}
 
-      {/* ── History List ── */}
+      {/* ── History List using Shared HistoryRecordCard ── */}
       {!loading && !error && (
         <>
           {records.length === 0 ? (
@@ -367,11 +216,11 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
               No history records found for this entry.
             </Alert>
           ) : (
-            <div>
+            <div className="ps-2 pe-1 py-1">
               {records.map((record, idx) => {
                 const recordKey = record.id || record.timestamp || idx
                 return (
-                  <HistoryRecord
+                  <HistoryRecordCard
                     key={recordKey}
                     record={record}
                     isExpanded={expandedIds.has(recordKey)}
