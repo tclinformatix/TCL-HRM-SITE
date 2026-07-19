@@ -144,9 +144,9 @@ const CreateLayerModal = ({
             />
           )}
 
-          <InfoAlert className="mt-3 mb-0">
+          {/* <InfoAlert className="mt-3 mb-0">
             <small>Layers are numbered sequentially — Layer 1 approves first, then Layer 2, and so on.</small>
-          </InfoAlert>
+          </InfoAlert> */}
         </Form>
       </Modal.Body>
 
