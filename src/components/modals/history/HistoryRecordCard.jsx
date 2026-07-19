@@ -55,19 +55,22 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
 
   const config = getActionConfig(record.action || record.action_type)
   const hasChanges = record.changes_made && record.changes_made.length > 0
+  const summaryText = record.summary || record.description || record.object_display
+  const hasDescription = record.description && record.description !== summaryText
+  const hasCollapsibleContent = hasChanges || hasDescription
+
   const ipAddress = record.ip_address || fallbackIp
   const timestamp = record.time || record.timestamp
-  const summaryText = record.summary || record.description || record.object_display
   const actionLabel = record.action_display || record.action_type || config.label
 
   return (
     <div className="card border-0 shadow-sm rounded-3 p-3 mb-2 bg-white transition-all hover-shadow">
       {/* Header Row: Action Badge + Main Summary + Time */}
       <div
-        className={`d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2 ${onToggle ? 'cursor-pointer user-select-none' : ''}`}
-        onClick={onToggle ? handleToggle : undefined}>
+        className={`d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2 ${hasCollapsibleContent && onToggle ? 'cursor-pointer user-select-none' : ''}`}
+        onClick={hasCollapsibleContent && onToggle ? handleToggle : undefined}>
         <div className="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
-          {onToggle && (
+          {hasCollapsibleContent && onToggle && (
             <IconifyIcon
               icon={showChanges ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
               className="text-muted fs-14 me-1"
@@ -142,32 +145,30 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
       </div>
 
       {/* Field Changes Table */}
-      <Collapse in={showChanges}>
-        <div>
-          <div className="mt-3 pt-2.5 border-top">
-            {record.description && record.description !== summaryText && (
-              <div className="alert alert-light py-2 px-3 mb-2 border fs-13">
-                <IconifyIcon icon="solar:document-text-bold" className="me-2 text-primary" />
-                {record.description}
-              </div>
-            )}
-
-            {hasChanges ? (
-              <>
-                <div className="small text-muted fw-semibold mb-2 d-flex align-items-center gap-1 fs-12">
-                  <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-14" />
-                  Recorded Field Changes ({record.changes_made.length}):
+      {hasCollapsibleContent && (
+        <Collapse in={showChanges}>
+          <div>
+            <div className="mt-3 pt-2.5 border-top">
+              {hasDescription && (
+                <div className="alert alert-light py-2 px-3 mb-2 border fs-13">
+                  <IconifyIcon icon="solar:document-text-bold" className="me-2 text-primary" />
+                  {record.description}
                 </div>
-                <ChangesTable changes={record.changes_made} />
-              </>
-            ) : (
-              (!record.description || record.description === summaryText) && (
-                <div className="text-muted fs-12 fst-italic py-1">No detailed field changes recorded.</div>
-              )
-            )}
+              )}
+
+              {hasChanges && (
+                <>
+                  <div className="small text-muted fw-semibold mb-2 d-flex align-items-center gap-1 fs-12">
+                    <IconifyIcon icon="solar:document-text-bold" className="text-primary fs-14" />
+                    Recorded Field Changes ({record.changes_made.length}):
+                  </div>
+                  <ChangesTable changes={record.changes_made} />
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      </Collapse>
+        </Collapse>
+      )}
     </div>
   )
 }
