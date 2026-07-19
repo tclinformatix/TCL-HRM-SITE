@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 /**
  * CompanyFilter is a global form field component designed to sit directly inside filter panels/containers.
  * It is non-clearable by default to enforce an active company context.
+ * Automatically disabled if there is only 1 (or 0) company to select.
  */
 const CompanyFilter = ({
   options = [],
@@ -18,6 +19,8 @@ const CompanyFilter = ({
   truncateLength = 30,
   ...rest
 }) => {
+  const isFieldDisabled = disabled || options.length <= 1
+
   return (
     <UniversalSearchableDropdown
       className={className}
@@ -28,7 +31,7 @@ const CompanyFilter = ({
       label={label}
       showIcon={false}
       required={required}
-      disabled={disabled}
+      disabled={isFieldDisabled}
       isClearable={isClearable}
       truncateLength={truncateLength}
       {...rest}
