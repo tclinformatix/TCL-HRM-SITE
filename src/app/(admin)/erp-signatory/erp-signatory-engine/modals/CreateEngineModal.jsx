@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import AppModal from "@/components/ui/AppModal";
+import CompanyFilter from "@/components/ui/CompanyFilter";
 import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
 import InfoAlert from "@/components/ui/InfoAlert";
 import useDependencyDropdowns from "@/hooks/useDependencyDropdowns";
