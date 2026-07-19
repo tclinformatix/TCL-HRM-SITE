@@ -61,14 +61,16 @@ export const signatoryLayerApi = {
         return handleApiError(response);
     },
 
-    /**
-     * Get Utils
-     */
-    getUtils: async (company_id) => {
-        let url = `${API_BASE_URL}/api/system-manager/signatory-utils/signatory-layer/`;
-        if (company_id) {
-            url += `?company_id=${company_id}`;
-        }
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        const paramObj = typeof params === "object" && params !== null ? params : { company_id: params };
+        Object.entries(paramObj).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== "") {
+                queryParams.append(key, String(value));
+            }
+        });
+        const queryString = queryParams.toString();
+        const url = `${API_BASE_URL}/api/system-manager/signatory-utils/signatory-layer/${queryString ? `?${queryString}` : ""}`;
         const response = await fetch(url, {
             headers: getHeaders(),
         });

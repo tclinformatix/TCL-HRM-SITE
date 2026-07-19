@@ -18,9 +18,9 @@ import SignatoryLayerFilters from "./components/SignatoryLayerFilters";
 import { useSignatoryLayerTableConfig } from "./hooks/useSignatoryLayerTableConfig";
 import SmartTableSection from "@/components/table/SmartTableSection";
 
-import CreateLayerModal from "./components/CreateLayerModal";
-import EditLayerModal from "./components/EditLayerModal";
-import ViewLayerModal from "./components/ViewLayerModal";
+import CreateLayerModal from "./modals/CreateLayerModal";
+import EditLayerModal from "./modals/EditLayerModal";
+import ViewLayerModal from "./modals/ViewLayerModal";
 import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
 
 const FEATURE_NAME = "erp-signatory-layers";
@@ -47,9 +47,10 @@ const SignatoryLayersPage = () => {
         let employeesList = [];
         if (companyId) {
             try {
-                const detailRes = await signatoryLayerApi.getUtils(companyId);
-                enginesList = detailRes?.engine || [];
-                employeesList = detailRes?.employees || [];
+                const detailRes = await signatoryLayerApi.getUtils({ company_id: companyId, employee: true });
+                enginesList = detailRes?.engine || detailRes?.engines || [];
+                const rawEmp = detailRes?.employees;
+                employeesList = Array.isArray(rawEmp) ? rawEmp : (rawEmp?.results || []);
             } catch (err) {
                 // ignore
             }
@@ -382,12 +383,11 @@ const SignatoryLayersPage = () => {
                 <CreateLayerModal
                     show={showCreate}
                     onHide={() => { setShowCreate(false); resetForm(); }}
+                    companyId={company}
                     selectedCompany={selectedCompany}
                     selectedEngine={selectedEngine}
                     formData={formData}
                     onChange={patchForm}
-                    employees={employees}
-                    loadingEmployees={initLoading}
                     submitting={submitting}
                     onSubmit={handleCreate}
                 />
@@ -395,11 +395,11 @@ const SignatoryLayersPage = () => {
                 <EditLayerModal
                     show={showEdit}
                     onHide={() => { setShowEdit(false); resetForm(); setSelectedLayer(null); }}
+                    companyId={company}
+                    selectedCompany={selectedCompany}
                     layer={selectedLayer}
                     formData={formData}
                     onChange={patchForm}
-                    employees={employees}
-                    loadingEmployees={initLoading}
                     loadingDetail={loadingLayerDetail}
                     submitting={submitting}
                     onSubmit={handleEdit}

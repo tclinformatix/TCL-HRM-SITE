@@ -9,9 +9,9 @@ import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import AppButton from '@/components/ui/AppButton'
 import { signatoryEngineApi } from '../utils/signatoryEngineApi'
 import { signatoryLayerApi } from '../../erp-signatory-layers/utils/signatoryLayerApi'
-import CreateLayerModal from '../../erp-signatory-layers/components/CreateLayerModal'
-import EditLayerModal from '../../erp-signatory-layers/components/EditLayerModal'
-import ViewLayerModal from '../../erp-signatory-layers/components/ViewLayerModal'
+import CreateLayerModal from '../../erp-signatory-layers/modals/CreateLayerModal'
+import EditLayerModal from '../../erp-signatory-layers/modals/EditLayerModal'
+import ViewLayerModal from '../../erp-signatory-layers/modals/ViewLayerModal'
 import { useSignatoryLayerTableConfig } from '../../erp-signatory-layers/hooks/useSignatoryLayerTableConfig'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
@@ -173,8 +173,10 @@ const SignatoryEngineDetailsPage = () => {
     if (!compId) return
     setLoadingEmployees(true)
     try {
-      const res = await signatoryLayerApi.getUtils(compId)
-      setEmployees(res?.employees || [])
+      const res = await signatoryLayerApi.getUtils({ company_id: compId, employee: true })
+      const rawEmp = res?.employees
+      const empList = Array.isArray(rawEmp) ? rawEmp : (rawEmp?.results || [])
+      setEmployees(empList)
     } catch (err) {
       showToast(err.message || 'Failed to load employee list.', 'danger')
     } finally {
@@ -816,14 +818,13 @@ const SignatoryEngineDetailsPage = () => {
             setShowCreateLayer(false)
             resetLayerForm()
           }}
+          companyId={companyId || details?.company || ''}
           selectedCompany={{
             company_name: details?.company_name || '',
           }}
           selectedEngine={details}
           formData={layerFormData}
           onChange={patchLayerForm}
-          employees={employees}
-          loadingEmployees={loadingEmployees}
           submitting={submittingLayer}
           onSubmit={handleCreateLayer}
         />
@@ -835,11 +836,10 @@ const SignatoryEngineDetailsPage = () => {
             resetLayerForm()
             setSelectedLayer(null)
           }}
+          companyId={companyId || details?.company || ''}
           layer={selectedLayer}
           formData={layerFormData}
           onChange={patchLayerForm}
-          employees={employees}
-          loadingEmployees={loadingEmployees}
           loadingDetail={loadingLayerDetail}
           submitting={submittingLayer}
           onSubmit={handleEditLayer}
