@@ -178,22 +178,28 @@ projectWorks: []
                 <Col md={12}>
                     {isProjectFixed ? (
                         <Form.Group>
-                            <Form.Label>Project</Form.Label>
-                            <div className="form-control bg-light d-flex align-items-center gap-2" style={{
- minHeight: '38.2px',
-cursor: 'not-allowed' 
-}}>
-                                {projectCode ? (
+                            <Form.Label className="fw-medium text-dark">Project</Form.Label>
+                            <div
+                                className="p-2 px-3 rounded d-flex align-items-center gap-2"
+                                style={{
+                                    minHeight: '38px',
+                                    backgroundColor: 'var(--bs-tertiary-bg, #f1f5f9)',
+                                    cursor: 'not-allowed',
+                                }}
+                            >
+                                {projectCode && (
                                     <Badge bg="primary" className="bg-opacity-10 text-primary fw-semibold font-monospace px-2 py-1">
                                         {projectCode}
                                     </Badge>
-                                ) : (
-                                    <span className="text-muted">—</span>
                                 )}
                                 {projectCode && projectName && <span className="text-muted">—</span>}
-                                {projectName && <span className="text-dark fw-medium">{projectName}</span>}
+                                {projectName ? (
+                                    <span className="text-dark fw-semibold">{projectName}</span>
+                                ) : (
+                                    !projectCode && <span className="text-muted">—</span>
+                                )}
                             </div>
-                            <Form.Text className="text-muted">Work will be added under this project.</Form.Text>
+                            <Form.Text className="text-muted fs-12">Work will be added under this project.</Form.Text>
                         </Form.Group>
                     ) : (
                         <UniversalSearchableDropdown

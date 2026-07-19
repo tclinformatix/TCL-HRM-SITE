@@ -217,82 +217,103 @@ const ProjectCreateModal = ({
 
                 {/* Project Type */}
                 <Col md={6}>
-                    <Form.Group>
-                        <UniversalSearchableDropdown
-                            options={dropdownOptions.project_type || []}
-                            fetchOptions={dropdownFetchers.project_type}
-                            value={formData.project_type}
-                            onChange={(e, opt) => {
-                                set('project_type', e.target.value);
-                                setInitialLabels(prev => ({
-                                    ...prev,
-                                    project_type: opt ? opt.label : ''
-                                }));
-                            }}
-                            placeholder={!formData.company ? 'Select company first' : 'Select Project Type'}
-                            label="Project Type"
-                            required
-                            disabled={!formData.company || disableProjectType}
-                            showIcon={false}
-                            valueKey="value"
-                            labelKey="label"
-                            initialLabel={initialLabels.project_type || undefined}
-                        />
-
-                        {/* Inline "create project type" */}
-                        {!disableProjectType && canCreateProjectType && formData.company && !showTypeCreate && (
-                            <AppButton
-                                variant="link"
-                                size="sm"
-                                className="p-0 mt-1 text-decoration-none"
-                                type="button"
-                                onClick={() => setShowTypeCreate(true)}
+                    {disableProjectType ? (
+                        <Form.Group>
+                            <Form.Label className="fw-medium text-dark">Project Type</Form.Label>
+                            <div
+                                className="p-2 px-3 rounded d-flex align-items-center"
+                                style={{
+                                    minHeight: '38px',
+                                    backgroundColor: 'var(--bs-tertiary-bg, #f1f5f9)',
+                                    cursor: 'not-allowed',
+                                }}
                             >
-                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                Add new project type
-                            </AppButton>
-                        )}
-                        {canCreateProjectType && showTypeCreate && (
-                            <div className="d-flex align-items-start gap-2 mt-2">
-                                <Form.Control
-                                    size="sm"
-                                    autoFocus
-                                    value={newTypeName}
-                                    onChange={e => setNewTypeName(e.target.value)}
-                                    onKeyDown={e => {
-                                        if (e.key === 'Enter') {
-                                            e.preventDefault();
-                                            handleCreateType();
-                                        }
-                                    }}
-                                    placeholder="New type name (e.g. Residential)"
-                                    disabled={creatingType}
-                                />
-                                <AppButton
-                                    variant="primary"
-                                    size="sm"
-                                    type="button"
-                                    className="flex-shrink-0"
-                                    onClick={handleCreateType}
-                                    disabled={creatingType || newTypeName.trim().length < 2}
-                                >
-                                    {creatingType
-                                        ? <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm border-0" />
-                                        : 'Create'}
-                                </AppButton>
-                                <AppButton
-                                    variant="secondary"
-                                    size="sm"
-                                    type="button"
-                                    className="flex-shrink-0"
-                                    onClick={() => { setShowTypeCreate(false); setNewTypeName(''); }}
-                                    disabled={creatingType}
-                                >
-                                    Cancel
-                                </AppButton>
+                                <span className="fw-semibold text-dark">
+                                    {initialLabels.project_type || initialProjectTypeName || '—'}
+                                </span>
                             </div>
-                        )}
-                    </Form.Group>
+                            <Form.Text className="text-muted fs-12">
+                                Project will be created under this project type.
+                            </Form.Text>
+                        </Form.Group>
+                    ) : (
+                        <Form.Group>
+                            <UniversalSearchableDropdown
+                                options={dropdownOptions.project_type || []}
+                                fetchOptions={dropdownFetchers.project_type}
+                                value={formData.project_type}
+                                onChange={(e, opt) => {
+                                    set('project_type', e.target.value);
+                                    setInitialLabels(prev => ({
+                                        ...prev,
+                                        project_type: opt ? opt.label : ''
+                                    }));
+                                }}
+                                placeholder={!formData.company ? 'Select company first' : 'Select Project Type'}
+                                label="Project Type"
+                                required
+                                disabled={!formData.company || disableProjectType}
+                                showIcon={false}
+                                valueKey="value"
+                                labelKey="label"
+                                initialLabel={initialLabels.project_type || undefined}
+                            />
+
+                            {/* Inline "create project type" */}
+                            {!disableProjectType && canCreateProjectType && formData.company && !showTypeCreate && (
+                                <AppButton
+                                    variant="link"
+                                    size="sm"
+                                    className="p-0 mt-1 text-decoration-none"
+                                    type="button"
+                                    onClick={() => setShowTypeCreate(true)}
+                                >
+                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                                    Add new project type
+                                </AppButton>
+                            )}
+                            {canCreateProjectType && showTypeCreate && (
+                                <div className="d-flex align-items-start gap-2 mt-2">
+                                    <Form.Control
+                                        size="sm"
+                                        autoFocus
+                                        value={newTypeName}
+                                        onChange={e => setNewTypeName(e.target.value)}
+                                        onKeyDown={e => {
+                                            if (e.key === 'Enter') {
+                                                e.preventDefault();
+                                                handleCreateType();
+                                            }
+                                        }}
+                                        placeholder="New type name (e.g. Residential)"
+                                        disabled={creatingType}
+                                    />
+                                    <AppButton
+                                        variant="primary"
+                                        size="sm"
+                                        type="button"
+                                        className="flex-shrink-0"
+                                        onClick={handleCreateType}
+                                        disabled={creatingType || newTypeName.trim().length < 2}
+                                    >
+                                        {creatingType
+                                            ? <IconifyIcon icon="solar:refresh-broken" className="spinner-border spinner-border-sm border-0" />
+                                            : 'Create'}
+                                    </AppButton>
+                                    <AppButton
+                                        variant="secondary"
+                                        size="sm"
+                                        type="button"
+                                        className="flex-shrink-0"
+                                        onClick={() => { setShowTypeCreate(false); setNewTypeName(''); }}
+                                        disabled={creatingType}
+                                    >
+                                        Cancel
+                                    </AppButton>
+                                </div>
+                            )}
+                        </Form.Group>
+                    )}
                 </Col>
 
                 {/* Project Value */}
