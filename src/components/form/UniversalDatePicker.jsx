@@ -76,7 +76,7 @@ const UniversalDatePicker = ({
           borderColor: isFocused ? 'var(--bs-primary, #604beb)' : 'var(--bs-border-color)',
           boxShadow: isFocused ? '0 0 0 0.15rem rgba(96, 75, 235, 0.15)' : 'none',
           transition: 'border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out',
-          backgroundColor: disabled ? 'var(--bs-secondary-bg, #f1f5f9)' : 'var(--bs-body-bg, #fff)',
+          backgroundColor: disabled ? 'var(--bs-secondary-bg, #f1f5f9)' : undefined,
           ...style,
         }}
       >

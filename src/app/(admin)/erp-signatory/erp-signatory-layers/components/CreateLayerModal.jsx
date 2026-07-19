@@ -1,7 +1,6 @@
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { Col, Form, Modal, Row, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import InfoAlert from '@/components/ui/InfoAlert'
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { toggleEmployeeId } from '@/utils/employeeToggle'
 import { useMemo } from 'react'
@@ -144,9 +143,9 @@ const CreateLayerModal = ({
             />
           )}
 
-          <InfoAlert className="mt-3 mb-0">
+          {/* <InfoAlert className="mt-3 mb-0">
             <small>Layers are numbered sequentially — Layer 1 approves first, then Layer 2, and so on.</small>
-          </InfoAlert>
+          </InfoAlert> */}
         </Form>
       </Modal.Body>
 

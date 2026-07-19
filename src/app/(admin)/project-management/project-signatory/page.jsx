@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import PageAccessGuard from "@/components/guards/PageAccessGuard";
 import PageTitle from "@/components/ui/PageTitle";
 import ModuleStateGuard from "@/components/guards/ModuleStateGuard";
 import InfoAlert from "@/components/ui/InfoAlert";
-import { useModulePermissions } from "@/hooks/useModulePermissions";
-import useModuleUtils from "@/hooks/useModuleUtils";
-import useModuleFilters from "@/hooks/useModuleFilters";
+import useModulePermissions from "@/hooks/useModulePermissions";
+import useCompanyFilter from "@/hooks/useCompanyFilter";
+import useDependencyDropdowns from "@/hooks/useDependencyDropdowns";
 import useFetchList from "@/hooks/useFetchList";
-import { useRecordActions, ModuleActionModals } from "@/hooks/useRecordActions";
+import useRecordActions, { ModuleActionModals } from "@/hooks/useRecordActions";
 import { showToast } from "@/utils/toast";
 
 import { projectSignatoryApi } from "./utils/projectSignatoryApi";
@@ -17,10 +17,10 @@ import ProjectSignatoryFilters from "./components/ProjectSignatoryFilters";
 import { useProjectSignatoryTableConfig } from "./hooks/useProjectSignatoryTableConfig";
 import SmartTableSection from "@/components/table/SmartTableSection";
 
-import CreateLayerModal from "./components/CreateLayerModal";
-import EditLayerModal from "./components/EditLayerModal";
-import ViewLayerModal from "./components/ViewLayerModal";
-import DeleteConfirmModal from "@/components/modals/DeleteConfirmModal";
+import CreateLayerModal from "./modals/CreateLayerModal";
+import EditLayerModal from "./modals/EditLayerModal";
+import ViewLayerModal from "./modals/ViewLayerModal";
+import { useModal } from "@/hooks/useModalView";
 
 const FEATURE_NAME = "project-signatory";
 const EMPTY_FORM_DATA = {
@@ -30,65 +30,18 @@ const EMPTY_FORM_DATA = {
 };
 
 const ProjectSignatoryPage = () => {
-    // 1. Permissions
+    // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         "view", "create", "update", "delete", "audit-view", "audit-view-model"
     ]);
 
-    // 2. Utils Loader
-    const [company, setCompany] = useState("");
-
-
+    // ── 1. Fetch companies list & manage active company selection context ──────
     const {
-        initLoading,
-        companies = [],
-        fetchProjects,
-        fetchEmployees,
-    } = useModuleUtils(
-        projectSignatoryApi.getUtils,
-        {
-            companies: [],
-            projects: {
-                paginated: true,
-                default: [],
-                deps: [company],
-                singularKey: 'project',
-                searchParam: 'project_search',
-            },
-            employees: {
-                paginated: true,
-                default: [],
-                deps: [company],
-                singularKey: 'employee',
-                searchParam: 'employee_search',
-            },
-        },
-        {
-            companyId: company,
-            setCompanyId: setCompany,
-            urlKey: "company",
-            useParamsObject: true,
-            errorMessage: "Failed to load project signatory options",
-        }
-    );
-
-    // 3. Filters setup
-    const {
-        pageNo,
-        pageSize,
-        searchText,
-        setSearchText,
-        activeFilters,
-        handleFilterChange,
-        handleClearFilters,
+        companies,
+        companyId: company,
+        loading: initLoading,
         handleCompanyChange,
-    } = useModuleFilters({
-        selectedCompany: company,
-        setSelectedCompany: setCompany,
-        filterKeys: ["project"],
-        defaultPageSize: 20,
-        urlCompanyKey: "company",
-    });
+    } = useCompanyFilter(() => projectSignatoryApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
 
     const [selectedProject, setSelectedProject] = useState(null);
     const [initialSignatories, setInitialSignatories] = useState([]);
@@ -98,6 +51,59 @@ const ProjectSignatoryPage = () => {
         if (!selectedProject) return "";
         return selectedProject.project_name || selectedProject.label?.split(" (")[0] || "";
     }, [selectedProject]);
+
+    // ── Cascading Dropdown Schema ──────────────────────────────────────────────
+    const dropdownFields = useMemo(() => ({
+        project: {
+            dependsOn: 'company',
+            apiKey: 'project',
+            queryParamKey: 'project',
+            responseKey: 'projects',
+            searchParam: 'project_search',
+            pageParam: 'project_page',
+            label: 'Project',
+            valueKey: 'project_code',
+            labelKey: (item) => `${item.project_name} (${item.project_code})`,
+        },
+        employee: {
+            dependsOn: 'company',
+            apiKey: 'employee',
+            responseKey: 'employees',
+            searchParam: 'employee_search',
+            pageParam: 'employee_page',
+            valueKey: 'employee_id',
+            labelKey: (item) => `${item.employee_full_name} (${item.employee_id})`,
+        },
+    }), []);
+
+    // ── 2. Setup cascading dropdown filters & standard URL sync ────────────────
+    const {
+        appliedFilters,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
+        fetchers,
+    } = useDependencyDropdowns(
+        projectSignatoryApi.getUtils,
+        {
+            company: {
+                value: company,
+                queryParamKey: 'company_id',
+            },
+            project: dropdownFields.project,
+            employee: dropdownFields.employee,
+        },
+        {
+            defaultPageSize: 20,
+        }
+    );
 
     // Resolve project details on mount / URL load
     useEffect(() => {
@@ -122,9 +128,7 @@ const ProjectSignatoryPage = () => {
         setSelectedProject(null);
     }, [handleCompanyChange]);
 
-
-
-    // 4. Fetch Paginated List
+    // ── 3. Fetch Paginated List ───────────────────────────────────────────────
     const {
         dataList: itemsList,
         loading: tableLoading,
@@ -138,26 +142,24 @@ const ProjectSignatoryPage = () => {
             return projectSignatoryApi.getLayers(projectCode, page, limit, search);
         }, []),
         {
+            companyId: activeFilters.project || undefined,
+            page: pageNo,
+            pageSize: pageSize,
+            filters: activeFilters,
+            autoFetch: !initLoading && !!activeFilters.project,
             errorMessage: "Failed to fetch project signatory layers.",
         }
     );
 
-    useEffect(() => {
-        if (!initLoading) {
-            fetchItems(activeFilters.project, pageNo, pageSize, activeFilters);
-        }
-    }, [activeFilters.project, pageNo, pageSize, activeFilters, fetchItems, initLoading]);
+    // ── Modals & Row Actions Setup ────────────────────────────────────────────
+    const createModal = useModal();
+    const editModal = useModal();
+    const viewModal = useModal();
 
-    // Modals & Record Actions Setup
     const [selectedLayer, setSelectedLayer] = useState(null);
     const [viewLayerDetail, setViewLayerDetail] = useState(null);
     const [loadingLayerDetail, setLoadingLayerDetail] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [showCreate, setShowCreate] = useState(false);
-    const [showEdit, setShowEdit] = useState(false);
-    const [showView, setShowView] = useState(false);
-    const [showDelete, setShowDelete] = useState(false);
-    const [showRecordHistory, setShowRecordHistory] = useState(false);
 
     const [formData, setFormData] = useState(EMPTY_FORM_DATA);
     const patchForm = (patch) => setFormData((prev) => ({
@@ -168,22 +170,18 @@ const ProjectSignatoryPage = () => {
 
     const selectedCompany = useMemo(() => companies.find(c => String(c.id) === String(company)) || null, [companies, company]);
 
-
     const recordActions = useRecordActions({
         modelName: "Project Signatory Layer",
         selectedCompany: company,
         urlCompanyKey: "company",
+        deleteApiFn: projectSignatoryApi.delete,
         historyApiFn: (id) => projectSignatoryApi.getHistory(id),
         modelHistoryApiFn: () => projectSignatoryApi.getHistory(null),
         recordLabel: (row) => row?.name || "Signatory Layer",
+        onDeleteSuccess: () => {
+            fetchItems(activeFilters.project, pageNo, pageSize, activeFilters);
+        },
     });
-
-    useEffect(() => {
-        if (showRecordHistory && selectedLayer) {
-            recordActions.recordHistoryModal.show(selectedLayer);
-            setShowRecordHistory(false);
-        }
-    }, [showRecordHistory, selectedLayer, recordActions]);
 
     const openCreate = () => {
         if (!company) {
@@ -195,7 +193,7 @@ const ProjectSignatoryPage = () => {
             ...prev,
             layer_number: (pagination?.totalRecords || 0) + 1,
         }));
-        setShowCreate(true);
+        createModal.show();
     };
 
     const openEdit = (record) => {
@@ -207,7 +205,7 @@ const ProjectSignatoryPage = () => {
         setSelectedLayer(record);
         resetForm();
         setLoadingLayerDetail(true);
-        setShowEdit(true);
+        editModal.show();
 
         projectSignatoryApi.getDetailsById(record.id)
             .then((detail) => {
@@ -221,7 +219,7 @@ const ProjectSignatoryPage = () => {
             })
             .catch((e) => {
                 showToast(`Failed to load layer details: ${e.message}`, "danger");
-                setShowEdit(false);
+                editModal.hide();
             })
             .finally(() => setLoadingLayerDetail(false));
     };
@@ -230,7 +228,7 @@ const ProjectSignatoryPage = () => {
         setSelectedLayer(record);
         setViewLayerDetail(null);
         setLoadingLayerDetail(true);
-        setShowView(true);
+        viewModal.show();
 
         projectSignatoryApi.getDetailsById(record.id)
             .then(setViewLayerDetail)
@@ -240,7 +238,7 @@ const ProjectSignatoryPage = () => {
 
     const handleCreate = async () => {
         const { name, layer_number, employee_ids } = formData;
-        if (!name.trim() || !layer_number || !employee_ids.length) {
+        if (!name?.trim() || !layer_number || !employee_ids?.length) {
             showToast("Please fill all required fields.", "warning");
             return;
         }
@@ -252,7 +250,7 @@ const ProjectSignatoryPage = () => {
                 signatories: employee_ids,
             });
             showToast("Layer created successfully.", "success");
-            setShowCreate(false);
+            createModal.hide();
             resetForm();
             fetchItems(activeFilters.project, pageNo, pageSize, activeFilters);
         } catch (e) {
@@ -264,7 +262,7 @@ const ProjectSignatoryPage = () => {
 
     const handleEdit = async () => {
         const { name, layer_number, employee_ids } = formData;
-        if (!name.trim() || !layer_number || !employee_ids.length) {
+        if (!name?.trim() || !layer_number || !employee_ids?.length) {
             showToast("Please fill all required fields.", "warning");
             return;
         }
@@ -275,7 +273,7 @@ const ProjectSignatoryPage = () => {
                 signatories: employee_ids,
             });
             showToast("Layer updated successfully.", "success");
-            setShowEdit(false);
+            editModal.hide();
             resetForm();
             fetchItems(activeFilters.project, pageNo, pageSize, activeFilters);
         } catch (e) {
@@ -285,39 +283,25 @@ const ProjectSignatoryPage = () => {
         }
     };
 
-    const handleDelete = async () => {
-        if (!selectedLayer) return;
-        try {
-            setSubmitting(true);
-            await projectSignatoryApi.delete(selectedLayer.id);
-            showToast("Layer deleted successfully.", "success");
-            setShowDelete(false);
-            setSelectedLayer(null);
-            fetchItems(activeFilters.project, pageNo, pageSize, activeFilters);
-        } catch (e) {
-            showToast(`Failed to delete layer: ${e.message}`, "danger");
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const resetFilters = useCallback(() => {
-        handleClearFilters();
-        if (companies.length > 0) {
-            onCompanyChange(companies[0].id.toString());
-        } else {
-            onCompanyChange("");
-        }
-    }, [companies, handleClearFilters, onCompanyChange]);
-
     const { columns, actions } = useProjectSignatoryTableConfig({
         can,
-        openView,
-        openEdit,
-        setSelectedLayer,
-        setShowDelete,
-        setShowRecordHistory,
+        onView: openView,
+        onEdit: openEdit,
+        onDelete: recordActions.deleteConfirmModal.show,
+        onHistory: recordActions.recordHistoryModal.show,
     });
+
+    const enrichedAppliedFilters = useMemo(() => {
+        return appliedFilters.map(f => {
+            if (f.key === 'project' && selectedProjectName) {
+                return {
+                    ...f,
+                    value: `${selectedProjectName} (${activeFilters.project})`
+                };
+            }
+            return f;
+        });
+    }, [appliedFilters, selectedProjectName, activeFilters.project]);
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -325,28 +309,27 @@ const ProjectSignatoryPage = () => {
                 apiError={apiError}
                 setApiError={setApiError}
                 initLoading={permissionsLoading || initLoading}
-                subName="Project Signatory"
+                subName="Project Management"
                 title="Project Signatory"
             >
                 <PageTitle title="Project Signatory" />
 
                 <ProjectSignatoryFilters
-                    companies={companies}
-                    selectedCompanyId={company}
+                    companyOptions={companies}
+                    company={company}
                     onCompanyChange={onCompanyChange}
-                    fetchProjects={fetchProjects}
-                    selectedProjectCode={activeFilters.project || ""}
-                    onProjectChange={(val, payload) => {
-                        handleFilterChange("project", val);
-                        setSelectedProject(payload || null);
-                    }}
-                    can={can}
+                    fields={fields}
+                    onFilterChange={handleFilterChange}
+                    onResetFilters={handleClearFilters}
+                    activeFilterCount={activeFilterCount}
+                    appliedFilters={enrichedAppliedFilters}
+                    canCreate={can.create}
+                    canAuditViewModel={can.auditViewModel}
                     onCreateClick={openCreate}
-                    selectedProjectName={selectedProjectName}
-                    onAuditHistoryClick={recordActions.modelHistoryModal.show}
-                    resetFilters={resetFilters}
+                    onOpenHistory={recordActions.modelHistoryModal.show}
+                    utilsLoading={initLoading}
+                    selectedProjectCode={activeFilters.project || ""}
                 />
-
 
                 {!activeFilters.project && (
                     <InfoAlert>
@@ -356,7 +339,7 @@ const ProjectSignatoryPage = () => {
                     </InfoAlert>
                 )}
 
-                 <SmartTableSection
+                <SmartTableSection
                     title="Project Signatories List"
                     company={company}
                     data={itemsList}
@@ -369,6 +352,11 @@ const ProjectSignatoryPage = () => {
                     searchText={searchText}
                     onSearchChange={setSearchText}
                     pageSize={pageSize}
+                    onPageSizeChange={(size) => patchUrl({
+                        page_size: String(size),
+                        page: '1',
+                    })}
+                    onPageChange={(p) => patchUrl({ page: String(p) })}
                     onRowClick={(r) => {
                         if (can.view) {
                             openView(r);
@@ -380,24 +368,24 @@ const ProjectSignatoryPage = () => {
                 />
 
                 <CreateLayerModal
-                    show={showCreate}
-                    onHide={() => { setShowCreate(false); resetForm(); }}
+                    show={createModal.open}
+                    onHide={() => { createModal.hide(); resetForm(); }}
                     selectedCompany={selectedCompany}
                     selectedProject={selectedProject}
                     formData={formData}
                     onChange={patchForm}
-                    fetchEmployees={fetchEmployees}
+                    fetchEmployees={fetchers.employee}
                     submitting={submitting}
                     onSubmit={handleCreate}
                 />
 
                 <EditLayerModal
-                    show={showEdit}
-                    onHide={() => { setShowEdit(false); resetForm(); setSelectedLayer(null); }}
+                    show={editModal.open}
+                    onHide={() => { editModal.hide(); resetForm(); setSelectedLayer(null); }}
                     layer={selectedLayer}
                     formData={formData}
                     onChange={patchForm}
-                    fetchEmployees={fetchEmployees}
+                    fetchEmployees={fetchers.employee}
                     initialSignatories={initialSignatories}
                     loadingDetail={loadingLayerDetail}
                     submitting={submitting}
@@ -405,20 +393,10 @@ const ProjectSignatoryPage = () => {
                 />
 
                 <ViewLayerModal
-                    show={showView}
-                    onHide={() => { setShowView(false); setViewLayerDetail(null); setSelectedLayer(null); }}
+                    show={viewModal.open}
+                    onHide={() => { viewModal.hide(); setViewLayerDetail(null); setSelectedLayer(null); }}
                     layer={viewLayerDetail}
                     loading={loadingLayerDetail}
-                />
-
-                <DeleteConfirmModal
-                    show={showDelete}
-                    onHide={() => { setShowDelete(false); setSelectedLayer(null); }}
-                    onConfirm={handleDelete}
-                    title="Delete Signatory Layer"
-                    message="Are you sure you want to delete this signatory layer?"
-                    itemName={selectedLayer?.name || ""}
-                    submitting={submitting}
                 />
 
                 <ModuleActionModals recordActions={recordActions} />

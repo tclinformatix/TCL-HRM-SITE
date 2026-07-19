@@ -14,7 +14,8 @@ import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import WorkModal from './WorkModal';
+import CreateWorkModal from '../modals/CreateWorkModal';
+import EditWorkModal from '../modals/EditWorkModal';
 import { useModal } from '@/hooks/useModalView';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
@@ -189,39 +190,14 @@ const WorksSection = ({
 
     // ── Save (create / edit) ──────────────────────────────────────────────────
     const handleSaveWork = useCallback(
-        async ({ payload }) => {
+        async (payload) => {
             setSubmitting(true);
             try {
                 if (modalMode === 'create') {
-                    const res = await projectWorkApi.create(payload);
+                    await projectWorkApi.create(payload);
                     showAlert('Work created successfully.', 'success');
                     closeWorkModal();
-
-                    const pCode =
-                        res?.project_code ||
-                        res?.project?.project_code ||
-                        (typeof res?.project === 'string' ? res.project : payload.project);
-                    const wId = res?.project_work_id || res?.id;
-                    const wName = res?.project_work_name || payload.project_work_name;
-
-                    if (res?.boq_header_pk != null) {
-                        router.push(
-                            `/project-management/boq-management/boq-items/${res.boq_header_pk}?company_id=${companyId}`
-                        );
-                    } else {
-                        try {
-                            const createdBoq = await boqApi.create({
-                                project: pCode,
-                                project_work: wId,
-                                title: wName,
-                            });
-                            router.push(
-                                `/project-management/boq-management/boq-items/${createdBoq.id}?company_id=${companyId}`
-                            );
-                        } catch {
-                            fetchWorks(urlStatus, urlSearch, page, pageSize);
-                        }
-                    }
+                    fetchWorks(urlStatus, urlSearch, page, pageSize);
                 } else {
                     await projectWorkApi.update(selectedWork.project_work_id, payload);
                     showAlert('Work updated successfully.', 'success');
@@ -234,7 +210,7 @@ const WorksSection = ({
                 setSubmitting(false);
             }
         },
-        [modalMode, selectedWork, companyId, router, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]
+        [modalMode, selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]
     );
 
     // ── Delete ────────────────────────────────────────────────────────────────
@@ -305,13 +281,11 @@ const WorksSection = ({
 
     const { columns: rawColumns, actions } = useProjectWorksTableConfig({
         can,
-        onView: handleRowClick,
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
         onCreateBoq: handleAutoCreateBoq,
         onDelete: openDeleteModal,
         onHistory: openRecordHistory,
-        patchUrl,
     });
 
     // Remove redundant 'Project' column since we're already on the project details page
@@ -398,16 +372,24 @@ const WorksSection = ({
                 showSerial={true}
             />
 
-            {/* ── Modals ───────────────────────────────────────── */}
-            <WorkModal
-                show={workModal.open}
-                mode={modalMode}
+            <CreateWorkModal
+                show={workModal.open && modalMode === 'create'}
+                projectCode={projectCode}
+                projectName={projectName}
+                companyId={companyId}
+                onHide={closeWorkModal}
+                onSubmit={handleSaveWork}
+                submitting={submitting}
+            />
+
+            <EditWorkModal
+                show={workModal.open && modalMode === 'edit'}
                 work={selectedWork}
                 projectCode={projectCode}
                 projectName={projectName}
                 companyId={companyId}
                 onHide={closeWorkModal}
-                onSave={handleSaveWork}
+                onSubmit={handleSaveWork}
                 submitting={submitting}
             />
 
