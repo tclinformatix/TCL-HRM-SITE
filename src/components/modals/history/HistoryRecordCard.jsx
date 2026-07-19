@@ -82,7 +82,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
             <IconifyIcon icon={config.icon} className="fs-13" />
             {actionLabel}
           </Badge>
-          <span className="fw-bold text-dark fs-14 me-auto line-clamp-1">
+          <span className="text-dark fs-14 me-auto line-clamp-1">
             {summaryText}
           </span>
         </div>
