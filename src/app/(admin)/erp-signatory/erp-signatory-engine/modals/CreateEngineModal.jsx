@@ -159,7 +159,8 @@ export default function CreateEngineModal({
             submitting={submitting}
             submitLabel="Create"
             submittingLabel="Creating..."
-            canSubmit={!hasValidationErrors}
+            submitDisabled={hasValidationErrors}
+            size="lg"
         >
             <Form noValidate>
                 <Row>
