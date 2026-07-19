@@ -1,7 +1,8 @@
-import React from 'react';
-import { Col, Form, Row, Spinner } from 'react-bootstrap';
-import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import React from 'react'
+import { Col, Form, Row, Spinner } from 'react-bootstrap'
+import AppModal from '@/components/ui/AppModal'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import InfoAlert from '@/components/ui/InfoAlert'
 
 const EditLayerModal = ({
   show,
@@ -15,9 +16,9 @@ const EditLayerModal = ({
   submitting,
   onSubmit,
 }) => {
-  const { name, layer_number, employee_ids = [] } = formData;
+  const { name, layer_number, employee_ids = [] } = formData
 
-  const isValid = !loadingDetail && name?.trim() && layer_number && employee_ids?.length > 0;
+  const isValid = !loadingDetail && name?.trim() && layer_number && employee_ids?.length > 0
 
   return (
     <AppModal
@@ -33,8 +34,7 @@ const EditLayerModal = ({
       onSubmit={onSubmit}
       submitLabel="Update Layer"
       submitting={submitting}
-      submitDisabled={!isValid}
-    >
+      submitDisabled={!isValid}>
       {/* Context: read-only */}
       <Row className="mb-3">
         <Col md={6}>
@@ -94,7 +94,7 @@ const EditLayerModal = ({
             options={initialSignatories}
             value={employee_ids.map(String)}
             onChange={(e) => {
-              onChange({ employee_ids: e.target.value || [] });
+              onChange({ employee_ids: e.target.value || [] })
             }}
             placeholder="Select signatories..."
             name="employee_ids"
@@ -111,7 +111,7 @@ const EditLayerModal = ({
         <small>Changes to signatories may affect pending approval workflows.</small>
       </InfoAlert>
     </AppModal>
-  );
-};
+  )
+}
 
-export default EditLayerModal;
+export default EditLayerModal
