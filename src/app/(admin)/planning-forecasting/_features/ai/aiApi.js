@@ -20,19 +20,59 @@ const qs = (params = {}) => {
   return s ? `?${s}` : ''
 }
 const GET = (url) => fetch(url, { headers: getHeaders() }).then(handleApiError)
-const POST = (url, body) => fetch(url, { method: 'POST', headers: getHeaders(), body: JSON.stringify(body ?? {}) }).then(handleApiError)
+const POST = (url, body) => fetch(url, {
+ method: 'POST',
+headers: getHeaders(),
+body: JSON.stringify(body ?? {}) 
+}).then(handleApiError)
 
 /** Forecast targets (verified VALID_TARGETS). label = human-facing card title. */
 export const AI_TARGETS = [
-  { value: 'completion_date', label: 'Completion Date', icon: 'solar:calendar-mark-broken' },
-  { value: 'overrun_prob', label: 'Cost-Overrun Probability', icon: 'solar:wallet-money-broken' },
-  { value: 'resource_shortage', label: 'Resource Shortage', icon: 'solar:users-group-rounded-broken' },
-  { value: 'procurement_delay', label: 'Procurement Delay', icon: 'solar:box-broken' },
-  { value: 'cashflow', label: 'Cashflow', icon: 'solar:banknote-2-broken' },
-  { value: 'risk_score', label: 'Risk Score', icon: 'solar:danger-triangle-broken' },
-  { value: 'burn_rate', label: 'Burn Rate', icon: 'solar:fire-broken' },
-  { value: 'defect_rate', label: 'Defect Rate', icon: 'solar:bug-broken' },
-  { value: 'productivity', label: 'Productivity', icon: 'solar:chart-2-broken' },
+  {
+ value: 'completion_date',
+label: 'Completion Date',
+icon: 'solar:calendar-mark-broken' 
+},
+  {
+ value: 'overrun_prob',
+label: 'Cost-Overrun Probability',
+icon: 'solar:wallet-money-broken' 
+},
+  {
+ value: 'resource_shortage',
+label: 'Resource Shortage',
+icon: 'solar:users-group-rounded-broken' 
+},
+  {
+ value: 'procurement_delay',
+label: 'Procurement Delay',
+icon: 'solar:box-broken' 
+},
+  {
+ value: 'cashflow',
+label: 'Cashflow',
+icon: 'solar:banknote-2-broken' 
+},
+  {
+ value: 'risk_score',
+label: 'Risk Score',
+icon: 'solar:danger-triangle-broken' 
+},
+  {
+ value: 'burn_rate',
+label: 'Burn Rate',
+icon: 'solar:fire-broken' 
+},
+  {
+ value: 'defect_rate',
+label: 'Defect Rate',
+icon: 'solar:bug-broken' 
+},
+  {
+ value: 'productivity',
+label: 'Productivity',
+icon: 'solar:chart-2-broken' 
+},
 ]
 
 export const predictionApi = {
@@ -47,13 +87,21 @@ export const predictionApi = {
 export const insightApi = {
   /** Inbox list (paginated): { scope, scope_level, type, category, severity, status }. */
   list: (filters = {}) => GET(`${INS}/insights/${qs(filters)}`),
+  getUtils: (companyId) => {
+    const params = { static: 'true' }
+    if (companyId) params.company_id = companyId
+    return GET(`${INS}/utils/${qs(params)}`)
+  },
   get: (id) => GET(`${INS}/${id}/get-insight/`),
   acknowledge: (id) => POST(`${INS}/${id}/acknowledge/`, {}),
   action: (id) => POST(`${INS}/${id}/action/`, {}),
   dismiss: (id) => POST(`${INS}/${id}/dismiss/`, {}),
   /** Composed summary for a scope: { scope_level, scope } → {summary, predictions, open_insights}. */
   executiveSummary: (scopeLevel, scopeRef) =>
-    GET(`${INS}/executive-summary/${qs({ scope_level: scopeLevel, scope: scopeRef })}`),
+    GET(`${INS}/executive-summary/${qs({
+ scope_level: scopeLevel,
+scope: scopeRef 
+})}`),
 }
 
 export { toPagination }
