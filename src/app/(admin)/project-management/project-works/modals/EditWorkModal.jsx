@@ -7,7 +7,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import UniversalDatePicker from '@/components/form/UniversalDatePicker';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { projectWorkApi } from '../utils/projectWorkApi';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const getTodayString = () => {
     const today = new Date();
@@ -186,22 +185,18 @@ const EditWorkModal = ({
                 </Col>
 
                 <Col md={4}>
-                    <Form.Group>
-                        <Form.Label>
-                            Status <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Select
-                            value={formData.status}
-                            onChange={(e) => handleChange('status', e.target.value)}
-                            required
-                        >
-                            {localStatusOptions.map((s) => (
-                                <option key={s.value} value={s.value}>
-                                    {s.label}
-                                </option>
-                            ))}
-                        </Form.Select>
-                    </Form.Group>
+                    <UniversalSearchableDropdown
+                        label="Status"
+                        required
+                        options={localStatusOptions}
+                        value={formData.status}
+                        onChange={(e) => handleChange('status', e.target.value)}
+                        placeholder="Select status…"
+                        searchable={false}
+                        isClearable={false}
+                        disabled={submitting}
+                        showIcon={false}
+                    />
                 </Col>
 
                 <Col md={12}>

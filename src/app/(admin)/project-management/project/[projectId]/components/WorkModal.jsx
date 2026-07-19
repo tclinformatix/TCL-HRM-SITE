@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Form, Row, Col, Badge, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { projectWorkApi } from '../../../project-works/utils/projectWorkApi';
 
@@ -251,21 +250,18 @@ label: `${p.project_name} (${p.project_code})`
                 {/* Status — edit only */}
                 {isEdit && (
                     <Col md={4}>
-                        <Form.Group>
-                            <Form.Label>
-                                Status <span className="text-danger">*</span>
-                            </Form.Label>
-                            <Form.Select
-                                value={formData.status}
-                                onChange={e => set('status', e.target.value)}
-                                required
-                                disabled={utilsLoading}
-                            >
-                                {utils.statusOptions.map(s => (
-                                    <option key={s.value} value={s.value}>{s.label}</option>
-                                ))}
-                            </Form.Select>
-                        </Form.Group>
+                        <UniversalSearchableDropdown
+                            label="Status"
+                            required
+                            options={utils.statusOptions}
+                            value={formData.status}
+                            onChange={e => set('status', e.target.value)}
+                            disabled={utilsLoading}
+                            placeholder="Select status…"
+                            searchable={false}
+                            isClearable={false}
+                            showIcon={false}
+                        />
                     </Col>
                 )}
 
