@@ -1,187 +1,118 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Col, Row } from 'react-bootstrap';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { toPositiveInt } from '@/utils/query';
-import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination';
+import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import PageTitle from '@/components/ui/PageTitle';
-import LoadingComponent from '@/components/ui/LoadingComponent';
-import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
-import HistoryViewModal from '@/components/modals/HistoryViewModal';
-import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { useModal } from '@/hooks/useModalView';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workBreakdownApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
+import CreateWorkBreakdownModal from './modals/CreateWorkBreakdownModal';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkBreakdownTableConfig } from './hooks/useWorkBreakdownTableConfig';
-import useUrlFilter from '@/hooks/useUrlFilter';
 import { showToast } from '@/utils/toast';
-import CreateWorkBreakdownModal from './components/CreateWorkBreakdownModal';
 
 const WorkBreakdownPage = () => {
+    const FEATURE_NAME = 'work-breakdown';
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const patchUrl = useUrlFilter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, hasPermission } = useBulkPagePermissions({
-        'work-breakdown': ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'],
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+
+    // ── Cascading Dropdown Schema ──────────────────────────────────────────────
+    const dropdownFields = useMemo(() => ({
+        work_type: {
+            dependsOn: 'company',
+            apiKey: 'work_type',
+            queryParamKey: 'work_type_id',
+            responseKey: 'work_type',
+            searchParam: 'work_type_search',
+            pageParam: 'work_type_page',
+            label: 'Work Type',
+            valueKey: 'id',
+            labelKey: 'work_type',
+        },
+    }), []);
+
+    // ── 1. Fetch companies list & manage active company selection context ──────
+    const {
+        companies,
+        companyId: company,
+        loading: initLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(() => workBreakdownApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+
+    // ── 2. Setup cascading dropdown filters & standard URL sync ────────────────
+    const {
+        appliedFilters,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
+    } = useDependencyDropdowns(
+        workBreakdownApi.getUtils,
+        {
+            company: {
+                value: company,
+                queryParamKey: 'company_id',
+            },
+            work_type: dropdownFields.work_type,
+        },
+        {
+            defaultPageSize: 10,
+        }
+    );
+
+    // ── 3. Fetch Paginated Work Breakdowns List ───────────────────────────────
+    const {
+        dataList: workBreakdowns,
+        pagination,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        fetchList: fetchWorkBreakdowns,
+    } = useFetchList(workBreakdownApi.get, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: {
+            work_type_id: activeFilters.work_type_id || undefined,
+            search: activeFilters.search || undefined,
+        },
+        passAsObject: true,
+        autoFetch: !initLoading,
+        errorMessage: 'Failed to fetch work breakdowns.',
     });
 
-    const can = useMemo(() => ({
-        view: hasPermission('work-breakdown', 'view'),
-        create: hasPermission('work-breakdown', 'create'),
-        update: hasPermission('work-breakdown', 'update'),
-        delete: hasPermission('work-breakdown', 'delete'),
-        auditView: hasPermission('work-breakdown', 'audit-view'),
-        auditViewModel: hasPermission('work-breakdown', 'audit-view-model'),
-    }), [hasPermission]);
-
-    // ── URL-derived State & Memos ─────────────────────────────────────────────
-    const company = searchParams.get('company') || '';
-    const workTypeId = searchParams.get('work_type_id') || '';
-    const page = useMemo(() => toPositiveInt(searchParams.get('page'), 1), [searchParams]);
-    const pageSize = useMemo(() => toPositiveInt(searchParams.get('page_size'), DEFAULT_PAGE_SIZE), [searchParams]);
-    const searchTextFromUrl = searchParams.get('search') || '';
-
-    // ── State ──────────────────────────────────────────────────────────────────
-    const [companies, setCompanies] = useState([]);
-    const [workTypes, setWorkTypes] = useState([]);
-    const [workBreakdowns, setWorkBreakdowns] = useState([]);
-    const [pagination, setPagination] = useState(EMPTY_PAGINATION);
-    const [tableLoading, setTableLoading] = useState(false);
-    const [initLoading, setInitLoading] = useState(true);
-    const [utilsLoading, setUtilsLoading] = useState(false);
-    const [searchText, setSearchText] = useState(searchTextFromUrl);
-
-    const [selectedWorkBreakdown, setSelectedWorkBreakdown] = useState(null);
+    // ── Modals & Row Actions Setup ────────────────────────────────────────────
+    const createModal = useModal();
     const [submitting, setSubmitting] = useState(false);
 
-    // Modals
-    const createModal = useModal();
-    const deleteConfirmModal = useModal();
-    const modelHistoryModal = useModal();
-    const recordHistoryModal = useModal();
-
-    // ── API calls ──────────────────────────────────────────────────────────────
-    const fetchWorkBreakdowns = useCallback(async (companyId, pageNum, size, filters = {}) => {
-        if (!companyId) return;
-        setTableLoading(true);
-        try {
-            const data = await workBreakdownApi.get(companyId, pageNum, size, filters.search, filters.work_type_id);
-            setWorkBreakdowns(data.results || []);
-            setPagination({
-                currentPage: data.current_page ?? 1,
-                totalPage: data.total_pages ?? 1,
-                previousPage: data.previous,
-                nextPage: data.next,
-                totalRecords: data.count ?? 0,
-            });
-        } catch (err) {
-            showToast(err.message || 'Failed to fetch work breakdowns.', 'danger');
-        } finally {
-            setTableLoading(false);
-        }
-    }, []);
-
-    const loadOptions = useCallback(async (companyId) => {
-        if (!companyId) {
-            setWorkTypes([]);
-            return;
-        }
-        setUtilsLoading(true);
-        try {
-            const utils = await workBreakdownApi.getUtils(companyId);
-            setWorkTypes(Array.isArray(utils?.work_types) ? utils.work_types : []);
-        } catch (err) {
-            showToast(err.message || 'Failed to load work types.', 'danger');
-        } finally {
-            setUtilsLoading(false);
-        }
-    }, []);
-
-    // Load initial companies
-    useEffect(() => {
-        (async () => {
-            try {
-                const data = await workBreakdownApi.getUtils();
-                const companyList = data.companies || [];
-                setCompanies(companyList);
-
-                if (companyList.length > 0) {
-                    const urlCompanyId = searchParams.get('company') || searchParams.get('company_id');
-                    let targetCompanyId = urlCompanyId;
-
-                    if (!targetCompanyId || !companyList.some((c) => String(c.id) === String(targetCompanyId))) {
-                        targetCompanyId = companyList[0].id.toString();
-                    }
-
-                    await loadOptions(targetCompanyId);
-
-                    if (!urlCompanyId) {
-                        patchUrl('company', targetCompanyId);
-                    }
-                }
-            } catch (err) {
-                showToast(err.message || 'Failed to load initial configuration.', 'danger');
-            } finally {
-                setInitLoading(false);
-            }
-        })();
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const activeFilters = useMemo(() => {
-        return {
-            search: searchTextFromUrl,
-            work_type_id: workTypeId,
-        };
-    }, [searchTextFromUrl, workTypeId]);
-
-    // Fetch work breakdowns with debouncing when query parameters change
-    useEffect(() => {
-        if (!company || initLoading) return;
-
-        const debounce = setTimeout(() => {
-            fetchWorkBreakdowns(company, page, pageSize, activeFilters);
-        }, 350);
-
-        return () => clearTimeout(debounce);
-    }, [company, page, pageSize, activeFilters, fetchWorkBreakdowns, initLoading]);
-
-    // Sync Search state with URL with debounce
-    useEffect(() => {
-        const timeout = setTimeout(() => {
-            if (searchText !== (searchParams.get('search') || '')) {
-                patchUrl({ search: searchText, page: '1' });
-            }
-        }, 450);
-        return () => clearTimeout(timeout);
-    }, [searchText, patchUrl, searchParams]);
-
-    useEffect(() => {
-        setSearchText(searchTextFromUrl);
-    }, [searchTextFromUrl]);
-
-    // ── Handlers ──────────────────────────────────────────────────────────────
-    const handleCompanyChange = useCallback(async (id) => {
-        setWorkBreakdowns([]);
-        setPagination(EMPTY_PAGINATION);
-        setSearchText('');
-        await loadOptions(id);
-        patchUrl({ company: id }, ['search', 'work_type_id', 'page', 'page_size']);
-    }, [patchUrl, loadOptions]);
-
-    const handleFilterChange = useCallback((key, value) => {
-        patchUrl({ [key]: value, page: '1' });
-    }, [patchUrl]);
-
-    const handleClearFilters = useCallback(() => {
-        setSearchText('');
-        patchUrl({}, ['search', 'work_type_id', 'page']);
-    }, [patchUrl]);
+    const recordActions = useRecordActions({
+        modelName: 'Work Breakdown',
+        basePath: '/project-management/work-breakdown',
+        selectedCompany: company,
+        deleteApiFn: workBreakdownApi.delete,
+        historyApiFn: workBreakdownApi.getHistory,
+        modelHistoryApiFn: workBreakdownApi.getHistory,
+        recordLabel: (row) => row?.name || 'Work Breakdown',
+        onDeleteSuccess: () => {
+            fetchWorkBreakdowns(company, pageNo, pageSize, activeFilters);
+        },
+    });
 
     // Create Form Submission
     const handleCreateWorkBreakdown = async (payload) => {
@@ -193,7 +124,7 @@ const WorkBreakdownPage = () => {
             if (res && res.id) {
                 router.push(`/project-management/work-breakdown/${res.id}?company=${company}`);
             } else {
-                fetchWorkBreakdowns(company, page, pageSize, activeFilters);
+                fetchWorkBreakdowns(company, pageNo, pageSize, activeFilters);
             }
         } catch (err) {
             showToast(err.message || 'Failed to create work breakdown.', 'danger');
@@ -202,82 +133,41 @@ const WorkBreakdownPage = () => {
         }
     };
 
-    // Delete Form Submission
-    const handleDeleteWorkBreakdown = async () => {
-        if (!selectedWorkBreakdown?.id) return;
-        setSubmitting(true);
-        try {
-            await workBreakdownApi.delete(selectedWorkBreakdown.id);
-            showToast('Work Breakdown deleted successfully.', 'success');
-            deleteConfirmModal.hide();
-            setSelectedWorkBreakdown(null);
-            fetchWorkBreakdowns(company, page, pageSize, activeFilters);
-        } catch (err) {
-            showToast(err.message || 'Failed to delete work breakdown.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
     // ── Table Config ──────────────────────────────────────────────────────────
     const { columns, actions } = useWorkBreakdownTableConfig({
-        onView: (row) => {
-            router.push(`/project-management/work-breakdown/${row.id}?company=${company}`);
-        },
-        onHistory: (row) => {
-            setSelectedWorkBreakdown(row);
-            recordHistoryModal.show();
-        },
-        onDelete: (row) => {
-            setSelectedWorkBreakdown(row);
-            deleteConfirmModal.show();
-        },
+        onView: recordActions.handleView,
+        onHistory: recordActions.recordHistoryModal.show,
+        onDelete: recordActions.deleteConfirmModal.show,
     });
 
-    const activeCompanyName = useMemo(() => {
-        const matchingCompany = companies.find(c => String(c.id) === String(company));
-        return matchingCompany ? matchingCompany.company_name : '';
-    }, [companies, company]);
-
-    const companyOptions = useMemo(() => {
-        return companies.map(c => ({ value: c.id, label: c.company_name }));
-    }, [companies]);
-
-    const workTypeOptions = useMemo(() => {
-        return workTypes.map(w => ({ value: w.id, label: w.work_type }));
-    }, [workTypes]);
-
-    // ── Guard ─────────────────────────────────────────────────────────────────
-    if (permissionsLoading || initLoading) {
-        return (
-            <LoadingComponent
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || initLoading}
                 subName="Project Management"
                 title="Work Breakdowns"
                 message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
-            />
-        );
-    }
-
-    return (
-        <PageAccessGuard featureName="work-breakdown" requiredAction="view">
-            <>
+            >
                 <PageTitle title="Work Breakdowns" />
 
                 <Row>
                     <Col xl={12}>
                         <WorkBreakdownFilters
-                            companyOptions={companyOptions}
+                            companyOptions={companies}
                             company={company}
                             onCompanyChange={handleCompanyChange}
-                            workTypeOptions={workTypeOptions}
-                            filters={{ work_type_id: workTypeId }}
+                            fields={fields}
                             onFilterChange={handleFilterChange}
-                            onClearFilters={handleClearFilters}
+                            onResetFilters={handleClearFilters}
+                            activeFilterCount={activeFilterCount}
+                            appliedFilters={appliedFilters}
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
-                            onOpenHistory={modelHistoryModal.show}
-                            utilsLoading={utilsLoading}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
+                            utilsLoading={initLoading}
                         />
 
                         <SmartTableSection
@@ -291,63 +181,34 @@ const WorkBreakdownPage = () => {
                             searchText={searchText}
                             onSearchChange={setSearchText}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+                                page_size: String(size),
+                                page: '1',
+                            })}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
-                            onRowClick={(row) => router.push(`/project-management/work-breakdown/${row.id}?company=${company}`)}
+                            onRowClick={recordActions.handleView}
                             emptyText="No work breakdowns found for this company. Create the first one."
                             selectCompanyText="Select a company to load work breakdowns."
                         />
                     </Col>
                 </Row>
 
-                {/* ── Modals ──────────────────────────────────────────────────── */}
-                <WorkBreakdownFilters.CreateModal
+                {/* Modals */}
+                <CreateWorkBreakdownModal
                     show={createModal.open}
                     onHide={createModal.hide}
                     onSubmit={handleCreateWorkBreakdown}
-                    workTypeOptions={workTypeOptions}
-                    preselectedWorkType={workTypeId}
-                    companyName={activeCompanyName}
+                    companies={companies}
+                    preselectedCompany={company}
+                    preselectedWorkType={activeFilters.work_type_id || ''}
                     submitting={submitting}
                 />
 
-                <ActionConfirmModal
-                    show={deleteConfirmModal.open}
-                    onHide={() => {
-                        deleteConfirmModal.hide();
-                        setSelectedWorkBreakdown(null);
-                    }}
-                    onConfirm={handleDeleteWorkBreakdown}
-                    actionName="Delete"
-                    variant="danger"
-                    icon="solar:trash-bin-trash-broken"
-                    message="Are you sure you want to delete this work breakdown?"
-                    itemName={selectedWorkBreakdown?.name}
-                    submitting={submitting}
-                />
-
-                <HistoryViewModal
-                    show={modelHistoryModal.open}
-                    onHide={modelHistoryModal.hide}
-                    fetchData={() => workBreakdownApi.getHistory()}
-                />
-
-                <RecordHistoryModal
-                    show={recordHistoryModal.open}
-                    onHide={() => {
-                        recordHistoryModal.hide();
-                        setSelectedWorkBreakdown(null);
-                    }}
-                    fetchData={() => workBreakdownApi.getHistory(selectedWorkBreakdown?.id)}
-                    modelName={`Work Breakdown: ${selectedWorkBreakdown?.name}`}
-                />
-            </>
+                <ModuleActionModals recordActions={recordActions} />
+            </ModuleStateGuard>
         </PageAccessGuard>
     );
 };
-
-// Expose CreateModal as a sub-component of WorkBreakdownFilters
-WorkBreakdownFilters.CreateModal = CreateWorkBreakdownModal;
 
 export default WorkBreakdownPage;

@@ -1,94 +1,78 @@
 'use client';
 
-import { useMemo } from 'react';
+import React from 'react';
 import { Col, Row } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
 const WorkBreakdownFilters = ({
-    filters = {},
-    onFilterChange = () => {},
-    onClearFilters = () => {},
     companyOptions = [],
     company = '',
-    onCompanyChange = () => {},
-    workTypeOptions = [],
+    onCompanyChange,
+    fields = [],
+    onFilterChange,
+    onResetFilters,
+    activeFilterCount = 0,
+    appliedFilters = [],
     canCreate = false,
-    onCreateClick = () => {},
     canAuditViewModel = false,
-    onOpenHistory = () => {},
+    onCreateClick,
+    onOpenHistory,
     utilsLoading = false,
 }) => {
-    const activeFilterCount = useMemo(() => {
-        return Object.entries(filters).filter(
-            ([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined
-        ).length;
-    }, [filters]);
-
-    const filterFieldMeta = [
-        { key: 'work_type_id', label: 'Work Type', options: workTypeOptions },
-    ];
-
-    const appliedFilters = useMemo(() => {
-        return filterFieldMeta
-            .filter(({ key }) => filters[key] !== '' && filters[key] !== null && filters[key] !== undefined)
-            .map(({ key, label, options }) => ({
-                key,
-                label,
-                value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
-            }));
-    }, [filters, workTypeOptions]);
-
-    const handleRemoveFilter = (key) => onFilterChange(key, '');
+    const handleRemoveFilter = (key) => {
+        onFilterChange(key, '');
+    };
 
     return (
-        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
-            <Row className="g-2 align-items-stretch">
-                {/* Company Dropdown */}
-                <Col xs={12} sm={6} md={4} className="d-flex">
-                    <UniversalSearchableDropdown
-                        className="h-100 w-100 d-flex flex-column"
+        <FilterContainer
+            activeFilterCount={activeFilterCount}
+            appliedFilters={appliedFilters}
+            onRemoveFilter={handleRemoveFilter}
+        >
+            <Row className="align-items-end g-2">
+                <Col xs={12} md={3}>
+                    <CompanyFilter
                         options={companyOptions}
                         value={company}
-                        label="Company"
                         onChange={(e) => onCompanyChange(e.target.value)}
-                        placeholder="Select Company"
-                        showIcon={false}
-                        required
-                        truncateLength={30}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
 
-                {/* Work Type Filter Dropdown */}
-                <Col xs={12} sm={6} md={4} className="d-flex">
-                    <UniversalSearchableDropdown
-                        className="h-100 w-100 d-flex flex-column"
-                        options={workTypeOptions}
-                        value={filters.work_type_id || ''}
-                        label="Work Type"
-                        onChange={(e) => onFilterChange('work_type_id', e.target.value)}
-                        placeholder="Select Work Type"
-                        showIcon={false}
-                        disabled={!company || utilsLoading}
-                        truncateLength={30}
-                    />
-                </Col>
+                {fields.map((field) => (
+                    <Col xs={12} md={3} key={field.queryParamKey}>
+                        <UniversalSearchableDropdown
+                            label={field.label}
+                            options={field.options}
+                            fetchOptions={field.fetchOptions}
+                            value={field.value}
+                            onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
+                            placeholder={field.placeholder}
+                            showIcon={false}
+                            disabled={field.disabled}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
+                        />
+                    </Col>
+                ))}
             </Row>
 
-            {/* Action Buttons */}
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        showReset={true}
+                        onReset={onResetFilters}
+                        resetDisabled={activeFilterCount === 0}
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Create Work Breakdown"
                         createDisabled={!company || utilsLoading}
-                        
-                        showReset={true}
-                        onReset={onClearFilters}
-                        resetDisabled={!company || utilsLoading}
-                        
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
                     />
