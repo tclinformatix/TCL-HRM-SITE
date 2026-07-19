@@ -267,6 +267,9 @@ const RequisitionListPage = () => {
               pageSize={pageSize}
               onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
               onRowClick={handleRowClick}
+              rowClassName={(row) =>
+                `entity-list-row${row.raised_for_purchase_order === false ? ' requisition-not-raised-for-po' : ''}`
+              }
               emptyText="No requisitions found."
               selectCompanyText="Select a company to view requisitions."
             />
