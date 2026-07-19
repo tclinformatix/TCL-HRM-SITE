@@ -1,7 +1,6 @@
 import React from 'react';
 import { Col, Form, Row } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import InfoAlert from '@/components/ui/InfoAlert';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 
 const CreateLayerModal = ({
