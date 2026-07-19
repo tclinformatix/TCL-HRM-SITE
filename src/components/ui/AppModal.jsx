@@ -16,6 +16,10 @@ const AppModal = ({
   cancelLabel = 'Cancel',
   submitting = false,
   submitDisabled = false,
+  submitVariant = 'primary',
+  cancelVariant = 'outline-secondary',
+  submitIcon = null,
+  cancelIcon = null,
   showFooter = true,
   showSubmit = true,
   children,
@@ -32,10 +36,15 @@ const AppModal = ({
   const modalFooter = showFooter && (
     <ModalFooter
       onCancel={onHide}
+      onSubmit={onSubmit}
       submitLabel={submitLabel}
       cancelLabel={cancelLabel}
       submitting={submitting}
       submitDisabled={submitDisabled}
+      submitVariant={submitVariant}
+      cancelVariant={cancelVariant}
+      submitIcon={submitIcon}
+      cancelIcon={cancelIcon}
       showSubmit={showSubmit}
     >
       {extraFooterContent}
