@@ -71,7 +71,7 @@ const RaisedRequisitionFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         {/* Company */}
-        <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
+        <Col xs={12} sm={6} md={4} xl={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={companyOptions}
@@ -85,7 +85,7 @@ const RaisedRequisitionFilters = ({
         </Col>
 
         {/* Requisition */}
-        <Col xs={12} sm={6} md={3} lg={3} className="d-flex">
+        <Col xs={12} sm={6} md={4} xl={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={requisitionOptions}
@@ -99,7 +99,7 @@ const RaisedRequisitionFilters = ({
         </Col>
 
         {/* Status */}
-        <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
+        <Col xs={12} sm={6} md={4} xl={2} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
             options={statusOptions}
@@ -113,7 +113,7 @@ const RaisedRequisitionFilters = ({
         </Col>
 
         {/* Date From */}
-        <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
+        <Col xs={12} sm={6} md={4} xl={2} className="d-flex">
           <UniversalDatePicker
             className="h-100 w-100 d-flex flex-column"
             value={filters.date_from || ''}
@@ -125,7 +125,7 @@ const RaisedRequisitionFilters = ({
         </Col>
 
         {/* Date To */}
-        <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
+        <Col xs={12} sm={6} md={4} xl={2} className="d-flex">
           <UniversalDatePicker
             className="h-100 w-100 d-flex flex-column"
             value={filters.date_to || ''}
