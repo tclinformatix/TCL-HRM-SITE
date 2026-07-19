@@ -146,8 +146,8 @@ const ProjectTypeDetailsPage = () => {
         try {
             const res = await projectApi.create({
                 ...payload,
-                company: companyId,
-                project_type: Number(projectTypeId),
+                company: companyId || payload.company,
+                project_type: payload.project_type || projectTypeId,
             });
             showToast('Project created successfully.', 'success');
             createProjectModal.hide();
@@ -268,6 +268,9 @@ const ProjectTypeDetailsPage = () => {
                 onHide={createProjectModal.hide}
                 onSave={handleCreateProject}
                 companyId={companyId || ''}
+                initialProjectType={projectTypeId ? String(projectTypeId) : ''}
+                initialProjectTypeName={details?.type_name || ''}
+                disableProjectType={true}
                 canCreateProjectType={canProjectType?.create}
                 submitting={submittingProject}
             />
