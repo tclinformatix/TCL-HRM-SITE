@@ -245,22 +245,22 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div className="d-flex align-items-center gap-3">
               <div>
-                <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Target Entity</small>
-                <span className="fw-bold text-dark fs-15">
+                <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
+                <span className="text-dark fs-15">
                   {filteredHistoryData.model_name || 'Records'}
                 </span>
               </div>
 
               <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Total Changes</small>
-                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-bold py-1 px-2.5">
+                <small className="text-muted d-block fs-11 text-uppercase">Total Changes</small>
+                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-normal py-1 px-2.5">
                   {filteredHistoryData.total_changes || 0}
                 </span>
               </div>
 
               <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Instances Affected</small>
-                <span className="badge bg-info-subtle text-info border border-info-subtle fs-13 fw-bold py-1 px-2.5">
+                <small className="text-muted d-block fs-11 text-uppercase">Instances Affected</small>
+                <span className="badge bg-info-subtle text-info border border-info-subtle fs-13 fw-normal py-1 px-2.5">
                   {filteredHistoryData.total_instances_affected || 0}
                 </span>
               </div>

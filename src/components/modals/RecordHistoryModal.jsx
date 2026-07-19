@@ -94,9 +94,9 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
     <div className="d-flex align-items-center gap-2">
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
       <span>Record History</span>
-      {entityTitle && (
+      {(modelName || historyData?.model_name) && (
         <Badge bg="light" text="dark" className="border font-normal fs-12 ms-1 px-2.5 py-1">
-          {entityTitle}
+          {modelName || historyData?.model_name}
         </Badge>
       )}
     </div>
@@ -128,22 +128,22 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div className="d-flex align-items-center gap-3">
               <div>
-                <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Target Entity</small>
-                <span className="fw-bold text-dark fs-15">
+                <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
+                <span className="text-dark fs-15">
                   {entityTitle}
                 </span>
               </div>
 
               <div className="border-start ps-3 ms-1">
-                <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Total Changes</small>
-                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-bold py-1 px-2.5">
+                <small className="text-muted d-block fs-11 text-uppercase">Total Changes</small>
+                <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-normal py-1 px-2.5">
                   {totalChanges}
                 </span>
               </div>
 
               {historyData.created_by && (
                 <div className="border-start ps-3 ms-1">
-                  <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Created By</small>
+                  <small className="text-muted d-block fs-11 text-uppercase">Created By</small>
                   <span className="badge bg-light text-dark border fs-12 fw-normal py-1 px-2">
                     {historyData.created_by}
                   </span>
