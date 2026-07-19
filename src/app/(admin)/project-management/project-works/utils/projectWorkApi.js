@@ -31,8 +31,15 @@ export const projectWorkApi = {
      */
     getUtils: async (params = {}) => {
         const queryParams = new URLSearchParams();
-        if (params.companyId)   queryParams.append('company_id',   params.companyId);
-        if (params.projectCode) queryParams.append('project_code', params.projectCode);
+        if (typeof params === 'object' && params !== null) {
+            Object.entries(params).forEach(([key, value]) => {
+                if (value !== undefined && value !== null && value !== '') {
+                    // Map camelCase fields to snake_case query params for backward compatibility
+                    const k = key === 'companyId' ? 'company_id' : (key === 'projectCode' ? 'project_code' : key);
+                    queryParams.append(k, value);
+                }
+            });
+        }
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-works/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }

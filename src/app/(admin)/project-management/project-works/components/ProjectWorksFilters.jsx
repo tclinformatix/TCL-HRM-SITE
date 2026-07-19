@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
+'use client';
+
+import React from 'react';
 import { Col, Row } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
@@ -8,114 +11,68 @@ const ProjectWorksFilters = ({
     companyOptions = [],
     company = '',
     onCompanyChange,
-
-    projectOptions = [],
-    project = '',
-    onProjectChange,
-    projectsLoading = false,
-
-    parentWorkOptions = [],
-    parentWork = '',
-    onParentWorkChange,
-    parentWorksLoading = false,
-
-    statusOptions = [],
-    status = '',
-    onStatusChange,
-
-    activeFilterCount = 0,
+    fields = [],
+    onFilterChange,
     onResetFilters,
-
+    activeFilterCount = 0,
+    appliedFilters = [],
     canCreate = false,
-    onCreateWork,
     canAuditViewModel = false,
+    onCreateClick,
     onOpenHistory,
+    utilsLoading = false,
 }) => {
-    const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'parentWork', label: 'Parent Work', value: parentWork, options: parentWorkOptions, onChange: onParentWorkChange },
-        { key: 'status', label: 'Status', value: status, options: statusOptions, onChange: onStatusChange },
-    ];
-
-    const appliedFilters = useMemo(() => {
-        return filterFieldMeta
-            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
-            .map(({ key, label, value, options }) => ({
-                key,
-                label,
-                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
-            }));
-    }, [project, parentWork, status, projectOptions, parentWorkOptions, statusOptions]);
-
     const handleRemoveFilter = (key) => {
-        const field = filterFieldMeta.find((f) => f.key === key);
-        field?.onChange?.('');
+        onFilterChange(key, '');
     };
 
     return (
-        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
-            <Row className="g-2 align-items-end">
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Company"
-                        required
+        <FilterContainer
+            activeFilterCount={activeFilterCount}
+            appliedFilters={appliedFilters}
+            onRemoveFilter={handleRemoveFilter}
+        >
+            <Row className="align-items-end g-2">
+                <Col xs={12} md="auto" style={{ minWidth: '250px' }}>
+                    <CompanyFilter
                         options={companyOptions}
                         value={company}
-                        onChange={e => onCompanyChange(e.target.value)}
-                        placeholder="Select company…"
-                        showIcon={false}
+                        onChange={(e) => onCompanyChange(e.target.value)}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
 
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Project"
-                        options={projectOptions}
-                        value={project}
-                        onChange={e => onProjectChange(e.target.value)}
-                        placeholder={projectsLoading ? 'Loading…' : 'All projects'}
-                        showIcon={false}
-                        disabled={!company || projectsLoading}
-                    />
-                </Col>
-
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Parent Work"
-                        options={parentWorkOptions}
-                        value={parentWork}
-                        onChange={e => onParentWorkChange(e.target.value)}
-                        placeholder={parentWorksLoading ? 'Loading…' : (project ? 'All parent works' : 'Select a project first')}
-                        showIcon={false}
-                        disabled={!project || parentWorksLoading}
-                    />
-                </Col>
-
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Status"
-                        options={statusOptions}
-                        value={status}
-                        onChange={e => onStatusChange(e.target.value)}
-                        placeholder="All statuses"
-                        showIcon={false}
-                        disabled={!company}
-                    />
-                </Col>
+                {fields.map((field) => (
+                    <Col xs={12} md="auto" style={{ minWidth: '250px' }} key={field.queryParamKey}>
+                        <UniversalSearchableDropdown
+                            label={field.label}
+                            options={field.options}
+                            fetchOptions={field.fetchOptions}
+                            value={field.value}
+                            onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
+                            placeholder={field.placeholder}
+                            showIcon={false}
+                            disabled={field.disabled}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
+                        />
+                    </Col>
+                ))}
             </Row>
 
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
-                        showCreate={canCreate}
-                        onCreate={onCreateWork}
-                        createLabel="Add Work"
-                        createDisabled={!company}
-                        
                         showReset={true}
                         onReset={onResetFilters}
                         resetDisabled={activeFilterCount === 0}
-                        
+                        showCreate={canCreate}
+                        onCreate={onCreateClick}
+                        createLabel="Add Work"
+                        createDisabled={!company || utilsLoading}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
                     />

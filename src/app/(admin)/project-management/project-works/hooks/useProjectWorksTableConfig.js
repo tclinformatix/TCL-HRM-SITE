@@ -1,42 +1,7 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
 import formatDateText from '@/utils/formatDateText';
 import CopyButton from '@/components/ui/CopyButton';
-
-const WORK_STATUS = {
-    pending: {
- bg: 'warning',
-label: 'Pending' 
-},
-    planned: {
- bg: 'info',
-label: 'Planned' 
-},
-    in_progress: {
- bg: 'primary',
-label: 'In Progress' 
-},
-    paused: {
- bg: 'secondary',
-label: 'Paused' 
-},
-    delayed: {
- bg: 'danger',
-label: 'Delayed' 
-},
-    cancelled: {
- bg: 'dark',
-label: 'Cancelled' 
-},
-    completed: {
- bg: 'success',
-label: 'Completed' 
-},
-    closed: {
- bg: 'success',
-label: 'Closed' 
-},
-};
+import StatusBadge from '@/components/ui/StatusBadge';
 
 export const useProjectWorksTableConfig = ({
     can = {},
@@ -46,7 +11,7 @@ export const useProjectWorksTableConfig = ({
     onCreateBoq,
     onDelete,
     onHistory,
-    patchUrl,
+    optionMaps,
 }) => {
     const columns = useMemo(
         () => [
@@ -72,10 +37,10 @@ export const useProjectWorksTableConfig = ({
                 label: 'Project',
                 render: (val, row) => (
                     <div style={{
- minWidth: 130,
-maxWidth: 280,
-whiteSpace: 'normal' 
-}}>
+                        minWidth: 130,
+                        maxWidth: 280,
+                        whiteSpace: 'normal',
+                    }}>
                         <span className="text-muted">{val ?? '—'}</span>
                         {row.project_code && (
                             <div className="d-flex align-items-center gap-1 mt-1">
@@ -107,55 +72,28 @@ whiteSpace: 'normal'
                 key: 'project_work_status',
                 label: 'Status',
                 align: 'center',
-                render: (val) => {
-                    const s = WORK_STATUS[val] ?? {
- bg: 'secondary',
-label: val ?? '—' 
-};
-                    return (
-                        <Badge
-                            bg={s.bg}
-                            className="bg-opacity-10 fw-normal"
-                            style={{
- color: `var(--bs-${s.bg})`,
-cursor: 'pointer' 
-}}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                if (patchUrl) patchUrl({
- status: val || '',
-page: '1' 
-});
-                            }}
-                            title={`Filter by ${s.label}`}
-                        >
-                            {s.label}
-                        </Badge>
-                    );
-                },
+                render: (val, row) => (
+                    <StatusBadge
+                        value={val}
+                        status_display={optionMaps?.status?.[val] || row.project_work_status_display}
+                    />
+                ),
             },
         ],
-        [patchUrl]
+        [optionMaps]
     );
 
     const actions = useMemo(
         () => [
             {
                 key: 'view',
-                label: 'View Work Details',
-                icon: 'solar:eye-broken',
-                variant: 'soft-info',
-                visible: true,
                 onClick: onView || onViewBoq,
             },
-            // {
-            //     key: 'edit',
-            //     label: 'Edit',
-            //     icon: 'solar:pen-2-broken',
-            //     variant: 'soft-warning',
-            //     visible: can?.update,
-            //     onClick: onEdit,
-            // },
+            {
+                key: 'edit',
+                visible: can?.update,
+                onClick: onEdit,
+            },
             {
                 key: 'boq-item-view',
                 label: 'BOQ Items',
@@ -176,17 +114,11 @@ page: '1'
             },
             {
                 key: 'delete',
-                label: 'Delete',
-                icon: 'solar:trash-bin-trash-broken',
-                variant: 'soft-danger',
                 visible: can?.delete,
                 onClick: onDelete,
             },
             {
                 key: 'history',
-                label: 'View History',
-                icon: 'solar:history-broken',
-                variant: 'soft-secondary',
                 visible: can?.auditView,
                 onClick: onHistory,
             },
@@ -195,7 +127,9 @@ page: '1'
     );
 
     return {
- columns,
-actions 
+        columns,
+        actions,
+    };
 };
-};
+
+export default useProjectWorksTableConfig;
