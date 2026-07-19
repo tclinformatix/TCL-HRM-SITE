@@ -190,20 +190,39 @@ label
         setSubmitting(true);
         try {
             if (modalMode === 'create') {
-                await projectWorkApi.create(payload);
+                const res = await projectWorkApi.create(payload);
                 showAlert('Work created successfully.', 'success');
+                closeWorkModal();
+                if (res?.boq_header_pk != null) {
+                    router.push(
+                        `/project-management/boq-management/boq-items/${res.boq_header_pk}?company_id=${companyId}`
+                    );
+                } else {
+                    try {
+                        const createdBoq = await boqApi.create({
+                            project: res?.project || payload.project,
+                            project_work: res?.project_work_id || res?.id,
+                            title: res?.project_work_name || payload.project_work_name,
+                        });
+                        router.push(
+                            `/project-management/boq-management/boq-items/${createdBoq.id}?company_id=${companyId}`
+                        );
+                    } catch {
+                        fetchWorks(urlStatus, urlSearch, page, pageSize);
+                    }
+                }
             } else {
                 await projectWorkApi.update(selectedWork.project_work_id, payload);
                 showAlert('Work updated successfully.', 'success');
+                closeWorkModal();
+                fetchWorks(urlStatus, urlSearch, page, pageSize);
             }
-            closeWorkModal();
-            fetchWorks(urlStatus, urlSearch, page, pageSize);
         } catch (err) {
             showAlert(err.message || 'Failed to save work.', 'danger');
         } finally {
             setSubmitting(false);
         }
-    }, [modalMode, selectedWork, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]);
+    }, [modalMode, selectedWork, companyId, router, urlStatus, urlSearch, page, pageSize, fetchWorks, showAlert]);
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const handleDeleteConfirm = useCallback(async () => {
@@ -261,6 +280,7 @@ label
 
     const { columns: rawColumns, actions } = useProjectWorksTableConfig({
         can,
+        onView: handleRowClick,
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
         onCreateBoq: handleAutoCreateBoq,

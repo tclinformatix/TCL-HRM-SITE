@@ -64,10 +64,19 @@ export default function ProjectWorksPage() {
         {
             companies: [],
             project_work_status: {},
-            projects: { default: [], deps: [company] },
-            project_works: { default: [], deps: [company, urlProjectCode] },
+            projects: {
+ default: [],
+deps: [company] 
+},
+            project_works: {
+ default: [],
+deps: [company, urlProjectCode] 
+},
         },
-        { companyId: company, setCompanyId: setCompany }
+        {
+ companyId: company,
+setCompanyId: setCompany 
+}
     )
 
     // 2. Sync Filters and Pagination with URL
@@ -168,21 +177,37 @@ export default function ProjectWorksPage() {
         setSubmitting(true)
         try {
             if (modalMode === 'create') {
-                await projectWorkApi.create(payload)
+                const res = await projectWorkApi.create(payload)
                 showToast('Work created successfully.', 'success')
+                closeWorkModal()
+                if (res?.boq_header_pk != null) {
+                    router.push(`/project-management/boq-management/boq-items/${res.boq_header_pk}?company_id=${company}`)
+                } else {
+                    try {
+                        const createdBoq = await boqApi.create({
+                            project: res?.project || payload.project,
+                            project_work: res?.project_work_id || res?.id,
+                            title: res?.project_work_name || payload.project_work_name,
+                        })
+                        router.push(`/project-management/boq-management/boq-items/${createdBoq.id}?company_id=${company}`)
+                    } catch {
+                        refetchUtils()
+                        fetchWorks(company, pageNo, pageSize, activeFilters)
+                    }
+                }
             } else {
                 await projectWorkApi.update(selectedRecord.project_work_id, payload)
                 showToast('Work updated successfully.', 'success')
+                closeWorkModal()
+                refetchUtils()
+                fetchWorks(company, pageNo, pageSize, activeFilters)
             }
-            closeWorkModal()
-            refetchUtils()
-            fetchWorks(company, pageNo, pageSize, activeFilters)
         } catch (err) {
             showToast(err.message || 'Failed to save work.', 'danger')
         } finally {
             setSubmitting(false)
         }
-    }, [modalMode, selectedRecord, company, pageSize, pageNo, activeFilters, fetchWorks, refetchUtils])
+    }, [modalMode, selectedRecord, company, router, pageSize, pageNo, activeFilters, fetchWorks, refetchUtils])
 
     // BOQ Handlers
     const handleAutoCreateBoq = useCallback(async (row) => {
@@ -214,6 +239,7 @@ export default function ProjectWorksPage() {
     // Table columns & actions hook
     const { columns, actions } = useProjectWorksTableConfig({
         can,
+        onView: handleRowClick,
         onEdit: openEditModal,
         onViewBoq: handleRowClick,
         onCreateBoq: handleAutoCreateBoq,
@@ -227,11 +253,17 @@ export default function ProjectWorksPage() {
     const projectOptions = useOpt(projects, 'project_code', (p) => `${p.project_name} (${p.project_code})`)
 
     const parentWorkOptions = useMemo(() => {
-        return parentWorks.map(w => ({ value: w.project_work_id, label: `${w.project_work_name} (${w.project_work_id})` }))
+        return parentWorks.map(w => ({
+ value: w.project_work_id,
+label: `${w.project_work_name} (${w.project_work_id})` 
+}))
     }, [parentWorks])
 
     const statusOptions = useMemo(() => {
-        return Object.entries(rawStatusOptions || {}).map(([value, label]) => ({ value, label }))
+        return Object.entries(rawStatusOptions || {}).map(([value, label]) => ({
+ value,
+label 
+}))
     }, [rawStatusOptions])
 
     return (
@@ -281,7 +313,10 @@ export default function ProjectWorksPage() {
                             tableLoading={tableLoading}
                             activeFilterCount={activeFilterCount}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+ page_size: String(size),
+page: '1' 
+})}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
                             onRowClick={handleRowClick}
@@ -290,7 +325,10 @@ export default function ProjectWorksPage() {
                             onSearchChange={setSearchText}
                             onClearSearch={() => {
                                 setSearchText('')
-                                patchUrl({ search: '', page: '1' })
+                                patchUrl({
+ search: '',
+page: '1' 
+})
                             }}
                             emptyText="No project works found."
                             selectCompanyText="Select a company to load project works."
