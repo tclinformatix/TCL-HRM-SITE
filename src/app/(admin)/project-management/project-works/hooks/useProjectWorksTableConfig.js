@@ -148,14 +148,14 @@ page: '1'
                 visible: true,
                 onClick: onView || onViewBoq,
             },
-            {
-                key: 'edit',
-                label: 'Edit',
-                icon: 'solar:pen-2-broken',
-                variant: 'soft-warning',
-                visible: can?.update,
-                onClick: onEdit,
-            },
+            // {
+            //     key: 'edit',
+            //     label: 'Edit',
+            //     icon: 'solar:pen-2-broken',
+            //     variant: 'soft-warning',
+            //     visible: can?.update,
+            //     onClick: onEdit,
+            // },
             {
                 key: 'boq-item-view',
                 label: 'BOQ Items',
