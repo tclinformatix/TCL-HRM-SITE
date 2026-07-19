@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
 import { formatAmount } from '@/utils/numberFormatter';
 
@@ -78,22 +79,10 @@ export const useProjectTableConfig = ({
                 align: 'center',
                 width: 110,
                 render: (val, row) => (
-                    val !== undefined && val !== null ? (
-                        <span
-                            className="badge bg-light text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1"
-                            style={{ cursor: 'pointer' }}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                if (onWorksClick) {
-                                    onWorksClick(row);
-                                }
-                            }}
-                        >
-                            {val}
-                        </span>
-                    ) : (
-                        '—'
-                    )
+                    <CountBadge
+                        count={val}
+                        onClick={onWorksClick ? () => onWorksClick(row) : undefined}
+                    />
                 ),
             },
         ],

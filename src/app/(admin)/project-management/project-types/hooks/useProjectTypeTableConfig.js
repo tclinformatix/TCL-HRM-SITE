@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
+import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
 
 export const useProjectTypeTableConfig = ({
@@ -31,19 +31,10 @@ export const useProjectTypeTableConfig = ({
                 label: 'Projects',
                 align: 'center',
                 render: (val, row) => (
-                    <Badge
-                        bg="primary"
-                        className="bg-opacity-10 text-primary fw-normal"
-                        style={{ cursor: 'pointer' }}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (onProjectsClick) {
-                                onProjectsClick(row);
-                            }
-                        }}
-                    >
-                        {val ?? 0}
-                    </Badge>
+                    <CountBadge
+                        count={val ?? 0}
+                        onClick={onProjectsClick ? () => onProjectsClick(row) : undefined}
+                    />
                 ),
             },
         ],

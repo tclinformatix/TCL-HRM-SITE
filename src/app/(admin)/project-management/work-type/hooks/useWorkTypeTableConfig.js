@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
+import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
 
-export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory, onBreakdownsClick }) => {
     const columns = useMemo(
         () => [
             {
@@ -49,14 +49,15 @@ export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory }) => {
                 key: 'breakdown_count',
                 label: 'Breakdowns',
                 align: 'center',
-                render: (val) => (
-                    <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace fw-normal">
-                        {val ?? 0}
-                    </Badge>
+                render: (val, row) => (
+                    <CountBadge
+                        count={val ?? 0}
+                        onClick={onBreakdownsClick ? () => onBreakdownsClick(row) : undefined}
+                    />
                 ),
             },
         ],
-        []
+        [onBreakdownsClick]
     );
 
     const actions = useMemo(
