@@ -208,11 +208,13 @@ const SignatoryLayersPage = () => {
 
         signatoryLayerApi.getDetailsById(record.id)
             .then((detail) => {
+                setSelectedLayer(detail);
                 setFormData({
                     ...EMPTY_FORM_DATA,
                     name: detail.name,
                     layer_number: detail.layer_number,
-                    employee_ids: detail.signatories.map((s) => s.employee_id),
+                    employee_ids: detail.signatories ? detail.signatories.map((s) => s.employee_id) : [],
+                    signatories: detail.signatories || [],
                     can_override: detail.can_override,
                 });
             })

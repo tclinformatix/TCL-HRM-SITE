@@ -190,10 +190,12 @@ const SignatoryEngineDetailsPage = () => {
 
     signatoryLayerApi.getDetailsById(record.id)
       .then((detail) => {
+        setSelectedLayer(detail)
         setLayerFormData({
           name: detail.name || '',
           layer_number: detail.layer_number || '',
           employee_ids: detail.signatories ? detail.signatories.map((s) => s.employee_id) : [],
+          signatories: detail.signatories || [],
           can_override: detail.can_override || false,
         })
       })

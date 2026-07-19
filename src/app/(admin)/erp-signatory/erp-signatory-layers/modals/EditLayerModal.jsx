@@ -66,13 +66,37 @@ const EditLayerModal = ({
 
   const formattedEmployees = useMemo(() => {
     const rawList = options.employee || []
-    if (!Array.isArray(rawList)) return []
-    return rawList.map((emp) => ({
-      id: String(emp.value || emp.employee_id || emp.id || ''),
-      name: emp.label || emp.employee_full_name || emp.name || String(emp.value || emp.employee_id || emp.id || ''),
-      subtitle: emp.employee_designation?.title || emp.designation || '',
-    }))
-  }, [options.employee])
+    const optionsMap = new Map()
+
+    if (Array.isArray(rawList)) {
+      rawList.forEach((emp) => {
+        const id = String(emp.value || emp.employee_id || emp.id || '')
+        if (id) {
+          optionsMap.set(id, {
+            id,
+            name: emp.label || emp.employee_full_name || emp.name || id,
+            subtitle: emp.employee_designation?.title || emp.designation || '',
+          })
+        }
+      })
+    }
+
+    const signatories = layer?.signatories || formData?.signatories || []
+    if (Array.isArray(signatories)) {
+      signatories.forEach((sig) => {
+        const id = String(sig.employee_id || sig.id || '')
+        if (id && !optionsMap.has(id)) {
+          optionsMap.set(id, {
+            id,
+            name: sig.employee_full_name || sig.name || id,
+            subtitle: sig.employee_designation?.title || sig.designation || '',
+          })
+        }
+      })
+    }
+
+    return Array.from(optionsMap.values())
+  }, [options.employee, layer?.signatories, formData?.signatories])
 
   const toggleEmployee = (empId) => {
     const updated = toggleEmployeeId(empId, employee_ids)
