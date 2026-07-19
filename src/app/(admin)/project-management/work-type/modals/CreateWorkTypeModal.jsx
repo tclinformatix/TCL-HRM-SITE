@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { workTypeApi } from '../utils/workTypeApi';
 
 const CreateWorkTypeModal = ({
     show,
@@ -15,6 +18,7 @@ const CreateWorkTypeModal = ({
 }) => {
     const [formData, setFormData] = useState({
         company: '',
+        project: '',
         work_type: '',
     });
 
@@ -22,26 +26,68 @@ const CreateWorkTypeModal = ({
         if (show) {
             setFormData({
                 company: preselectedCompany || '',
+                project: '',
                 work_type: '',
             });
         }
     }, [show, preselectedCompany]);
 
+    const dropdownFields = useMemo(() => ({
+        project: {
+            dependsOn: 'company',
+            apiKey: 'project',
+            queryParamKey: 'project_code',
+            responseKey: 'projects',
+            searchParam: 'projects_search',
+            pageParam: 'projects_page',
+            label: 'Project',
+            valueKey: 'project_code',
+            labelKey: (p) => {
+                if (!p) return '';
+                return p.project_name ? `${p.project_name} (${p.project_code})` : p.project_code || '';
+            },
+        },
+    }), []);
+
+    const { fields } = useDependencyDropdowns(
+        workTypeApi.getUtils,
+        {
+            company: {
+                value: formData.company,
+                queryParamKey: 'company_id',
+            },
+            project: dropdownFields.project,
+        },
+        {
+            autoFetch: show,
+            syncToUrl: false,
+        }
+    );
+
+    const projectField = fields.find((f) => f.queryParamKey === 'project_code');
+
     const handleChange = (key, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [key]: value,
-        }));
+        setFormData((prev) => {
+            const nextState = {
+                ...prev,
+                [key]: value,
+            };
+            if (key === 'company') {
+                nextState.project = '';
+            }
+            return nextState;
+        });
     };
 
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.company || !formData.work_type.trim()) {
+        if (!formData.company || !formData.project || !formData.work_type.trim()) {
             return;
         }
 
         onSubmit({
             company: formData.company,
+            project: formData.project,
             work_type: formData.work_type.trim(),
         });
     };
@@ -55,7 +101,7 @@ const CreateWorkTypeModal = ({
             onSubmit={handleSubmit}
             submitLabel="Create Work Type"
             submitting={submitting}
-            submitDisabled={!formData.company || !formData.work_type.trim()}
+            submitDisabled={!formData.company || !formData.project || !formData.work_type.trim()}
         >
             <Row className="g-3">
                 <Col md={12}>
@@ -69,9 +115,27 @@ const CreateWorkTypeModal = ({
                 </Col>
 
                 <Col md={12}>
+                    <UniversalSearchableDropdown
+                        label={projectField?.label || 'Project'}
+                        required
+                        options={projectField?.options || []}
+                        fetchOptions={projectField?.fetchOptions}
+                        value={formData.project}
+                        onChange={(e) => handleChange('project', e.target.value)}
+                        placeholder={projectField?.placeholder || 'Select Project'}
+                        showIcon={false}
+                        disabled={projectField?.disabled}
+                        valueKey="value"
+                        labelKey="label"
+                        hasMore={projectField?.hasMore}
+                        nextUrl={projectField?.nextUrl}
+                    />
+                </Col>
+
+                <Col md={12}>
                     <Form.Group>
                         <Form.Label>
-                            Work Type <span className="text-danger">*</span>
+                            Work Type Name <span className="text-danger">*</span>
                         </Form.Label>
                         <Form.Control
                             type="text"
