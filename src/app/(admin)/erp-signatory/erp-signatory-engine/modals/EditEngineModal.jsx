@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import AppModal from "@/components/ui/AppModal";
+import CompanyFilter from "@/components/ui/CompanyFilter";
 import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
 import InfoAlert from "@/components/ui/InfoAlert";
 import useDependencyDropdowns from "@/hooks/useDependencyDropdowns";
@@ -67,7 +68,7 @@ export default function EditEngineModal({
         {
             company: {
                 apiKey: "static",
-                responseKey: "company",
+                responseKey: "companies",
                 value: formData.company,
                 queryParamKey: "company_id",
                 valueKey: "id",
@@ -206,14 +207,12 @@ export default function EditEngineModal({
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3">
-                            <UniversalSearchableDropdown
-                                label="Company"
+                            <CompanyFilter
                                 options={options.company || []}
                                 fetchOptions={fetchers.company}
                                 value={formData.company}
                                 onChange={(e) => handleChange("company", e.target.value)}
                                 placeholder="Select Company"
-                                showIcon={false}
                                 isInvalid={!!validationErrors.company}
                                 valueKey="value"
                                 labelKey="label"

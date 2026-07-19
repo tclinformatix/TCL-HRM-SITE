@@ -60,7 +60,7 @@ export default function CreateEngineModal({
         {
             company: {
                 apiKey: "static",
-                responseKey: "company",
+                responseKey: "companies",
                 value: formData.company,
                 queryParamKey: "company_id",
                 valueKey: "id",
@@ -195,14 +195,12 @@ export default function CreateEngineModal({
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3">
-                            <UniversalSearchableDropdown
-                                label="Company"
+                            <CompanyFilter
                                 options={options.company || []}
                                 fetchOptions={fetchers.company}
                                 value={formData.company}
                                 onChange={(e) => handleChange("company", e.target.value)}
                                 placeholder="Select Company"
-                                showIcon={false}
                                 isInvalid={!!validationErrors.company}
                                 valueKey="value"
                                 labelKey="label"
