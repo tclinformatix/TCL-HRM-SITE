@@ -98,11 +98,6 @@ const SignatoryEngineDetailsPage = () => {
     if (!engineId) return
     setPageLoading(true)
     try {
-      // 1. Fetch options
-      const utils = await signatoryEngineApi.getUtils()
-      setContents(utils?.contents || [])
-
-      // 2. Fetch record details
       const data = await signatoryEngineApi.getData(companyId, engineId)
       setDetails(data)
     } catch (err) {
@@ -313,12 +308,6 @@ const SignatoryEngineDetailsPage = () => {
     onHistory: (record) => layerRecordActions.recordHistoryModal.show(record),
   })
 
-  // Find dynamic task type display name
-  const taskTypeDisplay = useMemo(() => {
-    const matchedContent = contents.find((c) => c.model_name === details?.task_type)
-    return matchedContent ? matchedContent.display_name : details?.task_type
-  }, [contents, details?.task_type])
-
   const handleLayerRowClick = (row) => {
     if (layersCan.view) {
       openViewLayer(row)
@@ -351,7 +340,7 @@ const SignatoryEngineDetailsPage = () => {
         <DetailsCard title="Signatory Engine Specifications">
           <DetailsField label="Name" value={details?.name} />
           <DetailsField label="Company" value={details?.company_name} />
-          <DetailsField label="Task Type" value={taskTypeDisplay} />
+          <DetailsField label="Task Type" value={details?.task_type_name || details?.task_type} />
           <DetailsField label="Allow Time Limit">
             <span className={`badge bg-${details?.allow_time_limit ? 'primary' : 'secondary'} fw-semibold fs-12`}>
               {details?.allow_time_limit ? 'Yes' : 'No'}
