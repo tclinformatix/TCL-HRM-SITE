@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { Modal, Alert, Spinner, Card, Badge, Collapse, Form, Row, Col } from 'react-bootstrap'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { Modal, Alert, Spinner, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import formatTime from '@/utils/formatTime'
-import ChangesTable from './ChangesTable'
+import HistoryFilterCard from './history/HistoryFilterCard'
+import HistoryTree from './history/HistoryTree'
 
 const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [historyData, setHistoryData] = useState(null)
@@ -68,80 +68,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     [fetchData, startDate, endDate, searchQuery]
   )
 
-  // Trigger backend fetch when active filters change (only if show is true)
-  useEffect(() => {
-    if (show) {
-      const delay = isInitialMount.current ? 0 : 500
-      isInitialMount.current = false
-
-      const timer = setTimeout(() => {
-        loadHistoryData(startDate, endDate, searchQuery)
-      }, delay)
-      return () => clearTimeout(timer)
-    } else {
-      isInitialMount.current = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, startDate, endDate, searchQuery])
-
-  useEffect(() => {
-    // Reset state when modal closes
-    if (!show) {
-      setHistoryData(null)
-      setError('')
-      setExpandedKeys(new Set())
-      setStartDate('')
-      setEndDate('')
-      setSearchQuery('')
-    }
-  }, [show])
-
-  const handleResetFilters = () => {
-    setStartDate('')
-    setEndDate('')
-    setSearchQuery('')
-  }
-
-  const toggleExpand = (key) => {
-    setExpandedKeys((prev) => {
-      const newSet = new Set(prev)
-      if (newSet.has(key)) {
-        newSet.delete(key)
-      } else {
-        newSet.add(key)
-      }
-      return newSet
-    })
-  }
-
-  const getActionBadgeVariant = (action) => {
-    switch (action?.toUpperCase()) {
-      case 'CREATE':
-        return 'success'
-      case 'UPDATE':
-        return 'primary'
-      case 'DELETE':
-        return 'danger'
-      default:
-        return 'secondary'
-    }
-  }
-
-  const getActionIcon = (action) => {
-    switch (action?.toUpperCase()) {
-      case 'CREATE':
-        return 'solar:add-circle-bold'
-      case 'UPDATE':
-        return 'solar:pen-2-bold'
-      case 'DELETE':
-        return 'solar:trash-bin-minimalistic-bold'
-      default:
-        return 'solar:history-bold'
-    }
-  }
-
-  // Real-time client-side filter implementation
-  const getFilteredHistory = () => {
+  // Real-time client-side filter computation
+  const filteredHistoryData = useMemo(() => {
     if (!historyData?.history) return null
 
     const filtered = {}
@@ -156,6 +84,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       if (record.action_display?.toLowerCase().includes(q)) return true
       if (record.summary?.toLowerCase().includes(q)) return true
       if (record.ip_address?.toLowerCase().includes(q)) return true
+      if (record.user_type?.toLowerCase().includes(q)) return true
       if (record.changes_made && record.changes_made.length > 0) {
         for (const change of record.changes_made) {
           if (change.field_name?.toLowerCase().includes(q)) return true
@@ -204,208 +133,77 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       total_instances_affected: affectedInstances.size,
       history: filtered,
     }
+  }, [historyData, startDate, endDate, searchQuery])
+
+  // Trigger backend fetch when active filters change (only if show is true)
+  useEffect(() => {
+    if (show) {
+      const delay = isInitialMount.current ? 0 : 500
+      isInitialMount.current = false
+
+      const timer = setTimeout(() => {
+        loadHistoryData(startDate, endDate, searchQuery)
+      }, delay)
+      return () => clearTimeout(timer)
+    } else {
+      isInitialMount.current = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, startDate, endDate, searchQuery])
+
+  useEffect(() => {
+    // Reset state when modal closes
+    if (!show) {
+      setHistoryData(null)
+      setError('')
+      setExpandedKeys(new Set())
+      setStartDate('')
+      setEndDate('')
+      setSearchQuery('')
+    }
+  }, [show])
+
+  // Auto-expand latest year, month, and day by default when data arrives
+  useEffect(() => {
+    if (filteredHistoryData?.history && expandedKeys.size === 0) {
+      const years = Object.keys(filteredHistoryData.history).sort((a, b) => b - a)
+      if (years.length > 0) {
+        const latestYear = years[0]
+        const monthMap = filteredHistoryData.history[latestYear]
+        const monthKeys = Object.keys(monthMap)
+        const defaultKeys = new Set([latestYear])
+        if (monthKeys.length > 0) {
+          const latestMonth = monthKeys[0]
+          const monthKey = `${latestYear}-${latestMonth}`
+          defaultKeys.add(monthKey)
+          const dayMap = monthMap[latestMonth]
+          const dayKeys = Object.keys(dayMap).sort((a, b) => b - a)
+          if (dayKeys.length > 0) {
+            const latestDay = dayKeys[0]
+            defaultKeys.add(`${monthKey}-${latestDay}`)
+          }
+        }
+        setExpandedKeys(defaultKeys)
+      }
+    }
+  }, [filteredHistoryData, expandedKeys.size])
+
+  const handleResetFilters = () => {
+    setStartDate('')
+    setEndDate('')
+    setSearchQuery('')
   }
 
-  const filteredHistoryData = getFilteredHistory()
-
-  const renderHistoryTree = () => {
-    if (!filteredHistoryData?.history) {
-      return (
-        <Alert variant="info" className="mb-0">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-          No history records found
-        </Alert>
-      )
-    }
-
-    const years = Object.keys(filteredHistoryData.history).sort((a, b) => b - a)
-
-    if (years.length === 0) {
-      return (
-        <Alert variant="info" className="mb-0">
-          <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
-          No history records found matching current filters
-        </Alert>
-      )
-    }
-
-    return (
-      <div className="history-tree">
-        {years.map((year) => {
-          const isYearExpanded = expandedKeys.has(year)
-          const months = Object.keys(filteredHistoryData.history[year]).sort((a, b) => {
-            const monthOrder = [
-              'January',
-              'February',
-              'March',
-              'April',
-              'May',
-              'June',
-              'July',
-              'August',
-              'September',
-              'October',
-              'November',
-              'December',
-            ]
-            return monthOrder.indexOf(b) - monthOrder.indexOf(a)
-          })
-
-          // Count total records in year
-          const yearRecordCount = months.reduce((sum, month) => {
-            return (
-              sum +
-              Object.keys(filteredHistoryData.history[year][month]).reduce((daySum, day) => {
-                return daySum + filteredHistoryData.history[year][month][day].length
-              }, 0)
-            )
-          }, 0)
-
-          return (
-            <Card key={year} className="mb-2 border">
-              <Card.Header
-                className="bg-light d-flex justify-content-between align-items-center py-2"
-                onClick={() => toggleExpand(year)}
-                style={{ cursor: 'pointer' }}>
-                <div className="d-flex align-items-center">
-                  <IconifyIcon icon={isYearExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'} className={'me-2 text-primary'} />
-                  <IconifyIcon icon="solar:calendar-bold" className="me-2 text-secondary" />
-                  <strong>{year}</strong>
-                </div>
-                <Badge bg="secondary" pill>
-                  {yearRecordCount} records
-                </Badge>
-              </Card.Header>
-
-              <Collapse in={isYearExpanded}>
-                <Card.Body className="p-2">
-                  {months.map((month) => {
-                    const monthKey = `${year}-${month}`
-                    const isMonthExpanded = expandedKeys.has(monthKey)
-                    const days = Object.keys(filteredHistoryData.history[year][month]).sort((a, b) => b - a)
-
-                    // Count total records in month
-                    const monthRecordCount = days.reduce((sum, day) => {
-                      return sum + filteredHistoryData.history[year][month][day].length
-                    }, 0)
-
-                    return (
-                      <Card key={monthKey} className="mb-2 border-0 shadow-sm">
-                        <Card.Header
-                          className="bg-white cursor-pointer d-flex justify-content-between align-items-center py-2"
-                          onClick={() => toggleExpand(monthKey)}
-                          style={{ cursor: 'pointer' }}>
-                          <div className="d-flex align-items-center">
-                            <IconifyIcon
-                              icon={isMonthExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                              className="me-2 text-info"
-                              style={{ fontSize: '0.9rem' }}
-                            />
-                            <IconifyIcon icon="solar:calendar-mark-bold" className="me-2 text-info" style={{ fontSize: '0.9rem' }} />
-                            <span className="fw-semibold">{month}</span>
-                          </div>
-                          <Badge bg="info" pill>
-                            {monthRecordCount} records
-                          </Badge>
-                        </Card.Header>
-
-                        <Collapse in={isMonthExpanded}>
-                          <Card.Body className="p-2">
-                            {days.map((day) => {
-                              const dayKey = `${monthKey}-${day}`
-                              const isDayExpanded = expandedKeys.has(dayKey)
-                              const records = filteredHistoryData.history[year][month][day]
-
-                              return (
-                                <Card key={dayKey} className="mb-2 border">
-                                  <Card.Header
-                                    className="bg-light cursor-pointer d-flex justify-content-between align-items-center py-2"
-                                    onClick={() => toggleExpand(dayKey)}
-                                    style={{ cursor: 'pointer' }}>
-                                    <div className="d-flex align-items-center">
-                                      <IconifyIcon
-                                        icon={isDayExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                        className="me-2"
-                                        style={{ fontSize: '0.85rem' }}
-                                      />
-                                      <IconifyIcon icon="solar:calendar-date-bold" className="me-2" style={{ fontSize: '0.85rem' }} />
-                                      <span>
-                                        {month} {day}, {year}
-                                      </span>
-                                    </div>
-                                    <Badge bg="warning" pill>
-                                      {Array.isArray(records) ? records.length : 0} records
-                                    </Badge>
-                                  </Card.Header>
-
-                                  <Collapse in={isDayExpanded}>
-                                    <Card.Body className="p-0">
-                                      <div className="list-group list-group-flush">
-                                        {Array.isArray(records) &&
-                                          records.map((record, index) => (
-                                            <div key={record.id || index} className="list-group-item">
-                                              <div className="d-flex justify-content-between align-items-start mb-2">
-                                                <div className="d-flex align-items-center">
-                                                  <IconifyIcon icon={getActionIcon(record.action)} className="me-2" style={{ fontSize: '1.2rem' }} />
-                                                  <div>
-                                                    <Badge bg={getActionBadgeVariant(record.action)} className="me-2">
-                                                      {record.action_display || record.action}
-                                                    </Badge>
-                                                    <small className="text-muted">{formatTime(record.time)}</small>
-                                                  </div>
-                                                </div>
-                                              </div>
-
-                                              <div className="mb-2 d-flex flex-wrap align-items-center gap-3">
-                                                <small className="text-muted">
-                                                  <IconifyIcon icon="solar:user-bold" className="me-1" />
-                                                  Performed by: <strong>{record.performed_by}</strong>
-                                                </small>
-                                                {record.user_type && (
-                                                  <small className="text-muted">
-                                                    <IconifyIcon icon="solar:shield-user-bold" className="me-1" />
-                                                    User Type: <strong>{record.user_type}</strong>
-                                                  </small>
-                                                )}
-                                                {record.ip_address && (
-                                                  <small className="text-muted">
-                                                    <IconifyIcon icon="solar:global-bold" className="me-1" />
-                                                    IP Address: <strong>{record.ip_address}</strong>
-                                                  </small>
-                                                )}
-                                              </div>
-
-                                              {record.summary && (
-                                                <div className="mb-2">
-                                                  <small className="text-dark">{record.summary}</small>
-                                                </div>
-                                              )}
-
-                                              {record.changes_made && record.changes_made.length > 0 && (
-                                                <>
-                                                  <ChangesTable changes={record.changes_made} />
-                                                </>
-                                              )}
-                                            </div>
-                                          ))}
-                                      </div>
-                                    </Card.Body>
-                                  </Collapse>
-                                </Card>
-                              )
-                            })}
-                          </Card.Body>
-                        </Collapse>
-                      </Card>
-                    )
-                  })}
-                </Card.Body>
-              </Collapse>
-            </Card>
-          )
-        })}
-      </div>
-    )
+  const toggleExpand = (key) => {
+    setExpandedKeys((prev) => {
+      const newSet = new Set(prev)
+      if (newSet.has(key)) {
+        newSet.delete(key)
+      } else {
+        newSet.add(key)
+      }
+      return newSet
+    })
   }
 
   return (
@@ -441,64 +239,16 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         )}
 
         {/* Filters Section */}
-        <Card className="mb-3 border shadow-sm">
-          <Card.Header className="py-2 border-bottom bg-transparent d-flex justify-content-between align-items-center">
-            <span className="fw-medium d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:filter-broken" className="fs-16 text-primary" />
-              Filter History
-            </span>
-          </Card.Header>
-          <Card.Body className="py-2">
-            <Row className="g-2 align-items-end">
-              <Col xs={12} md={3}>
-                <div className="w-100 d-flex flex-column h-100 justify-content-end">
-                  <Form.Label className="mb-2 small fw-semibold text-muted">Start Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    style={{ height: 38 }}
-                  />
-                </div>
-              </Col>
-              <Col xs={12} md={3}>
-                <div className="w-100 d-flex flex-column h-100 justify-content-end">
-                  <Form.Label className="mb-2 small fw-semibold text-muted">End Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    style={{ height: 38 }}
-                  />
-                </div>
-              </Col>
-              <Col xs={12} md={4}>
-                <div className="w-100 d-flex flex-column h-100 justify-content-end">
-                  <Form.Label className="mb-2 small fw-semibold text-muted">Search Filter</Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Search by user name, action, operation, IP address..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    style={{ height: 38 }}
-                  />
-                </div>
-              </Col>
-              <Col xs={12} md={2}>
-                <AppButton
-                  variant="outline-secondary"
-                  className="w-100"
-                  style={{ height: 38 }}
-                  onClick={handleResetFilters}
-                  disabled={loading || (!startDate && !endDate && !searchQuery)}
-                >
-                  <IconifyIcon icon="solar:restart-broken" className="me-1" />
-                  Reset
-                </AppButton>
-              </Col>
-            </Row>
-          </Card.Body>
-        </Card>
+        <HistoryFilterCard
+          startDate={startDate}
+          setStartDate={setStartDate}
+          endDate={endDate}
+          setEndDate={setEndDate}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          handleResetFilters={handleResetFilters}
+          loading={loading}
+        />
 
         {/* Loading State */}
         {loading && (
@@ -517,7 +267,13 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         )}
 
         {/* History Tree */}
-        {!loading && !error && renderHistoryTree()}
+        {!loading && !error && (
+          <HistoryTree
+            filteredHistoryData={filteredHistoryData}
+            expandedKeys={expandedKeys}
+            toggleExpand={toggleExpand}
+          />
+        )}
 
         {/* Helper Info */}
         {!loading && !error && filteredHistoryData && (
