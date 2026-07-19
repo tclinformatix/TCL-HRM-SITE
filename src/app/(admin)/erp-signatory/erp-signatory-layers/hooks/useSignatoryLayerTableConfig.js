@@ -7,7 +7,19 @@ export const useSignatoryLayerTableConfig = ({
     setSelectedLayer,
     setShowDelete,
     setShowRecordHistory,
+    onView,
+    onEdit,
+    onDelete,
+    onHistory,
 }) => {
+    const handleView = onView || openView;
+    const handleEdit = onEdit || openEdit;
+    const handleDelete = onDelete || setShowDelete;
+    const handleHistory = onHistory || ((record) => {
+        if (setSelectedLayer) setSelectedLayer(record);
+        if (setShowRecordHistory) setShowRecordHistory(true);
+    });
+
     const columns = useMemo(() => [
         {
             key: "name",
@@ -80,24 +92,21 @@ export const useSignatoryLayerTableConfig = ({
     const actions = useMemo(() => [
         {
             key: "view",
-            onClick: openView,
+            onClick: handleView,
         },
         {
             key: "edit",
-            onClick: openEdit,
+            onClick: handleEdit,
         },
         {
             key: "delete",
-            onClick: setShowDelete,
+            onClick: handleDelete,
         },
         {
             key: "history",
-            onClick: (record) => {
-                setSelectedLayer(record);
-                setShowRecordHistory(true);
-            },
+            onClick: handleHistory,
         },
-    ], [openView, openEdit, setSelectedLayer, setShowDelete, setShowRecordHistory]);
+    ], [handleView, handleEdit, handleDelete, handleHistory]);
 
     return {
         columns,
