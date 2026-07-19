@@ -1,11 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { workBreakdownApi } from '../utils/workBreakdownApi';
-import { showToast } from '@/utils/toast';
 
 const EditWorkBreakdownModal = ({
     show,
@@ -18,23 +18,8 @@ const EditWorkBreakdownModal = ({
         name: '',
         work_type: '',
     });
-    const [workTypes, setWorkTypes] = useState([]);
-    const [loadingOptions, setLoadingOptions] = useState(false);
 
-    const companyId = workBreakdown?.work_type?.company?.id;
-
-    const loadWorkTypes = useCallback(async (cId) => {
-        if (!cId) return;
-        setLoadingOptions(true);
-        try {
-            const utils = await workBreakdownApi.getUtils(cId);
-            setWorkTypes(Array.isArray(utils?.work_types) ? utils.work_types : []);
-        } catch (err) {
-            showToast(err.message || 'Failed to load work types.', 'danger');
-        } finally {
-            setLoadingOptions(false);
-        }
-    }, []);
+    const companyId = workBreakdown?.work_type?.company?.id || '';
 
     useEffect(() => {
         if (show && workBreakdown) {
@@ -42,11 +27,39 @@ const EditWorkBreakdownModal = ({
                 name: workBreakdown.name || '',
                 work_type: workBreakdown.work_type?.id || '',
             });
-            if (companyId) {
-                loadWorkTypes(companyId);
-            }
         }
-    }, [show, workBreakdown, companyId, loadWorkTypes]);
+    }, [show, workBreakdown]);
+
+    const dropdownFields = useMemo(() => ({
+        work_type: {
+            dependsOn: 'company',
+            apiKey: 'work_type',
+            queryParamKey: 'work_type_id',
+            responseKey: 'work_type',
+            searchParam: 'work_type_search',
+            pageParam: 'work_type_page',
+            label: 'Work Type',
+            valueKey: 'id',
+            labelKey: 'work_type',
+        },
+    }), []);
+
+    const { fields } = useDependencyDropdowns(
+        workBreakdownApi.getUtils,
+        {
+            company: {
+                value: companyId,
+                queryParamKey: 'company_id',
+            },
+            work_type: dropdownFields.work_type,
+        },
+        {
+            autoFetch: show && !!companyId,
+            syncToUrl: false,
+        }
+    );
+
+    const workTypeField = fields.find((f) => f.queryParamKey === 'work_type_id');
 
     const handleChange = (key, value) => {
         setFormData((prev) => ({
@@ -67,13 +80,6 @@ const EditWorkBreakdownModal = ({
         });
     };
 
-    const workTypeOptions = useMemo(() => {
-        return workTypes.map((w) => ({
-            value: w.id,
-            label: w.work_type,
-        }));
-    }, [workTypes]);
-
     const companyName = workBreakdown?.work_type?.company?.company_name || '';
     const projectName = workBreakdown?.project?.project_name
         ? `${workBreakdown.project.project_name} (${workBreakdown.project.project_code || ''})`
@@ -88,7 +94,7 @@ const EditWorkBreakdownModal = ({
             onSubmit={handleSubmit}
             submitLabel="Update Work Breakdown"
             submitting={submitting}
-            submitDisabled={!formData.name.trim() || !formData.work_type || loadingOptions}
+            submitDisabled={!formData.name.trim() || !formData.work_type}
         >
             <Row className="g-3">
                 {companyName && (
@@ -121,13 +127,19 @@ const EditWorkBreakdownModal = ({
 
                 <Col md={12}>
                     <UniversalSearchableDropdown
-                        label="Work Type"
+                        label={workTypeField?.label || 'Work Type'}
                         required
-                        options={workTypeOptions}
+                        options={workTypeField?.options || []}
+                        fetchOptions={workTypeField?.fetchOptions}
                         value={formData.work_type}
                         onChange={(e) => handleChange('work_type', e.target.value)}
-                        placeholder="Select Work Type"
+                        placeholder={workTypeField?.placeholder || 'Select Work Type'}
                         showIcon={false}
+                        disabled={workTypeField?.disabled}
+                        valueKey="value"
+                        labelKey="label"
+                        hasMore={workTypeField?.hasMore}
+                        nextUrl={workTypeField?.nextUrl}
                     />
                 </Col>
 
