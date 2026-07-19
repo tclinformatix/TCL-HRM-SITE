@@ -138,14 +138,19 @@ const WorkTypeDetailsPage = () => {
     const handleCreateWorkBreakdown = async (payload) => {
         setSubmittingBreakdown(true);
         try {
-            await workBreakdownApi.create({
+            const res = await workBreakdownApi.create({
                 ...payload,
                 company: companyId,
                 work_type: Number(workTypeId),
             });
             showToast('Work Breakdown created successfully.', 'success');
             createBreakdownModal.hide();
-            fetchWorkBreakdowns();
+            const newId = res?.id || res?.data?.id || res?.pk;
+            if (newId) {
+                router.push(`/project-management/work-breakdown/${newId}?company=${companyId}`);
+            } else {
+                fetchWorkBreakdowns();
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create work breakdown.', 'danger');
         } finally {
