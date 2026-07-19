@@ -180,14 +180,19 @@ setCompanyId: setCompany
                 const res = await projectWorkApi.create(payload)
                 showToast('Work created successfully.', 'success')
                 closeWorkModal()
+
+                const pCode = res?.project_code || res?.project?.project_code || (typeof res?.project === 'string' ? res.project : payload.project)
+                const wId = res?.project_work_id || res?.id
+                const wName = res?.project_work_name || payload.project_work_name
+
                 if (res?.boq_header_pk != null) {
                     router.push(`/project-management/boq-management/boq-items/${res.boq_header_pk}?company_id=${company}`)
                 } else {
                     try {
                         const createdBoq = await boqApi.create({
-                            project: res?.project || payload.project,
-                            project_work: res?.project_work_id || res?.id,
-                            title: res?.project_work_name || payload.project_work_name,
+                            project: pCode,
+                            project_work: wId,
+                            title: wName,
                         })
                         router.push(`/project-management/boq-management/boq-items/${createdBoq.id}?company_id=${company}`)
                     } catch {
