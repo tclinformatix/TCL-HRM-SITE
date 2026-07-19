@@ -15,6 +15,7 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import AppButton from '@/components/ui/AppButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { workTypeApi } from '../utils/workTypeApi';
 import EditWorkTypeModal from '../modals/EditWorkTypeModal';
@@ -181,17 +182,10 @@ const WorkTypeDetailsPage = () => {
                     <span>Create Work Breakdown</span>
                 </AppButton>
             )}
-            {canWorkBreakdown.auditViewModel && (
-                <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    className="d-inline-flex align-items-center gap-1"
-                    onClick={recordActions.modelHistoryModal.show}
-                >
-                    <IconifyIcon icon="solar:history-line-duotone" className="fs-16" />
-                    <span>History</span>
-                </AppButton>
-            )}
+            <ModelHistoryButton
+                show={canWorkBreakdown.auditViewModel}
+                onClick={recordActions.modelHistoryModal.show}
+            />
         </div>
     );
 
