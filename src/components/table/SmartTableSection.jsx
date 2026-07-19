@@ -230,10 +230,12 @@ const SmartTableSection = ({
 
       {company && pagination && !tableLoading && data.length > 0 && (
         <div className="mt-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
-          <small className="text-muted">
-            Page <span className="fw-semibold text-dark">{pagination?.currentPage}</span> of{' '}
-            <span className="fw-semibold text-dark">{pagination?.totalPage}</span>
-          </small>
+          <div className="bg-light border border-light-subtle rounded-pill px-3 py-1 text-muted fs-12 d-inline-flex align-items-center gap-1">
+            <span>Page</span>
+            <span className="fw-semibold text-primary font-monospace">{pagination?.currentPage}</span>
+            <span className="text-muted">of</span>
+            <span className="fw-semibold text-dark font-monospace">{pagination?.totalPage}</span>
+          </div>
           <PaginationBar
             info={pagination}
             onPage={handlePageChange}
