@@ -5,6 +5,7 @@ import { formatAmount } from '@/utils/numberFormatter';
 
 export const useProjectTableConfig = ({
     onView,
+    onEdit,
     onDelete,
     onHistory,
     onWorksClick,
@@ -97,6 +98,10 @@ export const useProjectTableConfig = ({
                 onClick: onView,
             },
             {
+                key: 'edit',
+                onClick: onEdit,
+            },
+            {
                 key: 'delete',
                 onClick: onDelete,
             },
@@ -105,7 +110,7 @@ export const useProjectTableConfig = ({
                 onClick: onHistory,
             },
         ],
-        [onView, onDelete, onHistory]
+        [onView, onEdit, onDelete, onHistory]
     );
 
     return {
