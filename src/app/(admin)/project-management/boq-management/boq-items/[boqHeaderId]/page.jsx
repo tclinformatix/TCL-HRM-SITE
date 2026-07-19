@@ -189,7 +189,7 @@ const BoqItemsPage = () => {
                             setIsEditing={setIsEditing}
                             onSubmitEdit={handleSubmitEdit}
                             onCancelEdit={handleCancelEdit}
-                            onBack={() => router.push(`/project-management/boq-management?company=${resolvedCompanyId}`)}
+                            fallbackUrl={`/project-management/boq-management?company=${resolvedCompanyId}`}
                             showDelete={canBoqManagement?.delete}
                             showHistory={canBoqManagement?.auditView}
                             onDeleteSuccess={() => router.push(`/project-management/boq-management?company=${resolvedCompanyId}`)}

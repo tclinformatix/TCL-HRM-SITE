@@ -12,6 +12,7 @@ const BackButton = React.forwardRef(({
   text = 'Back',
   fallbackUrl = '/',
   loading: externalLoading,
+  onClick,
   ...props
 }, ref) => {
   const router = useRouter()
@@ -58,7 +59,7 @@ const BackButton = React.forwardRef(({
       ref={ref}
       variant={variant}
       size={size}
-      onClick={handleBackClick}
+      onClick={onClick || handleBackClick}
       className={clsx('d-inline-flex align-items-center text-nowrap', className)}
       icon="solar:arrow-left-broken"
       loading={loading}
