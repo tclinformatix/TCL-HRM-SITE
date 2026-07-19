@@ -48,7 +48,7 @@ const formatTimestamp = (ts) => {
 }
 
 const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
-  const [internalExpanded, setInternalExpanded] = useState(true)
+  const [internalExpanded, setInternalExpanded] = useState(false)
   const isControlled = isExpanded !== undefined
   const showChanges = isControlled ? isExpanded : internalExpanded
   const handleToggle = isControlled ? onToggle : () => setInternalExpanded((prev) => !prev)

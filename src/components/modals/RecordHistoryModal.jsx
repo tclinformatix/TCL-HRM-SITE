@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Alert, Spinner, Badge, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -9,8 +9,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [expandedIds, setExpandedIds] = useState(new Set())
-
-  const hasAutoExpanded = useRef(false)
 
   const loadHistory = useCallback(async () => {
     setLoading(true)
@@ -33,7 +31,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
       setHistoryData(null)
       setError('')
       setExpandedIds(new Set())
-      hasAutoExpanded.current = false
     }
   }, [show, loadHistory])
 
@@ -68,15 +65,6 @@ const RecordHistoryModal = ({ show, onHide, fetchData, modelName }) => {
     }
     return []
   }, [historyData])
-
-  // Auto expand latest record by default ONLY ONCE when data arrives
-  useEffect(() => {
-    if (show && records.length > 0 && !hasAutoExpanded.current) {
-      hasAutoExpanded.current = true
-      const firstKey = records[0]?.id || records[0]?.timestamp || 0
-      setExpandedIds(new Set([firstKey]))
-    }
-  }, [show, records])
 
   const toggleRecord = (key) => {
     setExpandedIds((prev) => {

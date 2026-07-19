@@ -16,7 +16,6 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [actionFilter, setActionFilter] = useState('ALL')
 
   const isInitialMount = useRef(true)
-  const hasAutoExpanded = useRef(false)
 
   const loadHistoryData = useCallback(
     async (fsStart, fsEnd, fsSearch) => {
@@ -167,35 +166,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setEndDate('')
       setSearchQuery('')
       setActionFilter('ALL')
-      hasAutoExpanded.current = false
     }
   }, [show])
-
-  // Auto-expand latest year, month, and day by default ONCE when data arrives
-  useEffect(() => {
-    if (show && filteredHistoryData?.history && !hasAutoExpanded.current) {
-      hasAutoExpanded.current = true
-      const years = Object.keys(filteredHistoryData.history).sort((a, b) => b - a)
-      if (years.length > 0) {
-        const latestYear = years[0]
-        const monthMap = filteredHistoryData.history[latestYear]
-        const monthKeys = Object.keys(monthMap)
-        const defaultKeys = new Set([latestYear])
-        if (monthKeys.length > 0) {
-          const latestMonth = monthKeys[0]
-          const monthKey = `${latestYear}-${latestMonth}`
-          defaultKeys.add(monthKey)
-          const dayMap = monthMap[latestMonth]
-          const dayKeys = Object.keys(dayMap).sort((a, b) => b - a)
-          if (dayKeys.length > 0) {
-            const latestDay = dayKeys[0]
-            defaultKeys.add(`${monthKey}-${latestDay}`)
-          }
-        }
-        setExpandedKeys(defaultKeys)
-      }
-    }
-  }, [show, filteredHistoryData])
 
   const handleResetFilters = () => {
     setStartDate('')
