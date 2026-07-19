@@ -25,15 +25,15 @@ export const useProjectTypeTableConfig = ({
                 label: 'Company',
                 render: (val) => truncateText(val, 30),
             },
-            {
-                key: 'company_reference_id',
-                label: 'Ref. ID',
-                render: (val) => (
-                    <span className="text-info text-wrap d-block fw-normal font-monospace" style={{ minWidth: 120 }}>
-                        {val ?? '—'}
-                    </span>
-                ),
-            },
+            // {
+            //     key: 'company_reference_id',
+            //     label: 'Ref. ID',
+            //     render: (val) => (
+            //         <span className="text-info text-wrap d-block fw-normal font-monospace" style={{ minWidth: 120 }}>
+            //             {val ?? '—'}
+            //         </span>
+            //     ),
+            // },
             {
                 key: 'project_count',
                 label: 'Projects',
