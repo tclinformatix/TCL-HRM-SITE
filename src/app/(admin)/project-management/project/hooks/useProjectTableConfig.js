@@ -6,6 +6,7 @@ export const useProjectTableConfig = ({
     onView,
     onDelete,
     onHistory,
+    onWorksClick,
 }) => {
     const columns = useMemo(
         () => [
@@ -14,7 +15,11 @@ export const useProjectTableConfig = ({
                 label: 'Project Code',
                 width: 220,
                 copyable: true,
-                render: (v) => <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>{v || '—'}</span>,
+                render: (v) => (
+                    <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 100 }}>
+                        {v || '—'}
+                    </span>
+                ),
             },
             {
                 key: 'project_name',
@@ -47,12 +52,14 @@ export const useProjectTableConfig = ({
                 label: 'Manager',
                 width: 230,
                 render: (val) => (
-                    val !== undefined && val !== null
-                        ? <span className='text-wrap d-block' style={{ minWidth: 180 }}>
+                    val !== undefined && val !== null ? (
+                        <span className="text-wrap d-block" style={{ minWidth: 180 }}>
                             {val}
                         </span>
-                        : '—'
-                    ),
+                    ) : (
+                        '—'
+                    )
+                ),
             },
             {
                 key: 'project_value',
@@ -70,16 +77,27 @@ export const useProjectTableConfig = ({
                 label: 'Works Count',
                 align: 'center',
                 width: 110,
-                render: (val) => (
+                render: (val, row) => (
                     val !== undefined && val !== null ? (
-                        <span className="badge bg-light text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1">
+                        <span
+                            className="badge bg-light text-dark border border-light-subtle rounded-pill font-monospace fs-12 px-2.5 py-1"
+                            style={{ cursor: 'pointer' }}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (onWorksClick) {
+                                    onWorksClick(row);
+                                }
+                            }}
+                        >
                             {val}
                         </span>
-                    ) : '—'
+                    ) : (
+                        '—'
+                    )
                 ),
             },
         ],
-        []
+        [onWorksClick]
     );
 
     const actions = useMemo(
@@ -101,5 +119,8 @@ export const useProjectTableConfig = ({
         [onView, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };

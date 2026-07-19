@@ -166,10 +166,17 @@ export default function ProjectPage() {
     projectModal.show()
   }
 
+  const handleWorksClick = (row) => {
+    const compId = row?.company?.id || row?.company || company
+    const projectCode = row?.project_code
+    router.push(`/project-management/project-works?company_id=${compId}&project=${projectCode}`)
+  }
+
   const { columns, actions } = useProjectTableConfig({
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
+    onWorksClick: handleWorksClick,
   })
 
 

@@ -109,10 +109,17 @@ const ProjectTypeDetailsPage = () => {
         },
     });
 
+    const handleWorksClick = (row) => {
+        const compId = row?.company?.id || row?.company || companyId;
+        const projectCode = row?.project_code;
+        router.push(`/project-management/project-works?company_id=${compId}&project=${projectCode}`);
+    };
+
     const { columns: projectColumns, actions: projectTableActions } = useProjectTableConfig({
         onView: (row) => router.push(`/project-management/project/${row.project_code}`),
         onDelete: projectRecordActions.deleteConfirmModal.show,
         onHistory: projectRecordActions.recordHistoryModal.show,
+        onWorksClick: handleWorksClick,
     });
 
     const handleBack = () => {
