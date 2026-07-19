@@ -227,6 +227,20 @@ const WorkTypeDetailsPage = () => {
                                 </Col>
 
                                 <Col xl={3} lg={4} sm={6}>
+                                    <span className="text-muted fs-12 mb-1 d-block">Project</span>
+                                    <div className="d-flex flex-column">
+                                        <span className="text-dark fw-semibold fs-13">
+                                            {details?.project?.project_name || details?.project_name || '—'}
+                                        </span>
+                                        {(details?.project?.project_code || details?.project_code) && (
+                                            <small className="text-muted font-monospace fs-12">
+                                                {details?.project?.project_code || details?.project_code}
+                                            </small>
+                                        )}
+                                    </div>
+                                </Col>
+
+                                <Col xl={3} lg={4} sm={6}>
                                     <span className="text-muted fs-12 mb-1 d-block">Company</span>
                                     <span className="text-dark fw-semibold fs-13">{details?.company?.company_name || '—'}</span>
                                 </Col>
