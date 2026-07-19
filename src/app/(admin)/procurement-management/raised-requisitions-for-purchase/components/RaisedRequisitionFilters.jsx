@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { Col, Form, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
-import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import UniversalDatePicker from '@/components/form/UniversalDatePicker'
+import FilterContainer from '@/components/ui/FilterContainer'
 
 /**
  * RaisedRequisitionFilters
@@ -33,10 +33,26 @@ const RaisedRequisitionFilters = ({
   }, [filters])
 
   const filterFieldMeta = [
-    { key: 'requisition', label: 'Requisition', options: requisitionOptions },
-    { key: 'status', label: 'Status', options: statusOptions },
-    { key: 'date_from', label: 'Date From', options: null },
-    { key: 'date_to', label: 'Date To', options: null },
+    {
+      key: 'requisition',
+      label: 'Requisition',
+      options: requisitionOptions,
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      options: statusOptions,
+    },
+    {
+      key: 'date_from',
+      label: 'Date From',
+      options: null,
+    },
+    {
+      key: 'date_to',
+      label: 'Date To',
+      options: null,
+    },
   ]
 
   const appliedFilters = useMemo(() => {
@@ -98,30 +114,26 @@ const RaisedRequisitionFilters = ({
 
         {/* Date From */}
         <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Date From</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.date_from || ''}
-              onChange={(e) => onFilterChange('date_from', e.target.value)}
-              style={{ height: 38 }}
-              disabled={!company}
-            />
-          </div>
+          <UniversalDatePicker
+            className="h-100 w-100 d-flex flex-column"
+            value={filters.date_from || ''}
+            onChange={(e) => onFilterChange('date_from', e.target.value)}
+            label="Date From"
+            name="date_from"
+            disabled={!company}
+          />
         </Col>
 
         {/* Date To */}
         <Col xs={12} sm={6} md={3} lg={2} className="d-flex">
-          <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Date To</Form.Label>
-            <Form.Control
-              type="date"
-              value={filters.date_to || ''}
-              onChange={(e) => onFilterChange('date_to', e.target.value)}
-              style={{ height: 38 }}
-              disabled={!company}
-            />
-          </div>
+          <UniversalDatePicker
+            className="h-100 w-100 d-flex flex-column"
+            value={filters.date_to || ''}
+            onChange={(e) => onFilterChange('date_to', e.target.value)}
+            label="Date To"
+            name="date_to"
+            disabled={!company}
+          />
         </Col>
       </Row>
 
