@@ -13,7 +13,7 @@ import AppButton from '@/components/ui/AppButton'
  * Preview + first print of a cheque. Shows the overlay fields positioned on a
  * scaled cheque outline, then prints the real overlay PDF.
  */
-const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
+const ChequePrintModal = ({ cheque, companyId, onHide, onPrinted, showAlert }) => {
   const [templates, setTemplates] = useState([])
   const [templateId, setTemplateId] = useState('')
   const [preview, setPreview] = useState(null)
@@ -40,9 +40,11 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
       return
     }
 
-    const companyId = cheque.company_id || cheque.company
-    if (companyId) {
-      chequePrintApi.templates.fetch(companyId)
+    // The register list serializer omits `company`, so fall back to the
+    // company selected in the page (passed down from ChequeTableSection).
+    const cid = cheque.company_id || cheque.company || companyId
+    if (cid) {
+      chequePrintApi.templates.fetch({ company: cid })
         .then((res) => {
           const fetched = toArray(res?.data ?? res?.results ?? res)
           setTemplates(fetched)
@@ -54,7 +56,7 @@ const ChequePrintModal = ({ cheque, onHide, onPrinted, showAlert }) => {
           showToast(e.message || 'Failed to fetch templates', 'danger')
         })
     }
-  }, [cheque]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cheque, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!cheque) return

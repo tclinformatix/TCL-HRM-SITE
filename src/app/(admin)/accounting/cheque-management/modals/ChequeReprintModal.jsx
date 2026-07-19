@@ -9,7 +9,7 @@ import { showToast } from '@/utils/toast'
 import AppButton from '@/components/ui/AppButton'
 
 /** Reprint a previously-printed cheque. A reason is mandatory and audit-logged. */
-const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
+const ChequeReprintModal = ({ cheque, companyId, onHide, onReprinted, showAlert }) => {
   const [templates, setTemplates] = useState([])
   const [reason, setReason] = useState('')
   const [templateId, setTemplateId] = useState('')
@@ -31,9 +31,11 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
   useEffect(() => {
     if (cheque) {
       setReason('')
-      const companyId = cheque.company_id || cheque.company
-      if (companyId) {
-        chequePrintApi.templates.fetch(companyId)
+      // The register list serializer omits `company`, so fall back to the
+      // company selected in the page (passed down from ChequeTableSection).
+      const cid = cheque.company_id || cheque.company || companyId
+      if (cid) {
+        chequePrintApi.templates.fetch({ company: cid })
           .then((res) => {
             const fetched = toArray(res?.data ?? res?.results ?? res)
             setTemplates(fetched)
@@ -48,7 +50,7 @@ const ChequeReprintModal = ({ cheque, onHide, onReprinted, showAlert }) => {
     } else {
       setTemplates([])
     }
-  }, [cheque]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cheque, companyId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async (e) => {
     e.preventDefault()

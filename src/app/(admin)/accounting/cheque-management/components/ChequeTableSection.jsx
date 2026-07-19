@@ -322,6 +322,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
       <ChequePrintModal
         cheque={printCheque}
+        companyId={companyId}
         onHide={() => setPrintCheque(null)}
         onPrinted={() => { setPrintCheque(null); fetchData() }}
         showAlert={showAlert}
@@ -329,6 +330,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
       <ChequeReprintModal
         cheque={reprintCheque}
+        companyId={companyId}
         onHide={() => setReprintCheque(null)}
         onReprinted={() => { setReprintCheque(null); fetchData() }}
         showAlert={showAlert}

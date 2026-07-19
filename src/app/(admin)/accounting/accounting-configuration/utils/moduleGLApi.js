@@ -126,9 +126,11 @@ export const TREASURY_FIELD_GROUPS = [
     {
         title: 'Cheque Clearing',
         type: 'account',
+        // Outgoing cheques use the direct method (Bank credited at issue; outstanding cheques
+        // are a bank-reconciliation item, not a GL account) — so no Outstanding Cheques account
+        // here. Incoming cheques still use "Cheques in Hand" (a real undeposited-instrument asset).
         fields: [
             ['cheques_in_hand_account', 'Cheques in Hand (asset)'],
-            ['outstanding_cheques_clearing', 'Outstanding Cheques (liability)'],
             ['cheque_bounce_fee_expense', 'Cheque Bounce Fee Expense'],
         ],
     },
