@@ -39,7 +39,7 @@ const AddEditLineItemModal = ({
   requisition,
   submitting,
   submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
-  resetToken, // bumped by parent after a successful "Save and Add New" to reset the form
+  resetToken, // bumped by parent after a successful "Save and Add Another" to reset the form
   error,
 }) => {
   const isEdit = mode === 'edit'
@@ -123,7 +123,7 @@ const AddEditLineItemModal = ({
     }
   }, [show, companyId, requisition?.project_code]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Reset form after "Save and Add New" ────────────────────────────────
+  // ── Reset form after "Save and Add Another" ────────────────────────────────
   useEffect(() => {
     if (!show || isEdit || !resetToken) return
     setForm(EMPTY_FORM)
@@ -749,7 +749,7 @@ const AddEditLineItemModal = ({
               ) : (
                 <>
                   <IconifyIcon icon="solar:diskette-broken" />
-                  Save and Add New
+                  Save and Add Another
                 </>
               )}
             </AppButton>
