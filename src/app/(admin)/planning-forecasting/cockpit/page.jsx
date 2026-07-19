@@ -348,6 +348,10 @@ label: s
 
           {/* Right Column: AI Insights, Approvals, Quick Links */}
           <Col lg={4}>
+            <div className="d-flex align-items-center justify-content-between mb-3 mt-1">
+              <h6 className="fw-bold text-dark mb-0 fs-15">Insights &amp; Actions</h6>
+            </div>
+
             {/* AI Early Warnings */}
             <InsightPanel
               insights={insights}
