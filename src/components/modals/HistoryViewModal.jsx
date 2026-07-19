@@ -356,11 +356,23 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
                                                 </div>
                                               </div>
 
-                                              <div className="mb-2">
-                                                <small className="text-muted d-block">
-                                                  <IconifyIcon icon="solar:user-bold" className="" />
+                                              <div className="mb-2 d-flex flex-wrap align-items-center gap-3">
+                                                <small className="text-muted">
+                                                  <IconifyIcon icon="solar:user-bold" className="me-1" />
                                                   Performed by: <strong>{record.performed_by}</strong>
                                                 </small>
+                                                {record.user_type && (
+                                                  <small className="text-muted">
+                                                    <IconifyIcon icon="solar:shield-user-bold" className="me-1" />
+                                                    User Type: <strong>{record.user_type}</strong>
+                                                  </small>
+                                                )}
+                                                {record.ip_address && (
+                                                  <small className="text-muted">
+                                                    <IconifyIcon icon="solar:global-bold" className="me-1" />
+                                                    IP Address: <strong>{record.ip_address}</strong>
+                                                  </small>
+                                                )}
                                               </div>
 
                                               {record.summary && (
