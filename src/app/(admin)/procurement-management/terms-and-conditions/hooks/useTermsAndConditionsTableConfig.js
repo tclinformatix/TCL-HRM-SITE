@@ -35,6 +35,7 @@ export const useTermsAndConditionsTableConfig = ({ onView, onDelete, onHistory }
         key: 'created_at',
         label: 'Created At',
         width: 130,
+        align: 'center',
         render: (value) => (
           <div className="text-wrap fs-12 text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '130px' }}>
             {value ? formatDate(value) : '—'}
