@@ -27,19 +27,44 @@ const handleApiError = async (response) => {
 };
 
 export const workTypeApi = {
-    getUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/project-management/work-types/utils/`, {
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        if (typeof params === 'object' && params !== null) {
+            Object.entries(params).forEach(([key, value]) => {
+                if (value !== undefined && value !== null && value !== '') {
+                    queryParams.append(key, value);
+                }
+            });
+        }
+        const queryString = queryParams.toString();
+        const url = `${API_BASE_URL}/api/project-management/work-types/utils/${queryString ? `?${queryString}` : ''}`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);
     },
 
-    get: async (companyId, page = 1, pageSize = 10, search = '') => {
+    get: async (companyId, page = 1, pageSize = 10, search = '', projectCode = '') => {
+        let paramsObj = {};
+        if (typeof companyId === 'object' && companyId !== null) {
+            paramsObj = companyId;
+        } else {
+            paramsObj = {
+                company_id: companyId,
+                page,
+                page_size: pageSize,
+                search,
+                project_code: projectCode,
+            };
+        }
+
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (page) queryParams.append('page', page);
-        if (pageSize) queryParams.append('page_size', pageSize);
-        if (search) queryParams.append('search', search);
+        Object.entries(paramsObj).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const k = key === 'companyId' ? 'company_id' : (key === 'pageSize' ? 'page_size' : (key === 'projectCode' ? 'project_code' : key));
+                queryParams.append(k, value);
+            }
+        });
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/work-types/fetch-work-types/?${queryParams.toString()}`,
