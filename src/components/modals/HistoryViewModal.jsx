@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Modal, Alert, Spinner, Badge } from 'react-bootstrap'
+import { Modal, Alert, Spinner, Badge, Button } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
@@ -13,6 +13,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  const [actionFilter, setActionFilter] = useState('ALL')
 
   const isInitialMount = useRef(true)
 
@@ -77,6 +78,10 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     const affectedInstances = new Set()
 
     const checkSearchMatch = (record) => {
+      if (actionFilter && actionFilter !== 'ALL') {
+        if (record.action?.toUpperCase() !== actionFilter) return false
+      }
+
       if (!searchQuery) return true
       const q = searchQuery.toLowerCase().trim()
       if (record.performed_by?.toLowerCase().includes(q)) return true
@@ -133,7 +138,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       total_instances_affected: affectedInstances.size,
       history: filtered,
     }
-  }, [historyData, startDate, endDate, searchQuery])
+  }, [historyData, startDate, endDate, searchQuery, actionFilter])
 
   // Trigger backend fetch when active filters change (only if show is true)
   useEffect(() => {
@@ -160,6 +165,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setStartDate('')
       setEndDate('')
       setSearchQuery('')
+      setActionFilter('ALL')
     }
   }, [show])
 
@@ -192,6 +198,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     setStartDate('')
     setEndDate('')
     setSearchQuery('')
+    setActionFilter('ALL')
   }
 
   const toggleExpand = (key) => {
@@ -206,36 +213,92 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     })
   }
 
+  const handleExpandAll = () => {
+    if (!filteredHistoryData?.history) return
+    const keys = new Set()
+    Object.entries(filteredHistoryData.history).forEach(([year, months]) => {
+      keys.add(year)
+      Object.entries(months).forEach(([month, days]) => {
+        const monthKey = `${year}-${month}`
+        keys.add(monthKey)
+        Object.keys(days).forEach((day) => {
+          keys.add(`${monthKey}-${day}`)
+        })
+      })
+    })
+    setExpandedKeys(keys)
+  }
+
+  const handleCollapseAll = () => {
+    setExpandedKeys(new Set())
+  }
+
   return (
-    <Modal show={show} onHide={onHide} size="xl" centered scrollable>
-      <Modal.Header closeButton>
-        <Modal.Title>
-          <IconifyIcon icon="solar:history-bold" className="me-2" />
-          History - {filteredHistoryData?.model_name || 'Records'}
+    <Modal show={show} onHide={onHide} size="xl" centered scrollable className="modal-history">
+      <Modal.Header closeButton className="border-bottom py-3">
+        <Modal.Title className="d-flex align-items-center gap-2">
+          <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
+          <span>Audit Trail History</span>
+          {filteredHistoryData?.model_name && (
+            <Badge bg="light" text="dark" className="border font-normal fs-12 ms-1 px-2.5 py-1">
+              {filteredHistoryData.model_name}
+            </Badge>
+          )}
         </Modal.Title>
       </Modal.Header>
 
-      <Modal.Body>
-        {/* Summary Section */}
+      <Modal.Body className="bg-light-subtle">
+        {/* Metric Summary Header Banner */}
         {filteredHistoryData && !loading && (
-          <Alert variant="light" className="mb-3 border">
-            <div className="d-flex justify-content-between align-items-center flex-wrap">
-              <div>
-                <IconifyIcon icon="solar:document-text-bold" className="me-2" />
-                <strong>Model:</strong> {filteredHistoryData.model_name}
+          <div className="card border-0 shadow-sm rounded-3 p-3 mb-3 bg-white">
+            <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div className="d-flex align-items-center gap-3">
+                <div>
+                  <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Target Entity</small>
+                  <span className="fw-bold text-dark fs-15 d-flex align-items-center gap-1.5">
+                    <IconifyIcon icon="solar:document-text-bold" className="text-primary" />
+                    {filteredHistoryData.model_name || 'Records'}
+                  </span>
+                </div>
+
+                <div className="border-start ps-3 ms-1">
+                  <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Total Changes</small>
+                  <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-bold py-1 px-2.5">
+                    <IconifyIcon icon="solar:database-bold" className="me-1" />
+                    {filteredHistoryData.total_changes || 0}
+                  </span>
+                </div>
+
+                <div className="border-start ps-3 ms-1">
+                  <small className="text-muted d-block fs-11 text-uppercase fw-semibold">Instances Affected</small>
+                  <span className="badge bg-info-subtle text-info border border-info-subtle fs-13 fw-bold py-1 px-2.5">
+                    <IconifyIcon icon="solar:layers-minimalistic-bold" className="me-1" />
+                    {filteredHistoryData.total_instances_affected || 0}
+                  </span>
+                </div>
               </div>
-              <div className="mt-2 mt-md-0">
-                <Badge bg="primary" className="me-2">
-                  <IconifyIcon icon="solar:database-bold" className="" />
-                  {filteredHistoryData.total_changes || 0} Total Changes
-                </Badge>
-                <Badge bg="info">
-                  <IconifyIcon icon="solar:layers-minimalistic-bold" className="" />
-                  {filteredHistoryData.total_instances_affected || 0} Instances Affected
-                </Badge>
+
+              {/* Tree Expansion Controls */}
+              <div className="d-flex align-items-center gap-2">
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  onClick={handleExpandAll}>
+                  <IconifyIcon icon="solar:alt-arrow-down-bold" className="fs-12" />
+                  Expand All
+                </Button>
+                <Button
+                  variant="outline-secondary"
+                  size="sm"
+                  className="d-flex align-items-center gap-1 fs-12 px-2.5 py-1"
+                  onClick={handleCollapseAll}>
+                  <IconifyIcon icon="solar:alt-arrow-up-bold" className="fs-12" />
+                  Collapse All
+                </Button>
               </div>
             </div>
-          </Alert>
+          </div>
         )}
 
         {/* Filters Section */}
@@ -246,6 +309,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           setEndDate={setEndDate}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
+          actionFilter={actionFilter}
+          setActionFilter={setActionFilter}
           handleResetFilters={handleResetFilters}
           loading={loading}
         />
@@ -254,13 +319,13 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         {loading && (
           <div className="text-center py-5">
             <Spinner animation="border" variant="primary" />
-            <p className="mt-3 text-muted">Loading history data...</p>
+            <p className="mt-3 text-muted">Loading audit history logs...</p>
           </div>
         )}
 
         {/* Error State */}
         {error && (
-          <Alert variant="danger" dismissible onClose={() => setError('')}>
+          <Alert variant="danger" dismissible onClose={() => setError('')} className="border-0 shadow-sm">
             <IconifyIcon icon="solar:danger-triangle-bold" className="me-2" />
             {error}
           </Alert>
@@ -274,34 +339,17 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
             toggleExpand={toggleExpand}
           />
         )}
-
-        {/* Helper Info */}
-        {!loading && !error && filteredHistoryData && (
-          <Alert variant="info" className="mb-0 mt-3">
-            <div className="d-flex align-items-start">
-              <IconifyIcon icon="solar:info-circle-bold" className="me-2 mt-1" />
-              <div>
-                <strong>Tips:</strong>
-                <ul className="mb-0 mt-1" style={{ fontSize: '0.9rem' }}>
-                  <li>Click on any year, month, or date to expand/collapse records</li>
-                  <li>Records are organized chronologically with the most recent first</li>
-                  <li>Each record shows the action type, performer, and detailed changes</li>
-                </ul>
-              </div>
-            </div>
-          </Alert>
-        )}
       </Modal.Body>
 
-      <Modal.Footer>
+      <Modal.Footer className="bg-white py-2.5">
         <AppButton variant="outline-secondary" onClick={onHide}>
-          <IconifyIcon icon="solar:close-circle-bold" className="" />
+          <IconifyIcon icon="solar:close-circle-bold" className="me-1" />
           Close
         </AppButton>
         {!loading && filteredHistoryData && (
           <AppButton variant="primary" onClick={() => loadHistoryData(startDate, endDate, searchQuery)}>
-            <IconifyIcon icon="solar:refresh-bold" className="" />
-            Refresh
+            <IconifyIcon icon="solar:refresh-bold" className="me-1" />
+            Refresh History
           </AppButton>
         )}
       </Modal.Footer>

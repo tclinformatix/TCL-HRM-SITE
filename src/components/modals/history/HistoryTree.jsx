@@ -5,8 +5,8 @@ import HistoryRecordCard from './HistoryRecordCard'
 const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
   if (!filteredHistoryData?.history) {
     return (
-      <Alert variant="info" className="mb-0">
-        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+      <Alert variant="info" className="mb-0 border-0 shadow-sm rounded-3">
+        <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
         No history records found
       </Alert>
     )
@@ -16,8 +16,8 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
 
   if (years.length === 0) {
     return (
-      <Alert variant="info" className="mb-0">
-        <IconifyIcon icon="solar:info-circle-broken" className="me-2" />
+      <Alert variant="info" className="mb-0 border-0 shadow-sm rounded-3">
+        <IconifyIcon icon="solar:info-circle-broken" className="me-2 fs-16" />
         No history records found matching current filters
       </Alert>
     )
@@ -39,7 +39,7 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
   ]
 
   return (
-    <div className="history-tree">
+    <div className="history-tree d-flex flex-column gap-3">
       {years.map((year) => {
         const isYearExpanded = expandedKeys.has(year)
         const months = Object.keys(filteredHistoryData.history[year]).sort((a, b) => {
@@ -56,102 +56,113 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
         }, 0)
 
         return (
-          <Card key={year} className="mb-2 border-0 shadow-sm">
+          <Card key={year} className="border-0 shadow-sm rounded-3 overflow-hidden">
             <Card.Header
-              className="bg-light d-flex justify-content-between align-items-center py-2"
+              className="bg-light-subtle d-flex justify-content-between align-items-center py-2.5 px-3 border-0"
               onClick={() => toggleExpand(year)}
-              style={{ cursor: 'pointer' }}>
-              <div className="d-flex align-items-center">
+              style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}>
+              <div className="d-flex align-items-center gap-2">
                 <IconifyIcon
                   icon={isYearExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                  className="me-2 text-primary"
+                  className="text-primary fs-14"
                 />
-                <IconifyIcon icon="solar:calendar-bold" className="me-2 text-secondary" />
-                <strong>{year}</strong>
+                <IconifyIcon icon="solar:calendar-bold" className="text-secondary fs-16" />
+                <strong className="fs-15 text-dark">{year}</strong>
               </div>
-              <Badge bg="secondary" pill>
-                {yearRecordCount} records
+              <Badge bg="secondary" pill className="px-2.5 py-1 font-normal fs-12">
+                {yearRecordCount} record{yearRecordCount !== 1 ? 's' : ''}
               </Badge>
             </Card.Header>
 
             <Collapse in={isYearExpanded}>
-              <Card.Body className="p-2">
-                {months.map((month) => {
-                  const monthKey = `${year}-${month}`
-                  const isMonthExpanded = expandedKeys.has(monthKey)
-                  const days = Object.keys(filteredHistoryData.history[year][month]).sort((a, b) => b - a)
+              <Card.Body className="p-2.5 bg-white border-top">
+                <div className="d-flex flex-column gap-2.5">
+                  {months.map((month) => {
+                    const monthKey = `${year}-${month}`
+                    const isMonthExpanded = expandedKeys.has(monthKey)
+                    const days = Object.keys(filteredHistoryData.history[year][month]).sort((a, b) => b - a)
 
-                  const monthRecordCount = days.reduce((sum, day) => {
-                    return sum + filteredHistoryData.history[year][month][day].length
-                  }, 0)
+                    const monthRecordCount = days.reduce((sum, day) => {
+                      return sum + filteredHistoryData.history[year][month][day].length
+                    }, 0)
 
-                  return (
-                    <Card key={monthKey} className="mb-2 border-0 shadow-sm">
-                      <Card.Header
-                        className="bg-white cursor-pointer d-flex justify-content-between align-items-center py-2"
-                        onClick={() => toggleExpand(monthKey)}
-                        style={{ cursor: 'pointer' }}>
-                        <div className="d-flex align-items-center">
-                          <IconifyIcon
-                            icon={isMonthExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                            className="me-2 text-info"
-                            style={{ fontSize: '0.9rem' }}
-                          />
-                          <IconifyIcon icon="solar:calendar-mark-bold" className="me-2 text-info" style={{ fontSize: '0.9rem' }} />
-                          <span className="fw-semibold">{month}</span>
-                        </div>
-                        <Badge bg="info" pill>
-                          {monthRecordCount} records
-                        </Badge>
-                      </Card.Header>
+                    return (
+                      <Card key={monthKey} className="border-0 bg-light-subtle rounded-3 overflow-hidden">
+                        <Card.Header
+                          className="bg-transparent d-flex justify-content-between align-items-center py-2 px-3 border-0"
+                          onClick={() => toggleExpand(monthKey)}
+                          style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}>
+                          <div className="d-flex align-items-center gap-2">
+                            <IconifyIcon
+                              icon={isMonthExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                              className="text-info fs-13"
+                            />
+                            <IconifyIcon icon="solar:calendar-mark-bold" className="text-info fs-15" />
+                            <span className="fw-semibold text-dark fs-14">{month}</span>
+                          </div>
+                          <Badge bg="info" pill className="px-2 py-1 font-normal fs-11">
+                            {monthRecordCount} record{monthRecordCount !== 1 ? 's' : ''}
+                          </Badge>
+                        </Card.Header>
 
-                      <Collapse in={isMonthExpanded}>
-                        <Card.Body className="p-2">
-                          {days.map((day) => {
-                            const dayKey = `${monthKey}-${day}`
-                            const isDayExpanded = expandedKeys.has(dayKey)
-                            const records = filteredHistoryData.history[year][month][day]
+                        <Collapse in={isMonthExpanded}>
+                          <Card.Body className="p-2 bg-white border-top">
+                            <div className="d-flex flex-column gap-2">
+                              {days.map((day) => {
+                                const dayKey = `${monthKey}-${day}`
+                                const isDayExpanded = expandedKeys.has(dayKey)
+                                const records = filteredHistoryData.history[year][month][day]
 
-                            return (
-                              <Card key={dayKey} className="mb-2 border-0 shadow-sm">
-                                <Card.Header
-                                  className="bg-light cursor-pointer d-flex justify-content-between align-items-center py-2"
-                                  onClick={() => toggleExpand(dayKey)}
-                                  style={{ cursor: 'pointer' }}>
-                                  <div className="d-flex align-items-center">
-                                    <IconifyIcon
-                                      icon={isDayExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                      className="me-2"
-                                      style={{ fontSize: '0.85rem' }}
-                                    />
-                                    <IconifyIcon icon="solar:calendar-date-bold" className="me-2" style={{ fontSize: '0.85rem' }} />
-                                    <span>
-                                      {month} {day}, {year}
-                                    </span>
-                                  </div>
-                                  <Badge bg="warning" pill>
-                                    {Array.isArray(records) ? records.length : 0} records
-                                  </Badge>
-                                </Card.Header>
-
-                                <Collapse in={isDayExpanded}>
-                                  <Card.Body className="p-2 bg-light-subtle">
-                                    <div className="d-flex flex-column gap-2">
-                                      {Array.isArray(records) &&
-                                        records.map((record, index) => (
-                                          <HistoryRecordCard key={record.id || index} record={record} />
-                                        ))}
+                                return (
+                                  <div key={dayKey} className="rounded-3 border border-light-subtle overflow-hidden">
+                                    <div
+                                      className="bg-light d-flex justify-content-between align-items-center py-2 px-3 border-bottom"
+                                      onClick={() => toggleExpand(dayKey)}
+                                      style={{
+ cursor: 'pointer',
+userSelect: 'none' 
+}}>
+                                      <div className="d-flex align-items-center gap-2">
+                                        <IconifyIcon
+                                          icon={isDayExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                          className="text-dark fs-12"
+                                        />
+                                        <IconifyIcon icon="solar:calendar-date-bold" className="text-muted fs-14" />
+                                        <span className="fw-medium text-dark fs-13">
+                                          {month} {day}, {year}
+                                        </span>
+                                      </div>
+                                      <Badge bg="warning" pill className="px-2 py-1 text-dark font-normal fs-11">
+                                        {Array.isArray(records) ? records.length : 0} record{records?.length !== 1 ? 's' : ''}
+                                      </Badge>
                                     </div>
-                                  </Card.Body>
-                                </Collapse>
-                              </Card>
-                            )
-                          })}
-                        </Card.Body>
-                      </Collapse>
-                    </Card>
-                  )
-                })}
+
+                                    <Collapse in={isDayExpanded}>
+                                      <div className="p-3 bg-light-subtle">
+                                        <div className="d-flex flex-column gap-2">
+                                          {Array.isArray(records) &&
+                                            records.map((record, index) => (
+                                              <HistoryRecordCard key={record.id || index} record={record} />
+                                            ))}
+                                        </div>
+                                      </div>
+                                    </Collapse>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </Card.Body>
+                        </Collapse>
+                      </Card>
+                    )
+                  })}
+                </div>
               </Card.Body>
             </Collapse>
           </Card>
