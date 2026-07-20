@@ -3,9 +3,11 @@
 import { useState, useEffect, useMemo } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import AppModal from "@/components/ui/AppModal";
+import CompanyFilter from "@/components/ui/CompanyFilter";
 import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
 import InfoAlert from "@/components/ui/InfoAlert";
-import useOpt from "@/hooks/useOpt";
+import useDependencyDropdowns from "@/hooks/useDependencyDropdowns";
+import { signatoryEngineApi } from "../utils/signatoryEngineApi";
 
 const EMPTY_FORM = {
     company: "",
@@ -31,13 +33,8 @@ export default function CreateEngineModal({
     onHide,
     onSubmit,
     submitting,
-    companies = [],
-    contents = [],
     preselectedCompanyId = "",
 }) {
-    const companyOptions = useOpt(companies, "id", "company_name");
-    const contentOptions = useOpt(contents, "model_name", "display_name");
-
     const [formData, setFormData] = useState(EMPTY_FORM);
     const [validationErrors, setValidationErrors] = useState({});
 
@@ -52,6 +49,35 @@ export default function CreateEngineModal({
         }
     }, [show, preselectedCompanyId]);
 
+    // useDependencyDropdowns Hook for Cascading Modal Dropdowns
+    const {
+        options,
+        fetchers,
+        hasMoreMap,
+        nextUrlMap,
+    } = useDependencyDropdowns(
+        signatoryEngineApi.getUtils,
+        {
+            company: {
+                apiKey: "static",
+                responseKey: "companies",
+                value: formData.company,
+                queryParamKey: "company_id",
+                valueKey: "id",
+                labelKey: "company_name",
+            },
+            task_content_type: {
+                dependsOn: "company",
+                apiKey: "content_type",
+                responseKey: "content_type",
+                valueKey: "id",
+                labelKey: "model",
+                pageParam: "content_type_page",
+            },
+        },
+        { syncUrl: false }
+    );
+
     const handleChange = (field, value) => {
         setFormData((prev) => {
             const updated = {
@@ -60,6 +86,9 @@ export default function CreateEngineModal({
             };
             if (field === "allow_time_limit") {
                 updated.time_limit = value ? "0 00:00:00" : "";
+            }
+            if (field === "company") {
+                updated.task_content_type = "";
             }
             return updated;
         });
@@ -159,20 +188,24 @@ export default function CreateEngineModal({
             submitting={submitting}
             submitLabel="Create"
             submittingLabel="Creating..."
-            canSubmit={!hasValidationErrors}
+            submitDisabled={hasValidationErrors}
+            size="lg"
         >
             <Form noValidate>
                 <Row>
                     <Col md={6}>
                         <Form.Group className="mb-3">
-                            <UniversalSearchableDropdown
-                                label="Company"
-                                options={companyOptions}
+                            <CompanyFilter
+                                options={options.company || []}
+                                fetchOptions={fetchers.company}
                                 value={formData.company}
                                 onChange={(e) => handleChange("company", e.target.value)}
                                 placeholder="Select Company"
-                                showIcon={false}
                                 isInvalid={!!validationErrors.company}
+                                valueKey="value"
+                                labelKey="label"
+                                hasMore={hasMoreMap.company}
+                                nextUrl={nextUrlMap.company}
                                 required
                             />
                             {validationErrors.company && (
@@ -185,12 +218,18 @@ export default function CreateEngineModal({
                         <Form.Group className="mb-3">
                             <UniversalSearchableDropdown
                                 label="Task Type"
-                                options={contentOptions}
+                                options={options.task_content_type || []}
+                                fetchOptions={fetchers.task_content_type}
                                 value={formData.task_content_type}
                                 onChange={(e) => handleChange("task_content_type", e.target.value)}
-                                placeholder="Select Task Type"
+                                placeholder={formData.company ? "Select Task Type" : "Select company first"}
                                 showIcon={false}
+                                disabled={!formData.company}
                                 isInvalid={!!validationErrors.task_content_type}
+                                valueKey="value"
+                                labelKey="label"
+                                hasMore={hasMoreMap.task_content_type}
+                                nextUrl={nextUrlMap.task_content_type}
                                 required
                             />
                             {validationErrors.task_content_type && (

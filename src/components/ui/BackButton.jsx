@@ -27,6 +27,20 @@ const BackButton = React.forwardRef(({
     }
     setInternalLoading(true)
 
+    if (typeof onClick === 'function') {
+      try {
+        const result = onClick(e)
+        if (result && typeof result.finally === 'function') {
+          result.finally(() => {
+            setTimeout(() => setInternalLoading(false), 500)
+          })
+        }
+      } catch (err) {
+        setInternalLoading(false)
+      }
+      return
+    }
+
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
     const previousUrl = typeof getPreviousUrl === 'function' ? getPreviousUrl() : null
     const isLoop = previousUrl && previousUrl.split('?')[0] === currentPath
@@ -59,7 +73,7 @@ const BackButton = React.forwardRef(({
       ref={ref}
       variant={variant}
       size={size}
-      onClick={onClick || handleBackClick}
+      onClick={handleBackClick}
       className={clsx('d-inline-flex align-items-center text-nowrap', className)}
       icon="solar:arrow-left-broken"
       loading={loading}
