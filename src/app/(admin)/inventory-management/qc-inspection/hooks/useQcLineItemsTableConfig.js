@@ -36,19 +36,6 @@ export const useQcLineItemsTableConfig = ({
   const columns = useMemo(
     () => [
       {
-        key: 'qc_line',
-        label: 'Line (QC/GRN)',
-        align: 'center',
-        underlineOnHover: true,
-        width: 80,
-        render: (_, record) => (
-          <div className="text-nowrap font-monospace text-center fs-12">
-            <span className="text-dark d-block">QC: {record.qc_line ?? record.line_no ?? '—'}</span>
-            <small className="text-muted d-block">GRN: {record.grn_line_no ?? record.grn_line ?? '—'}</small>
-          </div>
-        ),
-      },
-      {
         key: 'item_name',
         label: 'Item',
         width: 160,

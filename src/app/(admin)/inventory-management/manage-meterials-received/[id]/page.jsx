@@ -14,6 +14,7 @@ import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -181,7 +182,6 @@ const GrnDetailsPage = () => {
   }, [details?.transport_cost_currency, currencies])
 
   const isDraft = details?.status === 'DRAFT'
-  const statusLabel = details?.status_display || details?.status
   const showSignatoryCard = details?.signatory_details && Object.keys(details.signatory_details).length > 0
 
   return (
@@ -198,6 +198,7 @@ const GrnDetailsPage = () => {
 
       <DetailsPageHeader
         record={details}
+        title={details?.grn_no || 'Materials Received'}
         can={can}
         api={grnApi}
         modelName="Received Material"
@@ -289,14 +290,7 @@ const GrnDetailsPage = () => {
             >
               <DetailsField label="GRN Number" value={details?.grn_no} fontMonospace />
               <DetailsField label="Status">
-                <Badge bg={
-                  details?.status === 'APPROVED' ? 'success' :
-                    details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                      details?.status === 'REJECTED' ? 'danger' :
-                        details?.status === 'REVERSED' ? 'dark' : 'secondary'
-                } className="fw-semibold">
-                  {statusLabel}
-                </Badge>
+                <StatusBadge value={details?.status} status_display={details?.status_display} />
               </DetailsField>
               <DetailsField label="Purchase Order">
                 <a

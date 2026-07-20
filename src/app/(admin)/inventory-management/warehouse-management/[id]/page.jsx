@@ -14,6 +14,7 @@ import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import WarehouseBinLocationsSection from './components/WarehouseBinLocationsSection'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -297,9 +298,7 @@ const WarehouseDetailsPage = () => {
           <DetailsField label="Address" value={details?.address} />
           <DetailsField label="Bin Count" value={details?.bin_count ?? 0} fontMonospace />
           <DetailsField label="Status" xl={3} lg={4} sm={6}>
-            <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
-              {details?.is_active ? 'Active' : 'Inactive'}
-            </Badge>
+            <StatusBadge value={details?.is_active ? 'Active' : 'Inactive'} />
           </DetailsField>
         </DetailsCard>
 

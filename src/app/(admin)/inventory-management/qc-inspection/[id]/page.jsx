@@ -16,6 +16,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SubmitReverseButtons from '@/components/legacy/SubmitReverseButtons'
 import Link from 'next/link'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const QcDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -250,6 +251,7 @@ const QcDetailsPage = () => {
 
         <DetailsPageHeader
           record={details}
+          title={details?.qc_no}
           can={can}
           api={qcApi}
           modelName="QC Inspection"
@@ -263,13 +265,7 @@ const QcDetailsPage = () => {
               <DetailsCard title="QC Inspection Overview" isEditing={false}>
                 <DetailsField label="QC Number" value={details?.qc_no} fontMonospace />
                 <DetailsField label="Status">
-                  <Badge bg={
-                    details?.status === 'APPROVED' ? 'success' :
-                      details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                        details?.status === 'REJECTED' ? 'danger' : 'secondary'
-                  } className="fw-semibold">
-                    {statusLabel}
-                  </Badge>
+                  <StatusBadge value={details?.status} status_display={details?.status_display} />
                 </DetailsField>
                 <DetailsField label="Inspection Type" value={details?.inspection_type_display || details?.inspection_type} />
                 <DetailsField label="GRN Number" value={details?.grn_no} fontMonospace>
@@ -288,8 +284,24 @@ const QcDetailsPage = () => {
                   )}
                 </DetailsField>
                 <DetailsField label="Supplier" value={details?.supplier_name} />
-                <DetailsField label="Warehouse" value={details?.warehouse_name} />
-                <DetailsField label="Inspected By" value={details?.inspected_by_name} />
+                <DetailsField label="Warehouse">
+                  {details?.warehouse ? (
+                    <Link
+                      href={`/inventory-management/warehouse-management/${details.warehouse_id}?company=${details?.company_id || searchParams.get('company') || ''}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark text-decoration-none"
+                      style={{ whiteSpace: 'normal' }}
+                      title="Click to view Warehouse Details"
+                    >
+                      {details?.warehouse_name || ''}
+                      <span className="font-monospace text-primary">{details?.warehouse_code ? `${details.warehouse_code}` : '—'}</span>
+                    </Link>
+                  ) : (
+                    <span className="text-dark fs-13">{details?.warehouse_name || '—'}</span>
+                  )}
+                </DetailsField>
+                <DetailsField label="Inspected By" value={`${details?.inspected_by_name ? `${details?.inspected_by ? ` ${details?.inspected_by}` : ''}` : '—'}`} />
                 <DetailsField label="Inspected At" value={details?.inspected_at ? new Date(details.inspected_at).toLocaleDateString('en-GB') : '—'} fontMonospace />
                 {details?.approved_by_name && (
                   <DetailsField label="Approved By" value={details.approved_by_name} />
