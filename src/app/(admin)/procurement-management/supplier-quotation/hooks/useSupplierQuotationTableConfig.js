@@ -25,6 +25,7 @@ export const useSupplierQuotationTableConfig = ({
         key: 'rfq_no',
         label: 'RFQ No',
         width: '200px',
+        copyable: true,
         render: (value) => (
           <span className="font-monospace fs-14 text-dark text-wrap text-break d-block" style={{ width: '200px' }}>
             {value ?? '—'}
