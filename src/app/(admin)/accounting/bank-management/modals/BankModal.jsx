@@ -7,8 +7,13 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { BANK_STATUS_OPTIONS } from '../utils/helper'
 
 const EMPTY = {
-  name: '', short_name: '', swift_code: '',
-  country: '', address: '', contact_information: '', status: 'ACTIVE',
+  name: '',
+short_name: '',
+swift_code: '',
+  country: '',
+address: '',
+contact_information: '',
+status: 'ACTIVE',
 }
 
 /**

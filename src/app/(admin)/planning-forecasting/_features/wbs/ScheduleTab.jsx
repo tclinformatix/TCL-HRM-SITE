@@ -446,10 +446,14 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, onSu
   useEffect(() => {
     if (!show) return
     setForm({
-      task_name: record?.task_name || '', task_type: record?.task_type || 'activity',
+      task_name: record?.task_name || '',
+task_type: record?.task_type || 'activity',
       parent_task: record?.parent_task ? String(record.parent_task) : parent ? String(parent.id) : '',
-      planned_start: record?.planned_start || '', planned_duration_days: record?.planned_duration_days ?? '',
-      weight: record?.weight ?? '', budget_at_completion: record?.budget_at_completion ?? '', is_milestone: record?.is_milestone ?? false,
+      planned_start: record?.planned_start || '',
+planned_duration_days: record?.planned_duration_days ?? '',
+      weight: record?.weight ?? '',
+budget_at_completion: record?.budget_at_completion ?? '',
+is_milestone: record?.is_milestone ?? false,
     })
   }, [show, record, parent])
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
@@ -459,7 +463,9 @@ const TaskModal = ({ show, onHide, scheduleId, record, parent, taskOptions, onSu
     setSubmitting(true)
     try {
       const body = {
-        task_name: form.task_name.trim(), task_type: form.task_type, parent_task: form.parent_task || null,
+        task_name: form.task_name.trim(),
+task_type: form.task_type,
+parent_task: form.parent_task || null,
         planned_start: form.planned_start || null,
         planned_duration_days: form.planned_duration_days === '' ? null : Number(form.planned_duration_days),
         weight: form.weight === '' ? null : Number(form.weight),

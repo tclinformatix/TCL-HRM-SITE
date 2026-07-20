@@ -53,8 +53,12 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
   return (
     <div
       style={{
-        position: 'relative', width: w, height: h, flex: '0 0 auto',
-        border: '1px solid #cfd4da', borderRadius: 6,
+        position: 'relative',
+width: w,
+height: h,
+flex: '0 0 auto',
+        border: '1px solid #cfd4da',
+borderRadius: 6,
         background: '#fff',
         overflow: 'hidden',
       }}
@@ -63,16 +67,25 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
       {guides.map((g, i) => {
         if (g.type === 'rect') {
           return <div key={`g${i}`} style={{
-            position: 'absolute', left: g.x * scale, top: g.y * scale,
-            width: g.w * scale, height: g.h * scale,
-            border: '1px dashed #c9ccd1', borderRadius: 2, pointerEvents: 'none',
+            position: 'absolute',
+left: g.x * scale,
+top: g.y * scale,
+            width: g.w * scale,
+height: g.h * scale,
+            border: '1px dashed #c9ccd1',
+borderRadius: 2,
+pointerEvents: 'none',
           }} />
         }
         if (g.type === 'line') {
           return <div key={`g${i}`} style={{
-            position: 'absolute', left: g.x * scale, top: g.y * scale,
-            width: g.len * scale, height: 0,
-            borderBottom: '1px dashed #c9ccd1', pointerEvents: 'none',
+            position: 'absolute',
+left: g.x * scale,
+top: g.y * scale,
+            width: g.len * scale,
+height: 0,
+            borderBottom: '1px dashed #c9ccd1',
+pointerEvents: 'none',
           }} />
         }
         if (g.type === 'cells') {
@@ -80,9 +93,13 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
             <div key={`g${i}`} style={{ position: 'absolute', left: g.x * scale, top: g.y * scale, pointerEvents: 'none' }}>
               {Array.from({ length: g.count }).map((_, c) => (
                 <div key={c} style={{
-                  position: 'absolute', left: c * (g.box_w + g.gap) * scale, top: 0,
-                  width: g.box_w * scale, height: g.box_h * scale,
-                  border: '1px dashed #c9ccd1', borderRadius: 2,
+                  position: 'absolute',
+left: c * (g.box_w + g.gap) * scale,
+top: 0,
+                  width: g.box_w * scale,
+height: g.box_h * scale,
+                  border: '1px dashed #c9ccd1',
+borderRadius: 2,
                 }} />
               ))}
             </div>
@@ -96,8 +113,15 @@ const ChequePreview = ({ page, fields = [], guides = [], scale = SCALE, onDrag, 
         const lx = drag.x * scale, ly = drag.y * scale
         const lineStyle = { position: 'absolute', background: ACCENT, opacity: 0.6, pointerEvents: 'none' }
         const tagStyle = {
-          position: 'absolute', background: ACCENT, color: '#fff', fontSize: 9, lineHeight: '12px',
-          padding: '0 3px', borderRadius: 2, pointerEvents: 'none', whiteSpace: 'nowrap',
+          position: 'absolute',
+background: ACCENT,
+color: '#fff',
+fontSize: 9,
+lineHeight: '12px',
+          padding: '0 3px',
+borderRadius: 2,
+pointerEvents: 'none',
+whiteSpace: 'nowrap',
         }
         return (
           <>

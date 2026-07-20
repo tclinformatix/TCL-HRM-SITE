@@ -40,8 +40,14 @@ export const vendorApi = {
   vendors: {
     fetch: ({ company, search, country, isForeign, isActive, typeCode, page, pageSize } = {}) =>
       get(`${VM}/vendors/fetch-vendors/?${buildQuery({
-        company_id: company, search, country, is_foreign: isForeign, is_active: isActive,
-        type_code: typeCode, page, page_size: pageSize,
+        company_id: company,
+search,
+country,
+is_foreign: isForeign,
+is_active: isActive,
+        type_code: typeCode,
+page,
+page_size: pageSize,
       })}`),
     detail: (id, company) => get(`${VM}/vendors/${id}/get-vendor/?${buildQuery({ company_id: company })}`),
     create: (company, data) => post(`${VM}/vendors/create-vendor/?${buildQuery({ company_id: company })}`, data),
@@ -78,7 +84,9 @@ export const vendorApi = {
     // when they fall outside the current search page (so capsules stay labelled).
     items: (company, { isService, search, includeIds } = {}) =>
       get(`${VM}/vendors/items-dropdown/?${buildQuery({
-        company_id: company, is_service: isService, search,
+        company_id: company,
+is_service: isService,
+search,
         include_ids: Array.isArray(includeIds) && includeIds.length ? includeIds.join(',') : undefined,
       })}`),
     categories: (company, { search } = {}) =>

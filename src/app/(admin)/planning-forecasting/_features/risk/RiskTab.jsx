@@ -532,10 +532,17 @@ const MatrixView = ({ projectCode, companyId }) => {
   const options = useMemo(() => ({
     chart: { type: 'heatmap', toolbar: { show: false }, fontFamily: 'inherit' },
     dataLabels: { enabled: true },
-    plotOptions: { heatmap: { radius: 4, colorScale: { ranges: [
+    plotOptions: {
+ heatmap: {
+ radius: 4,
+colorScale: {
+ ranges: [
       { from: 0, to: 0, color: '#eef0f3' }, { from: 1, to: 1, color: '#5cc184' },
       { from: 2, to: 3, color: '#f0934e' }, { from: 4, to: 999, color: '#e96767' },
-    ] } } },
+    ] 
+} 
+} 
+},
     legend: { show: false },
   }), [])
 

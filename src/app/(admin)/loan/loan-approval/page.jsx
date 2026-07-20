@@ -202,7 +202,8 @@ const LoanApprovalPage = () => {
                 console.log(data);
                 setAllApprovals(
                     Array.isArray(data) ? data.map(
-                        approval => ({ ...approval, 
+                        approval => ({
+ ...approval, 
                             status_display: 
                                 approval.status_display?.charAt(0).toUpperCase() +  
                                 approval.status_display?.slice(1).toLowerCase() 

@@ -168,12 +168,22 @@ const CreateContractModal = ({ show, onHide, companyId, projectOptions, onSaved 
     setSubmitting(true)
     try {
       const created = await contractApi.create({
-        project: form.project, title: form.title, client_name: form.client_name || '', client_ref: form.client_ref || '',
-        contract_type: form.contract_type, contract_value: Number(form.contract_value), cost_center: form.cost_center || null,
-        retention_pct: num(form.retention_pct), retention_cap_pct: num(form.retention_cap_pct),
-        mobilization_advance_pct: num(form.mobilization_advance_pct), advance_recovery_pct: num(form.advance_recovery_pct),
-        has_escalation: !!form.has_escalation, escalation_formula: form.escalation_formula || '',
-        defect_liability_days: num(form.defect_liability_days), start_date: form.start_date || null, completion_date: form.completion_date || null,
+        project: form.project,
+title: form.title,
+client_name: form.client_name || '',
+client_ref: form.client_ref || '',
+        contract_type: form.contract_type,
+contract_value: Number(form.contract_value),
+cost_center: form.cost_center || null,
+        retention_pct: num(form.retention_pct),
+retention_cap_pct: num(form.retention_cap_pct),
+        mobilization_advance_pct: num(form.mobilization_advance_pct),
+advance_recovery_pct: num(form.advance_recovery_pct),
+        has_escalation: !!form.has_escalation,
+escalation_formula: form.escalation_formula || '',
+        defect_liability_days: num(form.defect_liability_days),
+start_date: form.start_date || null,
+completion_date: form.completion_date || null,
       })
       showToast('Contract created.', 'success')
       onSaved((created?.data || created)?.id)

@@ -17,8 +17,10 @@ import { useBoqDetailTableConfig } from '../hooks/useBoqDetailTableConfig';
 import { showToast } from '@/utils/toast';
 
 const EMPTY_PAGINATION = {
-    currentPage: 1, totalPage: 1,
-    previousPage: null, nextPage: null,
+    currentPage: 1,
+totalPage: 1,
+    previousPage: null,
+nextPage: null,
     totalRecords: 0,
 };
 

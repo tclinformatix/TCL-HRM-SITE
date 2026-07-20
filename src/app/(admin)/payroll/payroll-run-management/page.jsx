@@ -2573,11 +2573,24 @@ const PayrollRunManagementPage = () => {
                 totalOutstandingThisMonth: totals.totalOutstandingThisMonth + outstandingThisMonthTotal,
             };
         }, {
-            totalGross: 0, totalNet: 0, totalBenefits: 0, totalAllowances: 0, totalOvertime: 0,
-            totalBonuses: 0, totalRemainingTax: 0, totalAttendanceDeductions: 0, totalAbsentDeductions: 0,
-            totalLateDeductions: 0, totalIncome: 0, totalRegularDeductions: 0, totalTaxDeductions: 0,
-            totalLoanDeductions: 0, totalAdvanceDeductions: 0, totalOutstandingDeductions: 0,
-            totalOtherDeductions: 0, totalOutstandingThisMonth: 0
+            totalGross: 0,
+totalNet: 0,
+totalBenefits: 0,
+totalAllowances: 0,
+totalOvertime: 0,
+            totalBonuses: 0,
+totalRemainingTax: 0,
+totalAttendanceDeductions: 0,
+totalAbsentDeductions: 0,
+            totalLateDeductions: 0,
+totalIncome: 0,
+totalRegularDeductions: 0,
+totalTaxDeductions: 0,
+            totalLoanDeductions: 0,
+totalAdvanceDeductions: 0,
+totalOutstandingDeductions: 0,
+            totalOtherDeductions: 0,
+totalOutstandingThisMonth: 0
         });
     };
 
