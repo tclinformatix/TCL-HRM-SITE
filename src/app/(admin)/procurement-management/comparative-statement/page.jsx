@@ -139,7 +139,6 @@ const ComparativeStatementsPage = () => {
   )
 
   const { columns, actions } = useComparativeStatementTableConfig({
-    setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
   })

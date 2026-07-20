@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
 export const usePurchaseOrderTableConfig = ({
-  setSelectedRecord,
   recordHistory,
   onView,
 }) => {
@@ -118,12 +117,11 @@ export const usePurchaseOrderTableConfig = ({
       {
         key: 'history',
         onClick: (record) => {
-          setSelectedRecord(record)
-          recordHistory.show()
+          recordHistory.show(record)
         },
       },
     ],
-    [recordHistory, setSelectedRecord, onView],
+    [recordHistory, onView],
   )
 
   return { columns, actions }

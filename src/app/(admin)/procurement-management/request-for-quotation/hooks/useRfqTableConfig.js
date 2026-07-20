@@ -3,7 +3,6 @@ import { Badge } from 'react-bootstrap'
 import { truncateText } from '@/utils/text'
 
 export const useRfqTableConfig = ({
-  setSelectedRecord,
   recordHistory,
   onView,
 }) => {
@@ -89,12 +88,11 @@ export const useRfqTableConfig = ({
       {
         key: 'history',
         onClick: (record) => {
-          setSelectedRecord(record)
-          recordHistory.show()
+          recordHistory.show(record)
         },
       },
     ],
-    [recordHistory, setSelectedRecord, onView]
+    [recordHistory, onView]
   )
 
   return { columns, actions }

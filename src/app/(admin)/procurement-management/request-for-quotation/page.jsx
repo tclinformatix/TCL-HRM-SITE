@@ -146,7 +146,6 @@ const RfqsPage = () => {
   )
 
   const { columns, actions } = useRfqTableConfig({
-    setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
   })

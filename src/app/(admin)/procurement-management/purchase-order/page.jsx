@@ -165,7 +165,6 @@ const PurchaseOrdersPage = () => {
   )
 
   const { columns, actions } = usePurchaseOrderTableConfig({
-    setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
   })

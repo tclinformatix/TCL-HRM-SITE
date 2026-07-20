@@ -136,7 +136,6 @@ const SupplierQuotationsPage = () => {
   )
 
   const { columns, actions } = useSupplierQuotationTableConfig({
-    setSelectedRecord: recordActions.setSelectedRecord,
     recordHistory: recordActions.recordHistoryModal,
     onView: handleViewDetails,
   })
