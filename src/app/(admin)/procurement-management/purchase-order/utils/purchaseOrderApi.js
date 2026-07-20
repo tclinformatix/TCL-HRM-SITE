@@ -141,6 +141,22 @@ export const purchaseOrderApi = {
   },
 
   /**
+   * Material issues that consumed stock received against this PO.
+   *
+   * Served by the purchase-order module itself and gated by `purchase-order:view`, so a
+   * user who can see this PO does not also need `material-issue` permissions.
+   */
+  getMaterialIssues: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/material-issues/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Create a new purchase order
    */
   create: async (data) => {

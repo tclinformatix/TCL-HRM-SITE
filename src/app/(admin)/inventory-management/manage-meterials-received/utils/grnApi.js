@@ -84,6 +84,22 @@ export const grnApi = {
     return handleApiError(response)
   },
 
+  /**
+   * Material issues that consumed stock received on this GRN.
+   *
+   * Served by the GRN module itself and gated by its own view permission, so viewing a
+   * receipt's consumption does not require `material-issue` permissions.
+   */
+  getMaterialIssues: async (pk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/material-issues/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
   update: async (pk, data) => {
     const response = await fetch(`${API_BASE_URL}/api/inventory-management/receiving/grn/${pk}/update/`, {
       method: 'PATCH',

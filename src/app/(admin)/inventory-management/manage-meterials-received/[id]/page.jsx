@@ -15,6 +15,7 @@ import { showToast } from '@/utils/toast'
 import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -399,6 +400,17 @@ const GrnDetailsPage = () => {
               loadDetails={loadDetails}
             />
           </div>
+        </Col>
+
+        {/* Consumption trail — what was issued out of the stock this GRN brought in */}
+        <Col xs={12}>
+          <MaterialIssueConsumptionPanel
+            fetchFn={grnApi.getMaterialIssues}
+            recordId={details?.id}
+            companyId={searchParams.get('company') || ''}
+            title="Material Issues (Consumption)"
+            emptyText="No stock received on this GRN has been issued yet."
+          />
         </Col>
 
         {showSignatoryCard && (

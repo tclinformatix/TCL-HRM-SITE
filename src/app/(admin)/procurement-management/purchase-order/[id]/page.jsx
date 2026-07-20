@@ -17,6 +17,7 @@ import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialS
 import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
 import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
+import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -704,6 +705,19 @@ const PurchaseOrderDetailsPage = () => {
             {!editMode && (
               <Col xs={12}>
                 <PurchaseOrderAccountingPanel poId={id} companyId={activeCompanyId} />
+              </Col>
+            )}
+
+            {/* Consumption trail — what was issued out of the stock this PO delivered */}
+            {!editMode && (
+              <Col xs={12}>
+                <MaterialIssueConsumptionPanel
+                  fetchFn={purchaseOrderApi.getMaterialIssues}
+                  recordId={id}
+                  companyId={activeCompanyId}
+                  title="Material Issues (Consumption)"
+                  emptyText="No material received against this PO has been issued yet."
+                />
               </Col>
             )}
 

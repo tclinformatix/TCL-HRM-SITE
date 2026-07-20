@@ -78,6 +78,28 @@ export const useMaterialIssueTable = ({ can, onView, onHistory, onDelete }) => {
       ),
     },
     {
+      // Where the issued stock came from. Present when the issue was raised against a
+      // GRN, or when approval traced the consumption back to one.
+      key: 'source_grn_no',
+      label: 'Source GRN',
+      width: 170,
+      render: (value) => (
+        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '170px' }}>
+          {value || '—'}
+        </div>
+      ),
+    },
+    {
+      key: 'purchase_order_no',
+      label: 'Purchase Order',
+      width: 170,
+      render: (value) => (
+        <div className="text-wrap text-muted font-monospace" style={{ whiteSpace: 'normal', minWidth: '170px' }}>
+          {value || '—'}
+        </div>
+      ),
+    },
+    {
       key: 'purpose',
       label: 'Purpose',
       width: 180,

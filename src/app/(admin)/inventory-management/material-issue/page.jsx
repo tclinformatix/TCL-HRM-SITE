@@ -20,6 +20,7 @@ import { materialIssueApi } from './utils/materialIssueApi'
 import MaterialIssueFilters from './components/MaterialIssueFilters'
 import { useMaterialIssueTable } from './hooks/useMaterialIssueTable'
 import { CreateFreeFormModal, CreateFromRequisitionModal } from './components/MaterialIssueCreateModal'
+import CreateFromGrnModal from './components/CreateFromGrnModal'
 
 const MaterialIssuePage = () => {
   const router = useRouter()
@@ -29,26 +30,19 @@ const MaterialIssuePage = () => {
   const { loading: permissionsLoading, can } = useModulePermissions('material-issue')
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
-  const project = searchParams.get('project') || ''
-  const requisition = searchParams.get('requisition') || ''
 
+  // Only cheap, fixed-size reference data is preloaded here. Projects, warehouses,
+  // requisitions, POs, GRNs and items are fetched on demand by the filter dropdowns
+  // (paginated + server-searched) instead of being downloaded in full up front.
   const {
     initLoading,
     companies,
     statuses,
-    projects,
-    warehouses,
-    requisitions,
-    costCenters,
   } = useModuleUtils(
     materialIssueApi.getUtils,
     {
       companies: [],
       statuses: { default: {}, key: 'material_issue_status' },
-      projects: { default: [], deps: [selectedCompany] },
-      warehouses: { default: [], deps: [selectedCompany, project, requisition] },
-      requisitions: { default: [], deps: [selectedCompany, project, requisition], keepIf: requisition },
-      costCenters: { default: [], deps: [selectedCompany, project, requisition], key: 'cost_centers' },
     },
     { companyId: selectedCompany, setCompanyId: setSelectedCompany }
   )
@@ -67,7 +61,12 @@ const MaterialIssuePage = () => {
   } = useModuleFilters({
     selectedCompany,
     setSelectedCompany,
-    filterKeys: ['status', 'warehouse', 'project', 'requisition', 'date_from', 'date_to', 'is_reversed'],
+    filterKeys: [
+      'status', 'warehouse', 'project', 'requisition',
+      // Source-document filters: "what was issued off this PO / GRN / item?"
+      'purchase_order', 'grn', 'item',
+      'date_from', 'date_to', 'is_reversed',
+    ],
   })
 
   // Data List, Pagination, Loading & Fetch using global hook
@@ -86,6 +85,7 @@ const MaterialIssuePage = () => {
   // Creation modals
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showCreateFromReqModal, setShowCreateFromReqModal] = useState(false)
+  const [showCreateFromGrnModal, setShowCreateFromGrnModal] = useState(false)
 
   // Row actions using global hook
   const recordActions = useRecordActions({
@@ -108,9 +108,6 @@ const MaterialIssuePage = () => {
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses)
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
-  const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
-  const requisitionOptions = useOpt(requisitions, 'id', 'requisition_no')
 
   // Open modals
   const handleCreateClick = (type) => {
@@ -118,6 +115,8 @@ const MaterialIssuePage = () => {
       setShowCreateModal(true)
     } else if (type === 'from-requisition') {
       setShowCreateFromReqModal(true)
+    } else if (type === 'from-grn') {
+      setShowCreateFromGrnModal(true)
     }
   }
 
@@ -150,9 +149,6 @@ const MaterialIssuePage = () => {
               company={selectedCompany}
               companyOptions={companyOptions}
               onCompanyChange={handleCompanyChange}
-              projectOptions={projectOptions}
-              warehouseOptions={warehouseOptions}
-              requisitionOptions={requisitionOptions}
               statusOptions={statusOptions}
               canCreate={can.create}
               onCreateClick={handleCreateClick}
@@ -202,6 +198,13 @@ const MaterialIssuePage = () => {
       <CreateFromRequisitionModal
         show={showCreateFromReqModal}
         onHide={() => setShowCreateFromReqModal(false)}
+        companyId={selectedCompany}
+      />
+
+      {/* Create From GRN Modal — issue QC-released stock from a specific receipt */}
+      <CreateFromGrnModal
+        show={showCreateFromGrnModal}
+        onHide={() => setShowCreateFromGrnModal(false)}
         companyId={selectedCompany}
       />
       </ModuleStateGuard>

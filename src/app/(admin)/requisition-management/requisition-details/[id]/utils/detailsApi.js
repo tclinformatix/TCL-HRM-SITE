@@ -23,6 +23,14 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  // Material issues raised to fulfil this requisition, plus per-line fulfilment.
+  // Served by the requisition module and gated by `requisition-list:view`, so a
+  // requisition viewer does not also need `material-issue` permissions.
+  getMaterialIssues: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/material-issues/`, {
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   updateRequisition: (id, data) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/update-requisition/`, {
       method: 'PATCH',
