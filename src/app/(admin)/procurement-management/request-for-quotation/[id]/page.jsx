@@ -295,23 +295,6 @@ const RfqDetailsPage = () => {
     }
   }, [id, editNotes, editDeliveryLocation, editDeadline, editItemRequiredDeliveryDate, editTermsAndConditionsId, editSelectedSupplierIds, record, fetchDetails])
 
-
-
-  const getStatusBadge = (statusValue) => {
-    const text = record?.status_display || statusValue || '—'
-    let bgVariant = 'secondary'
-
-    if (statusValue === 'PUBLISHED') bgVariant = 'success'
-    else if (statusValue === 'CANCELLED') bgVariant = 'danger'
-    else if (statusValue === 'DRAFT') bgVariant = 'secondary'
-
-    return (
-      <Badge bg={bgVariant} className="fw-semibold">
-        {text}
-      </Badge>
-    )
-  }
-
   // Derived variables
   const isEditable = record?.status === 'DRAFT'
   const canEdit = lineItemCan.update && isEditable
@@ -369,7 +352,6 @@ const RfqDetailsPage = () => {
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.rfq_no || 'RFQ'}</span>
-              {getStatusBadge(record?.status)}
             </div>
           }
           subTitle={record?.po_id ? `Source PO: ${record.po_no || '—'}` : `Source Requisition: ${sourceDocumentCode || '—'}`}
