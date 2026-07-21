@@ -192,7 +192,7 @@ const RfqsPage = () => {
               can={can}
               pagination={pagination}
               tableLoading={tableLoading}
-              searchPlaceholder="Search by RFQ No, Requisition No, Status…"
+              searchPlaceholder="Search by RFQ No, Requisition No…"
               searchText={searchText}
               onSearchChange={setSearchText}
               onPageChange={(p) => patchUrl({ page: String(p) })}
