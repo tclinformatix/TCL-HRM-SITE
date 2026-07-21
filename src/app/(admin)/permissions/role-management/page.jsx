@@ -249,7 +249,7 @@ const RoleManagementPage = () => {
             fetchInitialData();
         } else if (!permissionsLoading && !uiPermissions.canView) {
             // console.log('❌ User does not have view permission, skipping data load');
-            setLoading(false);
+            updateLoadingState('initial', false);
         }
     }, [permissionsLoading, uiPermissions.canView, fetchInitialData]);
 

@@ -150,7 +150,7 @@ const DepositChoiceModal = ({ show, cheque, companyId, onHide }) => {
             ) : slips.length === 0 ? (
               <div className="d-flex align-items-center gap-2 text-warning fs-13 py-1">
                 <IconifyIcon icon="solar:danger-triangle-broken" className="fs-4" />
-                <span>No existing deposit slips found. Please select "New Deposit Slip" option instead.</span>
+                <span>No existing deposit slips found. Please select &quot;New Deposit Slip&quot; option instead.</span>
               </div>
             ) : (
               <Form.Group>

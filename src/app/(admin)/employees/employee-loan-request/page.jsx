@@ -156,28 +156,13 @@ const MyLoanRequestPage = () => {
     }
   }, [showAlert])
 
-  // Add this function after the existing API functions
-
-  // CHANGE: Update to use API function
+  // The per-employee "loan details table" summary has no backend endpoint: the old
+  // MyLoanViewSet `loan-details-table/` route was removed (commented out in
+  // service_payroll/urls.py), and no current endpoint returns this shape. The UI already
+  // renders a graceful empty state when this is null, so we skip the (non-existent) call.
+  // Re-wire this to the real API function once the backend re-adds the endpoint.
   const fetchLoanDetailsTable = useCallback(async () => {
-    try {
-      setLoanDetailsLoading(true)
-      const response = await fetchEmployeeLoanDetailsTableAPI()
-
-      if (response.ok) {
-        const data = await response.json()
-        setLoanDetailsData(data)
-      } else {
-        throw new Error('Failed to fetch loan details')
-      }
-    } catch (error) {
-      console.error('Error fetching loan details:', error)
-      // Don't show alert for this - endpoint might not exist
-      // showAlert('Failed to fetch loan details', 'danger');
-      setLoanDetailsData(null) // Set to null if endpoint doesn't exist
-    } finally {
-      setLoanDetailsLoading(false)
-    }
+    setLoanDetailsData(null)
   }, [])
 
   // Replace the existing useEffect

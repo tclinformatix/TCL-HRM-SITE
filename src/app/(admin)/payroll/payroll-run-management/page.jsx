@@ -4266,7 +4266,7 @@ totalOutstandingThisMonth: 0
                                                                     type="number"
                                                                     size="sm"
                                                                     value={getSubcategoryValue(record, 'bonuses', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'bonuses', e.target.value, key)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'bonuses', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
@@ -4297,7 +4297,7 @@ totalOutstandingThisMonth: 0
                                                                     type="number"
                                                                     size="sm"
                                                                     value={getSubcategoryValue(record, 'remaining_amount_after_company_tax_policy', key)}
-                                                                    onChange={(e) => handleExcelDataUpdate(record.id, 'remaining_amount_after_company_tax_policy', e.target.value, key)}
+                                                                    onChange={(e) => handleExcelDataUpdateEnhanced(record.id, 'remaining_amount_after_company_tax_policy', e.target.value, key)}
                                                                     disabled={uiPermissions.isReadOnly || isPaid || isApproved}
                                                                     autoComplete="off"
                                                                     spellCheck={false}
