@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Form, Modal, Row, Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
@@ -448,18 +449,10 @@ const RequisitionDetailsPage = () => {
                 can={canRequisition}
                 api={detailsApi}
                 modelName="Requisition"
-                actions={['submit', 'reopen', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history']}
+                actions={['submit', 'reopen', 'export', 'edit', 'delete', 'history']}
                 exportPdfInNewTab
                 title={
-                  <div className="d-flex align-items-center gap-2">
-                    <span className="font-monospace">{requisition?.requisition_no}</span>
-                    <Badge bg={STATUS_COLORS[requisition?.requisition_status] ?? 'secondary'}>
-                      {requisition?.status_display}
-                    </Badge>
-                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
-                      {requisition?.priority_display}
-                    </Badge>
-                  </div>
+                  <span className="font-monospace">{requisition?.requisition_no}</span>
                 }
                 onBack={() => {
                   const issueId = searchParams.get('issueId')
@@ -483,17 +476,39 @@ const RequisitionDetailsPage = () => {
             </Col>
 
             <Col xs={12}>
-              <DetailsCard title="Overview">
+              <DetailsCard title="Overview" titleTrailing={
+                <span className="d-flex align-items-center gap-1">
+                  <span className="text-muted fs-12">Priority:</span>
+                  <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
+                    {requisition?.priority_display}
+                  </Badge>
+                </span>
+                
+              }>
                 <DetailsField label="Project">
-                  <span className="text-dark fs-13 fw-semibold">
-                    {requisition.project_name || '—'}
-                    {requisition.project_short_name && (
-                      <small className="d-block text-muted fw-normal">
-                        {requisition.project_short_name}
-                        {requisition.project_code && ` (${requisition.project_code})`}
-                      </small>
-                    )}
-                  </span>
+                  {requisition.project_code ? (
+                    <Link
+                      href={`/project-management/project/${requisition.project_id || requisition.project || requisition.project_code}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark text-decoration-none"
+                      style={{ whiteSpace: 'normal' }}
+                      title="Click to view Project Details"
+                    >
+                      {requisition.project_name && (
+                        <span className="text-dark fs-13 fw-semibold">
+                          {requisition.project_name}
+                          {requisition.project_short_name && (
+                            <small className="text-muted fw-normal"> ({requisition.project_short_name})</small>
+                          )}
+                        </span>
+                      )}
+                      
+                      <span className="font-monospace text-primary">{requisition.project_code}</span>
+                    </Link>
+                  ) : (
+                    <span className="text-dark fs-13 fw-semibold">{requisition.project_name || '—'}</span>
+                  )}
                 </DetailsField>
 
                 <DetailsField label="Cost Center">

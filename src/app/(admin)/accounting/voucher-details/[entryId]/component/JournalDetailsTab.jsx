@@ -1,38 +1,29 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Card, CardBody, CardHeader, Badge, Table, Form, InputGroup, Spinner, Modal, Alert } from 'react-bootstrap'
+import { Row, Col, Form, Spinner, Modal, Alert } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
-import BackButton from '@/components/ui/BackButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
-import WorkflowActionPanel from '@/components/signatory/WorkflowActionPanel'
 import EntryInfoSection from './EntryInfoSection'
-import LineRow from './LineRow'
+import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import SmartTableSection from '@/components/table/SmartTableSection'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
-const EMPTY_LINE = { account: '', cost_center: '', subsidiary_entity: '', description: '', debit: '0.00', credit: '0.00' }
-
-const ENTRY_ACTIONS = {
-  submit: { icon: 'solar:check-circle-broken', actionName: 'Submit', variant: 'success', label: 'posted' },
-  resubmit: { icon: 'solar:restart-circle-broken', actionName: 'Resubmit', variant: 'primary', label: 'resubmitted' },
-  reverse: { icon: 'solar:arrow-to-down-left-broken', actionName: 'Reverse', variant: 'info', label: 'reversed' },
+const EMPTY_LINE = {
+  account: '',
+  cost_center: '',
+  subsidiary_entity: '',
+  description: '',
+  debit: '0.00',
+  credit: '0.00',
 }
-
-const BASE_TABLE_COLS = [
-  ['#', 'center'],
-  ['Account', 'start'],
-  ['Cost Center', 'start'],
-  ['Subsidiary / Party', 'start'],
-  ['Description', 'start'],
-  ['Debit', 'end'],
-  ['Credit', 'end'],
-]
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -44,6 +35,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   // ── Line editing ───────────────────────────────────────────────────────
   const [newLine, setNewLine] = useState(EMPTY_LINE)
   const [editingEntry, setEditingEntry] = useState(false)
+  const [savingEntry, setSavingEntry] = useState(false)
   const [editingLineId, setEditingLineId] = useState(null)
   const [editingData, setEditingData] = useState(null)
   const [lineSearch, setLineSearch] = useState('')
@@ -52,19 +44,17 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const [loading, setLoading] = useState({
     entry: false,
     utils: false,
-    action: false,
     adding: false,
-    export: false,
     downloadTemplate: false,
     bulkUpload: false,
   })
-  const [lineOp, setLineOp] = useState({ saving: null, deleting: null })
+  const [lineOp, setLineOp] = useState({
+    saving: null,
+    deleting: null,
+  })
 
   // ── Modal state ────────────────────────────────────────────────────────
-  const [activeModal, setActiveModal] = useState(null)
   const [lineToDelete, setLineToDelete] = useState(null)
-  const [modalError, setModalError] = useState('')
-  const [reversalReason, setReversalReason] = useState('')
 
   // ── Bulk Upload States ─────────────────────────────────────────────────
   const [showBulkModal, setShowBulkModal] = useState(false)
@@ -72,15 +62,18 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const [bulkError, setBulkError] = useState('')
 
   // ── Helpers ────────────────────────────────────────────────────────────
-  const setLoad = (key, val) => setLoading((p) => ({ ...p, [key]: val }))
-  const closeModal = () => {
-    setActiveModal(null)
-    setModalError('')
-  }
-
+  const setLoad = (key, val) =>
+    setLoading((p) => ({
+      ...p,
+      [key]: val,
+    }))
   const refreshLines = useCallback(async () => {
     const data = await voucherLineApi.get(entryId)
-    if (data?.journal_lines) setEntry((prev) => ({ ...prev, lines: data.journal_lines }))
+    if (data?.journal_lines)
+      setEntry((prev) => ({
+        ...prev,
+        lines: data.journal_lines,
+      }))
   }, [entryId])
 
   const handleDownloadTemplate = async () => {
@@ -149,8 +142,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }
   }, [entryId, showAlert])
 
-
-
   useEffect(() => {
     loadEntry()
   }, [loadEntry])
@@ -211,12 +202,19 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       return
     }
 
-    const d = { ...editingData, debit: editingData.debit || '0', credit: editingData.credit || '0' }
+    const d = {
+      ...editingData,
+      debit: editingData.debit || '0',
+      credit: editingData.credit || '0',
+    }
     if (Number(d.debit) === 0 && Number(d.credit) === 0) {
       showAlert('Either Debit or Credit must be greater than zero', 'warning')
       return
     }
-    setLineOp((p) => ({ ...p, saving: line.id }))
+    setLineOp((p) => ({
+      ...p,
+      saving: line.id,
+    }))
     try {
       await voucherLineApi.update(line.id, {
         account_id: d.account,
@@ -232,7 +230,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     } catch (err) {
       showAlert(err.message || 'Failed to update line', 'danger')
     } finally {
-      setLineOp((p) => ({ ...p, saving: null }))
+      setLineOp((p) => ({
+        ...p,
+        saving: null,
+      }))
     }
   }
 
@@ -242,7 +243,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       return
     }
 
-    setLineOp((p) => ({ ...p, deleting: lineToDelete.id }))
+    setLineOp((p) => ({
+      ...p,
+      deleting: lineToDelete.id,
+    }))
     try {
       await voucherLineApi.delete(lineToDelete.id)
       showAlert('Line deleted successfully', 'success')
@@ -251,67 +255,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     } catch (err) {
       showAlert(err.message || 'Failed to delete line', 'danger')
     } finally {
-      setLineOp((p) => ({ ...p, deleting: null }))
+      setLineOp((p) => ({
+        ...p,
+        deleting: null,
+      }))
       setLineToDelete(null)
-      closeModal()
-    }
-  }
-
-  // ── Entry lifecycle (submit / resubmit / reverse) ─────────────────────
-
-  const handleEntryAction = useCallback(
-    async (action) => {
-      const canPerformAction = {
-        submit: uiPermissions.canSubmit,
-        resubmit: uiPermissions.canResubmit,
-        reverse: uiPermissions.canOverride,
-      }
-
-      if (!canPerformAction[action]) {
-        showAlert(`You do not have permission to ${action} this voucher.`, 'danger')
-        closeModal()
-        return
-      }
-
-      if (action === 'reverse' && !reversalReason.trim()) {
-        setModalError('Reversal reason is required.')
-        return
-      }
-
-      const apiMap = {
-        submit: () => voucherApi.submitJournal(entry.id),
-        resubmit: () => voucherApi.resubmit(entry.id),
-        reverse: () => voucherApi.reverse(entry.id, { reversal_date: new Date().toLocaleDateString('en-CA'), reason: reversalReason }),
-      }
-
-      setLoad('action', true)
-      try {
-        await apiMap[action]()
-        showAlert(`Voucher entry ${ENTRY_ACTIONS[action].label} successfully`)
-        setReversalReason('')
-        closeModal()
-        loadEntry()
-      } catch (err) {
-        setModalError(err.message || `Failed to ${action} entry`)
-      } finally {
-        setLoad('action', false)
-      }
-    },
-    [entry, reversalReason, showAlert, loadEntry, uiPermissions],
-  )
-
-  const handleExport = async () => {
-    if (!entry?.id) return
-    try {
-      setLoad('export', true)
-      const blob = await voucherApi.getExport(entry.id)
-      const url = window.URL.createObjectURL(blob)
-      window.open(url, '_blank')
-      showAlert('Voucher report opened in a new tab', 'success')
-    } catch (error) {
-      showAlert(error?.message || 'Failed to export voucher', 'danger')
-    } finally {
-      setLoad('export', false)
     }
   }
 
@@ -339,22 +287,298 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           credit: acc.credit + parseFloat(live ? editingData.credit || 0 : l.credit || 0),
         }
       },
-      { debit: 0, credit: 0 },
+      {
+        debit: 0,
+        credit: 0,
+      },
     )
-    return { debit: base.debit + parseFloat(newLine.debit || 0), credit: base.credit + parseFloat(newLine.credit || 0) }
+    return {
+      debit: base.debit + parseFloat(newLine.debit || 0),
+      credit: base.credit + parseFloat(newLine.credit || 0),
+    }
   }, [entry?.lines, editingLineId, editingData, newLine])
 
   const isBalanced = totals.debit.toFixed(2) === totals.credit.toFixed(2)
   const isDraft = entry?.status === 'DRAFT'
+  const isRejected = String(entry?.status || '').toUpperCase() === 'REJECTED'
+  const isPosted = ['POSTED', 'APPROVED'].includes(String(entry?.status || '').toUpperCase())
   const canCreateLines = uiPermissions.canCreate && isDraft
   const canRenderEditLines = uiPermissions.canUpdate
   const canRenderDeleteLines = uiPermissions.canDelete
-  const canEditLines = canRenderEditLines && isDraft
-  const canDeleteLines = canRenderDeleteLines && isDraft
   const canShowLineActions = canCreateLines || canRenderEditLines || canRenderDeleteLines
-  const tableCols = canShowLineActions ? [...BASE_TABLE_COLS, ['Actions', 'center']] : BASE_TABLE_COLS
-  const isEntryModal = activeModal && activeModal in ENTRY_ACTIONS
-  const isDeleteModal = activeModal === 'deleteLine'
+
+  const lineTableData = useMemo(
+    () => [
+      ...filteredLines,
+      ...(canCreateLines
+        ? [
+            {
+              id: '__new_voucher_line__',
+              __isNew: true,
+            },
+          ]
+        : []),
+    ],
+    [filteredLines, canCreateLines],
+  )
+
+  const lineFormData = (line) => (line.__isNew ? newLine : editingData)
+  const isEditingLine = (line) => line.__isNew || editingLineId === line.id
+  const updateLineFormData = (line, field, value) => {
+    if (line.__isNew) {
+      setNewLine((previous) => ({
+        ...previous,
+        [field]: value,
+      }))
+    } else {
+      setEditingData((previous) => ({
+        ...previous,
+        [field]: value,
+      }))
+    }
+  }
+
+  const handleLineKeyDown = (event, line) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    const data = lineFormData(line)
+    if (!data?.account || !data?.cost_center) return
+    if (line.__isNew) {
+      handleAddLine()
+    } else {
+      handleSaveLine(line)
+    }
+  }
+
+  const lineColumns = useMemo(
+    () => [
+      {
+        key: 'account_name',
+        label: 'Account',
+        width: 220,
+        render: (_, line) => {
+          if (!isEditingLine(line)) {
+            return (
+              <div>
+                <div className="fw-medium">{line.account_name}</div>
+                <code className="text-primary small">Code: {line.account_code}</code>
+              </div>
+            )
+          }
+          const data = lineFormData(line)
+          return (
+            <VoucherLineDropdown
+              compId={compId || entry?.company}
+              coaEntityId={entry?.coa_entity_id ?? null}
+              type="account"
+              value={data?.account || ''}
+              onChange={(event) => updateLineFormData(line, 'account', event.target.value || '')}
+              placeholder="-- Account"
+              name={`account-${line.id}`}
+              required
+              initialLabel={line.__isNew ? '' : line.account_name}
+            />
+          )
+        },
+      },
+      {
+        key: 'cost_center_name',
+        label: 'Cost Center',
+        width: 190,
+        render: (_, line) => {
+          if (!isEditingLine(line)) {
+            return <span className="text-muted small">{line.cost_center_name || '—'}</span>
+          }
+          const data = lineFormData(line)
+          return (
+            <VoucherLineDropdown
+              compId={compId || entry?.company}
+              coaEntityId={entry?.coa_entity_id ?? null}
+              type="cost_center"
+              value={data?.cost_center || ''}
+              onChange={(event) => updateLineFormData(line, 'cost_center', event.target.value || '')}
+              placeholder="-- Cost Center"
+              name={`cost-center-${line.id}`}
+              required
+              initialLabel={line.__isNew ? '' : line.cost_center_name}
+            />
+          )
+        },
+      },
+      {
+        key: 'subsidiary_name',
+        label: 'Subsidiary / Party',
+        width: 190,
+        render: (_, line) => {
+          if (!isEditingLine(line)) {
+            return line.subsidiary_name ? (
+              <div>
+                <div className="fw-medium small">{line.subsidiary_name}</div>
+                {line.subsidiary_code && <code className="text-info small">{line.subsidiary_code}</code>}
+              </div>
+            ) : (
+              <span className="text-muted small">—</span>
+            )
+          }
+          const data = lineFormData(line)
+          return (
+            <SubsidiaryDropdown
+              compId={compId || entry?.company}
+              value={data?.subsidiary_entity || ''}
+              onChange={(event) => updateLineFormData(line, 'subsidiary_entity', event.target.value || '')}
+              initialLabel={line.__isNew ? '' : line.subsidiary_name}
+            />
+          )
+        },
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        whiteSpace: 'normal',
+        render: (_, line) => {
+          if (!isEditingLine(line)) {
+            return <span className="text-muted small">{line.description || '—'}</span>
+          }
+          const data = lineFormData(line)
+          return (
+            <Form.Control
+              size="sm"
+              value={data?.description || ''}
+              onChange={(event) => updateLineFormData(line, 'description', event.target.value)}
+              onKeyDown={(event) => handleLineKeyDown(event, line)}
+              placeholder="Description"
+            />
+          )
+        },
+      },
+      ...['debit', 'credit'].map((field) => ({
+        key: field,
+        label: field === 'debit' ? 'Debit' : 'Credit',
+        align: 'end',
+        width: 120,
+        render: (_, line) => {
+          if (!isEditingLine(line)) {
+            return <span className={`${field === 'debit' ? 'text-success' : 'text-danger'} fw-medium`}>{fmt(line[field])}</span>
+          }
+          const data = lineFormData(line)
+          return (
+            <Form.Control
+              size="sm"
+              type="number"
+              min="0"
+              step="0.01"
+              value={data?.[field] || '0'}
+              onChange={(event) => updateLineFormData(line, field, event.target.value || '0')}
+              onKeyDown={(event) => handleLineKeyDown(event, line)}
+              onWheel={(event) => event.currentTarget.blur()}
+              className="text-end"
+            />
+          )
+        },
+      })),
+    ],
+    [compId, editingData, editingLineId, entry?.coa_entity_id, entry?.company, newLine],
+  )
+
+  const lineActions = useMemo(() => {
+    if (!canShowLineActions) return []
+    return [
+      {
+        key: 'edit',
+        visible: canRenderEditLines,
+        visibleWhen: (line) => !line.__isNew && editingLineId !== line.id,
+        disabled: !isDraft || editingLineId !== null,
+        onClick: startEdit,
+      },
+      {
+        key: 'delete',
+        visible: canRenderDeleteLines,
+        visibleWhen: (line) => !line.__isNew && editingLineId !== line.id,
+        disabled: !isDraft || editingLineId !== null,
+        loading: (line) => lineOp.deleting === line.id,
+        onClick: (line) => {
+          setLineToDelete(line)
+        },
+      },
+      {
+        key: 'save',
+        label: 'Save Changes',
+        title: 'Save Changes',
+        icon: 'solar:check-circle-broken',
+        variant: 'soft-primary',
+        visibleWhen: (line) => !line.__isNew && editingLineId === line.id,
+        disabled: (line) => {
+          const data = lineFormData(line)
+          return !data?.account || !data?.cost_center
+        },
+        loading: (line) => lineOp.saving === line.id,
+        onClick: handleSaveLine,
+      },
+      {
+        key: 'cancel',
+        label: 'Cancel',
+        title: 'Cancel Editing',
+        icon: 'solar:close-circle-broken',
+        variant: 'soft-secondary',
+        visibleWhen: (line) => !line.__isNew && editingLineId === line.id,
+        onClick: cancelEdit,
+      },
+      {
+        key: 'add',
+        label: 'Add Line',
+        title: 'Add Line',
+        icon: 'material-symbols:add-2',
+        variant: 'soft-success',
+        visibleWhen: (line) => line.__isNew,
+        disabled: !newLine.account || !newLine.cost_center,
+        loading: loading.adding,
+        onClick: handleAddLine,
+      },
+    ]
+  }, [
+    canRenderDeleteLines,
+    canRenderEditLines,
+    canShowLineActions,
+    editingData,
+    editingLineId,
+    isDraft,
+    lineOp.deleting,
+    lineOp.saving,
+    loading.adding,
+    newLine,
+  ])
+
+  const lineFooterCells = useMemo(
+    () => [
+      {
+        content: <span className="fw-bold text-muted">Totals</span>,
+        colSpan: 5,
+        align: 'end',
+        className: 'bg-light-subtle',
+      },
+      {
+        content: <span className="fw-bold text-success">{fmt(totals.debit)}</span>,
+        align: 'end',
+        className: 'bg-light-subtle',
+      },
+      {
+        content: <span className="fw-bold text-danger">{fmt(totals.credit)}</span>,
+        align: 'end',
+        className: 'bg-light-subtle',
+      },
+      ...(canShowLineActions
+        ? [
+            {
+              content: null,
+              className: 'bg-light-subtle',
+            },
+          ]
+        : []),
+    ],
+    [canShowLineActions, totals.credit, totals.debit],
+  )
+
+  const isDeleteModal = !!lineToDelete
 
   // ── Guards ─────────────────────────────────────────────────────────────
 
@@ -362,267 +586,133 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   if (!entry) return null
 
   const docNo = entry.doc_no || 'DRAFT'
+  const entryFormId = `voucher-entry-form-${entry.id}`
+  const handleSubmitEntryEdit = () => {
+    document.getElementById(entryFormId)?.requestSubmit()
+  }
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <>
-      <div className="p-3">
-        {/* ── Page Header ────────────────────────────────────────── */}
-        <section className="d-flex align-items-center justify-content-between mb-3">
-          <div className="d-flex align-items-center gap-3">
-            <BackButton onClick={onBack} forceHistory={true} />
-            <h5 className="mb-0 fw-bold">Voucher No: {docNo}</h5>
-          </div>
-          <div className="d-flex align-items-center gap-2">
-            <WorkflowActionPanel
-              status={entry.status}
-              resubmitable={resubmitable}
-              uiPermissions={uiPermissions}
-              onAction={(action) => setActiveModal(action)}
-              disableSubmit={!isBalanced || editingEntry}
-              loadingAction={loading.action}
-            >
-              {uiPermissions.canExport && (
-                <Button variant="info" onClick={handleExport} disabled={!entry || loading.export}>
-                  {loading.export ? (
-                    <span>
-                      <Spinner size="sm" /> Exporting
-                    </span>
-                  ) : (
-                    <span>
-                      <IconifyIcon icon="solar:download-broken" /> Export
-                    </span>
-                  )}
-                </Button>
-              )}
+      <DetailsPageHeader
+        record={{
+          ...entry,
+          can_submit: isDraft && isBalanced && (entry.can_submit ?? true),
+          can_resubmit: (resubmitable || isRejected) && isBalanced,
+          can_reverse: isPosted && uiPermissions.canOverride,
+        }}
+        can={{
+          update: uiPermissions.canUpdate,
+          submit: uiPermissions.canSubmit,
+          resubmit: uiPermissions.canResubmit,
+          reverse: uiPermissions.canOverride,
+          export: uiPermissions.canExport,
+        }}
+        api={voucherApi}
+        modelName="Voucher"
+        title={docNo}
+        subTitle={entry.journal_name ? `${entry.journal_name}${entry.journal_code ? ` (${entry.journal_code})` : ''}` : ''}
+        onBack={onBack}
+        fallbackUrl="/accounting/voucher-management"
+        isEditing={editingEntry}
+        setIsEditing={setEditingEntry}
+        canUpdate={uiPermissions.canUpdate && isDraft}
+        submitting={savingEntry}
+        onSubmitEdit={handleSubmitEntryEdit}
+        onCancelEdit={() => setEditingEntry(false)}
+        showDelete={false}
+        showHistory={false}
+        actions={['submit', 'resubmit', 'reverse', 'exportPdf', 'edit']}
+        enableWorkflow
+        onWorkflowSuccess={loadEntry}
+        exportPdfInNewTab
+      />
+      <Row className="g-3">
+        {/* ── Voucher Information ──────────────────────────────── */}
+        <Col xs={12}>
+          <EntryInfoSection
+            entry={entry}
+            isEditing={editingEntry}
+            setIsEditing={setEditingEntry}
+            onSubmittingChange={setSavingEntry}
+            formId={entryFormId}
+            onSaved={loadEntry}
+            showAlert={showAlert}
+          />
+        </Col>
 
-              {(entry.status === 'POSTED' || entry.status === 'Approved' || entry.status === 'APPROVED') && uiPermissions.canOverride && (
-                <Button variant="info" disabled={loading.action} onClick={() => setActiveModal('reverse')}>
-                  <IconifyIcon icon="solar:restart-broken" className="" /> Reverse
-                </Button>
-              )}
-            </WorkflowActionPanel>
-          </div>
-        </section>
+        {/* ── Voucher Lines ──────────────────────────────────── */}
+        <Col xs={12}>
+          <SmartTableSection
+            data={lineTableData}
+            columns={lineColumns}
+            actions={lineActions}
+            can={{
+              update: canRenderEditLines,
+              delete: canRenderDeleteLines,
+            }}
+            company={compId || entry.company || 'voucher'}
+            label="Voucher Lines"
+            titleIcon="solar:list-broken"
+            recordCount={entry.lines?.length ?? 0}
+            searchPlaceholder="Account, cost center, party, description…"
+            searchText={lineSearch}
+            onSearchChange={setLineSearch}
+            showSerial
+            bordered
+            rowClassName={(line) => (line.__isNew ? 'table-light' : editingLineId === line.id ? 'table-warning' : '')}
+            emptyText="No voucher lines found."
+            footerCells={lineFooterCells}
+            searchActions={
+              uiPermissions.canBulkUpload && isDraft ? (
+                <>
+                  <Button
+                    variant="soft-secondary"
+                    size="sm"
+                    onClick={handleDownloadTemplate}
+                    disabled={loading.downloadTemplate}
+                    loading={loading.downloadTemplate}
+                    icon="solar:download-broken">
+                    Download Template
+                  </Button>
+                  <Button variant="soft-primary" size="sm" onClick={() => setShowBulkModal(true)} icon="solar:upload-broken">
+                    Bulk Upload
+                  </Button>
+                </>
+              ) : null
+            }
+          />
+        </Col>
 
-        <Row className="g-3">
-          {/* ── Voucher Information ──────────────────────────────── */}
+        {/* ── Signatory Section Header ───────────────────────── */}
+        {entry.signatory_details?.['1'] && (
           <Col xs={12}>
-            <EntryInfoSection
-              onEditingChange={setEditingEntry}
-              entry={entry}
-              uiPermissions={uiPermissions}
-              onSaved={loadEntry}
-              showAlert={showAlert}
-            />
+            <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>
           </Col>
+        )}
 
-          {uiPermissions.canBulkUpload && isDraft && (
-            <Col xs={12} className="d-flex justify-content-end gap-2 mb-n1">
-              <Button
-                variant="soft-secondary"
-                size="sm"
-                onClick={handleDownloadTemplate}
-                disabled={loading.downloadTemplate}
-                className="d-inline-flex align-items-center gap-1"
-              >
-                {loading.downloadTemplate ? (
-                  <Spinner size="sm" />
-                ) : (
-                  <IconifyIcon icon="solar:download-broken" className="fs-16" />
-                )}
-                Download Template
-              </Button>
-              <Button
-                variant="soft-primary"
-                size="sm"
-                onClick={() => setShowBulkModal(true)}
-                className="d-inline-flex align-items-center gap-1"
-              >
-                <IconifyIcon icon="solar:upload-broken" className="fs-16" />
-                Bulk Upload
-              </Button>
-            </Col>
-          )}
-
-          {/* ── Voucher Lines ──────────────────────────────────── */}
-          <Col xs={12}>
-            <Card className="border">
-              <CardHeader className="py-2 border-bottom">
-                <div className="d-flex align-items-center justify-content-between gap-2">
-                  <span className="fw-medium d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:list-broken" className="fs-16 text-primary" />
-                    Voucher Lines
-                    <Badge bg="primary" pill>
-                      {entry.lines?.length ?? 0}
-                    </Badge>
-                  </span>
-                  <InputGroup size="sm" style={{ width: 240 }}>
-                    <InputGroup.Text className="bg-light border-end-0">
-                      <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
-                    </InputGroup.Text>
-                    <Form.Control
-                      className="border-start-0 bg-light"
-                      placeholder="Account, cost centre, description…"
-                      value={lineSearch}
-                      onChange={(e) => setLineSearch(e.target.value)}
-                    />
-                    {lineSearch && (
-                      <Button variant="outline-secondary" onClick={() => setLineSearch('')}>
-                        <IconifyIcon icon="solar:close-circle-broken" />
-                      </Button>
-                    )}
-                  </InputGroup>
-                </div>
-              </CardHeader>
-              <CardBody className="p-0">
-                <div className="table-responsive">
-                  <Table className="align-middle mb-0 table-hover table-bordered">
-                    <thead className="bg-light-subtle">
-                      <tr>
-                        {tableCols.map(([h, align]) => (
-                          <th key={h} className="small fw-semibold text-muted py-2" style={{ whiteSpace: 'nowrap', textAlign: align }}>
-                            {h}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredLines.map((line, index) =>
-                        editingLineId === line.id && canEditLines ? (
-                          <LineRow
-                            key={line.id}
-                            mode="edit"
-                            line={line}
-                            compId={compId}
-                            coaEntityId={entry?.coa_entity_id ?? null}
-                            formData={editingData}
-                            onChange={(f, v) => setEditingData((p) => ({ ...p, [f]: v }))}
-                            onSubmit={() => handleSaveLine(line)}
-                            onCancel={cancelEdit}
-                            actionLoading={lineOp.saving === line.id}
-                            serialNo={index + 1}
-                          />
-                        ) : (
-                          <LineRow
-                            key={line.id}
-                            mode="read"
-                            line={line}
-                            entryStatus={entry.status}
-                            onEdit={startEdit}
-                            onDelete={(l) => {
-                              if (!canDeleteLines) return
-                              setLineToDelete(l)
-                              setActiveModal('deleteLine')
-                            }}
-                            canEdit={canRenderEditLines}
-                            canDelete={canRenderDeleteLines}
-                            showActionCell={canShowLineActions}
-                            isSaving={lineOp.saving === line.id}
-                            isDeleting={lineOp.deleting === line.id}
-                            serialNo={index + 1}
-                          />
-                        ),
-                      )}
-
-                      {canCreateLines && (
-                        <LineRow
-                          mode="new"
-                          compId={compId}
-                          coaEntityId={entry?.coa_entity_id ?? null}
-                          formData={newLine}
-                          onChange={(f, v) => setNewLine((p) => ({ ...p, [f]: v }))}
-                          onSubmit={handleAddLine}
-                          actionLoading={loading.adding}
-                          serialNo={filteredLines.length + 1}
-                        />
-                      )}
-
-                      <tr className="table-light fw-bold">
-                        <td colSpan={5} className="text-end pe-3 text-muted small">
-                          Totals
-                        </td>
-                        <td className="text-end text-success">{fmt(totals.debit)}</td>
-                        <td className="text-end text-danger">{fmt(totals.credit)}</td>
-                        {canShowLineActions && <td />}
-                      </tr>
-                    </tbody>
-                  </Table>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* ── Signatory Section Header ───────────────────────── */}
-          {entry.signatory_details?.['1'] && (
-            <Col xs={12}>
-              <h4 className="fw-bold px-1">Voucher Posting Signatory Layer</h4>
-            </Col>
-          )}
-
-          {/* Signatories full row */}
-          <Col xs={12}>
-            <SignatoryCard
-              signatory_details={entry.signatory_details ?? {}}
-              signatory_history={entry.signatory_history ?? {}}
-              objectId={entryId}
-              modelName="journalentry"
-              status={entry.status}
-              uiPermissions={{ ...uiPermissions, canResubmit: resubmitable }}
-              onActionSuccess={loadEntry}
-            />
-          </Col>
-        </Row>
-      </div>
-
-      {/* ── Entry lifecycle modal (submit / resubmit / reverse) ───── */}
-      {isEntryModal && (
-        <ActionConfirmModal
-          show
-          onHide={() => {
-            closeModal()
-            setReversalReason('')
-          }}
-          icon={ENTRY_ACTIONS[activeModal].icon}
-          actionName={ENTRY_ACTIONS[activeModal].actionName}
-          variant={ENTRY_ACTIONS[activeModal].variant}
-          message={
-            activeModal === 'submit'
-              ? `Post voucher "${docNo}" to the approval workflow?`
-              : activeModal === 'resubmit'
-                ? `Resubmit voucher "${docNo}" for re-approval?`
-                : `Reverse voucher "${docNo}"? This will create a counter entry.`
-          }
-          onConfirm={() => handleEntryAction(activeModal)}
-          submitting={loading.action}
-          error={modalError}>
-          {activeModal === 'reverse' && (
-            <Form.Control
-              as="textarea"
-              placeholder="Reason for reversal *"
-              value={reversalReason}
-              onChange={(e) => {
-                setReversalReason(e.target.value)
-                setModalError('')
-              }}
-              isInvalid={!!modalError && !reversalReason.trim()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault()
-                  handleEntryAction('reverse')
-                }
-              }}
-            />
-          )}
-        </ActionConfirmModal>
-      )}
+        {/* Signatories full row */}
+        <Col xs={12}>
+          <SignatoryCard
+            signatory_details={entry.signatory_details ?? {}}
+            signatory_history={entry.signatory_history ?? {}}
+            objectId={entryId}
+            modelName="journalentry"
+            status={entry.status}
+            uiPermissions={{
+              ...uiPermissions,
+              canResubmit: resubmitable,
+            }}
+            onActionSuccess={loadEntry}
+          />
+        </Col>
+      </Row>
 
       {/* ── Delete line confirm modal ──────────────────────────────── */}
       {isDeleteModal && lineToDelete && (
         <ActionConfirmModal
           show
           onHide={() => {
-            closeModal()
             setLineToDelete(null)
           }}
           icon="solar:trash-bin-minimalistic-broken"
@@ -645,8 +735,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           }
         }}
         centered
-        backdrop="static"
-      >
+        backdrop="static">
         <Form onSubmit={handleBulkUpload}>
           <Modal.Header closeButton={!loading.bulkUpload}>
             <Modal.Title className="d-flex align-items-center gap-2 fs-5">
@@ -654,9 +743,15 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             </Modal.Title>
           </Modal.Header>
           <Modal.Body>
-            {bulkError && <Alert variant="danger" className="py-2">{bulkError}</Alert>}
+            {bulkError && (
+              <Alert variant="danger" className="py-2">
+                {bulkError}
+              </Alert>
+            )}
             <div className="mb-3">
-              <Form.Label>Excel File <span className="text-danger">*</span></Form.Label>
+              <Form.Label>
+                Excel File <span className="text-danger">*</span>
+              </Form.Label>
               <Form.Control
                 type="file"
                 accept=".xlsx, .xls"
@@ -674,10 +769,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                     setBulkFile(null)
                     return
                   }
-                  const allowedTypes = [
-                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    'application/vnd.ms-excel',
-                  ]
+                  const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel']
                   const fileExt = file.name.split('.').pop().toLowerCase()
                   if (!allowedTypes.includes(file.type) && fileExt !== 'xlsx' && fileExt !== 'xls') {
                     showAlert('Please select a valid Excel file (.xlsx or .xls)', 'danger')
@@ -690,9 +782,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                 required
                 disabled={loading.bulkUpload}
               />
-              <Form.Text className="text-muted">
-                Only Excel files (.xlsx, .xls) up to 10MB are supported.
-              </Form.Text>
+              <Form.Text className="text-muted">Only Excel files (.xlsx, .xls) up to 10MB are supported.</Form.Text>
             </div>
           </Modal.Body>
           <Modal.Footer>
@@ -704,16 +794,10 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
                 setBulkError('')
               }}
               disabled={loading.bulkUpload}
-              className="d-inline-flex align-items-center gap-1"
-            >
+              className="d-inline-flex align-items-center gap-1">
               <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
             </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={loading.bulkUpload || !bulkFile}
-              className="d-inline-flex align-items-center gap-1"
-            >
+            <Button type="submit" variant="primary" disabled={loading.bulkUpload || !bulkFile} className="d-inline-flex align-items-center gap-1">
               {loading.bulkUpload ? (
                 <>
                   <Spinner size="sm" className="" /> Uploading…

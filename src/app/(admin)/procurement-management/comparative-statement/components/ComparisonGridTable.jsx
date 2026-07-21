@@ -223,11 +223,11 @@ export default function ComparisonGridTable({
                   let cellBg = {}
                   let textClass = 'text-dark'
                   if (isAwarded) {
-                    cellBg = { backgroundColor: 'rgba(59, 130, 246, 0.05)' }
-                    textClass = 'text-primary fw-semibold'
+                    cellBg = { backgroundColor: 'rgba(59, 130, 246, 0.12)' }
+                    textClass = 'text-dark fw-semibold'
                   } else if (isCheapest) {
-                    cellBg = { backgroundColor: 'rgba(25, 135, 84, 0.04)' }
-                    textClass = 'text-success fw-semibold'
+                    cellBg = { backgroundColor: 'rgba(25, 135, 84, 0.12)' }
+                    textClass = 'text-dark fw-semibold'
                   }
 
                   if (!details) {

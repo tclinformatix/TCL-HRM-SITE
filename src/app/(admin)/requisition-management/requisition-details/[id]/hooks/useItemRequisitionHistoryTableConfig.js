@@ -1,19 +1,13 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
 import { formatAmount } from '@/utils/numberFormatter'
+import StatusBadge from '@/components/ui/StatusBadge'
 
-const STATUS_COLORS = {
-  DRAFT: 'secondary',
-  SUBMITTED: 'info',
-  APPROVED: 'success',
-  REJECTED: 'danger',
-  RECEIVED: 'primary',
-  RECIEVED: 'primary',
-}
-
-const statusVariant = (row) => {
-  const code = (row.requisition_status_code || row.requisition_status || '').toString().toUpperCase()
-  return STATUS_COLORS[code] ?? 'secondary'
+const getHistoryStatusVariant = (value) => {
+  const status = String(value ?? '').toLowerCase()
+  if (status === 'approved') return 'success'
+  if (status === 'submitted' || status === 'submit') return 'primary'
+  if (status === 'draft') return 'secondary'
+  return undefined
 }
 
 // showBudgetColumns=false drops the Project Work / BOQ Item / Budgeting Item columns
@@ -91,7 +85,13 @@ export const useItemRequisitionHistoryTableConfig = (showBudgetColumns = true) =
         label: 'Status',
         width: '110px',
         align: 'center',
-        render: (v, r) => <Badge bg={statusVariant(r)}>{v || '—'}</Badge>,
+        render: (v, r) => (
+          <StatusBadge
+            value={r.requisition_status_code || v}
+            status_display={v || r.requisition_status_display}
+            variant={getHistoryStatusVariant(r.requisition_status_code || v)}
+          />
+        ),
       },
     ],
     [showBudgetColumns],

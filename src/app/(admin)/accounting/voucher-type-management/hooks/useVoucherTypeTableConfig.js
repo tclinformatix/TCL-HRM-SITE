@@ -13,8 +13,8 @@ export const useVoucherTypeTableConfig = ({
       {
         key: 'code',
         label: 'Code',
-        align: 'center',
-        render: (value) => <span className="font-monospace">{value || '—'}</span>,
+        copyable: true,
+        render: (value) => <span className="font-monospace text-secondary">{value || '—'}</span>,
       },
       {
         key: 'name',

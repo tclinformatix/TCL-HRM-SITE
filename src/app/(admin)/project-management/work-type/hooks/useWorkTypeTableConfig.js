@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
+import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
 
-export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory, onBreakdownsClick }) => {
     const columns = useMemo(
         () => [
             {
@@ -16,9 +16,25 @@ export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory }) => {
                 ),
             },
             {
-                key: 'company_name',
-                label: 'Company',
-                render: (val) => truncateText(val, 40),
+                key: 'project',
+                label: 'Project',
+                render: (val, row) => {
+                    const projectName = row?.project?.project_name || row?.project_name || '—';
+                    const projectCode = row?.project?.project_code || row?.project_code || '';
+
+                    return (
+                        <div className="d-flex flex-column">
+                            <span className="fw-semibold text-dark fs-13">
+                                {truncateText(projectName, 35)}
+                            </span>
+                            {projectCode && (
+                                <small className="text-muted font-monospace fs-12">
+                                    {projectCode}
+                                </small>
+                            )}
+                        </div>
+                    );
+                },
             },
             {
                 key: 'company_reference_id',
@@ -33,14 +49,15 @@ export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory }) => {
                 key: 'breakdown_count',
                 label: 'Breakdowns',
                 align: 'center',
-                render: (val) => (
-                    <Badge bg="light" className="text-dark border-light-subtle rounded-pill font-monospace fw-normal">
-                        {val ?? 0}
-                    </Badge>
+                render: (val, row) => (
+                    <CountBadge
+                        count={val ?? 0}
+                        onClick={onBreakdownsClick ? () => onBreakdownsClick(row) : undefined}
+                    />
                 ),
             },
         ],
-        []
+        [onBreakdownsClick]
     );
 
     const actions = useMemo(
@@ -61,5 +78,8 @@ export const useWorkTypeTableConfig = ({ onView, onDelete, onHistory }) => {
         [onView, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };

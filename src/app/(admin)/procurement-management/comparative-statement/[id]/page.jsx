@@ -246,7 +246,6 @@ const ComparativeStatementDetailsPage = () => {
               title={
                 <div className="d-flex align-items-center gap-2">
                   <span className="font-monospace">{record?.comparison_no || 'CS'}</span>
-                  {getStatusBadge(record?.comparison_status, record)}
                 </div>
               }
               onBack={() => {

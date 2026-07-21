@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState, useCallback } from 'react'
-import { Form, Modal } from 'react-bootstrap'
+import { Dropdown, Form, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import EditButton from '@/components/ui/buttons/EditButton'
 import DeleteButton from '@/components/ui/buttons/DeleteButton'
 import HistoryButton from '@/components/ui/HistoryButton'
@@ -15,6 +16,7 @@ import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import { showToast } from '@/utils/toast'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 
 /**
  * A highly reusable action button renderer component.
@@ -96,6 +98,7 @@ export default function DetailsActionsRenderer({
   const [historyOpen, setHistoryOpen] = useState(false)
   const [exportingPdf, setExportingPdf] = useState(false)
   const [exportingExcel, setExportingExcel] = useState(false)
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
 
   // API Checkers
   const apiSubmit = api && (api.submitApproval || api.submit || api.submitJournal || api.submitRequisition || api.submitMessFoodingHeader)
@@ -277,15 +280,37 @@ export default function DetailsActionsRenderer({
 
   const handleExportPdf = async () => {
     setExportingPdf(true)
+    if (exportPdfInNewTab && api?.pdfPreviewSource) {
+      try {
+        openPdfPreview({
+          source: api.pdfPreviewSource,
+          id: targetId,
+        })
+        showToast(`${resolvedModelName} exported to PDF successfully.`, 'success')
+      } catch (err) {
+        showToast(err.message || `Failed to export ${resolvedModelName.toLowerCase()} to PDF.`, 'danger')
+      } finally {
+        setExportingPdf(false)
+      }
+      return
+    }
+
     // Open the tab synchronously (inside the click gesture) so it isn't blocked
     // by the popup blocker while the blob is being fetched.
     const newTab = exportPdfInNewTab ? window.open('', '_blank') : null
     try {
       const exportFn = api.exportPdf || api.getExport || api.export
-      const blob = await exportFn(targetId)
+      const result = await exportFn(targetId)
+      const blob = result?.blob instanceof Blob ? result.blob : result
+      const responseFilename = result?.filename || ''
       // Ensure the blob is typed as PDF so the browser renders it inline.
       const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' })
-      const url = window.URL.createObjectURL(pdfBlob)
+      const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.requisition_no || record?.no || record?.code || targetId || ''
+      const filename = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+      // A blob URL backed by a File preserves its name for the browser's native
+      // PDF viewer, unlike a URL created from an anonymous Blob.
+      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' })
+      const url = window.URL.createObjectURL(pdfFile)
 
       if (exportPdfInNewTab) {
         if (newTab) {
@@ -294,13 +319,12 @@ export default function DetailsActionsRenderer({
           // Popup was blocked — best-effort fallback.
           window.open(url, '_blank')
         }
-        // Revoke after the tab has had time to load the document.
+        // Revoke after the viewer has loaded the named File.
         setTimeout(() => window.URL.revokeObjectURL(url), 60000)
       } else {
         const a = document.createElement('a')
         a.href = url
-        const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
-        a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.pdf`
+        a.download = filename
         document.body.appendChild(a)
         a.click()
         window.URL.revokeObjectURL(url)
@@ -319,12 +343,14 @@ export default function DetailsActionsRenderer({
     setExportingExcel(true)
     try {
       const exportFn = api.exportExcel || api.getExportExcel || api.excelExport
-      const blob = await exportFn(targetId)
+      const result = await exportFn(targetId)
+      const blob = result?.blob instanceof Blob ? result.blob : result
+      const responseFilename = result?.filename || ''
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
       const fileRecordName = record?.comparison_no || record?.po_no || record?.challan_no || record?.no || record?.code || targetId || ''
-      a.download = `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
+      a.download = responseFilename || `${modelName ? modelName.replace(/\s+/g, '_') : 'Export'}_${fileRecordName}.xlsx`
       document.body.appendChild(a)
       a.click()
       window.URL.revokeObjectURL(url)
@@ -490,6 +516,62 @@ export default function DetailsActionsRenderer({
             <span>Export Excel</span>
           </AppButton>
         )
+
+      case 'export': {
+        const canExportPdf = hasExportPdfApi && resolvedCanExport
+        const canExportExcel = hasExportExcelApi && resolvedCanExcelExport
+        if ((!canExportPdf && !canExportExcel) || isEditing) return null
+
+        return (
+          <Dropdown
+            key="action-export"
+            show={exportMenuOpen}
+            onToggle={setExportMenuOpen}
+            onMouseEnter={() => setExportMenuOpen(true)}
+            onMouseLeave={() => setExportMenuOpen(false)}
+            align="end"
+          >
+            <Dropdown.Toggle
+              as={AppButton}
+              variant="soft-primary"
+              size={size}
+              loading={exportingPdf || exportingExcel}
+              icon="solar:download-minimalistic-broken"
+              className="export-dropdown-toggle"
+            >
+              <span>Export</span>
+              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14 ms-1" />
+            </Dropdown.Toggle>
+            <Dropdown.Menu className="py-1 shadow-sm">
+              {canExportPdf && (
+                <Dropdown.Item
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf || exportingExcel}
+                  className="d-flex align-items-center gap-2"
+                >
+                  <IconifyIcon icon="solar:file-text-broken" className="fs-17 text-danger" />
+                  <span>Export PDF</span>
+                </Dropdown.Item>
+              )}
+              {canExportExcel && (
+                <Dropdown.Item
+                  onClick={handleExportExcel}
+                  disabled={exportingPdf || exportingExcel}
+                  className="d-flex align-items-center gap-2"
+                >
+                  <IconifyIcon icon="solar:document-add-broken" className="fs-17 text-success" />
+                  <span>Export Excel</span>
+                </Dropdown.Item>
+              )}
+            </Dropdown.Menu>
+            <style jsx global>{`
+              .export-dropdown-toggle::after {
+                display: none !important;
+              }
+            `}</style>
+          </Dropdown>
+        )
+      }
 
       case 'edit':
         if (!resolvedCanUpdate || !setIsEditing || isEditing) return null

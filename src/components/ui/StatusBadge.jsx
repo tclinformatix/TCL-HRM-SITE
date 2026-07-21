@@ -199,7 +199,7 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
   const label = status_display || prettify(normalizedValue)
   return (
     <Badge
-      className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded px-2.5 py-1 ${className}`}
+      className={`badge-soft-${bg} border border-${bg} border-opacity-25 d-inline-flex align-items-center gap-1.5 rounded ${className}`}
       style={{
         fontSize: '11px',
         letterSpacing: '0.2px',
@@ -207,7 +207,7 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
       }}
     >
       <span
-        className={`bg-${bg} rounded-circle`}
+        className={`bg-${bg} rounded-circle me-1`}
         style={{
           width: '5px',
           height: '5px',

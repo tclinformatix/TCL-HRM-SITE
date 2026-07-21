@@ -1,342 +1,296 @@
-import { STATUS_COLORS } from "../../../voucher-management/utils/helper";
-import formatDate from "@/utils/formatDate";
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { Row, Col, Card, CardBody, CardHeader, Badge, Spinner, Form, Alert } from "react-bootstrap";
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from "@/components/wrappers/IconifyIcon";
-import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
-import { voucherApi } from "../../../voucher-management/utils/voucherApi";
-import { useCompanyFormData } from "../../../voucher-management/utils/useCompanyFormData";
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Alert, Badge, Form, Row } from 'react-bootstrap'
+import formatDate from '@/utils/formatDate'
+import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { voucherApi } from '../../../voucher-management/utils/voucherApi'
+import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData'
+import { STATUS_COLORS } from '../../../voucher-management/utils/helper'
+import StatusBadge from '@/components/ui/StatusBadge'
 
-// ─── Small presentational helpers ────────────────────────────────────────────
-
-/** Labelled read-only field */
-const InfoField = ({ label, children, value, isId }) => (
-    <div className="d-flex flex-column">
-        <span className="text-muted fs-12 mb-1 d-block">{label}</span>
-        <span className={`text-dark fw-semibold fs-13${isId ? ' font-monospace' : ''}`}>
-            {children ?? value ?? "—"}
-        </span>
-    </div>
-);
+const EDIT_FIELDS = [
+  'company',
+  'journal',
+  'date',
+  'period',
+  'currency',
+  'reference',
+  'narration',
+  'external_id',
+  'coa_entity_type',
+  'coa_entity_id',
+  'coa_entity_name',
+  'reference_id',
+]
 
 /** Ensure a backend-provided frontend_route (no leading slash) is app-absolute. */
-const toHref = (route) => (route ? (route.startsWith("/") ? route : `/${route}`) : "#");
+const toHref = (route) => (route ? (route.startsWith('/') ? route : `/${route}`) : '#')
 
 /** A single clickable source-document chip. */
 const SourceDocLink = ({ doc }) => {
-    if (!doc?.frontend_route) return null;
-    return (
-        <Link
-            href={toHref(doc.frontend_route)}
-            className="btn btn-soft-primary btn-sm d-inline-flex align-items-center gap-1"
-            target="_blank"
-            rel="noopener noreferrer"
-        >
-            <IconifyIcon icon="solar:link-broken" className="fs-13" />
-            <span className="fw-semibold">{doc.source_type}:</span>
-            <span className="font-monospace">{doc.source_label}</span>
-        </Link>
-    );
-};
+  if (!doc?.frontend_route) return null
+  return (
+    <Link
+      href={toHref(doc.frontend_route)}
+      className="btn btn-soft-primary btn-sm d-inline-flex align-items-center gap-1"
+      target="_blank"
+      rel="noopener noreferrer">
+      <IconifyIcon icon="solar:link-broken" className="fs-13" />
+      <span className="fw-semibold">{doc.source_type}:</span>
+      <span className="font-monospace">{doc.source_label}</span>
+    </Link>
+  )
+}
 
-/** Required asterisk */
-const Req = () => <span className="text-danger ms-1">*</span>;
+const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, formId, onSaved, showAlert }) => {
+  const [formData, setFormData] = useState({})
+  const [saveError, setSaveError] = useState('')
 
-// Keys we pull from entry when entering edit mode
-const EDIT_FIELDS = ["company","journal","date","period","currency","reference","narration","external_id","coa_entity_type","coa_entity_id","coa_entity_name","reference_id"];
+  const {
+    periods,
+    currencies,
+    coaConfig,
+    loading: companyDataLoading,
+    handleCoaConfigChange,
+    entityTypeIds,
+    load: loadCompanyData,
+  } = useCompanyFormData(showAlert)
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
-const EntryInfoSection = ({ onEditingChange, entry, uiPermissions, onSaved, showAlert }) => {
-
-    const [editing,    setEditing]    = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [formData,   setFormData]   = useState({});
-    const [saveError,  setSaveError]  = useState("");
-
-    const { journals, periods, currencies, coaConfig, loading: companyDataLoading, handleCoaConfigChange, entityTypeIds, load: loadCompanyData } = useCompanyFormData(showAlert);
-
-    // ── Edit mode lifecycle ────────────────────────────────────────────────
-
-    const startEditing = () => {
-        setFormData(Object.fromEntries(EDIT_FIELDS.map(k => [k, entry[k] || ""])));
-        setSaveError("");
-        setEditing(true);
-        onEditingChange?.(true);
-        loadCompanyData(entry.company);
-        handleCoaConfigChange(entry.coa_entity_type);
-    };
-
-    const cancelEditing = () => { setEditing(false); setSaveError(""); onEditingChange?.(false); };
-
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => {
-            const next = { ...prev, [name]: value };
-            if (name === "coa_entity_id") {
-                const opt = entityTypeIds.find(o => o.value === value);
-                next.coa_entity_name = opt?.label ?? "";
-            }
-            return next;
-        });
-        if (name === "coa_entity_type" && value) handleCoaConfigChange(value);
-    };
-
-    // Auto-match fiscal period when date changes
-    useEffect(() => {
-        if (!formData.date || !periods.length) return;
-        const d = new Date(formData.date);
-        const match = periods.find(p => d >= new Date(p.start_date) && d <= new Date(p.end_date));
-        if (match) setFormData(prev => ({ ...prev, period: match.id }));
-    }, [formData.date, periods]);
-
-    // Auto-set currency when voucher changes
-    useEffect(() => {
-        if (!formData.journal || !journals.length) return;
-        const j = journals.find(x => x.id === formData.journal);
-        if (j?.default_currency) setFormData(prev => ({ ...prev, currency: j.default_currency }));
-    }, [formData.journal, journals]);
-
-    // ── Save ───────────────────────────────────────────────────────────────
-
-    const handleSave = async (e) => {
-        e.preventDefault();
-        setSaveError("");
-        setSubmitting(true);
-        try {
-            const payload = {
-                journal:   formData.journal,
-                date:      formData.date,
-                period:    formData.period,
-                currency:  formData.currency,
-                reference: formData.reference || "",
-                narration: formData.narration || "",
-                ...(formData.external_id && { external_id: formData.external_id }),
-                ...(coaConfig && {
-                    coa_entity_type: formData.coa_entity_type,
-                    coa_entity_id:   formData.coa_entity_id,
-                    coa_entity_name: formData.coa_entity_name || "",
-                    reference_id:    formData.reference_id,
-                }),
-            };
-            await voucherApi.update(entry.id, payload);
-            showAlert("Entry updated successfully", "success");
-            setEditing(false);
-            onEditingChange?.(false);
-            onSaved();
-        } catch (err) {
-            setSaveError(err.message || "Failed to save entry");
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // ── Read-only view ─────────────────────────────────────────────────────
-
-    if (!editing) {
-        const canEdit = uiPermissions.canUpdate && entry.status === "DRAFT";
-        return (
-            <Card className="border h-100">
-                <CardHeader className="py-2 border-bottom">
-                    <div className="d-flex align-items-center justify-content-between">
-                        <span className="fw-medium d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:document-text-broken" className="fs-16 text-primary" />
-                            Voucher Information
-                            {entry.is_system_generated && (
-                                <Badge bg="info-subtle" text="info" className="d-inline-flex align-items-center gap-1 fs-11 fw-semibold">
-                                    <IconifyIcon icon="solar:cpu-bolt-broken" className="fs-12" />
-                                    Auto-generated{entry.system_source ? ` · from ${entry.system_source}` : ""}
-                                </Badge>
-                            )}
-                        </span>
-                        {canEdit && (
-                            <Button variant="soft-warning" size="sm" onClick={startEditing}>
-                                <IconifyIcon icon="solar:pen-2-broken" className="" /> Edit
-                            </Button>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardBody className="p-3">
-                    <Row className="gx-3 gy-3">
-                        {[
-                            { label: "Voucher No", value: entry.doc_no || "DRAFT", isId: true, col: { xl: 3, lg: 4, sm: 6 } },
-                            { label: "Voucher Type", value: `${entry.journal_name} (${entry.journal_code})`, col: { xl: 3, lg: 4, sm: 6 } },
-                            { label: "Period", value: entry.period_name, col: { xl: 3, lg: 4, sm: 6 } },
-                            { label: "Voucher Date", value: entry.date, col: { xl: 3, lg: 4, sm: 6 } },
-                            ...(entry.coa_entity_type ? [{ label: "Entity Type", value: entry.coa_entity_type, col: { xl: 3, lg: 4, sm: 6 } }] : []),
-                            ...(entry.coa_entity_name ? [{ label: "Entity Name", value: entry.coa_entity_name, col: { xl: 3, lg: 4, sm: 6 } }] : []),
-                            ...(entry.reference_id ? [{ label: "Reference ID", value: entry.reference_id, isId: true, col: { xl: 3, lg: 4, sm: 6 } }] : []),
-                            {
-                                label: "Status",
-                                col: { xl: 3, lg: 4, sm: 6 },
-                                value: (
-                                    <Badge bg={STATUS_COLORS[entry.status] ?? "secondary"} className="px-2 py-1 fs-12">
-                                        {entry.status}
-                                    </Badge>
-                                )
-                            },
-                            { label: "Reference", value: entry.reference || "—", col: { xs: 12 } },
-                            { label: "Narration", value: entry.narration || "—", col: { xs: 12 } },
-                        ].map(({ label, value, isId, col }) => (
-                            <Col key={label} {...col}>
-                                <InfoField label={label} value={value} isId={isId} />
-                            </Col>
-                        ))}
-
-                        {/* Source & related documents — click through to the originating GRN / PO / Bill */}
-                        {(entry.source_document || (entry.related_documents?.length ?? 0) > 0) && (
-                            <Col xs={12}>
-                                <div className="border-top pt-3 mt-1">
-                                    <span className="text-muted fs-12 mb-2 d-block d-flex align-items-center gap-1">
-                                        <IconifyIcon icon="solar:link-circle-broken" className="fs-14" />
-                                        Related Documents
-                                    </span>
-                                    <div className="d-flex flex-wrap gap-2">
-                                        <SourceDocLink doc={entry.source_document} />
-                                        {(entry.related_documents || []).map((doc) => (
-                                            <SourceDocLink key={`${doc.source_model}-${doc.source_id}`} doc={doc} />
-                                        ))}
-                                    </div>
-                                </div>
-                            </Col>
-                        )}
-                    </Row>
-                </CardBody>
-            </Card>
-        );
+  useEffect(() => {
+    if (!isEditing) {
+      setSaveError('')
+      return
     }
 
-    // ── Edit form ──────────────────────────────────────────────────────────
+    setFormData(Object.fromEntries(EDIT_FIELDS.map((key) => [key, entry[key] ?? ''])))
+    setSaveError('')
+    loadCompanyData(entry.company)
+    if (entry.coa_entity_type) {
+      handleCoaConfigChange(entry.coa_entity_type)
+    }
+  }, [isEditing, entry, loadCompanyData, handleCoaConfigChange])
 
-    const busy    = companyDataLoading || submitting;
-    const ph      = (label) => companyDataLoading ? `Loading ${label}…` : `Select ${label}`;
+  useEffect(() => {
+    if (!formData.date || !periods.length) return
+    const selectedDate = new Date(formData.date)
+    const matchingPeriod = periods.find((period) => selectedDate >= new Date(period.start_date) && selectedDate <= new Date(period.end_date))
+    if (matchingPeriod) {
+      setFormData((previous) => ({
+        ...previous,
+        period: matchingPeriod.id,
+      }))
+    }
+  }, [formData.date, periods])
 
-    return (
-        <Card className="border h-100 border-warning">
-            <CardHeader className="py-2 border-bottom bg-warning bg-opacity-10">
-                <span className="fw-medium d-flex align-items-center gap-2">
-                    <IconifyIcon icon="solar:pen-2-broken" className="fs-16 text-warning" />
-                    Edit Voucher Information
-                </span>
-            </CardHeader>
-            <CardBody className="p-3">
-                {saveError && (
-                    <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
-                        <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
-                        {saveError}
-                    </Alert>
-                )}
+  const handleChange = (event) => {
+    const { name, value } = event.target
+    setFormData((previous) => {
+      const next = {
+        ...previous,
+        [name]: value,
+      }
+      if (name === 'coa_entity_id') {
+        const option = (entityTypeIds || []).find((item) => String(item.value) === String(value))
+        next.coa_entity_name = option?.label ?? ''
+      }
+      return next
+    })
 
-                <Form onSubmit={handleSave}>
-                    <Row className="g-2">
+    if (name === 'coa_entity_type') {
+      setFormData((previous) => ({
+        ...previous,
+        coa_entity_id: '',
+        coa_entity_name: '',
+      }))
+      handleCoaConfigChange(value)
+    }
+  }
 
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">Voucher <Req /></Form.Label>
-                            {/* Voucher type cannot be changed after creation */}
-                            <Form.Control 
-                                type="text"
-                                value={`${entry.journal_code} – ${entry.journal_name}`}
-                                disabled
-                                readOnly
-                            />
-                        </Col>
+  const handleSave = async (event) => {
+    event.preventDefault()
+    setSaveError('')
+    onSubmittingChange?.(true)
 
-                        <Col xs={6}>
-                            <Form.Label className="small mb-1">Voucher Date <Req /></Form.Label>
-                            <Form.Control type="date" name="date" value={formData.date} onChange={handleChange} required disabled={busy} />
-                        </Col>
-                        <Col xs={6}>
-                            <Form.Label className="small mb-1">Period <Req /></Form.Label>
-                            <Form.Select name="period" value={formData.period} onChange={handleChange} required disabled={busy}>
-                                <option value="">{ph("Period")}</option>
-                                {periods.map(p => (
-                                    <option key={p.id} value={p.id}>{p.name} ({formatDate(p.start_date)} – {formatDate(p.end_date)})</option>
-                                ))}
-                            </Form.Select>
-                        </Col>
+    try {
+      const payload = {
+        journal: formData.journal,
+        date: formData.date,
+        period: formData.period,
+        currency: formData.currency,
+        reference: formData.reference || '',
+        narration: formData.narration || '',
+        ...(formData.external_id && { external_id: formData.external_id }),
+        ...(coaConfig && {
+          coa_entity_type: formData.coa_entity_type,
+          coa_entity_id: formData.coa_entity_id,
+          coa_entity_name: formData.coa_entity_name || '',
+          reference_id: formData.reference_id,
+        }),
+      }
 
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">
-                                Currency <Req />
-                            </Form.Label>
-                            {/* Currency cannot be changed after creation */}
-                            <Form.Control 
-                                type="text"
-                                value={currencies.find(c => c.id === formData.currency)?.code}
-                                disabled
-                                readOnly
-                            />
-                        </Col>
+      await voucherApi.update(entry.id, payload)
+      showAlert('Entry updated successfully', 'success')
+      setIsEditing(false)
+      await onSaved()
+    } catch (error) {
+      setSaveError(error.message || 'Failed to save entry')
+    } finally {
+      onSubmittingChange?.(false)
+    }
+  }
 
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">Reference</Form.Label>
-                            <Form.Control as="textarea" name="reference" value={formData.reference} onChange={handleChange} placeholder="e.g., INV-2024-001" disabled={busy} />
-                        </Col>
+  const busy = companyDataLoading
+  const currencyLabel =
+    currencies.find((currency) => String(currency.id) === String(formData.currency))?.code || entry.currency_code || entry.currency_name || '—'
 
-                        <Col xs={12}>
-                            <Form.Label className="small mb-1">Narration</Form.Label>
-                            <Form.Control as="textarea" rows={2} name="narration" value={formData.narration} onChange={handleChange} placeholder="Description or notes…" disabled={busy} />
-                        </Col>
+  const hasRelatedDocs = entry.source_document || (entry.related_documents?.length ?? 0) > 0
 
-                        {/* COA fields — only for multi-COA companies */}
-                        {coaConfig && (
-                            <>
-                                <Col xs={12}><hr className="my-1" /></Col>
-                                <Col xs={12}>
-                                    <p className="small fw-semibold mb-1 d-flex align-items-center gap-1">
-                                        <IconifyIcon icon="solar:layers-broken" /> Chart of Accounts Context
-                                    </p>
-                                    <p className="small text-muted mb-2">This company uses a multiple COA structure. Provide context information below.</p>
-                                </Col>
-                                <Col xs={4}>
-                                    <UniversalSearchableDropdown
-                                        label={<Form.Label className="small mb-1">Entity Type <Req /></Form.Label>}
-                                        name="coa_entity_type"
-                                        options={coaConfig}
-                                        value={formData.coa_entity_type}
-                                        onChange={handleChange}
-                                        required disabled={busy}
-                                        placeholder="Select entity type"
-                                    />
-                                </Col>
-                                <Col xs={4}>
-                                    <UniversalSearchableDropdown
-                                        label={<Form.Label className="small mb-1">Entity Name <Req /></Form.Label>}
-                                        name="coa_entity_id"
-                                        options={entityTypeIds}
-                                        value={formData.coa_entity_id}
-                                        onChange={handleChange}
-                                        required
-                                        disabled={busy || !formData.coa_entity_type}
-                                        placeholder={formData.coa_entity_type ? "Select entity name" : "First select an entity type"}
-                                    />
-                                </Col>
-                                <Col xs={4}>
-                                    <Form.Label className="small mb-1">Reference ID <Req /></Form.Label>
-                                    <Form.Control name="reference_id" value={formData.reference_id || ""} onChange={handleChange} required placeholder="Reference identifier" disabled={busy} />
-                                </Col>
-                            </>
-                        )}
+  return (
+    <DetailsCard
+      title="Voucher Overview"
+      titleTrailing={
+        entry.is_system_generated ? (
+          <Badge bg="info-subtle" text="info" className="d-inline-flex align-items-center gap-1 fs-11 fw-semibold">
+            <IconifyIcon icon="solar:cpu-bolt-broken" className="fs-12" />
+            Auto-generated{entry.system_source ? ` · from ${entry.system_source}` : ''}
+          </Badge>
+        ) : null
+      }
+      isEditing={isEditing}
+      editContent={
+        <>
+          {saveError && (
+            <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
+              {saveError}
+            </Alert>
+          )}
 
-                        <Col xs={12} className="d-flex justify-content-end gap-2 mt-1">
-                            <Button variant="outline-secondary" size="sm" type="button" onClick={cancelEditing} disabled={busy}>
-                                <IconifyIcon icon="solar:close-circle-broken" className="" /> Cancel
-                            </Button>
-                            <Button variant="primary" size="sm" type="submit" disabled={busy}>
-                                {submitting
-                                    ? <><Spinner size="sm" animation="border" className="" /> Saving…</>
-                                    : <><IconifyIcon icon="solar:diskette-broken" className="" /> Save Changes</>
-                                }
-                            </Button>
-                        </Col>
+          <Form id={formId} onSubmit={handleSave}>
+            <Row className="g-3">
+              <DetailsFormField label="Voucher Type" required>
+                <Form.Control value={`${entry.journal_code || ''}${entry.journal_name ? ` - ${entry.journal_name}` : ''}`} disabled readOnly />
+              </DetailsFormField>
 
-                    </Row>
-                </Form>
-            </CardBody>
-        </Card>
-    );
-};
+              <DetailsFormField label="Voucher Date" required>
+                <Form.Control type="date" name="date" value={formData.date || ''} onChange={handleChange} required disabled={busy} />
+              </DetailsFormField>
 
-export default EntryInfoSection;
+              <DetailsFormField label="Period" required>
+                <Form.Select name="period" value={formData.period || ''} onChange={handleChange} required disabled={busy}>
+                  <option value="">{companyDataLoading ? 'Loading Periods…' : 'Select Period'}</option>
+                  {periods.map((period) => (
+                    <option key={period.id} value={period.id}>
+                      {period.name} ({formatDate(period.start_date)} – {formatDate(period.end_date)})
+                    </option>
+                  ))}
+                </Form.Select>
+              </DetailsFormField>
+
+              <DetailsFormField label="Currency" required>
+                <Form.Control value={currencyLabel} disabled readOnly />
+              </DetailsFormField>
+
+              <DetailsFormField label="Reference" xl={6} lg={6} sm={12}>
+                <Form.Control
+                  as="textarea"
+                  name="reference"
+                  value={formData.reference || ''}
+                  onChange={handleChange}
+                  placeholder="e.g., INV-2024-001"
+                  disabled={busy}
+                />
+              </DetailsFormField>
+
+              <DetailsFormField label="Narration" xl={6} lg={6} sm={12}>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  name="narration"
+                  value={formData.narration || ''}
+                  onChange={handleChange}
+                  placeholder="Description or notes…"
+                  disabled={busy}
+                />
+              </DetailsFormField>
+
+              {coaConfig && (
+                <>
+                  <DetailsFormField label="Entity Type" required>
+                    <UniversalSearchableDropdown
+                      name="coa_entity_type"
+                      options={coaConfig}
+                      value={formData.coa_entity_type || ''}
+                      onChange={handleChange}
+                      required
+                      disabled={busy}
+                      placeholder="Select Entity Type"
+                      showIcon={false}
+                    />
+                  </DetailsFormField>
+
+                  <DetailsFormField label="Entity Name" required>
+                    <UniversalSearchableDropdown
+                      name="coa_entity_id"
+                      options={entityTypeIds || []}
+                      value={formData.coa_entity_id || ''}
+                      onChange={handleChange}
+                      required
+                      disabled={busy || !formData.coa_entity_type}
+                      placeholder={formData.coa_entity_type ? 'Select Entity Name' : 'Select Entity Type First'}
+                      showIcon={false}
+                    />
+                  </DetailsFormField>
+
+                  <DetailsFormField
+                    label="Reference ID"
+                    required
+                    name="reference_id"
+                    value={formData.reference_id || ''}
+                    onChange={handleChange}
+                    placeholder="Reference identifier"
+                    disabled={busy}
+                  />
+                </>
+              )}
+            </Row>
+          </Form>
+        </>
+      }>
+      <DetailsField label="Voucher No" value={entry.doc_no || 'DRAFT'} fontMonospace />
+      <DetailsField label="Voucher Type" value={`${entry.journal_name || '—'}${entry.journal_code ? ` (${entry.journal_code})` : ''}`} />
+      <DetailsField label="Period" value={entry.period_name} />
+      <DetailsField label="Voucher Date" value={entry.date ? formatDate(entry.date) : '—'} fontMonospace />
+      {entry.coa_entity_type && <DetailsField label="Entity Type" value={entry.coa_entity_type} />}
+      {entry.coa_entity_name && <DetailsField label="Entity Name" value={entry.coa_entity_name} />}
+      {entry.reference_id && <DetailsField label="Reference ID" value={entry.reference_id} fontMonospace />}
+      <DetailsField label="Status">
+        <StatusBadge value={entry.status} />
+      </DetailsField>
+      <DetailsField label="Reference" xl={12} lg={12} sm={12}>
+        <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+          {entry.reference || '—'}
+        </span>
+      </DetailsField>
+      <DetailsField label="Narration" xl={12} lg={12} sm={12}>
+        <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
+          {entry.narration || '—'}
+        </span>
+      </DetailsField>
+      {hasRelatedDocs && (
+        <DetailsField label="Related Documents" xl={12} lg={12} sm={12}>
+          <div className="d-flex flex-wrap gap-2">
+            <SourceDocLink doc={entry.source_document} />
+            {(entry.related_documents || []).map((doc) => (
+              <SourceDocLink key={`${doc.source_model}-${doc.source_id}`} doc={doc} />
+            ))}
+          </div>
+        </DetailsField>
+      )}
+    </DetailsCard>
+  )
+}
+
+export default EntryInfoSection

@@ -15,6 +15,7 @@ import { QcLineItemsSection } from '../components/QcLineItemsSection'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import SubmitReverseButtons from '@/components/legacy/SubmitReverseButtons'
+import Link from 'next/link'
 
 const QcDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -247,96 +248,109 @@ const QcDetailsPage = () => {
       >
         <PageTitle title="QC Inspection Details" />
 
-      <DetailsPageHeader
-        record={details}
-        can={can}
-        api={qcApi}
-        modelName="QC Inspection"
-        subTitle={details?.grn_no ? `GRN: ${details.grn_no}` : ''}
-        onBack={handleBack}
-        onWorkflowSuccess={loadDetails}
-      />
+        <DetailsPageHeader
+          record={details}
+          can={can}
+          api={qcApi}
+          modelName="QC Inspection"
+          onBack={handleBack}
+          onWorkflowSuccess={loadDetails}
+        />
 
-      <Row className="g-3">
-        <Col xs={12}>
-          <div className="d-flex flex-column gap-3">
-            <DetailsCard title="QC Inspection Overview" isEditing={false}>
-              <DetailsField label="QC Number" value={details?.qc_no} fontMonospace />
-              <DetailsField label="Status">
-                <Badge bg={
-                  details?.status === 'APPROVED' ? 'success' :
-                    details?.status === 'PENDING_APPROVAL' ? 'warning' :
-                      details?.status === 'REJECTED' ? 'danger' : 'secondary'
-                } className="fw-semibold">
-                  {statusLabel}
-                </Badge>
-              </DetailsField>
-              <DetailsField label="Inspection Type" value={details?.inspection_type_display || details?.inspection_type} />
-              <DetailsField label="GRN Number" value={details?.grn_no} fontMonospace />
-              <DetailsField label="Supplier" value={details?.supplier_name} />
-              <DetailsField label="Warehouse" value={details?.warehouse_name} />
-              <DetailsField label="Inspected By" value={details?.inspected_by_name} />
-              <DetailsField label="Inspected At" value={details?.inspected_at ? new Date(details.inspected_at).toLocaleDateString('en-GB') : '—'} fontMonospace />
-              {details?.approved_by_name && (
-                <DetailsField label="Approved By" value={details.approved_by_name} />
-              )}
-              {details?.approved_at && (
-                <DetailsField label="Approved At" value={new Date(details.approved_at).toLocaleDateString('en-GB')} fontMonospace />
-              )}
-              <DetailsField label="Overall Remarks" xl={12} lg={12} sm={12}>
-                <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.overall_remarks || '—'}</span>
-              </DetailsField>
-            </DetailsCard>
-
-            <QcLineItemsSection
-              isEditing={isEditing}
-              setIsEditing={setIsEditing}
-              setLineItemsData={setLineItemsData}
-              filteredLineItems={filteredLineItems}
-              dispositionOptions={dispositions}
-              submitting={submitting}
-              searchText={searchText}
-              setSearchText={setSearchText}
-              canUpdate={can.update}
-              canAuditView={can.auditView}
-              canAuditViewModel={can.auditViewModel}
-              status={details?.status}
-              handleSubmitEdit={handleSubmitEdit}
-              handleCancelEdit={handleCancelEdit}
-            />
-          </div>
-        </Col>
-
-        {showSignatoryCard && (
+        <Row className="g-3">
           <Col xs={12}>
-            <SignatoryCard
-              signatory_details={details.signatory_details ?? {}}
-              signatory_history={details.signatory_history ?? {}}
-              objectId={details.id}
-              modelName="qcinspection"
-              status={details.status}
-              uiPermissions={{
-                ...can,
-                canApprove: true,
-                canReject: true,
-                canSubmit: true,
-              }}
-              onActionSuccess={loadDetails}
-            />
+            <div className="d-flex flex-column gap-3">
+              <DetailsCard title="QC Inspection Overview" isEditing={false}>
+                <DetailsField label="QC Number" value={details?.qc_no} fontMonospace />
+                <DetailsField label="Status">
+                  <Badge bg={
+                    details?.status === 'APPROVED' ? 'success' :
+                      details?.status === 'PENDING_APPROVAL' ? 'warning' :
+                        details?.status === 'REJECTED' ? 'danger' : 'secondary'
+                  } className="fw-semibold">
+                    {statusLabel}
+                  </Badge>
+                </DetailsField>
+                <DetailsField label="Inspection Type" value={details?.inspection_type_display || details?.inspection_type} />
+                <DetailsField label="GRN Number" value={details?.grn_no} fontMonospace>
+                  {details?.grn ? (
+                    <Link
+                      href={`/inventory-management/manage-meterials-received/${details.grn}/`}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                      className="requisition-no-link text-primary fw-semibold cursor-pointer font-monospace fs-13 text-decoration-none"
+                      title="Click to view Materials Received Details"
+                    >
+                      {details.grn_no}
+                    </Link>
+                  ) : (
+                    <span className="text-dark fs-13 fw-semibold font-monospace">{details?.grn_no || '—'}</span>
+                  )}
+                </DetailsField>
+                <DetailsField label="Supplier" value={details?.supplier_name} />
+                <DetailsField label="Warehouse" value={details?.warehouse_name} />
+                <DetailsField label="Inspected By" value={details?.inspected_by_name} />
+                <DetailsField label="Inspected At" value={details?.inspected_at ? new Date(details.inspected_at).toLocaleDateString('en-GB') : '—'} fontMonospace />
+                {details?.approved_by_name && (
+                  <DetailsField label="Approved By" value={details.approved_by_name} />
+                )}
+                {details?.approved_at && (
+                  <DetailsField label="Approved At" value={new Date(details.approved_at).toLocaleDateString('en-GB')} fontMonospace />
+                )}
+                <DetailsField label="Overall Remarks" xl={12} lg={12} sm={12}>
+                  <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.overall_remarks || '—'}</span>
+                </DetailsField>
+              </DetailsCard>
+
+              <QcLineItemsSection
+                isEditing={isEditing}
+                setIsEditing={setIsEditing}
+                setLineItemsData={setLineItemsData}
+                filteredLineItems={filteredLineItems}
+                dispositionOptions={dispositions}
+                submitting={submitting}
+                searchText={searchText}
+                setSearchText={setSearchText}
+                canUpdate={can.update}
+                canAuditView={can.auditView}
+                canAuditViewModel={can.auditViewModel}
+                status={details?.status}
+                handleSubmitEdit={handleSubmitEdit}
+                handleCancelEdit={handleCancelEdit}
+              />
+            </div>
           </Col>
-        )}
-      </Row>
+
+          {showSignatoryCard && (
+            <Col xs={12}>
+              <SignatoryCard
+                signatory_details={details.signatory_details ?? {}}
+                signatory_history={details.signatory_history ?? {}}
+                objectId={details.id}
+                modelName="qcinspection"
+                status={details.status}
+                uiPermissions={{
+                  ...can,
+                  canApprove: true,
+                  canReject: true,
+                  canSubmit: true,
+                }}
+                onActionSuccess={loadDetails}
+              />
+            </Col>
+          )}
+        </Row>
 
 
-      <ActionConfirmModal
-        show={showRecordConfirm}
-        onHide={() => setShowRecordConfirm(false)}
-        onConfirm={handleConfirmRecordResult}
-        actionName="Record"
-        variant="success"
-        message="Are you sure you want to record these QC Inspection results?"
-        submitting={submitting}
-      />
+        <ActionConfirmModal
+          show={showRecordConfirm}
+          onHide={() => setShowRecordConfirm(false)}
+          onConfirm={handleConfirmRecordResult}
+          actionName="Record"
+          variant="success"
+          message="Are you sure you want to record these QC Inspection results?"
+          submitting={submitting}
+        />
 
 
 

@@ -13,6 +13,7 @@ import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import WarehouseBinLocationsSection from './components/WarehouseBinLocationsSection'
 
 const WarehouseDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -106,7 +107,10 @@ const WarehouseDetailsPage = () => {
   }
 
   const handleFormChange = (key, value) => {
-    setFormData((prev) => ({ ...prev, [key]: value }))
+    setFormData((prev) => ({
+      ...prev,
+      [key]: value,
+    }))
   }
 
   const handleCancelEdit = () => {
@@ -186,109 +190,123 @@ const WarehouseDetailsPage = () => {
       >
         <PageTitle title={isEditing ? 'Edit Warehouse' : 'Warehouse Details'} />
 
-      <DetailsPageHeader
-        record={details}
-        can={can}
-        api={warehouseApi}
-        modelName="Warehouse"
-        onBack={handleBack}
-        isEditing={isEditing}
-        setIsEditing={setIsEditing}
-        submitting={submitting}
-        onSubmitEdit={handleSubmitEdit}
-        onCancelEdit={handleCancelEdit}
-        saveDisabled={!formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}
-        onDeleteSuccess={handleDeleteSuccess}
-      />
-
-      <DetailsCard
-        title="Warehouse Specifications"
-        isEditing={isEditing}
-        editContent={
-          <Form onSubmit={handleSubmitEdit}>
-            <Row className="g-3">
-              <DetailsFormField
-                label="Warehouse Name"
-                required
-                xl={4}
-                lg={6}
-                sm={12}
-                type="text"
-                value={formData.name}
-                onChange={(e) => handleFormChange('name', e.target.value)}
-              />
-
-              <DetailsFormField label="Warehouse Type" required xl={4} lg={6} sm={12}>
-                <UniversalSearchableDropdown
-                  options={warehouseTypeOptions}
-                  value={formData.warehouse_type}
-                  onChange={(e) => handleFormChange('warehouse_type', e.target.value)}
-                  placeholder="Select Warehouse Type"
-                  showIcon={false}
-                />
-              </DetailsFormField>
-
-              <DetailsFormField label="Project" required xl={4} lg={6} sm={12}>
-                <UniversalSearchableDropdown
-                  options={projectOptions}
-                  value={formData.project}
-                  onChange={(e) => handleFormChange('project', e.target.value)}
-                  placeholder="Select Project"
-                  showIcon={false}
-                />
-              </DetailsFormField>
-
-              <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
-                <UniversalSearchableDropdown
-                  options={costCenterOptions}
-                  value={formData.cost_center}
-                  onChange={(e) => handleFormChange('cost_center', e.target.value)}
-                  placeholder="Select Cost Center"
-                  showIcon={false}
-                />
-              </DetailsFormField>
-
-              <DetailsFormField
-                label="Address"
-                required
-                xl={8}
-                lg={6}
-                sm={12}
-                as="textarea"
-                rows={2}
-                value={formData.address}
-                onChange={(e) => handleFormChange('address', e.target.value)}
-              />
-
-              <Col xl={12}>
-                <Form.Check
-                  type="checkbox"
-                  id="warehouse-active-checkbox-edit"
-                  label="Is Active"
-                  checked={formData.is_active}
-                  onChange={(e) => handleFormChange('is_active', e.target.checked)}
-                />
-              </Col>
-            </Row>
-          </Form>
-        }
-      >
-        <DetailsField label="Warehouse Code" value={details?.code} fontMonospace />
-        <DetailsField label="Warehouse Name" value={details?.name} />
-        <DetailsField label="Type" value={details?.warehouse_type_display} />
-        <DetailsField
-          label="Project"
-          value={details?.project_code ? `${details.project_code} - ${details.project_name || ''}` : '—'}
+        <DetailsPageHeader
+          record={details}
+          can={can}
+          api={warehouseApi}
+          modelName="Warehouse"
+          onBack={handleBack}
+          isEditing={isEditing}
+          setIsEditing={setIsEditing}
+          submitting={submitting}
+          onSubmitEdit={handleSubmitEdit}
+          onCancelEdit={handleCancelEdit}
+          saveDisabled={!formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}
+          onDeleteSuccess={handleDeleteSuccess}
         />
-        <DetailsField label="Cost Center" value={details?.cost_center_name} />
-        <DetailsField label="Address" value={details?.address} />
-        <DetailsField label="Bin Count" value={details?.bin_count ?? 0} fontMonospace />
-        <DetailsField label="Status" xl={3} lg={4} sm={6}>
-          <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
-            {details?.is_active ? 'Active' : 'Inactive'}
-          </Badge>
-        </DetailsField>
-      </DetailsCard>
+
+        <DetailsCard
+          title="Warehouse Specifications"
+          isEditing={isEditing}
+          editContent={
+            <Form onSubmit={handleSubmitEdit}>
+              <Row className="g-3">
+                <DetailsFormField
+                  label="Warehouse Name"
+                  required
+                  xl={4}
+                  lg={6}
+                  sm={12}
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => handleFormChange('name', e.target.value)}
+                />
+
+                <DetailsFormField label="Warehouse Type" required xl={4} lg={6} sm={12}>
+                  <UniversalSearchableDropdown
+                    options={warehouseTypeOptions}
+                    value={formData.warehouse_type}
+                    onChange={(e) => handleFormChange('warehouse_type', e.target.value)}
+                    placeholder="Select Warehouse Type"
+                    showIcon={false}
+                  />
+                </DetailsFormField>
+
+                <DetailsFormField label="Project" required xl={4} lg={6} sm={12}>
+                  <UniversalSearchableDropdown
+                    options={projectOptions}
+                    value={formData.project}
+                    onChange={(e) => handleFormChange('project', e.target.value)}
+                    placeholder="Select Project"
+                    showIcon={false}
+                  />
+                </DetailsFormField>
+
+                <DetailsFormField label="Cost Center" xl={4} lg={6} sm={12}>
+                  <UniversalSearchableDropdown
+                    options={costCenterOptions}
+                    value={formData.cost_center}
+                    onChange={(e) => handleFormChange('cost_center', e.target.value)}
+                    placeholder="Select Cost Center"
+                    showIcon={false}
+                  />
+                </DetailsFormField>
+
+                <DetailsFormField
+                  label="Address"
+                  required
+                  xl={8}
+                  lg={6}
+                  sm={12}
+                  as="textarea"
+                  rows={2}
+                  value={formData.address}
+                  onChange={(e) => handleFormChange('address', e.target.value)}
+                />
+
+                <Col xl={12}>
+                  <Form.Check
+                    type="checkbox"
+                    id="warehouse-active-checkbox-edit"
+                    label="Is Active"
+                    checked={formData.is_active}
+                    onChange={(e) => handleFormChange('is_active', e.target.checked)}
+                  />
+                </Col>
+              </Row>
+            </Form>
+          }
+        >
+          <DetailsField label="Warehouse Code" value={details?.code} fontMonospace />
+          <DetailsField label="Warehouse Name" value={details?.name} />
+          <DetailsField label="Type" value={details?.warehouse_type_display} />
+          <DetailsField label="Project">
+            <a
+              href={`/project-management/project/${details?.project_code}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="d-flex flex-column fw-semibold cursor-pointer fs-13 text-dark"
+              style={{ whiteSpace: 'normal' }}
+              title="Click to view Project Details"
+            >
+              {details?.project_name || ''}
+              <span className="font-monospace text-primary">{details?.project_code || '—'}</span>
+            </a>
+          </DetailsField>
+          <DetailsField label="Cost Center" value={details?.cost_center_name} />
+          <DetailsField label="Address" value={details?.address} />
+          <DetailsField label="Bin Count" value={details?.bin_count ?? 0} fontMonospace />
+          <DetailsField label="Status" xl={3} lg={4} sm={6}>
+            <Badge bg={details?.is_active ? 'success' : 'secondary'} className="fw-semibold">
+              {details?.is_active ? 'Active' : 'Inactive'}
+            </Badge>
+          </DetailsField>
+        </DetailsCard>
+
+        <WarehouseBinLocationsSection
+          warehouseId={warehouseId}
+          companyId={details?.company || searchParams.get('company') || ''}
+        />
       </ModuleStateGuard>
     </PageAccessGuard>
   )

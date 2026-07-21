@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
-import { Badge } from 'react-bootstrap';
+import CountBadge from '@/components/ui/CountBadge';
 import { truncateText } from '@/utils/text';
 
 export const useProjectTypeTableConfig = ({
-    can,
+    can = {},
     onView,
     onDelete,
     onHistory,
+    onProjectsClick,
 }) => {
     const columns = useMemo(
         () => [
@@ -26,26 +27,18 @@ export const useProjectTypeTableConfig = ({
                 render: (val) => truncateText(val, 30),
             },
             {
-                key: 'company_reference_id',
-                label: 'Ref. ID',
-                render: (val) => (
-                    <span className="text-info text-wrap d-block fw-normal font-monospace" style={{ minWidth: 120 }}>
-                        {val ?? '—'}
-                    </span>
-                ),
-            },
-            {
                 key: 'project_count',
                 label: 'Projects',
                 align: 'center',
-                render: (val) => (
-                    <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-                        {val ?? 0}
-                    </Badge>
+                render: (val, row) => (
+                    <CountBadge
+                        count={val ?? 0}
+                        onClick={onProjectsClick ? () => onProjectsClick(row) : undefined}
+                    />
                 ),
             },
         ],
-        []
+        [onProjectsClick]
     );
 
     const actions = useMemo(
@@ -63,7 +56,7 @@ export const useProjectTypeTableConfig = ({
                 label: 'Delete',
                 icon: 'solar:trash-bin-trash-broken',
                 variant: 'soft-danger',
-                visible: can.delete,
+                visible: can?.delete,
                 onClick: onDelete,
             },
             {
@@ -71,12 +64,15 @@ export const useProjectTypeTableConfig = ({
                 label: 'View History',
                 icon: 'solar:history-broken',
                 variant: 'soft-secondary',
-                visible: can.auditView,
+                visible: can?.auditView,
                 onClick: onHistory,
             },
         ].filter(action => action.visible !== false),
-        [can.delete, can.auditView, onView, onDelete, onHistory]
+        [can?.delete, can?.auditView, onView, onDelete, onHistory]
     );
 
-    return { columns, actions };
+    return {
+        columns,
+        actions,
+    };
 };

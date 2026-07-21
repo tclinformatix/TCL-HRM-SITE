@@ -63,11 +63,17 @@ export const signatoryEngineApi = {
         return handleApiError(response);
     },
 
-    /**
-     * Get Utils
-     */
-    getUtils: async () => {
-        const response = await fetch(`${API_BASE_URL}/api/system-manager/signatory-utils/engine`, {
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        const paramObj = typeof params === "object" && params !== null ? params : { company_id: params };
+        Object.entries(paramObj).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== "") {
+                queryParams.append(key, String(value));
+            }
+        });
+        const queryString = queryParams.toString();
+        const url = `${API_BASE_URL}/api/system-manager/signatory-utils/engine/${queryString ? `?${queryString}` : ""}`;
+        const response = await fetch(url, {
             headers: getHeaders(),
         });
         return handleApiError(response);

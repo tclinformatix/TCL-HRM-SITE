@@ -40,11 +40,12 @@ export const utilsApi = {
 // ==================== JOURNAL ====================
 
 export const voucherTypeApi = {
-    getAll: async (companyId = null, pageSize = 20, page = 1) => {
+    getAll: async (companyId = null, pageSize = 20, page = 1, search = '') => {
         const queryParams = new URLSearchParams();
         if (companyId) queryParams.set('company_id', companyId);
         if (pageSize) queryParams.set('page_size', String(pageSize));
         if (page) queryParams.set('page', String(page));
+        if (search) queryParams.set('search', search);
         const url = `${API_BASE_URL}/api/accounting/journal/fetch-journals/${queryParams.toString() ? `?${queryParams.toString()}` : ''}`;
         const response = await fetch(url, {
             headers: getHeaders(),

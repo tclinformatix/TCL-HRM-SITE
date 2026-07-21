@@ -27,13 +27,12 @@ const BudgetInfoSection = ({
     const [analysisOpen, setAnalysisOpen] = useState(false);
 
     const toggleVersions = () => {
-        setVersionsOpen((o) => !o);
-        setAnalysisOpen(false);
+        if (versionsOpen) setAnalysisOpen(false);
+        setVersionsOpen((isOpen) => !isOpen);
     };
 
     const toggleAnalysis = () => {
         setAnalysisOpen((o) => !o);
-        setVersionsOpen(false);
     };
 
     const editContent = (
@@ -149,31 +148,29 @@ const BudgetInfoSection = ({
             </DetailsField>
 
             {/* Versions & Analytics toggles */}
-            {(data?.boq_budget_versions?.length > 0 || canAnalysis) && (
+            {data?.boq_budget_versions?.length > 0 && (
                 <Col xs={12} className="mt-3">
-                    <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                        {data?.boq_budget_versions?.length > 0 ? (
-                            <button
-                                type="button"
-                                className="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1"
-                                style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
-                                onClick={toggleVersions}
-                                aria-expanded={versionsOpen}
-                            >
-                                <IconifyIcon
-                                    icon={versionsOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
-                                    className="fs-14 text-muted"
-                                />
-                                <span className="text-uppercase text-muted fw-semibold">
-                                    Budget Versions
-                                </span>
-                                <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal ms-1" style={{ fontSize: '0.65rem' }}>
-                                    {data.boq_budget_versions.length}
-                                </Badge>
-                            </button>
-                        ) : <span />}
+                    <div className="d-flex align-items-center flex-wrap gap-3">
+                        <button
+                            type="button"
+                            className="btn btn-link p-0 text-decoration-none d-flex align-items-center gap-1"
+                            style={{ fontSize: '0.7rem', letterSpacing: '0.06em' }}
+                            onClick={toggleVersions}
+                            aria-expanded={versionsOpen}
+                        >
+                            <IconifyIcon
+                                icon={versionsOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
+                                className="fs-14 text-muted"
+                            />
+                            <span className="text-uppercase text-muted fw-semibold">
+                                Budget Versions
+                            </span>
+                            <Badge bg="secondary" className="bg-opacity-10 text-secondary fw-normal ms-1" style={{ fontSize: '0.65rem' }}>
+                                {data.boq_budget_versions.length}
+                            </Badge>
+                        </button>
 
-                        {canAnalysis && (
+                        {versionsOpen && canAnalysis && (
                             <button
                                 type="button"
                                 className="btn btn-link p-0 d-inline-flex align-items-center gap-1 text-decoration-none fs-13 fw-semibold text-secondary shadow-none border-0"

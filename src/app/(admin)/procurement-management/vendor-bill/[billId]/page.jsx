@@ -11,12 +11,12 @@ import { usePageSetup } from '../utils/usePageSetup'
 const VendorBillDetailPage = () => {
   const { billId } = useParams()
   const searchParams = useSearchParams()
-  const company = searchParams.get('company') || ''
+  const company = searchParams.get('company_id') || searchParams.get('company') || ''
   const router = useRouter()
   const { uiPermissions, permissionsLoading, showAlert } = usePageSetup()
 
   const handleBack = useCallback(() => {
-    router.push(`/procurement-management/vendor-bill${company ? `?company=${company}` : ''}`)
+    router.push(`/procurement-management/vendor-bill${company ? `?company_id=${company}` : ''}`)
   }, [router, company])
 
   if (permissionsLoading) {

@@ -9,9 +9,9 @@ import { showToast } from '@/utils/toast'
 
 const AddSupplierQuotationLineItemModal = ({
   show = false,
-  onHide = () => {},
+  onHide = () => { },
   availableRfqLineItems = [],
-  onSubmit = () => {},
+  onSubmit = () => { },
   submitting = false,
 }) => {
   const [rfqLineItemId, setRfqLineItemId] = useState('')
@@ -34,6 +34,21 @@ const AddSupplierQuotationLineItemModal = ({
       }
     })
   }, [availableRfqLineItems])
+
+  const totalPrice = useMemo(() => {
+    const selectedItem = availableRfqLineItems.find((item) => {
+      const itemId = item.id || item.rfq_line_item_id || item.rfq_line_item || ''
+      return String(itemId) === String(rfqLineItemId)
+    })
+    const quantity = Number(selectedItem?.quantity || 0)
+    const price = Number(unitPrice || 0)
+    const subtotal = quantity * price
+    const vatAmount = subtotal * (Number(vatPercentage || 0) / 100)
+    const aitAmount = (subtotal + vatAmount) * (Number(aitPercentage || 0) / 100)
+    const discount = Number(discountAmount || 0)
+
+    return subtotal + vatAmount - aitAmount - discount
+  }, [availableRfqLineItems, rfqLineItemId, unitPrice, vatPercentage, aitPercentage, discountAmount])
 
   // Reset form fields when modal opens
   useEffect(() => {
@@ -174,6 +189,19 @@ const AddSupplierQuotationLineItemModal = ({
                   onChange={(e) => setAitPercentage(e.target.value)}
                   placeholder="0.000"
                   disabled={submitting}
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label className="fw-semibold">Total Price</Form.Label>
+                <Form.Control
+                  type="text"
+                  value={totalPrice.toFixed(3)}
+                  readOnly
+                  className="bg-light fw-semibold font-monospace"
+                  aria-label="Calculated total price"
                 />
               </Form.Group>
             </Col>

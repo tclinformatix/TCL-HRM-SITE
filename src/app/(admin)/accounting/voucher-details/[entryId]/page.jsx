@@ -3,7 +3,6 @@
 import { useParams, useSearchParams } from 'next/navigation'
 import { useRouter } from 'next/navigation'
 import { useCallback } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import BackButton from '@/components/ui/BackButton'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -75,23 +74,13 @@ const JournalDetailsPage = () => {
     <PageAccessGuard featureName="voucher-management" requiredAction="view">
       <>
         <PageTitle title="Voucher Details" />
-
-        <Row>
-          <Col xl={12}>
-            <Card>
-              <CardBody className="p-0">
-                <JournalDetailsTab
-                  uiPermissions={uiPermissions}
-                  entryId={entryId}
-                  compId={companyId}
-                  //actionId={actionId}
-                  onBack={handleBack}
-                  showAlert={showAlert}
-                />
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
+        <JournalDetailsTab
+          uiPermissions={uiPermissions}
+          entryId={entryId}
+          compId={companyId}
+          onBack={handleBack}
+          showAlert={showAlert}
+        />
       </>
     </PageAccessGuard>
   )

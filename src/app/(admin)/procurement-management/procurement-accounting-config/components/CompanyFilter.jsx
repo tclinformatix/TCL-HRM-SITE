@@ -5,11 +5,13 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 
 const CompanyFilter = ({
   company,
-  companyOptions,
+  companyOptions = [],
   isEditing,
   configLoading,
   handleCompanyChange,
 }) => {
+  const isFieldDisabled = (companyOptions && companyOptions.length <= 1) || (isEditing && configLoading)
+
   return (
     <FilterContainer activeFilterCount={0}>
       <Row className="g-2 align-items-stretch">
@@ -24,7 +26,7 @@ const CompanyFilter = ({
             showIcon={false}
             required
             truncateLength={30}
-            disabled={isEditing && configLoading}
+            disabled={isFieldDisabled}
           />
         </Col>
       </Row>

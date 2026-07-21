@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Form, Badge } from 'react-bootstrap'
+import { Form, Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 /**
@@ -17,6 +17,7 @@ const SearchableCheckboxList = ({
   selectedIds = [], // Array of string IDs
   onToggle, // Callback function (id) => void
   onSelectAll, // Callback function (ids, select) => void
+  onSearchChange = null, // Optional callback function (searchText) => void
   placeholder = 'Search...',
   maxHeight = '280px',
   disabled = false,
@@ -29,6 +30,9 @@ const SearchableCheckboxList = ({
   showIdBadge = true,
   // Rows need more room when they carry pills.
   gridMinWidth = '260px',
+  hasMore = false,
+  onLoadMore = null,
+  loadMoreLoading = false,
 }) => {
   const [search, setSearch] = useState('')
 
@@ -275,6 +279,29 @@ const SearchableCheckboxList = ({
           <div className="text-muted text-center py-5 d-flex flex-column align-items-center justify-content-center">
             <IconifyIcon icon="solar:inbox-line-broken" className="fs-32 mb-2 text-muted-30" />
             <span className="fs-12 fw-medium">{emptyText}</span>
+          </div>
+        )}
+
+        {hasMore && onLoadMore && (
+          <div className="text-center mt-3 pt-2">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-primary px-3 py-1 fs-12 fw-semibold rounded-pill shadow-sm"
+              onClick={onLoadMore}
+              disabled={disabled || loadMoreLoading}
+            >
+              {loadMoreLoading ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-1" />
+                  Loading more options...
+                </>
+              ) : (
+                <>
+                  <IconifyIcon icon="solar:alt-arrow-down-broken" className="me-1 fs-14" />
+                  Load More Options
+                </>
+              )}
+            </button>
           </div>
         )}
       </div>

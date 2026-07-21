@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import CopyButton from '@/components/ui/CopyButton'
+import { truncateText } from '@/utils/text'
 
 export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -9,7 +11,12 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         width: 120,
         copyable: true,
         render: (value, record) => (
-          <div className="text-wrap fw-semibold font-monospace text-secondary fs-13" style={{ whiteSpace: 'normal', minWidth: '100px' }}>
+          <div
+            className="text-wrap fw-semibold font-monospace text-secondary"
+            style={{
+              whiteSpace: 'normal',
+              minWidth: '100px',
+            }}>
             {record.code || '—'}
           </div>
         ),
@@ -20,7 +27,12 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         underlineOnHover: true,
         width: 180,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark fs-13" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
+          <div
+            className="text-wrap fw-semibold text-dark"
+            style={{
+              whiteSpace: 'normal',
+              minWidth: '180px',
+            }}>
             {value || '—'}
           </div>
         ),
@@ -30,15 +42,14 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         label: 'Warehouse',
         width: 180,
         render: (value, record) => (
-          <div className="text-wrap text-muted" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
-            {value ? (
-              <>
-                <span className="fw-semibold text-dark d-block">{value}</span>
-                <span>{record.warehouse_code || ''}</span>
-              </>
-            ) : (
-              '—'
-            )}
+          <div className="d-flex flex-column" style={{ minWidth: '180px' }}>
+            <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
+            <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
+              {record.warehouse_code || '—'}
+              {record.warehouse_code && (
+                <CopyButton text={String(record.warehouse_code)} label="Warehouse Code" />
+              )}
+            </small>
           </div>
         ),
       },
@@ -70,5 +81,9 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
     [onView, onDelete, onHistory],
   )
 
-  return { columns, actions, searchPlaceholder: 'search by name, code...' }
+  return {
+    columns,
+    actions,
+    searchPlaceholder: 'search by name, code...',
+  }
 }

@@ -17,8 +17,13 @@ export const useStockBalanceTableConfig = () => {
       render: (value, record) => (
         <div className="text-wrap text-dark" style={{ minWidth: '180px', whiteSpace: 'normal' }}>
           <div className="fw-semibold text-dark lh-sm">{value || '—'}</div>
-          <div className="text-muted font-monospace fs-12 mt-0.5">
-            SKU: {record.item_sku || '—'} <span className="text-muted-light mx-1">|</span> {record.item_category || 'Uncategorized'}
+          <div className="d-flex align-items-center gap-1 justify-content-between">
+            <div className="text-muted font-monospace fs-12 mt-0.5">
+              SKU: {record.item_sku || '—'} <span className="text-muted-light mx-1">|</span> {record.item_category || 'Uncategorized'}
+            </div>
+            {record.item_sku && (
+              <CopyButton text={String(record.item_sku)} label="Item SKU" />
+            )}
           </div>
         </div>
       ),

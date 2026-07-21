@@ -4,7 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 
 /**
  * CompanySelector is a non-sticky global component designed to take minimal vertical space
- * for changing company, especially when company is not mandatory.
+ * for changing company. It is non-clearable by default to enforce a selected company context.
  */
 const CompanySelector = ({
   options = [],
@@ -15,6 +15,7 @@ const CompanySelector = ({
   label = 'Company',
   placeholder = 'Select Company',
   className = 'mb-3',
+  isClearable = false,
   ...rest
 }) => {
   return (
@@ -31,6 +32,7 @@ const CompanySelector = ({
               showIcon={false}
               required={required}
               disabled={disabled}
+              isClearable={isClearable}
               compact
               {...rest}
             />

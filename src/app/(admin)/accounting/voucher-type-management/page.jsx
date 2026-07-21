@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -14,7 +14,6 @@ import useFetchList from '@/hooks/useFetchList'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
-import BackToSetupLink from '../accounting-configuration/shared/BackToSetupLink'
 
 import { voucherTypeApi, utilsApi } from './utils/voucherTypeApi'
 import VoucherTypeFilters from './components/VoucherTypeFilters'
@@ -72,9 +71,6 @@ const JournalTypeManagementPage = () => {
         setSearchText,
         patchUrl,
         activeFilters,
-        activeFilterCount,
-        handleFilterChange,
-        handleClearFilters,
         handleCompanyChange,
     } = useModuleFilters({
         selectedCompany: company,
@@ -85,8 +81,8 @@ const JournalTypeManagementPage = () => {
     })
 
     // 4. Fetch Paginated List
-    const fetchVoucherTypes = useCallback(async (companyId, size, pageNum) => {
-        return voucherTypeApi.getAll(companyId, size, pageNum)
+    const fetchVoucherTypes = useCallback(async (companyId, size, pageNum, filters = {}) => {
+        return voucherTypeApi.getAll(companyId, size, pageNum, filters.search)
     }, [])
 
     const {
@@ -102,9 +98,9 @@ const JournalTypeManagementPage = () => {
 
     useEffect(() => {
         if (company && !initLoading) {
-            fetchItems(company, pageNo, pageSize)
+            fetchItems(company, pageNo, pageSize, activeFilters)
         }
-    }, [company, pageNo, pageSize, fetchItems, initLoading])
+    }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading])
 
     // Modals & Record Actions Setup
     const journalModal = useModal()
@@ -121,7 +117,7 @@ const JournalTypeManagementPage = () => {
         modelHistoryApiFn: voucherTypeApi.getHistory,
         recordLabel: (row) => row?.name || 'Voucher Type',
         onDeleteSuccess: () => {
-            fetchItems(company, pageNo, pageSize)
+            fetchItems(company, pageNo, pageSize, activeFilters)
         },
     })
 
@@ -145,37 +141,21 @@ const JournalTypeManagementPage = () => {
                 showToast('Voucher type updated successfully.', 'success')
             }
             journalModal.hide()
-            fetchItems(company, pageNo, pageSize)
+            fetchItems(company, pageNo, pageSize, activeFilters)
         } catch (err) {
             setModalError(err.message || 'Failed to save voucher type')
         } finally {
             setSubmitting(false)
         }
-    }, [modalMode, recordActions.selectedRecord, company, pageNo, pageSize, journalModal, fetchItems])
+    }, [modalMode, recordActions.selectedRecord, company, pageNo, pageSize, activeFilters, journalModal, fetchItems])
 
     const { columns, actions } = useVoucherTypeTableConfig({
         selectedCompany: company,
         onView: (row) => openJournalModal('view', row),
         onEdit: (row) => openJournalModal('edit', row),
-        onDelete: (row) => {
-            recordActions.setSelectedRecord(row)
-            recordActions.deleteConfirmModal.show()
-        },
-        onHistory: (row) => {
-            recordActions.setSelectedRecord(row)
-            recordActions.recordHistoryModal.show()
-        },
+        onDelete: recordActions.deleteConfirmModal.show,
+        onHistory: recordActions.recordHistoryModal.show,
     })
-
-    // Filter list client-side to handle search
-    const filteredJournals = useMemo(() => {
-        if (!searchText.trim()) return itemsList
-        const q = searchText.toLowerCase()
-        return itemsList.filter((j) =>
-            j.name?.toLowerCase().includes(q) ||
-            j.category?.toLowerCase().includes(q)
-        )
-    }, [itemsList, searchText])
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -187,8 +167,6 @@ const JournalTypeManagementPage = () => {
                 title="Voucher Types"
             >
                 <PageTitle title="Voucher Types" />
-
-                <BackToSetupLink />
 
                 <Row>
                     <Col xl={12}>
@@ -206,7 +184,8 @@ const JournalTypeManagementPage = () => {
                             title="All Voucher Types"
                             titleIcon="solar:clipboard-list-broken"
                             company={company}
-                            data={filteredJournals}
+                            data={itemsList}
+                            recordCount={pagination?.totalRecords}
                             columns={columns}
                             actions={actions}
                             can={can}
@@ -217,7 +196,10 @@ const JournalTypeManagementPage = () => {
                             onSearchChange={setSearchText}
                             onPageChange={(p) => patchUrl({ page: String(p) })}
                             pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageSizeChange={(size) => patchUrl({
+                                page_size: String(size),
+                                page: '1',
+                            })}
                             onRowClick={(record) => router.push(`/accounting/voucher-management?company=${company}&journal_id=${record.id}`)}
                             rowClassName="entity-list-row cursor-pointer"
                             emptyText="No Voucher Types Found."

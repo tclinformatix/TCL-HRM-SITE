@@ -50,14 +50,16 @@ const NavigationHistoryInner = ({ children }) => {
     let stack = getStack();
 
     if (currentUrlRef.current && currentUrlRef.current !== fullUrl) {
+      const currentPathname = fullUrl.split('?')[0];
+      const prevPathname = currentUrlRef.current.split('?')[0];
+
       // Check if we went back (new URL matches the top of our stack)
       if (stack.length > 0 && stack[stack.length - 1] === fullUrl) {
         stack.pop();
         setStack(stack);
-      } else {
+      } else if (currentPathname !== prevPathname) {
         // We went forward. Push the previous URL to the stack.
         if (stack.length === 0 || stack[stack.length - 1] !== currentUrlRef.current) {
-          const prevPathname = currentUrlRef.current.split('?')[0];
           const isPrevIgnored = IGNORED_PATHS.some(path => prevPathname.endsWith(path) || prevPathname.includes(path));
           
           if (!isPrevIgnored) {
@@ -99,7 +101,15 @@ const NavigationHistoryInner = ({ children }) => {
   };
 
   return (
-    <NavigationHistoryContext.Provider value={{ goBack, getPreviousUrl, canGoBack, clearHistory, stack: getStack() }}>
+    <NavigationHistoryContext.Provider
+      value={{
+        goBack,
+        getPreviousUrl,
+        canGoBack,
+        clearHistory,
+        stack: getStack(),
+      }}
+    >
       {children}
     </NavigationHistoryContext.Provider>
   );

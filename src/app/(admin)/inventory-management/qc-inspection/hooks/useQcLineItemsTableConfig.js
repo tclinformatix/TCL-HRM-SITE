@@ -55,7 +55,7 @@ export const useQcLineItemsTableConfig = ({
         render: (_, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             <span className="fw-semibold text-dark d-block">{record.item_name || '—'}</span>
-            <span className="fs-11 text-muted d-block">
+            <span className="fs-12 text-muted d-block">
               SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span>
             </span>
           </div>
@@ -97,7 +97,7 @@ export const useQcLineItemsTableConfig = ({
               <span className="fw-semibold text-dark d-block">
                 Total: {Number(total).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}
               </span>
-              <span className="text-muted d-block small" style={{ fontSize: '10px' }}>
+              <span className="text-muted d-block small" style={{ fontSize: '12px' }}>
                 G: {Number(gross).toFixed(2)} | T: {Number(tax).toFixed(2)}
               </span>
             </div>
@@ -106,7 +106,7 @@ export const useQcLineItemsTableConfig = ({
       },
       {
         key: 'inspected_quantity',
-        label: 'Inspected (Acc/Rej)',
+        label: 'Inspected (Accepted/Rejected)',
         align: 'right',
         width: 120,
         render: (_, record) => {
@@ -140,7 +140,7 @@ export const useQcLineItemsTableConfig = ({
                     value={record.accepted_quantity}
                     onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
                     disabled={submitting}
-                    placeholder="Acc"
+                    placeholder="Accepted"
                     required
                   />
                   <Form.Control
@@ -153,7 +153,7 @@ export const useQcLineItemsTableConfig = ({
                     value={record.rejected_quantity}
                     onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
                     disabled={submitting}
-                    placeholder="Rej"
+                    placeholder="Rejected"
                     required
                   />
                 </div>
@@ -161,11 +161,11 @@ export const useQcLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-end font-monospace fs-12">
+            <div className="d-flex flex-column text-end font-monospace fs-12">
               <span className="text-dark d-block">Insp: {Number(record.inspected_quantity || 0).toFixed(3)}</span>
-              <span className="text-success small fw-semibold">Acc: {Number(record.accepted_quantity || 0).toFixed(3)}</span>
-              <span className="text-muted mx-1">/</span>
-              <span className="text-danger small fw-semibold">Rej: {Number(record.rejected_quantity || 0).toFixed(3)}</span>
+              <span className="text-success small fw-semibold">Accepted: {Number(record.accepted_quantity || 0).toFixed(3)}</span>
+              {/* <span className="text-muted mx-1">/</span> */}
+              <span className="text-danger small fw-semibold">Rejected: {Number(record.rejected_quantity || 0).toFixed(3)}</span>
             </div>
           )
         },
@@ -173,6 +173,7 @@ export const useQcLineItemsTableConfig = ({
       {
         key: 'disposition',
         label: 'Disposition / Adj.',
+        align: 'center',
         width: 130,
         render: (_, record) => {
           if (isEditing) {
@@ -210,15 +211,15 @@ export const useQcLineItemsTableConfig = ({
             else if (upper.includes('REJECT')) bg = 'danger'
             else if (upper.includes('REWORK')) bg = 'warning'
             badge = (
-              <Badge bg={bg} className="fw-semibold mb-0.5" style={{ fontSize: '10px', padding: '2px 6px' }}>
+              <Badge bg={bg} className="fw-semibold mb-0.5" style={{ fontSize: '12px', padding: '2px 6px' }}>
                 {dispVal}
               </Badge>
             )
           }
           return (
-            <div className="text-start font-monospace fs-12">
+            <div className="d-inline-flex flex-column align-items-center text-center font-monospace fs-12">
               {badge}
-              <span className="text-muted d-block small" style={{ fontSize: '10px' }}>
+              <span className="text-muted d-block small" style={{ fontSize: '12px' }}>
                 Adj: {Number(record.price_adjustment || 0).toFixed(3)}
               </span>
             </div>
@@ -259,7 +260,7 @@ export const useQcLineItemsTableConfig = ({
             )
           }
           return (
-            <div className="text-wrap text-muted fs-11" style={{ whiteSpace: 'normal', minWidth: '100px', maxWidth: '180px' }}>
+            <div className="text-wrap text-muted fs-12" style={{ whiteSpace: 'normal', minWidth: '100px', maxWidth: '180px' }}>
               {record.defect_reason && (
                 <div className="text-truncate" title={record.defect_reason}>
                   <strong>Reason:</strong> {record.defect_reason}

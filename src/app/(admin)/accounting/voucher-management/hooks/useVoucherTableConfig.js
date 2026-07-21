@@ -15,7 +15,8 @@ export const useVoucherTableConfig = ({
         key: 'doc_no',
         label: 'Voucher No',
         underlineOnHover: true,
-        render: (v) => <span className="fw-semibold font-monospace fs-14">{v || '--'}</span>,
+        copyable: true,
+        render: (v) => <span className="font-monospace text-secondary">{v || '--'}</span>,
       },
       {
         key: 'date',

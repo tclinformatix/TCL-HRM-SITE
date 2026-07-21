@@ -48,7 +48,7 @@ body: JSON.stringify(body || {})
 // ====================================================================
 export const vendorBillApi = {
     bills: {
-        fetch: ({ status, matchStatus, supplier, purchaseOrder, dateFrom, dateTo, page, pageSize } = {}) =>
+        fetch: ({ status, matchStatus, supplier, purchaseOrder, dateFrom, dateTo, search, page, pageSize } = {}) =>
             get(`${VB}/vendor-bill/fetch/?${buildQuery({
                 status,
 match_status: matchStatus,

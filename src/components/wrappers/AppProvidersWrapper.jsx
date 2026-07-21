@@ -13,6 +13,7 @@ import { MenuPermissionProvider } from '@/context/MenuPermissionContext';
 import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
+import GlobalScrollReset from '@/components/utils/GlobalScrollReset';
 
 
 const AppProvidersWrapper = ({ children }) => {
@@ -149,6 +150,7 @@ const AppProvidersWrapper = ({ children }) => {
             <AppNotificationProvider>
               <MenuPermissionProvider>
                 <NavigationHistoryProvider>
+                  <GlobalScrollReset />
                   {children}
                 </NavigationHistoryProvider>
               </MenuPermissionProvider>

@@ -304,9 +304,9 @@ const PurchaseOrderDetailsPage = () => {
   const headerActions = useMemo(() => {
     const status = record?.status
     if (status === 'DRAFT') return ['submit', 'edit', 'delete', 'history']
-    if (status === 'PENDING_APPROVAL') return ['cancel', 'exportPdf', 'exportExcel', 'history']
-    if (status === 'REJECTED') return ['resubmit', 'edit', 'exportPdf', 'exportExcel', 'history']
-    return ['exportPdf', 'exportExcel', 'history']
+    if (status === 'PENDING_APPROVAL') return ['cancel', 'export', 'history']
+    if (status === 'REJECTED') return ['resubmit', 'edit', 'export', 'history']
+    return ['export', 'history']
   }, [record?.status])
 
 
@@ -339,7 +339,6 @@ const PurchaseOrderDetailsPage = () => {
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.po_no || 'Purchase Order'}</span>
-              <StatusBadge value={record?.status} status_display={record?.status_display} />
             </div>
           }
           subTitle={record?.supplier_name ? `Supplier: ${record.supplier_name}` : ''}

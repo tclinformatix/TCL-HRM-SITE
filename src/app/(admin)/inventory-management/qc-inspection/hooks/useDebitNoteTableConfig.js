@@ -14,8 +14,9 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       label: 'Debit Note No',
       underlineOnHover: true,
       width: 150,
+      copyable: true,
       render: (value) => (
-        <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+        <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
           {value || '—'}
         </div>
       ),
@@ -35,6 +36,7 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       key: 'qc_no',
       label: 'QC Ref No',
       width: 150,
+      copyable: true,
       render: (value) => (
         <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
           {value || '—'}
@@ -45,6 +47,7 @@ export const useDebitNoteTableConfig = ({ onView, onHistory }) => {
       key: 'grn_no',
       label: 'GRN No',
       width: 150,
+      copyable: true,
       render: (value) => (
         <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
           {value || '—'}

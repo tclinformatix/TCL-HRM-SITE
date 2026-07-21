@@ -9,8 +9,9 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         label: 'QC No',
         underlineOnHover: true,
         width: 150,
+        copyable: true,
         render: (value) => (
-          <div className="text-wrap fw-semibold text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <div className="text-wrap text-secondary font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
             {value || '—'}
           </div>
         ),
@@ -19,6 +20,7 @@ export const useQcTableConfig = ({ onView, onHistory }) => {
         key: 'grn_no',
         label: 'GRN No',
         width: 150,
+        copyable: true,
         render: (value) => (
           <div className="text-wrap text-dark font-monospace" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
             {value || '—'}

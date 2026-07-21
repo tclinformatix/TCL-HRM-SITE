@@ -15,7 +15,7 @@ import { voucherLineApi } from '../../../voucher-management/utils/voucherApi'
  * Enter key submits in edit/new mode (Shift+Enter on textarea inserts a newline).
  */
 
-const VoucherLineDropdown = ({
+export const VoucherLineDropdown = ({
   compId,
   coaEntityId = null,
   type, // 'account' or 'cost_center'
@@ -59,7 +59,7 @@ const VoucherLineDropdown = ({
         if (coaEntityId != null) {
           params.coa_entity_id = coaEntityId
         }
-        
+
         if (type === 'account') {
           params.account_search = query
         } else {
@@ -149,7 +149,7 @@ const VoucherLineDropdown = ({
  * subsidiary entities for the company once and filters locally. Tagging is optional at
  * the UI level; REQUIRED-policy accounts are enforced by the backend at posting time.
  */
-const SubsidiaryDropdown = ({ compId, value, onChange, initialLabel = '' }) => {
+export const SubsidiaryDropdown = ({ compId, value, onChange, initialLabel = '' }) => {
   const [options, setOptions] = useState([])
 
   useEffect(() => {

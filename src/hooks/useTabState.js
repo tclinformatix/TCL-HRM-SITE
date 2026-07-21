@@ -25,7 +25,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
  *     </div>
  *   );
  */
-export default function useTabState(paramName = 'tab', defaultTab = '') {
+export default function useTabState(paramName = 'tab', defaultTab = '', options = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -33,9 +33,29 @@ export default function useTabState(paramName = 'tab', defaultTab = '') {
   // Get current active tab or fall back to defaultTab
   const activeTab = searchParams.get(paramName) || defaultTab;
 
+  const getPreservedParams = useCallback(() => {
+    if (options.preserveParams) {
+      return options.preserveParams;
+    }
+    // Default preserve params list:
+    const params = ['company_id', 'company'];
+    if (paramName === 'sub_tab' || paramName === 'subTab') {
+      params.push('tab');
+    }
+    return params;
+  }, [options.preserveParams, paramName]);
+
   const setTab = useCallback(
     (tabName) => {
-      const currentParams = new URLSearchParams(searchParams.toString());
+      const currentParams = new URLSearchParams();
+      const toPreserve = getPreservedParams();
+
+      toPreserve.forEach((param) => {
+        const val = searchParams.get(param);
+        if (val) {
+          currentParams.set(param, val);
+        }
+      });
       
       if (tabName && tabName !== defaultTab) {
         currentParams.set(paramName, tabName);
@@ -53,7 +73,7 @@ export default function useTabState(paramName = 'tab', defaultTab = '') {
         router.push(nextUrl, { scroll: false });
       });
     },
-    [router, pathname, searchParams, paramName, defaultTab]
+    [router, pathname, searchParams, paramName, defaultTab, getPreservedParams]
   );
 
   return [activeTab, setTab];
