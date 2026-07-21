@@ -9,6 +9,7 @@ import { useModal } from '@/hooks/useModalView';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const TYPE_BADGE = {
     SUPPLIER: 'primary',
