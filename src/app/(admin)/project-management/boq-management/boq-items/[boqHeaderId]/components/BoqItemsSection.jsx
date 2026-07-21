@@ -71,7 +71,6 @@ const BoqItemsSection = ({
     const canCreateUnit = hasFeaturePermission('unit-of-measurement', 'create');
 
     // ── Utils ─────────────────────────────────────────────────────────────────
-    const [workBreakdowns, setWorkBreakdowns] = useState([]);
     const [units, setUnits] = useState([]);
     const [workTypes, setWorkTypes] = useState([]);
 
@@ -137,17 +136,18 @@ const BoqItemsSection = ({
     }, [companyId, boqHeaderId, router, creatingBudgetRowId]);
 
     // ── Load utils (callable on demand to refresh after inline creates) ───────
+    // Work types are scoped to the project; work breakdown is fetched inside
+    // BoqItemModal itself, scoped to whichever work type the user selects.
     const refreshUtils = useCallback(async () => {
         if (!companyId) return;
         try {
-            const data = await boqLineItemApi.getUtils({ companyId });
-            setWorkBreakdowns(data.work_breakdown || []);
+            const data = await boqLineItemApi.getUtils({ companyId, projectCode: project?.project_code });
             setUnits(data.units || []);
             setWorkTypes(data.work_types || []);
         } catch (err) {
             showToast(err.message || 'Failed to load item utils.', 'danger');
         }
-    }, [companyId]);
+    }, [companyId, project?.project_code]);
 
     useEffect(() => { refreshUtils(); }, [refreshUtils]);
 
@@ -346,7 +346,6 @@ const BoqItemsSection = ({
                 submittingAction={submittingAction}
                 resetToken={resetToken}
                 error={modalError}
-                workBreakdowns={workBreakdowns}
                 units={units}
                 workTypes={workTypes}
                 companyId={companyId}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -8,6 +8,7 @@ import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
 import useOpt from '@/hooks/useOpt'
+import { boqLineItemApi } from '../../utils/boqItemApi'
 import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi'
 import { workTypeApi } from '@/app/(admin)/project-management/work-type/utils/workTypeApi'
 import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi'
@@ -23,7 +24,6 @@ const BoqItemModal = ({
   submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
   resetToken, // bumped by parent after a successful "Save and Add Another" to reset the form
   error,
-  workBreakdowns = [],
   units = [],
   workTypes = [],
   companyId,
@@ -34,7 +34,10 @@ const BoqItemModal = ({
   canCreateUnit = false,
   onRefreshUtils,
 }) => {
+  const projectCode = project?.project_code
+
   const EMPTY = {
+    work_type: '',
     work_breakdown: '',
     item_name: '',
     description: '',
@@ -47,31 +50,54 @@ const BoqItemModal = ({
   const [formData, setFormData] = useState(EMPTY)
   const [pendingAddNew, setPendingAddNew] = useState(false)
 
-  // ── Inline WB create state ─────────────────────────────────────────────────
-  const [showWbCreate, setShowWbCreate] = useState(false)
-  const [wbCreateWorkType, setWbCreateWorkType] = useState('')
-  const [wbCreateName, setWbCreateName] = useState('')
-  const [wbCreateError, setWbCreateError] = useState('')
-  const [wbCreating, setWbCreating] = useState(false)
+  // ── Work breakdown list — scoped to the selected work type ────────────────
+  const [workBreakdownList, setWorkBreakdownList] = useState([])
+  const [wbListLoading, setWbListLoading] = useState(false)
 
-  // ── Inline WT create state (nested inside WB create) ──────────────────────
+  // ── Inline WT create state (top-level, next to Work Type) ─────────────────
   const [showWtCreate, setShowWtCreate] = useState(false)
   const [wtCreateName, setWtCreateName] = useState('')
   const [wtCreateError, setWtCreateError] = useState('')
   const [wtCreating, setWtCreating] = useState(false)
 
+  // ── Inline WB create state ─────────────────────────────────────────────────
+  const [showWbCreate, setShowWbCreate] = useState(false)
+  const [wbCreateName, setWbCreateName] = useState('')
+  const [wbCreateError, setWbCreateError] = useState('')
+  const [wbCreating, setWbCreating] = useState(false)
+
+  // ── Fetch work breakdown options whenever the selected work type changes ──
+  const fetchWorkBreakdownList = useCallback(async (workTypeId) => {
+    if (!workTypeId || !companyId || !projectCode) {
+      setWorkBreakdownList([])
+      return
+    }
+    setWbListLoading(true)
+    try {
+      const data = await boqLineItemApi.getUtils({ companyId, projectCode, workTypeId })
+      setWorkBreakdownList(data.work_breakdown || [])
+    } catch (err) {
+      setWorkBreakdownList([])
+    } finally {
+      setWbListLoading(false)
+    }
+  }, [companyId, projectCode])
+
+  useEffect(() => {
+    fetchWorkBreakdownList(formData.work_type)
+  }, [formData.work_type, fetchWorkBreakdownList])
+
   // ── Seed on open ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (!show) {
-      setShowWbCreate(false)
-      setWbCreateWorkType('')
-      setWbCreateName('')
-      setWbCreateError('')
-      setWbCreating(false)
       setShowWtCreate(false)
       setWtCreateName('')
       setWtCreateError('')
       setWtCreating(false)
+      setShowWbCreate(false)
+      setWbCreateName('')
+      setWbCreateError('')
+      setWbCreating(false)
       return
     }
 
@@ -79,6 +105,7 @@ const BoqItemModal = ({
       setFormData(EMPTY)
     } else if (mode === 'edit' && item) {
       setFormData({
+        work_type: '',
         work_breakdown: item.work_breakdown?.pk ?? item.work_breakdown ?? '',
         item_name: item.item_name ?? '',
         description: item.description ?? '',
@@ -90,27 +117,39 @@ const BoqItemModal = ({
     }
   }, [show, mode, item]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Resolve the work type for an edited item once workTypes is available ──
+  // (the item's work_breakdown only carries the work type's name, not its id)
+  useEffect(() => {
+    if (!show || mode !== 'edit' || !item || formData.work_type) return
+    const wtName = item.work_breakdown?.work_type
+    if (!wtName) return
+    const match = workTypes.find((wt) => wt.work_type === wtName)
+    if (match) set('work_type', String(match.id))
+  }, [show, mode, item, workTypes]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // ── Reset form after "Save and Add Another" ─────────────────────────────────
   useEffect(() => {
     if (!show || mode !== 'create' || !resetToken) return
     setFormData(EMPTY)
-    setShowWbCreate(false)
-    setWbCreateWorkType('')
-    setWbCreateName('')
-    setWbCreateError('')
     setShowWtCreate(false)
     setWtCreateName('')
     setWtCreateError('')
+    setShowWbCreate(false)
+    setWbCreateName('')
+    setWbCreateError('')
   }, [resetToken]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (key, val) => setFormData((f) => ({ ...f, [key]: val }))
+
+  const handleWorkTypeChange = (val) => {
+    setFormData((f) => ({ ...f, work_type: val, work_breakdown: '' }))
+  }
 
   const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0))
   const estimatedCostText = formatCeil3Decimals(estimatedCost)
 
   // ── Disable flags ─────────────────────────────────────────────────────────
-  const mainFormDisabled = showWbCreate || submitting
-  const wbFormDisabled = showWtCreate || wbCreating
+  const mainFormDisabled = showWtCreate || showWbCreate || submitting
 
   // ── Handlers ─────────────────────────────────────────────────────────────
   const handleSubmit = (e) => {
@@ -130,9 +169,9 @@ const BoqItemModal = ({
   const handleWtCreate = async () => {
     setWtCreating(true); setWtCreateError('')
     try {
-      const created = await workTypeApi.create({ company: companyId, work_type: wtCreateName.trim() })
+      const created = await workTypeApi.create({ company: companyId, project: projectCode, work_type: wtCreateName.trim() })
       await onRefreshUtils()
-      setWbCreateWorkType(String(created.id))
+      handleWorkTypeChange(String(created.id))
       setShowWtCreate(false)
       setWtCreateName('')
     } catch (err) {
@@ -142,14 +181,14 @@ const BoqItemModal = ({
     }
   }
 
-  const handleWbCreate = async (e) => {
+  const handleWbCreate = async () => {
     setWbCreating(true); setWbCreateError('')
     try {
-      const created = await workBreakdownApi.create({ work_type: Number(wbCreateWorkType), name: wbCreateName.trim() })
-      await onRefreshUtils()
+      const created = await workBreakdownApi.create({ work_type: Number(formData.work_type), name: wbCreateName.trim() })
+      await fetchWorkBreakdownList(formData.work_type)
       set('work_breakdown', String(created.id))
       setShowWbCreate(false)
-      setWbCreateWorkType(''); setWbCreateName('')
+      setWbCreateName('')
     } catch (err) {
       setWbCreateError(err.message || 'Failed to create work breakdown.')
     } finally {
@@ -174,9 +213,15 @@ const BoqItemModal = ({
   const subTitle = (project ? `Project: ${project.project_name} (${project.project_code})` : '') + (projectWork ? ` — Work: ${projectWork.project_work_name} (${projectWork.project_work_id})` : '')
   const icon = isEdit ? 'solar:pen-2-broken' : 'solar:add-circle-broken'
 
-  const workBreakdownOptions = useOpt(workBreakdowns, 'pk', (wb) => `${wb.name} (${wb.code})`)
+  const workBreakdownOptions = useOpt(workBreakdownList, 'pk', (wb) => `${wb.name} (${wb.code})`)
   const unitOptions = useOpt(units, 'pk', (u) => `${u.name} (${u.symbol})`)
   const workTypeOptions = useOpt(workTypes, 'id', (wt) => wt.work_type)
+
+  const workBreakdownPlaceholder = !formData.work_type
+    ? 'Select a work type first'
+    : wbListLoading
+      ? 'Loading…'
+      : 'Select Work Breakdown'
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
@@ -219,6 +264,87 @@ const BoqItemModal = ({
               </Form.Group>
             </Col>
 
+            {/* Work Type */}
+            <Col md={12}>
+              <Form.Group>
+                <Form.Label>
+                  Work Type
+                </Form.Label>
+                <div className="d-flex gap-2 align-items-start">
+                  <div className="flex-grow-1">
+                    <UniversalSearchableDropdown
+                      options={workTypeOptions}
+                      value={formData.work_type}
+                      onChange={(e) => handleWorkTypeChange(e.target.value)}
+                      placeholder="Select Work Type"
+                      showIcon={false}
+                      disabled={mainFormDisabled}
+                    />
+                  </div>
+                  {canCreateWorkType && !showWtCreate && (
+                    <AppButton
+                      variant="outline-primary"
+                      size="sm"
+                      style={{ marginTop: '2px' }}
+                      onClick={() => { setShowWtCreate(true); setWtCreateError('') }}
+                      disabled={submitting || !companyId || !projectCode}
+                      title="Create new work type"
+                      type="button"
+                    >
+                      <IconifyIcon icon="solar:add-circle-broken" />
+                    </AppButton>
+                  )}
+                </div>
+
+                {/* ── Inline WT create section ── */}
+                {showWtCreate && (
+                  <div className="border rounded p-3 mt-2 bg-light">
+                    <div className="fw-semibold small mb-2 text-primary">
+                      <IconifyIcon icon="solar:add-circle-broken" className="me-1" />New Work Type
+                    </div>
+                    {wtCreateError && (
+                      <Alert variant="danger" className="mb-2 py-2 small">
+                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />{wtCreateError}
+                      </Alert>
+                    )}
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small mb-1">
+                        Name <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        size="md"
+                        value={wtCreateName}
+                        onChange={(e) => setWtCreateName(e.target.value)}
+                        placeholder="Work type name…"
+                        required
+                        disabled={wtCreating}
+                      />
+                    </Form.Group>
+                    <div className="d-flex gap-2 justify-content-end">
+                      <AppButton
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        disabled={wtCreating}
+                        onClick={() => { setShowWtCreate(false); setWtCreateName(''); setWtCreateError('') }}
+                      >
+                        Cancel
+                      </AppButton>
+                      <AppButton
+                        variant="primary"
+                        size="sm"
+                        type="button"
+                        disabled={wtCreating || !wtCreateName.trim()}
+                        onClick={handleWtCreate}
+                      >
+                        {wtCreating ? 'Saving…' : 'Save'}
+                      </AppButton>
+                    </div>
+                  </div>
+                )}
+              </Form.Group>
+            </Col>
+
             {/* Work Breakdown */}
             <Col md={12}>
               <Form.Group>
@@ -231,9 +357,9 @@ const BoqItemModal = ({
                       options={workBreakdownOptions}
                       value={formData.work_breakdown}
                       onChange={(e) => set('work_breakdown', e.target.value)}
-                      placeholder="Select Work Breakdown"
+                      placeholder={workBreakdownPlaceholder}
                       showIcon={false}
-                      disabled={mainFormDisabled}
+                      disabled={mainFormDisabled || !formData.work_type || wbListLoading}
                     />
                   </div>
                   {canCreateWorkBreakdown && !showWbCreate && (
@@ -242,8 +368,8 @@ const BoqItemModal = ({
                       size="sm"
                       style={{ marginTop: '2px' }}
                       onClick={() => { setShowWbCreate(true); setWbCreateError('') }}
-                      disabled={submitting}
-                      title="Create new work breakdown"
+                      disabled={submitting || !formData.work_type}
+                      title={!formData.work_type ? 'Select a work type first' : 'Create new work breakdown'}
                       type="button"
                     >
                       <IconifyIcon icon="solar:add-circle-broken" />
@@ -262,121 +388,42 @@ const BoqItemModal = ({
                         <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />{wbCreateError}
                       </Alert>
                     )}
-                    <Form>
-                      {/* Work Type row with optional + button */}
-                      <Form.Group className="mb-2">
-                        <Form.Label className="small mb-1">
-                          Work Type <span className="text-danger">*</span>
-                        </Form.Label>
-                        <div className="d-flex gap-2 align-items-start">
-                          <div className="flex-grow-1">
-                            <UniversalSearchableDropdown
-                              options={workTypeOptions}
-                              value={wbCreateWorkType}
-                              onChange={(e) => setWbCreateWorkType(e.target.value)}
-                              placeholder="Select Work Type"
-                              required
-                              showIcon={false}
-                              disabled={wbFormDisabled}
-                            />
-                          </div>
-                          {canCreateWorkType && !showWtCreate && (
-                            <AppButton
-                              variant="outline-secondary"
-                              size="sm"
-                              style={{ marginTop: '2px' }}
-                              onClick={() => { setShowWtCreate(true); setWtCreateError('') }}
-                              disabled={wbFormDisabled}
-                              title="Create new work type"
-                              type="button"
-                            >
-                              <IconifyIcon icon="solar:add-circle-broken" />
-                            </AppButton>
-                          )}
-                        </div>
-
-                        {/* ── Inline WT create section ── */}
-                        {showWtCreate && (
-                          <div className="border rounded p-2 mt-2 bg-white">
-                            <div className="fw-semibold small mb-2 text-secondary">
-                              <IconifyIcon icon="solar:add-circle-broken" className="me-1" />New Work Type
-                            </div>
-                            {wtCreateError && (
-                              <Alert variant="danger" className="mb-2 py-2 small">
-                                <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />{wtCreateError}
-                              </Alert>
-                            )}
-                            <Form.Group className="mb-2">
-                              <Form.Control
-                                size="md"
-                                value={wtCreateName}
-                                onChange={(e) => setWtCreateName(e.target.value)}
-                                placeholder="Work type name…"
-                                required
-                                disabled={wtCreating}
-                              />
-                            </Form.Group>
-                            <div className="d-flex gap-2 justify-content-end">
-                              <AppButton
-                                variant="secondary"
-                                size="sm"
-                                type="button"
-                                disabled={wtCreating}
-                                onClick={() => { setShowWtCreate(false); setWtCreateName(''); setWtCreateError('') }}
-                              >
-                                Cancel
-                              </AppButton>
-                              <AppButton
-                                variant="primary"
-                                size="sm"
-                                type="button"
-                                disabled={wtCreating || !wtCreateName.trim()}
-                                onClick={handleWtCreate}
-                              >
-                                {wtCreating ? 'Saving…' : 'Save'}
-                              </AppButton>
-                            </div>
-                          </div>
-                        )}
-                      </Form.Group>
-
-                      <Form.Group className="mb-2">
-                        <Form.Label className="small mb-1">
-                          Name <span className="text-danger">*</span>
-                        </Form.Label>
-                        <Form.Control
-                          size="md"
-                          value={wbCreateName}
-                          onChange={(e) => setWbCreateName(e.target.value)}
-                          placeholder="Work breakdown name…"
-                          required
-                          disabled={wbFormDisabled}
-                        />
-                      </Form.Group>
-                      <div className="d-flex gap-2 justify-content-end">
-                        <AppButton
-                          variant="secondary"
-                          size="sm"
-                          type="button"
-                          disabled={wbFormDisabled}
-                          onClick={() => {
-                            setShowWbCreate(false)
-                            setWbCreateWorkType(''); setWbCreateName(''); setWbCreateError('')
-                          }}
-                        >
-                          Cancel
-                        </AppButton>
-                        <AppButton
-                          variant="primary"
-                          size="sm"
-                          type="button"
-                          disabled={wbFormDisabled}
-                          onClick={handleWbCreate}
-                        >
-                          {wbCreating ? 'Saving…' : 'Save'}
-                        </AppButton>
-                      </div>
-                    </Form>
+                    <Form.Group className="mb-2">
+                      <Form.Label className="small mb-1">
+                        Name <span className="text-danger">*</span>
+                      </Form.Label>
+                      <Form.Control
+                        size="md"
+                        value={wbCreateName}
+                        onChange={(e) => setWbCreateName(e.target.value)}
+                        placeholder="Work breakdown name…"
+                        required
+                        disabled={wbCreating}
+                      />
+                    </Form.Group>
+                    <div className="d-flex gap-2 justify-content-end">
+                      <AppButton
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        disabled={wbCreating}
+                        onClick={() => {
+                          setShowWbCreate(false)
+                          setWbCreateName(''); setWbCreateError('')
+                        }}
+                      >
+                        Cancel
+                      </AppButton>
+                      <AppButton
+                        variant="primary"
+                        size="sm"
+                        type="button"
+                        disabled={wbCreating || !wbCreateName.trim()}
+                        onClick={handleWbCreate}
+                      >
+                        {wbCreating ? 'Saving…' : 'Save'}
+                      </AppButton>
+                    </div>
                   </div>
                 )}
               </Form.Group>
@@ -492,14 +539,14 @@ const BoqItemModal = ({
         </Modal.Body>
 
         <Modal.Footer>
-          <AppButton variant="secondary" onClick={onHide} disabled={submitting || showWbCreate}>
+          <AppButton variant="secondary" onClick={onHide} disabled={submitting || showWtCreate || showWbCreate}>
             Cancel
           </AppButton>
           <AppButton
             variant="primary"
             type="submit"
             onClick={() => setPendingAddNew(false)}
-            disabled={submitting || showWbCreate}
+            disabled={submitting || showWtCreate || showWbCreate}
           >
             {submitting && submittingAction === 'save' ? (
               <>
@@ -518,7 +565,7 @@ const BoqItemModal = ({
               variant="outline-primary"
               type="submit"
               onClick={() => setPendingAddNew(true)}
-              disabled={submitting || showWbCreate}
+              disabled={submitting || showWtCreate || showWbCreate}
             >
               {submitting && submittingAction === 'saveAndNew' ? (
                 <>

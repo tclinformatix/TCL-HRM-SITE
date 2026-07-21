@@ -42,14 +42,16 @@ export default function BoqItemsAllPage() {
 
     const [company, setCompany] = useState('')
 
-    // Read project from URL to supply as dependency to lookup fetcher
+    // Read project/work type from URL to supply as dependencies to lookup fetchers
     const urlProjectCode = searchParams.get('project') || ''
+    const urlWorkTypeId = searchParams.get('work_type') || ''
 
     // 1. Fetch Lookups (Utils)
-    const fetchBoqItemUtils = useCallback(async (companyId, projectCode) => {
+    const fetchBoqItemUtils = useCallback(async (companyId, projectCode, workTypeId) => {
         return boqLineItemApi.getUtils({
             companyId: companyId || undefined,
             projectCode: projectCode || undefined,
+            workTypeId: workTypeId || undefined,
         })
     }, [])
 
@@ -68,9 +70,11 @@ export default function BoqItemsAllPage() {
             companies: [],
             projects: { default: [], deps: [company] },
             boq_headers: { default: [], deps: [company, urlProjectCode] },
-            work_breakdowns: { default: [], deps: [company] },
+            // Work breakdown is now scoped by work type (which is itself scoped by project),
+            // so it can only be fetched once both a project and a work type are selected.
+            work_breakdowns: { default: [], key: 'work_breakdown', deps: [company, urlProjectCode, urlWorkTypeId] },
             units: { default: [], deps: [company] },
-            work_types: { default: [], deps: [company] },
+            work_types: { default: [], deps: [company, urlProjectCode] },
         },
         { companyId: company, setCompanyId: setCompany }
     )
@@ -84,14 +88,31 @@ export default function BoqItemsAllPage() {
         patchUrl,
         activeFilters,
         activeFilterCount,
-        handleFilterChange,
         handleClearFilters,
         handleCompanyChange,
     } = useModuleFilters({
         selectedCompany: company,
         setSelectedCompany: setCompany,
-        filterKeys: ['project', 'boq_header', 'work_breakdown'],
+        filterKeys: ['project', 'boq_header', 'work_type', 'work_breakdown'],
     })
+
+    // Project and work type sit above the others in the cascade, so changing
+    // either one clears whatever was selected below it.
+    const handleProjectFilterChange = useCallback((val) => {
+        patchUrl({ project: val, boq_header: '', work_type: '', work_breakdown: '', page: '1' })
+    }, [patchUrl])
+
+    const handleWorkTypeFilterChange = useCallback((val) => {
+        patchUrl({ work_type: val, work_breakdown: '', page: '1' })
+    }, [patchUrl])
+
+    const handleBoqHeaderFilterChange = useCallback((val) => {
+        patchUrl({ boq_header: val, page: '1' })
+    }, [patchUrl])
+
+    const handleWorkBreakdownFilterChange = useCallback((val) => {
+        patchUrl({ work_breakdown: val, page: '1' })
+    }, [patchUrl])
 
     // Adapter for useFetchList
     const fetchBoqItemsList = useCallback(async (companyId, size, pageNum, filters) => {
@@ -260,20 +281,16 @@ export default function BoqItemsAllPage() {
         router,
     })
 
-    // Refresh item utils on demand (after inline WB/WT creates)
-    const refreshItemUtils = useCallback(async () => {
-        if (!company) return
-        try {
-            await boqLineItemApi.getUtils({ companyId: company })
-            // Set values inside internal hook cache/state if necessary
-            refetchUtils()
-        } catch (err) {
-            showToast(err.message || 'Failed to refresh utils.', 'danger')
-        }
-    }, [company, refetchUtils])
+    // Refresh item utils on demand (after inline WB/WT creates) — re-runs the
+    // dependent fetch groups in useModuleUtils (projects/boq_headers/work_types/
+    // work_breakdowns/units) for whatever company/project/work_type is active.
+    const refreshItemUtils = useCallback(() => {
+        refetchUtils()
+    }, [refetchUtils])
 
     // Dropdown options
     const companyOptions = useOpt(companies, 'id', 'company_name')
+    const workTypeOptions = useOpt(workTypes, 'id', (wt) => wt.work_type)
     const projectOptions = useOpt(projects, 'code', (p) => `${p.name} (${p.code})`)
     const boqHeaderOptions = useOpt(filterBoqHeaders, 'code', (bh) => bh.code + (bh.title ? ` Ã¢â‚¬â€ ${bh.title}` : ''))
     const workBreakdownOptions = useOpt(workBreakdowns, (wb) => String(wb.pk), (wb) => `${wb.name} (${wb.code})`)
@@ -298,15 +315,19 @@ export default function BoqItemsAllPage() {
 
                             projectOptions={projectOptions}
                             project={activeFilters.project || ''}
-                            onProjectChange={(val) => handleFilterChange('project', val)}
+                            onProjectChange={handleProjectFilterChange}
 
                             boqHeaderOptions={boqHeaderOptions}
                             boqHeader={activeFilters.boq_header || ''}
-                            onBoqHeaderChange={(val) => handleFilterChange('boq_header', val)}
+                            onBoqHeaderChange={handleBoqHeaderFilterChange}
+
+                            workTypeOptions={workTypeOptions}
+                            workType={activeFilters.work_type || ''}
+                            onWorkTypeChange={handleWorkTypeFilterChange}
 
                             workBreakdownOptions={workBreakdownOptions}
                             workBreakdown={activeFilters.work_breakdown || ''}
-                            onWorkBreakdownChange={(val) => handleFilterChange('work_breakdown', val)}
+                            onWorkBreakdownChange={handleWorkBreakdownFilterChange}
 
                             onClearFilters={handleClearFilters}
                             activeFilterCount={activeFilterCount}
@@ -347,7 +368,6 @@ export default function BoqItemsAllPage() {
                     onHide={closeItemModal}
                     onSave={handleSave}
                     submitting={submitting}
-                    workBreakdowns={workBreakdowns}
                     units={units}
                     projects={projects}
                     companyId={company}
@@ -355,7 +375,6 @@ export default function BoqItemsAllPage() {
                     initialBoqHeaderPk={
                         filterBoqHeaders.find(bh => bh.code === activeFilters.boq_header)?.pk ?? ''
                     }
-                    workTypes={workTypes}
                     canCreateWorkBreakdown={canCreateWorkBreakdown}
                     canCreateWorkType={canCreateWorkType}
                     onRefreshUtils={refreshItemUtils}

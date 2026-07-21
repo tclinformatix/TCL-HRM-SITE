@@ -27,10 +27,11 @@ const handleApiError = async (response) => {
 };
 
 export const boqLineItemApi = {
-    getUtils: async ({ companyId, projectCode } = {}) => {
+    getUtils: async ({ companyId, projectCode, workTypeId } = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId)   queryParams.append('company_id',   companyId);
-        if (projectCode) queryParams.append('project_code', projectCode);
+        if (companyId)   queryParams.append('company_id',    companyId);
+        if (projectCode) queryParams.append('project_code',  projectCode);
+        if (workTypeId)  queryParams.append('work_type_id',  workTypeId);
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-management-utils/boq-header-line-items/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,

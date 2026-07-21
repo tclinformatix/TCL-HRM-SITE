@@ -14,6 +14,9 @@ const BoqItemFilters = ({
     boqHeaderOptions = [],
     boqHeader = '',
     onBoqHeaderChange,
+    workTypeOptions = [],
+    workType = '',
+    onWorkTypeChange,
     workBreakdownOptions = [],
     workBreakdown = '',
     onWorkBreakdownChange,
@@ -28,6 +31,7 @@ const BoqItemFilters = ({
     const filterFieldMeta = [
         { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
         { key: 'boqHeader', label: 'BOQ Header', value: boqHeader, options: boqHeaderOptions, onChange: onBoqHeaderChange },
+        { key: 'workType', label: 'Work Type', value: workType, options: workTypeOptions, onChange: onWorkTypeChange },
         { key: 'workBreakdown', label: 'Work Breakdown', value: workBreakdown, options: workBreakdownOptions, onChange: onWorkBreakdownChange },
     ];
 
@@ -39,7 +43,7 @@ const BoqItemFilters = ({
                 label,
                 value: options.find((o) => String(o.value) === String(value))?.label ?? value,
             }));
-    }, [project, boqHeader, workBreakdown, projectOptions, boqHeaderOptions, workBreakdownOptions]);
+    }, [project, boqHeader, workType, workBreakdown, projectOptions, boqHeaderOptions, workTypeOptions, workBreakdownOptions]);
 
     const handleRemoveFilter = (key) => {
         const field = filterFieldMeta.find((f) => f.key === key);
@@ -78,10 +82,19 @@ const BoqItemFilters = ({
 
                 <Col xs={12} sm={6} md={3}>
                     <UniversalSearchableDropdown
+                        label="Work Type" options={workTypeOptions} value={workType}
+                        onChange={e => onWorkTypeChange(e.target.value)}
+                        placeholder={project ? 'All work types' : 'Select a project first'}
+                        showIcon={false} disabled={!project}
+                    />
+                </Col>
+
+                <Col xs={12} sm={6} md={3}>
+                    <UniversalSearchableDropdown
                         label="Work Breakdown" options={workBreakdownOptions} value={workBreakdown}
                         onChange={e => onWorkBreakdownChange(e.target.value)}
-                        placeholder="All work breakdowns"
-                        showIcon={false} disabled={!company}
+                        placeholder={workType ? 'All work breakdowns' : 'Select a work type first'}
+                        showIcon={false} disabled={!workType}
                     />
                 </Col>
             </Row>
