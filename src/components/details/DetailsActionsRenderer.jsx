@@ -109,7 +109,7 @@ export default function DetailsActionsRenderer({
   const hasCancelApi = api && typeof api.cancel === 'function'
   const hasExportPdfApi = api && (typeof api.exportPdf === 'function' || typeof api.getExport === 'function' || typeof api.export === 'function')
   const hasExportExcelApi = api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function')
-  const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem))
+  const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem || api.deleteIssue))
   const apiHistory = historyFetchData || (api && (api.getHistory || api.getPoHistory || api.getTransferHistory || api.getAdjustmentHistory || api.getHistoryList))
   const apiRevise = api && (api.revise || api.resubmitAfterApproved || api.reviseBudget || api.reviseHeader)
 
@@ -370,7 +370,18 @@ export default function DetailsActionsRenderer({
     }
 
     const resolvedOnDelete = onDelete || (apiDelete ? () => apiDelete(targetId) : null)
-    if (!resolvedOnDelete) return
+    if (!resolvedOnDelete) {
+      // No delete function was discovered on `api` (its method name isn't in the list
+      // above) and no `onDelete` was passed. Fail loudly instead of silently doing
+      // nothing — a silent return here is exactly what made the material-issue detail
+      // delete look broken.
+      console.warn(
+        `[DetailsActionsRenderer] Delete is enabled for "${resolvedModelName}" but no delete ` +
+        `function was found — pass onDelete, or expose one of delete/deleteRecord/deleteIssue/... on api.`
+      )
+      setDeleteError('Delete is not wired up for this record. Please contact support.')
+      return
+    }
 
     setDeleting(true)
     setDeleteError('')
