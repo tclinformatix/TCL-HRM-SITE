@@ -18,7 +18,7 @@ import formatDate from '@/utils/formatDate'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import { formatLongDate } from 'react-calendar/dist/shared/dateFormatter.js'
-import formatDateText from '@/utils/formatDateText'
+import { fmtDate } from '@/app/(admin)/requisition-management/requisition-list/utils/helper'
 
 const ReactQuill = dynamic(() => import('react-quill'), { ssr: false })
 
@@ -383,13 +383,13 @@ const TermsAndConditionsDetailsPage = () => {
                   <DetailsField label="Created By" value={details.created_by_name} />
                   <DetailsField
                     label="Created At"
-                    value={details.created_at ? formatDateText(details.created_at) : '—'}
+                    value={details.created_at ? fmtDate(details.created_at) : '—'}
                     fontMonospace
                   />
                   <DetailsField label="Updated By" value={details.updated_by_name} />
                   <DetailsField
                     label="Updated At"
-                    value={details.updated_at ? formatDateText(details.updated_at) : '—'}
+                    value={details.updated_at ? fmtDate(details.updated_at) : '—'}
                     fontMonospace
                   />
                 </DetailsCard>
