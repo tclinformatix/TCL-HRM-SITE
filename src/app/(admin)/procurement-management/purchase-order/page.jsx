@@ -81,7 +81,7 @@ const PurchaseOrdersPage = () => {
   const statusOptions = useOpt(rawStatuses)
   const supplierOptions = useOpt(rawSuppliers, 'id', 'supplier_name')
   const rfqOptions = useOpt(rawRfqs, 'id', (r) => r.rfq_no || r.rfq_code || r.name || r.title || String(r.id))
-  const raisedForPoOptions = useOpt(rawRaisedForPos, 'id', 'requisition_no')
+  const raisedForPoOptions = useOpt(rawRaisedForPos, 'id', 'raised_no')
 
   // 3. Filters setup
   const {
