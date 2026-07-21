@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Form, Badge } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CopyButton from '@/components/ui/CopyButton'
 
 export const useQcLineItemsTableConfig = ({
   isEditing = false,
@@ -42,9 +43,13 @@ export const useQcLineItemsTableConfig = ({
         render: (_, record) => (
           <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '140px' }}>
             <span className="fw-semibold text-dark d-block">{record.item_name || '—'}</span>
-            <span className="fs-12 text-muted d-block">
-              SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span>
+            <span className='d-flex gap-1 justify-content-between'>
+              <span className="fs-12 text-muted d-block">
+                SKU: <span className="font-monospace text-secondary fw-semibold">{record.item_sku || '—'}</span>
+              </span>
+              <CopyButton text={record.item_sku} label={'Item SKU'} />
             </span>
+            
           </div>
         ),
       },

@@ -1,9 +1,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import DataTablePanel from '../../shared/DataTablePanel';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
@@ -27,7 +26,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 });
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -49,9 +48,11 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
             const entities = entitiesRes?.results || [];
             setItems(toArray(entities));
             setPagination({
-                currentPage: entitiesRes?.current_page || 1,
-                totalPage: entitiesRes?.total_pages || 1,
-                totalRecords: entitiesRes?.count || 0
+                currentPage: entitiesRes?.pagination?.current_page || 1,
+                totalPage: entitiesRes?.pagination?.total_pages || 1,
+                previousPage: entitiesRes?.pagination?.has_previous ? page - 1 : null,
+                nextPage: entitiesRes?.pagination?.has_next ? page + 1 : null,
+                totalRecords: entitiesRes?.pagination?.total_count || 0,
             });
             setEntityTypes(toArray(types));
         } catch (e) {
@@ -127,55 +128,54 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
 
     const columns = [
         {
-            key: 'entity_type', header: 'Type',
-            render: (r) => <Badge bg={TYPE_BADGE[r.entity_type] || 'secondary'}>{r.entity_type_display || typeLabel(r.entity_type)}</Badge>,
+            key: 'entity_type', label: 'Type',
+            render: (value, r) => <Badge bg={TYPE_BADGE[r.entity_type] || 'secondary'}>{r.entity_type_display || typeLabel(r.entity_type)}</Badge>,
         },
-        { key: 'code', header: 'Code' },
-        { key: 'display_name', header: 'Name', render: (r) => <span className="fw-medium">{r.display_name}</span> },
+        { key: 'code', label: 'Code' },
+        { key: 'display_name', label: 'Name', render: (value) => <span className="fw-medium">{value}</span> },
+        { key: 'is_active', label: 'Status' },
+    ];
+
+    const actions = [
+        { key: 'edit', onClick: openEdit },
         {
-            key: 'is_active', header: 'Status',
-            render: (r) => <Badge bg={r.is_active ? 'success' : 'secondary'}>{r.is_active ? 'Active' : 'Inactive'}</Badge>,
-        },
-        {
-            key: 'actions', header: 'Actions', style: { width: 110 },
-            render: (r) => (
-                <div className="d-flex gap-1">
-                    {uiPermissions.canUpdate && (
-                        <AppButton variant="soft-primary" size="sm" title="Edit" onClick={() => openEdit(r)}>
-                            <IconifyIcon icon="solar:pen-2-broken" />
-                        </AppButton>
-                    )}
-                    {uiPermissions.canDelete && r.is_active && (
-                        <AppButton variant="soft-danger" size="sm" title="Deactivate"
-                            onClick={() => { setToDelete(r); setDeleteError(''); setShowDelete(true); }}>
-                            <IconifyIcon icon="solar:trash-bin-minimalistic-broken" />
-                        </AppButton>
-                    )}
-                </div>
-            ),
+            key: 'delete', title: 'Deactivate',
+            onClick: (r) => { setToDelete(r); setDeleteError(''); setShowDelete(true); },
+            visibleWhen: (r) => r.is_active,
         },
     ];
 
+    const tablePermissions = {
+        view: uiPermissions.canView,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+    };
+
     return (
         <>
-            <DataTablePanel
-                loading={loading}
-                items={filtered}
+            <SmartTableSection
+                title="Subsidiary Entities"
+                titleIcon="solar:users-group-rounded-broken"
+                company={companyId}
+                data={filtered}
                 columns={columns}
-                search={search}
-                onSearch={setSearch}
+                actions={actions}
+                can={tablePermissions}
+                tableLoading={loading}
+                searchText={search}
+                onSearchChange={setSearch}
                 searchPlaceholder="Search by code, name or type…"
-                canCreate={uiPermissions.canCreate}
-                onCreate={openCreate}
-                createLabel="Add Entity"
-                emptyIcon="solar:users-group-rounded-broken"
-                emptyTitle="No subsidiary entities"
-                emptySubtitle="Suppliers/customers register automatically; add manual entries here when needed."
-                footerNote={`Showing ${filtered.length} of ${pagination.totalRecords} entities`}
+                emptyText="No subsidiary entities found. Suppliers/customers register automatically; add manual entries here when needed."
+                emptyAction={uiPermissions.canCreate ? { label: 'Add Entity', icon: 'solar:plus-broken', variant: 'primary', onClick: openCreate } : null}
                 pagination={pagination}
                 pageSize={pageSize}
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
+                headerActions={uiPermissions.canCreate && (
+                    <AppButton variant="primary" size="sm" icon="solar:add-circle-broken" onClick={openCreate}>
+                        Add Entity
+                    </AppButton>
+                )}
             />
 
             <SubsidiaryEntityModal
