@@ -165,6 +165,8 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 key={`grn-picker-${companyId}`}
+                valueKey="id"
+                labelKey="label"
                 fetchOptions={(search, page) =>
                   materialIssueApi.lookups.grns({ company_id: companyId }, search, page)}
                 value={grnId}
@@ -174,7 +176,7 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                   setGrnLabel(picked?.label || '')
                 }}
                 label="Goods Receipt Note"
-                placeholder="Search GRN by number or challan"
+                placeholder="Search by GRN, challan or PO number"
                 showIcon={false}
                 required
               />
@@ -196,6 +198,8 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 key={`proj-${companyId}`}
+                valueKey="id"
+                labelKey="label"
                 fetchOptions={(search, page) =>
                   materialIssueApi.lookups.projects({ company_id: companyId }, search, page)}
                 value={formProject}
@@ -212,6 +216,8 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 key={`cc-${companyId}-${formProject}`}
+                valueKey="id"
+                labelKey="label"
                 fetchOptions={(search, page) =>
                   materialIssueApi.lookups.costCenters(
                     { company_id: companyId, project: formProject }, search, page)}
