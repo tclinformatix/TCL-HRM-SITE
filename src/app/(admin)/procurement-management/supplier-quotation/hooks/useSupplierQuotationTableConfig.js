@@ -4,7 +4,6 @@ import { truncateText } from '@/utils/text'
 import CopyButton from '@/components/ui/CopyButton'
 
 export const useSupplierQuotationTableConfig = ({
-  setSelectedRecord,
   recordHistory,
   onView,
 }) => {
@@ -26,6 +25,7 @@ export const useSupplierQuotationTableConfig = ({
         key: 'rfq_no',
         label: 'RFQ No',
         width: '200px',
+        copyable: true,
         render: (value) => (
           <span className="font-monospace fs-14 text-dark text-wrap text-break d-block" style={{ width: '200px' }}>
             {value ?? '—'}
@@ -105,12 +105,11 @@ export const useSupplierQuotationTableConfig = ({
       {
         key: 'history',
         onClick: (record) => {
-          setSelectedRecord(record)
-          recordHistory.show()
+          recordHistory.show(record)
         },
       },
     ],
-    [recordHistory, setSelectedRecord, onView],
+    [recordHistory, onView],
   )
 
   return { columns, actions }

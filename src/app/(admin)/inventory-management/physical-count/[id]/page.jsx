@@ -325,8 +325,28 @@ const PhysicalCountDetailPage = () => {
               </DetailsField>
               <DetailsField label="Count Date" value={details?.count_date ? new Date(details.count_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Counted By" value={details?.counted_by} />
-              <DetailsField label="Created At" value={details?.created_at ? new Date(details.created_at).toLocaleString('en-GB') : '—'} fontMonospace />
-              <DetailsField label="Created By" value={details?.created_by} />
+              <DetailsField label="Created By">
+                <span className="text-dark fs-13 fw-semibold">
+                  {details?.created_by?.created_by_name || '—'}
+                  {details?.created_by?.created_by_employee_id && (
+                    <small className="text-muted ms-1 font-monospace">({details.created_by.created_by_employee_id})</small>
+                  )}
+                  <small className="d-block text-muted fw-normal font-monospace">
+                    {details?.created_by?.created_at ? new Date(details.created_by.created_at).toLocaleString('en-GB') : '—'}
+                  </small>
+                </span>
+              </DetailsField>
+              <DetailsField label="Updated By">
+                <span className="text-dark fs-13 fw-semibold">
+                  {details?.updated_by?.updated_by_name || '—'}
+                  {details?.updated_by?.updated_by_employee_id && (
+                    <small className="text-muted ms-1 font-monospace">({details.updated_by.updated_by_employee_id})</small>
+                  )}
+                  <small className="d-block text-muted fw-normal font-monospace">
+                    {details?.updated_by?.updated_at ? new Date(details.updated_by.updated_at).toLocaleString('en-GB') : '—'}
+                  </small>
+                </span>
+              </DetailsField>
               <DetailsField label="Remarks" xl={6} lg={6} sm={12}>
                 <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.remarks || '—'}</span>
               </DetailsField>

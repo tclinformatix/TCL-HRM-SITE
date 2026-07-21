@@ -295,23 +295,6 @@ const RfqDetailsPage = () => {
     }
   }, [id, editNotes, editDeliveryLocation, editDeadline, editItemRequiredDeliveryDate, editTermsAndConditionsId, editSelectedSupplierIds, record, fetchDetails])
 
-
-
-  const getStatusBadge = (statusValue) => {
-    const text = record?.status_display || statusValue || '—'
-    let bgVariant = 'secondary'
-
-    if (statusValue === 'PUBLISHED') bgVariant = 'success'
-    else if (statusValue === 'CANCELLED') bgVariant = 'danger'
-    else if (statusValue === 'DRAFT') bgVariant = 'secondary'
-
-    return (
-      <Badge bg={bgVariant} className="fw-semibold">
-        {text}
-      </Badge>
-    )
-  }
-
   // Derived variables
   const isEditable = record?.status === 'DRAFT'
   const canEdit = lineItemCan.update && isEditable
@@ -369,7 +352,6 @@ const RfqDetailsPage = () => {
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.rfq_no || 'RFQ'}</span>
-              {getStatusBadge(record?.status)}
             </div>
           }
           subTitle={record?.po_id ? `Source PO: ${record.po_no || '—'}` : `Source Requisition: ${sourceDocumentCode || '—'}`}
@@ -587,7 +569,7 @@ const RfqDetailsPage = () => {
                           type="button"
                           key={s.supplier_quotation_pk || s.id}
                           bg="primary-subtle"
-                          className="text-primary border border-primary-subtle fs-14 py-2 px-2 d-inline-flex align-items-center gap-2 rounded-pill"
+                          className="selected-supplier-badge text-primary border border-none fs-14 py-1 px-1 d-inline-flex align-items-center gap-2 rounded-pill"
                           onClick={() => router.push(
                             `/procurement-management/supplier-quotation/${s.supplier_quotation_pk}?company_id=${activeCompanyId}`,
                           )}
@@ -663,6 +645,20 @@ const RfqDetailsPage = () => {
           onHide={lineItemModelHistoryModal.hide}
           modelName="RFQ Line Item Model Audit Logs"
         />
+
+        <style jsx global>{`
+          .selected-supplier-badge {
+            background-color: rgba(var(--bs-primary-rgb), 0.1) !important;
+            transition:
+              background-color 0.15s ease,
+              text-decoration-color 0.15s ease;
+          }
+
+          .selected-supplier-badge:hover {
+            background-color: rgba(var(--bs-primary-rgb), 0.2) !important;
+            text-decoration: underline;
+          }
+        `}</style>
       </>
     </PageAccessGuard>
   )

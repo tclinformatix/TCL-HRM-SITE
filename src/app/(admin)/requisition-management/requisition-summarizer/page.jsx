@@ -193,7 +193,7 @@ const RequisitionSummarizerPage = () => {
               <Col xs={12} md={3}>
                 <Form.Group controlId="requisitionSummaryDateFilter">
                   <Form.Label className="small mb-1">Date</Form.Label>
-                  <Form.Control type="date" value={selectedDate} onChange={(e) => patchUrl({ date: e.target.value })} max="9999-12-31" />
+                  <Form.Control type="date" value={selectedDate} style={{ height: 42 }} onChange={(e) => patchUrl({ date: e.target.value })} max="9999-12-31" />
                 </Form.Group>
               </Col>
             </Row>

@@ -36,7 +36,7 @@ const BudgetItemModal = ({
     onSave,
     submitting,
     submittingAction,   // 'save' | 'saveAndNew' | null — which button triggered the current save
-    resetToken,         // bumped by parent after a successful "Save and Add New" to reset the form
+    resetToken,         // bumped by parent after a successful "Save and Add Another" to reset the form
     error,
     itemTypes,          // { raw_material: "Raw Material", ... }
     itemCategories,     // item_category list from initial utils call
@@ -90,7 +90,7 @@ const BudgetItemModal = ({
     // Prefetch the create-modal option lists when the modal opens (only if allowed).
     useEffect(() => {
         if (show && companyId && !createUtils && (canCreateCategory || canCreateItem)) {
-            ensureCreateUtils().catch(() => {});
+            ensureCreateUtils().catch(() => { });
         }
     }, [show, companyId, createUtils, canCreateCategory, canCreateItem, ensureCreateUtils]);
 
@@ -207,7 +207,7 @@ const BudgetItemModal = ({
         }
     }, [show, mode, item, companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    // ── Reset form after "Save and Add New" ─────────────────────────────────
+    // ── Reset form after "Save and Add Another" ─────────────────────────────────
     useEffect(() => {
         if (!show || mode !== 'create' || !resetToken) return;
         setFormData(EMPTY_FORM);
@@ -553,7 +553,7 @@ const BudgetItemModal = ({
                                 >
                                     {submitting && submittingAction === 'saveAndNew'
                                         ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                                        : <><IconifyIcon icon="solar:diskette-broken" className="" />Save and Add New</>
+                                        : <><IconifyIcon icon="solar:diskette-broken" className="" />Save and Add Another</>
                                     }
                                 </AppButton>
                             )}

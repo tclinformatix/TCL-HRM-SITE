@@ -18,6 +18,7 @@ const DetailsPageHeader = ({
   modelName = '',
   title = '',
   subTitle = '',
+  customStatus,
   onBack,
   fallbackUrl,
   isEditing = false,
@@ -121,7 +122,7 @@ const DetailsPageHeader = ({
 
   // Find record status key if it exists
   const recordStatusKey = record ? Object.keys(record).find(k => k.toLowerCase().endsWith('status')) : null
-  const recordStatus = recordStatusKey ? record[recordStatusKey] : null
+  const recordStatus = recordStatusKey ? record[recordStatusKey] : (customStatus !== undefined ? customStatus : null)
 
   return (
     <>

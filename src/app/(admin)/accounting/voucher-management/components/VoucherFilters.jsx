@@ -73,25 +73,25 @@ const VoucherFilters = ({
         </Col>
         <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Date From</Form.Label>
+            <Form.Label className="mb-1">Date From</Form.Label>
             <Form.Control
               type="date"
               value={filters.start_date || ''}
               onChange={(e) => onFilterChange('start_date', e.target.value)}
               disabled={!company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>
         <Col xs={6} sm={6} md={2} lg={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Date To</Form.Label>
+            <Form.Label className="mb-1">Date To</Form.Label>
             <Form.Control
               type="date"
               value={filters.end_date || ''}
               onChange={(e) => onFilterChange('end_date', e.target.value)}
               disabled={!company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>

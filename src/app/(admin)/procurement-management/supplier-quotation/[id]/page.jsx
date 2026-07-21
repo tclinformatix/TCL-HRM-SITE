@@ -293,22 +293,6 @@ const SupplierQuotationDetailsPage = () => {
     }
   }
 
-  const getStatusBadge = (statusValue) => {
-    const text = record?.status_display || statusValue || '—'
-    let bgVariant = 'secondary'
-
-    if (statusValue === 'PENDING') bgVariant = 'warning'
-    else if (statusValue === 'VIEWED') bgVariant = 'info'
-    else if (statusValue === 'SUBMITTED') bgVariant = 'success'
-    else if (statusValue === 'CANCELLED') bgVariant = 'danger'
-
-    return (
-      <Badge bg={bgVariant} className="fw-semibold">
-        {text}
-      </Badge>
-    )
-  }
-
   // Derived variables
   const isPending = record?.quotation_status === 'PENDING'
   const isViewed = record?.quotation_status === 'VIEWED'
@@ -370,7 +354,6 @@ const SupplierQuotationDetailsPage = () => {
           title={
             <div className="d-flex align-items-center gap-2">
               <span className="font-monospace">{record?.quotation_no || 'Supplier Quotation'}</span>
-              {getStatusBadge(record?.quotation_status)}
             </div>
           }
           subTitle={record?.supplier_name ? `Supplier: ${record.supplier_name}` : ''}

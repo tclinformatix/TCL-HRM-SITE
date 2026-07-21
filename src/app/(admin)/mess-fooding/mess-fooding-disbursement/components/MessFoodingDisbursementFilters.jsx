@@ -99,24 +99,24 @@ const MessFoodingDisbursementFilters = ({
           <Row className="g-2">
             <Col xs={6}>
               <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-2">Start Date</Form.Label>
+                <Form.Label className="mb-1">Start Date</Form.Label>
                 <Form.Control
                   type="date"
                   value={startDate}
                   onChange={(e) => onStartDateChange(e.target.value)}
-                  style={{ height: 38 }}
+                  style={{ height: 42 }}
                 />
               </Form.Group>
             </Col>
             <Col xs={6}>
               <Form.Group className="d-flex flex-column h-100 justify-content-end">
-                <Form.Label className="mb-2">End Date</Form.Label>
+                <Form.Label className="mb-1">End Date</Form.Label>
                 <Form.Control
                   type="date"
                   value={endDate}
                   onChange={(e) => onEndDateChange(e.target.value)}
                   min={startDate}
-                  style={{ height: 38 }}
+                  style={{ height: 42 }}
                 />
               </Form.Group>
             </Col>

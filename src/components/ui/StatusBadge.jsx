@@ -47,7 +47,7 @@ const STATUS_VARIANTS = {
   received: 'primary',
 
   // Awaiting action
-  submitted: 'warning',
+  
   pending: 'warning',
   pending_approval: 'warning',
   capa_pending: 'warning',
@@ -63,6 +63,7 @@ const STATUS_VARIANTS = {
   partially_matched: 'warning',
 
   // Good / done / approved
+  submitted: 'success',
   approved: 'success',
   active: 'success',
   frozen: 'success',

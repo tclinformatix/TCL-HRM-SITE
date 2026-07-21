@@ -21,7 +21,7 @@ const BoqItemModal = ({
   onSave,
   submitting,
   submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
-  resetToken, // bumped by parent after a successful "Save and Add New" to reset the form
+  resetToken, // bumped by parent after a successful "Save and Add Another" to reset the form
   error,
   workBreakdowns = [],
   units = [],
@@ -90,7 +90,7 @@ const BoqItemModal = ({
     }
   }, [show, mode, item]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Reset form after "Save and Add New" ─────────────────────────────────
+  // ── Reset form after "Save and Add Another" ─────────────────────────────────
   useEffect(() => {
     if (!show || mode !== 'create' || !resetToken) return
     setFormData(EMPTY)
@@ -528,7 +528,7 @@ const BoqItemModal = ({
               ) : (
                 <>
                   <IconifyIcon icon="solar:diskette-broken" className="" />
-                  Save and Add New
+                  Save and Add Another
                 </>
               )}
             </AppButton>

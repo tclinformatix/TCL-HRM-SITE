@@ -148,7 +148,7 @@ const ApprovedRequisitionFilters = ({
         {/* Approval Date From */}
         <Col xs={12} sm={6} md={6} lg={3}>
           <Form.Group>
-            <Form.Label className="mb-2">Approval Date From</Form.Label>
+            <Form.Label className="mb-1">Approval Date From</Form.Label>
             <Form.Control
               type="datetime-local"
               step="1"
@@ -156,7 +156,7 @@ const ApprovedRequisitionFilters = ({
               max={filters.approval_date_to ? ensureDateTimeFormat(filters.approval_date_to, '23:59:59') : getMaxDateTimeString()}
               value={ensureDateTimeFormat(filters.approval_date_from, '00:00:00')}
               onChange={(e) => onFilterChange('approval_date_from', e.target.value.replace('T', ' '))}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </Form.Group>
         </Col>
@@ -164,7 +164,7 @@ const ApprovedRequisitionFilters = ({
         {/* Approval Date To */}
         <Col xs={12} sm={6} md={6} lg={3}>
           <Form.Group>
-            <Form.Label className="mb-2">Approval Date To</Form.Label>
+            <Form.Label className="mb-1">Approval Date To</Form.Label>
             <Form.Control
               type="datetime-local"
               step="1"
@@ -173,7 +173,7 @@ const ApprovedRequisitionFilters = ({
               max={getMaxDateTimeString()}
               value={ensureDateTimeFormat(filters.approval_date_to, '23:59:59')}
               onChange={(e) => onFilterChange('approval_date_to', e.target.value.replace('T', ' '))}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </Form.Group>
         </Col>

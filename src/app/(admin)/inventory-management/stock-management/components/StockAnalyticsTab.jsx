@@ -10,7 +10,7 @@ import { stockManagementApi } from '../utils/stock-managementApi'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import useOpt from '@/hooks/useOpt'
-import TableView from '@/components/table/TableView'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -824,8 +824,8 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Form.Label>Date From</Form.Label>
                   <Form.Control
                     type="date"
-                    className="form-control-sm"
-                    style={{ height: 38 }}
+                    className="form-control-sm rounded"
+                    style={{ height: 42 }}
                     value={dateFrom}
                     onChange={(e) => setDateFrom(e.target.value)}
                     disabled={!company}
@@ -837,8 +837,8 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   <Form.Label>Date To</Form.Label>
                   <Form.Control
                     type="date"
-                    className="form-control-sm"
-                    style={{ height: 38 }}
+                    className="form-control-sm rounded"
+                    style={{ height: 42 }}
                     value={dateTo}
                     onChange={(e) => setDateTo(e.target.value)}
                     disabled={!company}
@@ -964,36 +964,32 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 <Row className="g-4 mb-4">
                   {/* Warehouse Breakdown */}
                   <Col lg={12}>
-                    <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
-                      <CardBody className="p-4">
-                        <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Stock Valuation by Warehouse</h5>
-                        <TableView
-                          data={valuationData.by_warehouse || []}
-                          columns={warehouseValuationColumns}
-                          loading={loading}
-                          emptyText="No warehouse data."
-                          showSerial={false}
-                          bordered={true}
-                        />
-                      </CardBody>
-                    </Card>
+                    <SmartTableSection
+                      title="Stock Valuation by Warehouse"
+                      data={valuationData.by_warehouse || []}
+                      columns={warehouseValuationColumns}
+                      tableLoading={loading}
+                      company={company}
+                      showSerial={false}
+                      bordered={true}
+                      emptyText="No warehouse data."
+                      selectCompanyText="Select a company to load warehouse valuation."
+                    />
                   </Col>
                 </Row>
 
                 {/* Item-level Valuation Table */}
-                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
-                  <CardBody className="p-4">
-                    <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Valuation Breakdown</h5>
-                    <TableView
-                      data={valuationData.items || []}
-                      columns={itemValuationColumns}
-                      loading={loading}
-                      emptyText="No items match the active filters."
-                      showSerial={true}
-                      bordered={true}
-                    />
-                  </CardBody>
-                </Card>
+                <SmartTableSection
+                  title="Detailed Item-Level Valuation Breakdown"
+                  data={valuationData.items || []}
+                  columns={itemValuationColumns}
+                  tableLoading={loading}
+                  company={company}
+                  showSerial={true}
+                  bordered={true}
+                  emptyText="No items match the active filters."
+                  selectCompanyText="Select a company to load item-level valuation."
+                />
               </>
             ) : (
               <div className="text-center py-5 text-muted">Select a company to load valuation statistics.</div>
@@ -1061,19 +1057,17 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* Item-level Aging Table */}
-                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
-                  <CardBody className="p-4">
-                    <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Detailed Item-Level Aging Records</h5>
-                    <TableView
-                      data={agingData.items || []}
-                      columns={itemAgingColumns}
-                      loading={loading}
-                      emptyText="No items found."
-                      showSerial={true}
-                      bordered={true}
-                    />
-                  </CardBody>
-                </Card>
+                <SmartTableSection
+                  title="Detailed Item-Level Aging Records"
+                  data={agingData.items || []}
+                  columns={itemAgingColumns}
+                  tableLoading={loading}
+                  company={company}
+                  showSerial={true}
+                  bordered={true}
+                  emptyText="No items found."
+                  selectCompanyText="Select a company to load item-level aging records."
+                />
               </>
             ) : (
               <div className="text-center py-5 text-muted">Select a company to load aging details.</div>
@@ -1130,19 +1124,17 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 </Row>
 
                 {/* ABC Ranked Table */}
-                <Card className="border shadow-none rounded-4" style={{ background: cardBg, borderColor }}>
-                  <CardBody className="p-4">
-                    <h5 className="card-title fw-bold text-dark mb-4 analytics-card-title">Inventory ABC Classification List</h5>
-                    <TableView
-                      data={abcData.items || []}
-                      columns={abcClassificationColumns}
-                      loading={loading}
-                      emptyText="No inventory consumption logs."
-                      showSerial={true}
-                      bordered={true}
-                    />
-                  </CardBody>
-                </Card>
+                <SmartTableSection
+                  title="Inventory ABC Classification List"
+                  data={abcData.items || []}
+                  columns={abcClassificationColumns}
+                  tableLoading={loading}
+                  company={company}
+                  showSerial={true}
+                  bordered={true}
+                  emptyText="No inventory consumption logs."
+                  selectCompanyText="Select a company to run ABC classification."
+                />
               </>
             ) : (
               <div className="text-center py-5 text-muted">Select a company to run ABC Analysis.</div>

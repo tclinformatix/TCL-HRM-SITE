@@ -14,6 +14,7 @@ import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const UomConversionDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -473,6 +474,22 @@ const UomConversionDetailsPage = () => {
       <PageTitle title={isEditing ? 'Edit UOM Conversion' : 'UOM Conversion Details'} />
 
       <DetailsPageHeader
+        title={
+          details?.from_uom_name && (
+            <div className="d-flex align-items-center gap-1">
+              <span>
+                {details.from_uom_name}
+                {details.from_uom_symbol && <span className="text-muted font-monospace">({details.from_uom_symbol})</span>}
+              </span>
+              <span className="fs-14 fw-semibold text-muted">→</span>
+              <span>
+                {details.to_uom_name}
+                {details.to_uom_symbol && <span className="text-muted font-monospace">({details.to_uom_symbol})</span>}
+              </span>
+            </div>
+          )
+        }
+        customStatus={details?.is_active ? 'Active' : 'Inactive'}
         record={details}
         can={can}
         api={uomConversionApi}
@@ -948,16 +965,16 @@ const UomConversionDetailsPage = () => {
           </Form>
         }
       >
-        <DetailsField label="From UOM">
+        <DetailsField label="From UOM" className='text-dark fw-semibold'>
           {details?.from_uom_name || '—'}{' '}
           {details?.from_uom_symbol ? (
-            <span className="text-muted font-monospace fs-11">({details.from_uom_symbol})</span>
+            <span className="font-monospace fs-11">({details.from_uom_symbol})</span>
           ) : null}
         </DetailsField>
-        <DetailsField label="To UOM">
+        <DetailsField label="To UOM" className='text-dark fw-semibold'>
           {details?.to_uom_name || '—'}{' '}
           {details?.to_uom_symbol ? (
-            <span className="text-muted font-monospace fs-11">({details.to_uom_symbol})</span>
+            <span className="font-monospace fs-11">({details.to_uom_symbol})</span>
           ) : null}
         </DetailsField>
         <DetailsField label="Company" value={details?.company_name} />
@@ -971,9 +988,7 @@ const UomConversionDetailsPage = () => {
           </>
         )}
         <DetailsField label="Status" xl={3} lg={4} sm={6}>
-          <span className={`badge bg-soft-${details?.is_active ? 'success' : 'secondary'} text-${details?.is_active ? 'success' : 'secondary'} fs-11 px-2 py-1`}>
-            {details?.is_active ? 'Active' : 'Inactive'}
-          </span>
+          <StatusBadge value={details?.is_active ? 'Active' : 'Inactive'} />
         </DetailsField>
       </DetailsCard>
       </ModuleStateGuard>

@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Badge } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
@@ -10,6 +9,7 @@ import { useModal } from '@/hooks/useModalView';
 import SubsidiaryEntityModal from './SubsidiaryEntityModal';
 import { subsidiaryEntityApi } from '../../utils/subsidiaryEntityApi';
 import { toArray } from '../../shared/normalize';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const TYPE_BADGE = {
     SUPPLIER: 'primary',
@@ -30,7 +30,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
     // Pagination State
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(20);
-    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 });
+    const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalRecords: 0 });
 
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState('create');
@@ -54,9 +54,11 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
             const entities = entitiesRes?.results || [];
             setItems(toArray(entities));
             setPagination({
-                currentPage: entitiesRes?.current_page || 1,
-                totalPage: entitiesRes?.total_pages || 1,
-                totalRecords: entitiesRes?.count || 0
+                currentPage: entitiesRes?.pagination?.current_page || 1,
+                totalPage: entitiesRes?.pagination?.total_pages || 1,
+                previousPage: entitiesRes?.pagination?.has_previous ? page - 1 : null,
+                nextPage: entitiesRes?.pagination?.has_next ? page + 1 : null,
+                totalRecords: entitiesRes?.pagination?.total_count || 0,
             });
             setEntityTypes(toArray(types));
         } catch (e) {
@@ -183,6 +185,7 @@ const SubsidiaryEntityStep = ({ uiPermissions, showAlert, companyId, onChanged }
                 onPageChange={setPage}
                 onPageSizeChange={setPageSize}
                 emptyText="No subsidiary entities yet. Suppliers/customers register automatically; add manual entries here when needed."
+                emptyAction={uiPermissions.canCreate ? { label: 'Add Entity', icon: 'solar:plus-broken', variant: 'primary', onClick: openCreate } : null}
                 headerActions={
                     <div className="d-flex gap-2">
                         <ModelHistoryButton show={uiPermissions.canAuditViewModel} onClick={historyModal.show} size="sm" />

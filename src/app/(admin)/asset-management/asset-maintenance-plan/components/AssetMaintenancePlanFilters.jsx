@@ -98,12 +98,12 @@ const AssetMaintenancePlanFilters = ({
         {/* Active filter dropdown */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Active State</Form.Label>
+            <Form.Label className="mb-1">Active State</Form.Label>
             <Form.Select
               value={filters.active || ''}
               onChange={(e) => onFilterChange('active', e.target.value)}
               disabled={!company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             >
               <option value="">All Plans</option>
               <option value="true">Active Only</option>

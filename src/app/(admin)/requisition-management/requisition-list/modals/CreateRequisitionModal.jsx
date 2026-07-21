@@ -236,7 +236,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
   return (
     <Modal show={show} onHide={onHide} size="lg" backdrop="static" scrollable>
       <Modal.Header closeButton>
-        <Modal.Title className="fs-6">Create Requisition</Modal.Title>
+        <Modal.Title>Create Requisition</Modal.Title>
       </Modal.Header>
 
       <Form onSubmit={handleSubmit}>
@@ -348,6 +348,7 @@ const CreateRequisitionModal = ({ show, onHide, companyId, onCreated }) => {
                 loading={loadingBase}
                 placeholder="Select priority…"
                 disabled={disabled}
+                showIcon={false}
               />
             </Col>
 

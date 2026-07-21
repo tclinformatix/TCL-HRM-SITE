@@ -96,8 +96,7 @@ export const useRaisedRequisitionTableConfig = ({
       {
         key: 'history',
         onClick: (record) => {
-          setSelectedRecord(record)
-          recordHistory.show()
+          recordHistory.show(record)
         },
       },
     ],

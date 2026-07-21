@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import { fmtDate, fmt, PRIORITY_COLORS, STATUS_COLORS } from '../requisition-list/utils/helper'
+import formatDate from '@/utils/formatDate'
 
 export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRaiseForPo }) => {
   const columns = useMemo(
@@ -49,12 +50,12 @@ export const useRequisitionTableConfig = ({ onSubmit, onDelete, onHistory, onRai
       {
         key: 'created_at',
         label: 'Created On',
-        render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
+        render: (v) => <small className="text-muted">{formatDate(v)}</small>,
       },
       {
         key: 'required_by_date',
         label: 'Required By',
-        render: (v) => <small className="text-muted">{fmtDate(v)}</small>,
+        render: (v) => <small className="text-muted">{formatDate(v)}</small>,
       },
       {
         key: 'created_by_name',

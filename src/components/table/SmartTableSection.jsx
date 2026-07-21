@@ -69,7 +69,7 @@ const SmartTableSection = ({
   title = '',
   label = '',
   titleIcon = '',
-  titleBadge = null,
+  titleBadge,
   recordCount = null,
   headerActions = null,
   searchActions = null,
@@ -169,9 +169,7 @@ const SmartTableSection = ({
       {displayLabel}
       <Badge bg="primary" className="bg-opacity-10 text-primary fs-12 fw-normal">{displayedRecordCount} record{displayedRecordCount !== 1 ? 's' : ''}</Badge>
       {titleBadge !== undefined && titleBadge !== null && (
-        <Badge bg="primary" className="bg-opacity-10 text-primary fw-normal">
-          {titleBadge}
-        </Badge>
+        {titleBadge}
       )}
     </span>
   )

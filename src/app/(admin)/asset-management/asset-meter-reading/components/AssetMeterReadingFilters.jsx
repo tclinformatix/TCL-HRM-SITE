@@ -94,13 +94,13 @@ const AssetMeterReadingFilters = ({
         {/* Date From picker */}
         <Col xs={6} sm={6} md={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Date From</Form.Label>
+            <Form.Label className="mb-1">Date From</Form.Label>
             <Form.Control
               type="date"
               value={filters.date_from || ''}
               onChange={(e) => onFilterChange('date_from', e.target.value)}
               disabled={!company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>
@@ -108,13 +108,13 @@ const AssetMeterReadingFilters = ({
         {/* Date To picker */}
         <Col xs={6} sm={6} md={2} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">
-            <Form.Label className="mb-2">Date To</Form.Label>
+            <Form.Label className="mb-1">Date To</Form.Label>
             <Form.Control
               type="date"
               value={filters.date_to || ''}
               onChange={(e) => onFilterChange('date_to', e.target.value)}
               disabled={!company}
-              style={{ height: 38 }}
+              style={{ height: 42 }}
             />
           </div>
         </Col>
