@@ -265,7 +265,7 @@ const BoqItemModal = ({
             </Col>
 
             {/* Work Type */}
-            <Col md={12}>
+            <Col lg={6} md={12}>
               <Form.Group>
                 <Form.Label>
                   Work Type
@@ -346,7 +346,7 @@ const BoqItemModal = ({
             </Col>
 
             {/* Work Breakdown */}
-            <Col md={12}>
+            <Col lg={6} md={12}>
               <Form.Group>
                 <Form.Label>
                   Work Breakdown

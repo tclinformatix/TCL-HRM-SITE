@@ -319,7 +319,7 @@ const BoqItemAllModal = ({
                         </Col>
 
                         {/* Work Type */}
-                        <Col md={12}>
+                        <Col lg={6} md={12}>
                             <Form.Group>
                                 <Form.Label>
                                     Work Type
@@ -396,7 +396,7 @@ const BoqItemAllModal = ({
                         </Col>
 
                         {/* Work Breakdown */}
-                        <Col md={12}>
+                        <Col lg={6} md={12}>
                             <Form.Group>
                                 <Form.Label>
                                     Work Breakdown <span className="text-danger">*</span>
