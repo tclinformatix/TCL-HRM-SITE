@@ -527,8 +527,6 @@ export default function DetailsActionsRenderer({
             key="action-export"
             show={exportMenuOpen}
             onToggle={setExportMenuOpen}
-            onMouseEnter={() => setExportMenuOpen(true)}
-            onMouseLeave={() => setExportMenuOpen(false)}
             align="end"
           >
             <Dropdown.Toggle
