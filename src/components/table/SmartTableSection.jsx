@@ -218,6 +218,7 @@ const SmartTableSection = ({
           emptyAction={emptyAction}
           onRowClick={onRowClick}
           rowClassName={rowClassName}
+          srStartsFrom={pagination ? (Number(pagination.currentPage || 1) - 1) * Number(pageSize || 0) : 0}
           showSerial={showSerial}
           striped={striped}
           bordered={bordered}
