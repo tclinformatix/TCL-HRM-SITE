@@ -1023,60 +1023,8 @@ const CompanyDepartmentManagementPage = () => {
         }));
     };
 
-    const handleFileUpload = async (event) => {
-        const file = event.target.files[0];
-        if (!file) {
-            // console.log('No file selected');
-            return;
-        }
-
-        // console.log('Starting file upload:', file.name);
-        setUploadLoading(true);
-        setParseErrors([]);
-        setExcelData([]);
-        setExcelPreview([]);
-
-        try {
-            const text = await file.text();
-            // console.log('File content length:', text.length);
-
-            // Parse CSV
-            const results = Papa.parse(text, {
-                header: true,
-                skipEmptyLines: true,
-                transformHeader: (header) => header.trim()
-            });
-
-            // console.log('Parse results:', {
-            //     data: results.data.length,
-            //     errors: results.errors.length,
-            //     meta: results.meta
-            // });
-
-            if (results.errors.length > 0) {
-                // console.error('Parse errors:', results.errors);
-            }
-
-            // Validate and process data
-            const validatedData = await validateExcelData(results.data);
-
-            setExcelData(validatedData.valid);
-            setParseErrors(validatedData.errors);
-            setExcelPreview(validatedData.valid.slice(0, 10));
-
-            // console.log('Validation complete:', {
-            //     validRows: validatedData.valid.length,
-            //     errorCount: validatedData.errors.length
-            // });
-
-        } catch (error) {
-            // console.error('Error processing file:', error);
-            setParseErrors([`File processing error: ${error.message}`]);
-        } finally {
-            setUploadLoading(false);
-            // console.log('Upload loading set to false');
-        }
-    };
+    // NOTE: The legacy CSV upload path (Papa.parse) was removed — the UI's file input
+    // is wired to handleExcelUpload (XLSX) below; this handler was dead code.
 
     // 3. Process individual Excel row
     const processCsvRow = async (row, rowNumber) => {

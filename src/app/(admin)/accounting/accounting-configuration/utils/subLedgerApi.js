@@ -81,4 +81,10 @@ export const subLedgerApi = {
         const response = await fetch(url, { method: 'POST', headers: getHeaders() });
         return handleApiError(response);
     },
+
+    getModelHistory: async () => {
+        const url = `${API_BASE_URL}/api/accounting/subledger-policy/model-history/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };

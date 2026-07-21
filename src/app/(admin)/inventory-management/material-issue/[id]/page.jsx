@@ -385,6 +385,36 @@ const MaterialIssueDetailsPage = () => {
                   '—'
                 )}
               </DetailsField>
+              {/* Receipt provenance — set when the issue was raised from a GRN, or
+                  derived at approval from the stock actually consumed. */}
+              <DetailsField label="Source GRN">
+                {details?.source_grn ? (
+                  <Link
+                    href={`/inventory-management/manage-meterials-received/${details.source_grn}?company=${details.company || ''}`}
+                    className="text-primary fw-semibold font-monospace fs-13"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {details.source_grn_no || details.source_grn}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </DetailsField>
+              <DetailsField label="Purchase Order">
+                {details?.purchase_order ? (
+                  <Link
+                    href={`/procurement-management/purchase-order/${details.purchase_order}?company=${details.company || ''}`}
+                    className="text-primary fw-semibold font-monospace fs-13"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {details.purchase_order_no || details.purchase_order}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </DetailsField>
               <DetailsField label="Issue Date" value={details?.issue_date ? new Date(details.issue_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Issued By" value={details?.issued_by} />
               <DetailsField label="Total Consumed Value" value={details?.issue_value_base} fontMonospace />

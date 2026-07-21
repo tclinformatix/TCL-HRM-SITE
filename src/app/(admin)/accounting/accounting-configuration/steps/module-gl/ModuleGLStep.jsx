@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Nav, Spinner } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { accountApi } from '../../../chart-of-accounts/utils/accountApi';
 import { voucherTypeApi } from '../../../voucher-type-management/utils/voucherTypeApi';
 import { toArray } from '../../shared/normalize';
-import ProcurementConfigForm from './ProcurementConfigForm';
+import ProcurementConfigPanel from './ProcurementConfigPanel';
 import TreasuryConfigForm from './TreasuryConfigForm';
 import AssetGLConfigPanel from './AssetGLConfigPanel';
 
@@ -16,7 +15,6 @@ const SUB_TABS = [
 
 const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [active, setActive] = useState('procurement');
-    const [accounts, setAccounts] = useState([]);
     const [journals, setJournals] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -24,19 +22,15 @@ const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
         let alive = true;
         (async () => {
             setLoading(true);
-            const [accs, jrnls] = await Promise.all([
-                accountApi.getAll(companyId).catch(() => []),
-                voucherTypeApi.getAll(companyId).catch(() => []),
-            ]);
+            const jrnls = await voucherTypeApi.getAll(companyId).catch(() => []);
             if (!alive) return;
-            setAccounts(toArray(accs).filter((a) => a.is_active !== false));
             setJournals(toArray(jrnls));
             setLoading(false);
         })();
         return () => { alive = false; };
     }, [companyId]);
 
-    const shared = { uiPermissions, showAlert, companyId, accounts, journals, onChanged };
+    const shared = { uiPermissions, showAlert, companyId, onChanged };
 
     return (
         <>
@@ -54,8 +48,8 @@ const ModuleGLStep = ({ uiPermissions, showAlert, companyId, onChanged }) => {
                 <div className="text-center py-5"><Spinner animation="border" variant="primary" /></div>
             ) : (
                 <>
-                    {active === 'procurement' && <ProcurementConfigForm {...shared} />}
-                    {active === 'treasury' && <TreasuryConfigForm {...shared} />}
+                    {active === 'procurement' && <ProcurementConfigPanel {...shared} />}
+                    {active === 'treasury' && <TreasuryConfigForm {...shared} journals={journals} />}
                     {active === 'assets' && <AssetGLConfigPanel {...shared} />}
                 </>
             )}

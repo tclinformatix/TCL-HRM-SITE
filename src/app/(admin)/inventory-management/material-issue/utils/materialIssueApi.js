@@ -28,7 +28,49 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
+const LOOKUP_BASE = `${API_BASE_URL}/api/inventory-management/issue/material-issue/lookups`
+
+/**
+ * Calls one of the material-issue module's own lookup endpoints.
+ *
+ * These are served by material-issue (not by the purchase-order / GRN / item modules)
+ * so a user holding only `material-issue` permissions can still populate every dropdown
+ * on this screen without a 403.
+ *
+ * Shaped for UniversalSearchableDropdown's `fetchOptions` prop: it calls
+ * (search, page) and expects { results, next } back, driving its built-in debounce and
+ * infinite scroll. Never fetch a whole table to fill a dropdown.
+ */
+const lookup = async (path, params = {}, search = '', page = 1) => {
+  const query = new URLSearchParams()
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return
+    query.set(key, String(value))
+  })
+  if (search) query.set('search', search)
+  query.set('page', String(page || 1))
+
+  const response = await fetch(`${LOOKUP_BASE}/${path}/?${query.toString()}`, {
+    headers: getHeaders(),
+  })
+  return handleApiError(response)
+}
+
 export const materialIssueApi = {
+  // Paginated, searchable picker sources — one per dropdown on this screen.
+  lookups: {
+    companies: (search, page) => lookup('companies', {}, search, page),
+    projects: (params, search, page) => lookup('projects', params, search, page),
+    warehouses: (params, search, page) => lookup('warehouses', params, search, page),
+    costCenters: (params, search, page) => lookup('cost-centers', params, search, page),
+    requisitions: (params, search, page) => lookup('requisitions', params, search, page),
+    purchaseOrders: (params, search, page) => lookup('purchase-orders', params, search, page),
+    grns: (params, search, page) => lookup('grns', params, search, page),
+    items: (params, search, page) => lookup('items', params, search, page),
+    bins: (params, search, page) => lookup('bins', params, search, page),
+    batches: (params, search, page) => lookup('batches', params, search, page),
+  },
+
   getUtils: async (companyId = '', projectCode = '', requisitionId = '', warehouseId = '', itemId = '') => {
     const params = new URLSearchParams()
     if (companyId) {
@@ -119,6 +161,35 @@ export const materialIssueApi = {
   createFromRequisition: async (data) => {
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/issue/material-issue/create-from-requisition/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
+   * Remaining-issuable lines of a GRN.
+   *
+   * `remaining_issuable` is already clamped server-side to live available stock, and each
+   * blocked line carries an `unavailable_reason` so the UI can say why rather than just
+   * disabling the row.
+   */
+  issuableGrnLines: async (grnId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/issue/material-issue/issuable-grn-lines/?grn=${grnId}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  createFromGrn: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/issue/material-issue/create-from-grn/`,
       {
         method: 'POST',
         headers: getHeaders(),

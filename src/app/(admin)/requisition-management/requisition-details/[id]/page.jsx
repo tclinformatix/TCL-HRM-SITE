@@ -25,6 +25,7 @@ import LineItemsSection from './components/LineItemsSection'
 import EditRequisitionModal from './modals/EditRequisitionModal'
 import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
+import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
@@ -683,6 +684,18 @@ const RequisitionDetailsPage = () => {
                 }}
                 onRefreshBudget={handleRefreshBudget}
                 canRefreshBudget={requisition?.requisition_status === 'DRAFT'}
+              />
+            </Col>
+
+            {/* Fulfilment trail — material issues raised against this requisition */}
+            <Col xs={12}>
+              <MaterialIssueConsumptionPanel
+                fetchFn={detailsApi.getMaterialIssues}
+                recordId={requisition?.id}
+                companyId={requisition?.company_id || searchParams.get('company') || ''}
+                title="Material Issues (Fulfilment)"
+                emptyText="No material has been issued against this requisition yet."
+                showQuantity={false}
               />
             </Col>
 

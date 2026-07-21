@@ -49,8 +49,14 @@ export const receiptApi = {
     receipts: {
         fetch: ({ company, status, receiptType, bankAccount, dateFrom, dateTo, page, pageSize } = {}) =>
             get(`${ACC}/receipt/fetch/?${buildQuery({
-                company, status, receipt_type: receiptType, bank_account: bankAccount,
-                date_from: dateFrom, date_to: dateTo, page, page_size: pageSize,
+                company,
+status,
+receipt_type: receiptType,
+bank_account: bankAccount,
+                date_from: dateFrom,
+date_to: dateTo,
+page,
+page_size: pageSize,
             })}`),
         get: (id) => get(`${ACC}/receipt/${id}/get/`),
         create: (data) => post(`${ACC}/receipt/create/`, data),

@@ -475,11 +475,6 @@ const DesignationManagementPage = () => {
         setSelectedDesignation(null);
     };
 
-    const handleAnalysisClick = () => {
-        setShowAnalysisModal(true);
-        fetchDesignationAnalysis();
-    };
-
     const validateForm = () => {
         const errors = {};
 

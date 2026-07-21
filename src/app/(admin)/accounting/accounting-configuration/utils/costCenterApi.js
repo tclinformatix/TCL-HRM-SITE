@@ -80,6 +80,10 @@ export const costCenterApi = {
         });
         return handleApiError(response);
     },
+    getModelHistory: async () => {
+        const response = await fetch(`${BASE}/cost-center/model-history/`, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 
     // ---- Cost center / project types ----
     types: {

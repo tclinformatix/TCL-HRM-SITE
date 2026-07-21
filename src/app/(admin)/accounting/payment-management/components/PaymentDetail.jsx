@@ -1,11 +1,14 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import Button from '@/components/ui/AppButton';
+import { useState, useEffect, useCallback, useMemo } from 'react'
+import AppButton from '@/components/ui/AppButton'
 import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import PaymentTrace from './PaymentTrace'
 import PaymentActionModal from '../modals/PaymentActionModal'
 import { paymentApi } from '../utils/paymentApi'
@@ -18,15 +21,33 @@ const Field = ({ label, children }) => (
   </Col>
 )
 
+// Sensitive transitions get a plain confirm; irreversible ones say so.
+const CONFIRM_COPY = {
+  submit: {
+ variant: 'primary',
+message: 'Submit this payment for approval? This starts the signatory approval chain.' 
+},
+  release: {
+ variant: 'info',
+message: 'Release this payment? For cheque payments this issues the linked cheque.' 
+},
+  post: {
+ variant: 'success',
+message: 'Post this payment to the general ledger and settle the linked payables? This cannot be undone.' 
+},
+}
+
 /**
- * Payment detail — header, lifecycle actions, source-document trace per allocation,
- * the bank/cheque cash leg, and the dynamic signatory approval chain (SignatoryCard).
+ * Payment detail — header + confirmed lifecycle actions, source-document trace per allocation,
+ * the bank/cheque cash leg, the signatory approval chain, and the audit history.
  */
-const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
+const PaymentDetail = ({ paymentId, can = {}, showAlert, onBack }) => {
   const [payment, setPayment] = useState(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [action, setAction] = useState(null)
+  const [action, setAction] = useState(null) // cancel/reverse input modal
+  const historyModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchPayment = useCallback(async () => {
     try {
@@ -42,7 +63,7 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
 
   useEffect(() => { fetchPayment() }, [fetchPayment])
 
-  const runSimpleAction = async (key) => {
+  const runSimpleAction = useCallback(async (key) => {
     try {
       setBusy(true)
       await paymentApi.payments[key](payment.id)
@@ -53,17 +74,40 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
     } finally {
       setBusy(false)
     }
-  }
+  }, [payment, fetchPayment, showAlert])
 
   const handleAction = (act) => {
-    if (act.needs) setAction({ payment, ...act })
-    else runSimpleAction(act.key)
+    if (act.needs) {
+      // cancel / reverse need extra input → dedicated modal
+      setAction({
+ payment,
+...act 
+})
+    } else {
+      // submit / release / post → confirm first (sensitive, some irreversible)
+      const copy = CONFIRM_COPY[act.key] || {}
+      triggerConfirm({
+        actionName: act.label,
+        variant: copy.variant || 'primary',
+        message: copy.message || `Are you sure you want to ${act.label.toLowerCase()} this payment?`,
+        onConfirm: () => runSimpleAction(act.key),
+      })
+    }
   }
+
+  // Gate each lifecycle action by its own permission grant.
+  const permByKey = useMemo(() => ({
+    submit: can.submit,
+release: can.release,
+post: can.post,
+cancel: can.cancel,
+reverse: can.reverse,
+  }), [can])
 
   if (loading) return <LoadingComponent subName="Accounting" title="Payment" message="Loading payment…" />
   if (!payment) return <div className="p-4 text-muted">Payment not found.</div>
 
-  const acts = uiPermissions.canUpdate ? allowedActions(payment) : []
+  const acts = allowedActions(payment).filter((a) => permByKey[a.key])
   const bank = payment.bank_transaction_info
   const cheque = payment.cheque_info
   const allocations = payment.allocations || []
@@ -72,17 +116,22 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
     <div className="p-3">
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div className="d-flex align-items-center gap-2">
-          <Button variant="soft-secondary" size="sm" onClick={onBack}>
-            <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
-          </Button>
+          <AppButton variant="soft-secondary" size="sm" icon="solar:arrow-left-broken" onClick={onBack}>
+            Back
+          </AppButton>
           <h5 className="mb-0">{payment.payment_no}</h5>
           <Badge bg={STATUS_COLORS[payment.status] || 'secondary'}>{payment.status_display || payment.status}</Badge>
         </div>
         <div className="d-flex gap-1 flex-wrap">
+          {can.auditView && (
+            <AppButton variant="soft-secondary" size="sm" icon="solar:history-broken" onClick={historyModal.show}>
+              History
+            </AppButton>
+          )}
           {acts.map((a) => (
-            <Button key={a.key} variant={a.variant} size="sm" disabled={busy} onClick={() => handleAction(a)}>
-              <IconifyIcon icon={a.icon} className="" />{a.label}
-            </Button>
+            <AppButton key={a.key} variant={a.variant} size="sm" icon={a.icon} disabled={busy} onClick={() => handleAction(a)}>
+              {a.label}
+            </AppButton>
           ))}
         </div>
       </div>
@@ -93,9 +142,9 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
             <CardHeader className="py-2 border-bottom"><span className="fw-medium">Payment details</span></CardHeader>
             <CardBody>
               <Row>
-                <Field label="Type">{payment.payment_type}</Field>
+                <Field label="Type">{payment.payment_type_display || payment.payment_type}</Field>
                 <Field label="Method">{payment.payment_method}</Field>
-                <Field label="Payee">{payment.payee_name || '—'}</Field>
+                <Field label="Payee">{payment.payee_name || payment.supplier_name || '—'}</Field>
                 <Field label="Date">{payment.payment_date}</Field>
                 <Field label="Amount">{fmt(payment.amount)}</Field>
                 <Field label="Allocated">{fmt(payment.allocated_total)}</Field>
@@ -159,7 +208,11 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
             objectId={payment.id}
             modelName="payment"
             status={payment.status}
-            uiPermissions={uiPermissions}
+            uiPermissions={{
+ canSubmit: can.submit,
+canResubmit: can.submit,
+canAuditView: can.auditView 
+}}
             onActionSuccess={fetchPayment}
           />
         </Col>
@@ -170,6 +223,15 @@ const PaymentDetail = ({ paymentId, uiPermissions, showAlert, onBack }) => {
         onHide={() => setAction(null)}
         onDone={() => { setAction(null); fetchPayment() }}
         showAlert={showAlert}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} submitting={busy} />
+
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={() => paymentApi.payments.getHistory(payment.id)}
+        modelName={`Payment: ${payment.payment_no}`}
       />
     </div>
   )

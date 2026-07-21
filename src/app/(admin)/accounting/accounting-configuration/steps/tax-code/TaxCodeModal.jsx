@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AccountPicker from '@/components/form/AccountPicker';
 import { TAX_TYPES } from '../../utils/taxCodeApi';
 
 const empty = { code: '', name: '', tax_type: 'VAT_INPUT', rate: '', gl_account: '', is_active: true };
 
-const TaxCodeModal = ({ show, mode, taxCode, accounts = [], onHide, onSave, submitting, error = '' }) => {
+const TaxCodeModal = ({ show, mode, taxCode, companyId, onHide, onSave, submitting, error = '' }) => {
     const [formData, setFormData] = useState(empty);
     const [errors, setErrors] = useState({});
 
@@ -144,19 +145,16 @@ const TaxCodeModal = ({ show, mode, taxCode, accounts = [], onHide, onSave, subm
                     </Row>
                     <Form.Group className="mb-3">
                         <Form.Label>GL Account <span className="text-danger">*</span></Form.Label>
-                        <Form.Select
+                        <AccountPicker
+                            companyId={companyId}
                             value={formData.gl_account}
-                            onChange={(e) => change('gl_account', e.target.value)}
+                            onChange={(id) => change('gl_account', id)}
+                            initialCode={mode === 'edit' ? taxCode?.gl_account_code : null}
+                            initialName={mode === 'edit' ? taxCode?.gl_account_name : null}
                             isInvalid={!!errors.gl_account}
-                        >
-                            <option value="">-- Select GL account --</option>
-                            {accounts.map((a) => (
-                                <option key={a.id} value={a.id}>
-                                    {a.code ? `${a.code} — ` : ''}{a.name}
-                                </option>
-                            ))}
-                        </Form.Select>
-                        <Form.Control.Feedback type="invalid">{errors.gl_account}</Form.Control.Feedback>
+                            required
+                        />
+                        {errors.gl_account && <div className="text-danger small mt-1">{errors.gl_account}</div>}
                         <Form.Text className="text-muted">
                             Input VAT routes to a recoverable asset; withholding AIT routes to a liability.
                         </Form.Text>

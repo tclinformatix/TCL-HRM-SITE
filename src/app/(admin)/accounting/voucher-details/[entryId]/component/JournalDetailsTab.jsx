@@ -9,7 +9,7 @@ import LoadingComponent from '@/components/ui/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import EntryInfoSection from './EntryInfoSection'
-import { VoucherLineDropdown } from './LineRow'
+import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -19,6 +19,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 const EMPTY_LINE = {
   account: '',
   cost_center: '',
+  subsidiary_entity: '',
   description: '',
   debit: '0.00',
   credit: '0.00',
@@ -157,6 +158,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     setEditingData({
       account: String(line.account ?? ''),
       cost_center: String(line.cost_center ?? ''),
+      subsidiary_entity: String(line.subsidiary_entity ?? ''),
       description: line.description || '',
       debit: line.debit,
       credit: line.credit,
@@ -179,6 +181,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         entry_id: entryId,
         account_id: newLine.account,
         cost_center_id: newLine.cost_center,
+        subsidiary_entity_id: newLine.subsidiary_entity || null,
         description: newLine.description || '',
         debit: newLine.debit,
         credit: newLine.credit,
@@ -216,6 +219,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       await voucherLineApi.update(line.id, {
         account_id: d.account,
         cost_center_id: d.cost_center,
+        subsidiary_entity_id: d.subsidiary_entity || null,
         description: d.description || '',
         debit: d.debit,
         credit: d.credit,
@@ -266,7 +270,11 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     const q = lineSearch.toLowerCase().trim()
     if (!q) return lines
     return lines.filter(
-      (l) => l.account_name?.toLowerCase().includes(q) || l.cost_center_name?.toLowerCase().includes(q) || l.description?.toLowerCase().includes(q),
+      (l) =>
+        l.account_name?.toLowerCase().includes(q) ||
+        l.cost_center_name?.toLowerCase().includes(q) ||
+        l.subsidiary_name?.toLowerCase().includes(q) ||
+        l.description?.toLowerCase().includes(q),
     )
   }, [entry?.lines, lineSearch])
 
@@ -398,6 +406,32 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         },
       },
       {
+        key: 'subsidiary_name',
+        label: 'Subsidiary / Party',
+        width: 190,
+        render: (_, line) => {
+          if (!isEditingLine(line)) {
+            return line.subsidiary_name ? (
+              <div>
+                <div className="fw-medium small">{line.subsidiary_name}</div>
+                {line.subsidiary_code && <code className="text-info small">{line.subsidiary_code}</code>}
+              </div>
+            ) : (
+              <span className="text-muted small">—</span>
+            )
+          }
+          const data = lineFormData(line)
+          return (
+            <SubsidiaryDropdown
+              compId={compId || entry?.company}
+              value={data?.subsidiary_entity || ''}
+              onChange={(event) => updateLineFormData(line, 'subsidiary_entity', event.target.value || '')}
+              initialLabel={line.__isNew ? '' : line.subsidiary_name}
+            />
+          )
+        },
+      },
+      {
         key: 'description',
         label: 'Description',
         whiteSpace: 'normal',
@@ -518,7 +552,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     () => [
       {
         content: <span className="fw-bold text-muted">Totals</span>,
-        colSpan: 4,
+        colSpan: 5,
         align: 'end',
         className: 'bg-light-subtle',
       },
@@ -621,7 +655,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             label="Voucher Lines"
             titleIcon="solar:list-broken"
             recordCount={entry.lines?.length ?? 0}
-            searchPlaceholder="Account, cost center, description…"
+            searchPlaceholder="Account, cost center, party, description…"
             searchText={lineSearch}
             onSearchChange={setLineSearch}
             showSerial

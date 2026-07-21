@@ -80,7 +80,8 @@ const ReceiptTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
   const columns = [
     { key: 'receipt_no', header: 'Receipt No', render: (r) => <strong>{r.receipt_no}</strong> },
     {
-      key: 'receipt_type', header: 'Type',
+      key: 'receipt_type',
+header: 'Type',
       render: (r) => <Badge bg="light" className="text-dark">{r.receipt_type_display || r.receipt_type}</Badge>,
     },
     { key: 'payer', header: 'Payer', render: (r) => r.payer_name || '—' },
@@ -88,11 +89,14 @@ const ReceiptTableSection = ({ companyId, bankAccounts, uiPermissions, showAlert
     { key: 'amount', header: 'Amount', render: (r) => <span className="fw-semibold">{fmt(r.amount)}</span> },
     { key: 'receipt_date', header: 'Date' },
     {
-      key: 'status', header: 'Status',
+      key: 'status',
+header: 'Status',
       render: (r) => <Badge bg={STATUS_COLORS[r.status] || 'secondary'}>{r.status_display || r.status}</Badge>,
     },
     {
-      key: 'actions', header: 'Actions', style: { width: 220 },
+      key: 'actions',
+header: 'Actions',
+style: { width: 220 },
       render: (r) => {
         const acts = uiPermissions.canUpdate ? allowedActions(r) : []
         return (

@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap';
 import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AccountPicker from '@/components/form/AccountPicker';
 import { ASSET_GL_FIELDS } from '../../utils/moduleGLApi';
 
-const AssetGLConfigModal = ({ show, config, accounts = [], onHide, onSave, submitting, error = '' }) => {
+const AssetGLConfigModal = ({ show, config, companyId, onHide, onSave, submitting, error = '' }) => {
     const [form, setForm] = useState({});
     const [fieldErr, setFieldErr] = useState('');
 
@@ -43,15 +44,15 @@ const AssetGLConfigModal = ({ show, config, accounts = [], onHide, onSave, submi
                                     <Form.Label className="small">
                                         {label}{required && <span className="text-danger"> *</span>}
                                     </Form.Label>
-                                    <Form.Select
-                                        value={form[key] || ''}
-                                        onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
-                                    >
-                                        <option value="">{required ? '-- Select account --' : '— none —'}</option>
-                                        {accounts.map((a) => (
-                                            <option key={a.id} value={a.id}>{a.code ? `${a.code} — ` : ''}{a.name}</option>
-                                        ))}
-                                    </Form.Select>
+                                    <AccountPicker
+                                        companyId={companyId}
+                                        value={form[key]}
+                                        onChange={(id) => setForm((p) => ({ ...p, [key]: id }))}
+                                        initialCode={config?.[`${key}_code`]}
+                                        initialName={config?.[`${key}_name`]}
+                                        placeholder={required ? 'Select account…' : '— none —'}
+                                        required={required}
+                                    />
                                 </Form.Group>
                             </Col>
                         ))}

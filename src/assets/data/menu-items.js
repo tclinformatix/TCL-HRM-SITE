@@ -678,13 +678,13 @@ export const MENU_ITEMS = [
       },
       {
         key: 'payment-management',
-        label: 'Payments (AP)',
+        label: 'Payments',
         url: '/accounting/payment-management',
         parentKey: 'accounting',
       },
       {
         key: 'receipt-management',
-        label: 'Receipts (AR)',
+        label: 'Receipts',
         url: '/accounting/receipt-management',
         parentKey: 'accounting',
       },
@@ -692,6 +692,12 @@ export const MENU_ITEMS = [
         key: 'accounting-reports',
         label: 'Financial Reports',
         url: '/accounting/accounting-reports',
+        parentKey: 'accounting',
+      },
+      {
+        key: 'payables-reports',
+        label: 'Payables Reports',
+        url: '/accounting/payables-reports',
         parentKey: 'accounting',
       },
       {

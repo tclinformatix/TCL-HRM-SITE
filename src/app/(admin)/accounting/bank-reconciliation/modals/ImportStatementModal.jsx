@@ -10,8 +10,10 @@ import { showToast } from '@/utils/toast'
 const empty = (bankAccount = '') => ({
   bank_account: bankAccount || '',
   statement_date: new Date().toISOString().slice(0, 10),
-  period_start: '', period_end: '',
-  opening_balance: '', closing_balance: '',
+  period_start: '',
+period_end: '',
+  opening_balance: '',
+closing_balance: '',
   source_format: 'CSV',
 })
 

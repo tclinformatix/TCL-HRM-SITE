@@ -16,6 +16,8 @@ import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHi
 import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
 import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
+import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
+import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -78,6 +80,10 @@ const PurchaseOrderDetailsPage = () => {
     setEditExpectedDeliveryDate,
     editDeliveryAddress,
     setEditDeliveryAddress,
+    editDeliveryContactPerson,
+    setEditDeliveryContactPerson,
+    editDeliveryContactNo,
+    setEditDeliveryContactNo,
     editRemarks,
     setEditRemarks,
     editExchangeRate,
@@ -102,6 +108,7 @@ const PurchaseOrderDetailsPage = () => {
   // Options states for dropdowns
   const [supplierOptions, setSupplierOptions] = useState([])
   const [currencyOptions, setCurrencyOptions] = useState([])
+  const [employeeOptions, setEmployeeOptions] = useState([])
   const [termsOptions, setTermsOptions] = useState([])
   const [termsTemplatesList, setTermsTemplatesList] = useState([])
 
@@ -171,6 +178,15 @@ const PurchaseOrderDetailsPage = () => {
         }))
       )
 
+      // Delivery contact person — keyed by employee_id, matching the create modal.
+      const rawEmployees = data?.employees || []
+      setEmployeeOptions(
+        rawEmployees.map((e) => ({
+          value: e.employee_id,
+          label: `${e.employee_full_name} (${e.employee_id})`,
+        }))
+      )
+
       const rawTerms = data?.terms_and_conditions || []
       setTermsTemplatesList(rawTerms)
       setTermsOptions(
@@ -219,6 +235,8 @@ const PurchaseOrderDetailsPage = () => {
         terms_and_conditions_text: editTermsText,
         expected_delivery_date: editExpectedDeliveryDate,
         delivery_address: editDeliveryAddress || null,
+        delivery_contact_person: editDeliveryContactPerson || null,
+        delivery_contact_person_contact_no: editDeliveryContactNo || null,
         remarks: editRemarks || null,
         exchange_rate: Number(editExchangeRate).toFixed(3),
         purchase_currency_id: Number(editPurchaseCurrencyId),
@@ -247,6 +265,8 @@ const PurchaseOrderDetailsPage = () => {
     editTermsText,
     editExpectedDeliveryDate,
     editDeliveryAddress,
+    editDeliveryContactPerson,
+    editDeliveryContactNo,
     editRemarks,
     editExchangeRate,
     editPurchaseCurrencyId,
@@ -416,17 +436,6 @@ const PurchaseOrderDetailsPage = () => {
                       disabled
                     />
 
-                    <DetailsFormField
-                      label="Delivery Contact Person"
-                      type="text"
-                      value={
-                        record.delivery_contact_person_name
-                          ? `${record.delivery_contact_person_name} (${record.delivery_contact_person_contact_no || ''})`
-                          : '—'
-                      }
-                      disabled
-                    />
-
                     {/* Separator */}
                     <Col xs={12}>
                       <hr className="my-2" />
@@ -532,9 +541,28 @@ const PurchaseOrderDetailsPage = () => {
                       placeholder="0.000"
                     />
 
+                    <DetailsFormField label="Delivery Contact Person">
+                      <UniversalSearchableDropdown
+                        options={employeeOptions}
+                        value={editDeliveryContactPerson}
+                        onChange={(e) => setEditDeliveryContactPerson(e.target.value)}
+                        placeholder="Select contact person..."
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
+
+                    <DetailsFormField
+                      label="Delivery Contact No"
+                      type="text"
+                      value={editDeliveryContactNo}
+                      onChange={(e) => setEditDeliveryContactNo(e.target.value)}
+                      placeholder="e.g. 01711-234567"
+                      maxLength={20}
+                    />
+
                     <DetailsFormField
                       label="Delivery Address"
-                      xl={12} lg={12} sm={12}
+                      xl={6} lg={12} sm={12}
                     >
                       <Form.Control
                         as="textarea"
@@ -669,6 +697,26 @@ const PurchaseOrderDetailsPage = () => {
             {!editMode && (
               <Col xs={12}>
                 <PurchaseOrderInsightsSection record={record} items={items} />
+              </Col>
+            )}
+
+            {/* Procurement → Accounting trail (GRNs / Bills / vouchers / payment progress) */}
+            {!editMode && (
+              <Col xs={12}>
+                <PurchaseOrderAccountingPanel poId={id} companyId={activeCompanyId} />
+              </Col>
+            )}
+
+            {/* Consumption trail — what was issued out of the stock this PO delivered */}
+            {!editMode && (
+              <Col xs={12}>
+                <MaterialIssueConsumptionPanel
+                  fetchFn={purchaseOrderApi.getMaterialIssues}
+                  recordId={id}
+                  companyId={activeCompanyId}
+                  title="Material Issues (Consumption)"
+                  emptyText="No material received against this PO has been issued yet."
+                />
               </Col>
             )}
 

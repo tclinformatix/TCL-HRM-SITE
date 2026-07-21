@@ -17,19 +17,26 @@ const ApPurchaseAccountsSection = ({
           <IconifyIcon icon="solar:bill-list-broken" className="text-primary fs-20" />
           <h6 className="text-primary mb-0 fw-bold">AP & Purchase Accounts</h6>
         </div>
+        <div className="alert alert-info py-2 px-3 fs-12 mb-3" role="note">
+          <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+          Two-account GR/IR flow: <strong>GRN</strong> credits the <strong>GR-IR Clearing</strong> →
+          <strong> Vendor Bill</strong> moves it from clearing to <strong>Accounts Payable</strong> →
+          <strong> Payment</strong> debits <strong>Accounts Payable</strong>. Pick the two accounts below
+          by their <em>role</em>, not just their name.
+        </div>
       </Col>
 
       <Col md={6}>
         <Form.Group>
           <Form.Label className="text-muted fs-12 mb-1">
-            Default AP Account <span className="text-danger">*</span>
+            GR-IR Clearing (Goods Received, Not Invoiced) <span className="text-danger">*</span>
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
               options={accountOptions}
               value={formData.default_ap_account}
               onChange={(e) => onFormChange('default_ap_account', e.target.value)}
-              placeholder="Select AP Account"
+              placeholder="Select GR-IR Clearing Account"
               showIcon={false}
               required
             />
@@ -38,6 +45,9 @@ const ApPurchaseAccountsSection = ({
               {config?.default_ap_account_code ? `${config.default_ap_account_code} - ${config.default_ap_account_name}` : '—'}
             </div>
           )}
+          <Form.Text className="text-muted fs-11">
+            Credited when a GRN is approved and cleared when the Vendor Bill is posted — NOT your real Accounts Payable.
+          </Form.Text>
         </Form.Group>
       </Col>
 
@@ -88,14 +98,14 @@ const ApPurchaseAccountsSection = ({
       <Col md={6}>
         <Form.Group>
           <Form.Label className="text-muted fs-12 mb-1">
-            GRNI AP Account <span className="text-danger">*</span>
+            Accounts Payable (real AP) <span className="text-danger">*</span>
           </Form.Label>
           {isEditing ? (
             <UniversalSearchableDropdown
               options={accountOptions}
               value={formData.grni_ap_account}
               onChange={(e) => onFormChange('grni_ap_account', e.target.value)}
-              placeholder="Select GRNI AP Account"
+              placeholder="Select Accounts Payable Account"
               showIcon={false}
               required
             />
@@ -104,6 +114,9 @@ const ApPurchaseAccountsSection = ({
               {config?.grni_ap_account_code ? `${config.grni_ap_account_code} - ${config.grni_ap_account_name}` : '—'}
             </div>
           )}
+          <Form.Text className="text-muted fs-11">
+            Credited when a Vendor Bill is posted and debited when you pay the supplier — the true supplier payable.
+          </Form.Text>
         </Form.Group>
       </Col>
 

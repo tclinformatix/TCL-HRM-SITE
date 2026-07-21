@@ -6,11 +6,16 @@ import { useRouter } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import useOpt from '@/hooks/useOpt'
 import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillFilters from './components/VendorBillFilters'
 import { useVendorBillTableConfig } from './hooks/useVendorBillTableConfig'
 import VendorBillModal from './modals/VendorBillModal'
@@ -27,11 +32,21 @@ const VendorBillPage = () => {
   const [actionKey, setActionKey] = useState('')
   const createModal = useModal()
 
+  // ── Audit history ────────────────────────────────────────────────────────
+  const [historyBill, setHistoryBill] = useState(null)
+  const recordHistoryModal = useModal()
+  const modelHistoryModal = useModal()
+
+  // ── Confirm-before-submit ─────────────────────────────────────────────────
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
+
   const can = useMemo(
     () => ({
       view: uiPermissions.canView,
       create: uiPermissions.canCreate,
       update: uiPermissions.canUpdate,
+      auditView: uiPermissions.canAuditView,
+      auditViewModel: uiPermissions.canAuditViewModel,
     }),
     [uiPermissions],
   )
@@ -127,19 +142,22 @@ const VendorBillPage = () => {
     [router, company],
   )
 
-  const handleLifecycleAction = useCallback(
-    async (bill, key) => {
-      const lifecycleAction = allowedActions(bill).find((item) => item.key === key)
-      if (!lifecycleAction) return
-
-      if (lifecycleAction.needs) {
-        setSelectedAction({
-          bill,
-          ...lifecycleAction,
-        })
+  // Per-record audit trail.
+  const handleShowRecordHistory = useCallback(
+    (bill) => {
+      if (!can.auditView) {
+        showAlert('You do not have permission to view history', 'warning')
         return
       }
+      setHistoryBill(bill)
+      recordHistoryModal.show()
+    },
+    [can.auditView, recordHistoryModal, showAlert],
+  )
 
+  // Executes a lifecycle transition once any confirmation/inputs are satisfied.
+  const runLifecycleAction = useCallback(
+    async (bill, key, lifecycleAction) => {
       try {
         setActionKey(`${bill.id}:${key}`)
         if (key === 'submitApproval') await vendorBillApi.bills.submitApproval(bill.id)
@@ -154,11 +172,37 @@ const VendorBillPage = () => {
     [refreshList, showAlert],
   )
 
+  const handleLifecycleAction = useCallback(
+    async (bill, key) => {
+      const lifecycleAction = allowedActions(bill).find((item) => item.key === key)
+      if (!lifecycleAction) return
+
+      // reject / reverse need extra input → dedicated modal
+      if (lifecycleAction.needs) {
+        setSelectedAction({
+          bill,
+          ...lifecycleAction,
+        })
+        return
+      }
+
+      // submit-for-approval → confirm first (starts the signatory approval chain)
+      triggerConfirm({
+        actionName: lifecycleAction.label,
+        variant: 'primary',
+        message: `Submit bill ${bill.bill_no} for approval? This starts the signatory approval chain.`,
+        onConfirm: () => runLifecycleAction(bill, key, lifecycleAction),
+      })
+    },
+    [runLifecycleAction, triggerConfirm],
+  )
+
   const { columns, actions } = useVendorBillTableConfig({
     canUpdate: can.update,
     actionKey,
     onView: handleViewDetails,
     onLifecycleAction: handleLifecycleAction,
+    onHistory: handleShowRecordHistory,
   })
 
   return (
@@ -201,6 +245,7 @@ const VendorBillPage = () => {
             searchPlaceholder="Search by Bill No, Invoice No, Supplier, PO…"
             searchText={searchText}
             onSearchChange={setSearchText}
+            headerActions={<ModelHistoryButton show={can.auditViewModel} onClick={modelHistoryModal.show} />}
             onPageChange={(page) => patchUrl({ page: String(page) })}
             pageSize={pageSize}
             onPageSizeChange={(size) => patchUrl({
@@ -236,6 +281,27 @@ const VendorBillPage = () => {
           refreshList()
         }}
         showAlert={showAlert}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} />
+
+      {/* Per-record audit trail */}
+      <RecordHistoryModal
+        show={recordHistoryModal.open}
+        onHide={() => {
+          recordHistoryModal.hide()
+          setHistoryBill(null)
+        }}
+        fetchData={() => vendorBillApi.bills.getHistory(historyBill?.id)}
+        modelName={`Vendor Bill: ${historyBill?.bill_no || ''}`}
+      />
+
+      {/* Model-level audit trail */}
+      <HistoryViewModal
+        show={modelHistoryModal.open}
+        onHide={modelHistoryModal.hide}
+        fetchData={() => vendorBillApi.bills.getHistory()}
+        modelName="Vendor Bill"
       />
     </ModuleStateGuard>
   )

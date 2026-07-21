@@ -1,13 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
-import Button from '@/components/ui/AppButton';
 import { Alert } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import DataTablePanel from '../../shared/DataTablePanel';
+import SmartTableSection from '@/components/table/SmartTableSection';
 import AssetGLConfigModal from './AssetGLConfigModal';
 import { assetGLConfigApi } from '../../utils/moduleGLApi';
 import { toArray } from '../../shared/normalize';
 
-const AssetGLConfigPanel = ({ uiPermissions, showAlert, accounts = [], onChanged }) => {
+const AssetGLConfigPanel = ({ uiPermissions, showAlert, companyId, onChanged }) => {
     const [loading, setLoading] = useState(true);
     const [items, setItems] = useState([]);
     const [search, setSearch] = useState('');
@@ -18,9 +17,10 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, accounts = [], onChanged
     const [modalError, setModalError] = useState('');
 
     const load = async () => {
+        if (!companyId) return;
         try {
             setLoading(true);
-            const res = await assetGLConfigApi.getConfigs();
+            const res = await assetGLConfigApi.getConfigs(companyId);
             setItems(toArray(res));
         } catch (e) {
             showAlert(`Failed to load asset GL configs: ${e.message}`, 'danger');
@@ -29,7 +29,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, accounts = [], onChanged
         }
     };
 
-    useEffect(() => { load(); }, []);
+    useEffect(() => { load(); }, [companyId]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -45,7 +45,7 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, accounts = [], onChanged
     const handleSave = async (payload) => {
         try {
             setSubmitting(true); setModalError('');
-            await assetGLConfigApi.update(selected.id, payload);
+            await assetGLConfigApi.update(selected.id, payload, companyId);
             showAlert('Asset GL config updated', 'success');
             setShowModal(false);
             await load();
@@ -57,43 +57,50 @@ const AssetGLConfigPanel = ({ uiPermissions, showAlert, accounts = [], onChanged
         }
     };
 
+    const can = {
+        view: uiPermissions.canView,
+        create: uiPermissions.canCreate,
+        update: uiPermissions.canUpdate,
+        delete: uiPermissions.canDelete,
+        auditView: uiPermissions.canAuditView,
+        auditViewModel: uiPermissions.canAuditViewModel,
+    };
+
     const columns = [
-        { key: 'category_name', header: 'Asset Category', render: (r) => <span className="fw-medium">{r.category_name || r.category}</span> },
-        { key: 'asset_account_name', header: 'Asset Account', render: (r) => r.asset_account_name || '—' },
-        {
-            key: 'actions', header: 'Actions', style: { width: 90 },
-            render: (r) => (
-                uiPermissions.canUpdate && (
-                    <Button variant="soft-primary" size="sm" title="Edit GL accounts" onClick={() => openEdit(r)}>
-                        <IconifyIcon icon="solar:pen-2-broken" />
-                    </Button>
-                )
-            ),
-        },
+        { key: 'category_name', label: 'Asset Category', render: (_, r) => <span className="fw-medium">{r.category_name || r.category}</span> },
+        { key: 'asset_account_name', label: 'Asset Account', render: (_, r) => r.asset_account_name || '—' },
+    ];
+
+    const actions = [
+        { key: 'edit', title: 'Edit GL accounts', onClick: openEdit },
     ];
 
     return (
-        <div>
-            <Alert variant="info" className="m-3 mb-0 d-flex align-items-start gap-2">
+        <div className="p-3">
+            <Alert variant="info" className="mb-3 d-flex align-items-start gap-2">
                 <IconifyIcon icon="solar:info-circle-broken" className="mt-1" />
                 <div>GL account mappings per asset category. New categories are created in <strong>Asset Management</strong>; here you map their accounts.</div>
             </Alert>
-            <DataTablePanel
-                loading={loading}
-                items={filtered}
+            <SmartTableSection
+                label="Asset GL Configs"
+                titleIcon="solar:buildings-3-broken"
+                company={companyId}
+                data={filtered}
                 columns={columns}
-                search={search}
-                onSearch={setSearch}
+                actions={actions}
+                can={can}
+                tableLoading={loading}
+                searchText={search}
+                onSearchChange={setSearch}
                 searchPlaceholder="Search by category or account…"
-                emptyIcon="solar:buildings-3-broken"
-                emptyTitle="No asset GL configs"
-                emptySubtitle="Create asset categories in Asset Management, then map their GL accounts here."
-                footerNote={`Showing ${filtered.length} of ${items.length} categories`}
+                pagination={{ currentPage: 1, totalPage: 1, totalRecords: filtered.length }}
+                pageSize={filtered.length || 20}
+                emptyText="No asset GL configs. Create asset categories in Asset Management, then map their GL accounts here."
             />
             <AssetGLConfigModal
                 show={showModal}
                 config={selected}
-                accounts={accounts}
+                companyId={companyId}
                 onHide={() => setShowModal(false)}
                 onSave={handleSave}
                 submitting={submitting}

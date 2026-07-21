@@ -64,7 +64,7 @@ const ReceiptManagement = ({ uiPermissions, showAlert }) => {
   const onCompany = useCallback((value) => patchUrl({ company: value }), [patchUrl])
 
   if (initLoading) {
-    return <LoadingComponent subName="Accounting" title="Receipts (AR)" message="Loading companies…" />
+    return <LoadingComponent subName="Accounting" title="Receipts" message="Loading companies…" />
   }
 
   return (

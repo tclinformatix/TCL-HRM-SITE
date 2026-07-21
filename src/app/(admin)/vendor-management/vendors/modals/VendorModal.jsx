@@ -11,10 +11,22 @@ import { itemPathLabel } from '../utils/helper'
 import { vendorApi } from '../utils/vendorApi'
 
 const EMPTY = {
-  vendor_name: '', vendor_code: '', contact_no: '', email: '', representative: '',
-  country: '', office_address: '', is_a_foreign_supplier: false, is_active: true,
-  bank_name: '', branch_name: '', account_name: '', account_no: '', bank_routing_no: '',
-  tin_no: '', bin_no: '',
+  vendor_name: '',
+vendor_code: '',
+contact_no: '',
+email: '',
+representative: '',
+  country: '',
+office_address: '',
+is_a_foreign_supplier: false,
+is_active: true,
+  bank_name: '',
+branch_name: '',
+account_name: '',
+account_no: '',
+bank_routing_no: '',
+  tin_no: '',
+bin_no: '',
 }
 
 const Section = ({ title }) => (

@@ -46,8 +46,12 @@ const fetchByParams = (params = {}) => {
 
 const EMPTY_PAGINATION = { currentPage: 1, totalPage: 1, previousPage: null, nextPage: null, totalData: 0 }
 const EMPTY_SUMMARY = {
-  total_quantity: 0, total_amount: 0, requisition_count: 0, unit_symbol: '',
-  by_status: [], by_project_work: [],
+  total_quantity: 0,
+total_amount: 0,
+requisition_count: 0,
+unit_symbol: '',
+  by_status: [],
+by_project_work: [],
 }
 const EMPTY_FACETS = { statuses: [], project_works: [], boq_items: [], budget_items: [] }
 const PAGE_SIZE = 10

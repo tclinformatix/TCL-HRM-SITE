@@ -1,46 +1,40 @@
 import { useMemo, useCallback } from 'react';
-// import { usePagePermissions } from '@/hooks/usePermissions';
+import { usePagePermissions } from '@/hooks/usePermissions';
 import { showToast } from '@/utils/toast';
 
 /**
  * Permissions + toast helper for the Receipt Management (AR) module.
  *
- * NOTE: Permission checking is temporarily DISABLED for development (same as the
- * payment-management / cheque-management / bank-management modules). Re-enable for
- * production by restoring the usePagePermissions block below (and a <PageAccessGuard>
- * wrapper in page.jsx). Receipt approval is additionally maker-checker gated by the
- * ReceiptService itself.
+ * The action list mirrors what the API actually enforces (see ReceiptViewSet). Unlike
+ * Payment, receipt approval has no signatory-engine gate behind it — the permission
+ * check is the only thing guarding it, so the action list has to be right.
  */
 export const usePageSetup = () => {
-    // ── Production permission gating (re-enable later) ──────────────────────────
-    // const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
-    //     'receipt-management', ['view', 'create', 'update', 'delete', 'approve', 'reject', 'override', 'audit-view']
-    // );
-    // const uiPermissions = useMemo(() => ({
-    //     canView:     hasPermission('view'),
-    //     canCreate:   hasPermission('create'),
-    //     canUpdate:   hasPermission('update'),
-    //     canDelete:   hasPermission('delete'),
-    //     canApprove:  hasPermission('approve'),
-    //     canReject:   hasPermission('reject'),
-    //     canOverride: hasPermission('override'),
-    //     canAuditView: hasPermission('audit-view'),
-    //     isSuperUser,
-    // }), [hasPermission, isSuperUser]);
+    const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
+        'receipt-management',
+        [
+            'view', 'create', 'allocate', 'submit', 'approve',
+            'reject', 'post', 'cancel', 'reverse',
+        ]
+    );
 
-    // ── Dev stub: everything allowed, no permission load ───────────────────────
-    const permissionsLoading = false;
     const uiPermissions = useMemo(() => ({
-        canView: true,
-        canCreate: true,
-        canUpdate: true,
-        canDelete: true,
-        canApprove: true,
-        canReject: true,
-        canOverride: true,
-        canAuditView: true,
-        isSuperUser: true,
-    }), []);
+        canView: hasPermission('view'),
+        canCreate: hasPermission('create'),
+        canAllocate: hasPermission('allocate'),
+        canSubmit: hasPermission('submit'),
+        canApprove: hasPermission('approve'),
+        canReject: hasPermission('reject'),
+        canPost: hasPermission('post'),
+        canCancel: hasPermission('cancel'),
+        canReverse: hasPermission('reverse'),
+        // No update/delete endpoint on ReceiptViewSet; allocations are the editable part.
+        canUpdate: hasPermission('allocate'),
+        canDelete: false,
+        canOverride: false,
+        canAuditView: hasPermission('view'),
+        isSuperUser,
+    }), [hasPermission, isSuperUser]);
 
     const showAlert = useCallback((message, type = 'success') => {
         showToast(message, type);

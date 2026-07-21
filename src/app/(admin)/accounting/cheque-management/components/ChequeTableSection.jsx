@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Row, Col, Dropdown } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SmartTableSection from '@/components/table/SmartTableSection'
@@ -24,6 +25,7 @@ import { DIRECTIONS, CHEQUE_STATUSES } from '../utils/helper'
 
 const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAccounts, uiPermissions, showAlert }) => {
   const isPdc = mode === 'pdc'
+  const searchParams = useSearchParams()
 
   const [showModal, setShowModal] = useState(false)
   const [createDirection, setCreateDirection] = useState('ISSUED')
@@ -104,6 +106,16 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
       fetchCheques(companyId, pageNo, pageSize, activeFilters)
     }
   }, [companyId, pageNo, pageSize, activeFilters, fetchCheques])
+
+  // Deep link from a voucher's Related Documents chip: open the cheque's detail modal
+  // (mirrors `openDepositSlipId` on the deposit-slip tab).
+  useEffect(() => {
+    const chequeId = searchParams.get('openChequeId')
+    if (chequeId) {
+      setDetailId(chequeId)
+      patchUrl({ openChequeId: '' })
+    }
+  }, [searchParams, patchUrl])
 
   // ── Record actions setup ──────────────────────────────────────────────────
   const recordActions = useRecordActions({
@@ -322,6 +334,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
       <ChequePrintModal
         cheque={printCheque}
+        companyId={companyId}
         onHide={() => setPrintCheque(null)}
         onPrinted={() => { setPrintCheque(null); fetchData() }}
         showAlert={showAlert}
@@ -329,6 +342,7 @@ const ChequeTableSection = ({ mode = 'register', companyId, bankAccount, bankAcc
 
       <ChequeReprintModal
         cheque={reprintCheque}
+        companyId={companyId}
         onHide={() => setReprintCheque(null)}
         onReprinted={() => { setReprintCheque(null); fetchData() }}
         showAlert={showAlert}

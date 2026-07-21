@@ -1,12 +1,13 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { Col, Row, Form, Dropdown } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import { materialIssueApi } from '../utils/materialIssueApi'
 
 const MaterialIssueFilters = ({
   filters = {},
@@ -15,9 +16,6 @@ const MaterialIssueFilters = ({
   companyOptions = [],
   company = '',
   onCompanyChange = () => { },
-  projectOptions = [],
-  warehouseOptions = [],
-  requisitionOptions = [],
   statusOptions = [],
   canCreate = false,
   onCreateClick = () => { },
@@ -35,10 +33,29 @@ const MaterialIssueFilters = ({
     { value: 'false', label: 'Active (Not Reversed)' },
   ]
 
+  // Remote-loaded dropdowns hold no local options array, so the chip label cannot be
+  // looked up from one. Remember the label chosen for each filter; for a value restored
+  // from the URL we have no label yet, so the dropdown resolves it via `?id=` and reports
+  // it back through onChange's payload.
+  const [pickedLabels, setPickedLabels] = useState({})
+
+  const setFilter = useCallback((key, value, payload) => {
+    setPickedLabels((prev) => ({ ...prev, [key]: payload?.label || '' }))
+    onFilterChange(key, value)
+  }, [onFilterChange])
+
+  /** Bind a lookup to the dropdown's (search, page) contract. */
+  const remote = useCallback((fn, params) => (
+    (search, page) => fn(params, search, page)
+  ), [])
+
   const filterFieldMeta = [
-    { key: 'project', label: 'Project', options: projectOptions },
-    { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
-    { key: 'requisition', label: 'Requisition', options: requisitionOptions },
+    { key: 'project', label: 'Project', options: [] },
+    { key: 'warehouse', label: 'Warehouse', options: [] },
+    { key: 'requisition', label: 'Requisition', options: [] },
+    { key: 'purchase_order', label: 'Purchase Order', options: [] },
+    { key: 'grn', label: 'GRN', options: [] },
+    { key: 'item', label: 'Item', options: [] },
     { key: 'status', label: 'Status', options: statusOptions },
     { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
     { key: 'date_from', label: 'Date From', options: [] },
@@ -51,11 +68,14 @@ const MaterialIssueFilters = ({
       .map(({ key, label, options }) => ({
         key,
         label,
-        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+        value:
+          options.find((o) => String(o.value) === String(filters[key]))?.label
+          ?? pickedLabels[key]
+          ?? filters[key],
       }))
-  }, [filters, projectOptions, warehouseOptions, requisitionOptions, statusOptions])
+  }, [filters, statusOptions, pickedLabels])
 
-  const handleRemoveFilter = (key) => onFilterChange(key, '')
+  const handleRemoveFilter = (key) => setFilter(key, '', null)
 
   return (
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
@@ -75,29 +95,35 @@ const MaterialIssueFilters = ({
           />
         </Col>
 
-        {/* Project */}
+        {/* Project — server-searched; the list is too long to preload */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
+            key={`proj-${company}`}
             className="h-100 w-100 d-flex flex-column"
-            options={projectOptions}
+            fetchOptions={remote(materialIssueApi.lookups.projects, { company_id: company })}
             value={filters.project || ''}
+            initialLabel={pickedLabels.project}
             label="Project"
-            onChange={(e) => onFilterChange('project', e.target.value)}
-            placeholder="Select Project"
+            onChange={(e, picked) => setFilter('project', e.target.value, picked)}
+            placeholder="Search Project"
             showIcon={false}
             disabled={!company}
           />
         </Col>
 
-        {/* Warehouse */}
+        {/* Warehouse — narrowed by the selected project when there is one */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
+            key={`wh-${company}-${filters.project || ''}`}
             className="h-100 w-100 d-flex flex-column"
-            options={warehouseOptions}
+            fetchOptions={remote(materialIssueApi.lookups.warehouses, {
+              company_id: company, project: filters.project || '',
+            })}
             value={filters.warehouse || ''}
+            initialLabel={pickedLabels.warehouse}
             label="Warehouse"
-            onChange={(e) => onFilterChange('warehouse', e.target.value)}
-            placeholder="Select Warehouse"
+            onChange={(e, picked) => setFilter('warehouse', e.target.value, picked)}
+            placeholder="Search Warehouse"
             showIcon={false}
             disabled={!company}
           />
@@ -106,20 +132,79 @@ const MaterialIssueFilters = ({
         {/* Requisition */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
+            key={`req-${company}-${filters.project || ''}`}
             className="h-100 w-100 d-flex flex-column"
-            options={requisitionOptions}
+            fetchOptions={remote(materialIssueApi.lookups.requisitions, {
+              company_id: company, project: filters.project || '',
+            })}
             value={filters.requisition || ''}
+            initialLabel={pickedLabels.requisition}
             label="Requisition"
-            onChange={(e) => onFilterChange('requisition', e.target.value)}
-            placeholder="Select Requisition"
+            onChange={(e, picked) => setFilter('requisition', e.target.value, picked)}
+            placeholder="Search Requisition"
             showIcon={false}
             disabled={!company}
           />
         </Col>
       </Row>
 
+      {/* Source-document filters — answer "what came off this PO / GRN / item?" */}
       <Row className="g-2 align-items-stretch mt-1">
-        {/* Status */}
+        {/* Purchase Order */}
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            key={`po-${company}`}
+            className="h-100 w-100 d-flex flex-column"
+            fetchOptions={remote(materialIssueApi.lookups.purchaseOrders, { company_id: company })}
+            value={filters.purchase_order || ''}
+            initialLabel={pickedLabels.purchase_order}
+            label="Purchase Order"
+            onChange={(e, picked) => setFilter('purchase_order', e.target.value, picked)}
+            placeholder="Search PO"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        {/* GRN — matches issues raised against it or merely traced back to it */}
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            key={`grn-${company}-${filters.warehouse || ''}-${filters.purchase_order || ''}`}
+            className="h-100 w-100 d-flex flex-column"
+            fetchOptions={remote(materialIssueApi.lookups.grns, {
+              company_id: company,
+              warehouse: filters.warehouse || '',
+              purchase_order: filters.purchase_order || '',
+            })}
+            value={filters.grn || ''}
+            initialLabel={pickedLabels.grn}
+            label="GRN"
+            onChange={(e, picked) => setFilter('grn', e.target.value, picked)}
+            placeholder="Search GRN"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        {/* Item */}
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            key={`item-${company}-${filters.warehouse || ''}`}
+            className="h-100 w-100 d-flex flex-column"
+            fetchOptions={remote(materialIssueApi.lookups.items, {
+              company_id: company, warehouse: filters.warehouse || '',
+            })}
+            value={filters.item || ''}
+            initialLabel={pickedLabels.item}
+            label="Item"
+            onChange={(e, picked) => setFilter('item', e.target.value, picked)}
+            placeholder="Search Item"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        {/* Status — a short fixed list, so no remote search needed */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             className="h-100 w-100 d-flex flex-column"
@@ -132,9 +217,9 @@ const MaterialIssueFilters = ({
             disabled={!company}
           />
         </Col>
+      </Row>
 
-
-
+      <Row className="g-2 align-items-stretch mt-1">
         {/* Is Reversed */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
@@ -223,6 +308,21 @@ const MaterialIssueFilters = ({
                     <span className="fw-semibold text-dark fs-13">From Requisition</span>
                     <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
                       Pre-fill items from an approved requisition.
+                    </span>
+                  </div>
+                </Dropdown.Item>
+                <Dropdown.Item
+                  onClick={() => onCreateClick('from-grn')}
+                  className="rounded-2 py-2 px-3 mt-1 d-flex align-items-start gap-2 text-wrap"
+                  style={{ whiteSpace: 'normal' }}
+                >
+                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
+                    <IconifyIcon icon="solar:box-broken" className="fs-18 text-primary" />
+                  </div>
+                  <div className="d-flex flex-column text-start">
+                    <span className="fw-semibold text-dark fs-13">From GRN</span>
+                    <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
+                      Issue QC-released stock from a specific receipt.
                     </span>
                   </div>
                 </Dropdown.Item>

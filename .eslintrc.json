@@ -15,7 +15,7 @@
     "object-property-newline": [
       "error",
       {
-        "allowAllPropertiesOnSameLine": false
+        "allowAllPropertiesOnSameLine": true
       }
     ],
     "object-curly-newline": [

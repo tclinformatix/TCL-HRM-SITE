@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { Col, Row, Form, Badge } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -15,6 +16,7 @@ import { GrnLineItemsSection } from '../components/GrnLineItemsSection'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import StatusBadge from '@/components/ui/StatusBadge'
+import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 
 const GrnDetailsPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -351,6 +353,27 @@ const GrnDetailsPage = () => {
               </DetailsField>
               <DetailsField label="Payable Status" value={details?.payable_status} fontMonospace />
               <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
+              <DetailsField label="Accounting Voucher" fontMonospace>
+                {details?.journal_entry ? (
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Link
+                      href={`/accounting/voucher-details/${details.journal_entry}/?comp=${searchParams.get('company') || ''}`}
+                      className="text-primary fw-semibold font-monospace fs-13"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {details.journal_doc_no || 'View voucher'}
+                    </Link>
+                    {details?.journal_entry_status && (
+                      <Badge bg={details.journal_entry_status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
+                        {details.journal_entry_status === 'DRAFT' ? 'Draft (auto)' : details.journal_entry_status}
+                      </Badge>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-muted fs-13">—</span>
+                )}
+              </DetailsField>
               <DetailsField label="Received By" value={details?.received_by_name} fontMonospace />
               <DetailsField label="Remarks" xl={12} lg={12} sm={12} value={details?.remarks} />
               {details?.is_reversed && (
@@ -371,6 +394,17 @@ const GrnDetailsPage = () => {
               loadDetails={loadDetails}
             />
           </div>
+        </Col>
+
+        {/* Consumption trail — what was issued out of the stock this GRN brought in */}
+        <Col xs={12}>
+          <MaterialIssueConsumptionPanel
+            fetchFn={grnApi.getMaterialIssues}
+            recordId={details?.id}
+            companyId={searchParams.get('company') || ''}
+            title="Material Issues (Consumption)"
+            emptyText="No stock received on this GRN has been issued yet."
+          />
         </Col>
 
         {showSignatoryCard && (

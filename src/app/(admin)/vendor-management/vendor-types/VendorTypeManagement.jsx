@@ -83,8 +83,10 @@ const VendorTypeManagement = ({ uiPermissions }) => {
   const openEdit = useCallback((record) => {
     setEditingType(record)
     setTypeForm({
-      code: record.code, name: record.name,
-      description: record.description || '', is_active: record.is_active,
+      code: record.code,
+name: record.name,
+      description: record.description || '',
+is_active: record.is_active,
     })
     typeModal.show()
   }, [typeModal])

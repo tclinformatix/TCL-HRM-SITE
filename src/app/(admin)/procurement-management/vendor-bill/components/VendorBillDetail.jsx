@@ -1,14 +1,27 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import Button from '@/components/ui/AppButton';
 import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import { useModal } from '@/hooks/useModalView'
+import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
 import { vendorBillApi } from '../utils/vendorBillApi'
 import { fmt, STATUS_COLORS, MATCH_COLORS, allowedActions } from '../utils/helper'
+
+// Copy for the confirm dialog of no-input sensitive actions.
+const CONFIRM_COPY = {
+  submitApproval: {
+ variant: 'primary',
+message: 'Submit this bill for approval? This starts the signatory approval chain and locks the bill from edits.' 
+},
+}
 
 const Field = ({ label, children }) => (
   <Col md={3} className="mb-3">
@@ -27,6 +40,8 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
   const [busy, setBusy] = useState(false)
   const [action, setAction] = useState(null)
   const [match, setMatch] = useState(null)
+  const historyModal = useModal()
+  const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchBill = useCallback(async () => {
     try {
@@ -68,8 +83,22 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
   }
 
   const handleAction = (act) => {
-    if (act.needs) setAction({ bill, ...act })
-    else runSimpleAction(act.key)
+    if (act.needs) {
+      // reject / reverse need extra input → dedicated modal
+      setAction({
+ bill,
+...act 
+})
+    } else {
+      // submit-for-approval → confirm before it fires (previously ran immediately)
+      const copy = CONFIRM_COPY[act.key] || {}
+      triggerConfirm({
+        actionName: act.label,
+        variant: copy.variant || 'primary',
+        message: copy.message || `Are you sure you want to ${act.label.toLowerCase()} this bill?`,
+        onConfirm: () => runSimpleAction(act.key),
+      })
+    }
   }
 
   if (loading) return <LoadingComponent subName="Procurement" title="Vendor Bill" message="Loading bill…" />
@@ -92,6 +121,11 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
           <Badge bg={MATCH_COLORS[bill.match_status] || 'secondary'}>{bill.match_status_display || bill.match_status}</Badge>
         </div>
         <div className="d-flex gap-1 flex-wrap">
+          {uiPermissions.canAuditView && (
+            <Button variant="soft-secondary" size="sm" onClick={historyModal.show}>
+              <IconifyIcon icon="solar:history-broken" className="" /> History
+            </Button>
+          )}
           <Button variant="soft-info" size="sm" disabled={busy} onClick={loadMatch}>
             <IconifyIcon icon="solar:checklist-minimalistic-broken" className="" /> Run Match
           </Button>
@@ -126,7 +160,20 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
             <Field label="Supplier Invoice No">{bill.supplier_invoice_no}</Field>
             <Field label="Invoice Date">{bill.supplier_invoice_date}</Field>
             <Field label="Payment Status">{bill.payment_status_display || bill.payment_status}</Field>
-            <Field label="Posted Journal">{bill.journal_doc_no || '— (not posted)'}</Field>
+            <Field label="Posted Journal">
+              {bill.journal_entry ? (
+                <Link
+                  href={`/accounting/voucher-details/${bill.journal_entry}/?comp=${bill.company || ''}`}
+                  className="text-primary fw-semibold font-monospace fs-13"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {bill.journal_doc_no || 'View voucher'}
+                </Link>
+              ) : (
+                '— (not posted)'
+              )}
+            </Field>
             <Field label="Exchange Rate">{bill.exchange_rate}</Field>
           </Row>
         </CardBody>
@@ -251,6 +298,15 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
         onHide={() => setAction(null)}
         onDone={() => { setAction(null); fetchBill() }}
         showAlert={showAlert}
+      />
+
+      <ActionConfirmModal {...confirmModalProps} submitting={busy} />
+
+      <RecordHistoryModal
+        show={historyModal.open}
+        onHide={historyModal.hide}
+        fetchData={() => vendorBillApi.bills.getHistory(bill.id)}
+        modelName={`Vendor Bill: ${bill.bill_no}`}
       />
     </div>
   )

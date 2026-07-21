@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { Alert, Badge, Form, Row } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
@@ -23,6 +24,25 @@ const EDIT_FIELDS = [
   'coa_entity_name',
   'reference_id',
 ]
+
+/** Ensure a backend-provided frontend_route (no leading slash) is app-absolute. */
+const toHref = (route) => (route ? (route.startsWith('/') ? route : `/${route}`) : '#')
+
+/** A single clickable source-document chip. */
+const SourceDocLink = ({ doc }) => {
+  if (!doc?.frontend_route) return null
+  return (
+    <Link
+      href={toHref(doc.frontend_route)}
+      className="btn btn-soft-primary btn-sm d-inline-flex align-items-center gap-1"
+      target="_blank"
+      rel="noopener noreferrer">
+      <IconifyIcon icon="solar:link-broken" className="fs-13" />
+      <span className="fw-semibold">{doc.source_type}:</span>
+      <span className="font-monospace">{doc.source_label}</span>
+    </Link>
+  )
+}
 
 const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, formId, onSaved, showAlert }) => {
   const [formData, setFormData] = useState({})
@@ -125,9 +145,19 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
   const currencyLabel =
     currencies.find((currency) => String(currency.id) === String(formData.currency))?.code || entry.currency_code || entry.currency_name || '—'
 
+  const hasRelatedDocs = entry.source_document || (entry.related_documents?.length ?? 0) > 0
+
   return (
     <DetailsCard
       title="Voucher Overview"
+      titleTrailing={
+        entry.is_system_generated ? (
+          <Badge bg="info-subtle" text="info" className="d-inline-flex align-items-center gap-1 fs-11 fw-semibold">
+            <IconifyIcon icon="solar:cpu-bolt-broken" className="fs-12" />
+            Auto-generated{entry.system_source ? ` · from ${entry.system_source}` : ''}
+          </Badge>
+        ) : null
+      }
       isEditing={isEditing}
       editContent={
         <>
@@ -249,6 +279,16 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
           {entry.narration || '—'}
         </span>
       </DetailsField>
+      {hasRelatedDocs && (
+        <DetailsField label="Related Documents" xl={12} lg={12} sm={12}>
+          <div className="d-flex flex-wrap gap-2">
+            <SourceDocLink doc={entry.source_document} />
+            {(entry.related_documents || []).map((doc) => (
+              <SourceDocLink key={`${doc.source_model}-${doc.source_id}`} doc={doc} />
+            ))}
+          </div>
+        </DetailsField>
+      )}
     </DetailsCard>
   )
 }

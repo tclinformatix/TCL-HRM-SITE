@@ -6,8 +6,13 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { costCenterApi } from '../../utils/costCenterApi';
 
 const empty = {
-    cost_center_name: '', short_name: '', cost_center_type: '', is_active: true,
-    cost_center_location: '', cost_center_project: '', manager: '',
+    cost_center_name: '',
+short_name: '',
+cost_center_type: '',
+is_active: true,
+    cost_center_location: '',
+cost_center_project: '',
+manager: '',
 };
 
 const CostCenterModal = ({ show, mode, costCenter, types = [], companyId, onHide, onSave, submitting, error = '' }) => {

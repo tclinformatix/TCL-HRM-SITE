@@ -10,9 +10,18 @@ import { bankApi } from '../utils/bankApi'
 import { toArray, ACCOUNT_TYPE_OPTIONS } from '../utils/helper'
 
 const EMPTY = {
-  bank: '', branch: '', branch_name: '', account_number: '', account_name: '',
-  iban: '', account_type: 'current_account', currency: '',
-  address: '', city: '', zip_code: '', opening_date: '',
+  bank: '',
+branch: '',
+branch_name: '',
+account_number: '',
+account_name: '',
+  iban: '',
+account_type: 'current_account',
+currency: '',
+  address: '',
+city: '',
+zip_code: '',
+opening_date: '',
 }
 
 /**
@@ -52,11 +61,18 @@ const BankAccountModal = ({ show, mode = 'create', account, companyId, onHide, o
     setCreating(false)
     if (mode === 'edit' && account) {
       setForm({
-        bank: account.bank || '', branch: account.branch || '', branch_name: account.branch_name || '',
-        account_number: account.account_number || '', account_name: account.account_name || '',
-        iban: account.iban || '', account_type: account.account_type || 'current_account',
-        currency: account.currency || '', address: account.address || '', city: account.city || '',
-        zip_code: account.zip_code || '', opening_date: account.opening_date || '',
+        bank: account.bank || '',
+branch: account.branch || '',
+branch_name: account.branch_name || '',
+        account_number: account.account_number || '',
+account_name: account.account_name || '',
+        iban: account.iban || '',
+account_type: account.account_type || 'current_account',
+        currency: account.currency || '',
+address: account.address || '',
+city: account.city || '',
+        zip_code: account.zip_code || '',
+opening_date: account.opening_date || '',
       })
       setTagged(account.tagged_ledger_account ? { id: account.tagged_ledger_account, code: account.tagged_account_code || '', name: account.tagged_account_name || ''} : null)
     } else {

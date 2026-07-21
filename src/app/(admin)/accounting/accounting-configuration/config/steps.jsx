@@ -34,7 +34,8 @@ import SubLedgerPolicyStep from '../steps/subledger/SubLedgerPolicyStep';
 import SubsidiaryEntityStep from '../steps/subsidiary/SubsidiaryEntityStep';
 import CostCenterStep from '../steps/cost-center/CostCenterStep';
 import ModuleGLStep from '../steps/module-gl/ModuleGLStep';
-import { procurementConfigApi, treasuryConfigApi } from '../utils/moduleGLApi';
+import { treasuryConfigApi } from '../utils/moduleGLApi';
+import { procurementAccountingConfigApi } from '../../../procurement-management/procurement-accounting-config/utils/procurementAccountingConfigApi';
 import { costCenterApi } from '../utils/costCenterApi';
 
 export { toArray } from '../shared/normalize';
@@ -191,7 +192,11 @@ export const STEPS = [
                     ? { status: 'configured', summary: `${count} account(s)` }
                     : { status: 'not-started', summary: 'No accounts created' };
             }
-            const list = toArray(await accountApi.getAll(cid));
+            const res = await accountApi.getAll(cid);
+            // get-accounts (non-lazy) returns { mother_coa: [...], entity_coa: { ref: [...] } }
+            const list = Array.isArray(res)
+                ? res
+                : [...(res?.mother_coa ?? []), ...Object.values(res?.entity_coa ?? {}).flat()];
             return list.length
                 ? { status: 'configured', summary: `${list.length} account(s)` }
                 : { status: 'not-started', summary: 'No accounts created' };
@@ -334,7 +339,7 @@ export const STEPS = [
         Component: ModuleGLStep,
         getStatus: async (cid) => {
             const results = await Promise.allSettled([
-                procurementConfigApi.get(),
+                procurementAccountingConfigApi.getConfig(cid),
                 treasuryConfigApi.get(cid)
             ]);
             for (const res of results) {
@@ -345,7 +350,7 @@ export const STEPS = [
                     }
                 }
             }
-            const proc = results[0].status === 'fulfilled' && !!results[0].value?.data;
+            const proc = results[0].status === 'fulfilled' && !!results[0].value?.id;
             const treasury = results[1].status === 'fulfilled';
             const done = [proc, treasury].filter(Boolean).length;
             if (done === 0) return { status: 'not-started', summary: 'Procurement · Treasury · Assets' };

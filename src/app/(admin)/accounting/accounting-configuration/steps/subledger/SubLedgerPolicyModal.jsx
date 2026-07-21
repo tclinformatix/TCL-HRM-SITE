@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Modal, Form, Row, Col, Spinner, Alert } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AccountPicker from '@/components/form/AccountPicker';
 import { STRICTNESS_OPTIONS, SUBLEDGER_ENTITY_FLAGS } from '../../utils/subLedgerApi';
 
 const buildEmpty = () => ({
@@ -11,7 +12,7 @@ const buildEmpty = () => ({
     ...Object.fromEntries(SUBLEDGER_ENTITY_FLAGS.map((f) => [f.key, false])),
 });
 
-const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSave, submitting, error = '' }) => {
+const SubLedgerPolicyModal = ({ show, mode, policy, companyId, onHide, onSave, submitting, error = '' }) => {
     const [formData, setFormData] = useState(buildEmpty());
     const [errors, setErrors] = useState({});
 
@@ -72,20 +73,17 @@ const SubLedgerPolicyModal = ({ show, mode, policy, accounts = [], onHide, onSav
                         <Col md={7}>
                             <Form.Group className="mb-3">
                                 <Form.Label>Control Account <span className="text-danger">*</span></Form.Label>
-                                <Form.Select
+                                <AccountPicker
+                                    companyId={companyId}
                                     value={formData.account}
-                                    onChange={(e) => change('account', e.target.value)}
+                                    onChange={(id) => change('account', id)}
+                                    initialCode={mode === 'edit' ? policy?.account_code : null}
+                                    initialName={mode === 'edit' ? policy?.account_name : null}
                                     isInvalid={!!errors.account}
                                     disabled={mode === 'edit'}
-                                >
-                                    <option value="">-- Select account --</option>
-                                    {accounts.map((a) => (
-                                        <option key={a.id} value={a.id}>
-                                            {a.code ? `${a.code} — ` : ''}{a.name}
-                                        </option>
-                                    ))}
-                                </Form.Select>
-                                <Form.Control.Feedback type="invalid">{errors.account}</Form.Control.Feedback>
+                                    required
+                                />
+                                {errors.account && <div className="text-danger small mt-1">{errors.account}</div>}
                             </Form.Group>
                         </Col>
                         <Col md={5}>

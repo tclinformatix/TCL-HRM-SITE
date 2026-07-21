@@ -7,6 +7,7 @@ export const useVendorBillTableConfig = ({
   actionKey,
   onView,
   onLifecycleAction,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -110,8 +111,13 @@ export const useVendorBillTableConfig = ({
         visibleWhen: (bill) => bill.status === 'POSTED',
         onClick: (bill) => onLifecycleAction(bill, 'reverse'),
       },
+      {
+        // Per-record audit trail. Visibility handled by TableView via can.auditView.
+        key: 'history',
+        onClick: onHistory,
+      },
     ],
-    [actionKey, canUpdate, onLifecycleAction, onView],
+    [actionKey, canUpdate, onLifecycleAction, onView, onHistory],
   )
 
   return {

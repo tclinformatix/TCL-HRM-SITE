@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useCallback } from 'react'
-import { Form } from 'react-bootstrap'
+import { Form, Badge } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { formatNumber } from '@/utils/numberFormatter'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -206,6 +206,69 @@ export const useLineItemsTable = ({
             <span className="text-wrap fs-11 text-secondary">
               {Array.isArray(value) && value.length > 0 ? value.join(', ') : '—'}
             </span>
+          )
+        },
+      },
+      {
+        // Which receipt supplied the stock this line consumed, and how we know.
+        // Commingled weighted-average stock has no answer — shown as a muted dash with
+        // an explanation rather than a misleading GRN number.
+        key: 'grn_no',
+        label: 'Source Receipt',
+        align: 'start',
+        width: 190,
+        render: (value, record) => {
+          const basis = record.source_link_basis
+          const sources = Array.isArray(record.sources) ? record.sources : []
+
+          if (!value) {
+            return (
+              <span
+                className="text-muted fs-12"
+                title={
+                  basis === 'UNTRACEABLE'
+                    ? 'This item is valued at weighted average and is not batch-tracked, so stock from different receipts is commingled — the source receipt cannot be determined.'
+                    : 'Not yet determined; set when the issue is approved.'
+                }
+              >
+                —
+              </span>
+            )
+          }
+
+          const badgeVariant =
+            basis === 'EXPLICIT' ? 'success'
+              : basis === 'FIFO_LAYER' ? 'info'
+                : basis === 'BATCH' ? 'primary'
+                  : 'light'
+
+          return (
+            <div className="d-flex flex-column" style={{ minWidth: '190px' }}>
+              <span className="font-monospace text-dark fw-medium">
+                {value}
+                {record.grn_line_no ? ` · L${record.grn_line_no}` : ''}
+              </span>
+              <span className="d-flex align-items-center gap-1 mt-1">
+                <Badge bg={badgeVariant} className="fw-normal fs-10">
+                  {record.source_link_basis_display || basis}
+                </Badge>
+                {/* One line can draw on several receipts (a FIFO withdrawal spanning
+                    two GRNs); the header shows the dominant one. */}
+                {sources.length > 1 && (
+                  <span
+                    className="text-muted fs-10"
+                    title={sources
+                      .map((s) => `${s.grn_no || '—'}: ${s.quantity}`)
+                      .join('\n')}
+                  >
+                    +{sources.length - 1} more
+                  </span>
+                )}
+              </span>
+              {record.po_no && (
+                <small className="text-muted font-monospace fs-11">{record.po_no}</small>
+              )}
+            </div>
           )
         },
       },
