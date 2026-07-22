@@ -113,7 +113,7 @@ const CalendarsPage = () => {
 
   // Format dropdown options using useOpt
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  
+
   const typeOptions = useOpt(calender_type)
 
   // Config for TableColumns and RowActions
