@@ -45,6 +45,8 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
   const {
     pageNo,
     pageSize,
+    searchText,
+    setSearchText,
     patchUrl,
     activeFilters,
     handleFilterChange,
@@ -102,6 +104,8 @@ const StockLedgerTab = ({ companyId, companyOptions = [], onCompanyChange, onIte
         columns={columns}
         actions={actions}
         searchPlaceholder={searchPlaceholder}
+        searchText={searchText}
+        onSearchChange={setSearchText}
         pagination={pagination}
         tableLoading={tableLoading}
         pageSize={pageSize}
