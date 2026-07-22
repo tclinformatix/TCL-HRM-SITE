@@ -26,6 +26,7 @@ import EditRequisitionModal from './modals/EditRequisitionModal'
 import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
+import RequisitionStockTransferPanel from '@/components/views/RequisitionStockTransferPanel'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
@@ -696,6 +697,15 @@ const RequisitionDetailsPage = () => {
                 title="Material Issues (Fulfilment)"
                 emptyText="No material has been issued against this requisition yet."
                 showQuantity={false}
+              />
+            </Col>
+
+            {/* Delivery trail — stock transfers delivering against this requisition */}
+            <Col xs={12}>
+              <RequisitionStockTransferPanel
+                fetchFn={detailsApi.getStockTransfers}
+                recordId={requisition?.id}
+                companyId={requisition?.company_id || searchParams.get('company') || ''}
               />
             </Col>
 

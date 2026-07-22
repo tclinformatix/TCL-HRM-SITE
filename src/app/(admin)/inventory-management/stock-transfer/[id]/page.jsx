@@ -307,6 +307,19 @@ const StockTransferDetailsPage = () => {
                 </a>
               </DetailsField>
               <DetailsField label="Transfer Date" value={details?.transfer_date ? new Date(details.transfer_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
+              {/* Demand governance: the requisition this transfer fulfils (project stores). */}
+              <DetailsField label="Requisition">
+                {details?.requisition ? (
+                  <Link
+                    href={`/requisition-management/requisition-details/${details.requisition}?company=${details.company || searchParams.get('company') || ''}`}
+                    className="text-primary fw-semibold font-monospace fs-13"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {details.requisition_no || details.requisition}
+                  </Link>
+                ) : '—'}
+              </DetailsField>
               <DetailsField label="Transferred By" value={details?.transferred_by} />
               <DetailsField label="Transfer Value (Base)" value={details?.transfer_value_base} fontMonospace />
               {details?.journal_entry && (
@@ -355,6 +368,7 @@ const StockTransferDetailsPage = () => {
               companyId={details?.company}
               sourceWarehouseId={details?.source_warehouse}
               destinationWarehouseId={details?.destination_warehouse}
+              requisitionId={details?.requisition}
               transferId={details?.id}
               canAuditView={can.auditView}
               canAuditViewModel={can.auditViewModel}

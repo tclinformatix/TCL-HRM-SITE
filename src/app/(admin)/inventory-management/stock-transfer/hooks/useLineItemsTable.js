@@ -271,6 +271,17 @@ export const useLineItemsTable = ({
         },
       },
       {
+        key: 'requisition_line_no',
+        label: 'Requisition',
+        align: 'start',
+        width: 110,
+        render: (value, record) => (
+          record.requisition_line_no != null
+            ? <span className="badge bg-info-subtle text-info fs-11 border px-2 py-1">Req · L{record.requisition_line_no}</span>
+            : <span className="text-muted">—</span>
+        ),
+      },
+      {
         key: 'remarks',
         label: 'Remarks',
         align: 'start',

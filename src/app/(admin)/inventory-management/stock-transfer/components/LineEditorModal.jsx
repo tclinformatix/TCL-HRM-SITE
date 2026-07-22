@@ -15,6 +15,7 @@ const LineEditorModal = ({
   companyId,
   sourceWarehouseId,
   destinationWarehouseId,
+  requisitionId = '',
   lineItem = null,
   submitting = false,
 }) => {
@@ -32,20 +33,36 @@ const LineEditorModal = ({
   const [enteredUomId, setEnteredUomId] = useState('')
   const [remarks, setRemarks] = useState('')
 
-  // Fetch items, source bins, and UOMs when modal opens or sourceWarehouseId changes
+  // Fetch items, source bins, and UOMs when modal opens or sourceWarehouseId changes.
+  // For a requisition-governed transfer, the item picker is scoped to the requisition's
+  // lines (with remaining transfer qty) instead of the whole source-warehouse stock.
   useEffect(() => {
     if (!show || !companyId || !sourceWarehouseId) return
     ;(async () => {
       try {
-        const utils = await stockTransferApi.getUtils(companyId, sourceWarehouseId)
-        setItems(utils?.items || [])
+        const utils = await stockTransferApi.getUtils(companyId, sourceWarehouseId, '',
+          requisitionId ? { requisitionId } : {})
         setSourceBins(utils?.bin_location || utils?.bin_locations || utils?.bins || [])
         setUoms(utils?.uom || utils?.uoms || [])
+        if (requisitionId) {
+          const reqLines = utils?.requisition_lines || []
+          setItems(reqLines.map((l) => ({
+            id: l.requisition_line_id,           // option value = requisition line
+            item_id: l.item_id,
+            name: l.item_name,
+            sku: l.item_sku,
+            available_to_promise: l.pending_transfer,
+            base_uom_symbol: l.base_uom_symbol,
+            base_uom_id: l.base_uom_id,
+          })))
+        } else {
+          setItems(utils?.items || [])
+        }
       } catch (err) {
         showToast(err.message || 'Failed to load source options.', 'danger')
       }
     })()
-  }, [show, companyId, sourceWarehouseId])
+  }, [show, companyId, sourceWarehouseId, requisitionId])
 
   // Fetch destination bins when modal opens or destinationWarehouseId changes
   useEffect(() => {
@@ -60,15 +77,23 @@ const LineEditorModal = ({
     })()
   }, [show, companyId, destinationWarehouseId])
 
-  // Fetch batches dynamically when itemId changes
+  // Fetch batches dynamically when the selected item changes. When requisition-scoped the
+  // dropdown value is a requisition_line_id, so resolve the real item id for the lookup.
   useEffect(() => {
     if (!show || !companyId || !itemId) {
       setBatches([])
       return
     }
+    const realItemId = requisitionId
+      ? (items.find((it) => String(it.id) === String(itemId))?.item_id || '')
+      : itemId
+    if (!realItemId) {
+      setBatches([])
+      return
+    }
     ;(async () => {
       try {
-        const utils = await stockTransferApi.getUtils(companyId, '', itemId)
+        const utils = await stockTransferApi.getUtils(companyId, '', realItemId)
         const batchList = utils?.batch || utils?.batches || []
         setBatches(batchList)
         if (batchId && !batchList.some((b) => String(b.id) === String(batchId))) {
@@ -78,7 +103,7 @@ const LineEditorModal = ({
         showToast(err.message || 'Failed to load batches for the selected item.', 'danger')
       }
     })()
-  }, [show, companyId, itemId])
+  }, [show, companyId, itemId, requisitionId, items])
 
   // Reset form when modal opens or lineItem changes
   useEffect(() => {
@@ -170,7 +195,9 @@ const LineEditorModal = ({
     }
 
     const payload = {
-      item_id: itemId,
+      // Requisition-scoped: the dropdown value is the requisition_line_id, so send the real
+      // item_id from the selected row plus requisition_line_id for the backend fulfilment guard.
+      item_id: requisitionId ? (selectedItemData?.item_id || itemId) : itemId,
       quantity: qty,
       entered_quantity: qty,
       entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
@@ -179,6 +206,7 @@ const LineEditorModal = ({
       batch_id: batchId ? batchId : undefined,
       remarks: remarks.trim() || undefined,
     }
+    if (requisitionId) payload.requisition_line_id = itemId
 
     onSubmit(payload)
   }

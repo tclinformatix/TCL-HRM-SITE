@@ -53,6 +53,12 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  // Stock transfers delivering against this requisition (gated by requisition-list:view).
+  getStockTransfers: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/stock-transfers/`, {
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   updateRequisition: (id, data) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/update-requisition/`, {
       method: 'PATCH',
