@@ -124,16 +124,18 @@ const CreateBoqItemModal = ({
         },
     }), []);
 
+    const depConfig = useMemo(() => ({
+        company: { value: companyId, queryParamKey: 'company_id' },
+        project: { ...dropdownFields.project, value: formData.project_code },
+        boq_header: { ...dropdownFields.boq_header, value: formData.boq_header },
+        work_type: { ...dropdownFields.work_type, value: formData.work_type },
+        work_breakdown: { ...dropdownFields.work_breakdown, value: formData.work_breakdown },
+        uom: { ...dropdownFields.uom, value: formData.unit },
+    }), [companyId, dropdownFields, formData.project_code, formData.boq_header, formData.work_type, formData.work_breakdown, formData.unit]);
+
     const { fields, fetchers } = useDependencyDropdowns(
         boqLineItemApi.getUtils,
-        {
-            company: { value: companyId, queryParamKey: 'company_id' },
-            project: { ...dropdownFields.project, value: formData.project_code },
-            boq_header: { ...dropdownFields.boq_header, value: formData.boq_header },
-            work_type: { ...dropdownFields.work_type, value: formData.work_type },
-            work_breakdown: { ...dropdownFields.work_breakdown, value: formData.work_breakdown },
-            uom: { ...dropdownFields.uom, value: formData.unit },
-        },
+        depConfig,
         {
             autoFetch: show,
             syncUrl: false,

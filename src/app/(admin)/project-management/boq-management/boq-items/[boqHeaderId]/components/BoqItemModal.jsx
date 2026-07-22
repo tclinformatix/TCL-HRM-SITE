@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Form, Alert, Row, Col } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import AppButton from '@/components/ui/AppButton'
@@ -8,13 +8,12 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
-import useOpt from '@/hooks/useOpt'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { boqLineItemApi } from '../../utils/boqItemApi'
 import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi'
 import { workTypeApi } from '@/app/(admin)/project-management/work-type/utils/workTypeApi'
 import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi'
 
-// ─────────────────────────────────────────────────────────────────────────────
 const BoqItemModal = ({
   show,
   mode, // 'create' | 'edit'
@@ -22,11 +21,9 @@ const BoqItemModal = ({
   onHide,
   onSave,
   submitting,
-  submittingAction, // 'save' | 'saveAndNew' | null — which button triggered the current save
-  resetToken, // bumped by parent after a successful "Save and Add Another" to reset the form
+  submittingAction, // 'save' | 'saveAndNew' | null
+  resetToken,
   error,
-  units = [],
-  workTypes = [],
   companyId,
   project,
   projectWork,
@@ -35,7 +32,7 @@ const BoqItemModal = ({
   canCreateUnit = false,
   onRefreshUtils,
 }) => {
-  const projectCode = project?.project_code
+  const projectCode = project?.project_code || ''
 
   const EMPTY = {
     work_type: '',
@@ -51,11 +48,7 @@ const BoqItemModal = ({
   const [formData, setFormData] = useState(EMPTY)
   const [pendingAddNew, setPendingAddNew] = useState(false)
 
-  // ── Work breakdown list — scoped to the selected work type ────────────────
-  const [workBreakdownList, setWorkBreakdownList] = useState([])
-  const [wbListLoading, setWbListLoading] = useState(false)
-
-  // ── Inline WT create state (top-level, next to Work Type) ─────────────────
+  // ── Inline WT create state ─────────────────────────────────────────────────
   const [showWtCreate, setShowWtCreate] = useState(false)
   const [wtCreateName, setWtCreateName] = useState('')
   const [wtCreateError, setWtCreateError] = useState('')
@@ -67,30 +60,61 @@ const BoqItemModal = ({
   const [wbCreateError, setWbCreateError] = useState('')
   const [wbCreating, setWbCreating] = useState(false)
 
-  // ── Fetch work breakdown options whenever the selected work type changes ──
-  const fetchWorkBreakdownList = useCallback(async (workTypeId) => {
-    if (!companyId || !projectCode) {
-      setWorkBreakdownList([])
-      return
-    }
-    setWbListLoading(true)
-    try {
-      const params = { companyId, projectCode }
-      if (workTypeId) params.workTypeId = workTypeId
-      const data = await boqLineItemApi.getUtils(params)
-      setWorkBreakdownList(data.work_breakdown || [])
-    } catch (err) {
-      setWorkBreakdownList([])
-    } finally {
-      setWbListLoading(false)
-    }
-  }, [companyId, projectCode])
+  // ── Cascading Dropdown Schema ──────────────────────────────────────────────
+  const dropdownFields = useMemo(() => ({
+    work_type: {
+      dependsOn: 'company',
+      optionalDependsOn: 'project',
+      apiKey: 'work_type',
+      queryParamKey: 'work_type_id',
+      responseKey: 'work_type',
+      valueKey: 'id',
+      labelKey: 'work_type',
+      label: 'Work Type',
+    },
+    work_breakdown: {
+      dependsOn: 'project',
+      optionalDependsOn: 'work_type',
+      apiKey: 'work_breakdown',
+      queryParamKey: 'work_breakdown_id',
+      responseKey: 'work_breakdown',
+      valueKey: 'id',
+      labelKey: (wb) => `${wb.name} (${wb.code})`,
+      label: 'Work Breakdown',
+    },
+    uom: {
+      dependsOn: 'company',
+      apiKey: 'uom',
+      queryParamKey: 'uom_id',
+      responseKey: 'uom',
+      valueKey: 'id',
+      labelKey: (u) => `${u.name} (${u.symbol})`,
+      label: 'UOM',
+    },
+  }), [])
 
-  useEffect(() => {
-    fetchWorkBreakdownList(formData.work_type)
-  }, [formData.work_type, fetchWorkBreakdownList])
+  const depConfig = useMemo(() => ({
+    company: { value: companyId, queryParamKey: 'company_id' },
+    project: { value: projectCode, queryParamKey: 'project_code' },
+    work_type: { ...dropdownFields.work_type, value: formData.work_type },
+    work_breakdown: { ...dropdownFields.work_breakdown, value: formData.work_breakdown },
+    uom: { ...dropdownFields.uom, value: formData.unit },
+  }), [companyId, projectCode, dropdownFields, formData.work_type, formData.work_breakdown, formData.unit])
 
-  // ── Seed on open ──────────────────────────────────────────────────────────
+  const { fields, fetchers } = useDependencyDropdowns(
+    boqLineItemApi.getUtils,
+    depConfig,
+    {
+      autoFetch: show,
+      syncUrl: false,
+    }
+  )
+
+  const workTypeField = fields.find((f) => f.queryParamKey === 'work_type_id')
+  const workBreakdownField = fields.find((f) => f.queryParamKey === 'work_breakdown_id')
+  const uomField = fields.find((f) => f.queryParamKey === 'uom_id')
+
+  // Seed on open
   useEffect(() => {
     if (!show) {
       setShowWtCreate(false)
@@ -120,17 +144,17 @@ const BoqItemModal = ({
     }
   }, [show, mode, item]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Resolve the work type for an edited item once workTypes is available ──
-  // (the item's work_breakdown only carries the work type's name, not its id)
+  // Resolve the work type for an edited item once workTypeField options are loaded
   useEffect(() => {
     if (!show || mode !== 'edit' || !item || formData.work_type) return
     const wtName = item.work_breakdown?.work_type
     if (!wtName) return
-    const match = workTypes.find((wt) => wt.work_type === wtName)
-    if (match) set('work_type', String(match.id))
-  }, [show, mode, item, workTypes]) // eslint-disable-line react-hooks/exhaustive-deps
+    const opts = workTypeField?.options || []
+    const match = opts.find((wt) => wt.label === wtName || wt.work_type === wtName)
+    if (match) set('work_type', String(match.value || match.id))
+  }, [show, mode, item, workTypeField?.options]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Reset form after "Save and Add Another" ─────────────────────────────────
+  // Reset form after "Save and Add Another"
   useEffect(() => {
     if (!show || mode !== 'create' || !resetToken) return
     setFormData(EMPTY)
@@ -151,34 +175,36 @@ const BoqItemModal = ({
   const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0))
   const estimatedCostText = formatCeil3Decimals(estimatedCost)
 
-  // ── Disable flags ─────────────────────────────────────────────────────────
   const mainFormDisabled = showWtCreate || showWbCreate || submitting
 
-  // ── Handlers ─────────────────────────────────────────────────────────────
   const handleSubmit = (e) => {
-    e.preventDefault()
-    onSave({
-      work_breakdown: formData.work_breakdown ? Number(formData.work_breakdown) : null,
-      item_name: formData.item_name.trim(),
-      description: formData.description.trim(),
-      unit: formData.unit,
-      quantity: ceilTo3Decimals(formData.quantity),
-      rate: ceilTo3Decimals(formData.rate),
-      estimated_cost: estimatedCost,
-      reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
-    }, { addNew: pendingAddNew })
+    if (e && typeof e.preventDefault === 'function') e.preventDefault()
+    onSave(
+      {
+        work_breakdown: formData.work_breakdown ? Number(formData.work_breakdown) : null,
+        item_name: formData.item_name.trim(),
+        description: formData.description.trim(),
+        unit: formData.unit,
+        quantity: ceilTo3Decimals(formData.quantity),
+        rate: ceilTo3Decimals(formData.rate),
+        estimated_cost: estimatedCost,
+        reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
+      },
+      { addNew: pendingAddNew }
+    )
   }
 
   const handleWtCreate = async () => {
     setWtCreating(true); setWtCreateError('')
     try {
       const created = await workTypeApi.create({ company: companyId, project: projectCode, work_type: wtCreateName.trim() })
-      await onRefreshUtils()
+      if (fetchers.work_type) await fetchers.work_type()
       const rec = created?.data ?? created
       const newId = String(rec?.pk ?? rec?.id ?? rec?.work_type_id ?? rec?.work_type?.id ?? '')
       if (newId) handleWorkTypeChange(newId)
       setShowWtCreate(false)
       setWtCreateName('')
+      onRefreshUtils?.()
     } catch (err) {
       setWtCreateError(err.message || 'Failed to create work type.')
     } finally {
@@ -189,13 +215,16 @@ const BoqItemModal = ({
   const handleWbCreate = async () => {
     setWbCreating(true); setWbCreateError('')
     try {
-      const created = await workBreakdownApi.create({ work_type: Number(formData.work_type), name: wbCreateName.trim() })
-      await fetchWorkBreakdownList(formData.work_type)
+      const payload = { name: wbCreateName.trim() }
+      if (formData.work_type) payload.work_type = Number(formData.work_type)
+      const created = await workBreakdownApi.create(payload)
+      if (fetchers.work_breakdown) await fetchers.work_breakdown()
       const rec = created?.data ?? created
       const newId = String(rec?.pk ?? rec?.id ?? rec?.work_breakdown_id ?? rec?.work_breakdown?.id ?? '')
       if (newId) set('work_breakdown', newId)
       setShowWbCreate(false)
       setWbCreateName('')
+      onRefreshUtils?.()
     } catch (err) {
       setWbCreateError(err.message || 'Failed to create work breakdown.')
     } finally {
@@ -203,12 +232,14 @@ const BoqItemModal = ({
     }
   }
 
-  // Inline unit create: parent creates + refreshes utils, returns the pk to select
   const handleUnitCreate = async ({ name, symbol }) => {
     const created = await uomApi.create({ company: companyId, name, symbol })
-    await onRefreshUtils()
+    if (fetchers.uom) await fetchers.uom()
     const rec = created?.data ?? created
-    return String(rec.pk ?? rec.id)
+    const newId = String(rec.pk ?? rec.id)
+    set('unit', newId)
+    onRefreshUtils?.()
+    return newId
   }
 
   useEffect(() => {
@@ -220,13 +251,11 @@ const BoqItemModal = ({
   const subTitle = (project ? `Project: ${project.project_name} (${project.project_code})` : '') + (projectWork ? ` — Work: ${projectWork.project_work_name} (${projectWork.project_work_id})` : '')
   const icon = isEdit ? 'solar:pen-2-broken' : 'solar:add-circle-broken'
 
-  const workBreakdownOptions = useOpt(workBreakdownList, 'pk', (wb) => `${wb.name} (${wb.code})`)
-  const unitOptions = useOpt(units, 'pk', (u) => `${u.name} (${u.symbol})`)
-  const workTypeOptions = useOpt(workTypes, 'id', (wt) => wt.work_type)
-
-  const workBreakdownPlaceholder = wbListLoading
-    ? 'Loading…'
-    : 'Select Work Breakdown'
+  const workBreakdownPlaceholder = !projectCode
+    ? 'Select a project first'
+    : workBreakdownField?.disabled
+      ? 'Loading…'
+      : 'Select Work Breakdown'
 
   const modalTitle = (
     <div className="d-flex flex-column align-items-start">
@@ -238,7 +267,6 @@ const BoqItemModal = ({
     </div>
   )
 
-  // ─────────────────────────────────────────────────────────────────────────
   return (
     <AppModal
       show={show}
@@ -276,18 +304,21 @@ const BoqItemModal = ({
           {/* Work Type */}
           <Col lg={6} md={12}>
             <Form.Group>
-              <Form.Label>
-                Work Type
-              </Form.Label>
+              <Form.Label>Work Type</Form.Label>
               <div className="d-flex gap-2 align-items-start">
                 <div className="flex-grow-1">
                   <UniversalSearchableDropdown
-                    options={workTypeOptions}
+                    options={workTypeField?.options || []}
+                    fetchOptions={workTypeField?.fetchOptions}
                     value={formData.work_type}
                     onChange={(e) => handleWorkTypeChange(e.target.value)}
                     placeholder="Select Work Type"
                     showIcon={false}
-                    disabled={mainFormDisabled}
+                    disabled={mainFormDisabled || workTypeField?.disabled}
+                    valueKey="value"
+                    labelKey="label"
+                    hasMore={workTypeField?.hasMore}
+                    nextUrl={workTypeField?.nextUrl}
                   />
                 </div>
                 {canCreateWorkType && !showWtCreate && (
@@ -372,13 +403,18 @@ const BoqItemModal = ({
               <div className="d-flex gap-2 align-items-start">
                 <div className="flex-grow-1">
                   <UniversalSearchableDropdown
-                    options={workBreakdownOptions}
+                    options={workBreakdownField?.options || []}
+                    fetchOptions={workBreakdownField?.fetchOptions}
                     value={formData.work_breakdown}
                     onChange={(e) => set('work_breakdown', e.target.value)}
                     placeholder={workBreakdownPlaceholder}
                     required
                     showIcon={false}
-                    disabled={mainFormDisabled || wbListLoading}
+                    disabled={mainFormDisabled || !projectCode || workBreakdownField?.disabled}
+                    valueKey="value"
+                    labelKey="label"
+                    hasMore={workBreakdownField?.hasMore}
+                    nextUrl={workBreakdownField?.nextUrl}
                   />
                 </div>
                 {canCreateWorkBreakdown && !showWbCreate && (
@@ -390,8 +426,8 @@ const BoqItemModal = ({
                       setShowWbCreate(true)
                       setWbCreateError('')
                     }}
-                    disabled={submitting || !formData.work_type}
-                    title={!formData.work_type ? 'Select a work type first' : 'Create new work breakdown'}
+                    disabled={submitting || !projectCode}
+                    title={!projectCode ? 'Select a project first' : 'Create new work breakdown'}
                     type="button"
                   >
                     <IconifyIcon icon="solar:add-circle-broken" />
@@ -462,21 +498,31 @@ const BoqItemModal = ({
               </Form.Label>
               {canCreateUnit ? (
                 <CreatableSearchSelect
-                  options={unitOptions}
+                  options={uomField?.options || []}
+                  fetchOptions={uomField?.fetchOptions}
                   value={formData.unit}
                   onChange={(e) => set('unit', e.target.value)}
                   onCreate={handleUnitCreate}
                   placeholder="Select Unit"
-                  disabled={mainFormDisabled}
+                  disabled={mainFormDisabled || uomField?.disabled}
+                  valueKey="value"
+                  labelKey="label"
+                  hasMore={uomField?.hasMore}
+                  nextUrl={uomField?.nextUrl}
                 />
               ) : (
                 <UniversalSearchableDropdown
-                  options={unitOptions}
+                  options={uomField?.options || []}
+                  fetchOptions={uomField?.fetchOptions}
                   value={formData.unit}
                   onChange={(e) => set('unit', e.target.value)}
                   placeholder="Select Unit"
                   showIcon={false}
-                  disabled={mainFormDisabled}
+                  disabled={mainFormDisabled || uomField?.disabled}
+                  valueKey="value"
+                  labelKey="label"
+                  hasMore={uomField?.hasMore}
+                  nextUrl={uomField?.nextUrl}
                 />
               )}
             </Form.Group>
@@ -564,6 +610,7 @@ const BoqItemModal = ({
             </Form.Group>
           </Col>
         </Row>
+
         <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
           <AppButton
             variant="secondary"

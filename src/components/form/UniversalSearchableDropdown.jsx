@@ -139,19 +139,23 @@ const UniversalSearchableDropdown = ({
     }
   }, [fetchOptions, valueKey, localNextUrl])
 
+  const hasLoadedRef = useRef(false)
+
   // Trigger initial load when dropdown is opened
   useEffect(() => {
     if (isOpen && fetchOptions) {
-      if (mappedOptions.length > 0 && localOptions.length === 0) {
+      if (mappedOptions.length > 0) {
         setLocalOptions(mappedOptions)
         setLocalHasMore(hasMore)
         setLocalNextUrl(nextUrl)
         setLocalPage(1)
-      } else if (localOptions.length === 0) {
+        hasLoadedRef.current = true
+      } else if (!hasLoadedRef.current && !localLoading) {
+        hasLoadedRef.current = true
         loadData('', 1)
       }
     }
-  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore, nextUrl])
+  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl, localLoading])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -161,6 +165,7 @@ const UniversalSearchableDropdown = ({
       setLocalHasMore(false)
       setLocalNextUrl(null)
       setSearchTerm('')
+      hasLoadedRef.current = false
     }
   }, [isOpen, fetchOptions])
 

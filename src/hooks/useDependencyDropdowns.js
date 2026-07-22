@@ -116,22 +116,34 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     }, [searchParams, defaultPageSize, syncUrl]);
 
     // Track active field values derived either from config override or URL params
+    const prevValuesRef = useRef({});
     const depValues = useMemo(() => {
         const values = {};
         Object.keys(config).forEach((key) => {
             const fieldConf = config[key];
-            if (fieldConf.value !== undefined) {
+            if (fieldConf && fieldConf.value !== undefined) {
                 values[key] = fieldConf.value;
-            } else if (syncUrl && fieldConf.queryParamKey) {
+            } else if (syncUrl && fieldConf?.queryParamKey) {
                 values[key] = searchParams.get(fieldConf.queryParamKey) || '';
             } else {
                 values[key] = '';
             }
         });
+
+        const prev = prevValuesRef.current;
+        const keys = Object.keys(values);
+        const isSame = keys.length === Object.keys(prev).length && keys.every((k) => values[k] === prev[k]);
+
+        if (isSame) {
+            return prev;
+        }
         return values;
     }, [config, searchParams, syncUrl]);
 
-    const prevValuesRef = useRef({});
+    const depValuesRef = useRef(depValues);
+    useEffect(() => {
+        depValuesRef.current = depValues;
+    }, [depValues]);
 
     const addOptionalParams = useCallback((fieldKey, paramsObj) => {
         const fieldConf = configRef.current[fieldKey];
@@ -141,13 +153,13 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 : [fieldConf.optionalDependsOn];
             optionals.forEach((optKey) => {
                 const parentConf = configRef.current[optKey];
-                const parentVal = depValues[optKey];
+                const parentVal = depValuesRef.current[optKey];
                 if (parentConf && parentConf.queryParamKey && parentVal) {
                     paramsObj[parentConf.queryParamKey] = parentVal;
                 }
             });
         }
-    }, [depValues]);
+    }, []);
 
     useEffect(() => {
         const prevValues = prevValuesRef.current;
@@ -366,9 +378,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         prevValuesRef.current = depValues;
     }, [depValues, apiFn]);
 
+    const configKeysStr = Object.keys(config).join(',');
     const fetchers = useMemo(() => {
         const resultFetchers = {};
-        const keys = Object.keys(config);
+        const keys = configKeysStr ? configKeysStr.split(',') : [];
 
         keys.forEach((key) => {
             resultFetchers[key] = async (search = '', page = 1, nextUrl = null) => {
@@ -426,7 +439,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
                 if (fieldConf.dependsOn) {
                     const parentConf = configRef.current[fieldConf.dependsOn];
-                    const parentVal = depValues[fieldConf.dependsOn];
+                    const parentVal = depValuesRef.current[fieldConf.dependsOn];
                     if (!parentConf || !parentVal) {
                         return {
                             results: [],
@@ -444,7 +457,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     while (currentKey) {
                         const parentConf = configRef.current[currentKey];
                         if (parentConf) {
-                            const parentVal = depValues[currentKey];
+                            const parentVal = depValuesRef.current[currentKey];
                             if (parentConf.queryParamKey && parentVal) {
                                 params[parentConf.queryParamKey] = parentVal;
                             }
@@ -521,7 +534,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         });
 
         return resultFetchers;
-    }, [config, apiFn, depValues]);
+    }, [configKeysStr, apiFn, addOptionalParams]);
 
     // Compile active filters for API consumption
     const activeFilters = useMemo(() => {
