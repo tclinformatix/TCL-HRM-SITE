@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useCallback } from 'react'
+import Link from 'next/link'
 import { Form } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { formatNumber } from '@/utils/numberFormatter'
@@ -232,6 +233,42 @@ export const useLineItemsTable = ({
             {formatAmount(value)}
           </span>
         ),
+      },
+      {
+        key: 'grn_no',
+        label: 'Source GRN',
+        align: 'start',
+        width: 150,
+        render: (value, record) => {
+          // Receipt provenance derived at approval. Blank for commingled weighted-average
+          // stock (untraceable by design) — never a guessed GRN.
+          if (!record.grn_no) return <span className="text-muted">—</span>
+          const basis = record.source_link_basis
+          const basisLabel = basis === 'FIFO_LAYER' ? 'Exact' : basis === 'BATCH' ? 'Batch' : null
+          const grnLabel = (
+            <span className="font-monospace fw-semibold fs-12">{record.grn_no}</span>
+          )
+          return (
+            <div className="d-flex flex-column">
+              {record.grn_id ? (
+                <Link
+                  href={`/inventory-management/manage-meterials-received/${record.grn_id}`}
+                  className="text-primary fw-semibold font-monospace fs-12"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {record.grn_no}
+                </Link>
+              ) : grnLabel}
+              {basisLabel && (
+                <span className="badge bg-light text-secondary fs-10 fw-normal align-self-start">
+                  {basisLabel}
+                </span>
+              )}
+            </div>
+          )
+        },
       },
       {
         key: 'remarks',

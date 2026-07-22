@@ -120,6 +120,20 @@ const LineEditorModal = ({
     return Number(selectedItemData.available_to_promise || 0)
   }, [selectedItemData, hasAtpData])
 
+  // Live projection: how much stays in the source warehouse after this transfer.
+  const remainingAfter = useMemo(() => {
+    if (!hasAtpData) return null
+    return atpLimit - (Number(quantity) || 0)
+  }, [hasAtpData, atpLimit, quantity])
+
+  // Auto-fill the entered UoM to the item's base (ledger) UoM — a transfer moves stock in
+  // the base unit. Only in add mode; on edit the line's captured UoM is preserved.
+  useEffect(() => {
+    if (!lineItem && selectedItemData?.base_uom_id) {
+      setEnteredUomId(String(selectedItemData.base_uom_id))
+    }
+  }, [selectedItemData, lineItem])
+
   // Map options
   const itemOptions = useOpt(items, 'id', (item) => {
     const itemName = item.name || item.item_name || ''
@@ -194,12 +208,21 @@ const LineEditorModal = ({
 
             {selectedItemData && hasAtpData && (
               <Col xs={12}>
-                <div className="bg-light p-2 rounded small text-dark d-flex justify-content-between align-items-center">
-                  <span>Available to Promise (ATP):</span>
-                  <strong className="font-monospace text-primary">
-                    {selectedItemData.available_to_promise || '0.000'}{' '}
-                    {selectedItemData.base_uom_symbol || ''}
-                  </strong>
+                <div className="bg-light p-2 rounded small text-dark">
+                  <div className="d-flex justify-content-between align-items-center">
+                    <span>Available in source:</span>
+                    <strong className="font-monospace text-primary">
+                      {selectedItemData.available_to_promise || '0.000'}{' '}
+                      {selectedItemData.base_uom_symbol || ''}
+                    </strong>
+                  </div>
+                  <div className="d-flex justify-content-between align-items-center mt-1">
+                    <span>Remaining after transfer:</span>
+                    <strong className={`font-monospace ${remainingAfter < 0 ? 'text-danger' : 'text-dark'}`}>
+                      {(remainingAfter ?? 0).toFixed(3)}{' '}
+                      {selectedItemData.base_uom_symbol || ''}
+                    </strong>
+                  </div>
                 </div>
               </Col>
             )}
