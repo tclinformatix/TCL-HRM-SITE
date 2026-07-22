@@ -58,7 +58,7 @@ const MaterialIssueConsumptionPanel = ({
     <Card className="border">
       <Card.Header className="d-flex align-items-center justify-content-between py-2 border-bottom">
         <span className="fw-medium fs-14 d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:outgoing-mail-broken" className="fs-18 text-primary" />
+          <IconifyIcon icon="solar:box-minimalistic-broken" className="fs-18 text-primary" />
           {title}
         </span>
         {rows.length > 0 && (
