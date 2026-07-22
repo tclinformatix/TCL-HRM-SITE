@@ -52,12 +52,12 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
   ]
 
   return (
-    <section className='border-top border-primary-subtle pt-3'>
-      <h6 className="mb-3 d-flex align-items-center gap-2 fs-14">
+    <Card className='border'>
+      <h6 className="mb-3 d-flex align-items-center gap-2 fs-14 border-bottom px-3 py-2">
         <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-18" />
         Financial Summary
       </h6>
-      <Row className="g-5 align-items-stretch">
+      <Row className="g-5 align-items-stretch px-3 pb-2">
           <Col md={12} lg={6}>
             <PoStatStrip className="mb-3">
               <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of line gross amounts" />
@@ -107,7 +107,7 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
             </div>
           </Col>
         </Row>
-    </section>
+    </Card>
   )
 }
 

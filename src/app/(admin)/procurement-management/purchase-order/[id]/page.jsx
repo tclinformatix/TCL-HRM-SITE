@@ -14,8 +14,6 @@ import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
 import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
-import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
-import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import PurchaseOrderTermsModal from '../components/PurchaseOrderTermsModal'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
@@ -666,7 +664,7 @@ const PurchaseOrderDetailsPage = () => {
                 </DetailsField>
 
                 <Col xs={12}>
-                  <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1">
+                  <div className="d-flex flex-column align-items-start gap-2">
                     <AppButton
                       variant="link"
                       size="sm"
@@ -692,7 +690,10 @@ const PurchaseOrderDetailsPage = () => {
                     open={analyticsOpen}
                     record={record}
                     items={items}
+                    poId={id}
+                    companyId={activeCompanyId}
                     showFulfillment={!isEditable}
+                    showOperationalPanels={!editMode}
                   />
                 </Col>
               </DetailsCard>
@@ -732,56 +733,7 @@ const PurchaseOrderDetailsPage = () => {
               />
             )}
 
-            {/* Fulfillment — only meaningful once the PO is live with a vendor */}
-            {!editMode && !isEditable && items.length > 0 && (
-              <Col xs={12}>
-                <PurchaseOrderFulfillmentCard items={items} />
-              </Col>
-            )}
 
-            {/* Budget variance & price intelligence */}
-            {!editMode && (
-              <Col xs={12}>
-                <PurchaseOrderInsightsSection record={record} items={items} />
-              </Col>
-            )}
-
-            {/* Procurement → Accounting trail (GRNs / Bills / vouchers / payment progress) */}
-            {!editMode && (
-              <Col xs={12}>
-                <PurchaseOrderAccountingPanel poId={id} companyId={activeCompanyId} />
-              </Col>
-            )}
-
-            {/* Consumption trail — what was issued out of the stock this PO delivered */}
-            {!editMode && (
-              <Col xs={12}>
-                <MaterialIssueConsumptionPanel
-                  fetchFn={purchaseOrderApi.getMaterialIssues}
-                  recordId={id}
-                  companyId={activeCompanyId}
-                  title="Material Issues (Consumption)"
-                  emptyText="No material received against this PO has been issued yet."
-                />
-              </Col>
-            )}
-
-            {/* Terms & Conditions — last content card, above the signatories */}
-            <Col xs={12}>
-              <PurchaseOrderTermsCard
-                record={record}
-                isEditing={editMode}
-                submitting={submitting}
-                companyId={activeCompanyId}
-                termsOptions={termsOptions}
-                termsTemplatesList={termsTemplatesList}
-                editTermsId={editTermsId}
-                setEditTermsId={setEditTermsId}
-                editTermsText={editTermsText}
-                setEditTermsText={setEditTermsText}
-                onTemplateCreated={loadUtils}
-              />
-            </Col>
 
             {hasSignatories && (
               <Col xs={12}>

@@ -53,13 +53,13 @@ const PurchaseOrderFulfillmentCard = ({ items = [] }) => {
   const billedPct = pct(totalBilled, totalOrdered)
 
   return (
-    <section className='border-top border-primary-subtle pt-3 mt-2'>
-      <h6 className="mb-3 d-flex align-items-center gap-2">
+    <Card className='border'>
+      <h6 className="mb-3 d-flex align-items-center gap-2 fs-14 border-bottom px-3 py-2">
         <IconifyIcon icon="solar:clipboard-check-broken" className="text-primary fs-18" />
         Fulfillment Progress
       </h6>
 
-      <Row className="g-3 mb-3">
+      <Row className="g-3 px-3 mb-3">
         <Col md={6}>
           <div className="d-flex justify-content-between align-items-baseline mb-1">
             <span className="text-muted fs-12">Received</span>
@@ -82,7 +82,7 @@ const PurchaseOrderFulfillmentCard = ({ items = [] }) => {
         </Col>
       </Row>
 
-      <div className="table-responsive">
+      <div className="table-responsive px-3 pb-3">
         <Table size="sm" hover className="mb-0 fs-13 align-middle">
           <thead className="bg-light-subtle">
             <tr className="text-muted">
@@ -124,7 +124,7 @@ const PurchaseOrderFulfillmentCard = ({ items = [] }) => {
           </tbody>
         </Table>
       </div>
-    </section>
+    </Card>
   )
 }
 
