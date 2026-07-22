@@ -454,6 +454,7 @@ const MaterialIssueDetailsPage = () => {
               companyId={details?.company}
               projectCode={details?.project}
               requisitionId={details?.requisition}
+              sourceGrnId={details?.source_grn}
               warehouseId={details?.warehouse}
               issueId={details?.id}
               canAuditView={can.auditView}
