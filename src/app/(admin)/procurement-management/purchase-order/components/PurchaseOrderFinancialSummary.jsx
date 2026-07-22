@@ -5,6 +5,7 @@ import { Card, CardBody, Col, Row, Table } from 'react-bootstrap'
 
 import { formatAmount } from '@/utils/numberFormatter'
 import { PoStat, PoStatStrip } from './PoStat'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const num = (value) => {
   const n = Number(value)
@@ -51,9 +52,12 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
   ]
 
   return (
-    <Card>
-      <CardBody className="p-3">
-        <Row className="g-5 align-items-stretch">
+    <section className='border-top border-primary-subtle pt-3'>
+      <h6 className="mb-3 d-flex align-items-center gap-2 fs-14">
+        <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-18" />
+        Financial Summary
+      </h6>
+      <Row className="g-5 align-items-stretch">
           <Col md={12} lg={6}>
             <PoStatStrip className="mb-3">
               <PoStat label="Subtotal" value={money(subtotal)} sub="Sum of line gross amounts" />
@@ -103,9 +107,7 @@ const PurchaseOrderFinancialSummary = ({ record }) => {
             </div>
           </Col>
         </Row>
-        
-      </CardBody>
-    </Card>
+    </section>
   )
 }
 

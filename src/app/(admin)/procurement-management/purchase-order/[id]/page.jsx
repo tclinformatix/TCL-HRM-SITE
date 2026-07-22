@@ -13,10 +13,9 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
-import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
-import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
-import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
+import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
+import PurchaseOrderTermsModal from '../components/PurchaseOrderTermsModal'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -65,6 +64,7 @@ const PurchaseOrderDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(false)
 
   // Updatable states via custom hook
   const {
@@ -115,6 +115,7 @@ const PurchaseOrderDetailsPage = () => {
   // Modals state
   const raiseRfqModal = useModal()
   const statusHistoryModal = useModal()
+  const termsModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -635,13 +636,58 @@ const PurchaseOrderDetailsPage = () => {
                     {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
                   </p>
                 </DetailsField>
+
+                <Col xs={12}>
+                  <div className="d-flex align-items-center justify-content-between flex-wrap gap-2 pt-1">
+                    <AppButton
+                      variant="link"
+                      size="sm"
+                      className="p-0 text-primary fw-semibold"
+                      onClick={termsModal.show}
+                      icon="solar:eye-broken"
+                    >
+                      <span>Terms &amp; Conditions</span>
+                    </AppButton>
+
+                    <AppButton
+                      variant="link"
+                      size="sm"
+                      className="p-0 text-secondary fw-semibold"
+                      onClick={() => setAnalyticsOpen((prev) => !prev)}
+                      icon={analyticsOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
+                    >
+                      <span>{analyticsOpen ? 'Hide Analytics' : 'Show Analytics'}</span>
+                    </AppButton>
+                  </div>
+
+                  <PurchaseOrderAnalyticsSection
+                    open={analyticsOpen}
+                    record={record}
+                    items={items}
+                    showFulfillment={!isEditable}
+                  />
+                </Col>
               </DetailsCard>
             </Col>
 
-            {/* Financial Summary — subtotal, tax, and the grand total */}
-            <Col xs={12}>
-              <PurchaseOrderFinancialSummary record={record} />
-            </Col>
+            {/* Terms & Conditions edit form — kept right under the Overview edit form */}
+            {editMode && (
+              <Col xs={12}>
+                <PurchaseOrderTermsCard
+                  record={record}
+                  isEditing={editMode}
+                  submitting={submitting}
+                  companyId={activeCompanyId}
+                  termsOptions={termsOptions}
+                  termsTemplatesList={termsTemplatesList}
+                  editTermsId={editTermsId}
+                  setEditTermsId={setEditTermsId}
+                  editTermsText={editTermsText}
+                  setEditTermsText={setEditTermsText}
+                  onTemplateCreated={loadUtils}
+                />
+              </Col>
+            )}
 
             {/* Line Items Card Component */}
             {lineItemCan.view && (
@@ -657,37 +703,6 @@ const PurchaseOrderDetailsPage = () => {
                 fetchDetails={fetchDetails}
               />
             )}
-
-            {/* Fulfillment — only meaningful once the PO is live with a vendor */}
-            {!editMode && !isEditable && items.length > 0 && (
-              <Col xs={12}>
-                <PurchaseOrderFulfillmentCard items={items} />
-              </Col>
-            )}
-
-            {/* Budget variance & price intelligence */}
-            {!editMode && (
-              <Col xs={12}>
-                <PurchaseOrderInsightsSection record={record} items={items} />
-              </Col>
-            )}
-
-            {/* Terms & Conditions — last content card, above the signatories */}
-            <Col xs={12}>
-              <PurchaseOrderTermsCard
-                record={record}
-                isEditing={editMode}
-                submitting={submitting}
-                companyId={activeCompanyId}
-                termsOptions={termsOptions}
-                termsTemplatesList={termsTemplatesList}
-                editTermsId={editTermsId}
-                setEditTermsId={setEditTermsId}
-                editTermsText={editTermsText}
-                setEditTermsText={setEditTermsText}
-                onTemplateCreated={loadUtils}
-              />
-            </Col>
 
             {hasSignatories && (
               <Col xs={12}>
@@ -724,6 +739,12 @@ const PurchaseOrderDetailsPage = () => {
           onHide={statusHistoryModal.hide}
           poId={id}
           poNo={record?.po_no}
+        />
+
+        <PurchaseOrderTermsModal
+          show={termsModal.open}
+          onHide={termsModal.hide}
+          record={record}
         />
       </>
     </PageAccessGuard>
