@@ -320,7 +320,11 @@ const StockTransferDetailsPage = () => {
                   </Link>
                 ) : '—'}
               </DetailsField>
-              <DetailsField label="Transferred By" value={details?.transferred_by} />
+              <DetailsField label="Transferred By" value={
+                details?.transferred_by !== null && details?.transferred_by !== undefined ?
+                `${details?.transferred_by.transferred_by_name} (${details?.transferred_by.transferred_by_employee_id})`
+                : '—'
+              } />
               <DetailsField label="Transfer Value (Base)" value={details?.transfer_value_base} fontMonospace />
               {details?.journal_entry && (
                 <DetailsField label="Accounting Voucher" fontMonospace>
