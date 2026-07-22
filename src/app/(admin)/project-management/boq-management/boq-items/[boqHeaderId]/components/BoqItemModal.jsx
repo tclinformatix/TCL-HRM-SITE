@@ -47,6 +47,7 @@ const BoqItemModal = ({
 
   const [formData, setFormData] = useState(EMPTY)
   const [pendingAddNew, setPendingAddNew] = useState(false)
+  const [validationErrors, setValidationErrors] = useState({})
 
   // ── Inline WT create state ─────────────────────────────────────────────────
   const [showWtCreate, setShowWtCreate] = useState(false)
@@ -125,6 +126,7 @@ const BoqItemModal = ({
       setWbCreateName('')
       setWbCreateError('')
       setWbCreating(false)
+      setValidationErrors({})
       return
     }
 
@@ -179,6 +181,33 @@ const BoqItemModal = ({
 
   const handleSubmit = (e) => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault()
+
+    const errors = {}
+    if (!formData.item_name?.trim()) {
+      errors.item_name = 'Item Name is required'
+    }
+    if (!formData.work_breakdown) {
+      errors.work_breakdown = 'Work Breakdown is required'
+    }
+    if (!formData.unit) {
+      errors.unit = 'Unit is required'
+    }
+    if (!formData.quantity || Number(formData.quantity) <= 0) {
+      errors.quantity = 'Quantity must be greater than 0'
+    }
+    if (!formData.rate || Number(formData.rate) < 0) {
+      errors.rate = 'Rate cannot be negative'
+    }
+    if (!formData.description?.trim()) {
+      errors.description = 'Description is required'
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors)
+      return
+    }
+
+    setValidationErrors({})
     onSave(
       {
         work_breakdown: formData.work_breakdown ? Number(formData.work_breakdown) : null,
@@ -293,11 +322,20 @@ const BoqItemModal = ({
               <Form.Control
                 type="text"
                 value={formData.item_name}
-                onChange={(e) => set('item_name', e.target.value)}
+                onChange={(e) => {
+                  set('item_name', e.target.value)
+                  if (validationErrors.item_name) {
+                    setValidationErrors((prev) => ({ ...prev, item_name: null }))
+                  }
+                }}
                 placeholder="Item name…"
                 required
+                isInvalid={!!validationErrors.item_name}
                 disabled={mainFormDisabled}
               />
+              <Form.Control.Feedback type="invalid">
+                {validationErrors.item_name}
+              </Form.Control.Feedback>
             </Form.Group>
           </Col>
 
@@ -406,11 +444,17 @@ const BoqItemModal = ({
                     options={workBreakdownField?.options || []}
                     fetchOptions={workBreakdownField?.fetchOptions}
                     value={formData.work_breakdown}
-                    onChange={(e) => set('work_breakdown', e.target.value)}
+                    onChange={(e) => {
+                      set('work_breakdown', e.target.value)
+                      if (validationErrors.work_breakdown) {
+                        setValidationErrors((prev) => ({ ...prev, work_breakdown: null }))
+                      }
+                    }}
                     placeholder={workBreakdownPlaceholder}
                     required
                     showIcon={false}
                     disabled={mainFormDisabled || !projectCode || workBreakdownField?.disabled}
+                    isInvalid={!!validationErrors.work_breakdown}
                     valueKey="value"
                     labelKey="label"
                     hasMore={workBreakdownField?.hasMore}
@@ -433,7 +477,12 @@ const BoqItemModal = ({
                     <IconifyIcon icon="solar:add-circle-broken" />
                   </AppButton>
                 )}
-              </div>
+                  {validationErrors.work_breakdown && (
+                    <div className="text-danger small mt-1">
+                      {validationErrors.work_breakdown}
+                    </div>
+                  )}
+                </div>
 
               {/* Inline WB create section */}
               {showWbCreate && (
@@ -501,10 +550,16 @@ const BoqItemModal = ({
                   options={uomField?.options || []}
                   fetchOptions={uomField?.fetchOptions}
                   value={formData.unit}
-                  onChange={(e) => set('unit', e.target.value)}
+                  onChange={(e) => {
+                    set('unit', e.target.value)
+                    if (validationErrors.unit) {
+                      setValidationErrors((prev) => ({ ...prev, unit: null }))
+                    }
+                  }}
                   onCreate={handleUnitCreate}
                   placeholder="Select Unit"
                   disabled={mainFormDisabled || uomField?.disabled}
+                  isInvalid={!!validationErrors.unit}
                   valueKey="value"
                   labelKey="label"
                   hasMore={uomField?.hasMore}
@@ -515,15 +570,26 @@ const BoqItemModal = ({
                   options={uomField?.options || []}
                   fetchOptions={uomField?.fetchOptions}
                   value={formData.unit}
-                  onChange={(e) => set('unit', e.target.value)}
+                  onChange={(e) => {
+                    set('unit', e.target.value)
+                    if (validationErrors.unit) {
+                      setValidationErrors((prev) => ({ ...prev, unit: null }))
+                    }
+                  }}
                   placeholder="Select Unit"
                   showIcon={false}
                   disabled={mainFormDisabled || uomField?.disabled}
+                  isInvalid={!!validationErrors.unit}
                   valueKey="value"
                   labelKey="label"
                   hasMore={uomField?.hasMore}
                   nextUrl={uomField?.nextUrl}
                 />
+              )}
+              {validationErrors.unit && (
+                <div className="text-danger small mt-1">
+                  {validationErrors.unit}
+                </div>
               )}
             </Form.Group>
           </Col>
@@ -539,11 +605,20 @@ const BoqItemModal = ({
                 min={0}
                 step="any"
                 value={formData.quantity}
-                onChange={(e) => set('quantity', e.target.value)}
+                onChange={(e) => {
+                  set('quantity', e.target.value)
+                  if (validationErrors.quantity) {
+                    setValidationErrors((prev) => ({ ...prev, quantity: null }))
+                  }
+                }}
                 placeholder="0.000"
                 required
+                isInvalid={!!validationErrors.quantity}
                 disabled={mainFormDisabled}
               />
+              <Form.Control.Feedback type="invalid">
+                {validationErrors.quantity}
+              </Form.Control.Feedback>
             </Form.Group>
           </Col>
 
@@ -558,11 +633,20 @@ const BoqItemModal = ({
                 min={0}
                 step="any"
                 value={formData.rate}
-                onChange={(e) => set('rate', e.target.value)}
+                onChange={(e) => {
+                  set('rate', e.target.value)
+                  if (validationErrors.rate) {
+                    setValidationErrors((prev) => ({ ...prev, rate: null }))
+                  }
+                }}
                 placeholder="0.000"
                 required
+                isInvalid={!!validationErrors.rate}
                 disabled={mainFormDisabled}
               />
+              <Form.Control.Feedback type="invalid">
+                {validationErrors.rate}
+              </Form.Control.Feedback>
             </Form.Group>
           </Col>
 
@@ -589,11 +673,20 @@ const BoqItemModal = ({
                 as="textarea"
                 rows={2}
                 value={formData.description}
-                onChange={(e) => set('description', e.target.value)}
+                onChange={(e) => {
+                  set('description', e.target.value)
+                  if (validationErrors.description) {
+                    setValidationErrors((prev) => ({ ...prev, description: null }))
+                  }
+                }}
                 placeholder="Item description…"
                 required
+                isInvalid={!!validationErrors.description}
                 disabled={mainFormDisabled}
               />
+              <Form.Control.Feedback type="invalid">
+                {validationErrors.description}
+              </Form.Control.Feedback>
             </Form.Group>
           </Col>
 

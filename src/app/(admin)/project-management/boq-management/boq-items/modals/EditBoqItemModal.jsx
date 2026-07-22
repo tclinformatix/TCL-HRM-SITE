@@ -47,9 +47,9 @@ const EditBoqItemModal = ({
 
     // ── Inline WB create state ─────────────────────────────────────────────────
     const [showWbCreate, setShowWbCreate] = useState(false);
-    const [wbCreateName, setWbCreateName] = useState('');
     const [wbCreateError, setWbCreateError] = useState('');
     const [wbCreating, setWbCreating] = useState(false);
+    const [validationErrors, setValidationErrors] = useState({});
 
     // Seed on open with item values
     useEffect(() => {
@@ -70,6 +70,7 @@ const EditBoqItemModal = ({
             setWtCreateName(''); setWtCreateError(''); setWtCreating(false);
             setShowWbCreate(false);
             setWbCreateName(''); setWbCreateError(''); setWbCreating(false);
+            setValidationErrors({});
         }
     }, [show, item]);
 
@@ -224,6 +225,39 @@ const EditBoqItemModal = ({
 
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
+        const errors = {};
+        if (!formData.project_code) {
+            errors.project_code = 'Project is required';
+        }
+        if (!formData.boq_header) {
+            errors.boq_header = 'BOQ Header is required';
+        }
+        if (!formData.item_name?.trim()) {
+            errors.item_name = 'Item Name is required';
+        }
+        if (!formData.work_breakdown) {
+            errors.work_breakdown = 'Work Breakdown is required';
+        }
+        if (!formData.unit) {
+            errors.unit = 'Unit is required';
+        }
+        if (!formData.quantity || Number(formData.quantity) <= 0) {
+            errors.quantity = 'Quantity must be greater than 0';
+        }
+        if (!formData.rate || Number(formData.rate) < 0) {
+            errors.rate = 'Rate cannot be negative';
+        }
+        if (!formData.description?.trim()) {
+            errors.description = 'Description is required';
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setValidationErrors(errors);
+            return;
+        }
+
+        setValidationErrors({});
         onSubmit({
             boq_header: Number(formData.boq_header),
             work_breakdown: Number(formData.work_breakdown),
@@ -252,19 +286,7 @@ const EditBoqItemModal = ({
             onSubmit={handleSubmit}
             submitLabel="Save Changes"
             submitting={submitting}
-            submitDisabled={
-                !formData.project_code ||
-                !formData.boq_header ||
-                !formData.work_type ||
-                !formData.work_breakdown ||
-                !formData.item_name.trim() ||
-                !formData.unit ||
-                !formData.quantity ||
-                !formData.rate ||
-                !formData.description.trim() ||
-                showWtCreate ||
-                showWbCreate
-            }
+            submitDisabled={submitting || showWtCreate || showWbCreate}
         >
             <Row className="g-3">
                 {/* Project */}
@@ -273,7 +295,12 @@ const EditBoqItemModal = ({
                         options={projectField?.options || []}
                         fetchOptions={projectField?.fetchOptions}
                         value={formData.project_code}
-                        onChange={e => handleProjectChange(e.target.value)}
+                        onChange={e => {
+                            handleProjectChange(e.target.value);
+                            if (validationErrors.project_code) {
+                                setValidationErrors(prev => ({ ...prev, project_code: null }));
+                            }
+                        }}
                         placeholder={projectField?.placeholder || 'Select Project'}
                         label={
                             <span>Project <span className="text-danger">*</span></span>
@@ -281,11 +308,17 @@ const EditBoqItemModal = ({
                         required
                         showIcon={false}
                         disabled={mainFormDisabled || projectField?.disabled}
+                        isInvalid={!!validationErrors.project_code}
                         valueKey="value"
                         labelKey="label"
                         hasMore={projectField?.hasMore}
                         nextUrl={projectField?.nextUrl}
                     />
+                    {validationErrors.project_code && (
+                        <div className="text-danger small mt-1">
+                            {validationErrors.project_code}
+                        </div>
+                    )}
                 </Col>
 
                 {/* BOQ Header */}
@@ -294,7 +327,12 @@ const EditBoqItemModal = ({
                         options={boqHeaderField?.options || []}
                         fetchOptions={boqHeaderField?.fetchOptions}
                         value={formData.boq_header}
-                        onChange={e => set('boq_header', e.target.value)}
+                        onChange={e => {
+                            set('boq_header', e.target.value);
+                            if (validationErrors.boq_header) {
+                                setValidationErrors(prev => ({ ...prev, boq_header: null }));
+                            }
+                        }}
                         placeholder={boqHeaderField?.placeholder || 'Select BOQ Header'}
                         label={
                             <span>BOQ Header <span className="text-danger">*</span></span>
@@ -302,11 +340,17 @@ const EditBoqItemModal = ({
                         required
                         disabled={!formData.project_code || mainFormDisabled || boqHeaderField?.disabled}
                         showIcon={false}
+                        isInvalid={!!validationErrors.boq_header}
                         valueKey="value"
                         labelKey="label"
                         hasMore={boqHeaderField?.hasMore}
                         nextUrl={boqHeaderField?.nextUrl}
                     />
+                    {validationErrors.boq_header && (
+                        <div className="text-danger small mt-1">
+                            {validationErrors.boq_header}
+                        </div>
+                    )}
                 </Col>
 
                 {/* Item Name */}
@@ -316,11 +360,20 @@ const EditBoqItemModal = ({
                         <Form.Control
                             type="text"
                             value={formData.item_name}
-                            onChange={e => set('item_name', e.target.value)}
+                            onChange={e => {
+                                set('item_name', e.target.value);
+                                if (validationErrors.item_name) {
+                                    setValidationErrors(prev => ({ ...prev, item_name: null }));
+                                }
+                            }}
                             placeholder="e.g. Excavation or Concrete works…"
                             required
+                            isInvalid={!!validationErrors.item_name}
                             disabled={mainFormDisabled}
                         />
+                        <Form.Control.Feedback type="invalid">
+                            {validationErrors.item_name}
+                        </Form.Control.Feedback>
                     </Form.Group>
                 </Col>
 
@@ -328,7 +381,7 @@ const EditBoqItemModal = ({
                 <Col lg={6} md={12}>
                     <Form.Group>
                         <Form.Label>
-                            Work Type <span className="text-danger">*</span>
+                            Work Type
                         </Form.Label>
                         <div className="d-flex gap-2 align-items-start">
                             <div className="flex-grow-1">
@@ -338,7 +391,6 @@ const EditBoqItemModal = ({
                                     value={formData.work_type}
                                     onChange={e => handleWorkTypeChange(e.target.value)}
                                     placeholder={workTypeField?.placeholder || 'Select Work Type'}
-                                    required
                                     showIcon={false}
                                     disabled={mainFormDisabled || workTypeField?.disabled}
                                     valueKey="value"
@@ -419,11 +471,17 @@ const EditBoqItemModal = ({
                                     options={workBreakdownField?.options || []}
                                     fetchOptions={workBreakdownField?.fetchOptions}
                                     value={formData.work_breakdown}
-                                    onChange={e => set('work_breakdown', e.target.value)}
+                                    onChange={e => {
+                                        set('work_breakdown', e.target.value);
+                                        if (validationErrors.work_breakdown) {
+                                            setValidationErrors(prev => ({ ...prev, work_breakdown: null }));
+                                        }
+                                    }}
                                     placeholder={workBreakdownPlaceholder}
                                     required
                                     showIcon={false}
                                     disabled={mainFormDisabled || !formData.project_code || workBreakdownField?.disabled}
+                                    isInvalid={!!validationErrors.work_breakdown}
                                     valueKey="value"
                                     labelKey="label"
                                     hasMore={workBreakdownField?.hasMore}
@@ -443,6 +501,11 @@ const EditBoqItemModal = ({
                                     <IconifyIcon icon="solar:add-circle-broken" />
                                 </AppButton>
                             )}
+                        {validationErrors.work_breakdown && (
+                            <div className="text-danger small mt-1">
+                                {validationErrors.work_breakdown}
+                            </div>
+                        )}
                         </div>
 
                         {/* Inline WB create section */}
@@ -503,25 +566,42 @@ const EditBoqItemModal = ({
                             <CreatableSearchSelect
                                 options={uomField?.options || []}
                                 value={formData.unit}
-                                onChange={e => set('unit', e.target.value)}
+                                onChange={e => {
+                                    set('unit', e.target.value);
+                                    if (validationErrors.unit) {
+                                        setValidationErrors(prev => ({ ...prev, unit: null }));
+                                    }
+                                }}
                                 onCreate={handleUnitCreate}
                                 placeholder="Select Unit"
                                 disabled={mainFormDisabled || uomField?.disabled}
+                                isInvalid={!!validationErrors.unit}
                             />
                         ) : (
                             <UniversalSearchableDropdown
                                 options={uomField?.options || []}
                                 fetchOptions={uomField?.fetchOptions}
                                 value={formData.unit}
-                                onChange={e => set('unit', e.target.value)}
+                                onChange={e => {
+                                    set('unit', e.target.value);
+                                    if (validationErrors.unit) {
+                                        setValidationErrors(prev => ({ ...prev, unit: null }));
+                                    }
+                                }}
                                 placeholder="Select Unit"
                                 showIcon={false}
                                 disabled={mainFormDisabled || uomField?.disabled}
+                                isInvalid={!!validationErrors.unit}
                                 valueKey="value"
                                 labelKey="label"
                                 hasMore={uomField?.hasMore}
                                 nextUrl={uomField?.nextUrl}
                             />
+                        )}
+                        {validationErrors.unit && (
+                            <div className="text-danger small mt-1">
+                                {validationErrors.unit}
+                            </div>
                         )}
                     </Form.Group>
                 </Col>
@@ -535,11 +615,20 @@ const EditBoqItemModal = ({
                             min={0}
                             step="any"
                             value={formData.quantity}
-                            onChange={e => set('quantity', e.target.value)}
+                            onChange={e => {
+                                set('quantity', e.target.value);
+                                if (validationErrors.quantity) {
+                                    setValidationErrors(prev => ({ ...prev, quantity: null }));
+                                }
+                            }}
                             placeholder="0.000"
                             required
+                            isInvalid={!!validationErrors.quantity}
                             disabled={mainFormDisabled}
                         />
+                        <Form.Control.Feedback type="invalid">
+                            {validationErrors.quantity}
+                        </Form.Control.Feedback>
                     </Form.Group>
                 </Col>
 
@@ -552,11 +641,20 @@ const EditBoqItemModal = ({
                             min={0}
                             step="any"
                             value={formData.rate}
-                            onChange={e => set('rate', e.target.value)}
+                            onChange={e => {
+                                set('rate', e.target.value);
+                                if (validationErrors.rate) {
+                                    setValidationErrors(prev => ({ ...prev, rate: null }));
+                                }
+                            }}
                             placeholder="0.000"
                             required
+                            isInvalid={!!validationErrors.rate}
                             disabled={mainFormDisabled}
                         />
+                        <Form.Control.Feedback type="invalid">
+                            {validationErrors.rate}
+                        </Form.Control.Feedback>
                     </Form.Group>
                 </Col>
 
@@ -576,11 +674,20 @@ const EditBoqItemModal = ({
                             as="textarea"
                             rows={2}
                             value={formData.description}
-                            onChange={e => set('description', e.target.value)}
+                            onChange={e => {
+                                set('description', e.target.value);
+                                if (validationErrors.description) {
+                                    setValidationErrors(prev => ({ ...prev, description: null }));
+                                }
+                            }}
                             placeholder="Item description…"
                             required
+                            isInvalid={!!validationErrors.description}
                             disabled={mainFormDisabled}
                         />
+                        <Form.Control.Feedback type="invalid">
+                            {validationErrors.description}
+                        </Form.Control.Feedback>
                     </Form.Group>
                 </Col>
 

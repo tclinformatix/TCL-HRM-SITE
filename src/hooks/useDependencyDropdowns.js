@@ -46,9 +46,9 @@ const getRawItems = (data) => {
     if (Array.isArray(data)) return data;
     if (typeof data === 'object') {
         return Object.entries(data).map(([k, v]) => ({
- id: k,
-name: v 
-}));
+            id: k,
+            name: v
+        }));
     }
     return [];
 };
@@ -116,7 +116,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     }, [searchParams, defaultPageSize, syncUrl]);
 
     // Track active field values derived either from config override or URL params
-    const prevValuesRef = useRef({});
+    const prevDepValuesRef = useRef({});
     const depValues = useMemo(() => {
         const values = {};
         Object.keys(config).forEach((key) => {
@@ -130,16 +130,18 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             }
         });
 
-        const prev = prevValuesRef.current;
+        const prev = prevDepValuesRef.current;
         const keys = Object.keys(values);
         const isSame = keys.length === Object.keys(prev).length && keys.every((k) => values[k] === prev[k]);
 
         if (isSame) {
             return prev;
         }
+        prevDepValuesRef.current = values;
         return values;
     }, [config, searchParams, syncUrl]);
 
+    const prevValuesRef = useRef({});
     const depValuesRef = useRef(depValues);
     useEffect(() => {
         depValuesRef.current = depValues;
@@ -287,7 +289,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
                     const promises = Object.entries(groups).map(async ([apiKey, keysInGroup]) => {
                         const params = { [apiKey]: 'true' };
-                        
+
                         keysInGroup.forEach((key) => {
                             let currentKey = configRef.current[key]?.dependsOn;
                             while (currentKey) {
@@ -598,7 +600,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             .filter((key) => !!config[key].label)
             .map((key) => {
                 const field = config[key];
-                
+
                 let disabled = false;
                 let parentLabel = '';
                 if (field.dependsOn) {
@@ -610,8 +612,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     }
                 }
 
-                const placeholder = disabled 
-                    ? (field.disabledPlaceholder || `Select ${parentLabel} first`) 
+                const placeholder = disabled
+                    ? (field.disabledPlaceholder || `Select ${parentLabel} first`)
                     : (field.placeholder || `All ${field.label || key}`);
 
                 const resolvedValue = depValues[key] || '';
@@ -668,7 +670,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     const handleClearFilters = useCallback(() => {
         setSearchText('');
         if (!syncUrl) return;
-        
+
         const keysToReset = ['search', 'page'];
         Object.keys(configRef.current).forEach((key) => {
             const fieldConf = configRef.current[key];
