@@ -54,11 +54,21 @@ export const toPagination = (data) => ({
  * snapshots and {project_code, project_name} for a company).
  */
 export const planningCommonApi = {
-  getUtils: async (companyId) => {
-    const p = new URLSearchParams()
-    if (companyId) p.set('company_id', companyId)
+  getUtils: async (params = {}) => {
+    let queryString = ''
+    if (typeof params === 'string' || typeof params === 'number') {
+      if (params) queryString = `company_id=${params}`
+    } else if (params && typeof params === 'object') {
+      const parts = []
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') {
+          parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+        }
+      })
+      queryString = parts.join('&')
+    }
     return handleApiError(
-      await fetch(`${PM_BASE}/project-works/utils/${p.toString() ? `?${p}` : ''}`, { headers: getHeaders() }),
+      await fetch(`${PLANNING_BASE}/utility/utils/${queryString ? `?${queryString}` : ''}`, { headers: getHeaders() }),
     )
   },
 
