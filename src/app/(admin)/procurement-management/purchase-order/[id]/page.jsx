@@ -18,6 +18,7 @@ import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillment
 import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
 import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
+import StockTransferMovementPanel from '@/components/views/StockTransferMovementPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -716,6 +717,19 @@ const PurchaseOrderDetailsPage = () => {
                   companyId={activeCompanyId}
                   title="Material Issues (Consumption)"
                   emptyText="No material received against this PO has been issued yet."
+                />
+              </Col>
+            )}
+
+            {/* Movement trail — what was transferred out of the stock this PO delivered */}
+            {!editMode && (
+              <Col xs={12}>
+                <StockTransferMovementPanel
+                  fetchFn={purchaseOrderApi.getStockTransfers}
+                  recordId={id}
+                  companyId={activeCompanyId}
+                  title="Stock Transfers (Movement)"
+                  emptyText="No material received against this PO has been transferred to another warehouse yet."
                 />
               </Col>
             )}

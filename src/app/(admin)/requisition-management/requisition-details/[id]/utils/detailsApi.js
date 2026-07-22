@@ -59,6 +59,14 @@ export const detailsApi = {
       headers: getHeaders(),
     }).then(handleResponse),
 
+  // Purchase orders raised against this requisition, resolved through the PO lines'
+  // tagged_requisition_line. Served by the requisition module and gated by
+  // `requisition-list:view`, so no `purchase-order` grants are required.
+  getPurchaseOrders: (id) =>
+    fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/purchase-orders/`, {
+      headers: getHeaders(),
+    }).then(handleResponse),
+
   updateRequisition: (id, data) =>
     fetch(`${API_BASE}/api/requisition-management/requisitions/${id}/update-requisition/`, {
       method: 'PATCH',
