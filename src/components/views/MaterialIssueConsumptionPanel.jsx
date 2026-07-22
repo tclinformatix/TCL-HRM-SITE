@@ -53,6 +53,14 @@ const MaterialIssueConsumptionPanel = ({
 
   const rows = data?.rows || []
   const totals = data?.totals || {}
+  // Per-line store-issue fulfilment (requisition page only): NOT_ISSUED → PARTIALLY_ISSUED
+  // → FULLY_ISSUED as approved material issues accumulate against each requisition line.
+  const lineFulfilment = data?.line_fulfilment || []
+
+  const issueStatusVariant = (status) =>
+    status === 'FULLY_ISSUED' ? 'success'
+      : status === 'PARTIALLY_ISSUED' ? 'warning'
+        : 'secondary'
 
   return (
     <Card className="border">
@@ -98,7 +106,48 @@ const MaterialIssueConsumptionPanel = ({
           </div>
         )}
 
-        {!loading && !error && rows.length === 0 && (
+        {!loading && !error && lineFulfilment.length > 0 && (
+          <div className="p-3 border-bottom">
+            <div className="fw-semibold fs-13 mb-2 text-muted">Line Fulfilment</div>
+            <div className="table-responsive">
+              <Table size="sm" className="align-middle mb-0">
+                <thead className="table-light">
+                  <tr>
+                    <th>#</th>
+                    <th>Item</th>
+                    <th className="text-end">Requisitioned</th>
+                    <th className="text-end">Issued</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lineFulfilment.map((l) => (
+                    <tr key={l.line_no}>
+                      <td className="text-muted fs-12">{l.line_no}</td>
+                      <td>
+                        <div className="d-flex flex-column">
+                          <span className="text-dark">{l.item_name || '—'}</span>
+                          {l.item_sku && (
+                            <small className="text-muted font-monospace">{l.item_sku}</small>
+                          )}
+                        </div>
+                      </td>
+                      <td className="text-end font-monospace">{l.requisition_quantity ?? '—'}</td>
+                      <td className="text-end font-monospace">{l.issued_quantity ?? '—'}</td>
+                      <td>
+                        <Badge bg={issueStatusVariant(l.issue_status)} className="fw-normal fs-10">
+                          {(l.issue_status || 'NOT_ISSUED').replace(/_/g, ' ')}
+                        </Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </div>
+        )}
+
+        {!loading && !error && rows.length === 0 && lineFulfilment.length === 0 && (
           <div className="p-3">
             <InfoAlert className="mb-0">{emptyText}</InfoAlert>
           </div>
@@ -118,6 +167,7 @@ const MaterialIssueConsumptionPanel = ({
                   {showQuantity && <th className="text-end">Value</th>}
                   {!showQuantity && <th className="text-end">Issue Value</th>}
                   <th>Status</th>
+                  <th>Voucher</th>
                 </tr>
               </thead>
               <tbody>
@@ -163,6 +213,30 @@ const MaterialIssueConsumptionPanel = ({
                       >
                         {row.is_reversed ? 'Reversed' : (row.status_display || row.status)}
                       </Badge>
+                    </td>
+                    <td>
+                      {row.journal_entry ? (
+                        <span className="d-inline-flex align-items-center gap-1">
+                          <Link
+                            href={`/accounting/voucher-details/${row.journal_entry}?company=${companyId}`}
+                            className="text-primary fw-semibold font-monospace fs-12"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {row.journal_doc_no || 'View'}
+                          </Link>
+                          {row.journal_entry_status && (
+                            <Badge
+                              bg={row.journal_entry_status === 'POSTED' ? 'success' : 'secondary'}
+                              className="fw-normal fs-10"
+                            >
+                              {row.journal_entry_status}
+                            </Badge>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="text-muted fs-12">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}

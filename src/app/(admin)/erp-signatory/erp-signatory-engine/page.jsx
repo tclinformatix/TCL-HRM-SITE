@@ -63,7 +63,7 @@ const SignatoryEngine = () => {
                 responseKey: "content_type",
                 queryParamKey: "task_content_type",
                 valueKey: "id",
-                labelKey: "model",
+                labelKey: "label",
                 pageParam: "content_type_page",
                 label: "Task Type",
             },

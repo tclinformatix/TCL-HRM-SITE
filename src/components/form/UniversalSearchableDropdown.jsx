@@ -139,19 +139,24 @@ const UniversalSearchableDropdown = ({
     }
   }, [fetchOptions, valueKey, localNextUrl])
 
-  // Trigger initial load when dropdown is opened
+  // Trigger initial load when dropdown is opened.
+  // The `!searchTerm` guard is essential: a search that matches nothing sets
+  // localOptions to [], which drops localOptions.length to 0 and re-fires this effect.
+  // Without the guard it would then reload the full unfiltered list — making a no-match
+  // search snap back to showing every item. Only auto-load the default page when the
+  // user is NOT searching; an empty search result must stay empty.
   useEffect(() => {
     if (isOpen && fetchOptions) {
-      if (mappedOptions.length > 0 && localOptions.length === 0) {
+      if (mappedOptions.length > 0 && localOptions.length === 0 && !searchTerm) {
         setLocalOptions(mappedOptions)
         setLocalHasMore(hasMore)
         setLocalNextUrl(nextUrl)
         setLocalPage(1)
-      } else if (localOptions.length === 0) {
+      } else if (localOptions.length === 0 && !searchTerm) {
         loadData('', 1)
       }
     }
-  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore, nextUrl])
+  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore, nextUrl, searchTerm])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -169,12 +174,17 @@ const UniversalSearchableDropdown = ({
     if (!fetchOptions) return
     if (searchTimer.current) clearTimeout(searchTimer.current)
     if (!term) {
+      setLocalLoading(false)
       setLocalOptions([])
       setLocalPage(1)
       setLocalHasMore(false)
       setLocalNextUrl(null)
       return
     }
+    // Show the loading state the moment a term is typed so the previous page's rows
+    // don't linger through the debounce window — otherwise a no-match search appears to
+    // "still show items" until the request resolves. loadData holds it true until then.
+    setLocalLoading(true)
     searchTimer.current = setTimeout(() => {
       loadData(term, 1, false)
     }, 300)
@@ -369,7 +379,10 @@ value: nextValue
         }
       })
     }
-    if (mappedInitialOption && !finalOptions.some(opt => String(opt.value) === String(mappedInitialOption.value))) {
+    // Surface the pre-selected option only when not actively searching. Otherwise a
+    // search that matches nothing would still list the current selection as if it were
+    // a result — the menu must be empty when the query finds nothing.
+    if (!searchTerm && mappedInitialOption && !finalOptions.some(opt => String(opt.value) === String(mappedInitialOption.value))) {
       finalOptions.unshift(mappedInitialOption)
     }
     

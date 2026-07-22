@@ -15,6 +15,7 @@ const LineEditorModal = ({
   companyId,
   projectCode,
   requisitionId = '',
+  sourceGrnId = '',
   warehouseId = '',
   lineItem = null,
   submitting = false,
@@ -38,16 +39,36 @@ const LineEditorModal = ({
     ;(async () => {
       try {
         const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
-        
+        setUoms(utils?.uom || utils?.uoms || [])
+
         let fetchedItems = utils?.items || []
-        if (requisitionId && utils?.requisition_lines?.length > 0) {
+        if (sourceGrnId) {
+          // GRN-sourced issue: the item picker must offer ONLY the GRN's own received
+          // lines (item + remaining-issuable). Options are keyed by grn_line_id so the same
+          // item on two GRN lines stays distinct, and the qty field is capped to that
+          // line's remaining. Mirrors the requisition-scoped branch below.
+          const res = await materialIssueApi.issuableGrnLines(sourceGrnId)
+          const grnLines = res?.data?.lines || []
+          fetchedItems = grnLines
+            .filter((line) => Number(line.remaining_issuable) > 0)
+            .map((line) => ({
+              id: line.grn_line_id,               // option value = GRN line
+              item_id: line.item_id,
+              item_name: line.item_name,
+              item_sku: line.item_sku,
+              available_to_promise: line.remaining_issuable,
+              base_uom_symbol: line.base_uom_symbol,
+              bin_id: line.bin_id,
+              batch_id: line.batch_id,
+            }))
+        } else if (requisitionId && utils?.requisition_lines?.length > 0) {
           // Map requisition_lines to the shape expected by the dropdown and page
           fetchedItems = utils.requisition_lines.map((line) => ({
             id: line.item_id,
             item_name: line.item_name,
             item_sku: line.item_sku,
-            available_to_promise: utils.items?.find((it) => it.id === line.item_id)?.available_to_promise 
-                                  || line.remaining_quantity_on_requisition_date 
+            available_to_promise: utils.items?.find((it) => it.id === line.item_id)?.available_to_promise
+                                  || line.remaining_quantity_on_requisition_date
                                   || 0,
             base_uom_symbol: line.unit_symbol || line.unit_name,
             is_serial_tracked: line.is_serial_tracked || false,
@@ -55,12 +76,11 @@ const LineEditorModal = ({
           }))
         }
         setItems(fetchedItems)
-        setUoms(utils?.uom || utils?.uoms || [])
       } catch (err) {
         showToast(err.message || 'Failed to load options for line items.', 'danger')
       }
     })()
-  }, [show, companyId, projectCode, requisitionId])
+  }, [show, companyId, projectCode, requisitionId, sourceGrnId])
 
   // Fetch bins based on warehouse + company
   useEffect(() => {
@@ -78,21 +98,29 @@ const LineEditorModal = ({
     })()
   }, [show, companyId, warehouseId])
 
-  // Fetch batches based on item + company
+  // Fetch batches based on item + company. When GRN-scoped the dropdown value is a
+  // grn_line_id, so resolve the real item id from the selected row for the batch lookup.
   useEffect(() => {
     if (!show || !companyId || !itemId) {
       setBatches([])
       return
     }
+    const realItemId = sourceGrnId
+      ? (items.find((it) => String(it.id) === String(itemId))?.item_id || '')
+      : itemId
+    if (!realItemId) {
+      setBatches([])
+      return
+    }
     ;(async () => {
       try {
-        const utils = await materialIssueApi.getUtils(companyId, '', '', '', itemId)
+        const utils = await materialIssueApi.getUtils(companyId, '', '', '', realItemId)
         setBatches(utils?.batch || utils?.batches || [])
       } catch (err) {
         showToast(err.message || 'Failed to load batch list for selected item.', 'danger')
       }
     })()
-  }, [show, companyId, itemId])
+  }, [show, companyId, itemId, sourceGrnId, items])
 
   // Reset form when modal opens or lineItem changes
   useEffect(() => {
@@ -182,7 +210,9 @@ const LineEditorModal = ({
     }
 
     const payload = {
-      item_id: itemId,
+      // GRN-sourced: the dropdown value is the grn_line_id, so send the real item_id from
+      // the selected row plus grn_line_id for the backend provenance/quantity guard.
+      item_id: sourceGrnId ? (selectedItemData?.item_id || itemId) : itemId,
       quantity: qty,
       entered_quantity: qty,
       entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
@@ -191,6 +221,7 @@ const LineEditorModal = ({
       serial_numbers: serials,
       remarks: remarks.trim() || undefined,
     }
+    if (sourceGrnId) payload.grn_line_id = itemId
 
     onSubmit(payload)
   }

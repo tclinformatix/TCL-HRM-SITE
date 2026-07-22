@@ -26,6 +26,7 @@ const LineItemsTable = ({
   companyId = '',
   projectCode = '',
   requisitionId = '',
+  sourceGrnId = '',
   warehouseId = '',
   issueId = '',
   canAuditView = false,
@@ -302,12 +303,17 @@ const LineItemsTable = ({
   const totals = useMemo(() => {
     return lines.reduce(
       (acc, line) => {
-        const totalCost = Number(line.total_cost) || 0
+        const real = Number(line.total_cost) || 0
+        const indicative = Number(line.indicative_total_cost) || 0
+        // Use the real cost once costed at approval; otherwise the indicative moving-average
+        // so the total stays consistent with the per-line values shown above.
+        const effective = real > 0 ? real : indicative
         return {
-          total_cost: acc.total_cost + totalCost,
+          total_cost: acc.total_cost + effective,
+          anyIndicative: acc.anyIndicative || (real <= 0 && indicative > 0),
         }
       },
-      { total_cost: 0 }
+      { total_cost: 0, anyIndicative: false }
     )
   }, [lines])
 
@@ -345,7 +351,14 @@ const LineItemsTable = ({
       },
       {
         colSpan: 1,
-        content: <span className="pe-2">{formatCost(totals.total_cost)}</span>,
+        content: (
+          <span
+            className={`pe-2${totals.anyIndicative ? ' fst-italic' : ''}`}
+            title={totals.anyIndicative ? 'Includes indicative moving-average costs; finalised at approval.' : undefined}
+          >
+            {totals.anyIndicative ? '~' : ''}{formatCost(totals.total_cost)}
+          </span>
+        ),
         align: 'end',
         className: 'font-monospace text-success fw-bold',
       },
@@ -355,7 +368,7 @@ const LineItemsTable = ({
       },
       ...(showActions ? [{ colSpan: 1, content: '' }] : []),
     ]
-  }, [lines.length, totals.total_cost, showActions])
+  }, [lines.length, totals.total_cost, totals.anyIndicative, showActions])
 
   return (
     <>
@@ -436,6 +449,7 @@ const LineItemsTable = ({
         companyId={companyId}
         projectCode={projectCode}
         requisitionId={requisitionId}
+        sourceGrnId={sourceGrnId}
         warehouseId={warehouseId}
         lineItem={null}
         submitting={addingSubmitting}

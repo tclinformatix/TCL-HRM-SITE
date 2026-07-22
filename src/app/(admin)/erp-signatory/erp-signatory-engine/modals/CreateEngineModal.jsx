@@ -71,7 +71,7 @@ export default function CreateEngineModal({
                 apiKey: "content_type",
                 responseKey: "content_type",
                 valueKey: "id",
-                labelKey: "model",
+                labelKey: "label",
                 pageParam: "content_type_page",
             },
         },

@@ -421,13 +421,22 @@ const MaterialIssueDetailsPage = () => {
               {details?.approved_by && <DetailsField label="Approved By" value={details.approved_by} />}
               {details?.approved_at && <DetailsField label="Approved At" value={new Date(details.approved_at).toLocaleDateString('en-GB')} fontMonospace />}
               {details?.journal_entry && (
-                <DetailsField label="Journal Entry">
-                  <Link
-                    href={`/accounting/voucher-details/${details.journal_entry}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
-                    className="text-primary fw-semibold font-monospace fs-13"
-                  >
-                    {details.journal_entry}
-                  </Link>
+                <DetailsField label="Accounting Voucher" fontMonospace>
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Link
+                      href={`/accounting/voucher-details/${details.journal_entry}?from=material-issue&issueId=${details.id}&company=${details.company || ''}`}
+                      className="text-primary fw-semibold font-monospace fs-13"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {details.journal_doc_no || 'View voucher'}
+                    </Link>
+                    {details?.journal_entry_status && (
+                      <Badge bg={details.journal_entry_status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
+                        {details.journal_entry_status === 'DRAFT' ? 'Draft (auto)' : details.journal_entry_status}
+                      </Badge>
+                    )}
+                  </span>
                 </DetailsField>
               )}
               <DetailsField label="Purpose" xl={6} lg={6} sm={12}>
@@ -445,6 +454,7 @@ const MaterialIssueDetailsPage = () => {
               companyId={details?.company}
               projectCode={details?.project}
               requisitionId={details?.requisition}
+              sourceGrnId={details?.source_grn}
               warehouseId={details?.warehouse}
               issueId={details?.id}
               canAuditView={can.auditView}
