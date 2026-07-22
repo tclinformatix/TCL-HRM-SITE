@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -308,6 +309,25 @@ const StockTransferDetailsPage = () => {
               <DetailsField label="Transfer Date" value={details?.transfer_date ? new Date(details.transfer_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Transferred By" value={details?.transferred_by} />
               <DetailsField label="Transfer Value (Base)" value={details?.transfer_value_base} fontMonospace />
+              {details?.journal_entry && (
+                <DetailsField label="Accounting Voucher" fontMonospace>
+                  <span className="d-inline-flex align-items-center gap-2">
+                    <Link
+                      href={`/accounting/voucher-details/${details.journal_entry}?company=${details.company || searchParams.get('company') || ''}`}
+                      className="text-primary fw-semibold font-monospace fs-13"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {details.journal_doc_no || 'View voucher'}
+                    </Link>
+                    {details?.journal_entry_status && (
+                      <Badge bg={details.journal_entry_status === 'POSTED' ? 'success' : 'secondary'} className="fs-11">
+                        {details.journal_entry_status}
+                      </Badge>
+                    )}
+                  </span>
+                </DetailsField>
+              )}
               {details?.approved_by && <DetailsField label="Approved By" value={details.approved_by} />}
               {details?.approved_at && <DetailsField label="Approved At" value={new Date(details.approved_at).toLocaleDateString('en-GB')} fontMonospace />}
               {details?.rejected_by && <DetailsField label="Rejected By" value={details.rejected_by} />}
