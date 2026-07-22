@@ -34,11 +34,13 @@ const BoqItemsAllPage = () => {
 
     // Feature permissions for inline create
     const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
-        'work-breakdown': ['create'],
-        'work-type':      ['create'],
+        'work-breakdown':      ['create'],
+        'work-type':           ['create'],
+        'unit-of-measurement': ['create'],
     });
     const canCreateWorkBreakdown = hasFeaturePermission('work-breakdown', 'create');
     const canCreateWorkType      = hasFeaturePermission('work-type',      'create');
+    const canCreateUnit          = hasFeaturePermission('unit-of-measurement', 'create');
 
     // ── Cascading Dropdown Schema ──────────────────────────────────────────────
     const dropdownFields = useMemo(() => ({
@@ -77,7 +79,8 @@ const BoqItemsAllPage = () => {
             labelKey: 'work_type',
         },
         work_breakdown: {
-            dependsOn: 'work_type',
+            dependsOn: 'project',
+            optionalDependsOn: 'work_type',
             apiKey: 'work_breakdown',
             queryParamKey: 'work_breakdown_id',
             responseKey: 'work_breakdown',
@@ -360,6 +363,7 @@ const BoqItemsAllPage = () => {
                     }
                     canCreateWorkBreakdown={canCreateWorkBreakdown}
                     canCreateWorkType={canCreateWorkType}
+                    canCreateUnit={canCreateUnit}
                     submitting={submitting}
                     onRefreshUtils={refreshItemUtils}
                 />
@@ -372,6 +376,7 @@ const BoqItemsAllPage = () => {
                     companyId={company}
                     canCreateWorkBreakdown={canCreateWorkBreakdown}
                     canCreateWorkType={canCreateWorkType}
+                    canCreateUnit={canCreateUnit}
                     submitting={submitting}
                     onRefreshUtils={refreshItemUtils}
                 />

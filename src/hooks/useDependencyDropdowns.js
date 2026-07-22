@@ -479,9 +479,23 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                                 [key]: [...currentList, ...uniqueNewOpts],
                             };
                         });
+                    } else if (page === 1) {
+                        setDropdownOptions((prev) => ({
+                            ...prev,
+                            [key]: newOpts,
+                        }));
                     }
 
                     if (page > 1) {
+                        setHasMoreMap((prev) => ({
+                            ...prev,
+                            [key]: Boolean(data?.next),
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || null,
+                        }));
+                    } else if (page === 1) {
                         setHasMoreMap((prev) => ({
                             ...prev,
                             [key]: Boolean(data?.next),

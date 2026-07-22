@@ -69,13 +69,15 @@ const BoqItemModal = ({
 
   // ── Fetch work breakdown options whenever the selected work type changes ──
   const fetchWorkBreakdownList = useCallback(async (workTypeId) => {
-    if (!workTypeId || !companyId || !projectCode) {
+    if (!companyId || !projectCode) {
       setWorkBreakdownList([])
       return
     }
     setWbListLoading(true)
     try {
-      const data = await boqLineItemApi.getUtils({ companyId, projectCode, workTypeId })
+      const params = { companyId, projectCode }
+      if (workTypeId) params.workTypeId = workTypeId
+      const data = await boqLineItemApi.getUtils(params)
       setWorkBreakdownList(data.work_breakdown || [])
     } catch (err) {
       setWorkBreakdownList([])
@@ -172,7 +174,9 @@ const BoqItemModal = ({
     try {
       const created = await workTypeApi.create({ company: companyId, project: projectCode, work_type: wtCreateName.trim() })
       await onRefreshUtils()
-      handleWorkTypeChange(String(created.id))
+      const rec = created?.data ?? created
+      const newId = String(rec?.pk ?? rec?.id ?? rec?.work_type_id ?? rec?.work_type?.id ?? '')
+      if (newId) handleWorkTypeChange(newId)
       setShowWtCreate(false)
       setWtCreateName('')
     } catch (err) {
@@ -187,7 +191,9 @@ const BoqItemModal = ({
     try {
       const created = await workBreakdownApi.create({ work_type: Number(formData.work_type), name: wbCreateName.trim() })
       await fetchWorkBreakdownList(formData.work_type)
-      set('work_breakdown', String(created.id))
+      const rec = created?.data ?? created
+      const newId = String(rec?.pk ?? rec?.id ?? rec?.work_breakdown_id ?? rec?.work_breakdown?.id ?? '')
+      if (newId) set('work_breakdown', newId)
       setShowWbCreate(false)
       setWbCreateName('')
     } catch (err) {
@@ -218,11 +224,9 @@ const BoqItemModal = ({
   const unitOptions = useOpt(units, 'pk', (u) => `${u.name} (${u.symbol})`)
   const workTypeOptions = useOpt(workTypes, 'id', (wt) => wt.work_type)
 
-  const workBreakdownPlaceholder = !formData.work_type
-    ? 'Select a work type first'
-    : wbListLoading
-      ? 'Loading…'
-      : 'Select Work Breakdown'
+  const workBreakdownPlaceholder = wbListLoading
+    ? 'Loading…'
+    : 'Select Work Breakdown'
 
   const modalTitle = (
     <div className="d-flex flex-column align-items-start">
@@ -374,7 +378,7 @@ const BoqItemModal = ({
                     placeholder={workBreakdownPlaceholder}
                     required
                     showIcon={false}
-                    disabled={mainFormDisabled || !formData.work_type || wbListLoading}
+                    disabled={mainFormDisabled || wbListLoading}
                   />
                 </div>
                 {canCreateWorkBreakdown && !showWbCreate && (

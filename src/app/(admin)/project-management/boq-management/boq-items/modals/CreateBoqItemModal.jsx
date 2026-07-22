@@ -6,11 +6,13 @@ import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CreatableSearchSelect from '@/components/form/CreatableSearchSelect';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 import { boqLineItemApi } from '../utils/boqItemApi';
 import { workTypeApi } from '@/app/(admin)/project-management/work-type/utils/workTypeApi';
 import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi';
+import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi';
 import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter';
 
 const CreateBoqItemModal = ({
@@ -22,6 +24,7 @@ const CreateBoqItemModal = ({
     preselectedBoqHeaderPk = '',
     canCreateWorkBreakdown = false,
     canCreateWorkType = false,
+    canCreateUnit = false,
     submitting = false,
     onRefreshUtils,
 }) => {
@@ -101,7 +104,8 @@ const CreateBoqItemModal = ({
             label: 'Work Type',
         },
         work_breakdown: {
-            dependsOn: 'work_type',
+            dependsOn: 'project',
+            optionalDependsOn: 'work_type',
             apiKey: 'work_breakdown',
             queryParamKey: 'work_breakdown_id',
             responseKey: 'work_breakdown',
@@ -161,7 +165,9 @@ const CreateBoqItemModal = ({
         try {
             const created = await workTypeApi.create({ company: companyId, project: formData.project_code, work_type: wtCreateName.trim() });
             if (fetchers.work_type) await fetchers.work_type();
-            handleWorkTypeChange(String(created.id));
+            const rec = created?.data ?? created;
+            const newId = String(rec?.pk ?? rec?.id ?? rec?.work_type_id ?? rec?.work_type?.id ?? '');
+            if (newId) handleWorkTypeChange(newId);
             setShowWtCreate(false);
             setWtCreateName('');
             onRefreshUtils?.();
@@ -177,7 +183,9 @@ const CreateBoqItemModal = ({
         try {
             const created = await workBreakdownApi.create({ work_type: Number(formData.work_type), name: wbCreateName.trim() });
             if (fetchers.work_breakdown) await fetchers.work_breakdown();
-            set('work_breakdown', String(created.id));
+            const rec = created?.data ?? created;
+            const newId = String(rec?.pk ?? rec?.id ?? rec?.work_breakdown_id ?? rec?.work_breakdown?.id ?? '');
+            if (newId) set('work_breakdown', newId);
             setShowWbCreate(false);
             setWbCreateName('');
             onRefreshUtils?.();
@@ -186,6 +194,16 @@ const CreateBoqItemModal = ({
         } finally {
             setWbCreating(false);
         }
+    };
+
+    const handleUnitCreate = async ({ name, symbol }) => {
+        const created = await uomApi.create({ company: companyId, name, symbol });
+        if (fetchers.uom) await fetchers.uom();
+        const rec = created?.data ?? created;
+        const newId = String(rec.pk ?? rec.id);
+        set('unit', newId);
+        onRefreshUtils?.();
+        return newId;
     };
 
     const handleSubmit = (e) => {
@@ -203,8 +221,8 @@ const CreateBoqItemModal = ({
         });
     };
 
-    const workBreakdownPlaceholder = !formData.work_type
-        ? 'Select a work type first'
+    const workBreakdownPlaceholder = !formData.project_code
+        ? 'Select a project first'
         : workBreakdownField?.disabled
             ? 'Loading…'
             : 'Select Work Breakdown';
@@ -389,7 +407,7 @@ const CreateBoqItemModal = ({
                                     placeholder={workBreakdownPlaceholder}
                                     required
                                     showIcon={false}
-                                    disabled={mainFormDisabled || !formData.work_type || workBreakdownField?.disabled}
+                                    disabled={mainFormDisabled || !formData.project_code || workBreakdownField?.disabled}
                                     valueKey="value"
                                     labelKey="label"
                                     hasMore={workBreakdownField?.hasMore}
@@ -462,25 +480,33 @@ const CreateBoqItemModal = ({
                 {/* Unit */}
                 <Col lg={3} md={6}>
                     <Form.Group>
-                        <UniversalSearchableDropdown
-                            options={uomField?.options || []}
-                            fetchOptions={uomField?.fetchOptions}
-                            value={formData.unit}
-                            onChange={e => set('unit', e.target.value)}
-                            placeholder="Select Unit"
-                            label={
-                                <span style={{ marginBottom: 6, display: 'inline-block' }}>
-                                    Unit <span className="text-danger">*</span>
-                                </span>
-                            }
-                            required
-                            showIcon={false}
-                            disabled={mainFormDisabled || uomField?.disabled}
-                            valueKey="value"
-                            labelKey="label"
-                            hasMore={uomField?.hasMore}
-                            nextUrl={uomField?.nextUrl}
-                        />
+                        <Form.Label>
+                            Unit <span className="text-danger">*</span>
+                        </Form.Label>
+                        {canCreateUnit ? (
+                            <CreatableSearchSelect
+                                options={uomField?.options || []}
+                                value={formData.unit}
+                                onChange={e => set('unit', e.target.value)}
+                                onCreate={handleUnitCreate}
+                                placeholder="Select Unit"
+                                disabled={mainFormDisabled || uomField?.disabled}
+                            />
+                        ) : (
+                            <UniversalSearchableDropdown
+                                options={uomField?.options || []}
+                                fetchOptions={uomField?.fetchOptions}
+                                value={formData.unit}
+                                onChange={e => set('unit', e.target.value)}
+                                placeholder="Select Unit"
+                                showIcon={false}
+                                disabled={mainFormDisabled || uomField?.disabled}
+                                valueKey="value"
+                                labelKey="label"
+                                hasMore={uomField?.hasMore}
+                                nextUrl={uomField?.nextUrl}
+                            />
+                        )}
                     </Form.Group>
                 </Col>
 
