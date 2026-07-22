@@ -43,7 +43,7 @@ export default function EditEngineModal({
         if (show && engine) {
             setFormData({
                 company: engine.company || "",
-                task_content_type: engine.task_type || engine.task_content_type || "",
+                task_content_type: engine.task_content_type || engine.task_type || "",
                 name: engine.name || "",
                 allow_time_limit: engine.allow_time_limit || false,
                 time_limit: engine.time_limit || "",
@@ -79,7 +79,7 @@ export default function EditEngineModal({
                 apiKey: "content_type",
                 responseKey: "content_type",
                 valueKey: "id",
-                labelKey: "model",
+                labelKey: "label",
                 pageParam: "content_type_page",
             },
         },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import AppButton from '@/components/ui/AppButton'
@@ -13,10 +13,12 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
 
   // Dropdowns options
   const [warehouses, setWarehouses] = useState([])
+  const [requisitions, setRequisitions] = useState([])
 
   // Form states
   const [sourceWarehouse, setSourceWarehouse] = useState('')
   const [destinationWarehouse, setDestinationWarehouse] = useState('')
+  const [requisitionId, setRequisitionId] = useState('')
   const [transferDate, setTransferDate] = useState(() => new Date().toISOString().split('T')[0])
   const [reason, setReason] = useState('')
   const [remarks, setRemarks] = useState('')
@@ -26,6 +28,8 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
     if (show) {
       setSourceWarehouse('')
       setDestinationWarehouse('')
+      setRequisitionId('')
+      setRequisitions([])
       setTransferDate(new Date().toISOString().split('T')[0])
       setReason('')
       setRemarks('')
@@ -50,37 +54,88 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
 
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
+  // A destination warehouse that belongs to a project requires an approved requisition.
+  const destProjectId = useMemo(() => {
+    const wh = warehouses.find((w) => String(w.id) === String(destinationWarehouse))
+    return wh?.project_id || null
+  }, [warehouses, destinationWarehouse])
+
+  // Load fulfillable requisitions once a project destination is chosen.
+  useEffect(() => {
+    setRequisitionId('')
+    setRequisitions([])
+    if (!show || !companyId || !destinationWarehouse || !destProjectId) return
+    ;(async () => {
+      try {
+        const utils = await stockTransferApi.getUtils(companyId, '', '', {
+          destinationWarehouseId: destinationWarehouse,
+        })
+        setRequisitions(utils?.requisitions || [])
+      } catch (err) {
+        showToast(err.message || 'Failed to load requisitions for the destination.', 'danger')
+      }
+    })()
+  }, [show, companyId, destinationWarehouse, destProjectId])
+
+  const requisitionOptions = useOpt(requisitions, 'id', (r) => r.requisition_no)
+
+  // A picked requisition dictates the source store (its from_store).
+  useEffect(() => {
+    if (!requisitionId) return
+    const req = requisitions.find((r) => String(r.id) === String(requisitionId))
+    if (req?.from_store_id) setSourceWarehouse(String(req.from_store_id))
+  }, [requisitionId, requisitions])
+
+  const isSameWarehouse = sourceWarehouse && destinationWarehouse && String(sourceWarehouse) === String(destinationWarehouse)
+
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    if (!sourceWarehouse) {
-      showToast('Source Warehouse is required.', 'warning')
-      return
-    }
     if (!destinationWarehouse) {
       showToast('Destination Warehouse is required.', 'warning')
       return
     }
-    if (String(sourceWarehouse) === String(destinationWarehouse)) {
+    if (destProjectId && !requisitionId) {
+      showToast('This destination is a project store — an approved requisition is required.', 'warning')
+      return
+    }
+    if (!sourceWarehouse) {
+      showToast('Source Warehouse is required.', 'warning')
+      return
+    }
+    if (isSameWarehouse) {
       showToast('Source and Destination Warehouses must differ.', 'warning')
       return
     }
 
     setSubmitting(true)
     try {
-      const payload = {
-        source_warehouse_id: sourceWarehouse,
-        destination_warehouse_id: destinationWarehouse,
-        transfer_date: transferDate || undefined,
-        reason: reason || undefined,
-        remarks: remarks || undefined,
-        lines: [],
+      let res
+      if (destProjectId && requisitionId) {
+        // Governed path: source/dest/lines are seeded from the requisition server-side.
+        res = await stockTransferApi.createFromRequisition({
+          requisition_id: requisitionId,
+          transfer_date: transferDate || undefined,
+          reason: reason || undefined,
+          remarks: remarks || undefined,
+        })
+      } else {
+        res = await stockTransferApi.create({
+          source_warehouse_id: sourceWarehouse,
+          destination_warehouse_id: destinationWarehouse,
+          transfer_date: transferDate || undefined,
+          reason: reason || undefined,
+          remarks: remarks || undefined,
+          lines: [],
+        })
       }
-      const res = await stockTransferApi.create(payload)
-      showToast('Stock Transfer created successfully.', 'success')
+      // Surface the backend message so any "not in stock (skipped)" / "limited to
+      // available stock" notes from the requisition seeding are shown to the user.
+      showToast(res?.message || 'Stock Transfer created successfully.', 'success')
       onHide()
-      if (res?.data?.id || res?.id) {
-        router.push(`/inventory-management/stock-transfer/${res?.data?.id || res?.id}?company=${companyId}`)
+      const newId = res?.data?.id || res?.id
+      if (newId) {
+        router.push(`/inventory-management/stock-transfer/${newId}?company=${companyId}`)
       }
     } catch (err) {
       showToast(err.message || 'Failed to create Stock Transfer.', 'danger')
@@ -88,8 +143,6 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
       setSubmitting(false)
     }
   }
-
-  const isSameWarehouse = sourceWarehouse && destinationWarehouse && String(sourceWarehouse) === String(destinationWarehouse)
 
   return (
     <Modal show={show} onHide={() => !submitting && onHide()} backdrop="static" centered>
@@ -102,17 +155,6 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
             <Col xs={12}>
               <UniversalSearchableDropdown
                 options={warehouseOptions}
-                value={sourceWarehouse}
-                onChange={(e) => setSourceWarehouse(e.target.value)}
-                label="Source Warehouse"
-                placeholder="Select Source Warehouse"
-                showIcon={false}
-                required
-              />
-            </Col>
-            <Col xs={12}>
-              <UniversalSearchableDropdown
-                options={warehouseOptions}
                 value={destinationWarehouse}
                 onChange={(e) => setDestinationWarehouse(e.target.value)}
                 label="Destination Warehouse"
@@ -120,12 +162,44 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
                 showIcon={false}
                 required
               />
+            </Col>
+
+            {destProjectId && (
+              <Col xs={12}>
+                <UniversalSearchableDropdown
+                  options={requisitionOptions}
+                  value={requisitionId}
+                  onChange={(e) => setRequisitionId(e.target.value)}
+                  label="Approved Requisition"
+                  placeholder={requisitions.length ? 'Select Requisition' : 'No open requisition for this store'}
+                  showIcon={false}
+                  required
+                />
+                <div className="text-muted fs-11 mt-1">
+                  This destination belongs to a project, so the transfer must fulfil an approved
+                  requisition. Source store and items are taken from the requisition.
+                </div>
+              </Col>
+            )}
+
+            <Col xs={12}>
+              <UniversalSearchableDropdown
+                options={warehouseOptions}
+                value={sourceWarehouse}
+                onChange={(e) => setSourceWarehouse(e.target.value)}
+                label="Source Warehouse"
+                placeholder="Select Source Warehouse"
+                showIcon={false}
+                required
+                disabled={!!(destProjectId && requisitionId)}
+              />
               {isSameWarehouse && (
                 <div className="text-danger fs-11 mt-1">
                   Destination warehouse must be different from source warehouse.
                 </div>
               )}
             </Col>
+
             <Col xs={12}>
               <Form.Group>
                 <Form.Label className="fs-12 text-muted mb-1">Transfer Date</Form.Label>
@@ -176,7 +250,7 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
             variant="primary"
             size="sm"
             type="submit"
-            disabled={submitting || isSameWarehouse || !sourceWarehouse || !destinationWarehouse}
+            disabled={submitting || isSameWarehouse || !destinationWarehouse || (destProjectId && !requisitionId) || !sourceWarehouse}
           >
             {submitting ? 'Creating...' : 'Create'}
           </AppButton>

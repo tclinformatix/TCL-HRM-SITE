@@ -29,7 +29,7 @@ const handleApiError = async (response) => {
 }
 
 export const stockTransferApi = {
-  getUtils: async (companyId = '', warehouseId = '', itemId = '') => {
+  getUtils: async (companyId = '', warehouseId = '', itemId = '', opts = {}) => {
     const params = new URLSearchParams()
     if (companyId) {
       params.set('company_id', companyId)
@@ -40,9 +40,35 @@ export const stockTransferApi = {
     if (itemId) {
       params.set('item_id', itemId)
     }
+    // Optional: scope the requisition feeds — approved requisitions for a destination
+    // warehouse, or the transferable lines of a chosen requisition.
+    if (opts.destinationWarehouseId) params.set('destination_warehouse_id', opts.destinationWarehouseId)
+    if (opts.requisitionId) params.set('requisition_id', opts.requisitionId)
     const query = params.toString()
     const response = await fetch(
       `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/utils/${query ? `?${query}` : ''}`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  createFromRequisition: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/create-from-requisition/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  byRequisition: async (requisitionId) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/transfer/stock-transfer/by-requisition/?requisition_id=${requisitionId}`,
       {
         headers: getHeaders(),
       }

@@ -53,11 +53,11 @@ export const useLineItemsTable = ({
         render: (value, record) => (
           <span className="font-monospace fw-semibold text-dark pe-1">
             {formatAmount(value)}
-            {/* {record.base_uom_symbol && (
+            {record.base_uom_symbol && (
               <span className="badge bg-light text-secondary ms-1 fs-10 fw-normal">
                 {record.base_uom_symbol}
               </span>
-            )} */}
+            )}
           </span>
         ),
       },
@@ -276,23 +276,47 @@ export const useLineItemsTable = ({
         key: 'unit_cost',
         label: 'Unit Cost',
         align: 'end',
-        width: 100,
-        render: (value) => (
-          <span className="font-monospace text-dark fw-medium pe-2">
-            {formatAmount(value)}
-          </span>
-        ),
+        width: 110,
+        // Real cost is locked at approval; a draft line shows the live moving-average as an
+        // indicative preview (muted, prefixed ~) instead of a bare 0.
+        render: (value, record) => {
+          if (Number(value) > 0) {
+            return <span className="font-monospace text-dark fw-medium pe-2">{formatAmount(value)}</span>
+          }
+          if (record.indicative_unit_cost != null) {
+            return (
+              <span
+                className="font-monospace text-muted fst-italic pe-2"
+                title="Indicative — live moving-average cost; the final cost is set when the issue is approved."
+              >
+                ~{formatAmount(record.indicative_unit_cost)}
+              </span>
+            )
+          }
+          return <span className="font-monospace text-dark fw-medium pe-2">{formatAmount(value)}</span>
+        },
       },
       {
         key: 'total_cost',
         label: 'Total Cost',
         align: 'end',
-        width: 110,
-        render: (value) => (
-          <span className="font-monospace fw-bold text-dark pe-2">
-            {formatAmount(value)}
-          </span>
-        ),
+        width: 120,
+        render: (value, record) => {
+          if (Number(value) > 0) {
+            return <span className="font-monospace fw-bold text-dark pe-2">{formatAmount(value)}</span>
+          }
+          if (record.indicative_total_cost != null) {
+            return (
+              <span
+                className="font-monospace text-muted fst-italic pe-2"
+                title="Indicative — based on the live moving-average cost; finalised at approval."
+              >
+                ~{formatAmount(record.indicative_total_cost)}
+              </span>
+            )
+          }
+          return <span className="font-monospace fw-bold text-dark pe-2">{formatAmount(value)}</span>
+        },
       },
       {
         key: 'remarks',

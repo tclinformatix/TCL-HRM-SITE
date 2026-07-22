@@ -165,6 +165,8 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 key={`grn-picker-${companyId}`}
+                valueKey="id"
+                labelKey="label"
                 fetchOptions={(search, page) =>
                   materialIssueApi.lookups.grns({ company_id: companyId }, search, page)}
                 value={grnId}
@@ -174,7 +176,7 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                   setGrnLabel(picked?.label || '')
                 }}
                 label="Goods Receipt Note"
-                placeholder="Search GRN by number or challan"
+                placeholder="Search by GRN, challan or PO number"
                 showIcon={false}
                 required
               />
@@ -196,6 +198,8 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 key={`proj-${companyId}`}
+                valueKey="id"
+                labelKey="label"
                 fetchOptions={(search, page) =>
                   materialIssueApi.lookups.projects({ company_id: companyId }, search, page)}
                 value={formProject}
@@ -212,6 +216,8 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
             <Col xs={12} md={6}>
               <UniversalSearchableDropdown
                 key={`cc-${companyId}-${formProject}`}
+                valueKey="id"
+                labelKey="label"
                 fetchOptions={(search, page) =>
                   materialIssueApi.lookups.costCenters(
                     { company_id: companyId, project: formProject }, search, page)}
@@ -284,23 +290,37 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
           )}
 
           {!loadingLines && issuableRows.length > 0 && (
+            <>
+            <div className="text-muted fs-11 mb-1 d-flex align-items-center gap-1">
+              <IconifyIcon icon="solar:info-circle-broken" className="fs-13" />
+              Unit cost is indicative (live moving-average of available stock). The final
+              value is set when the issue is approved.
+            </div>
             <div className="table-responsive">
               <Table size="sm" className="align-middle mb-0">
                 <thead className="table-light">
                   <tr>
                     <th style={{ width: 50 }}>#</th>
                     <th>Item</th>
+                    <th>UoM</th>
                     <th>Batch</th>
                     <th className="text-end">Received</th>
                     <th className="text-end">QC Accepted</th>
                     <th className="text-end">Already Issued</th>
                     <th className="text-end">Remaining</th>
                     <th style={{ width: 140 }} className="text-end">Issue Qty</th>
+                    <th className="text-end">Unit Cost</th>
+                    <th className="text-end">Value</th>
                     <th style={{ width: 160 }}>Remarks</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {issuableRows.map((row) => (
+                  {issuableRows.map((row) => {
+                    const unitCost = row.indicative_unit_cost
+                    const lineValue = unitCost != null
+                      ? (Number(row.quantity || 0) * Number(unitCost))
+                      : null
+                    return (
                     <tr key={row.grn_line_id}>
                       <td className="text-muted">{row.line_no}</td>
                       <td>
@@ -308,6 +328,11 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                           <span className="text-dark fw-medium">{row.item_name}</span>
                           <small className="text-muted font-monospace">{row.item_sku}</small>
                         </div>
+                      </td>
+                      <td>
+                        <span className="badge bg-secondary-subtle text-secondary fs-11 fw-medium">
+                          {row.base_uom_symbol || row.order_uom_symbol || '—'}
+                        </span>
                       </td>
                       <td className="text-muted font-monospace fs-12">{row.batch_number || '—'}</td>
                       <td className="text-end font-monospace text-muted">{row.received_quantity}</td>
@@ -329,6 +354,12 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                           isInvalid={Number(row.quantity) > Number(row.remaining_issuable)}
                         />
                       </td>
+                      <td className="text-end font-monospace text-muted">
+                        {unitCost != null ? Number(unitCost).toFixed(3) : '—'}
+                      </td>
+                      <td className="text-end font-monospace fw-semibold text-dark">
+                        {lineValue != null ? lineValue.toFixed(3) : '—'}
+                      </td>
                       <td>
                         <Form.Control
                           type="text"
@@ -339,10 +370,12 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
                         />
                       </td>
                     </tr>
-                  ))}
+                    )
+                  })}
                 </tbody>
               </Table>
             </div>
+            </>
           )}
 
           {/* Blocked lines are shown with the reason rather than silently hidden — the fix

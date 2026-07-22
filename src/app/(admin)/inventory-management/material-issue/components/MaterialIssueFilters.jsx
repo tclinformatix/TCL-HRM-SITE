@@ -99,6 +99,8 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             key={`proj-${company}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
             fetchOptions={remote(materialIssueApi.lookups.projects, { company_id: company })}
             value={filters.project || ''}
@@ -115,6 +117,8 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             key={`wh-${company}-${filters.project || ''}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
             fetchOptions={remote(materialIssueApi.lookups.warehouses, {
               company_id: company, project: filters.project || '',
@@ -133,6 +137,8 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             key={`req-${company}-${filters.project || ''}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
             fetchOptions={remote(materialIssueApi.lookups.requisitions, {
               company_id: company, project: filters.project || '',
@@ -154,6 +160,8 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             key={`po-${company}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
             fetchOptions={remote(materialIssueApi.lookups.purchaseOrders, { company_id: company })}
             value={filters.purchase_order || ''}
@@ -170,6 +178,8 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             key={`grn-${company}-${filters.warehouse || ''}-${filters.purchase_order || ''}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
             fetchOptions={remote(materialIssueApi.lookups.grns, {
               company_id: company,
@@ -180,7 +190,7 @@ const MaterialIssueFilters = ({
             initialLabel={pickedLabels.grn}
             label="GRN"
             onChange={(e, picked) => setFilter('grn', e.target.value, picked)}
-            placeholder="Search GRN"
+            placeholder="Search GRN, challan or PO"
             showIcon={false}
             disabled={!company}
           />
@@ -190,6 +200,8 @@ const MaterialIssueFilters = ({
         <Col xs={12} sm={6} md={3} className="d-flex">
           <UniversalSearchableDropdown
             key={`item-${company}-${filters.warehouse || ''}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
             fetchOptions={remote(materialIssueApi.lookups.items, {
               company_id: company, warehouse: filters.warehouse || '',

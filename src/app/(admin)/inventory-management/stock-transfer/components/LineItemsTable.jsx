@@ -30,6 +30,7 @@ const LineItemsTable = ({
   companyId = '',
   sourceWarehouseId = '',
   destinationWarehouseId = '',
+  requisitionId = '',
   transferId = '',
   canAuditView = false,
   canAuditViewModel = false,
@@ -435,6 +436,7 @@ const LineItemsTable = ({
         companyId={companyId}
         sourceWarehouseId={sourceWarehouseId}
         destinationWarehouseId={destinationWarehouseId}
+        requisitionId={requisitionId}
         lineItem={null}
         submitting={addingSubmitting}
       />
