@@ -46,9 +46,9 @@ const getRawItems = (data) => {
     if (Array.isArray(data)) return data;
     if (typeof data === 'object') {
         return Object.entries(data).map(([k, v]) => ({
- id: k,
-name: v 
-}));
+            id: k,
+            name: v
+        }));
     }
     return [];
 };
@@ -116,22 +116,36 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     }, [searchParams, defaultPageSize, syncUrl]);
 
     // Track active field values derived either from config override or URL params
+    const prevDepValuesRef = useRef({});
     const depValues = useMemo(() => {
         const values = {};
         Object.keys(config).forEach((key) => {
             const fieldConf = config[key];
-            if (fieldConf.value !== undefined) {
+            if (fieldConf && fieldConf.value !== undefined) {
                 values[key] = fieldConf.value;
-            } else if (syncUrl && fieldConf.queryParamKey) {
+            } else if (syncUrl && fieldConf?.queryParamKey) {
                 values[key] = searchParams.get(fieldConf.queryParamKey) || '';
             } else {
                 values[key] = '';
             }
         });
+
+        const prev = prevDepValuesRef.current;
+        const keys = Object.keys(values);
+        const isSame = keys.length === Object.keys(prev).length && keys.every((k) => values[k] === prev[k]);
+
+        if (isSame) {
+            return prev;
+        }
+        prevDepValuesRef.current = values;
         return values;
     }, [config, searchParams, syncUrl]);
 
     const prevValuesRef = useRef({});
+    const depValuesRef = useRef(depValues);
+    useEffect(() => {
+        depValuesRef.current = depValues;
+    }, [depValues]);
 
     const addOptionalParams = useCallback((fieldKey, paramsObj) => {
         const fieldConf = configRef.current[fieldKey];
@@ -141,13 +155,13 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 : [fieldConf.optionalDependsOn];
             optionals.forEach((optKey) => {
                 const parentConf = configRef.current[optKey];
-                const parentVal = depValues[optKey];
+                const parentVal = depValuesRef.current[optKey];
                 if (parentConf && parentConf.queryParamKey && parentVal) {
                     paramsObj[parentConf.queryParamKey] = parentVal;
                 }
             });
         }
-    }, [depValues]);
+    }, []);
 
     useEffect(() => {
         const prevValues = prevValuesRef.current;
@@ -275,7 +289,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
                     const promises = Object.entries(groups).map(async ([apiKey, keysInGroup]) => {
                         const params = { [apiKey]: 'true' };
-                        
+
                         keysInGroup.forEach((key) => {
                             let currentKey = configRef.current[key]?.dependsOn;
                             while (currentKey) {
@@ -366,9 +380,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         prevValuesRef.current = depValues;
     }, [depValues, apiFn]);
 
+    const configKeysStr = Object.keys(config).join(',');
     const fetchers = useMemo(() => {
         const resultFetchers = {};
-        const keys = Object.keys(config);
+        const keys = configKeysStr ? configKeysStr.split(',') : [];
 
         keys.forEach((key) => {
             resultFetchers[key] = async (search = '', page = 1, nextUrl = null) => {
@@ -426,7 +441,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
 
                 if (fieldConf.dependsOn) {
                     const parentConf = configRef.current[fieldConf.dependsOn];
-                    const parentVal = depValues[fieldConf.dependsOn];
+                    const parentVal = depValuesRef.current[fieldConf.dependsOn];
                     if (!parentConf || !parentVal) {
                         return {
                             results: [],
@@ -444,7 +459,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     while (currentKey) {
                         const parentConf = configRef.current[currentKey];
                         if (parentConf) {
-                            const parentVal = depValues[currentKey];
+                            const parentVal = depValuesRef.current[currentKey];
                             if (parentConf.queryParamKey && parentVal) {
                                 params[parentConf.queryParamKey] = parentVal;
                             }
@@ -479,9 +494,23 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                                 [key]: [...currentList, ...uniqueNewOpts],
                             };
                         });
+                    } else if (page === 1) {
+                        setDropdownOptions((prev) => ({
+                            ...prev,
+                            [key]: newOpts,
+                        }));
                     }
 
                     if (page > 1) {
+                        setHasMoreMap((prev) => ({
+                            ...prev,
+                            [key]: Boolean(data?.next),
+                        }));
+                        setNextUrlMap((prev) => ({
+                            ...prev,
+                            [key]: data?.next || null,
+                        }));
+                    } else if (page === 1) {
                         setHasMoreMap((prev) => ({
                             ...prev,
                             [key]: Boolean(data?.next),
@@ -507,7 +536,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         });
 
         return resultFetchers;
-    }, [config, apiFn, depValues]);
+    }, [configKeysStr, apiFn, addOptionalParams]);
 
     // Compile active filters for API consumption
     const activeFilters = useMemo(() => {
@@ -571,7 +600,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
             .filter((key) => !!config[key].label)
             .map((key) => {
                 const field = config[key];
-                
+
                 let disabled = false;
                 let parentLabel = '';
                 if (field.dependsOn) {
@@ -583,8 +612,8 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     }
                 }
 
-                const placeholder = disabled 
-                    ? (field.disabledPlaceholder || `Select ${parentLabel} first`) 
+                const placeholder = disabled
+                    ? (field.disabledPlaceholder || `Select ${parentLabel} first`)
                     : (field.placeholder || `All ${field.label || key}`);
 
                 const resolvedValue = depValues[key] || '';
@@ -641,7 +670,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
     const handleClearFilters = useCallback(() => {
         setSearchText('');
         if (!syncUrl) return;
-        
+
         const keysToReset = ['search', 'page'];
         Object.keys(configRef.current).forEach((key) => {
             const fieldConf = configRef.current[key];
@@ -679,6 +708,45 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         });
     }, [patchUrl, syncUrl]);
 
+    // Global search and load-more helper handling for paginated/searchable dropdown parameters
+    const [searchMap, setSearchMap] = useState({});
+    const [loadingMoreMap, setLoadingMoreMap] = useState({});
+
+    const searchMapRef = useRef(searchMap);
+    useEffect(() => {
+        searchMapRef.current = searchMap;
+    }, [searchMap]);
+
+    const loadingMoreMapRef = useRef(loadingMoreMap);
+    useEffect(() => {
+        loadingMoreMapRef.current = loadingMoreMap;
+    }, [loadingMoreMap]);
+
+    const handleSearch = useCallback(async (key, term) => {
+        setSearchMap((prev) => ({ ...prev, [key]: term }));
+        if (fetchers[key]) {
+            try {
+                await fetchers[key](term, 1);
+            } catch (err) {
+                console.error(`Error searching ${key}:`, err);
+            }
+        }
+    }, [fetchers]);
+
+    const handleLoadMore = useCallback(async (key) => {
+        const nextUrl = nextUrlMap[key];
+        if (!nextUrl || loadingMoreMapRef.current[key]) return;
+        setLoadingMoreMap((prev) => ({ ...prev, [key]: true }));
+        try {
+            const currentSearch = searchMapRef.current[key] || '';
+            await fetchers[key](currentSearch, 1, nextUrl);
+        } catch (err) {
+            console.error(`Error loading more ${key}:`, err);
+        } finally {
+            setLoadingMoreMap((prev) => ({ ...prev, [key]: false }));
+        }
+    }, [fetchers, nextUrlMap]);
+
     return {
         options: dropdownOptions,
         optionMaps,
@@ -700,6 +768,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         handlePageSizeChange,
         hasMoreMap,
         nextUrlMap,
+        searchMap,
+        loadingMoreMap,
+        handleSearch,
+        handleLoadMore,
     };
 }
 

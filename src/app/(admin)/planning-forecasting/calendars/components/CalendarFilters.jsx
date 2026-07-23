@@ -10,16 +10,16 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const CalendarFilters = ({
   filters = {},
-  onFilterChange = () => {},
-  onClearFilters = () => {},
+  onFilterChange = () => { },
+  onClearFilters = () => { },
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   calendarTypeOptions = [],
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   canAuditViewModel = false,
-  onOpenHistory = () => {},
+  onOpenHistory = () => { },
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(([k, v]) => k !== 'company_id' && v !== '' && v !== null && v !== undefined).length
@@ -62,7 +62,7 @@ const CalendarFilters = ({
       {/* Filter Actions */}
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-         {canCreate && (
+          {canCreate && (
             <Button
               variant="primary"
               size="sm"
@@ -75,7 +75,7 @@ const CalendarFilters = ({
               Create Calendar
             </Button>
           )}
-          
+
           <Button
             variant="outline-secondary"
             size="sm"
@@ -88,7 +88,7 @@ const CalendarFilters = ({
           </Button>
 
           <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
-         
+
         </Col>
       </Row>
     </FilterContainer>

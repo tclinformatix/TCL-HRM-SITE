@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Form, Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -35,6 +35,15 @@ const SearchableCheckboxList = ({
   loadMoreLoading = false,
 }) => {
   const [search, setSearch] = useState('')
+  const searchTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) {
+        clearTimeout(searchTimerRef.current)
+      }
+    }
+  }, [])
 
   const filteredItems = useMemo(() => {
     const q = search.toLowerCase()
@@ -180,7 +189,12 @@ const SearchableCheckboxList = ({
             const val = e.target.value
             setSearch(val)
             if (onSearchChange) {
-              onSearchChange(val)
+              if (searchTimerRef.current) {
+                clearTimeout(searchTimerRef.current)
+              }
+              searchTimerRef.current = setTimeout(() => {
+                onSearchChange(val)
+              }, 300)
             }
           }}
           disabled={disabled}
@@ -191,6 +205,9 @@ const SearchableCheckboxList = ({
             className="search-box-clear"
             onClick={() => {
               setSearch('')
+              if (searchTimerRef.current) {
+                clearTimeout(searchTimerRef.current)
+              }
               if (onSearchChange) {
                 onSearchChange('')
               }

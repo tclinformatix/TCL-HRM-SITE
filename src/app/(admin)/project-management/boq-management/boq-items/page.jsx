@@ -1,133 +1,133 @@
-'use client'
+'use client';
 
-import { useState, useEffect, useCallback } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Col, Row } from 'react-bootstrap'
-import PageTitle from '@/components/ui/PageTitle'
-import PageAccessGuard from '@/components/guards/PageAccessGuard'
-import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
-import { useBulkPagePermissions } from '@/hooks/usePermissions'
-import { useModal } from '@/hooks/useModalView'
-import useFetchList from '@/hooks/useFetchList'
-import useModuleUtils from '@/hooks/useModuleUtils'
-import useModuleFilters from '@/hooks/useModuleFilters'
-import useModulePermissions from '@/hooks/useModulePermissions'
-import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
-import { showToast } from '@/utils/toast'
+import { useMemo, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
+import { Col, Row } from 'react-bootstrap';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import { useModal } from '@/hooks/useModalView';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import { useBulkPagePermissions } from '@/hooks/usePermissions';
+import { showToast } from '@/utils/toast';
 
 // Module-Specific API, Components, and Table Config
-import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi'
-import BoqItemAllModal from './components/BoqItemAllModal'
-import BoqItemFilters from './components/BoqItemFilters'
-import SmartTableSection from '@/components/table/SmartTableSection'
-import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig'
+import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi';
+import CreateBoqItemModal from './modals/CreateBoqItemModal';
+import EditBoqItemModal from './modals/EditBoqItemModal';
+import BoqItemFilters from './components/BoqItemFilters';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig';
 
-export default function BoqItemsAllPage() {
-    const router = useRouter()
-    const searchParams = useSearchParams()
+const BoqItemsAllPage = () => {
+    const FEATURE_NAME = 'boq-items';
+    const router = useRouter();
 
-    const FEATURE_NAME = 'boq-items'
+    // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can: uiPermissions } = useModulePermissions(FEATURE_NAME, [
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
-    ])
+    ]);
 
     // Feature permissions for inline create
     const { hasPermission: hasFeaturePermission } = useBulkPagePermissions({
-        'work-breakdown': ['create'],
-        'work-type':      ['create'],
-    })
-    const canCreateWorkBreakdown = hasFeaturePermission('work-breakdown', 'create')
-    const canCreateWorkType      = hasFeaturePermission('work-type',      'create')
+        'work-breakdown':      ['create'],
+        'work-type':           ['create'],
+        'unit-of-measurement': ['create'],
+    });
+    const canCreateWorkBreakdown = hasFeaturePermission('work-breakdown', 'create');
+    const canCreateWorkType      = hasFeaturePermission('work-type',      'create');
+    const canCreateUnit          = hasFeaturePermission('unit-of-measurement', 'create');
 
-    const [company, setCompany] = useState('')
-
-    // Read project/work type from URL to supply as dependencies to lookup fetchers
-    const urlProjectCode = searchParams.get('project') || ''
-    const urlWorkTypeId = searchParams.get('work_type') || ''
-
-    // 1. Fetch Lookups (Utils)
-    const fetchBoqItemUtils = useCallback(async (companyId, projectCode, workTypeId) => {
-        return boqLineItemApi.getUtils({
-            companyId: companyId || undefined,
-            projectCode: projectCode || undefined,
-            workTypeId: workTypeId || undefined,
-        })
-    }, [])
-
-    const {
-        initLoading,
-        refetch: refetchUtils,
-        companies = [],
-        projects = [],
-        boq_headers: filterBoqHeaders = [],
-        work_breakdowns: workBreakdowns = [],
-        units = [],
-        work_types: workTypes = [],
-    } = useModuleUtils(
-        fetchBoqItemUtils,
-        {
-            companies: [],
-            projects: { default: [], deps: [company] },
-            boq_headers: { default: [], deps: [company, urlProjectCode] },
-            // Work breakdown is now scoped by work type (which is itself scoped by project),
-            // so it can only be fetched once both a project and a work type are selected.
-            work_breakdowns: { default: [], key: 'work_breakdown', deps: [company, urlProjectCode, urlWorkTypeId] },
-            units: { default: [], deps: [company] },
-            work_types: { default: [], deps: [company, urlProjectCode] },
+    // ── Cascading Dropdown Schema ──────────────────────────────────────────────
+    const dropdownFields = useMemo(() => ({
+        project: {
+            dependsOn: 'company',
+            apiKey: 'project',
+            queryParamKey: 'project_code',
+            responseKey: 'projects',
+            searchParam: 'project_search',
+            pageParam: 'project_page',
+            label: 'Project',
+            valueKey: 'project_code',
+            labelKey: (p) => (p.project_name ? `${p.project_name} (${p.project_code})` : p.project_code || ''),
         },
-        { companyId: company, setCompanyId: setCompany }
-    )
+        boq_header: {
+            dependsOn: 'project',
+            apiKey: 'boq_header',
+            queryParamKey: 'boq_header_code',
+            responseKey: 'boq_header',
+            searchParam: 'boq_header_search',
+            pageParam: 'boq_header_page',
+            label: 'BOQ Header',
+            valueKey: 'code',
+            labelKey: (bh) => bh.code + (bh.title ? ` — ${bh.title}` : ''),
+        },
+        work_type: {
+            dependsOn: 'company',
+            optionalDependsOn: 'project',
+            apiKey: 'work_type',
+            queryParamKey: 'work_type_id',
+            responseKey: 'work_type',
+            searchParam: 'work_type_search',
+            pageParam: 'work_type_page',
+            label: 'Work Type',
+            valueKey: 'id',
+            labelKey: 'work_type',
+        },
+        work_breakdown: {
+            dependsOn: 'project',
+            optionalDependsOn: 'work_type',
+            apiKey: 'work_breakdown',
+            queryParamKey: 'work_breakdown_id',
+            responseKey: 'work_breakdown',
+            searchParam: 'work_breakdown_search',
+            pageParam: 'work_breakdown_page',
+            label: 'Work Breakdown',
+            valueKey: 'id',
+            labelKey: (wb) => `${wb.name} (${wb.code})`,
+        },
+    }), []);
 
-    // 2. Sync Filters and Pagination with URL
+    // ── 1. Fetch companies list & manage active company selection context ──────
     const {
-        pageNo,
-        pageSize,
+        companies,
+        companyId: company,
+        loading: initLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(() => boqLineItemApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+
+    // ── 2. Setup cascading dropdown filters & standard URL sync ────────────────
+    const {
+        appliedFilters,
+        fields,
+        options: dropdownOptions,
+        handleFilterChange,
+        handleClearFilters,
         searchText,
         setSearchText,
-        patchUrl,
+        pageNo,
+        pageSize,
         activeFilters,
         activeFilterCount,
-        handleClearFilters,
-        handleCompanyChange,
-    } = useModuleFilters({
-        selectedCompany: company,
-        setSelectedCompany: setCompany,
-        filterKeys: ['project', 'boq_header', 'work_type', 'work_breakdown'],
-    })
+        patchUrl,
+        fetchers,
+    } = useDependencyDropdowns(
+        boqLineItemApi.getUtils,
+        {
+            company: { value: company, queryParamKey: 'company_id' },
+            project: dropdownFields.project,
+            boq_header: dropdownFields.boq_header,
+            work_type: dropdownFields.work_type,
+            work_breakdown: dropdownFields.work_breakdown,
+        },
+        { defaultPageSize: 10 }
+    );
 
-    // Project and work type sit above the others in the cascade, so changing
-    // either one clears whatever was selected below it.
-    const handleProjectFilterChange = useCallback((val) => {
-        patchUrl({ project: val, boq_header: '', work_type: '', work_breakdown: '', page: '1' })
-    }, [patchUrl])
-
-    const handleWorkTypeFilterChange = useCallback((val) => {
-        patchUrl({ work_type: val, work_breakdown: '', page: '1' })
-    }, [patchUrl])
-
-    const handleBoqHeaderFilterChange = useCallback((val) => {
-        patchUrl({ boq_header: val, page: '1' })
-    }, [patchUrl])
-
-    const handleWorkBreakdownFilterChange = useCallback((val) => {
-        patchUrl({ work_breakdown: val, page: '1' })
-    }, [patchUrl])
-
-    // Adapter for useFetchList
-    const fetchBoqItemsList = useCallback(async (companyId, size, pageNum, filters) => {
-        return boqLineItemApi.getAllCompany({
-            companyId,
-            pageSize: size,
-            page: pageNum,
-            projectCode: filters?.project || undefined,
-            boqHeaderCode: filters?.boq_header || undefined,
-            workBreakdownId: filters?.work_breakdown || undefined,
-            search: filters?.search || undefined,
-        })
-    }, [])
-
-    // 3. Fetch Paginated List
+    // ── 3. Fetch Paginated BOQ Items List ──────────────────────────────────────
     const {
         dataList: items,
         pagination,
@@ -135,29 +135,33 @@ export default function BoqItemsAllPage() {
         apiError,
         setApiError,
         fetchList: fetchItems,
-    } = useFetchList(fetchBoqItemsList, {
+    } = useFetchList(boqLineItemApi.getAllCompany, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: {
+            projectCode: activeFilters.project_code || undefined,
+            boqHeaderCode: activeFilters.boq_header_code || undefined,
+            workBreakdownId: activeFilters.work_breakdown_id || undefined,
+            search: activeFilters.search || undefined,
+        },
+        passAsObject: true,
+        autoFetch: !initLoading,
         errorMessage: 'Failed to fetch BOQ items.',
         mapData: (data) =>
             (data?.results || []).map((item) => ({
                 ...item,
                 id: item.id,
             })),
-    })
+    });
 
-    useEffect(() => {
-        if (company && !initLoading) {
-            fetchItems(company, pageNo, pageSize, activeFilters)
-        }
-    }, [company, pageNo, pageSize, activeFilters, fetchItems, initLoading])
+    // Modals & Record Actions setup
+    const itemModal = useModal();
+    const [selectedRecord, setSelectedRecord] = useState(null);
+    const [modalMode, setModalMode] = useState('create');
+    const [submitting, setSubmitting] = useState(false);
+    const [itemLoading, setItemLoading] = useState(false);
 
-    // Modals setup
-    const itemModal = useModal()
-    const [selectedRecord, setSelectedRecord] = useState(null)
-    const [modalMode, setModalMode] = useState('create')
-    const [submitting, setSubmitting] = useState(false)
-    const [itemLoading, setItemLoading] = useState(false)
-
-    // Row actions setup
     const recordActions = useRecordActions({
         modelName: 'BOQ Item',
         basePath: '/project-management/boq-management/boq-items',
@@ -167,105 +171,114 @@ export default function BoqItemsAllPage() {
         modelHistoryApiFn: boqLineItemApi.getHistory,
         recordLabel: (row) => row?.work_breakdown_name || 'BOQ Item',
         onDeleteSuccess: () => {
-            refetchUtils()
-            fetchItems(company, pageNo, pageSize, activeFilters)
+            fetchItems(company, pageNo, pageSize, {
+                projectCode: activeFilters.project_code || undefined,
+                boqHeaderCode: activeFilters.boq_header_code || undefined,
+                workBreakdownId: activeFilters.work_breakdown_id || undefined,
+                search: activeFilters.search || undefined,
+            });
         },
-    })
+    });
 
     // Auto-create Budgeting Header from a BOQ item
-    const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null)
+    const [creatingBudgetRowId, setCreatingBudgetRowId] = useState(null);
 
     const handleAutoCreateBudget = useCallback(async (row) => {
-        if (creatingBudgetRowId) return
-        setCreatingBudgetRowId(row.id)
+        if (creatingBudgetRowId) return;
+        setCreatingBudgetRowId(row.id);
         try {
             const created = await boqBudgetingApi.create({
                 boq_header_line: String(row.id),
                 title: row.item_name || row.code || '',
                 vat: 0,
-            })
-            showToast('Budgeting header created successfully.', 'success')
-            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${company}&from=boq-items`)
+            });
+            showToast('Budgeting header created successfully.', 'success');
+            router.push(`/project-management/budget-management/budget-items/${created.id}?company_id=${company}&from=boq-items`);
         } catch (err) {
-            showToast(err.message || 'Failed to create budgeting header.', 'danger')
+            showToast(err.message || 'Failed to create budgeting header.', 'danger');
         } finally {
-            setCreatingBudgetRowId(null)
+            setCreatingBudgetRowId(null);
         }
-    }, [company, router, creatingBudgetRowId])
+    }, [company, router, creatingBudgetRowId]);
 
-    const [exportingRowId, setExportingRowId] = useState(null)
+    const [exportingRowId, setExportingRowId] = useState(null);
 
     const handleExportPdf = useCallback(async (row) => {
-        if (exportingRowId) return
-        setExportingRowId(row.id)
+        if (exportingRowId) return;
+        setExportingRowId(row.id);
         try {
-            const blob = await boqLineItemApi.exportPdf(row.id)
-            const url = window.URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`
-            document.body.appendChild(a)
-            a.click()
-            window.URL.revokeObjectURL(url)
-            document.body.removeChild(a)
+            const blob = await boqLineItemApi.exportPdf(row.id);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `BOQ_Item_Statement_${row.code || row.id}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
         } catch (err) {
-            showToast(err.message || 'Failed to export PDF.', 'danger')
+            showToast(err.message || 'Failed to export PDF.', 'danger');
         } finally {
-            setExportingRowId(null)
+            setExportingRowId(null);
         }
-    }, [exportingRowId])
+    }, [exportingRowId]);
 
     const openCreateModal = () => {
-        setSelectedRecord(null)
-        setModalMode('create')
-        itemModal.show()
-    }
+        setSelectedRecord(null);
+        setModalMode('create');
+        itemModal.show();
+    };
 
     const openEditModal = async (row) => {
-        setItemLoading(true)
+        setItemLoading(true);
         try {
-            const full = await boqLineItemApi.getById(row.id)
-            setSelectedRecord(full)
-            setModalMode('edit')
-            itemModal.show()
+            const full = await boqLineItemApi.getById(row.id);
+            setSelectedRecord(full);
+            setModalMode('edit');
+            itemModal.show();
         } catch (err) {
-            showToast(err.message || 'Failed to load item details.', 'danger')
+            showToast(err.message || 'Failed to load item details.', 'danger');
         } finally {
-            setItemLoading(false)
+            setItemLoading(false);
         }
-    }
+    };
 
     const closeItemModal = () => {
-        itemModal.hide()
-        setSelectedRecord(null)
-    }
+        itemModal.hide();
+        setSelectedRecord(null);
+    };
 
     const handleSave = useCallback(async (payload) => {
-        setSubmitting(true)
+        setSubmitting(true);
         try {
             if (modalMode === 'create') {
-                await boqLineItemApi.create(payload)
-                showToast('BOQ item created successfully.', 'success')
+                await boqLineItemApi.create(payload);
+                showToast('BOQ item created successfully.', 'success');
             } else {
-                await boqLineItemApi.update(selectedRecord.id, payload)
-                showToast('BOQ item updated successfully.', 'success')
+                await boqLineItemApi.update(selectedRecord.id, payload);
+                showToast('BOQ item updated successfully.', 'success');
             }
-            closeItemModal()
-            fetchItems(company, pageNo, pageSize, activeFilters)
+            closeItemModal();
+            fetchItems(company, pageNo, pageSize, {
+                projectCode: activeFilters.project_code || undefined,
+                boqHeaderCode: activeFilters.boq_header_code || undefined,
+                workBreakdownId: activeFilters.work_breakdown_id || undefined,
+                search: activeFilters.search || undefined,
+            });
         } catch (err) {
-            showToast(err.message || 'Failed to save BOQ item.', 'danger')
+            showToast(err.message || 'Failed to save BOQ item.', 'danger');
         } finally {
-            setSubmitting(false)
+            setSubmitting(false);
         }
-    }, [modalMode, selectedRecord, company, pageSize, pageNo, activeFilters, fetchItems])
+    }, [modalMode, selectedRecord, company, pageSize, pageNo, activeFilters, fetchItems]);
 
     const handleRowClick = useCallback((row) => {
         if (row.boq_budgeting_header_pk) {
-            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${company}&from=boq-items`)
+            router.push(`/project-management/budget-management/budget-items/${row.boq_budgeting_header_pk}?company_id=${company}&from=boq-items`);
         } else {
-            handleAutoCreateBudget(row)
+            handleAutoCreateBudget(row);
         }
-    }, [company, router, handleAutoCreateBudget])
+    }, [company, router, handleAutoCreateBudget]);
 
     // Table columns & actions hook
     const { columns, actions } = useBoqItemTableConfig({
@@ -279,21 +292,14 @@ export default function BoqItemsAllPage() {
         onExportPdf: handleExportPdf,
         exportingRowId,
         router,
-    })
+    });
 
-    // Refresh item utils on demand (after inline WB/WT creates) — re-runs the
-    // dependent fetch groups in useModuleUtils (projects/boq_headers/work_types/
-    // work_breakdowns/units) for whatever company/project/work_type is active.
     const refreshItemUtils = useCallback(() => {
-        refetchUtils()
-    }, [refetchUtils])
-
-    // Dropdown options
-    const companyOptions = useOpt(companies, 'id', 'company_name')
-    const workTypeOptions = useOpt(workTypes, 'id', (wt) => wt.work_type)
-    const projectOptions = useOpt(projects, 'code', (p) => `${p.name} (${p.code})`)
-    const boqHeaderOptions = useOpt(filterBoqHeaders, 'code', (bh) => bh.code + (bh.title ? ` Ã¢â‚¬â€ ${bh.title}` : ''))
-    const workBreakdownOptions = useOpt(workBreakdowns, (wb) => String(wb.pk), (wb) => `${wb.name} (${wb.code})`)
+        if (fetchers.project) fetchers.project();
+        if (fetchers.work_type) fetchers.work_type();
+        if (fetchers.work_breakdown) fetchers.work_breakdown();
+        if (fetchers.uom) fetchers.uom();
+    }, [fetchers]);
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -309,33 +315,18 @@ export default function BoqItemsAllPage() {
                 <Row>
                     <Col xl={12}>
                         <BoqItemFilters
-                            companyOptions={companyOptions}
+                            companyOptions={companies}
                             company={company}
                             onCompanyChange={handleCompanyChange}
-
-                            projectOptions={projectOptions}
-                            project={activeFilters.project || ''}
-                            onProjectChange={handleProjectFilterChange}
-
-                            boqHeaderOptions={boqHeaderOptions}
-                            boqHeader={activeFilters.boq_header || ''}
-                            onBoqHeaderChange={handleBoqHeaderFilterChange}
-
-                            workTypeOptions={workTypeOptions}
-                            workType={activeFilters.work_type || ''}
-                            onWorkTypeChange={handleWorkTypeFilterChange}
-
-                            workBreakdownOptions={workBreakdownOptions}
-                            workBreakdown={activeFilters.work_breakdown || ''}
-                            onWorkBreakdownChange={handleWorkBreakdownFilterChange}
-
-                            onClearFilters={handleClearFilters}
+                            fields={fields}
+                            onFilterChange={handleFilterChange}
+                            onResetFilters={handleClearFilters}
                             activeFilterCount={activeFilterCount}
-
+                            appliedFilters={appliedFilters}
                             canCreate={uiPermissions.create}
                             canAuditViewModel={uiPermissions.auditViewModel}
                             onCreateClick={openCreateModal}
-                            onHistoryClick={recordActions.modelHistoryModal.show}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
                         />
 
@@ -361,28 +352,39 @@ export default function BoqItemsAllPage() {
                     </Col>
                 </Row>
 
-                <BoqItemAllModal
-                    show={itemModal.open}
-                    mode={modalMode}
-                    item={selectedRecord}
+                <CreateBoqItemModal
+                    show={itemModal.open && modalMode === 'create'}
                     onHide={closeItemModal}
-                    onSave={handleSave}
-                    submitting={submitting}
-                    units={units}
-                    projects={projects}
+                    onSubmit={handleSave}
                     companyId={company}
-                    initialProjectCode={activeFilters.project}
-                    initialBoqHeaderPk={
-                        filterBoqHeaders.find(bh => bh.code === activeFilters.boq_header)?.pk ?? ''
+                    preselectedProjectCode={activeFilters.project_code || ''}
+                    preselectedBoqHeaderPk={
+                        (dropdownOptions.boq_header || []).find(bh => bh.code === activeFilters.boq_header_code)?.pk ?? ''
                     }
                     canCreateWorkBreakdown={canCreateWorkBreakdown}
                     canCreateWorkType={canCreateWorkType}
+                    canCreateUnit={canCreateUnit}
+                    submitting={submitting}
                     onRefreshUtils={refreshItemUtils}
                 />
 
-                {/* Global Action Modals (Delete / History / Model History) */}
+                <EditBoqItemModal
+                    show={itemModal.open && modalMode === 'edit'}
+                    onHide={closeItemModal}
+                    onSubmit={handleSave}
+                    item={selectedRecord}
+                    companyId={company}
+                    canCreateWorkBreakdown={canCreateWorkBreakdown}
+                    canCreateWorkType={canCreateWorkType}
+                    canCreateUnit={canCreateUnit}
+                    submitting={submitting}
+                    onRefreshUtils={refreshItemUtils}
+                />
+
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
         </PageAccessGuard>
-    )
-}
+    );
+};
+
+export default BoqItemsAllPage;

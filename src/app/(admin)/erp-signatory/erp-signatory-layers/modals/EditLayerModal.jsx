@@ -27,14 +27,13 @@ const EditLayerModal = ({
 
   const effectiveCompanyId = companyId || layer?.company_id || layer?.company || selectedCompany?.id || ''
 
-  const [loadingMore, setLoadingMore] = useState(false)
-
   const {
     options,
-    fetchers,
     hasMoreMap,
-    nextUrlMap,
     loading: loadingEmployees,
+    loadingMoreMap,
+    handleSearch,
+    handleLoadMore,
   } = useDependencyDropdowns(signatoryLayerApi.getUtils, {
     company: {
       value: show ? effectiveCompanyId : '',
@@ -45,24 +44,12 @@ const EditLayerModal = ({
       apiKey: 'employee',
       responseKey: 'employees',
       valueKey: 'employee_id',
+      searchParam: 'employee_search',
       labelKey: (item) => item.employee_full_name || item.name || item.employee_id,
     },
   }, {
     syncUrl: false,
   })
-
-  const handleLoadMore = async () => {
-    const nextUrl = nextUrlMap.employee
-    if (!nextUrl || loadingMore) return
-    setLoadingMore(true)
-    try {
-      await fetchers.employee('', 1, nextUrl)
-    } catch (err) {
-      // ignore
-    } finally {
-      setLoadingMore(false)
-    }
-  }
 
   const formattedEmployees = useMemo(() => {
     const rawList = options.employee || []
@@ -209,12 +196,13 @@ const EditLayerModal = ({
           selectedIds={employee_ids.map(String)}
           onToggle={toggleEmployee}
           onSelectAll={handleSelectAll}
+          onSearchChange={(term) => handleSearch('employee', term)}
           placeholder="Search by name or ID…"
           disabled={submitting}
           maxHeight="240px"
           hasMore={Boolean(hasMoreMap.employee)}
-          onLoadMore={handleLoadMore}
-          loadMoreLoading={loadingMore}
+          onLoadMore={() => handleLoadMore('employee')}
+          loadMoreLoading={loadingMoreMap.employee}
         />
       )}
 
