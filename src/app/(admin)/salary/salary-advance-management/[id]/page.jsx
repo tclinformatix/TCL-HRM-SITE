@@ -91,7 +91,7 @@ const SalaryAdvanceDetailsPage = () => {
         if (parsed && typeof parsed === 'object') {
           setFormErrors(parsed);
         }
-      } catch (e) {}
+      } catch (e) { }
     } finally {
       setUpdating(false);
     }
@@ -111,19 +111,14 @@ const SalaryAdvanceDetailsPage = () => {
     }
   };
 
-  const handleBack = useCallback(() => {
-    const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
-    const params = new URLSearchParams();
-    if (companyId) params.set('company_id', String(companyId));
-    router.push(`/salary/salary-advance-management?${params.toString()}`);
-  }, [searchParams, router]);
+  const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
+  const urlParams = new URLSearchParams();
+  if (companyId) urlParams.set('company_id', String(companyId));
+  const fallbackUrl = `/salary/salary-advance-management${urlParams.toString() ? '?' + urlParams.toString() : ''}`;
 
   const handleDeleteSuccess = useCallback(() => {
-    const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
-    const params = new URLSearchParams();
-    if (companyId) params.set('company_id', String(companyId));
-    router.push(`/salary/salary-advance-management?${params.toString()}`);
-  }, [searchParams, router]);
+    router.push(fallbackUrl);
+  }, [fallbackUrl, router]);
 
   if (permissionsLoading || pageLoading) {
     return (
@@ -166,7 +161,7 @@ const SalaryAdvanceDetailsPage = () => {
           api={salaryAdvanceApi}
           modelName="Salary Advance"
           setIsEditing={editModal.show}
-          onBack={handleBack}
+          fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
           historyFetchData={() => salaryAdvanceApi.getHistory(requestId)}
           historyModelName={`Salary Advance #${details?.id}`}
