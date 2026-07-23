@@ -1,10 +1,10 @@
 'use client'
 
 import { Suspense } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import VendorTypeManagement from './VendorTypeManagement'
+import VendorTypeManagement from './components/VendorTypeManagement'
 import { usePageSetup } from '../vendors/utils/usePageSetup'
 
 const VendorTypesPage = () => {
@@ -17,13 +17,9 @@ const VendorTypesPage = () => {
       <PageTitle title="Vendor Types" subName="Vendor Management" />
       <Row>
         <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <Suspense fallback={<LoadingComponent subName="Vendor Management" title="Vendor Types" message="Loading…" />}>
-                <VendorTypeManagement uiPermissions={uiPermissions} />
-              </Suspense>
-            </CardBody>
-          </Card>
+          <Suspense fallback={<LoadingComponent subName="Vendor Management" title="Vendor Types" message="Loading…" />}>
+            <VendorTypeManagement uiPermissions={uiPermissions} />
+          </Suspense>
         </Col>
       </Row>
     </>

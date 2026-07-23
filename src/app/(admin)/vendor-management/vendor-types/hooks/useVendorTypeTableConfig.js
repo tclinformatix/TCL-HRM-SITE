@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import StatusBadge from '@/components/ui/StatusBadge'
 import { Badge } from 'react-bootstrap'
 
 /** Columns + icon actions for the per-type attribute schema list (in-modal). */
@@ -51,7 +52,8 @@ export const useVendorTypeTableConfig = ({ can, onAttributes, onEdit, onDelete }
         key: 'code',
         label: 'Code',
         width: 170,
-        render: (value) => <Badge bg="soft-secondary" className="text-secondary font-monospace">{value}</Badge>,
+        copyable: true,
+        render: (value) => <span className="text-secondary font-monospace">{value}</span>,
       },
       {
         key: 'name',
@@ -87,10 +89,7 @@ export const useVendorTypeTableConfig = ({ can, onAttributes, onEdit, onDelete }
         label: 'Status',
         width: 100,
         align: 'center',
-        render: (value) =>
-          value
-            ? <Badge bg="soft-success" className="text-success">Active</Badge>
-            : <Badge bg="soft-danger" className="text-danger">Inactive</Badge>,
+        render: (value) => <StatusBadge value={value} />,
       },
     ],
     [],

@@ -1308,15 +1308,15 @@ export const MENU_ITEMS = [
     icon: 'solar:shop-2-broken',
     children: [
       {
-        key: 'vendors',
-        label: 'Vendors',
-        url: '/vendor-management/vendors',
-        parentKey: 'vendor-management',
-      },
-      {
         key: 'vendor-types',
         label: 'Vendor Types',
         url: '/vendor-management/vendor-types',
+        parentKey: 'vendor-management',
+      },
+      {
+        key: 'vendors',
+        label: 'Vendors',
+        url: '/vendor-management/vendors',
         parentKey: 'vendor-management',
       },
     ],
