@@ -3,6 +3,46 @@ import { Row, Col, Card, CardBody, ProgressBar } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 
+// A premium SVG-based circular progress ring component
+const RecoveryRing = ({ percentage, color = '#10b981', size = 100, strokeWidth = 8 }) => {
+    const radius = (size - strokeWidth) / 2;
+    const circumference = radius * 2 * Math.PI;
+    const offset = circumference - (Math.min(100, Math.max(0, percentage)) / 100) * circumference;
+
+    return (
+        <div className="position-relative d-inline-flex align-items-center justify-content-center" style={{ width: size, height: size }}>
+            <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+                {/* Background Circle */}
+                <circle
+                    stroke="#f1f5f9"
+                    fill="transparent"
+                    strokeWidth={strokeWidth}
+                    r={radius}
+                    cx={size / 2}
+                    cy={size / 2}
+                />
+                {/* Progress Circle */}
+                <circle
+                    stroke={color}
+                    fill="transparent"
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={circumference}
+                    strokeDashoffset={offset}
+                    strokeLinecap="round"
+                    r={radius}
+                    cx={size / 2}
+                    cy={size / 2}
+                    style={{ transition: 'stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1)' }}
+                />
+            </svg>
+            <div className="position-absolute d-flex flex-column align-items-center justify-content-center">
+                <span className="fw-extrabold text-dark fs-14 font-monospace">{percentage.toFixed(1)}%</span>
+                <span className="text-secondary fw-semibold fs-9" style={{ letterSpacing: '0.05em' }}>RECOVERED</span>
+            </div>
+        </div>
+    );
+};
+
 const SalaryAdvanceStatistics = ({ statistics, loading }) => {
     if (loading) {
         return (
@@ -32,6 +72,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
     const totalOutstanding = totals.total_outstanding || 0;
 
     const totalRequests = statusBreakdown.reduce((sum, item) => sum + (item.count || 0), 0);
+    const maxStatusAmount = Math.max(...statusBreakdown.map(s => s.amount || 1), 1);
 
     const recoveredPercent = totalTaken > 0 ? (totalRecovered / totalTaken) * 100 : 0;
     const outstandingPercent = totalTaken > 0 ? (totalOutstanding / totalTaken) * 100 : 0;
@@ -54,164 +95,144 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
         }
     };
 
-    const totalsConfig = [
-        {
-            key: 'taken',
-            label: 'TOTAL ADVANCE TAKEN',
-            amount: totalTaken,
-            accentColor: '#4f46e5',
-            icon: 'solar:card-transfer-broken',
-            iconBg: 'rgba(79, 70, 229, 0.05)',
-            iconColor: '#4f46e5',
-            renderFooter: () => (
-                <span className="text-muted fs-12 fw-medium d-flex align-items-center gap-1">
-                    <IconifyIcon icon="solar:document-text-broken" className="fs-14" />
-                    {totalRequests} Requests overall
-                </span>
-            ),
-        },
-        {
-            key: 'recovered',
-            label: 'TOTAL RECOVERED',
-            amount: totalRecovered,
-            accentColor: '#10b981',
-            icon: 'solar:refresh-circle-broken',
-            iconBg: 'rgba(16, 185, 129, 0.05)',
-            iconColor: '#10b981',
-            renderFooter: () => (
-                <div className="w-100 mt-1">
-                    <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span className="text-muted fs-11">Recovery Rate</span>
-                        <span className="text-success fw-semibold fs-11">{recoveredPercent.toFixed(1)}%</span>
-                    </div>
-                    <ProgressBar 
-                        now={recoveredPercent} 
-                        variant="success" 
-                        style={{ height: '4px', borderRadius: '2px', background: '#f1f5f9' }} 
-                    />
-                </div>
-            ),
-        },
-        {
-            key: 'outstanding',
-            label: 'TOTAL OUTSTANDING',
-            amount: totalOutstanding,
-            accentColor: '#f97316',
-            icon: 'solar:wallet-money-broken',
-            iconBg: 'rgba(249, 115, 22, 0.05)',
-            iconColor: '#f97316',
-            renderFooter: () => (
-                <div className="w-100 mt-1">
-                    <div className="d-flex justify-content-between align-items-center mb-1">
-                        <span className="text-muted fs-11">Outstanding Rate</span>
-                        <span className="text-warning fw-semibold fs-11">{outstandingPercent.toFixed(1)}%</span>
-                    </div>
-                    <ProgressBar 
-                        now={outstandingPercent} 
-                        variant="warning" 
-                        style={{ height: '4px', borderRadius: '2px', background: '#f1f5f9' }} 
-                    />
-                </div>
-            ),
-        },
-    ];
-
     return (
         <div className="mb-4">
-            {/* Top KPI Cards Row */}
-            <Row className="g-4 mb-4">
-                {totalsConfig.map((card) => (
-                    <Col key={card.key} md={4} sm={12}>
-                        <Card 
-                            className="border border-light-subtle bg-white h-100" 
-                            style={{ 
-                                borderRadius: '10px', 
-                                boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                                minHeight: '135px'
-                            }}
-                        >
-                            <CardBody className="p-4 d-flex flex-column justify-content-between">
-                                <div>
-                                    <div className="d-flex align-items-center justify-content-between mb-3">
-                                        <span className="text-secondary fw-semibold fs-11" style={{ letterSpacing: '0.06em' }}>
-                                            {card.label}
-                                        </span>
-                                        <div 
-                                            className="rounded-circle d-flex align-items-center justify-content-center"
-                                            style={{
-                                                width: '36px',
-                                                height: '36px',
-                                                background: card.iconBg,
-                                                color: card.iconColor,
-                                            }}
-                                        >
-                                            <IconifyIcon icon={card.icon} className="fs-18" />
+            <Row className="g-4">
+                {/* Left Column (col-lg-8): Financial Overview Dashboard */}
+                <Col lg={8} md={12}>
+                    <Row className="g-4">
+                        {/* Card 1: Total Advance Taken */}
+                        <Col md={12}>
+                            <Card className="border-0 shadow-sm bg-white overflow-hidden" style={{ borderRadius: '12px' }}>
+                                <div style={{ height: '4px', background: 'linear-gradient(90deg, #4f46e5 0%, #818cf8 100%)' }} />
+                                <CardBody className="p-4 d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <span className="text-secondary fw-semibold fs-11" style={{ letterSpacing: '0.08em' }}>TOTAL ADVANCE VOLUME</span>
+                                        <h1 className="fw-extrabold text-dark font-monospace mt-2 mb-1" style={{ fontSize: '32px', letterSpacing: '-0.5px' }}>
+                                            {formatCurrency(totalTaken)}
+                                        </h1>
+                                        <div className="d-flex align-items-center gap-2 text-muted fs-12 mt-2">
+                                            <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-15" />
+                                            <span>{totalRequests} Requests logged across the company</span>
                                         </div>
                                     </div>
-                                    <h3 className="fw-bold text-dark font-monospace mb-0" style={{ fontSize: '26px', letterSpacing: '-0.5px' }}>
-                                        {formatCurrency(card.amount)}
-                                    </h3>
-                                </div>
-                                <div className="mt-3 pt-2 border-top border-light-subtle d-flex align-items-center">
-                                    {card.renderFooter()}
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                ))}
-            </Row>
+                                    <div 
+                                        className="rounded-circle d-flex align-items-center justify-content-center" 
+                                        style={{ 
+                                            width: '56px', 
+                                            height: '56px', 
+                                            background: 'rgba(79, 70, 229, 0.05)', 
+                                            color: '#4f46e5' 
+                                        }}
+                                    >
+                                        <IconifyIcon icon="solar:card-transfer-broken" style={{ fontSize: '28px' }} />
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        </Col>
 
-            {/* Bottom Section: Pipeline Breakdown (Completely Border-free items, Spacious) */}
-            {statusBreakdown.length > 0 && (
-                <Card className="border border-light-subtle bg-white" style={{ borderRadius: '10px', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
-                    <CardBody className="p-4">
-                        <div className="d-flex align-items-center justify-content-between border-bottom border-light pb-3 mb-4">
-                            <div>
-                                <h5 className="fw-semibold text-dark mb-1 fs-14" style={{ letterSpacing: '0.02em' }}>REQUEST PIPELINE</h5>
-                                <p className="text-muted mb-0 fs-12">Track the volume and status distribution of all advance requests.</p>
-                            </div>
-                            <div className="bg-light px-3 py-2 rounded-pill border border-light-subtle">
-                                <span className="text-dark fw-bold fs-12 font-monospace">{totalRequests} Total Requests</span>
-                            </div>
-                        </div>
-                        
-                        <Row className="g-4">
-                            {statusBreakdown.map((item) => {
-                                const theme = getStatusTheme(item.status);
-                                const hasData = item.count > 0;
-
-                                return (
-                                    <Col key={item.status} xs={12} sm={6} md={4} lg={2}>
-                                        <div 
-                                            className="h-100 d-flex flex-column"
-                                            style={{
-                                                opacity: hasData ? 1 : 0.35,
-                                                transition: 'opacity 0.2s ease',
-                                            }}
-                                        >
-                                            <div className="d-flex align-items-center gap-2 mb-2">
-                                                <span 
-                                                    className="d-inline-block rounded-circle flex-shrink-0"
-                                                    style={{ width: '8px', height: '8px', background: theme.dotColor }}
+                        {/* Card 2: Recovery Ledger */}
+                        <Col md={12}>
+                            <Card className="border-0 shadow-sm bg-white overflow-hidden" style={{ borderRadius: '12px' }}>
+                                <div style={{ height: '4px', background: 'linear-gradient(90deg, #10b981 0%, #f59e0b 100%)' }} />
+                                <CardBody className="p-4">
+                                    <div className="mb-4">
+                                        <span className="text-secondary fw-semibold fs-11" style={{ letterSpacing: '0.08em' }}>RECOVERY LEDGER</span>
+                                    </div>
+                                    <Row className="align-items-center g-4">
+                                        {/* Recovery Circle Ring */}
+                                        <Col xs={12} md={4} className="d-flex justify-content-center border-end border-light-subtle pe-md-4">
+                                            <RecoveryRing percentage={recoveredPercent} color="#10b981" size={110} strokeWidth={9} />
+                                        </Col>
+                                        
+                                        {/* Progress Meters */}
+                                        <Col xs={12} md={8} className="ps-md-4">
+                                            <div className="mb-3">
+                                                <div className="d-flex justify-content-between align-items-center mb-1.5">
+                                                    <span className="text-secondary fw-bold fs-11" style={{ letterSpacing: '0.02em' }}>RECOVERED FUNDS</span>
+                                                    <span className="text-success fw-bold fs-13 font-monospace">{recoveredPercent.toFixed(1)}%</span>
+                                                </div>
+                                                <h4 className="fw-bold text-dark font-monospace mb-2" style={{ fontSize: '20px' }}>
+                                                    {formatCurrency(totalRecovered)}
+                                                </h4>
+                                                <ProgressBar 
+                                                    now={recoveredPercent} 
+                                                    variant="success" 
+                                                    style={{ height: '5px', borderRadius: '3px', background: '#f1f5f9' }} 
                                                 />
-                                                <span className="text-secondary fw-semibold fs-11" style={{ letterSpacing: '0.04em' }}>
-                                                    {item.label.toUpperCase()}
+                                            </div>
+                                            
+                                            <div>
+                                                <div className="d-flex justify-content-between align-items-center mb-1.5">
+                                                    <span className="text-secondary fw-bold fs-11" style={{ letterSpacing: '0.02em' }}>OUTSTANDING BALANCE</span>
+                                                    <span className="text-warning fw-bold fs-13 font-monospace">{outstandingPercent.toFixed(1)}%</span>
+                                                </div>
+                                                <h4 className="fw-bold text-dark font-monospace mb-2" style={{ fontSize: '20px' }}>
+                                                    {formatCurrency(totalOutstanding)}
+                                                </h4>
+                                                <ProgressBar 
+                                                    now={outstandingPercent} 
+                                                    variant="warning" 
+                                                    style={{ height: '5px', borderRadius: '3px', background: '#f1f5f9' }} 
+                                                />
+                                            </div>
+                                        </Col>
+                                    </Row>
+                                </CardBody>
+                            </Card>
+                        </Col>
+                    </Row>
+                </Col>
+
+                {/* Right Column (col-lg-4): Status Distribution Pipeline */}
+                <Col lg={4} md={12}>
+                    <Card className="border-0 shadow-sm bg-white h-100 overflow-hidden" style={{ borderRadius: '12px' }}>
+                        <div style={{ height: '4px', background: 'linear-gradient(90deg, #6366f1 0%, #a855f7 100%)' }} />
+                        <CardBody className="p-4 d-flex flex-column h-100">
+                            <div className="mb-4">
+                                <span className="text-secondary fw-semibold fs-11" style={{ letterSpacing: '0.08em' }}>REQUEST PIPELINE</span>
+                                <h5 className="fw-bold text-dark mt-1 mb-0 fs-14">Status Distribution</h5>
+                            </div>
+
+                            <div className="d-flex flex-column justify-content-between flex-grow-1" style={{ gap: '18px' }}>
+                                {statusBreakdown.map((item) => {
+                                    const theme = getStatusTheme(item.status);
+                                    const hasData = item.count > 0;
+                                    const width = maxStatusAmount > 0 ? (item.amount / maxStatusAmount) * 100 : 0;
+
+                                    return (
+                                        <div key={item.status} style={{ opacity: hasData ? 1 : 0.4, transition: 'all 0.2s ease' }}>
+                                            <div className="d-flex align-items-center justify-content-between mb-1.5">
+                                                <div className="d-flex align-items-center gap-2 min-w-0">
+                                                    <span 
+                                                        className="d-inline-block rounded-circle flex-shrink-0" 
+                                                        style={{ width: '6px', height: '6px', background: theme.dotColor }} 
+                                                    />
+                                                    <span className="text-dark fw-semibold fs-11 text-truncate">{item.label}</span>
+                                                    {hasData && (
+                                                        <span 
+                                                            className="badge rounded-pill font-9 px-1.5 py-0.5" 
+                                                            style={{ background: theme.bg, color: theme.color, fontSize: '8px', fontWeight: '600' }}
+                                                        >
+                                                            {item.count}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <span className="text-dark fw-bold font-monospace fs-12">
+                                                    {formatCurrency(item.amount)}
                                                 </span>
                                             </div>
-                                            <div className="fs-18 fw-bold text-dark font-monospace mb-2 ps-3">
-                                                {formatCurrency(item.amount)}
-                                            </div>
-                                            <div className="text-muted fs-12 mt-auto ps-3 fw-medium">
-                                                {item.count} {item.count === 1 ? 'request' : 'requests'}
+                                            <div className="progress" style={{ height: '3px', borderRadius: '1.5px', background: '#f1f5f9' }}>
+                                                <div className="progress-bar" style={{ width: `${width}%`, background: theme.dotColor }} />
                                             </div>
                                         </div>
-                                    </Col>
-                                );
-                            })}
-                        </Row>
-                    </CardBody>
-                </Card>
-            )}
+                                    );
+                                })}
+                            </div>
+                        </CardBody>
+                    </Card>
+                </Col>
+            </Row>
         </div>
     );
 };
