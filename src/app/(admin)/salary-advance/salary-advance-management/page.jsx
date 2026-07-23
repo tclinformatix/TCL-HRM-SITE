@@ -21,6 +21,8 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 
 // Module Components
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
+import SalaryAdvanceStatistics from './components/SalaryAdvanceStatistics';
+import SalaryAdvanceHeaderActions from './components/SalaryAdvanceHeaderActions';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
@@ -425,52 +427,7 @@ const SalaryAdvanceManagementPage = () => {
         onHistory: recordActions.recordHistoryModal.show,
     });
 
-    const formatCurrency = (amount) => {
-        if (amount === undefined || amount === null || amount === '') return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    };
 
-    // SmartTable actions layout
-    const headerActions = (
-        <div className="d-flex gap-2">
-            {uiPermissions.canExport && (
-                <>
-                    <AppButton
-                        variant="info"
-                        onClick={periodicExportModal.show}
-                    >
-                        <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                        Export Periodic Breakdown
-                    </AppButton>
-                    <AppButton
-                        variant="outline-primary"
-                        onClick={exportModal.show}
-                    >
-                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                        Export Report
-                    </AppButton>
-                </>
-            )}
-            <Dropdown>
-                <Dropdown.Toggle as={AppButton} variant="outline-primary" id="table-dropdown">
-                    <IconifyIcon icon="solar:document-text-broken" className="me-1" />
-                    Advance Table
-                </Dropdown.Toggle>
-                <Dropdown.Menu>
-                    <Dropdown.Item onClick={() => handleFetchTableData()}>
-                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
-                        All Employees Table
-                    </Dropdown.Item>
-                    {activeFilters.employee_id && (
-                        <Dropdown.Item onClick={() => handleFetchTableData(activeFilters.employee_id)}>
-                            <IconifyIcon icon="solar:user-broken" className="me-2" />
-                            Selected Employee Table
-                        </Dropdown.Item>
-                    )}
-                </Dropdown.Menu>
-            </Dropdown>
-        </div>
-    );
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -484,46 +441,7 @@ const SalaryAdvanceManagementPage = () => {
                 <PageTitle title="Salary Advance Management" />
 
                 {/* Statistics Cards */}
-                {statistics && Object.keys(statistics).length > 0 && (
-                    <Row className="mb-4">
-                        <Col md={3} sm={6} className="mb-3 mb-md-0">
-                            <Card className="border-0 bg-primary bg-opacity-10">
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-24 mb-2" />
-                                    <h4 className="mb-1 text-primary">{statistics.total_advances || 0}</h4>
-                                    <p className="text-muted mb-0 fs-12">Total Advances</p>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={3} sm={6} className="mb-3 mb-md-0">
-                            <Card className="border-0 bg-warning bg-opacity-10">
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:clock-circle-broken" className="text-warning fs-24 mb-2" />
-                                    <h4 className="mb-1 text-warning">{statistics.status_breakdown?.pending || 0}</h4>
-                                    <p className="text-muted mb-0 fs-12">Pending Approval</p>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={3} sm={6} className="mb-3 mb-md-0">
-                            <Card className="border-0 bg-success bg-opacity-10">
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:dollar-minimalistic-broken" className="text-success fs-24 mb-2" />
-                                    <h4 className="mb-1 text-success">{formatCurrency(statistics.financial_summary?.total_advance_amount || 0)}</h4>
-                                    <p className="text-muted mb-0 fs-12">Total Amount</p>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                        <Col md={3} sm={6} className="mb-3 mb-md-0">
-                            <Card className="border-0 bg-info bg-opacity-10">
-                                <CardBody className="text-center p-3">
-                                    <IconifyIcon icon="solar:wallet-broken" className="text-info fs-24 mb-2" />
-                                    <h4 className="mb-1 text-info">{formatCurrency(statistics.financial_summary?.total_outstanding || 0)}</h4>
-                                    <p className="text-muted mb-0 fs-12">Outstanding</p>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                )}
+                <SalaryAdvanceStatistics statistics={statistics} />
 
                 {/* Filters */}
                 <Row className="mb-3">
@@ -562,7 +480,15 @@ const SalaryAdvanceManagementPage = () => {
                             onPageChange={handlePageChange}
                             company={company}
                             onRowClick={handleViewDetail}
-                            headerActions={headerActions}
+                            headerActions={
+                                <SalaryAdvanceHeaderActions
+                                    canExport={uiPermissions.canExport}
+                                    onShowPeriodicExport={periodicExportModal.show}
+                                    onShowExport={exportModal.show}
+                                    onFetchTableData={handleFetchTableData}
+                                    selectedEmployeeId={activeFilters.employee_id}
+                                />
+                            }
                             title="Salary Advances"
                             titleIcon="solar:money-bag-broken"
                         />
