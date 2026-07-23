@@ -312,25 +312,16 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                 }
             `}} />
 
-            {isCompact ? (
-                // Compact mode (stacked vertically inside the page half-column)
-                <>
+            <Row className="g-3 align-items-stretch">
+                <Col xl={5} lg={12} className="d-flex flex-column">
                     {kpiCardsLayout}
-                    {pipelineCard && <div className="mt-3">{pipelineCard}</div>}
-                </>
-            ) : (
-                // Side-by-side flex layout on full width view
-                <Row className="g-3 align-items-stretch">
-                    <Col xl={5} lg={12} className="d-flex flex-column">
-                        {kpiCardsLayout}
+                </Col>
+                {pipelineCard && (
+                    <Col xl={7} lg={12}>
+                        {pipelineCard}
                     </Col>
-                    {pipelineCard && (
-                        <Col xl={7} lg={12}>
-                            {pipelineCard}
-                        </Col>
-                    )}
-                </Row>
-            )}
+                )}
+            </Row>
         </div>
     );
 };
