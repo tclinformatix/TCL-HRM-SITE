@@ -34,7 +34,6 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
     const totalRequests = statusBreakdown.reduce((sum, item) => sum + (item.count || 0), 0);
 
     const recoveredPercent = totalTaken > 0 ? (totalRecovered / totalTaken) * 100 : 0;
-    const outstandingPercent = totalTaken > 0 ? (totalOutstanding / totalTaken) * 100 : 0;
 
     const getStatusConfig = (status) => {
         switch (status) {
@@ -63,7 +62,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                     <Card className="border-0 bg-primary bg-opacity-10 h-100" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                             <IconifyIcon icon="solar:bill-list-broken" className="text-primary fs-24 mb-2" />
-                            <h4 className="mb-1 text-primary fw-bold font-monospace">
+                            <h4 className="mb-1 text-dark fw-bold font-monospace">
                                 {formatCurrency(totalTaken)}
                             </h4>
                             <p className="text-muted mb-0 fs-12">Total Taken ({totalRequests} reqs)</p>
@@ -76,7 +75,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                     <Card className="border-0 bg-success bg-opacity-10 h-100" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                             <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-24 mb-2" />
-                            <h4 className="mb-1 text-success fw-bold font-monospace">
+                            <h4 className="mb-1 text-dark fw-bold font-monospace">
                                 {formatCurrency(totalRecovered)}
                             </h4>
                             <p className="text-muted mb-0 fs-12">Total Recovered</p>
@@ -89,7 +88,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                     <Card className="border-0 bg-danger bg-opacity-10 h-100" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                             <IconifyIcon icon="solar:wallet-money-broken" className="text-danger fs-24 mb-2" />
-                            <h4 className="mb-1 text-danger fw-bold font-monospace">
+                            <h4 className="mb-1 text-dark fw-bold font-monospace">
                                 {formatCurrency(totalOutstanding)}
                             </h4>
                             <p className="text-muted mb-0 fs-12">Total Outstanding</p>
@@ -102,7 +101,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                     <Card className="border-0 bg-info bg-opacity-10 h-100" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                             <IconifyIcon icon="solar:chart-broken" className="text-info fs-24 mb-2" />
-                            <h4 className="mb-1 text-info fw-bold font-monospace">
+                            <h4 className="mb-1 text-dark fw-bold font-monospace">
                                 {recoveredPercent.toFixed(1)}%
                             </h4>
                             <p className="text-muted mb-0 fs-12">Recovery Rate</p>
@@ -135,10 +134,10 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                                     >
                                         <CardBody className="text-center p-2.5 d-flex flex-column justify-content-center align-items-center" style={{ minHeight: '90px' }}>
                                             <IconifyIcon icon={icon} className={`text-${color} fs-18 mb-1.5`} />
-                                            <h5 className={`mb-1 text-${color} fw-bold font-monospace fs-13`}>
+                                            <h5 className="mb-1 text-dark fw-bold font-monospace fs-13">
                                                 {formatCurrency(item.amount)}
                                             </h5>
-                                            <p className="text-muted mb-0 fs-10 fw-semibold text-truncate w-100">
+                                            <p className="text-secondary mb-0 fs-10 fw-semibold text-truncate w-100">
                                                 {item.label} ({item.count})
                                             </p>
                                         </CardBody>
