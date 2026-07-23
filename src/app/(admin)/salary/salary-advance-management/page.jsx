@@ -313,7 +313,12 @@ const SalaryAdvanceManagementPage = () => {
                         <Collapse in={showStats}>
                             <div className="mb-3">
                                 <div className="mt-3">
-                                    <SalaryAdvanceStatistics statistics={statistics} loading={statsLoading} />
+                                    <SalaryAdvanceStatistics 
+                                        statistics={statistics} 
+                                        loading={statsLoading} 
+                                        onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
+                                        activeStatus={activeFilters.status}
+                                    />
                                 </div>
                                 {activeFilters.pay_period_id && (
                                     <div className="mt-3">

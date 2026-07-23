@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
-const SalaryAdvanceStatistics = ({ statistics, loading }) => {
+const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeStatus }) => {
     if (loading) {
         return (
             <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
@@ -74,7 +74,16 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
     const chartOptions = {
         chart: {
             type: 'donut',
-            fontFamily: 'Outfit, Inter, sans-serif'
+            fontFamily: 'Outfit, Inter, sans-serif',
+            events: {
+                dataPointSelection: (event, chartContext, config) => {
+                    if (isEmpty || !onStatusClick) return;
+                    const statusName = statusBreakdown[config.dataPointIndex]?.status;
+                    if (statusName) {
+                        onStatusClick(activeStatus === statusName ? null : statusName);
+                    }
+                }
+            }
         },
         labels: chartLabels,
         colors: chartColors,
@@ -132,13 +141,36 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
 
     return (
         <div className="mb-4">
+            <style dangerouslySetInnerHTML={{ __html: `
+                .stat-card-custom {
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+                }
+                .stat-card-custom:hover {
+                    transform: translateY(-4px);
+                    box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.08) !important;
+                    border-color: rgba(79, 70, 229, 0.25) !important;
+                }
+                .stat-card-custom:hover .icon-container-animate {
+                    transform: scale(1.12) rotate(4deg);
+                }
+                .icon-container-animate {
+                    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+                }
+                .pipeline-row-animate {
+                    transition: all 0.2s ease-in-out !important;
+                }
+                .pipeline-row-animate:hover {
+                    background-color: rgba(0, 0, 0, 0.015) !important;
+                }
+            `}} />
+
             {/* Top Row: Primary Financial Cards */}
             <Row className="g-3 mb-3">
                 {/* 1. Total Taken */}
                 <Col md={3} sm={6}>
-                    <Card className="border shadow-none h-100 bg-white" style={{ borderRadius: '8px' }}>
+                    <Card className="border shadow-none h-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
-                            <div className="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center mb-2" style={{ width: '40px', height: '40px' }}>
+                            <div className="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                                 <IconifyIcon icon="solar:bill-list-broken" className="fs-20" />
                             </div>
                             <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
@@ -151,9 +183,9 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
 
                 {/* 2. Total Recovered */}
                 <Col md={3} sm={6}>
-                    <Card className="border shadow-none h-100 bg-white" style={{ borderRadius: '8px' }}>
+                    <Card className="border shadow-none h-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
-                            <div className="bg-success bg-opacity-10 text-success rounded-circle p-2 d-flex align-items-center justify-content-center mb-2" style={{ width: '40px', height: '40px' }}>
+                            <div className="bg-success bg-opacity-10 text-success rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                                 <IconifyIcon icon="solar:check-circle-broken" className="fs-20" />
                             </div>
                             <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
@@ -166,9 +198,9 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
 
                 {/* 3. Total Outstanding */}
                 <Col md={3} sm={6}>
-                    <Card className="border shadow-none h-100 bg-white" style={{ borderRadius: '8px' }}>
+                    <Card className="border shadow-none h-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
-                            <div className="bg-danger bg-opacity-10 text-danger rounded-circle p-2 d-flex align-items-center justify-content-center mb-2" style={{ width: '40px', height: '40px' }}>
+                            <div className="bg-danger bg-opacity-10 text-danger rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                                 <IconifyIcon icon="solar:wallet-money-broken" className="fs-20" />
                             </div>
                             <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
@@ -181,9 +213,9 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
 
                 {/* 4. Recovery Rate */}
                 <Col md={3} sm={6}>
-                    <Card className="border shadow-none h-100 bg-white" style={{ borderRadius: '8px' }}>
+                    <Card className="border shadow-none h-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
                         <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
-                            <div className="bg-info bg-opacity-10 text-info rounded-circle p-2 d-flex align-items-center justify-content-center mb-2" style={{ width: '40px', height: '40px' }}>
+                            <div className="bg-info bg-opacity-10 text-info rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                                 <IconifyIcon icon="solar:chart-broken" className="fs-20" />
                             </div>
                             <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
@@ -228,13 +260,26 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                                                 const { color } = getStatusConfig(item.status);
                                                 const amountVal = parseFloat(item.amount) || 0;
                                                 const percent = totalStatusAmount > 0 ? (amountVal / totalStatusAmount) * 100 : 0;
+                                                const isActive = activeStatus === item.status;
                                                 
                                                 return (
-                                                    <tr key={item.status} className="border-bottom border-light-subtle">
-                                                        <td className="py-2 ps-0" style={{ width: '45%' }}>
+                                                    <tr 
+                                                        key={item.status} 
+                                                        className="border-bottom border-light-subtle transition-all pipeline-row-animate"
+                                                        style={{ 
+                                                            cursor: 'pointer',
+                                                            backgroundColor: isActive ? 'rgba(79, 70, 229, 0.08)' : 'transparent'
+                                                        }}
+                                                        onClick={() => {
+                                                            if (onStatusClick) {
+                                                                onStatusClick(isActive ? null : item.status);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <td className="py-2.5 ps-2" style={{ width: '45%' }}>
                                                             <div className="d-flex align-items-center gap-2">
                                                                 <span className={`rounded-circle bg-${color}`} style={{ width: '8px', height: '8px', display: 'inline-block' }}></span>
-                                                                <span className="fw-semibold text-dark fs-12.5">{item.label}</span>
+                                                                <span className={`fs-12.5 ${isActive ? 'fw-bold text-primary' : 'fw-semibold text-dark'}`}>{item.label}</span>
                                                                 <span className="badge bg-light text-muted fw-normal rounded-pill px-2 py-0.5 border">
                                                                     {item.count}
                                                                 </span>
@@ -252,7 +297,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading }) => {
                                                                 ></div>
                                                             </div>
                                                         </td>
-                                                        <td className="py-2 pe-0 text-end fw-bold text-dark font-monospace" style={{ width: '25%' }}>
+                                                        <td className={`py-2 pe-2 text-end font-monospace ${isActive ? 'fw-bold text-primary' : 'fw-bold text-dark'}`} style={{ width: '25%' }}>
                                                             {formatCurrency(amountVal)}
                                                         </td>
                                                     </tr>
