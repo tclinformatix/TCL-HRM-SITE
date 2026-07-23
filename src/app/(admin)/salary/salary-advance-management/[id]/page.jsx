@@ -314,6 +314,7 @@ const SalaryAdvanceDetailsPage = () => {
             modelName="salaryadvance"
             status={details?.status}
             onActionSuccess={loadRequest}
+            isHrm={true}
           />
         </div>
 
