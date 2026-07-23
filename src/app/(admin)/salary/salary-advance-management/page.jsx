@@ -312,17 +312,29 @@ const SalaryAdvanceManagementPage = () => {
 
                         <Collapse in={showStats}>
                             <div className="mb-3">
-                                <div className="mt-3">
-                                    <SalaryAdvanceStatistics 
-                                        statistics={statistics} 
-                                        loading={statsLoading} 
-                                        onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
-                                        activeStatus={activeFilters.status}
-                                    />
-                                </div>
-                                {activeFilters.pay_period_id && (
+                                {activeFilters.pay_period_id ? (
+                                    <Row className="g-3 mt-1">
+                                        <Col xl={6} md={12}>
+                                            <SalaryAdvanceStatistics 
+                                                statistics={statistics} 
+                                                loading={statsLoading} 
+                                                onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
+                                                activeStatus={activeFilters.status}
+                                                isCompact={true}
+                                            />
+                                        </Col>
+                                        <Col xl={6} md={12}>
+                                            <PayPeriodStatistics statistics={payPeriodStats} loading={payPeriodStatsLoading} />
+                                        </Col>
+                                    </Row>
+                                ) : (
                                     <div className="mt-3">
-                                        <PayPeriodStatistics statistics={payPeriodStats} loading={payPeriodStatsLoading} />
+                                        <SalaryAdvanceStatistics 
+                                            statistics={statistics} 
+                                            loading={statsLoading} 
+                                            onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
+                                            activeStatus={activeFilters.status}
+                                        />
                                     </div>
                                 )}
                             </div>
