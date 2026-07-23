@@ -279,7 +279,7 @@ const EditAdvanceRequestModal = ({
                                     <Col sm={6}>
                                         <small className="text-muted d-block">Monthly Deduction</small>
                                         <strong className="text-danger fs-18">
-                                            ৳{formatCurrency(calculateInstallmentAmount())}
+                                            {formatCurrency(calculateInstallmentAmount())}
                                         </strong>
                                     </Col>
                                     <Col sm={6} className="text-sm-end">
