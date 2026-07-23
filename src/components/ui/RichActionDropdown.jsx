@@ -20,6 +20,7 @@ const RichActionDropdown = memo(({
   disabled = false,
   loading = false,
   showIconCircle,
+  toggleAs,
 }) => {
   const visibleItems = items.filter((item) => item.visible !== false)
 
@@ -35,6 +36,7 @@ const RichActionDropdown = memo(({
   return (
     <Dropdown>
       <Dropdown.Toggle
+        as={toggleAs}
         variant={variant}
         size={size}
         id="rich-actions-dropdown"

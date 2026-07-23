@@ -1,7 +1,7 @@
 import React from 'react';
-import { Dropdown } from 'react-bootstrap';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import RichActionDropdown from '@/components/ui/RichActionDropdown';
 
 const SalaryAdvanceHeaderActions = ({
     canExport = false,
@@ -30,24 +30,28 @@ const SalaryAdvanceHeaderActions = ({
                     </AppButton>
                 </>
             )}
-            <Dropdown>
-                <Dropdown.Toggle as={AppButton} variant="outline-primary" id="table-dropdown">
-                    <IconifyIcon icon="solar:document-text-broken" className="me-1" />
-                    Advance Table
-                </Dropdown.Toggle>
-                <Dropdown.Menu>
-                    <Dropdown.Item onClick={() => onFetchTableData()}>
-                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2" />
-                        All Employees Table
-                    </Dropdown.Item>
-                    {selectedEmployeeId && (
-                        <Dropdown.Item onClick={() => onFetchTableData(selectedEmployeeId)}>
-                            <IconifyIcon icon="solar:user-broken" className="me-2" />
-                            Selected Employee Table
-                        </Dropdown.Item>
-                    )}
-                </Dropdown.Menu>
-            </Dropdown>
+            <RichActionDropdown
+                label="Advance Table"
+                icon="solar:document-text-broken"
+                variant="outline-primary"
+                align="end"
+                menuWidth="220px"
+                toggleAs={AppButton}
+                size="md"
+                items={[
+                    {
+                        label: 'All Employees Table',
+                        icon: 'solar:users-group-two-rounded-broken',
+                        onClick: () => onFetchTableData(),
+                    },
+                    {
+                        label: 'Selected Employee Table',
+                        icon: 'solar:user-broken',
+                        onClick: () => onFetchTableData(selectedEmployeeId),
+                        visible: !!selectedEmployeeId,
+                    }
+                ]}
+            />
         </div>
     );
 };
