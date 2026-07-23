@@ -19,6 +19,8 @@ const EMPTY_FORM = {
     allow_project_manager_first_signatory: false,
     allow_project_signatory: false,
     allow_project_manager_override: false,
+    allow_line_manager_first_signatory: false,
+    allow_department_head_first_signatory: false,
     description: "",
 };
 
@@ -318,6 +320,27 @@ export default function CreateEngineModal({
                             label="Allow Project Manager Override"
                             checked={formData.allow_project_manager_override}
                             onChange={(e) => handleChange("allow_project_manager_override", e.target.checked)}
+                        />
+                    </Col>
+                    <Col md={6} className="mb-2">
+                        <Form.Check
+                            type="switch"
+                            id="create-allow-line-manager-first"
+                            label="Allow Line Manager First Signatory"
+                            checked={formData.allow_line_manager_first_signatory}
+                            onChange={(e) => handleChange("allow_line_manager_first_signatory", e.target.checked)}
+                        />
+                    </Col>
+                </Row>
+
+                <Row className="mb-2">
+                    <Col md={6} className="mb-2">
+                        <Form.Check
+                            type="switch"
+                            id="create-allow-dept-head-first"
+                            label="Allow Department Head First Signatory"
+                            checked={formData.allow_department_head_first_signatory}
+                            onChange={(e) => handleChange("allow_department_head_first_signatory", e.target.checked)}
                         />
                     </Col>
                 </Row>
