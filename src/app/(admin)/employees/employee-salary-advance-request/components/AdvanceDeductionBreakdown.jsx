@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { Row, Col, Card, CardHeader, CardBody, Collapse } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
+import dynamic from 'next/dynamic';
+
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const AdvanceDeductionBreakdown = ({ breakdown }) => {
     const [open, setOpen] = useState(true);
@@ -13,6 +16,140 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
         current_period = null,
         remaining_in_future_periods = null
     } = breakdown;
+
+    const periodsData = remaining_in_future_periods?.periods || [];
+    const totalFuture = remaining_in_future_periods?.total || 0;
+
+    // Calculate running balance progression
+    let runningBalance = totalFuture;
+    const balanceData = [];
+    periodsData.forEach(p => {
+        runningBalance -= (parseFloat(p.amount_due) || 0);
+        balanceData.push(runningBalance);
+    });
+
+    const chartSeries = [
+        {
+            name: 'Monthly Repayment',
+            type: 'column',
+            data: periodsData.map(p => parseFloat(p.amount_due) || 0)
+        },
+        {
+            name: 'Remaining Balance',
+            type: 'line',
+            data: balanceData
+        }
+    ];
+
+    const chartOptions = {
+        chart: {
+            height: 240,
+            type: 'line',
+            toolbar: {
+                show: false
+            },
+            fontFamily: 'Outfit, Inter, sans-serif'
+        },
+        stroke: {
+            width: [0, 3],
+            curve: 'smooth'
+        },
+        colors: ['#4f46e5', '#10b981'],
+        fill: {
+            opacity: [0.85, 1],
+        },
+        plotOptions: {
+            bar: {
+                columnWidth: '40%',
+                borderRadius: 4
+            }
+        },
+        grid: {
+            borderColor: '#f3f4f6',
+            strokeDashArray: 4,
+            xaxis: { lines: { show: false } },
+            yaxis: { lines: { show: true } }
+        },
+        xaxis: {
+            categories: periodsData.map(p => p.name),
+            axisBorder: { show: false },
+            axisTicks: { show: false },
+            labels: {
+                style: {
+                    colors: '#64748b',
+                    fontSize: '11px',
+                    fontFamily: 'Outfit, Inter, sans-serif'
+                }
+            }
+        },
+        yaxis: [
+            {
+                title: {
+                    text: 'Monthly Repayment',
+                    style: {
+                        color: '#4f46e5',
+                        fontWeight: 500,
+                        fontFamily: 'Outfit, Inter, sans-serif'
+                    }
+                },
+                labels: {
+                    style: {
+                        colors: '#4f46e5',
+                        fontFamily: 'Outfit, Inter, sans-serif'
+                    },
+                    formatter: (val) => formatCurrency(val)
+                }
+            },
+            {
+                opposite: true,
+                title: {
+                    text: 'Remaining Balance',
+                    style: {
+                        color: '#10b981',
+                        fontWeight: 500,
+                        fontFamily: 'Outfit, Inter, sans-serif'
+                    }
+                },
+                labels: {
+                    style: {
+                        colors: '#10b981',
+                        fontFamily: 'Outfit, Inter, sans-serif'
+                    },
+                    formatter: (val) => formatCurrency(val)
+                }
+            }
+        ],
+        tooltip: {
+            shared: true,
+            intersect: false,
+            y: {
+                formatter: (val) => formatCurrency(val)
+            },
+            theme: 'light',
+            style: {
+                fontSize: '12px',
+                fontFamily: 'Outfit, Inter, sans-serif'
+            }
+        },
+        legend: {
+            position: 'top',
+            horizontalAlign: 'right',
+            fontFamily: 'Outfit, Inter, sans-serif',
+            fontSize: '12px',
+            labels: {
+                colors: '#4b5563'
+            }
+        },
+        markers: {
+            size: [0, 4],
+            colors: ['#ffffff'],
+            strokeColors: ['#10b981'],
+            strokeWidth: 2,
+            hover: {
+                size: 6
+            }
+        }
+    };
 
     return (
         <Card className="border shadow-none mb-0">
@@ -122,71 +259,28 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
                             </div>
                         )}
 
-                        {/* Scheduled Future Periods list */}
-                        {remaining_in_future_periods?.periods?.length > 0 && (() => {
-                            const half = Math.ceil(remaining_in_future_periods.periods.length / 2);
-                            const firstCol = remaining_in_future_periods.periods.slice(0, half);
-                            const secondCol = remaining_in_future_periods.periods.slice(half);
-                            
-                            return (
-                                <div className="bg-light-subtle rounded-3 p-3 border shadow-none mt-2">
-                                    <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
-                                        <h6 className="fs-12 text-dark fw-bold mb-0 text-uppercase tracking-wider d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:calendar-date-bold-duotone" className="text-primary fs-16" />
-                                            Future Pay Period Repayment Schedule
-                                        </h6>
-                                        <span className="badge bg-primary bg-opacity-10 text-primary fw-semibold fs-11 px-2.5 py-1 rounded-pill">
-                                            {remaining_in_future_periods.periods.length} Installments
-                                        </span>
-                                    </div>
-                                    <Row className="g-4">
-                                        {/* Left Column */}
-                                        <Col md={6}>
-                                            <div className="d-flex flex-column gap-1">
-                                                {firstCol.map((period, idx) => (
-                                                    <div 
-                                                        key={period.id || idx} 
-                                                        className="d-flex align-items-center justify-content-between py-2 px-2 rounded-2 border-bottom border-light-subtle"
-                                                    >
-                                                        <div className="d-flex align-items-center gap-2">
-                                                            <span className="rounded-circle bg-primary bg-opacity-20 d-flex align-items-center justify-content-center" style={{ width: '18px', height: '18px' }}>
-                                                                <span className="rounded-circle bg-primary" style={{ width: '6px', height: '6px' }}></span>
-                                                            </span>
-                                                            <span className="fw-semibold text-dark fs-12.5">{period.name}</span>
-                                                        </div>
-                                                        <span className="text-danger fw-bold fs-12.5">
-                                                            {formatCurrency(period.amount_due)}
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </Col>
-
-                                        {/* Right Column */}
-                                        <Col md={6}>
-                                            <div className="d-flex flex-column gap-1">
-                                                {secondCol.map((period, idx) => (
-                                                    <div 
-                                                        key={period.id || idx} 
-                                                        className="d-flex align-items-center justify-content-between py-2 px-2 rounded-2 border-bottom border-light-subtle"
-                                                    >
-                                                        <div className="d-flex align-items-center gap-2">
-                                                            <span className="rounded-circle bg-primary bg-opacity-20 d-flex align-items-center justify-content-center" style={{ width: '18px', height: '18px' }}>
-                                                                <span className="rounded-circle bg-primary" style={{ width: '6px', height: '6px' }}></span>
-                                                            </span>
-                                                            <span className="fw-semibold text-dark fs-12.5">{period.name}</span>
-                                                        </div>
-                                                        <span className="text-danger fw-bold fs-12.5">
-                                                            {formatCurrency(period.amount_due)}
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </Col>
-                                    </Row>
+                        {/* Scheduled Future Periods chart */}
+                        {periodsData.length > 0 && (
+                            <div className="bg-light-subtle rounded-3 p-3 border shadow-none mt-2">
+                                <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
+                                    <h6 className="fs-12 text-dark fw-bold mb-0 text-uppercase tracking-wider d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:calendar-date-bold-duotone" className="text-primary fs-16" />
+                                        Future Pay Period Repayment Schedule
+                                    </h6>
+                                    <span className="badge bg-primary bg-opacity-10 text-primary fw-semibold fs-11 px-2.5 py-1 rounded-pill">
+                                        {periodsData.length} Installments
+                                    </span>
                                 </div>
-                            );
-                        })()}
+                                <div className="bg-white p-2 rounded border">
+                                    <ReactApexChart 
+                                        options={chartOptions} 
+                                        series={chartSeries} 
+                                        type="line" 
+                                        height={240} 
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </CardBody>
                 </div>
             </Collapse>
