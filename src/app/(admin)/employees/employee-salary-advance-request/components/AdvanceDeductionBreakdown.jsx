@@ -17,23 +17,23 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
     return (
         <Card className="border shadow-none mb-0">
             <CardHeader
-                className="bg-light py-3 d-flex align-items-center justify-content-between cursor-pointer border-bottom-0"
+                className="bg-light py-2 d-flex align-items-center justify-content-between cursor-pointer border-bottom-0"
                 onClick={() => setOpen(!open)}
                 style={{ cursor: 'pointer', userSelect: 'none' }}
             >
-                <div className="d-flex align-items-center gap-3">
-                    <div className="bg-primary bg-opacity-10 text-primary rounded-3 p-2 d-flex align-items-center justify-content-center" style={{ width: '38px', height: '38px' }}>
-                        <IconifyIcon icon="solar:calendar-date-bold-duotone" className="fs-22 text-primary" />
+                <div className="d-flex align-items-center gap-2">
+                    <div className="bg-primary bg-opacity-10 text-primary rounded-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                        <IconifyIcon icon="solar:calendar-date-bold-duotone" className="fs-18 text-primary" />
                     </div>
                     <div>
-                        <h5 className="mb-0 fw-bold text-dark fs-14">Advance Deduction Breakdown</h5>
+                        <h6 className="mb-0 fw-semibold text-dark fs-13">Advance Deduction Breakdown</h6>
                         <small className="text-muted fs-11">Repayment schedule and pay period metrics</small>
                     </div>
                 </div>
                 <div className="d-flex align-items-center gap-2">
                     <IconifyIcon
                         icon={open ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"}
-                        className="fs-18 text-muted"
+                        className="fs-16 text-muted"
                     />
                 </div>
             </CardHeader>
