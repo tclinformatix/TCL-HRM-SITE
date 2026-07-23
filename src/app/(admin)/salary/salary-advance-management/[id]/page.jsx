@@ -302,7 +302,7 @@ const SalaryAdvanceDetailsPage = () => {
 
           {/* Advance Deduction Breakdown */}
           {details?.advance_breakdown && (
-            <Col md={12}>
+            <Col md={12} className="mt-3">
               <AdvanceDeductionBreakdown breakdown={details.advance_breakdown} />
             </Col>
           )}

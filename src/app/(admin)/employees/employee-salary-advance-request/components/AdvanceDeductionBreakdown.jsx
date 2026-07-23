@@ -39,7 +39,7 @@ const AdvanceDeductionBreakdown = ({ breakdown }) => {
             </CardHeader>
             <Collapse in={open}>
                 <div>
-                    <CardBody className="p-3 pt-0">
+                    <CardBody className="p-3 pt-2">
                         <Row className="g-3 mb-3">
                             {/* Card 1: Past Recoveries */}
                             <Col xl={3} md={6} sm={12}>
