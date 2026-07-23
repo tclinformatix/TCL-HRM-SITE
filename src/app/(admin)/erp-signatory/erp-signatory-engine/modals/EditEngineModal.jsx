@@ -248,7 +248,7 @@ export default function EditEngineModal({
                                 onChange={(e) => handleChange("task_content_type", e.target.value)}
                                 placeholder={formData.company ? "Select Task Type" : "Select company first"}
                                 showIcon={false}
-                                disabled={!formData.company}
+                                disabled
                                 isInvalid={!!validationErrors.task_content_type}
                                 valueKey="value"
                                 labelKey="label"
