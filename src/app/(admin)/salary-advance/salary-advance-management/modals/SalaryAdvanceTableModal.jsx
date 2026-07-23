@@ -2,33 +2,9 @@ import React from 'react';
 import { Row, Col, Card, CardBody, Table, Badge, ProgressBar, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
-const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-};
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '৳0.00';
-    return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const getStatusColor = (status) => {
-    const statusColors = {
-        'PENDING': 'warning',
-        'APPROVED': 'info',
-        'PAID': 'primary',
-        'RECOVERED': 'success',
-        'REJECTED': 'danger',
-        'CANCELLED': 'secondary'
-    };
-    return statusColors[status] || 'secondary';
-};
+import StatusBadge from '@/components/ui/StatusBadge';
+import formatDate from '@/utils/formatDate';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 const SalaryAdvanceTableModal = ({
     show,
@@ -112,9 +88,7 @@ const SalaryAdvanceTableModal = ({
                                     <Row>
                                         {tableData.summary?.status_breakdown && Object.entries(tableData.summary.status_breakdown).map(([key, value]) => (
                                             <Col md={2} sm={4} className="mb-2 text-center" key={key}>
-                                                <Badge bg={getStatusColor(key)} className="p-2 mb-2 fs-12">
-                                                    {value.count}
-                                                </Badge>
+                                                <StatusBadge value={key} status_display={value.count} className="p-2 mb-2 fs-12" />
                                                 <div>
                                                     <small className="text-muted fs-11">{value.name}</small>
                                                 </div>
@@ -166,12 +140,10 @@ const SalaryAdvanceTableModal = ({
                                                 {formatCurrency(advance.amount_taken)}
                                             </td>
                                             <td>
-                                                <small>{formatDate(advance.advance_date)}</small>
+                                                <small>{formatDate(advance.advance_date, '—')}</small>
                                             </td>
                                             <td>
-                                                <Badge bg={getStatusColor(advance.status)} size="sm">
-                                                    {advance.status_display}
-                                                </Badge>
+                                                <StatusBadge value={advance.status} status_display={advance.status_display} />
                                             </td>
                                             <td>
                                                 <div>

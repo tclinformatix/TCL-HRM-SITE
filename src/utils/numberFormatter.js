@@ -14,6 +14,11 @@ export const formatNumber = (value, options = {}) => {
 
 export const formatAmount = (value) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
 
+export const formatCurrency = (amount) => {
+  if (amount === undefined || amount === null || amount === '') return '৳0.00'
+  return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
 export const ceilTo3Decimals = (value) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.ceil(parsed * 1000) / 1000 : 0;

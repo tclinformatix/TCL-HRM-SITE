@@ -15,7 +15,8 @@ const ExportAdvancesModal = ({
     exportLoading = false,
     canExportExcel = false,
     onExport,
-    defaultCompanyId = ''
+    defaultCompanyId = '',
+    statusOptions = []
 }) => {
     const [exportFilters, setExportFilters] = useState({
         company_id: '',
@@ -253,19 +254,14 @@ const ExportAdvancesModal = ({
                         <Form.Group className="mb-3">
                             <Form.Label>Status (Optional)</Form.Label>
                             <UniversalSearchableDropdown
-                                options={[
-                                    { value: 'PENDING', label: 'Pending' },
-                                    { value: 'APPROVED', label: 'Approved' },
-                                    { value: 'PAID', label: 'Paid' },
-                                    { value: 'RECOVERED', label: 'Recovered' },
-                                    { value: 'REJECTED', label: 'Rejected' },
-                                    { value: 'CANCELLED', label: 'Cancelled' }
-                                ]}
+                                options={statusOptions}
                                 value={exportFilters.status}
                                 onChange={handleFilterChange}
                                 placeholder="All Status"
                                 name="status"
                                 showIcon={false}
+                                valueKey="value"
+                                labelKey="label"
                             />
                         </Form.Group>
                     </Col>

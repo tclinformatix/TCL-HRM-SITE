@@ -1,11 +1,7 @@
 import React from 'react';
 import { Row, Col, Card, CardBody } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '৳0.00';
-    return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
+import { formatCurrency } from '@/utils/numberFormatter';
 
 const SalaryAdvanceStatistics = ({ statistics }) => {
     if (!statistics || Object.keys(statistics).length === 0) return null;

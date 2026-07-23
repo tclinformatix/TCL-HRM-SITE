@@ -2,33 +2,9 @@ import React from 'react';
 import { Row, Col, Card, CardHeader, CardBody, Table, Badge, ProgressBar } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
-const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-};
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '৳0.00';
-    return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const getStatusColor = (status) => {
-    const statusColors = {
-        'PENDING': 'warning',
-        'APPROVED': 'info',
-        'PAID': 'primary',
-        'RECOVERED': 'success',
-        'REJECTED': 'danger',
-        'CANCELLED': 'secondary'
-    };
-    return statusColors[status] || 'secondary';
-};
+import StatusBadge from '@/components/ui/StatusBadge';
+import formatDate from '@/utils/formatDate';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 const SalaryAdvanceDetailModal = ({
     show,
@@ -98,7 +74,7 @@ const SalaryAdvanceDetailModal = ({
                                     </tr>
                                     <tr>
                                         <td className="fw-bold bg-light">Advance Date</td>
-                                        <td>{formatDate(selectedAdvance.advance_date)}</td>
+                                        <td>{formatDate(selectedAdvance.advance_date, '—')}</td>
                                     </tr>
                                     <tr>
                                         <td className="fw-bold bg-light">Total Recovered</td>
@@ -111,9 +87,7 @@ const SalaryAdvanceDetailModal = ({
                                     <tr>
                                         <td className="fw-bold bg-light">Status</td>
                                         <td>
-                                            <Badge bg={getStatusColor(selectedAdvance.status)}>
-                                                {selectedAdvance.status}
-                                            </Badge>
+                                            <StatusBadge value={selectedAdvance.status} />
                                         </td>
                                     </tr>
                                 </tbody>
@@ -249,9 +223,7 @@ const SalaryAdvanceDetailModal = ({
                                                         </small>
                                                     </td>
                                                     <td>
-                                                        <Badge bg={getStatusColor(layer.layer_status)}>
-                                                            {layer.layer_status}
-                                                        </Badge>
+                                                        <StatusBadge value={layer.layer_status} />
                                                     </td>
                                                     <td>
                                                         <div>

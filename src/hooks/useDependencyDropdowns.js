@@ -619,6 +619,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 const resolvedValue = depValues[key] || '';
 
                 return {
+                    ...field,
                     queryParamKey: field.queryParamKey,
                     label: field.label,
                     value: resolvedValue,

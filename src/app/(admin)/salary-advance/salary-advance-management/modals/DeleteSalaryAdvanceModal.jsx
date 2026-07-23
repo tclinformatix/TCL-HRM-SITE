@@ -1,34 +1,12 @@
 import React from 'react';
-import { Alert, Badge } from 'react-bootstrap';
+import { Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import StatusBadge from '@/components/ui/StatusBadge';
+import formatDate from '@/utils/formatDate';
+import { formatCurrency } from '@/utils/numberFormatter';
 
-const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-};
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '৳0.00';
-    return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const getStatusColor = (status) => {
-    const statusColors = {
-        'PENDING': 'warning',
-        'APPROVED': 'info',
-        'PAID': 'primary',
-        'RECOVERED': 'success',
-        'REJECTED': 'danger',
-        'CANCELLED': 'secondary'
-    };
-    return statusColors[status] || 'secondary';
-};
+// Empty line to keep matching clean after removing getStatusColor
 
 const DeleteSalaryAdvanceModal = ({
     show,
@@ -66,8 +44,8 @@ const DeleteSalaryAdvanceModal = ({
                     <h6 className="fw-semibold text-dark fs-14 mb-2">Advance Details</h6>
                     <div className="mb-1">Employee: <strong>{selectedAdvance.employee_full_name}</strong></div>
                     <div className="mb-1">Amount: <strong>{formatCurrency(selectedAdvance.advance_amount)}</strong></div>
-                    <div className="mb-1">Date: <strong>{formatDate(selectedAdvance.advance_date)}</strong></div>
-                    <div className="mb-0">Status: <Badge bg={getStatusColor(selectedAdvance.status)}>{selectedAdvance.status}</Badge></div>
+                    <div className="mb-1">Date: <strong>{formatDate(selectedAdvance.advance_date, '—')}</strong></div>
+                    <div className="mb-0">Status: <StatusBadge value={selectedAdvance.status} /></div>
                 </div>
 
                 <Alert variant="danger" className="mb-0">

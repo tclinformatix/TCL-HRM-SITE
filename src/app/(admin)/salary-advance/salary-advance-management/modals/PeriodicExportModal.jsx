@@ -14,7 +14,8 @@ const PeriodicExportModal = ({
     exportLoading = false,
     canExportExcel = false,
     onExport,
-    defaultCompanyId = ''
+    defaultCompanyId = '',
+    statusOptions = []
 }) => {
     const [periodicFilters, setPeriodicFilters] = useState({
         company: '',
@@ -244,18 +245,14 @@ const PeriodicExportModal = ({
                     <Form.Group className="mb-3">
                         <Form.Label>Status</Form.Label>
                         <UniversalSearchableDropdown
-                            options={[
-                                { value: 'PENDING', label: 'Pending' },
-                                { value: 'APPROVED', label: 'Approved' },
-                                { value: 'PAID', label: 'Paid' },
-                                { value: 'RECOVERED', label: 'Recovered' },
-                                { value: 'REJECTED', label: 'Rejected' }
-                            ]}
+                            options={statusOptions}
                             value={periodicFilters.status}
                             onChange={handleFilterChange}
                             placeholder="All Status"
                             name="status"
                             showIcon={false}
+                            valueKey="value"
+                            labelKey="label"
                         />
                     </Form.Group>
                 </Col>

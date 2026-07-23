@@ -23,20 +23,14 @@ const SalaryAdvanceFilters = ({
         onFilterChange(key, '');
     };
 
-    // Extract employee field configuration
-    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
-
-    // Get current date for limits
     const today = new Date().toISOString().split('T')[0];
-
-    // Find the current values for dates and status
-    const statusField = fields.find((f) => f.queryParamKey === 'status');
     const startDateField = fields.find((f) => f.queryParamKey === 'start_date');
     const endDateField = fields.find((f) => f.queryParamKey === 'end_date');
 
-    const statusValue = statusField ? statusField.value : '';
     const startDateValue = startDateField ? startDateField.value : '';
     const endDateValue = endDateField ? endDateField.value : '';
+
+    const dropdownFields = fields.filter((f) => f.queryParamKey !== 'start_date' && f.queryParamKey !== 'end_date');
 
     return (
         <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
@@ -51,24 +45,24 @@ const SalaryAdvanceFilters = ({
                     />
                 </Col>
 
-                {employeeField && (
-                    <Col xs={12} md={3}>
+                {dropdownFields.map((field) => (
+                    <Col xs={12} md={field.queryParamKey === 'employee_id' ? 3 : 2} key={field.queryParamKey}>
                         <UniversalSearchableDropdown
-                            label={employeeField.label}
-                            options={employeeField.options}
-                            fetchOptions={employeeField.fetchOptions}
-                            value={employeeField.value}
-                            onChange={(e) => onFilterChange('employee_id', e.target.value)}
-                            placeholder={employeeField.placeholder}
+                            label={field.label}
+                            options={field.options}
+                            fetchOptions={field.fetchOptions}
+                            value={field.value}
+                            onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
+                            placeholder={field.placeholder || `All ${field.label}`}
                             showIcon={false}
-                            disabled={employeeField.disabled}
+                            disabled={field.disabled || !company}
                             valueKey="value"
                             labelKey="label"
-                            hasMore={employeeField.hasMore}
-                            nextUrl={employeeField.nextUrl}
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
                         />
                     </Col>
-                )}
+                ))}
 
                 <Col xs={12} md={2}>
                     <Form.Group>
@@ -95,25 +89,6 @@ const SalaryAdvanceFilters = ({
                             disabled={!company}
                         />
                     </Form.Group>
-                </Col>
-
-                <Col xs={12} md={2}>
-                    <UniversalSearchableDropdown
-                        label="Status"
-                        options={[
-                            { value: 'PENDING', label: 'Pending' },
-                            { value: 'APPROVED', label: 'Approved' },
-                            { value: 'PAID', label: 'Paid' },
-                            { value: 'RECOVERED', label: 'Recovered' },
-                            { value: 'REJECTED', label: 'Rejected' },
-                            { value: 'CANCELLED', label: 'Cancelled' }
-                        ]}
-                        value={statusValue}
-                        onChange={(e) => onFilterChange('status', e.target.value)}
-                        placeholder="All Status"
-                        disabled={!company}
-                        showIcon={false}
-                    />
                 </Col>
             </Row>
 

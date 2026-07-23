@@ -43,13 +43,15 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    get: async ({ companyId, status, employeeId, startDate, endDate, search, page = 1, pageSize = 10 }) => {
+    get: async ({ companyId, status, employeeId, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
         const queryParams = new URLSearchParams();
         if (companyId) queryParams.append('company_id', companyId);
         if (status) queryParams.append('status', status);
         if (employeeId) queryParams.append('employee_id', employeeId);
-        if (startDate) queryParams.append('start_date', startDate);
-        if (endDate) queryParams.append('end_date', endDate);
+        const resolvedStartDate = start_date || startDate;
+        const resolvedEndDate = end_date || endDate;
+        if (resolvedStartDate) queryParams.append('start_date', resolvedStartDate);
+        if (resolvedEndDate) queryParams.append('end_date', resolvedEndDate);
         if (search) queryParams.append('search', search);
         if (page) queryParams.append('page', page);
         if (pageSize) queryParams.append('page_size', pageSize);

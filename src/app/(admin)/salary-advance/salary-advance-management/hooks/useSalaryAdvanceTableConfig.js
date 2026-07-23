@@ -1,32 +1,8 @@
 import { useMemo } from 'react';
-import { Badge, ProgressBar } from 'react-bootstrap';
-
-const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-};
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '৳0.00';
-    return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const getStatusColor = (status) => {
-    const statusColors = {
-        'PENDING': 'warning',
-        'APPROVED': 'info',
-        'PAID': 'primary',
-        'RECOVERED': 'success',
-        'REJECTED': 'danger',
-        'CANCELLED': 'secondary'
-    };
-    return statusColors[status] || 'secondary';
-};
+import { ProgressBar } from 'react-bootstrap';
+import StatusBadge from '@/components/ui/StatusBadge';
+import formatDate from '@/utils/formatDate';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 export const useSalaryAdvanceTableConfig = ({
     onView,
@@ -62,7 +38,7 @@ export const useSalaryAdvanceTableConfig = ({
             {
                 key: 'advance_date',
                 label: 'Advance Date',
-                render: (val) => formatDate(val),
+                render: (val) => formatDate(val, '—'),
             },
             {
                 key: 'recovery_period_name',
@@ -106,9 +82,7 @@ export const useSalaryAdvanceTableConfig = ({
                 key: 'status',
                 label: 'Status',
                 render: (val) => (
-                    <Badge bg={getStatusColor(val)}>
-                        {val}
-                    </Badge>
+                    <StatusBadge value={val} />
                 ),
             },
         ],

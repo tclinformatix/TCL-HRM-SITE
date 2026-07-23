@@ -71,8 +71,12 @@ const SalaryAdvanceManagementPage = () => {
             labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
         },
         status: {
+            apiKey: 'static',
+            responseKey: 'status',
             queryParamKey: 'status',
             label: 'Status',
+            valueKey: 'id',
+            labelKey: 'name',
         },
         start_date: {
             queryParamKey: 'start_date',
@@ -127,7 +131,10 @@ const SalaryAdvanceManagementPage = () => {
         },
         { defaultPageSize: 10 }
     );
-
+    const statusOptions = useMemo(() => {
+        const statusField = fields.find((f) => f.queryParamKey === 'status');
+        return statusField?.options || [];
+    }, [fields]);
     // 5. Paginated List Fetching
     const {
         dataList: salaryAdvances,
@@ -143,8 +150,8 @@ const SalaryAdvanceManagementPage = () => {
         filters: {
             status: activeFilters.status || undefined,
             employeeId: activeFilters.employee_id || undefined,
-            startDate: activeFilters.start_date || undefined,
-            endDate: activeFilters.end_date || undefined,
+            start_date: activeFilters.start_date || undefined,
+            end_date: activeFilters.end_date || undefined,
             search: activeFilters.search || undefined,
         },
         passAsObject: true,
@@ -475,6 +482,7 @@ const SalaryAdvanceManagementPage = () => {
                             tableLoading={tableLoading}
                             searchText={searchText}
                             onSearchChange={setSearchText}
+                            searchPlaceholder="Search by employee id, employee name"
                             pageSize={pageSize}
                             onPageSizeChange={handlePageSizeChange}
                             onPageChange={handlePageChange}
@@ -540,6 +548,7 @@ const SalaryAdvanceManagementPage = () => {
                     canExportExcel={uiPermissions.canExportExcel}
                     onExport={handleExportReport}
                     defaultCompanyId={company}
+                    statusOptions={statusOptions}
                 />
 
                 <PeriodicExportModal
@@ -550,6 +559,7 @@ const SalaryAdvanceManagementPage = () => {
                     canExportExcel={uiPermissions.canExportExcel}
                     onExport={handleExportPeriodicReport}
                     defaultCompanyId={company}
+                    statusOptions={statusOptions}
                 />
 
                 <MarkAsPaidModal

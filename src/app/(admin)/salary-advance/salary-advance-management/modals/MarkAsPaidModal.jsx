@@ -2,21 +2,8 @@ import React from 'react';
 import { Alert, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-
-const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return dateString;
-    const day = String(date.getDate()).padStart(2, '0');
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const year = date.getFullYear();
-    return `${day}/${month}/${year}`;
-};
-
-const formatCurrency = (amount) => {
-    if (amount === undefined || amount === null || amount === '') return '৳0.00';
-    return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
+import formatDate from '@/utils/formatDate';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 const MarkAsPaidModal = ({
     show,
@@ -61,7 +48,7 @@ const MarkAsPaidModal = ({
                         <strong>Amount:</strong> <span className="text-primary fw-bold">{formatCurrency(selectedAdvance.advance_amount)}</span>
                     </div>
                     <div className="mb-2">
-                        <strong>Advance Date:</strong> {formatDate(selectedAdvance.advance_date)}
+                        <strong>Advance Date:</strong> {formatDate(selectedAdvance.advance_date, '—')}
                     </div>
                     <div className="mb-2">
                         <strong>Recovery:</strong> {selectedAdvance.recovery_installments} installments of {formatCurrency(selectedAdvance.installment_amount)}

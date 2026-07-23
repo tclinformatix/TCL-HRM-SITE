@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, CardFooter, CardHeader, Col, Row, Form, InputGroup, Alert, Badge, Table, Spinner, Modal } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import StatusBadge from '@/components/ui/StatusBadge'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -99,17 +100,7 @@ const SalaryAdvanceApproval = () => {
     }).format(amount)
   }
 
-  const getStatusBadge = (status) => {
-    const statusMap = {
-      Pending: 'warning',
-      Approved: 'success',
-      Rejected: 'danger',
-      PENDING: 'warning',
-      APPROVED: 'success',
-      REJECTED: 'danger',
-    }
-    return statusMap[status] || 'secondary'
-  }
+  // getStatusBadge helper removed in favor of StatusBadge component
 
   // API Functions
   const checkApprovalPermissions = useCallback(
@@ -578,7 +569,7 @@ const SalaryAdvanceApproval = () => {
                             <tr>
                               <td className="fw-bold">Current Status:</td>
                               <td>
-                                <Badge bg={getStatusBadge(selectedApproval.status)}>{selectedApproval.status}</Badge>
+                                <StatusBadge value={selectedApproval.status} />
                               </td>
                             </tr>
                           </tbody>
@@ -941,7 +932,7 @@ const SalaryAdvanceApproval = () => {
                       <tr>
                         <td className="fw-bold bg-light">Status</td>
                         <td>
-                          <Badge bg={getStatusBadge(singleApprovalData.status)}>{singleApprovalData.status}</Badge>
+                          <StatusBadge value={singleApprovalData.status} />
                         </td>
                       </tr>
                     </tbody>
@@ -1016,7 +1007,7 @@ const SalaryAdvanceApproval = () => {
                               <small className="text-muted">Total: {layer.total_signatories}</small>
                             </td>
                             <td>
-                              <Badge bg={getStatusBadge(layer.layer_status)}>{layer.layer_status}</Badge>
+                              <StatusBadge value={layer.layer_status} />
                             </td>
                             <td>
                               {layer.action_by?.employee_name || 'Pending'} ({layer.action_by?.employee_id || '-'})
@@ -1158,7 +1149,7 @@ const SalaryAdvanceApproval = () => {
                               <tr>
                                 <td className="fw-bold bg-light">Status</td>
                                 <td>
-                                  <Badge bg={getStatusBadge(selectedApproval.status)}>{selectedApproval.status}</Badge>
+                                  <StatusBadge value={selectedApproval.status} />
                                 </td>
                               </tr>
                             </tbody>
@@ -1235,7 +1226,7 @@ const SalaryAdvanceApproval = () => {
                                     </small>
                                   </td>
                                   <td>
-                                    <Badge bg={getStatusBadge(layer.layer_status)}>{layer.layer_status}</Badge>
+                                     <StatusBadge value={layer.layer_status} />
                                   </td>
                                   <td>
                                     <small>
@@ -1275,9 +1266,12 @@ const SalaryAdvanceApproval = () => {
 
                   {/* Status Badge */}
                   <div className="text-center mt-4">
-                    <Badge bg={getStatusBadge(selectedApproval.status)} className="fs-5 px-4 py-2">
-                      Current Status: {selectedApproval.status}
-                    </Badge>
+                    <StatusBadge
+                      value={selectedApproval.status}
+                      status_display={`Current Status: ${selectedApproval.status}`}
+                      className="fs-5 px-4 py-2"
+                      style={{ fontSize: 'inherit' }}
+                    />
                   </div>
                 </div>
               )}
@@ -1458,10 +1452,10 @@ const SalaryAdvanceApproval = () => {
                           <Badge bg="primary">Layer {approval.layer_order}</Badge>
                         </td>
                         <td>
-                          <Badge bg={getStatusBadge(approval.status)}>{approval.status}</Badge>
+                          <StatusBadge value={approval.status} />
                         </td>
                         <td>
-                          <Badge bg={getStatusBadge(approval.status_display)}>{approval.status_display}</Badge>
+                          <StatusBadge value={approval.status_display} />
                         </td>
                         <td>
                           <div className="d-flex gap-1 flex-wrap">
@@ -1876,7 +1870,7 @@ const SalaryAdvanceApproval = () => {
                               <tr>
                                 <td className="fw-bold">Current Status:</td>
                                 <td>
-                                  <Badge bg={getStatusBadge(selectedApproval.status_display)}>{selectedApproval.status_display}</Badge>
+                                  <StatusBadge value={selectedApproval.status_display} />
                                 </td>
                               </tr>
                             </tbody>
@@ -2022,7 +2016,7 @@ const SalaryAdvanceApproval = () => {
                             <tr>
                               <td className="fw-bold bg-light">Status</td>
                               <td>
-                                <Badge bg={getStatusBadge(selectedApproval.status_display)}>{selectedApproval.status_display}</Badge>
+                                <StatusBadge value={selectedApproval.status_display} />
                               </td>
                             </tr>
                           </tbody>
@@ -2099,7 +2093,7 @@ const SalaryAdvanceApproval = () => {
                                   </small>
                                 </td>
                                 <td>
-                                  <Badge bg={getStatusBadge(layer.layer_status)}>{layer.layer_status}</Badge>
+                                  <StatusBadge value={layer.layer_status} />
                                 </td>
                                 <td>
                                   <small>
@@ -2137,9 +2131,12 @@ const SalaryAdvanceApproval = () => {
 
                 {/* Status Badge */}
                 <div className="text-center mt-4">
-                  <Badge bg={getStatusBadge(selectedApproval.status_display)} className="fs-5 px-4 py-2">
-                    Current Status: {selectedApproval.status_display}
-                  </Badge>
+                  <StatusBadge
+                    value={selectedApproval.status_display}
+                    status_display={`Current Status: ${selectedApproval.status_display}`}
+                    className="fs-5 px-4 py-2"
+                    style={{ fontSize: 'inherit' }}
+                  />
                 </div>
               </div>
             )}
