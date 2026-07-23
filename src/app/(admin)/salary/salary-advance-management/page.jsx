@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,7 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 
 // Module Components
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
+import SalaryAdvanceStatistics from './components/SalaryAdvanceStatistics';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
@@ -63,6 +64,15 @@ const SalaryAdvanceManagementPage = () => {
             valueKey: 'id',
             labelKey: 'name',
         },
+        pay_period: {
+            dependsOn: 'company',
+            apiKey: 'pay_period',
+            queryParamKey: 'pay_period_id',
+            responseKey: 'payperiods',
+            label: 'Pay Period',
+            valueKey: 'id',
+            labelKey: 'period_name',
+        },
         start_date: {
             queryParamKey: 'start_date',
             label: 'Start Date',
@@ -80,20 +90,6 @@ const SalaryAdvanceManagementPage = () => {
         loading: initLoading,
         handleCompanyChange,
     } = useCompanyFilter(() => salaryAdvanceApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
-
-    // 4. Global Record History Actions & Page-Level Delete
-    const recordActions = useRecordActions({
-        modelName: 'Salary Advance',
-        basePath: '/salary/salary-advance-management',
-        selectedCompany: company,
-        deleteApiFn: salaryAdvanceApi.delete,
-        historyApiFn: salaryAdvanceApi.getHistory,
-        modelHistoryApiFn: salaryAdvanceApi.getHistory,
-        recordLabel: (row) => row?.employee_name ? `${row.employee_name} (${row.employee_id})` : `#${row.id}`,
-        onDeleteSuccess: () => {
-            fetchSalaryAdvances();
-        }
-    });
 
     // 5. Cascading Dropdowns & URL Sync
     const {
@@ -115,11 +111,56 @@ const SalaryAdvanceManagementPage = () => {
             company: { value: company, queryParamKey: 'company_id' },
             employee: dropdownFields.employee,
             status: dropdownFields.status,
+            pay_period: dropdownFields.pay_period,
             start_date: dropdownFields.start_date,
             end_date: dropdownFields.end_date,
         },
         { defaultPageSize: 10 }
     );
+
+    // 5.5 Statistics Fetching
+    const [statistics, setStatistics] = useState(null);
+    const [statsLoading, setStatsLoading] = useState(false);
+
+    const fetchStatistics = useCallback(async () => {
+        if (!company) {
+            setStatistics(null);
+            return;
+        }
+        setStatsLoading(true);
+        try {
+            const data = await salaryAdvanceApi.getCompanyStatistics({
+                companyId: company,
+                start_date: activeFilters.start_date || null,
+                end_date: activeFilters.end_date || null,
+                pay_period_id: activeFilters.pay_period_id || null,
+            });
+            setStatistics(data);
+        } catch (err) {
+            console.error('Failed to fetch statistics:', err);
+        } finally {
+            setStatsLoading(false);
+        }
+    }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
+
+    useEffect(() => {
+        fetchStatistics();
+    }, [fetchStatistics]);
+
+    // 4. Global Record History Actions & Page-Level Delete
+    const recordActions = useRecordActions({
+        modelName: 'Salary Advance',
+        basePath: '/salary/salary-advance-management',
+        selectedCompany: company,
+        deleteApiFn: salaryAdvanceApi.delete,
+        historyApiFn: salaryAdvanceApi.getHistory,
+        modelHistoryApiFn: salaryAdvanceApi.getHistory,
+        recordLabel: (row) => row?.employee_name ? `${row.employee_name} (${row.employee_id})` : `#${row.id}`,
+        onDeleteSuccess: () => {
+            fetchSalaryAdvances();
+            fetchStatistics();
+        }
+    });
 
     // 6. Paginated List Fetching
     const {
@@ -136,6 +177,7 @@ const SalaryAdvanceManagementPage = () => {
         filters: {
             status: activeFilters.status || undefined,
             employeeId: activeFilters.employee_id || undefined,
+            pay_period_id: activeFilters.pay_period_id || undefined,
             start_date: activeFilters.start_date || undefined,
             end_date: activeFilters.end_date || undefined,
             search: activeFilters.search || undefined,
@@ -164,6 +206,7 @@ const SalaryAdvanceManagementPage = () => {
                 router.push(`/salary/salary-advance-management/${res.id}?company_id=${company}`);
             } else {
                 fetchSalaryAdvances();
+                fetchStatistics();
             }
         } catch (err) {
             showToast(err.message || 'Failed to create salary advance.', 'danger');
@@ -215,6 +258,10 @@ const SalaryAdvanceManagementPage = () => {
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
+
+                        <div className="mt-3">
+                            <SalaryAdvanceStatistics statistics={statistics} loading={statsLoading} />
+                        </div>
 
                         <SmartTableSection
                             data={salaryAdvances}
