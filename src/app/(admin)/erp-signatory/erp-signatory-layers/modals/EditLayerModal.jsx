@@ -45,6 +45,7 @@ const EditLayerModal = ({
       apiKey: 'employee',
       responseKey: 'employees',
       valueKey: 'employee_id',
+      searchParam: 'employee_search',
       labelKey: (item) => item.employee_full_name || item.name || item.employee_id,
     },
   }, {
@@ -209,6 +210,7 @@ const EditLayerModal = ({
           selectedIds={employee_ids.map(String)}
           onToggle={toggleEmployee}
           onSelectAll={handleSelectAll}
+          onSearchChange={fetchers.employee}
           placeholder="Search by name or ID…"
           disabled={submitting}
           maxHeight="240px"
