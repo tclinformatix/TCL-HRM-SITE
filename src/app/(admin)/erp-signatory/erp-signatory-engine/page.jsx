@@ -63,12 +63,7 @@ const SignatoryEngine = () => {
                 responseKey: "content_type",
                 queryParamKey: "task_content_type",
                 valueKey: "id",
-                labelKey: (item) => {
-                    if (item.task_type_id !== null && item.task_type_id !== undefined) {
-                        return `${item.label} (${item.task_type_id})`;
-                    }
-                    return item.label;
-                },
+                labelKey: "label",
                 pageParam: "content_type_page",
                 label: "Task Type",
             },
