@@ -305,6 +305,8 @@ const WarehouseDetailsPage = () => {
         <WarehouseBinLocationsSection
           warehouseId={warehouseId}
           companyId={details?.company || searchParams.get('company') || ''}
+          warehouseCode={details?.code || ''}
+          warehouseName={details?.name || ''}
         />
       </ModuleStateGuard>
     </PageAccessGuard>
