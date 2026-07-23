@@ -132,15 +132,21 @@ const GrnDetailsPage = () => {
 
   const handleSubmitEdit = async (e) => {
     e.preventDefault()
-    if (!formData.challan_no.trim() || !formData.receive_date || !formData.warehouse_id) {
-      showToast('Challan No, Receive Date and Warehouse are required.', 'warning')
+    const isGeneralReceipt = details?.source_type === 'REQUISITION_GENERAL'
+    if ((!isGeneralReceipt && !formData.challan_no.trim()) || !formData.receive_date || !formData.warehouse_id) {
+      showToast(
+        isGeneralReceipt
+          ? 'Receive Date and Warehouse are required.'
+          : 'Challan No, Receive Date and Warehouse are required.',
+        'warning'
+      )
       return
     }
 
     setSubmitting(true)
     try {
       const patchData = {
-        challan_no: formData.challan_no.trim(),
+        challan_no: formData.challan_no.trim() || null,
         receive_date: formData.receive_date,
         warehouse_id: formData.warehouse_id,
         transport_cost_currency_id: formData.transport_cost_currency_id ? Number(formData.transport_cost_currency_id) : null,
@@ -294,18 +300,35 @@ const GrnDetailsPage = () => {
               <DetailsField label="Status">
                 <StatusBadge value={details?.status} status_display={details?.status_display} />
               </DetailsField>
-              <DetailsField label="Purchase Order">
-                <a
-                  href={`/procurement-management/purchase-order/${details?.po || details?.purchase_order || details?.po_id}?company=${searchParams.get('company') || ''}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-monospace text-primary fw-semibold fs-13"
-                  title="Click to view Purchase Order Details"
-                >
-                  {details?.po_no || '—'}
-                </a>
-              </DetailsField>
-              <DetailsField label="Supplier" value={details?.supplier_name} />
+              <DetailsField label="Source" value={details?.source_type === 'REQUISITION_GENERAL' ? 'General Items from Requisition' : 'Purchase Order'} />
+              {details?.source_type === 'REQUISITION_GENERAL' ? (
+                <DetailsField label="Requisition">
+                  <a
+                    href={`/requisition-management/requisition-details/${details?.requisition}?company=${searchParams.get('company') || ''}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-monospace text-primary fw-semibold fs-13"
+                    title="Click to view Requisition Details"
+                  >
+                    {details?.requisition_no || '—'}
+                  </a>
+                </DetailsField>
+              ) : (
+                <>
+                  <DetailsField label="Purchase Order">
+                    <a
+                      href={`/procurement-management/purchase-order/${details?.po || details?.purchase_order || details?.po_id}?company=${searchParams.get('company') || ''}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-monospace text-primary fw-semibold fs-13"
+                      title="Click to view Purchase Order Details"
+                    >
+                      {details?.po_no || '—'}
+                    </a>
+                  </DetailsField>
+                  <DetailsField label="Supplier" value={details?.supplier_name} />
+                </>
+              )}
               <DetailsField label="Warehouse">
                 <a
                   href={`/inventory-management/warehouse-management/${details?.warehouse_pk || details?.warehouse}?company=${searchParams.get('company') || ''}`}
@@ -351,8 +374,12 @@ const GrnDetailsPage = () => {
                   : details?.landed_cost_summary || '—'}
                 </span>
               </DetailsField>
-              <DetailsField label="Payable Status" value={details?.payable_status} fontMonospace />
-              <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
+              {details?.source_type !== 'REQUISITION_GENERAL' && (
+                <>
+                  <DetailsField label="Payable Status" value={details?.payable_status} fontMonospace />
+                  <DetailsField label="Payable Total" value={details?.payable_total} fontMonospace />
+                </>
+              )}
               <DetailsField label="Accounting Voucher" fontMonospace>
                 {details?.journal_entry ? (
                   <span className="d-inline-flex align-items-center gap-2">
