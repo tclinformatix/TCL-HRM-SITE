@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { Row, Col, Card, CardHeader, CardBody, ProgressBar } from 'react-bootstrap';
+import { Row, Col } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import { showToast } from '@/utils/toast';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 import useModulePermissions from '@/hooks/useModulePermissions';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { useModal } from '@/hooks/useModalView';
 
 import DetailsPageHeader from '@/components/details/DetailsPageHeader';
@@ -17,6 +16,7 @@ import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
 import EditAdvanceRequestModal from '../modals/EditAdvanceRequestModal';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
+import AdvanceDeductionBreakdown from '../components/AdvanceDeductionBreakdown';
 
 const EmployeeSalaryAdvanceRequestDetailPage = () => {
     const { id } = useParams();
@@ -85,11 +85,7 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
         }
     };
 
-    // Repayment progress calculation
-    const progress = useMemo(() => {
-        if (!record) return 0;
-        return ((parseFloat(record.total_recovered || 0) / parseFloat(record.advance_amount || 1)) * 100) || 0;
-    }, [record]);
+
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
@@ -140,44 +136,10 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                             </DetailsCard>
                         </Col>
 
-                        {/* Repayment deduction progress bar card */}
-                        {record.status !== 'PENDING' && record.status !== 'REJECTED' && (
+                        {/* Advance Breakdown Card */}
+                        {record.advance_breakdown && (
                             <Col xl={12}>
-                                <Card className="border shadow-none mb-0">
-                                    <CardHeader className="bg-light py-2">
-                                        <h6 className="mb-0 d-flex align-items-center gap-2">
-                                            <IconifyIcon icon="solar:chart-2-bold-duotone" className="text-primary fs-18" />
-                                            Deduction & Recovery Progress
-                                        </h6>
-                                    </CardHeader>
-                                    <CardBody className="p-3">
-                                        <Row className="g-3 text-center mb-3">
-                                            <Col sm={4}>
-                                                <small className="text-muted d-block">Total Recovered</small>
-                                                <h5 className="text-success mb-0 font-monospace">
-                                                    {formatCurrency(record.total_recovered)}
-                                                </h5>
-                                            </Col>
-                                            <Col sm={4}>
-                                                <small className="text-muted d-block">Remaining Balance</small>
-                                                <h5 className="text-warning mb-0 font-monospace">
-                                                    {formatCurrency(record.remaining_balance)}
-                                                </h5>
-                                            </Col>
-                                            <Col sm={4}>
-                                                <small className="text-muted d-block">Progress</small>
-                                                <h5 className="text-primary mb-0 font-monospace">
-                                                    {progress.toFixed(1)}%
-                                                </h5>
-                                            </Col>
-                                        </Row>
-                                        <ProgressBar
-                                            now={progress}
-                                            style={{ height: '8px' }}
-                                            variant={record.remaining_balance === '0.00' || parseFloat(record.remaining_balance) === 0 ? 'success' : 'info'}
-                                        />
-                                    </CardBody>
-                                </Card>
+                                <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
                             </Col>
                         )}
 
