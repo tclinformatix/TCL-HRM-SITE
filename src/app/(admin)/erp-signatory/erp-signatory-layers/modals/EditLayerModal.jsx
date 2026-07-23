@@ -45,7 +45,6 @@ const EditLayerModal = ({
       apiKey: 'employee',
       responseKey: 'employees',
       valueKey: 'employee_id',
-      searchParam: 'employee_search',
       labelKey: (item) => item.employee_full_name || item.name || item.employee_id,
     },
   }, {
