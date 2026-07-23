@@ -158,6 +158,7 @@ const SalaryAdvanceDetailsPage = () => {
             ...details,
             id: details?.id,
           }}
+          title={details?.employee_details?.employee_full_name || details?.employee_name || 'Salary Advance'}
           can={can}
           api={salaryAdvanceApi}
           modelName="Salary Advance"
@@ -169,7 +170,7 @@ const SalaryAdvanceDetailsPage = () => {
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
           extraActions={extraActions}
-          subTitle={details?.employee ? `Employee ID: ${details.employee}` : ''}
+          subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Advance Amount: ${formatCurrency(details.advance_amount)}` : ''}
         />
 
         <Row className="g-3">
@@ -243,17 +244,22 @@ const SalaryAdvanceDetailsPage = () => {
               <DetailsField
                 label="Recovery Start Period"
                 value={details?.recovery_period_name}
-                xl={4} lg={4} md={6} sm={12}
+                xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
-                label="Recovery Installments"
+                label="Total Installments"
                 value={details?.recovery_installments}
-                xl={4} lg={4} md={6} sm={12}
+                xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
                 label="Installment Amount"
                 value={formatCurrency(details?.installment_amount)}
-                xl={4} lg={4} md={6} sm={12}
+                xl={3} lg={3} md={6} sm={12}
+              />
+              <DetailsField
+                label="Recovered Installments"
+                value={details ? `${Math.round((parseFloat(details.total_recovered) || 0) / (parseFloat(details.installment_amount) || 1))} / ${details.recovery_installments}` : '—'}
+                xl={3} lg={3} md={6} sm={12}
               />
               <DetailsField
                 label="Recovery Progress"
