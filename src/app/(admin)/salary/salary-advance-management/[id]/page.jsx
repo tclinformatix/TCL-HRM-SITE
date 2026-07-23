@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Col, Row, ProgressBar } from 'react-bootstrap';
+import { Col, Row, ProgressBar } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -20,28 +20,9 @@ import formatDate from '@/utils/formatDate';
 // Modals
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import MarkAsPaidModal from '../modals/MarkAsPaidModal';
+import StatusBadge from '@/components/ui/StatusBadge';
 
-const toText = (value) => {
-  if (value === null || value === undefined || value === '') return '—';
-  return String(value);
-};
 
-const toStatusLabel = (value) =>
-  String(value || '')
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-
-const getStatusBadgeVariant = (status) => {
-  const s = String(status || '').toUpperCase();
-  if (s === 'APPROVED') return 'success';
-  if (s === 'PAID') return 'primary';
-  if (s === 'RECOVERED') return 'success';
-  if (s === 'REJECTED') return 'danger';
-  if (s === 'PENDING') return 'warning';
-  if (s === 'CANCELLED') return 'secondary';
-  return 'dark';
-};
 
 const SalaryAdvanceDetailsPage = () => {
   const params = useParams();
@@ -192,11 +173,7 @@ const SalaryAdvanceDetailsPage = () => {
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
           extraActions={extraActions}
-          subTitle={
-            <Badge bg={getStatusBadgeVariant(details?.status)} className="mt-1">
-              {toStatusLabel(details?.status)}
-            </Badge>
-          }
+          subTitle={details?.employee ? `Employee ID: ${details.employee}` : ''}
         />
 
         <Row className="g-3">
@@ -259,9 +236,7 @@ const SalaryAdvanceDetailsPage = () => {
                 label="Status"
                 xl={12} lg={12} md={12} sm={12}
               >
-                <Badge bg={getStatusBadgeVariant(details?.status)}>
-                  {toStatusLabel(details?.status)}
-                </Badge>
+                <StatusBadge value={details?.status} />
               </DetailsField>
             </DetailsCard>
           </Col>
@@ -311,7 +286,7 @@ const SalaryAdvanceDetailsPage = () => {
                     xl={12} lg={12} md={12} sm={12}
                   >
                     <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
-                      {toText(details?.reason)}
+                      {details?.reason || '—'}
                     </p>
                   </DetailsField>
                 )}
@@ -321,7 +296,7 @@ const SalaryAdvanceDetailsPage = () => {
                     xl={12} lg={12} md={12} sm={12}
                   >
                     <p className="fw-semibold mb-0 bg-light p-2 rounded text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>
-                      {toText(details?.remarks)}
+                      {details?.remarks || '—'}
                     </p>
                   </DetailsField>
                 )}

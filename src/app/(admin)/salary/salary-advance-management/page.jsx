@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import { useRouter } from 'next/navigation';
 import PageTitle from '@/components/ui/PageTitle';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import SmartTableSection from '@/components/table/SmartTableSection';
@@ -23,11 +24,10 @@ import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig
 
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
-import EditSalaryAdvanceModal from './modals/EditSalaryAdvanceModal';
-import MarkAsPaidModal from './modals/MarkAsPaidModal';
 
 const SalaryAdvanceManagementPage = () => {
     const FEATURE_NAME = 'salary-advance-management';
+    const router = useRouter();
 
     // 1. RBAC Permissions
     const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
@@ -146,24 +146,25 @@ const SalaryAdvanceManagementPage = () => {
     });
 
     // 7. States for local data and modals
-    const [selectedAdvance, setSelectedAdvance] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
     // Modal controllers
     const createModal = useModal();
-    const editModal = useModal();
-    const markAsPaidModal = useModal();
 
     // 8. CRUD Form and Action Handlers
     const handleCreate = async (formData) => {
         setSubmitting(true);
         setFormErrors({});
         try {
-            await salaryAdvanceApi.create(formData);
+            const res = await salaryAdvanceApi.create(formData);
             showToast('Salary advance created successfully.', 'success');
             createModal.hide();
-            fetchSalaryAdvances();
+            if (res && res.id) {
+                router.push(`/salary/salary-advance-management/${res.id}?company_id=${company}`);
+            } else {
+                fetchSalaryAdvances();
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create salary advance.', 'danger');
             try {
@@ -177,65 +178,12 @@ const SalaryAdvanceManagementPage = () => {
         }
     };
 
-    const handleUpdate = async (formData) => {
-        setSubmitting(true);
-        setFormErrors({});
-        try {
-            await salaryAdvanceApi.update(selectedAdvance.id, formData);
-            showToast('Salary advance updated successfully.', 'success');
-            editModal.hide();
-            fetchSalaryAdvances();
-        } catch (err) {
-            showToast(err.message || 'Failed to update salary advance.', 'danger');
-            try {
-                const parsed = JSON.parse(err.message);
-                if (parsed && typeof parsed === 'object') {
-                    setFormErrors(parsed);
-                }
-            } catch (e) {}
-        } finally {
-            setSubmitting(false);
-        }
-    };
 
-    const handleConfirmMarkAsPaid = async (id) => {
-        setSubmitting(true);
-        try {
-            await salaryAdvanceApi.markPaid(id);
-            showToast('Salary advance marked as paid successfully.', 'success');
-            markAsPaidModal.hide();
-            fetchSalaryAdvances();
-        } catch (err) {
-            showToast(err.message || 'Failed to mark advance as paid.', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // Row edit trigger mapping to prefetch
-    const handleEditRow = async (row) => {
-        setSelectedAdvance(null);
-        editModal.show();
-        try {
-            const data = await salaryAdvanceApi.getById(row.id);
-            setSelectedAdvance(data);
-        } catch (err) {
-            showToast(err.message || 'Failed to fetch advance detail.', 'danger');
-            editModal.hide();
-        }
-    };
-
-    const handleMarkAsPaidRow = (row) => {
-        setSelectedAdvance(row);
-        markAsPaidModal.show();
-    };
 
     // 9. Table configuration hook mapping
     const { columns, actions } = useSalaryAdvanceTableConfig({
         onView: recordActions.handleView,
-        onEdit: handleEditRow,
         onDelete: recordActions.deleteConfirmModal.show,
-        onMarkAsPaid: handleMarkAsPaidRow,
         onHistory: recordActions.recordHistoryModal.show,
     });
 
@@ -301,24 +249,7 @@ const SalaryAdvanceManagementPage = () => {
                     formErrors={formErrors}
                 />
 
-                <EditSalaryAdvanceModal
-                    show={editModal.open}
-                    onHide={editModal.hide}
-                    onSubmit={handleUpdate}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                    formErrors={formErrors}
-                    record={selectedAdvance}
-                />
 
-                <MarkAsPaidModal
-                    show={markAsPaidModal.open}
-                    onHide={markAsPaidModal.hide}
-                    selectedAdvance={selectedAdvance}
-                    onConfirm={handleConfirmMarkAsPaid}
-                    submitting={submitting}
-                />
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>

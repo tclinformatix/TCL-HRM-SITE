@@ -6,9 +6,7 @@ import { formatCurrency } from '@/utils/numberFormatter';
 
 export const useSalaryAdvanceTableConfig = ({
     onView,
-    onEdit,
     onDelete,
-    onMarkAsPaid,
     onHistory,
 }) => {
     const columns = useMemo(
@@ -95,20 +93,6 @@ export const useSalaryAdvanceTableConfig = ({
                 onClick: onView,
             },
             {
-                key: 'edit',
-                onClick: onEdit,
-                visibleWhen: (row) => row.status === 'PENDING',
-            },
-            {
-                key: 'markPaid',
-                label: 'Mark as Paid',
-                icon: 'solar:card-broken',
-                variant: 'soft-primary',
-                title: 'Mark as Paid',
-                onClick: onMarkAsPaid,
-                visibleWhen: (row) => row.status === 'APPROVED',
-            },
-            {
                 key: 'delete',
                 onClick: onDelete,
                 visibleWhen: (row) => row.status === 'PENDING',
@@ -118,7 +102,7 @@ export const useSalaryAdvanceTableConfig = ({
                 onClick: onHistory,
             },
         ],
-        [onView, onEdit, onDelete, onMarkAsPaid, onHistory]
+        [onView, onDelete, onHistory]
     );
 
     return {
