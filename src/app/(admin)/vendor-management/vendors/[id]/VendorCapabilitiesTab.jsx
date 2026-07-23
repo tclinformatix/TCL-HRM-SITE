@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { useModal } from '@/hooks/useModalView'
@@ -81,9 +82,23 @@ const VendorCapabilitiesTab = ({ vendorId, companyId, capabilities, can, onChang
         data={capabilities}
         columns={columns}
         actions={actions}
-        company={companyId}
+        company={companyId || vendorId}
+        label="Vendor Capabilities"
+        titleIcon="solar:box-broken"
+        recordCount={capabilities.length}
         showSerial={false}
-        hideSubHeader
+        bordered
+        searchActions={
+          <AppButton
+            variant="soft-primary"
+            size="sm"
+            icon="solar:pen-2-broken"
+            disabled={!can.canUpdate}
+            onClick={onEditTags}
+          >
+            Edit Capabilities
+          </AppButton>
+        }
         emptyText="Nothing tagged yet — tag items from Edit Vendor."
       />
 
