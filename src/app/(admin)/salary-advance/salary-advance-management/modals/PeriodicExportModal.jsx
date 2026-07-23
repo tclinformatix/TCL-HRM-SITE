@@ -4,6 +4,7 @@ import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 
 const PeriodicExportModal = ({
@@ -210,17 +211,17 @@ const PeriodicExportModal = ({
 
             <Row className="g-3">
                 <Col md={6}>
-                    <Form.Group className="mb-3">
-                        <Form.Label>Company <span className="text-danger">*</span></Form.Label>
-                        <UniversalSearchableDropdown
-                            options={companies.map(company => ({ value: company.id, label: company.name }))}
-                            value={periodicFilters.company}
-                            onChange={handleFilterChange}
-                            placeholder="Select Company"
-                            name="company"
-                            showIcon={false}
-                        />
-                    </Form.Group>
+                    <CompanyFilter
+                        options={companies}
+                        value={periodicFilters.company}
+                        onChange={handleFilterChange}
+                        placeholder="Select Company"
+                        name="company"
+                        valueKey="id"
+                        labelKey="name"
+                        required
+                        className="mb-3"
+                    />
                 </Col>
 
                 <Col md={6}>

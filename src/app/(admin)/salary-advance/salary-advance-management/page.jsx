@@ -154,7 +154,6 @@ const SalaryAdvanceManagementPage = () => {
     const [statistics, setStatistics] = useState({});
     const [statsLoading, setStatsLoading] = useState(false);
     const [locations, setLocations] = useState([]);
-    const [payPeriods, setPayPeriods] = useState([]);
     const [selectedAdvance, setSelectedAdvance] = useState(null);
     const [tableData, setTableData] = useState(null);
     const [tableDataLoading, setTableDataLoading] = useState(false);
@@ -187,23 +186,22 @@ const SalaryAdvanceManagementPage = () => {
 
     const fetchSupportingData = useCallback(async () => {
         try {
-            const [locData, utilsRes] = await Promise.all([
-                salaryAdvanceApi.getLocations(),
-                salaryAdvanceApi.getUtils({ company_id: company })
-            ]);
+            const locData = await salaryAdvanceApi.getLocations();
             setLocations(locData || []);
-            setPayPeriods(utilsRes?.payperiods || []);
         } catch (e) {
-            console.error('Error loading supporting details:', e);
+            console.error('Error loading locations:', e);
         }
-    }, [company]);
+    }, []);
+
+    useEffect(() => {
+        fetchSupportingData();
+    }, [fetchSupportingData]);
 
     useEffect(() => {
         if (company) {
             fetchStatistics();
-            fetchSupportingData();
         }
-    }, [company, fetchStatistics, fetchSupportingData]);
+    }, [company, fetchStatistics]);
 
     // 8. CRUD Form and Action Handlers
     const handleCreate = async (formData) => {
@@ -578,7 +576,6 @@ const SalaryAdvanceManagementPage = () => {
                     onSubmit={handleCreate}
                     companies={companies}
                     preselectedCompany={company}
-                    payPeriods={payPeriods}
                     submitting={submitting}
                     formErrors={formErrors}
                 />
@@ -589,7 +586,6 @@ const SalaryAdvanceManagementPage = () => {
                     onSubmit={handleUpdate}
                     companies={companies}
                     preselectedCompany={company}
-                    payPeriods={payPeriods}
                     submitting={submitting}
                     formErrors={formErrors}
                     record={selectedAdvance}

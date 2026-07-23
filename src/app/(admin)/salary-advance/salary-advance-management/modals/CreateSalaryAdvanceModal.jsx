@@ -11,7 +11,6 @@ const CreateSalaryAdvanceModal = ({
     onSubmit,
     companies = [],
     preselectedCompany = '',
-    payPeriods = [],
     submitting = false,
     formErrors = {}
 }) => {
@@ -24,6 +23,35 @@ const CreateSalaryAdvanceModal = ({
         reason: '',
         remarks: ''
     });
+
+    const [payPeriods, setPayPeriods] = useState([]);
+    const [loadingPayPeriods, setLoadingPayPeriods] = useState(false);
+
+    useEffect(() => {
+        if (show && preselectedCompany) {
+            let active = true;
+            (async () => {
+                setLoadingPayPeriods(true);
+                try {
+                    const res = await salaryAdvanceApi.getUtils({ company_id: preselectedCompany });
+                    if (active) {
+                        setPayPeriods(res.payperiods || []);
+                    }
+                } catch (e) {
+                    console.error('Error fetching pay periods:', e);
+                } finally {
+                    if (active) {
+                        setLoadingPayPeriods(false);
+                    }
+                }
+            })();
+            return () => {
+                active = false;
+            };
+        } else if (!show) {
+            setPayPeriods([]);
+        }
+    }, [show, preselectedCompany]);
 
     const today = new Date().toISOString().split('T')[0];
 
@@ -210,9 +238,10 @@ const CreateSalaryAdvanceModal = ({
                                     ...prev,
                                     recovery_start_period: e.target.value
                                 }))}
-                                placeholder="Select Pay Period"
+                                placeholder={loadingPayPeriods ? "Loading Pay Periods..." : "Select Pay Period"}
                                 name="recovery_start_period"
                                 showIcon={false}
+                                disabled={loadingPayPeriods}
                                 isInvalid={!!formErrors.recovery_start_period}
                             />
                             {formErrors.recovery_start_period && (
