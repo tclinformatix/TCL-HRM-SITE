@@ -22,6 +22,7 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 // Module Components
 import SalaryAdvanceFilters from './components/SalaryAdvanceFilters';
 import SalaryAdvanceStatistics from './components/SalaryAdvanceStatistics';
+import PayPeriodStatistics from './components/PayPeriodStatistics';
 import { salaryAdvanceApi } from './utils/salaryAdvanceApi';
 import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig';
 
@@ -149,6 +150,39 @@ const SalaryAdvanceManagementPage = () => {
         fetchStatistics();
     }, [fetchStatistics]);
 
+    // 5.6 Pay Period Statistics Fetching
+    const [payPeriodStats, setPayPeriodStats] = useState(null);
+    const [payPeriodStatsLoading, setPayPeriodStatsLoading] = useState(false);
+
+    const fetchPayPeriodStatistics = useCallback(async () => {
+        if (!company || !activeFilters.pay_period_id) {
+            setPayPeriodStats(null);
+            return;
+        }
+        setPayPeriodStatsLoading(true);
+        try {
+            const data = await salaryAdvanceApi.getPayPeriodStatistics({
+                companyId: company,
+                pay_period_id: activeFilters.pay_period_id,
+            });
+            setPayPeriodStats(data);
+        } catch (err) {
+            console.error('Failed to fetch pay period statistics:', err);
+        } finally {
+            setPayPeriodStatsLoading(false);
+        }
+    }, [company, activeFilters.pay_period_id]);
+
+    useEffect(() => {
+        fetchPayPeriodStatistics();
+    }, [fetchPayPeriodStatistics]);
+
+    useEffect(() => {
+        if (activeFilters.pay_period_id) {
+            setShowStats(true);
+        }
+    }, [activeFilters.pay_period_id]);
+
     // 4. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
         modelName: 'Salary Advance',
@@ -161,6 +195,7 @@ const SalaryAdvanceManagementPage = () => {
         onDeleteSuccess: () => {
             fetchSalaryAdvances();
             fetchStatistics();
+            fetchPayPeriodStatistics();
         }
     });
 
@@ -210,6 +245,7 @@ const SalaryAdvanceManagementPage = () => {
             } else {
                 fetchSalaryAdvances();
                 fetchStatistics();
+                fetchPayPeriodStatistics();
             }
         } catch (err) {
             showToast(err.message || 'Failed to create salary advance.', 'danger');
@@ -279,6 +315,11 @@ const SalaryAdvanceManagementPage = () => {
                                 <div className="mt-3">
                                     <SalaryAdvanceStatistics statistics={statistics} loading={statsLoading} />
                                 </div>
+                                {activeFilters.pay_period_id && (
+                                    <div className="mt-3">
+                                        <PayPeriodStatistics statistics={payPeriodStats} loading={payPeriodStatsLoading} />
+                                    </div>
+                                )}
                             </div>
                         </Collapse>
 

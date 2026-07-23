@@ -138,4 +138,16 @@ export const salaryAdvanceApi = {
         );
         return handleApiError(response);
     },
+
+    getPayPeriodStatistics: async ({ companyId, pay_period_id } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.append('company_id', companyId);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/pay-period-statistics/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
 };
