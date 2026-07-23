@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Col, Row, Collapse } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import PageTitle from '@/components/ui/PageTitle';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
+import AppButton from '@/components/ui/AppButton';
 
 // Global Hooks
 import { useModal } from '@/hooks/useModalView';
@@ -190,6 +192,7 @@ const SalaryAdvanceManagementPage = () => {
     // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const [showStats, setShowStats] = useState(false);
 
     // Modal controllers
     const createModal = useModal();
@@ -215,7 +218,7 @@ const SalaryAdvanceManagementPage = () => {
                 if (parsed && typeof parsed === 'object') {
                     setFormErrors(parsed);
                 }
-            } catch (e) {}
+            } catch (e) { }
         } finally {
             setSubmitting(false);
         }
@@ -259,9 +262,25 @@ const SalaryAdvanceManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
-                        <div className="mt-3">
-                            <SalaryAdvanceStatistics statistics={statistics} loading={statsLoading} />
+                        <div className="d-flex justify-content-end mt-2">
+                            <AppButton
+                                variant="link"
+                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
+                                onClick={() => setShowStats(!showStats)}
+                                aria-expanded={showStats}
+                            >
+                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+                                {showStats ? 'Hide Analytics' : 'Show Analytics'}
+                            </AppButton>
                         </div>
+
+                        <Collapse in={showStats}>
+                            <div className="mb-3">
+                                <div className="mt-3">
+                                    <SalaryAdvanceStatistics statistics={statistics} loading={statsLoading} />
+                                </div>
+                            </div>
+                        </Collapse>
 
                         <SmartTableSection
                             data={salaryAdvances}
