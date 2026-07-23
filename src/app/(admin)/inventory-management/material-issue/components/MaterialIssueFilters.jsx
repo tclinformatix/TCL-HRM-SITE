@@ -302,7 +302,7 @@ const MaterialIssueFilters = ({
                     <IconifyIcon icon="solar:document-broken" className="fs-18 text-primary" />
                   </div>
                   <div className="d-flex flex-column text-start">
-                    <span className="fw-semibold text-dark fs-13">Free-form</span>
+                    <span className="fw-semibold text-dark fs-13">From Inventory Stock</span>
                     <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
                       Add items manually from stock balances.
                     </span>
@@ -317,7 +317,7 @@ const MaterialIssueFilters = ({
                     <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
                   </div>
                   <div className="d-flex flex-column text-start">
-                    <span className="fw-semibold text-dark fs-13">From Requisition</span>
+                    <span className="fw-semibold text-dark fs-13">From GRN (General Items)</span>
                     <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
                       Pre-fill items from an approved requisition.
                     </span>
@@ -332,7 +332,7 @@ const MaterialIssueFilters = ({
                     <IconifyIcon icon="solar:box-broken" className="fs-18 text-primary" />
                   </div>
                   <div className="d-flex flex-column text-start">
-                    <span className="fw-semibold text-dark fs-13">From GRN</span>
+                    <span className="fw-semibold text-dark fs-13">From GRN (Budgeted Items)</span>
                     <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
                       Issue QC-released stock from a specific receipt.
                     </span>
