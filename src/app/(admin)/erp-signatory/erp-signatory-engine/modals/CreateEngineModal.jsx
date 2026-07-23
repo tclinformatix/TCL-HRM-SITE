@@ -71,7 +71,12 @@ export default function CreateEngineModal({
                 apiKey: "content_type",
                 responseKey: "content_type",
                 valueKey: "id",
-                labelKey: "label",
+                labelKey: (item) => {
+                    if (item.task_type_id !== null && item.task_type_id !== undefined) {
+                        return `${item.label} (${item.task_type_id})`;
+                    }
+                    return item.label;
+                },
                 pageParam: "content_type_page",
             },
         },
@@ -173,7 +178,14 @@ export default function CreateEngineModal({
 
     const handleSubmit = () => {
         if (validate()) {
-            onSubmit(formData);
+            const selectedTaskTypeOpt = options.task_content_type?.find(
+                (opt) => String(opt.value) === String(formData.task_content_type)
+            );
+            const submissionData = { ...formData };
+            if (selectedTaskTypeOpt && selectedTaskTypeOpt.task_type_id !== null && selectedTaskTypeOpt.task_type_id !== undefined) {
+                submissionData.task_type = selectedTaskTypeOpt.task_type_id;
+            }
+            onSubmit(submissionData);
         }
     };
 

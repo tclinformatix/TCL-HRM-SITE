@@ -158,6 +158,9 @@ const SignatoryEngineDetailsPage = () => {
         allow_project_manager_override: formData.allow_project_manager_override,
         description: formData.description ? formData.description.trim() : '',
       }
+      if (formData.task_type !== undefined) {
+        updateData.task_type = formData.task_type;
+      }
       await signatoryEngineApi.update(engineId, updateData)
       showToast('Signatory Engine updated successfully.', 'success')
       setShowEditEngine(false)

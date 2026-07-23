@@ -536,24 +536,24 @@ export const MENU_ITEMS = [
     label: 'Salary Advance',
     icon: 'ri:hand-coin-line',
     children: [
-      {
-        key: 'salary-advance-settings',
-        label: 'Settings',
-        url: '/salary-advance/salary-advance-settings',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-signatory',
-        label: 'Signatory Layers',
-        url: '/salary-advance/salary-advance-signatory',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-approval',
-        label: 'Approval',
-        url: '/salary-advance/salary-advance-approval',
-        parentKey: 'salary-advance',
-      },
+      // {
+      //   key: 'salary-advance-settings',
+      //   label: 'Settings',
+      //   url: '/salary-advance/salary-advance-settings',
+      //   parentKey: 'salary-advance',
+      // },
+      // {
+      //   key: 'salary-advance-signatory',
+      //   label: 'Signatory Layers',
+      //   url: '/salary-advance/salary-advance-signatory',
+      //   parentKey: 'salary-advance',
+      // },
+      // {
+      //   key: 'salary-advance-approval',
+      //   label: 'Approval',
+      //   url: '/salary-advance/salary-advance-approval',
+      //   parentKey: 'salary-advance',
+      // },
       {
         key: 'salary-advance-management',
         label: 'Advance Management',
