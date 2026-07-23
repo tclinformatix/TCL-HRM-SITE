@@ -98,7 +98,8 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
             >
                 <DetailsPageHeader
                     record={record}
-                    title={record ? `Salary Advance - ${record.employee_full_name || record.employee_details?.employee_full_name} (${formatCurrency(record.advance_amount)})` : 'Salary Advance Request Details'}
+                    title={record ? `Salary Advance - ${record.employee_full_name || record.employee_details?.employee_full_name} })` : 'Salary Advance Request Details'}
+                    subTitle={record ? `${formatCurrency(record?.advance_amount)}` : ''}
                     can={can}
                     api={employeeSalaryAdvanceRequestApi}
                     modelName="Salary Advance Request"
