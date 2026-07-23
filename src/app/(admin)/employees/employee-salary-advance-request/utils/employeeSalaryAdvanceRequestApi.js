@@ -1,29 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import { getHeaders, handleApiError } from '@/utils/api';
 
 const API_BASE_URL = BaseURL;
-
-const getHeaders = () => {
-    const token = secureTokenManager.getToken('access_token');
-    return {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-    };
-};
-
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || error.message || 'API request failed';
-        throw new Error(message);
-    }
-
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-
-    return response.json();
-};
 
 export const employeeSalaryAdvanceRequestApi = {
     getUtils: async (params = {}) => {

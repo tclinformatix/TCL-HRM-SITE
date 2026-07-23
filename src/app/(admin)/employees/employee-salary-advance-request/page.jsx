@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -16,8 +17,6 @@ import { showToast } from '@/utils/toast';
 
 import EmployeeSalaryAdvanceRequestFilters from './components/EmployeeSalaryAdvanceRequestFilters';
 import CreateAdvanceRequestModal from './modals/CreateAdvanceRequestModal';
-import EditAdvanceRequestModal from './modals/EditAdvanceRequestModal';
-import ViewAdvanceRequestModal from './modals/ViewAdvanceRequestModal';
 
 import { employeeSalaryAdvanceRequestApi } from './utils/employeeSalaryAdvanceRequestApi';
 import { useEmployeeSalaryAdvanceRequestTableConfig } from './hooks/useEmployeeSalaryAdvanceRequestTableConfig';
@@ -101,33 +100,17 @@ const EmployeeSalaryAdvanceRequestPage = () => {
         errorMessage: 'Failed to fetch salary advances.',
     });
 
+    const router = useRouter();
+
     // 5. Record Modals State
     const createModal = useModal();
-    const editModal = useModal();
-    const viewModal = useModal();
-    
-    const [selectedRecordForEdit, setSelectedRecordForEdit] = useState(null);
-    const [selectedRecordForView, setSelectedRecordForView] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
 
-    // 6. View Detail Handler (Modal-based)
-    const handleViewDetails = useCallback(async (row) => {
-        try {
-            const detail = await employeeSalaryAdvanceRequestApi.getById(row.id);
-            setSelectedRecordForView(detail);
-            viewModal.show();
-        } catch (error) {
-            setSelectedRecordForView(row);
-            viewModal.show();
-        }
-    }, [viewModal]);
-
-    const handleEditDetails = useCallback((row) => {
-        setSelectedRecordForEdit(row);
-        setFormErrors({});
-        editModal.show();
-    }, [editModal]);
+    // 6. View Detail Handler (Navigates to separate page)
+    const handleViewDetails = useCallback((row) => {
+        router.push(`/employees/employee-salary-advance-request/${row.id}${company ? `?company=${company}` : ''}`);
+    }, [router, company]);
 
     // 7. Record Actions Orchestration for Delete
     const recordActions = useRecordActions({
@@ -140,7 +123,6 @@ const EmployeeSalaryAdvanceRequestPage = () => {
 
     const { columns, actions } = useEmployeeSalaryAdvanceRequestTableConfig({
         onView: handleViewDetails,
-        onEdit: handleEditDetails,
         onDelete: recordActions.deleteConfirmModal.show,
     });
 
@@ -149,33 +131,14 @@ const EmployeeSalaryAdvanceRequestPage = () => {
         setSubmitting(true);
         setFormErrors({});
         try {
-            await employeeSalaryAdvanceRequestApi.create(payload);
+            const newRecord = await employeeSalaryAdvanceRequestApi.create(payload);
             createModal.hide();
-            fetchMyAdvances();
             showToast('Salary advance request submitted successfully!', 'success');
-        } catch (error) {
-            try {
-                if (error.message.startsWith('{') || error.message.startsWith('[')) {
-                    setFormErrors(JSON.parse(error.message));
-                } else {
-                    setFormErrors({ error: error.message });
-                }
-            } catch {
-                setFormErrors({ error: error.message });
+            if (newRecord?.id) {
+                router.push(`/employees/employee-salary-advance-request/${newRecord.id}${company ? `?company=${company}` : ''}`);
+            } else {
+                fetchMyAdvances();
             }
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleEditSubmit = async (id, payload) => {
-        setSubmitting(true);
-        setFormErrors({});
-        try {
-            await employeeSalaryAdvanceRequestApi.update(id, payload);
-            editModal.hide();
-            fetchMyAdvances();
-            showToast('Salary advance request updated successfully!', 'success');
         } catch (error) {
             try {
                 if (error.message.startsWith('{') || error.message.startsWith('[')) {
@@ -246,25 +209,6 @@ const EmployeeSalaryAdvanceRequestPage = () => {
                     preselectedCompany={company}
                     submitting={submitting}
                     formErrors={formErrors}
-                />
-
-                {/* Edit Request Modal */}
-                <EditAdvanceRequestModal
-                    show={editModal.open}
-                    onHide={editModal.hide}
-                    onSubmit={handleEditSubmit}
-                    record={selectedRecordForEdit}
-                    companies={companies}
-                    preselectedCompany={company}
-                    submitting={submitting}
-                    formErrors={formErrors}
-                />
-
-                {/* View Details Modal */}
-                <ViewAdvanceRequestModal
-                    show={viewModal.open}
-                    onHide={viewModal.hide}
-                    record={selectedRecordForView}
                 />
 
                 {/* Deletion confirmation modals orchestrator */}

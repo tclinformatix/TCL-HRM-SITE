@@ -3,6 +3,7 @@ import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import { showToast } from '@/utils/toast';
 import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { formatCurrency } from '@/utils/numberFormatter';
@@ -25,8 +26,6 @@ const EditAdvanceRequestModal = ({
         reason: '',
         remarks: ''
     });
-
-    const [validationError, setValidationError] = useState('');
 
     const {
         fields,
@@ -62,9 +61,17 @@ const EditAdvanceRequestModal = ({
                 reason: record.reason || '',
                 remarks: record.remarks || ''
             });
-            setValidationError('');
         }
     }, [show, record, handleClearFilters]);
+
+    useEffect(() => {
+        const errorMsg = formErrors?.error || 
+                         (Array.isArray(formErrors?.non_field_errors) ? formErrors.non_field_errors[0] : formErrors?.non_field_errors) || 
+                         formErrors?.detail;
+        if (errorMsg) {
+            showToast(errorMsg, 'danger');
+        }
+    }, [formErrors]);
 
     // Feed current recovery_start_period as preselected pay_period filter value once payPeriodField is populated
     useEffect(() => {
@@ -107,23 +114,23 @@ const EditAdvanceRequestModal = ({
 
         // Local Validation
         if (!formData.advance_amount || parseFloat(formData.advance_amount) <= 0) {
-            setValidationError('Advance amount must be greater than zero.');
+            showToast('Advance amount must be greater than zero.', 'danger');
             return;
         }
         if (!formData.advance_date) {
-            setValidationError('Advance date is required.');
+            showToast('Advance date is required.', 'danger');
             return;
         }
         if (!formData.recovery_start_period) {
-            setValidationError('Recovery start period is required.');
+            showToast('Recovery start period is required.', 'danger');
             return;
         }
         if (!formData.recovery_installments || parseInt(formData.recovery_installments) <= 0) {
-            setValidationError('Recovery installments must be greater than zero.');
+            showToast('Recovery installments must be greater than zero.', 'danger');
             return;
         }
         if (!formData.reason || !formData.reason.trim()) {
-            setValidationError('Reason is required.');
+            showToast('Reason is required.', 'danger');
             return;
         }
 
@@ -158,11 +165,6 @@ const EditAdvanceRequestModal = ({
             submitDisabled={isSubmitDisabled}
         >
             <Form onSubmit={handleSubmit}>
-                {(validationError || formErrors.non_field_errors || formErrors.error) && (
-                    <Alert variant="danger" className="py-2 mb-3">
-                        {validationError || formErrors.non_field_errors || formErrors.error}
-                    </Alert>
-                )}
 
                 <Row className="g-3">
                     {companies.length > 0 && (

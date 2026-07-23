@@ -6,7 +6,6 @@ import { formatCurrency } from '@/utils/numberFormatter';
 
 export const useEmployeeSalaryAdvanceRequestTableConfig = ({
     onView,
-    onEdit,
     onDelete,
 }) => {
     const columns = useMemo(
@@ -88,46 +87,41 @@ export const useEmployeeSalaryAdvanceRequestTableConfig = ({
                                 {approvedCount} / {approvals.length} Approved
                             </small>
                             <ProgressBar
-                                now={percent}
-                                style={{ height: '6px' }}
-                                variant="info"
-                            />
-                        </div>
-                    );
+                                    now={percent}
+                                    style={{ height: '6px' }}
+                                    variant="info"
+                                />
+                            </div>
+                        );
+                    },
                 },
-            },
-            {
-                key: 'reason',
-                label: 'Reason',
-                render: (val) => (
-                    <span className="text-wrap d-inline-block text-truncate" style={{ maxWidth: '200px' }} title={val}>
-                        {val || '—'}
-                    </span>
-                ),
-            },
-        ],
-        []
-    );
-
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: onView,
-            },
-            {
-                key: 'edit',
-                onClick: onEdit,
-                visibleWhen: (row) => row.status === 'PENDING',
-            },
-            {
-                key: 'delete',
-                onClick: onDelete,
-                visibleWhen: (row) => row.status === 'PENDING',
-            },
-        ],
-        [onView, onEdit, onDelete]
-    );
+                {
+                    key: 'reason',
+                    label: 'Reason',
+                    render: (val) => (
+                        <span className="text-wrap d-inline-block text-truncate" style={{ maxWidth: '200px' }} title={val}>
+                            {val || '—'}
+                        </span>
+                    ),
+                },
+            ],
+            []
+        );
+    
+        const actions = useMemo(
+            () => [
+                {
+                    key: 'view',
+                    onClick: onView,
+                },
+                {
+                    key: 'delete',
+                    onClick: onDelete,
+                    visibleWhen: (row) => row.can_delete,
+                },
+            ],
+            [onView, onDelete]
+        );
 
     return {
         columns,
