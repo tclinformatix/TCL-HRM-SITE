@@ -6,6 +6,7 @@ import AppButton from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const PeriodicExportModal = ({
     show,
@@ -25,13 +26,47 @@ const PeriodicExportModal = ({
         pay_period_id: ''
     });
 
-    const [payPeriods, setPayPeriods] = useState([]);
-    const [payPeriodsLoading, setPayPeriodsLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+
+    const {
+        fields,
+        handleFilterChange: handleHookFilterChange,
+        handleClearFilters,
+    } = useDependencyDropdowns(
+        salaryAdvanceApi.getUtils,
+        {
+            company: { value: periodicFilters.company, queryParamKey: 'company_id' },
+            employee: {
+                dependsOn: 'company',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
+            },
+            pay_period: {
+                dependsOn: 'company',
+                apiKey: 'pay_period',
+                queryParamKey: 'pay_period_id',
+                responseKey: 'payperiods',
+                label: 'Pay Period',
+                valueKey: 'id',
+                labelKey: 'period_name',
+            }
+        },
+        { syncUrl: false }
+    );
+
+    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
+    const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
 
     // Prepopulate company
     useEffect(() => {
         if (show) {
+            handleClearFilters();
             setPeriodicFilters({
                 company: defaultCompanyId || '',
                 employee_id: '',
@@ -39,39 +74,9 @@ const PeriodicExportModal = ({
                 location_id: '',
                 pay_period_id: ''
             });
-            setPayPeriods([]);
             setErrorMsg('');
         }
-    }, [show, defaultCompanyId]);
-
-    // Fetch pay periods when company changes
-    useEffect(() => {
-        if (periodicFilters.company) {
-            let active = true;
-            (async () => {
-                setPayPeriodsLoading(true);
-                try {
-                    const res = await salaryAdvanceApi.getUtils({ company_id: periodicFilters.company });
-                    if (active) {
-                        setPayPeriods(res.payperiods || []);
-                    }
-                } catch (e) {
-                    if (active) {
-                        setErrorMsg('Failed to load pay periods for the selected company.');
-                    }
-                } finally {
-                    if (active) {
-                        setPayPeriodsLoading(false);
-                    }
-                }
-            })();
-            return () => {
-                active = false;
-            };
-        } else {
-            setPayPeriods([]);
-        }
-    }, [periodicFilters.company]);
+    }, [show, defaultCompanyId, handleClearFilters]);
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
@@ -96,39 +101,7 @@ const PeriodicExportModal = ({
             ...prev,
             employee_id: e.target.value
         }));
-    };
-
-    const handleFetchEmployees = async (search = '', page = 1, nextUrl = null) => {
-        if (!periodicFilters.company) return { results: [], next: null };
-        
-        let params = {
-            company_id: periodicFilters.company,
-            employee: 'true',
-        };
-
-        if (nextUrl) {
-            try {
-                const url = new URL(nextUrl);
-                params.employees_page = url.searchParams.get('employees_page') || page;
-            } catch (e) {
-                params.employees_page = page;
-            }
-        } else {
-            params.employees_page = page;
-        }
-
-        if (search) {
-            params.employee_search = search;
-        }
-
-        const res = await salaryAdvanceApi.getUtils(params);
-        return {
-            results: (res.employees?.results || []).map(emp => ({
-                value: emp.employee_id,
-                label: [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')'
-            })),
-            next: res.employees?.next
-        };
+        handleHookFilterChange('employee_id', e.target.value);
     };
 
     const handleExport = (format) => {
@@ -230,13 +203,15 @@ const PeriodicExportModal = ({
                         <Form.Label>Employee</Form.Label>
                         <UniversalSearchableDropdown
                             key={periodicFilters.company}
-                            fetchOptions={handleFetchEmployees}
+                            fetchOptions={employeeField?.fetchOptions}
                             value={periodicFilters.employee_id}
                             onChange={handleEmployeeChange}
                             placeholder={periodicFilters.company ? "Search & Select Employee..." : "Select Company First"}
                             name="employee_id"
                             showIcon={false}
                             disabled={!periodicFilters.company}
+                            hasMore={employeeField?.hasMore}
+                            nextUrl={employeeField?.nextUrl}
                         />
                     </Form.Group>
                 </Col>
@@ -261,13 +236,16 @@ const PeriodicExportModal = ({
                     <Form.Group className="mb-3">
                         <Form.Label>Pay Period</Form.Label>
                         <UniversalSearchableDropdown
-                            options={payPeriods.map(period => ({ value: period.id, label: period.period_name }))}
+                            options={payPeriodField?.options || []}
                             value={periodicFilters.pay_period_id}
-                            onChange={handleFilterChange}
-                            placeholder={payPeriodsLoading ? "Loading pay periods..." : "All Periods"}
+                            onChange={(e) => {
+                                handleFilterChange(e);
+                                handleHookFilterChange('pay_period_id', e.target.value);
+                            }}
+                            placeholder={payPeriodField?.loading ? "Loading pay periods..." : "All Periods"}
                             name="pay_period_id"
                             showIcon={false}
-                            disabled={!periodicFilters.company || payPeriodsLoading}
+                            disabled={!periodicFilters.company || payPeriodField?.loading}
                         />
                     </Form.Group>
                 </Col>

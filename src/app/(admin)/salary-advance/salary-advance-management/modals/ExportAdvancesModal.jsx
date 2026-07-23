@@ -7,6 +7,8 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+
 const ExportAdvancesModal = ({
     show,
     onHide,
@@ -30,19 +32,38 @@ const ExportAdvancesModal = ({
 
     const today = new Date().toISOString().split('T')[0];
 
+    const {
+        fields,
+        handleFilterChange: handleHookFilterChange,
+        handleClearFilters: handleHookClearFilters,
+    } = useDependencyDropdowns(
+        salaryAdvanceApi.getUtils,
+        {
+            company: { value: exportFilters.company_id, queryParamKey: 'company_id' },
+            location: { value: exportFilters.location_id, queryParamKey: 'location_id' },
+            employee: {
+                dependsOn: 'company',
+                optionalDependsOn: 'location',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
+            }
+        },
+        { syncUrl: false }
+    );
+
+    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
+
     useEffect(() => {
         if (show) {
-            setExportFilters({
-                company_id: defaultCompanyId || '',
-                employee_id: '',
-                status: '',
-                start_date: '',
-                end_date: '',
-                location_id: '',
-                detailed_breakdown: false
-            });
+            handleClearFilters();
         }
-    }, [show, defaultCompanyId]);
+    }, [show]);
 
     const handleFilterChange = (e) => {
         const { name, value } = e.target;
@@ -53,12 +74,17 @@ const ExportAdvancesModal = ({
                 employee_id: "",
                 location_id: ""
             }));
+            handleHookFilterChange('company_id', value);
+            handleHookFilterChange('location_id', '');
+            handleHookFilterChange('employee_id', '');
         } else if (name === "location_id") {
             setExportFilters(prev => ({
                 ...prev,
                 location_id: value,
                 employee_id: ""
             }));
+            handleHookFilterChange('location_id', value);
+            handleHookFilterChange('employee_id', '');
         } else {
             setExportFilters(prev => ({
                 ...prev,
@@ -72,6 +98,7 @@ const ExportAdvancesModal = ({
             ...prev,
             employee_id: e.target.value
         }));
+        handleHookFilterChange('employee_id', e.target.value);
     };
 
     const handleCheckboxChange = (e) => {
@@ -83,6 +110,7 @@ const ExportAdvancesModal = ({
     };
 
     const handleClearFilters = () => {
+        handleHookClearFilters();
         setExportFilters({
             company_id: defaultCompanyId || '',
             employee_id: '',
@@ -98,43 +126,6 @@ const ExportAdvancesModal = ({
         if (!exportFilters.company_id) return [];
         return locations.filter(loc => String(loc.company) === String(exportFilters.company_id));
     }, [locations, exportFilters.company_id]);
-
-    const handleFetchEmployees = async (search = '', page = 1, nextUrl = null) => {
-        if (!exportFilters.company_id) return { results: [], next: null };
-        
-        let params = {
-            company_id: exportFilters.company_id,
-            employee: 'true',
-        };
-
-        if (exportFilters.location_id) {
-            params.location_id = exportFilters.location_id; // Pass location if selected
-        }
-
-        if (nextUrl) {
-            try {
-                const url = new URL(nextUrl);
-                params.employees_page = url.searchParams.get('employees_page') || page;
-            } catch (e) {
-                params.employees_page = page;
-            }
-        } else {
-            params.employees_page = page;
-        }
-
-        if (search) {
-            params.employee_search = search;
-        }
-
-        const res = await salaryAdvanceApi.getUtils(params);
-        return {
-            results: (res.employees?.results || []).map(emp => ({
-                value: emp.employee_id,
-                label: [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')'
-            })),
-            next: res.employees?.next
-        };
-    };
 
     const handleExport = (format) => {
         onExport(format, exportFilters);
@@ -239,13 +230,15 @@ const ExportAdvancesModal = ({
                             <Form.Label>Employee</Form.Label>
                             <UniversalSearchableDropdown
                                 key={exportFilters.company_id + exportFilters.location_id}
-                                fetchOptions={handleFetchEmployees}
+                                fetchOptions={employeeField?.fetchOptions}
                                 value={exportFilters.employee_id}
                                 onChange={handleEmployeeChange}
                                 placeholder={exportFilters.company_id ? "Search & Select Employee..." : "Select Company First"}
                                 name="employee_id"
                                 showIcon={false}
                                 disabled={!exportFilters.company_id}
+                                hasMore={employeeField?.hasMore}
+                                nextUrl={employeeField?.nextUrl}
                             />
                         </Form.Group>
                     </Col>

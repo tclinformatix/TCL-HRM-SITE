@@ -4,6 +4,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const EditSalaryAdvanceModal = ({
     show,
@@ -26,36 +27,37 @@ const EditSalaryAdvanceModal = ({
         remarks: ''
     });
 
-    const [payPeriods, setPayPeriods] = useState([]);
-    const [loadingPayPeriods, setLoadingPayPeriods] = useState(false);
+    const {
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+    } = useDependencyDropdowns(
+        salaryAdvanceApi.getUtils,
+        {
+            company: { value: preselectedCompany, queryParamKey: 'company_id' },
+            pay_period: {
+                dependsOn: 'company',
+                value: formData.recovery_start_period,
+                apiKey: 'pay_period',
+                queryParamKey: 'pay_period_id',
+                responseKey: 'payperiods',
+                label: 'Pay Period',
+                valueKey: 'id',
+                labelKey: 'period_name',
+            }
+        },
+        { syncUrl: false }
+    );
 
-    useEffect(() => {
-        if (show && preselectedCompany) {
-            let active = true;
-            (async () => {
-                setLoadingPayPeriods(true);
-                try {
-                    const res = await salaryAdvanceApi.getUtils({ company_id: preselectedCompany });
-                    if (active) {
-                        setPayPeriods(res.payperiods || []);
-                    }
-                } catch (e) {
-                    console.error('Error fetching pay periods:', e);
-                } finally {
-                    if (active) {
-                        setLoadingPayPeriods(false);
-                    }
-                }
-            })();
-            return () => {
-                active = false;
-            };
-        } else if (!show) {
-            setPayPeriods([]);
-        }
-    }, [show, preselectedCompany]);
+    const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
 
     const today = new Date().toISOString().split('T')[0];
+
+    useEffect(() => {
+        if (show) {
+            handleClearFilters();
+        }
+    }, [show, handleClearFilters]);
 
     useEffect(() => {
         if (show && record) {
@@ -183,19 +185,19 @@ const EditSalaryAdvanceModal = ({
                         <Form.Group className="mb-3">
                             <Form.Label>Recovery Start Period <span className="text-danger">*</span></Form.Label>
                             <UniversalSearchableDropdown
-                                options={payPeriods.map(period => ({
-                                    value: period.id,
-                                    label: period.period_name
-                                }))}
+                                options={payPeriodField?.options || []}
                                 value={formData.recovery_start_period}
-                                onChange={(e) => setFormData(prev => ({
-                                    ...prev,
-                                    recovery_start_period: e.target.value
-                                }))}
-                                placeholder={loadingPayPeriods ? "Loading Pay Periods..." : "Select Pay Period"}
+                                onChange={(e) => {
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        recovery_start_period: e.target.value
+                                    }));
+                                    handleFilterChange('pay_period_id', e.target.value);
+                                }}
+                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
                                 name="recovery_start_period"
                                 showIcon={false}
-                                disabled={loadingPayPeriods}
+                                disabled={payPeriodField?.loading}
                                 isInvalid={!!formErrors.recovery_start_period}
                             />
                             {formErrors.recovery_start_period && (

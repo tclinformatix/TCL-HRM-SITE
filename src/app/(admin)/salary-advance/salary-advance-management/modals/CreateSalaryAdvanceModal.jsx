@@ -4,6 +4,7 @@ import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 const CreateSalaryAdvanceModal = ({
     show,
@@ -24,39 +25,46 @@ const CreateSalaryAdvanceModal = ({
         remarks: ''
     });
 
-    const [payPeriods, setPayPeriods] = useState([]);
-    const [loadingPayPeriods, setLoadingPayPeriods] = useState(false);
+    const {
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+    } = useDependencyDropdowns(
+        salaryAdvanceApi.getUtils,
+        {
+            company: { value: preselectedCompany, queryParamKey: 'company_id' },
+            employee: {
+                dependsOn: 'company',
+                apiKey: 'employee',
+                queryParamKey: 'employee_id',
+                responseKey: 'employees',
+                searchParam: 'employee_search',
+                pageParam: 'employees_page',
+                label: 'Employee',
+                valueKey: 'employee_id',
+                labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
+            },
+            pay_period: {
+                dependsOn: 'company',
+                apiKey: 'pay_period',
+                queryParamKey: 'pay_period_id',
+                responseKey: 'payperiods',
+                label: 'Pay Period',
+                valueKey: 'id',
+                labelKey: 'period_name',
+            }
+        },
+        { syncUrl: false }
+    );
 
-    useEffect(() => {
-        if (show && preselectedCompany) {
-            let active = true;
-            (async () => {
-                setLoadingPayPeriods(true);
-                try {
-                    const res = await salaryAdvanceApi.getUtils({ company_id: preselectedCompany });
-                    if (active) {
-                        setPayPeriods(res.payperiods || []);
-                    }
-                } catch (e) {
-                    console.error('Error fetching pay periods:', e);
-                } finally {
-                    if (active) {
-                        setLoadingPayPeriods(false);
-                    }
-                }
-            })();
-            return () => {
-                active = false;
-            };
-        } else if (!show) {
-            setPayPeriods([]);
-        }
-    }, [show, preselectedCompany]);
+    const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
+    const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
 
     const today = new Date().toISOString().split('T')[0];
 
     useEffect(() => {
         if (show) {
+            handleClearFilters();
             setFormData({
                 employee: '',
                 advance_amount: '',
@@ -67,7 +75,7 @@ const CreateSalaryAdvanceModal = ({
                 remarks: ''
             });
         }
-    }, [show]);
+    }, [show, handleClearFilters]);
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
@@ -82,6 +90,7 @@ const CreateSalaryAdvanceModal = ({
             ...prev,
             employee: e.target.value
         }));
+        handleFilterChange('employee_id', e.target.value);
     };
 
     const calculateInstallmentAmount = () => {
@@ -93,39 +102,6 @@ const CreateSalaryAdvanceModal = ({
             }
         }
         return '0.00';
-    };
-
-    const handleFetchEmployees = async (search = '', page = 1, nextUrl = null) => {
-        if (!preselectedCompany) return { results: [], next: null };
-        
-        let params = {
-            company_id: preselectedCompany,
-            employee: 'true',
-        };
-
-        if (nextUrl) {
-            try {
-                const url = new URL(nextUrl);
-                params.employees_page = url.searchParams.get('employees_page') || page;
-            } catch (e) {
-                params.employees_page = page;
-            }
-        } else {
-            params.employees_page = page;
-        }
-
-        if (search) {
-            params.employee_search = search;
-        }
-
-        const res = await salaryAdvanceApi.getUtils(params);
-        return {
-            results: (res.employees?.results || []).map(emp => ({
-                value: emp.employee_id,
-                label: [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')'
-            })),
-            next: res.employees?.next
-        };
     };
 
     const handleSubmit = (e) => {
@@ -165,13 +141,15 @@ const CreateSalaryAdvanceModal = ({
                         <Form.Group className="mb-3">
                             <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
                             <UniversalSearchableDropdown
-                                fetchOptions={handleFetchEmployees}
+                                fetchOptions={employeeField?.fetchOptions}
                                 value={formData.employee}
                                 onChange={handleEmployeeChange}
                                 placeholder="Search & Select Employee..."
                                 name="employee"
                                 showIcon={false}
                                 isInvalid={!!formErrors.employee}
+                                hasMore={employeeField?.hasMore}
+                                nextUrl={employeeField?.nextUrl}
                             />
                             {formErrors.employee && (
                                 <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
@@ -229,19 +207,19 @@ const CreateSalaryAdvanceModal = ({
                         <Form.Group className="mb-3">
                             <Form.Label>Recovery Start Period <span className="text-danger">*</span></Form.Label>
                             <UniversalSearchableDropdown
-                                options={payPeriods.map(period => ({
-                                    value: period.id,
-                                    label: period.period_name
-                                }))}
+                                options={payPeriodField?.options || []}
                                 value={formData.recovery_start_period}
-                                onChange={(e) => setFormData(prev => ({
-                                    ...prev,
-                                    recovery_start_period: e.target.value
-                                }))}
-                                placeholder={loadingPayPeriods ? "Loading Pay Periods..." : "Select Pay Period"}
+                                onChange={(e) => {
+                                    setFormData(prev => ({
+                                        ...prev,
+                                        recovery_start_period: e.target.value
+                                    }));
+                                    handleFilterChange('pay_period_id', e.target.value);
+                                }}
+                                placeholder={payPeriodField?.loading ? "Loading Pay Periods..." : "Select Pay Period"}
                                 name="recovery_start_period"
                                 showIcon={false}
-                                disabled={loadingPayPeriods}
+                                disabled={payPeriodField?.loading}
                                 isInvalid={!!formErrors.recovery_start_period}
                             />
                             {formErrors.recovery_start_period && (
