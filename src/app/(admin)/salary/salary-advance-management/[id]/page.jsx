@@ -21,6 +21,7 @@ import formatDate from '@/utils/formatDate';
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import MarkAsPaidModal from '../modals/MarkAsPaidModal';
 import StatusBadge from '@/components/ui/StatusBadge';
+import AdvanceDeductionBreakdown from '@/app/(admin)/employees/employee-salary-advance-request/components/AdvanceDeductionBreakdown';
 
 
 
@@ -296,6 +297,13 @@ const SalaryAdvanceDetailsPage = () => {
                   </DetailsField>
                 )}
               </DetailsCard>
+            </Col>
+          )}
+
+          {/* Advance Deduction Breakdown */}
+          {details?.advance_breakdown && (
+            <Col md={12}>
+              <AdvanceDeductionBreakdown breakdown={details.advance_breakdown} />
             </Col>
           )}
         </Row>
