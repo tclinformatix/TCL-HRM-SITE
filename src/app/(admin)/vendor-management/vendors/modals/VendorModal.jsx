@@ -278,7 +278,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
     <Modal show={show} onHide={onHide} size="xl" centered scrollable>
       <Form onSubmit={onSubmit}>
         <Modal.Header closeButton>
-          <Modal.Title>{isEdit ? 'Edit Vendor' : 'New Vendor'}</Modal.Title>
+          <Modal.Title>{isEdit ? 'Edit Vendor' : 'Add Vendor'}</Modal.Title>
         </Modal.Header>
 
         <Modal.Body style={{ maxHeight: 'calc(100vh - 220px)' }}>
@@ -457,7 +457,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
         <Modal.Footer>
           <AppButton variant="light" onClick={onHide} disabled={submitting}>Cancel</AppButton>
           <AppButton variant="primary" type="submit" loading={submitting} disabled={loading}>
-            {isEdit ? 'Update Vendor' : 'Create Vendor'}
+            {isEdit ? 'Update Vendor' : 'Add Vendor'}
           </AppButton>
         </Modal.Footer>
       </Form>

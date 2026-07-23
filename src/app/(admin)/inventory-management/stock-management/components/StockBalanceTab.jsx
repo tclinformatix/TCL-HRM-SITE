@@ -41,6 +41,8 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
   const {
     pageNo,
     pageSize,
+    searchText,
+    setSearchText,
     patchUrl,
     activeFilters,
     handleFilterChange,
@@ -91,6 +93,8 @@ const StockBalanceTab = ({ companyId, companyOptions = [], onCompanyChange, onIt
         columns={columns}
         actions={actions}
         searchPlaceholder={searchPlaceholder}
+        searchText={searchText}
+        onSearchChange={setSearchText}
         pagination={pagination}
         tableLoading={tableLoading}
         pageSize={pageSize}

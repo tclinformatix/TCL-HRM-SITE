@@ -1314,15 +1314,15 @@ export const MENU_ITEMS = [
     icon: 'solar:shop-2-broken',
     children: [
       {
-        key: 'vendors',
-        label: 'Vendors',
-        url: '/vendor-management/vendors',
-        parentKey: 'vendor-management',
-      },
-      {
         key: 'vendor-types',
         label: 'Vendor Types',
         url: '/vendor-management/vendor-types',
+        parentKey: 'vendor-management',
+      },
+      {
+        key: 'vendors',
+        label: 'Vendors',
+        url: '/vendor-management/vendors',
         parentKey: 'vendor-management',
       },
     ],
@@ -1408,6 +1408,24 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'opening-stock',
+        label: 'Opening Stock',
+        url: '/inventory-management/opening-stock',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'stock-management',
+        label: 'Stock Management',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'stock-adjustment',
+        label: 'Stock Adjustment',
+        url: '/inventory-management/stock-adjustment',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'material-issue',
         label: 'Material Issue',
         url: '/inventory-management/material-issue',
@@ -1419,31 +1437,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-transfer',
         parentKey: 'inventory-management',
       },
-
-      {
-        key: 'stock-adjustment',
-        label: 'Stock Adjustment',
-        url: '/inventory-management/stock-adjustment',
-        parentKey: 'inventory-management',
-      },
       {
         key: 'physical-count',
         label: 'Physical Count',
         url: '/inventory-management/physical-count',
         parentKey: 'inventory-management',
         hideInMenu: true,
-      },
-      {
-        key: 'opening-stock',
-        label: 'Opening Stock',
-        url: '/inventory-management/opening-stock',
-        parentKey: 'inventory-management',
-      },
-      {
-        key: 'stock-management',
-        label: 'Stock Management',
-        url: '/inventory-management/stock-management',
-        parentKey: 'inventory-management',
       },
       {
         key: 'warehouse-stock-balance',

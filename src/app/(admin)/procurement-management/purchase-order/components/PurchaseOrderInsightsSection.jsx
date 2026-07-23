@@ -301,7 +301,11 @@ const PurchaseOrderInsightsSection = ({ record, items = [] }) => {
 
   return (
     <>
-      <Card>
+      <Card className='border'>
+        <h6 className="d-flex align-items-center gap-2 fs-14 border-bottom px-3 py-2">
+          <IconifyIcon icon="solar:chart-2-broken" className="text-primary fs-18" />
+          Insights
+        </h6>
         <CardTabs
           activeKey={activeTab}
           onSelect={setActiveTab}
@@ -319,7 +323,7 @@ const PurchaseOrderInsightsSection = ({ record, items = [] }) => {
             },
           ]}
         />
-        <CardBody className="p-3">
+        <CardBody className="px-3 pb-3">
           {activeTab === 'budget' ? renderBudgetTab() : renderPriceTab()}
         </CardBody>
       </Card>

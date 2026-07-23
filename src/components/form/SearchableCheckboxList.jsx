@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { Form, Badge, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -110,9 +111,8 @@ const SearchableCheckboxList = ({
       <div
         key={item.id}
         onClick={() => !disabled && onToggle(item.id)}
-        className={`d-flex align-items-center justify-content-between p-2 rounded list-item-interactive ${
-          isSelected ? 'item-selected' : ''
-        }`}
+        className={`d-flex align-items-center justify-content-between p-2 rounded list-item-interactive ${isSelected ? 'item-selected' : ''
+          }`}
         style={{
           cursor: disabled ? 'not-allowed' : 'pointer',
           transition: 'all 0.15s ease-in-out',

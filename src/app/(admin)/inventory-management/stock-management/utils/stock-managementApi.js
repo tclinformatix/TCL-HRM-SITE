@@ -106,9 +106,11 @@ export const stockManagementApi = {
   },
 
   // Analytics - Valuation
-  fetchValuation: async (companyId, filters = {}) => {
+  fetchValuation: async (companyId, pageSize = 10, page = 1, filters = {}) => {
     const params = new URLSearchParams({
       company_id: companyId,
+      page_size: String(pageSize),
+      page: String(page),
     })
     Object.entries(filters || {}).forEach(([key, value]) => {
       if (value === undefined || value === null || value === '') return

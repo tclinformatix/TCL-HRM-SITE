@@ -709,6 +709,45 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         });
     }, [patchUrl, syncUrl]);
 
+    // Global search and load-more helper handling for paginated/searchable dropdown parameters
+    const [searchMap, setSearchMap] = useState({});
+    const [loadingMoreMap, setLoadingMoreMap] = useState({});
+
+    const searchMapRef = useRef(searchMap);
+    useEffect(() => {
+        searchMapRef.current = searchMap;
+    }, [searchMap]);
+
+    const loadingMoreMapRef = useRef(loadingMoreMap);
+    useEffect(() => {
+        loadingMoreMapRef.current = loadingMoreMap;
+    }, [loadingMoreMap]);
+
+    const handleSearch = useCallback(async (key, term) => {
+        setSearchMap((prev) => ({ ...prev, [key]: term }));
+        if (fetchers[key]) {
+            try {
+                await fetchers[key](term, 1);
+            } catch (err) {
+                console.error(`Error searching ${key}:`, err);
+            }
+        }
+    }, [fetchers]);
+
+    const handleLoadMore = useCallback(async (key) => {
+        const nextUrl = nextUrlMap[key];
+        if (!nextUrl || loadingMoreMapRef.current[key]) return;
+        setLoadingMoreMap((prev) => ({ ...prev, [key]: true }));
+        try {
+            const currentSearch = searchMapRef.current[key] || '';
+            await fetchers[key](currentSearch, 1, nextUrl);
+        } catch (err) {
+            console.error(`Error loading more ${key}:`, err);
+        } finally {
+            setLoadingMoreMap((prev) => ({ ...prev, [key]: false }));
+        }
+    }, [fetchers, nextUrlMap]);
+
     return {
         options: dropdownOptions,
         optionMaps,
@@ -730,6 +769,10 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
         handlePageSizeChange,
         hasMoreMap,
         nextUrlMap,
+        searchMap,
+        loadingMoreMap,
+        handleSearch,
+        handleLoadMore,
     };
 }
 

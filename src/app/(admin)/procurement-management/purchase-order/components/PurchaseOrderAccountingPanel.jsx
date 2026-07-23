@@ -57,8 +57,8 @@ const PurchaseOrderAccountingPanel = ({ poId, companyId }) => {
   return (
     <Card className="border">
       <CardHeader className="py-2 border-bottom">
-        <span className="fw-medium d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:wallet-money-broken" className="fs-16 text-primary" />
+        <span className="d-flex align-items-center gap-2 fs-14 fw-medium">
+          <IconifyIcon icon="solar:wallet-money-broken" className="fs-18 text-primary" />
           Accounting
         </span>
       </CardHeader>

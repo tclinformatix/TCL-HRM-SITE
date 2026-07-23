@@ -63,9 +63,12 @@ const VendorTypesTab = ({ vendorId, companyId, assignments, can, onChanged }) =>
         data={assignments}
         columns={columns}
         actions={actions}
-        company={companyId}
+        company={companyId || vendorId}
+        label="Vendor Types"
+        titleIcon="solar:tag-broken"
+        recordCount={assignments.length}
         showSerial={false}
-        hideSubHeader
+        bordered
         searchActions={searchActions}
         emptyText="No vendor types assigned."
       />

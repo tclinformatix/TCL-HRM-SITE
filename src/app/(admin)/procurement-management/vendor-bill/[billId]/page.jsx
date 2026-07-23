@@ -2,7 +2,6 @@
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useCallback } from 'react'
-import { Card, CardBody, Col, Row } from 'react-bootstrap'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import VendorBillDetail from '../components/VendorBillDetail'
@@ -26,20 +25,12 @@ const VendorBillDetailPage = () => {
   return (
     <>
       <PageTitle title="Vendor Bill Details" />
-      <Row>
-        <Col xl={12}>
-          <Card>
-            <CardBody className="p-0">
-              <VendorBillDetail
-                billId={billId}
-                uiPermissions={uiPermissions}
-                showAlert={showAlert}
-                onBack={handleBack}
-              />
-            </CardBody>
-          </Card>
-        </Col>
-      </Row>
+      <VendorBillDetail
+        billId={billId}
+        uiPermissions={uiPermissions}
+        showAlert={showAlert}
+        onBack={handleBack}
+      />
     </>
   )
 }

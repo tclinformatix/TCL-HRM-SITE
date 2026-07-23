@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react'
 import Button from '@/components/ui/AppButton';
 import { Modal, Form, Spinner, Alert, Row, Col, Table, Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { vendorBillApi } from '../utils/vendorBillApi'
 import { toArray, toOpt, fmt, BILL_TYPES } from '../utils/helper'
 
@@ -52,7 +53,7 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
   const set = (field) => (e) => setHeader((h) => ({ ...h, [field]: e.target.value }))
 
   const supplierOptions = useMemo(
-    () => toOpt(suppliers, (s) => String(s.id), (s) => s.supplier_name || s.name || s.id),
+    () => toOpt(suppliers, (s) => String(s.id), (s) => s.supplier_name || s.name || s.label),
     [suppliers],
   )
 
@@ -161,32 +162,49 @@ const VendorBillModal = ({ show, companyId, suppliers = [], onHide, onSaved, sho
 
           <Row className="g-3">
             <Col md={4}>
-              <Form.Label>Supplier</Form.Label>
-              <Form.Select value={supplierId} onChange={(e) => { setSupplierId(e.target.value); setPoId(''); setSelected({}) }}>
-                <option value="">Select a supplier…</option>
-                {supplierOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                label="Supplier"
+                required
+                name="supplier"
+                value={supplierId}
+                onChange={(e) => { setSupplierId(e.target.value); setPoId(''); setSelected({}) }}
+                options={supplierOptions}
+                placeholder="Select a supplier…"
+                showIcon={false}
+              />
             </Col>
             <Col md={4}>
-              <Form.Label>Purchase Order</Form.Label>
-              <Form.Select value={poId} onChange={(e) => { setPoId(e.target.value); setSelected({}) }} disabled={!supplierId || loadingRows}>
-                <option value="">{loadingRows ? 'Loading billable GRNs…' : 'Select a PO…'}</option>
-                {poOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                label="Purchase Order"
+                required
+                name="purchase_order"
+                value={poId}
+                onChange={(e) => { setPoId(e.target.value); setSelected({}) }}
+                options={poOptions}
+                placeholder={loadingRows ? 'Loading billable GRNs…' : 'Select a PO…'}
+                disabled={!supplierId || loadingRows}
+                loading={loadingRows}
+                showIcon={false}
+              />
             </Col>
             <Col md={4}>
-              <Form.Label>Bill Type</Form.Label>
-              <Form.Select value={header.bill_type} onChange={set('bill_type')}>
-                {BILL_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </Form.Select>
+              <UniversalSearchableDropdown
+                label="Bill Type"
+                name="bill_type"
+                value={header.bill_type}
+                onChange={set('bill_type')}
+                options={BILL_TYPES}
+                isClearable={false}
+                showIcon={false}
+              />
             </Col>
 
             <Col md={4}>
-              <Form.Label>Supplier Invoice No</Form.Label>
+              <Form.Label>Supplier Invoice No <span className="text-danger">*</span></Form.Label>
               <Form.Control value={header.supplier_invoice_no} onChange={set('supplier_invoice_no')} placeholder="e.g. INV-2026-001" />
             </Col>
             <Col md={4}>
-              <Form.Label>Invoice Date</Form.Label>
+              <Form.Label>Invoice Date <span className="text-danger">*</span></Form.Label>
               <Form.Control type="date" value={header.supplier_invoice_date} onChange={set('supplier_invoice_date')} />
             </Col>
             <Col md={4}>

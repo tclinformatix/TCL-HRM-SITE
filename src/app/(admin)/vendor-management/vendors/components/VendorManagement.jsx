@@ -2,12 +2,9 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { Row, Col } from 'react-bootstrap'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import AppButton from '@/components/ui/AppButton'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { useModal } from '@/hooks/useModalView'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
@@ -16,6 +13,7 @@ import VendorModal from '../modals/VendorModal'
 import { useVendorTableConfig } from '../hooks/useVendorTableConfig'
 import { vendorApi } from '../utils/vendorApi'
 import { toArray } from '../utils/helper'
+import VendorFilters from './VendorFilters'
 
 const PAGE_SIZE = 20
 
@@ -25,12 +23,14 @@ const VendorManagement = ({ uiPermissions }) => {
   const patchUrl = useUrlFilter()
 
   const [companies, setCompanies] = useState([])
+  const [vendorTypes, setVendorTypes] = useState([])
   const [initLoading, setInitLoading] = useState(true)
 
   const [vendors, setVendors] = useState([])
   const [pagination, setPagination] = useState({ currentPage: 1, totalPage: 1, totalRecords: 0 })
   const [loading, setLoading] = useState(false)
 
+  const [searchInput, setSearchInput] = useState('')
   const [searchText, setSearchText] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(PAGE_SIZE)
@@ -44,6 +44,14 @@ const VendorManagement = ({ uiPermissions }) => {
   const debounceRef = useRef(null)
 
   const companyId = searchParams.get('company') || ''
+  const filters = useMemo(
+    () => ({
+      type_code: searchParams.get('type_code') || '',
+      is_foreign: searchParams.get('is_foreign') || '',
+      is_active: searchParams.get('is_active') || '',
+    }),
+    [searchParams],
+  )
 
   useEffect(() => {
     ;(async () => {
@@ -63,12 +71,29 @@ const VendorManagement = ({ uiPermissions }) => {
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!companyId) {
+      setVendorTypes([])
+      return
+    }
+
+    vendorApi.types.dropdown(companyId)
+      .then((data) => setVendorTypes(toArray(data?.results ?? data)))
+      .catch((err) => showToast(err.message || 'Failed to load vendor types', 'danger'))
+  }, [companyId])
+
   const loadVendors = useCallback(async () => {
     if (!companyId) return
     setLoading(true)
     try {
       const res = await vendorApi.vendors.fetch({
-        company: companyId, search: searchText, page, pageSize,
+        company: companyId,
+        search: searchText,
+        typeCode: filters.type_code,
+        isForeign: filters.is_foreign,
+        isActive: filters.is_active,
+        page,
+        pageSize,
       })
       setVendors(toArray(res?.results ?? res))
       setPagination({
@@ -81,12 +106,13 @@ const VendorManagement = ({ uiPermissions }) => {
     } finally {
       setLoading(false)
     }
-  }, [companyId, searchText, page, pageSize])
+  }, [companyId, filters, searchText, page, pageSize])
 
   useEffect(() => { loadVendors() }, [loadVendors])
 
   // debounce search (450ms, matching ItemSuppliersTab)
   const onSearchChange = useCallback((value) => {
+    setSearchInput(value)
     if (debounceRef.current) clearTimeout(debounceRef.current)
     debounceRef.current = setTimeout(() => {
       setPage(1)
@@ -94,7 +120,12 @@ const VendorManagement = ({ uiPermissions }) => {
     }, 450)
   }, [])
 
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+  }, [])
+
   const companyOptions = useOpt(companies, 'id', 'company_name')
+  const typeOptions = useOpt(vendorTypes, 'code', (type) => type.name || type.code)
 
   const onView = useCallback(
     (record) => router.push(`/vendor-management/vendors/${record.id}?company=${companyId}`),
@@ -129,44 +160,47 @@ const VendorManagement = ({ uiPermissions }) => {
     can: uiPermissions, onView, onEdit, onDelete: onDeleteRequest,
   })
 
-  const headerActions = useMemo(
-    () => (
-      <AppButton
-        variant="primary"
-        icon="solar:add-circle-broken"
-        disabled={!companyId || !uiPermissions.canCreate}
-        onClick={() => { setEditing(null); vendorModal.show() }}
-      >
-        New Vendor
-      </AppButton>
-    ),
-    [companyId, uiPermissions.canCreate, vendorModal],
-  )
+  const openCreate = useCallback(() => {
+    setEditing(null)
+    vendorModal.show()
+  }, [vendorModal])
+
+  const handleCompanyChange = useCallback((value) => {
+    setPage(1)
+    patchUrl({ company: value, type_code: '', is_foreign: '', is_active: '', page: '1' })
+  }, [patchUrl])
+
+  const handleFilterChange = useCallback((key, value) => {
+    setPage(1)
+    patchUrl({ [key]: value, page: '1' })
+  }, [patchUrl])
+
+  const handleClearFilters = useCallback(() => {
+    setPage(1)
+    patchUrl({ type_code: '', is_foreign: '', is_active: '', page: '1' })
+  }, [patchUrl])
 
   if (initLoading) {
     return <LoadingComponent subName="Vendor Management" title="Vendors" message="Loading companies…" />
   }
 
   return (
-    <div>
-      <div className="p-3 border-bottom bg-light-subtle">
-        <Row className="g-2">
-          <Col md={4}>
-            <UniversalSearchableDropdown
-              label="Company"
-              options={companyOptions}
-              value={companyId}
-              onChange={(e) => { setPage(1); patchUrl({ company: e.target.value }) }}
-              placeholder="Select company..."
-              showIcon={false}
-              isClearable={false}
-            />
-          </Col>
-        </Row>
-      </div>
+    <>
+      <VendorFilters
+        companyOptions={companyOptions}
+        company={companyId}
+        onCompanyChange={handleCompanyChange}
+        typeOptions={typeOptions}
+        filters={filters}
+        onFilterChange={handleFilterChange}
+        onClearFilters={handleClearFilters}
+        canCreate={uiPermissions.canCreate}
+        onCreateClick={openCreate}
+      />
 
       <SmartTableSection
-        label="Vendors"
+        title="All Vendors"
+        titleIcon="solar:buildings-2-broken"
         data={vendors}
         columns={columns}
         actions={actions}
@@ -176,12 +210,13 @@ const VendorManagement = ({ uiPermissions }) => {
         pageSize={pageSize}
         onPageChange={setPage}
         onPageSizeChange={(size) => { setPageSize(size); setPage(1) }}
+        searchText={searchInput}
         onSearchChange={onSearchChange}
         searchPlaceholder="Search name, code, contact, email…"
         onRowClick={onView}
-        emptyText="No vendors found."
-        selectCompanyText="Select a company to load vendors."
-        headerActions={headerActions}
+        rowClassName="entity-list-row cursor-pointer"
+        emptyText="No Vendors Found."
+        selectCompanyText="Select A Company To Load Vendors."
       />
 
       <VendorModal
@@ -203,7 +238,7 @@ const VendorManagement = ({ uiPermissions }) => {
         itemName={selected?.vendor_name}
         submitting={submitting}
       />
-    </div>
+    </>
   )
 }
 

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
+import StatusBadge from '@/components/ui/StatusBadge'
 import { CapsuleList } from '../components/Capsules'
 
 /**
@@ -61,12 +62,7 @@ export const useVendorTableConfig = ({ can, onView, onEdit, onDelete }) => {
         label: 'Status',
         width: 100,
         align: 'center',
-        render: (value) =>
-          value ? (
-            <Badge bg="soft-success" className="text-success">Active</Badge>
-          ) : (
-            <Badge bg="soft-danger" className="text-danger">Inactive</Badge>
-          ),
+        render: (value) => <StatusBadge value={value} />,
       },
     ],
     [],
