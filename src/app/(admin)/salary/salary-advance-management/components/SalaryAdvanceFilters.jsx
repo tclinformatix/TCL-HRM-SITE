@@ -52,7 +52,7 @@ const SalaryAdvanceFilters = ({
                             options={field.options}
                             fetchOptions={field.fetchOptions}
                             value={field.value}
-                            onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
+                            onChange={(e, payload) => onFilterChange(field.queryParamKey, e.target.value, payload)}
                             placeholder={field.placeholder || `All ${field.label}`}
                             showIcon={false}
                             disabled={field.disabled || !company}

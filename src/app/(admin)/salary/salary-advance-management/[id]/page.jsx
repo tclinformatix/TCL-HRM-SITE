@@ -22,6 +22,7 @@ import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import MarkAsPaidModal from '../modals/MarkAsPaidModal';
 import StatusBadge from '@/components/ui/StatusBadge';
 import AdvanceDeductionBreakdown from '@/app/(admin)/employees/employee-salary-advance-request/components/AdvanceDeductionBreakdown';
+import EmployeeAdvanceStats from '../components/EmployeeAdvanceStats';
 
 
 
@@ -46,8 +47,38 @@ const SalaryAdvanceDetailsPage = () => {
   const [companies, setCompanies] = useState([]);
   const [formErrors, setFormErrors] = useState({});
 
+  const [allStats, setAllStats] = useState(null);
+  const [currentStats, setCurrentStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+
   const editModal = useModal();
   const markAsPaidModal = useModal();
+
+  const loadStats = useCallback(async (employeeId, advanceId) => {
+    if (!employeeId) return;
+    setStatsLoading(true);
+    try {
+      const [allData, currentData] = await Promise.all([
+        salaryAdvanceApi.getEmployeeStatistics(employeeId),
+        salaryAdvanceApi.getEmployeeStatistics(employeeId, advanceId)
+      ]);
+      setAllStats(allData);
+      setCurrentStats(currentData);
+    } catch (err) {
+      console.error('Failed to load employee statistics:', err);
+    } finally {
+      setStatsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (details) {
+      const empId = details.employee_details?.employee_id || details?.employee;
+      if (empId) {
+        loadStats(empId, details.id);
+      }
+    }
+  }, [details, loadStats]);
 
   const loadRequest = useCallback(async () => {
     if (!requestId) return;
@@ -132,6 +163,24 @@ const SalaryAdvanceDetailsPage = () => {
   }
 
   const progress = details ? (((parseFloat(details.total_recovered) || 0) / (parseFloat(details.advance_amount) || 1)) * 100) : 0;
+
+  const getDeductionBreakdown = () => {
+    const currentBreakdown = currentStats?.current_advance?.breakdown;
+    if (currentBreakdown?.remaining_in_future_periods?.periods?.length > 0) {
+      return currentBreakdown;
+    }
+    const allBreakdown = allStats?.current_advance?.breakdown;
+    if (allBreakdown?.remaining_in_future_periods?.periods?.length > 0) {
+      return allBreakdown;
+    }
+    const detailsBreakdown = details?.advance_breakdown;
+    if (detailsBreakdown?.remaining_in_future_periods?.periods?.length > 0) {
+      return detailsBreakdown;
+    }
+    return currentBreakdown || allBreakdown || detailsBreakdown;
+  };
+
+  const deductionBreakdown = getDeductionBreakdown();
 
   const extraActions = (
     <>
@@ -306,10 +355,19 @@ const SalaryAdvanceDetailsPage = () => {
             </Col>
           )}
 
+          {/* Employee Advance Statistics */}
+          <Col md={12} className="mt-3">
+            <EmployeeAdvanceStats
+              allStats={allStats}
+              currentStats={currentStats}
+              loading={statsLoading}
+            />
+          </Col>
+
           {/* Advance Deduction Breakdown */}
-          {details?.advance_breakdown && (
+          {deductionBreakdown && (
             <Col md={12} className="mt-3">
-              <AdvanceDeductionBreakdown breakdown={details.advance_breakdown} />
+              <AdvanceDeductionBreakdown breakdown={deductionBreakdown} />
             </Col>
           )}
         </Row>

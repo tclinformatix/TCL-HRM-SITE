@@ -32,6 +32,7 @@ const EditLayerModal = ({
     hasMoreMap,
     loading: loadingEmployees,
     loadingMoreMap,
+    fetchers,
     handleSearch,
     handleLoadMore,
   } = useDependencyDropdowns(signatoryLayerApi.getUtils, {

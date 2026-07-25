@@ -30,6 +30,7 @@ const CreateLayerModal = ({
     hasMoreMap,
     loading: loadingEmployees,
     loadingMoreMap,
+    fetchers,
     handleSearch,
     handleLoadMore,
   } = useDependencyDropdowns(signatoryLayerApi.getUtils, {
