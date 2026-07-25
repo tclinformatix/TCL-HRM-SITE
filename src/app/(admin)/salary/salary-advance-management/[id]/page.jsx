@@ -50,6 +50,7 @@ const SalaryAdvanceDetailsPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const requestId = params?.id;
+  const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
 
   // ── Permissions ───────────────────────────────────────────────────────────
   const { loading: permissionsLoading, can } = useModulePermissions('salary-advance-management', [
@@ -72,7 +73,14 @@ const SalaryAdvanceDetailsPage = () => {
 
   const editModal = useModal();
   const markAsPaidModal = useModal();
-  const { columns } = useRecoveriesTableConfig();
+
+  const handleViewAdvance = useCallback((recovery) => {
+    if (recovery && recovery.advance_id) {
+      router.push(`/salary/salary-advance-management/${recovery.advance_id}?company_id=${companyId}`);
+    }
+  }, [router, companyId]);
+
+  const { columns, actions } = useRecoveriesTableConfig({ onView: handleViewAdvance });
 
   const loadStats = useCallback(async (employeeId) => {
     if (!employeeId) return;
@@ -159,7 +167,7 @@ const SalaryAdvanceDetailsPage = () => {
     }
   };
 
-  const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
+  // companyId is defined at the top
   const urlParams = new URLSearchParams();
   if (companyId) urlParams.set('company_id', String(companyId));
   const fallbackUrl = `/salary/salary-advance-management${urlParams.toString() ? '?' + urlParams.toString() : ''}`;
@@ -221,7 +229,10 @@ const SalaryAdvanceDetailsPage = () => {
   };
 
   const pastRecoveries = (employeeStats?.history || [])
-    .flatMap((adv) => (adv.recoveries || []))
+    .flatMap((adv) => (adv.recoveries || []).map((rec) => ({
+      ...rec,
+      advance_id: adv.id,
+    })))
     .sort((a, b) => new Date(b.recovery_date) - new Date(a.recovery_date));
 
   const lifetimeTaken = parseFloat(employeeStats?.summary?.total_taken) || 0;
@@ -476,9 +487,14 @@ const SalaryAdvanceDetailsPage = () => {
                             <h5 className="mb-0 text-dark fw-bold fs-14">Current Advance Recoveries</h5>
                           </div>
                           <TableView
-                            data={currentAdvance?.recoveries || []}
+                            data={(currentAdvance?.recoveries || []).map((rec) => ({
+                              ...rec,
+                              advance_id: currentAdvance?.id,
+                            }))}
                             columns={columns}
-                            actions={[]}
+                            actions={actions}
+                            can={can}
+                            onRowClick={handleViewAdvance}
                             loading={statsLoading}
                             emptyText="No recovery records found for this advance."
                             showSerial={true}
@@ -541,7 +557,9 @@ const SalaryAdvanceDetailsPage = () => {
                           <TableView
                             data={pastRecoveries}
                             columns={columns}
-                            actions={[]}
+                            actions={actions}
+                            can={can}
+                            onRowClick={handleViewAdvance}
                             loading={statsLoading}
                             emptyText="No historical recovery records found."
                             showSerial={true}

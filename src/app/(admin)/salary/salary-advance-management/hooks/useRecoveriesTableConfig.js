@@ -2,13 +2,18 @@ import { useMemo } from 'react';
 import formatDate from '@/utils/formatDate';
 import { formatCurrency } from '@/utils/numberFormatter';
 
-export const useRecoveriesTableConfig = () => {
+export const useRecoveriesTableConfig = ({ onView } = {}) => {
     const columns = useMemo(
         () => [
             {
                 key: 'recovery_date',
                 label: 'Recovery Date',
-                render: (val) => formatDate(val, '—'),
+                underlineOnHover: true,
+                render: (val) => (
+                    <span className="text-primary fw-medium cursor-pointer">
+                        {formatDate(val, '—')}
+                    </span>
+                ),
             },
             {
                 key: 'pay_period_name',
@@ -36,8 +41,18 @@ export const useRecoveriesTableConfig = () => {
         []
     );
 
+    const actions = useMemo(
+        () => [
+            {
+                key: 'view',
+                onClick: onView,
+            },
+        ],
+        [onView]
+    );
+
     return {
         columns,
-        actions: [],
+        actions,
     };
 };
