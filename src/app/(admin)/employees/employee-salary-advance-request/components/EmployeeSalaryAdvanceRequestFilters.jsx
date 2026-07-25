@@ -33,7 +33,7 @@ const EmployeeSalaryAdvanceRequestFilters = ({
     return (
         <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             <Row className="align-items-end g-2">
-                <Col xs={12} md={3}>
+                <Col xs={12} xl={3} lg={3} md={3}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -44,7 +44,7 @@ const EmployeeSalaryAdvanceRequestFilters = ({
                 </Col>
 
                 {dropdownFields.map((field) => (
-                    <Col xs={12} md={3} key={field.queryParamKey}>
+                    <Col xs={12} xl={3} lg={3} md={3} key={field.queryParamKey}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -62,7 +62,7 @@ const EmployeeSalaryAdvanceRequestFilters = ({
                     </Col>
                 ))}
 
-                <Col xs={12} md={3}>
+                <Col xs={12} xl={3} lg={3} md={3}>
                     <Form.Group>
                         <Form.Label>Start Date</Form.Label>
                         <Form.Control
@@ -75,7 +75,7 @@ const EmployeeSalaryAdvanceRequestFilters = ({
                     </Form.Group>
                 </Col>
 
-                <Col xs={12} md={3}>
+                <Col xs={12} xl={3} lg={3} md={3}>
                     <Form.Group>
                         <Form.Label>End Date</Form.Label>
                         <Form.Control

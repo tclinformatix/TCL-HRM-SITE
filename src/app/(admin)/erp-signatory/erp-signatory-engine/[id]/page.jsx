@@ -155,6 +155,8 @@ const SignatoryEngineDetailsPage = () => {
         allow_project_signatory: formData.allow_project_signatory,
         allow_roles_to_override: formData.allow_roles_to_override,
         allow_project_manager_override: formData.allow_project_manager_override,
+        allow_line_manager_first_signatory: formData.allow_line_manager_first_signatory,
+        allow_department_head_first_signatory: formData.allow_department_head_first_signatory,
       }
       await signatoryEngineApi.update(engineId, updateData)
       showToast('Signatory Engine updated successfully.', 'success')
@@ -367,6 +369,16 @@ const SignatoryEngineDetailsPage = () => {
           <DetailsField label="Allow Project Manager Override">
             <span className={`badge bg-${details?.allow_project_manager_override ? 'primary' : 'secondary'} fw-semibold fs-12`}>
               {details?.allow_project_manager_override ? 'Yes' : 'No'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Allow Line Manager First Signatory">
+            <span className={`badge bg-${details?.allow_line_manager_first_signatory ? 'primary' : 'secondary'} fw-semibold fs-12`}>
+              {details?.allow_line_manager_first_signatory ? 'Yes' : 'No'}
+            </span>
+          </DetailsField>
+          <DetailsField label="Allow Department Head First Signatory">
+            <span className={`badge bg-${details?.allow_department_head_first_signatory ? 'primary' : 'secondary'} fw-semibold fs-12`}>
+              {details?.allow_department_head_first_signatory ? 'Yes' : 'No'}
             </span>
           </DetailsField>
           <DetailsField label="Description" value={details?.description} xl={12} lg={12} md={12} sm={12} />

@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Row, Col, Form, InputGroup, Alert } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { formatCurrency } from '@/utils/numberFormatter';
 
 const CreateSalaryAdvanceModal = ({
     show,
@@ -24,6 +25,47 @@ const CreateSalaryAdvanceModal = ({
         reason: '',
         remarks: ''
     });
+
+    const [showValidationErrors, setShowValidationErrors] = useState(false);
+
+    const today = new Date().toISOString().split('T')[0];
+
+    const constraintErrors = useMemo(() => {
+        const errors = {};
+        if (formData.advance_amount) {
+            const amt = parseFloat(formData.advance_amount);
+            if (isNaN(amt) || amt <= 0) {
+                errors.advance_amount = 'Advance amount must be greater than zero.';
+            }
+        }
+        if (formData.recovery_installments) {
+            const inst = parseInt(formData.recovery_installments);
+            if (isNaN(inst) || inst <= 0) {
+                errors.recovery_installments = 'Recovery installments must be greater than zero.';
+            }
+        }
+        if (formData.advance_date) {
+            if (new Date(formData.advance_date) > new Date(today)) {
+                errors.advance_date = 'Advance date cannot be in the future.';
+            }
+        }
+        return errors;
+    }, [formData.advance_amount, formData.recovery_installments, formData.advance_date, today]);
+
+    const requiredErrors = useMemo(() => {
+        const errors = {};
+        if (!formData.employee) errors.employee = 'Employee is required.';
+        if (!formData.advance_amount) errors.advance_amount = 'Advance amount is required.';
+        if (!formData.advance_date) errors.advance_date = 'Advance date is required.';
+        if (!formData.recovery_start_period) errors.recovery_start_period = 'Recovery start period is required.';
+        if (!formData.recovery_installments) errors.recovery_installments = 'Recovery installments is required.';
+        if (!formData.reason || !formData.reason.trim()) errors.reason = 'Reason is required.';
+        return errors;
+    }, [formData.employee, formData.advance_amount, formData.advance_date, formData.recovery_start_period, formData.recovery_installments, formData.reason]);
+
+    const validationErrors = useMemo(() => {
+        return { ...requiredErrors, ...constraintErrors };
+    }, [requiredErrors, constraintErrors]);
 
     const {
         fields,
@@ -60,8 +102,6 @@ const CreateSalaryAdvanceModal = ({
     const employeeField = fields.find((f) => f.queryParamKey === 'employee_id');
     const payPeriodField = fields.find((f) => f.queryParamKey === 'pay_period_id');
 
-    const today = new Date().toISOString().split('T')[0];
-
     useEffect(() => {
         if (show) {
             handleClearFilters();
@@ -74,11 +114,22 @@ const CreateSalaryAdvanceModal = ({
                 reason: '',
                 remarks: ''
             });
+            setShowValidationErrors(false);
         }
     }, [show, handleClearFilters]);
 
     const handleFormChange = (e) => {
         const { name, value } = e.target;
+        
+        if (name === 'advance_amount') {
+            if (value.includes('.')) {
+                const parts = value.split('.');
+                if (parts[1] && parts[1].length > 2) {
+                    return;
+                }
+            }
+        }
+
         setFormData(prev => ({
             ...prev,
             [name]: value
@@ -106,10 +157,26 @@ const CreateSalaryAdvanceModal = ({
 
     const handleSubmit = (e) => {
         if (e && e.preventDefault) e.preventDefault();
-        onSubmit(formData);
+        setShowValidationErrors(true);
+        if (Object.keys(validationErrors).length > 0) return;
+
+        const payload = {
+            employee: formData.employee,
+            advance_amount: parseFloat(formData.advance_amount),
+            advance_date: formData.advance_date,
+            recovery_installments: parseInt(formData.recovery_installments),
+            recovery_start_period: String(formData.recovery_start_period),
+            reason: formData.reason,
+            remarks: formData.remarks || ''
+        };
+        onSubmit(payload);
     };
 
-    const isSubmitDisabled = submitting || !formData.employee || !formData.advance_amount || !formData.recovery_start_period;
+    const isSubmitDisabled = submitting;
+
+    const amountError = constraintErrors.advance_amount || (showValidationErrors ? requiredErrors.advance_amount : null);
+    const installmentsError = constraintErrors.recovery_installments || (showValidationErrors ? requiredErrors.recovery_installments : null);
+    const advanceDateError = constraintErrors.advance_date || (showValidationErrors ? requiredErrors.advance_date : null);
 
     return (
         <AppModal
@@ -141,20 +208,26 @@ const CreateSalaryAdvanceModal = ({
                         <Form.Group className="mb-3">
                             <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
                             <UniversalSearchableDropdown
+                                options={employeeField?.options || []}
                                 fetchOptions={employeeField?.fetchOptions}
                                 value={formData.employee}
                                 onChange={handleEmployeeChange}
                                 placeholder="Search & Select Employee..."
                                 name="employee"
                                 showIcon={false}
-                                isInvalid={!!formErrors.employee}
+                                isInvalid={!!formErrors.employee || (showValidationErrors && !!validationErrors.employee)}
                                 hasMore={employeeField?.hasMore}
                                 nextUrl={employeeField?.nextUrl}
                             />
+                            {showValidationErrors && validationErrors.employee && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {validationErrors.employee}
+                                </div>
+                            )}
                             {formErrors.employee && (
-                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                <div className="text-danger mt-1 small fw-semibold">
                                     {formErrors.employee}
-                                </Form.Control.Feedback>
+                                </div>
                             )}
                         </Form.Group>
                     </Col>
@@ -171,8 +244,14 @@ const CreateSalaryAdvanceModal = ({
                                     value={formData.advance_amount}
                                     onChange={handleFormChange}
                                     required
+                                    isInvalid={!!formErrors.advance_amount || !!amountError}
                                 />
                             </InputGroup>
+                            {amountError && (
+                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                    {amountError}
+                                </Form.Control.Feedback>
+                            )}
                             {formErrors.advance_amount && (
                                 <Alert variant="danger" className="py-2 mt-2">
                                     <small>{formErrors.advance_amount[0]}</small>
@@ -189,12 +268,14 @@ const CreateSalaryAdvanceModal = ({
                                 name="advance_date"
                                 value={formData.advance_date}
                                 onChange={handleFormChange}
-                                max={today}
                                 required
+                                isInvalid={!!formErrors.advance_date || !!advanceDateError}
                             />
-                            <Form.Text className="text-muted">
-                                Advance date cannot be in the future
-                            </Form.Text>
+                            {advanceDateError && (
+                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                    {advanceDateError}
+                                </Form.Control.Feedback>
+                            )}
                             {formErrors.advance_date && (
                                 <Alert variant="danger" className="py-2 mt-2">
                                     <small>{formErrors.advance_date[0]}</small>
@@ -220,8 +301,13 @@ const CreateSalaryAdvanceModal = ({
                                 name="recovery_start_period"
                                 showIcon={false}
                                 disabled={payPeriodField?.loading}
-                                isInvalid={!!formErrors.recovery_start_period}
+                                isInvalid={!!formErrors.recovery_start_period || (showValidationErrors && !!validationErrors.recovery_start_period)}
                             />
+                            {showValidationErrors && validationErrors.recovery_start_period && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {validationErrors.recovery_start_period}
+                                </div>
+                            )}
                             {formErrors.recovery_start_period && (
                                 <Alert variant="danger" className="py-2 mt-2">
                                     <small>{formErrors.recovery_start_period[0]}</small>
@@ -240,11 +326,12 @@ const CreateSalaryAdvanceModal = ({
                                 value={formData.recovery_installments}
                                 onChange={handleFormChange}
                                 required
+                                isInvalid={!!formErrors.recovery_installments || !!installmentsError}
                             />
-                            {formData.advance_amount && formData.recovery_installments && (
-                                <Form.Text className="text-muted fw-bold">
-                                    Installment Amount: ৳{calculateInstallmentAmount()}
-                                </Form.Text>
+                            {installmentsError && (
+                                <Form.Control.Feedback type="invalid" style={{ display: 'block' }}>
+                                    {installmentsError}
+                                </Form.Control.Feedback>
                             )}
                             {formErrors.recovery_installments && (
                                 <Alert variant="danger" className="py-2 mt-2">
@@ -254,17 +341,48 @@ const CreateSalaryAdvanceModal = ({
                         </Form.Group>
                     </Col>
 
+                    {formData.advance_amount && formData.recovery_installments && !validationErrors.advance_amount && !validationErrors.recovery_installments && (
+                        <Col md={12}>
+                            <Alert variant="info" className="mb-0 py-2">
+                                <Row className="align-items-center">
+                                    <Col sm={6}>
+                                        <small className="text-muted d-block">Monthly Deduction</small>
+                                        <strong className="text-danger fs-18">
+                                            {formatCurrency(calculateInstallmentAmount())}
+                                        </strong>
+                                    </Col>
+                                    <Col sm={6} className="text-sm-end">
+                                        <small className="text-muted d-block">Total Installments</small>
+                                        <strong>{formData.recovery_installments} months</strong>
+                                    </Col>
+                                </Row>
+                            </Alert>
+                        </Col>
+                    )}
+
                     <Col md={12}>
                         <Form.Group>
-                            <Form.Label>Reason for Advance</Form.Label>
+                            <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                             <Form.Control
                                 as="textarea"
                                 rows={3}
                                 name="reason"
                                 value={formData.reason}
                                 onChange={handleFormChange}
-                                placeholder="Specify the reason for salary advance..."
+                                placeholder="Enter the reason for requesting salary advance..."
+                                required
+                                isInvalid={!!formErrors.reason || (showValidationErrors && !!validationErrors.reason)}
                             />
+                            {showValidationErrors && validationErrors.reason && (
+                                <div className="text-danger mt-1 small fw-semibold">
+                                    {validationErrors.reason}
+                                </div>
+                            )}
+                            {formErrors.reason && (
+                                <Alert variant="danger" className="py-2 mt-2">
+                                    <small>{formErrors.reason[0] || formErrors.reason}</small>
+                                </Alert>
+                            )}
                         </Form.Group>
                     </Col>
 
@@ -277,7 +395,7 @@ const CreateSalaryAdvanceModal = ({
                                 name="remarks"
                                 value={formData.remarks}
                                 onChange={handleFormChange}
-                                placeholder="Additional notes..."
+                                placeholder="Additional remarks or notes..."
                             />
                         </Form.Group>
                     </Col>

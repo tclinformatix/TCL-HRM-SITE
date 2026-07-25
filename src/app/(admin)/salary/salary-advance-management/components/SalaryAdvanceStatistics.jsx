@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
-const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeStatus, isCompact }) => {
+const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeStatus }) => {
     if (loading) {
         return (
             <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
@@ -289,7 +289,9 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
 
     return (
         <div className="mb-4">
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style
+                dangerouslySetInnerHTML={{
+                    __html: `
                 .stat-card-custom {
                     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
                 }
@@ -310,7 +312,9 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                 .pipeline-row-animate:hover {
                     background-color: rgba(0, 0, 0, 0.015) !important;
                 }
-            `}} />
+            `
+                }}
+            />
 
             <Row className="g-3 align-items-stretch">
                 <Col xl={5} lg={12} className="d-flex flex-column">
