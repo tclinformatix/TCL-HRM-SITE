@@ -147,19 +147,14 @@ const SignatoryEngineDetailsPage = () => {
     setSubmitting(true)
     try {
       const updateData = {
-        company: formData.company,
-        task_content_type: formData.task_content_type,
         name: formData.name.trim(),
+        description: formData.description ? formData.description.trim() : '',
         allow_time_limit: formData.allow_time_limit,
-        time_limit: formData.allow_time_limit ? formData.time_limit : '',
-        allow_roles_to_override: formData.allow_roles_to_override,
+        time_limit: formData.time_limit || null,
         allow_project_manager_first_signatory: formData.allow_project_manager_first_signatory,
         allow_project_signatory: formData.allow_project_signatory,
+        allow_roles_to_override: formData.allow_roles_to_override,
         allow_project_manager_override: formData.allow_project_manager_override,
-        description: formData.description ? formData.description.trim() : '',
-      }
-      if (formData.task_type !== undefined) {
-        updateData.task_type = formData.task_type;
       }
       await signatoryEngineApi.update(engineId, updateData)
       showToast('Signatory Engine updated successfully.', 'success')

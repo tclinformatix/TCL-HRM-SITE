@@ -100,7 +100,7 @@ export default function EditEngineModal({
                 if (!value) {
                     updated.time_limit = "";
                 } else if (!prev.time_limit) {
-                    updated.time_limit = "0 00:00:00";
+                    updated.time_limit = "00:00:00";
                 }
             }
             if (field === "company") {
@@ -126,14 +126,25 @@ export default function EditEngineModal({
             seconds: 0,
         };
         if (!str) return defaultVal;
-        const match = str.match(/^(\d+)\s([01]\d|2[0-3]):([0-5]\d):([0-5]\d)$/);
-        if (!match) return defaultVal;
-        return {
-            days: parseInt(match[1], 10),
-            hours: parseInt(match[2], 10),
-            minutes: parseInt(match[3], 10),
-            seconds: parseInt(match[4], 10),
-        };
+        let match = str.match(/^(\d+)\s+([0-9]\d|2[0-3]|\d):([0-5]\d):([0-5]\d)(?:\.\d+)?$/);
+        if (match) {
+            return {
+                days: parseInt(match[1], 10),
+                hours: parseInt(match[2], 10),
+                minutes: parseInt(match[3], 10),
+                seconds: parseInt(match[4], 10),
+            };
+        }
+        match = str.match(/^([0-9]\d|2[0-3]|\d):([0-5]\d):([0-5]\d)(?:\.\d+)?$/);
+        if (match) {
+            return {
+                days: 0,
+                hours: parseInt(match[1], 10),
+                minutes: parseInt(match[2], 10),
+                seconds: parseInt(match[3], 10),
+            };
+        }
+        return defaultVal;
     };
 
     const handleTimePartChange = (part, value) => {
@@ -145,7 +156,7 @@ export default function EditEngineModal({
         const mm = String(parts.minutes).padStart(2, "0");
         const ss = String(parts.seconds).padStart(2, "0");
 
-        handleChange("time_limit", `${d} ${hh}:${mm}:${ss}`);
+        handleChange("time_limit", d > 0 ? `${d} ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`);
     };
 
     const daysOptions = useMemo(() => Array.from({ length: 366 }, (_, i) => ({
@@ -176,11 +187,11 @@ export default function EditEngineModal({
             }
         });
         if (formData.allow_time_limit) {
-            const regex = /^\d+\s([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
+            const regex = /^(?:(\d+)\s+)?(\d{1,2}):([0-5]\d):([0-5]\d)$/;
             if (!formData.time_limit.trim()) {
                 errors.time_limit = "Time Limit is required.";
             } else if (!regex.test(formData.time_limit)) {
-                errors.time_limit = "Format must be: D HH:MM:SS";
+                errors.time_limit = "Format must be: [D ]HH:MM:SS";
             }
         }
         setValidationErrors(errors);
