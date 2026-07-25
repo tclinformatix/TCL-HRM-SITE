@@ -3,18 +3,17 @@
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 const CreateBinLocationModal = ({
   show,
   onHide,
   onSubmit,
-  warehouseOptions = [],
+  warehouseId,
+  warehouseCode = '',
+  warehouseName = '',
   submitting = false,
-  initialFilters = {},
 }) => {
   const [formData, setFormData] = useState({
-    warehouse: '',
     name: '',
     is_active: true,
   })
@@ -22,9 +21,8 @@ const CreateBinLocationModal = ({
   useEffect(() => {
     if (show) {
       setFormData({
-        warehouse: initialFilters?.warehouse_id || '',
         name: '',
-        is_active: initialFilters?.is_active !== 'false',
+        is_active: true,
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -36,17 +34,21 @@ const CreateBinLocationModal = ({
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!formData.name.trim() || !formData.warehouse) {
+    if (!formData.name.trim() || !warehouseId) {
       return
     }
 
     const payload = {
-      warehouse: formData.warehouse,
+      warehouse: warehouseId,
       name: formData.name.trim(),
       is_active: formData.is_active,
     }
     onSubmit(payload)
   }
+
+  const warehouseLabel = warehouseName
+    ? `${warehouseCode ? `${warehouseCode} - ` : ''}${warehouseName}`
+    : warehouseCode || '—'
 
   return (
     <Modal show={show} onHide={onHide} centered size="md">
@@ -57,15 +59,10 @@ const CreateBinLocationModal = ({
         <Modal.Body>
           <Row className="g-3">
             <Col md={12}>
-              <UniversalSearchableDropdown
-                label="Warehouse"
-                required
-                options={warehouseOptions}
-                value={formData.warehouse}
-                onChange={(e) => handleChange('warehouse', e.target.value)}
-                placeholder="Select Warehouse"
-                showIcon={false}
-              />
+              <Form.Group>
+                <Form.Label>Warehouse</Form.Label>
+                <Form.Control type="text" value={warehouseLabel} disabled className="bg-light" />
+              </Form.Group>
             </Col>
 
             <Col md={12}>
@@ -102,7 +99,7 @@ const CreateBinLocationModal = ({
             variant="primary"
             type="submit"
             className="d-inline-flex align-items-center gap-1"
-            disabled={submitting || !formData.name || !formData.warehouse}>
+            disabled={submitting || !formData.name || !warehouseId}>
             {submitting && <Spinner animation="border" size="sm" />}
             <span>Create Bin Location</span>
           </AppButton>

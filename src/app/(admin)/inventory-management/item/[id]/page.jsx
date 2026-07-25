@@ -24,6 +24,7 @@ import ItemUomConversionsTab from '../components/ItemUomConversionsTab'
 import ItemSerialsTab from '../components/ItemSerialsTab'
 import ItemBatchesTab from '../components/ItemBatchesTab'
 import CardTabs from '@/components/ui/CardTabs'
+import ItemStockPanel from './components/ItemStockPanel'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
 
 const ItemDetailsPage = () => {
@@ -1104,6 +1105,11 @@ const ItemDetailsPage = () => {
           <DetailsField label="Specification" value={details.specification} xl={12} fwSemibold={false} />
         )}
       </DetailsCard>
+
+      {/* Stock position & availability (only stock-tracked items hold balances) */}
+      {!isEditing && details?.is_stock_item && (
+        <ItemStockPanel companyId={details?.company || searchParams.get('company') || ''} itemId={itemId} />
+      )}
 
       {/* Tabbed Section */}
       {!isEditing && (

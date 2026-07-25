@@ -5,6 +5,12 @@ import { Card, Table, Badge, Spinner } from 'react-bootstrap'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import InfoAlert from '@/components/ui/InfoAlert'
+import { formatAmount } from '@/utils/numberFormatter'
+import { fulfilmentVariant, humanizeStatus } from './fulfilmentStatus'
+
+/** Money/quantity in accounting format; a dash when there is nothing to show. */
+const Amount = ({ v }) =>
+  v != null && v !== '' ? <>{formatAmount(v)}</> : <span className="text-muted">—</span>
 
 /**
  * "What has been issued against this document?" — the reverse of the source linkage
@@ -57,11 +63,6 @@ const MaterialIssueConsumptionPanel = ({
   // → FULLY_ISSUED as approved material issues accumulate against each requisition line.
   const lineFulfilment = data?.line_fulfilment || []
 
-  const issueStatusVariant = (status) =>
-    status === 'FULLY_ISSUED' ? 'success'
-      : status === 'PARTIALLY_ISSUED' ? 'warning'
-        : 'secondary'
-
   return (
     <Card className="border">
       <Card.Header className="d-flex align-items-center justify-content-between py-2 border-bottom">
@@ -75,17 +76,23 @@ const MaterialIssueConsumptionPanel = ({
               <>
                 Consumed qty{' '}
                 <span className="font-monospace text-dark fw-semibold">
-                  {totals.total_quantity ?? '—'}
+                  <Amount v={totals.total_quantity} />
                 </span>
                 {' · '}value{' '}
                 <span className="font-monospace text-dark fw-semibold">
-                  {totals.total_value ?? '—'}
+                  <Amount v={totals.total_value} />
                 </span>
               </>
             ) : (
               <>
                 {totals.issue_count ?? rows.length} issue
                 {(totals.issue_count ?? rows.length) === 1 ? '' : 's'}
+                {/* Only APPROVED, unreversed issues moved the requisition's issued quantity —
+                    call that out when the panel is also listing in-flight documents. */}
+                {totals.counted_issue_count != null
+                  && totals.counted_issue_count !== (totals.issue_count ?? rows.length) && (
+                  <span className="ms-1">({totals.counted_issue_count} counted)</span>
+                )}
               </>
             )}
           </span>
@@ -117,6 +124,7 @@ const MaterialIssueConsumptionPanel = ({
                     <th>Item</th>
                     <th className="text-end">Requisitioned</th>
                     <th className="text-end">Issued</th>
+                    <th className="text-end">Pending</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -132,11 +140,18 @@ const MaterialIssueConsumptionPanel = ({
                           )}
                         </div>
                       </td>
-                      <td className="text-end font-monospace">{l.requisition_quantity ?? '—'}</td>
-                      <td className="text-end font-monospace">{l.issued_quantity ?? '—'}</td>
+                      <td className="text-end font-monospace">
+                        <Amount v={l.requisition_quantity} />
+                      </td>
+                      <td className="text-end font-monospace">
+                        <Amount v={l.issued_quantity} />
+                      </td>
+                      <td className="text-end font-monospace text-muted">
+                        <Amount v={l.pending_quantity} />
+                      </td>
                       <td>
-                        <Badge bg={issueStatusVariant(l.issue_status)} className="fw-normal fs-10">
-                          {(l.issue_status || 'NOT_ISSUED').replace(/_/g, ' ')}
+                        <Badge bg={fulfilmentVariant(l.issue_status)} className="fw-normal fs-10">
+                          {l.issue_status_display || humanizeStatus(l.issue_status, 'Not Issued')}
                         </Badge>
                       </td>
                     </tr>
@@ -172,7 +187,14 @@ const MaterialIssueConsumptionPanel = ({
               </thead>
               <tbody>
                 {rows.map((row, idx) => (
-                  <tr key={`${row.material_issue_id}-${idx}`}>
+                  // In-flight (DRAFT / PENDING_APPROVAL) and reversed issues are listed so the
+                  // trail is complete, but dimmed — they have not moved the requisition's
+                  // issued quantity. `counts_towards_fulfilment` is absent on the PO/GRN feeds,
+                  // which only ever return consumed rows, so undefined must read as counted.
+                  <tr
+                    key={`${row.material_issue_id}-${idx}`}
+                    className={row.counts_towards_fulfilment === false ? 'opacity-50' : undefined}
+                  >
                     <td>
                       <Link
                         href={`/inventory-management/material-issue/${row.material_issue_id}?company=${companyId}`}
@@ -201,14 +223,20 @@ const MaterialIssueConsumptionPanel = ({
                     <td className="text-muted fs-12">{row.warehouse_name || '—'}</td>
                     <td className="text-muted fs-12">{row.cost_center_name || '—'}</td>
                     {showQuantity && (
-                      <td className="text-end font-monospace">{row.quantity ?? '—'}</td>
+                      <td className="text-end font-monospace">
+                        <Amount v={row.quantity} />
+                      </td>
                     )}
                     <td className="text-end font-monospace">
-                      {showQuantity ? (row.total_cost ?? '—') : (row.issue_value_base ?? '—')}
+                      <Amount v={showQuantity ? row.total_cost : row.issue_value_base} />
                     </td>
                     <td>
                       <Badge
-                        bg={row.is_reversed ? 'secondary' : 'success'}
+                        bg={
+                          row.is_reversed ? 'secondary'
+                            : row.counts_towards_fulfilment === false ? 'warning'
+                              : 'success'
+                        }
                         className="fw-normal fs-10"
                       >
                         {row.is_reversed ? 'Reversed' : (row.status_display || row.status)}

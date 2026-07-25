@@ -1,6 +1,4 @@
 import { useMemo } from 'react'
-import CopyButton from '@/components/ui/CopyButton'
-import { truncateText } from '@/utils/text'
 
 export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
   const columns = useMemo(
@@ -25,31 +23,15 @@ export const useBinLocationTableConfig = ({ onView, onDelete, onHistory }) => {
         key: 'name',
         label: 'Bin Location Name',
         underlineOnHover: true,
-        width: 180,
+        width: 220,
         render: (value) => (
           <div
             className="text-wrap fw-semibold text-dark"
             style={{
               whiteSpace: 'normal',
-              minWidth: '180px',
+              minWidth: '200px',
             }}>
             {value || '—'}
-          </div>
-        ),
-      },
-      {
-        key: 'warehouse_name',
-        label: 'Warehouse',
-        width: 180,
-        render: (value, record) => (
-          <div className="d-flex flex-column" style={{ minWidth: '180px' }}>
-            <span className="text-dark fw-medium">{truncateText(value || '—', 25)}</span>
-            <small className="text-muted d-flex align-items-center gap-1 justify-content-between">
-              {record.warehouse_code || '—'}
-              {record.warehouse_code && (
-                <CopyButton text={String(record.warehouse_code)} label="Warehouse Code" />
-              )}
-            </small>
           </div>
         ),
       },

@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
+import AppButton from '@/components/ui/AppButton'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useFetchList from '@/hooks/useFetchList'
 import { useModal } from '@/hooks/useModalView'
 import { showToast } from '@/utils/toast'
-import { binLocationApi } from '../../../bin-location/utils/binLocationApi'
-import { useBinLocationTableConfig } from '../../../bin-location/hooks/useBinLocationTableConfig'
+import { binLocationApi } from '../../utils/binLocationApi'
+import { useBinLocationTableConfig } from '../../hooks/useBinLocationTableConfig'
+import CreateBinLocationModal from '../../modals/CreateBinLocationModal'
+import BinLocationDetailModal from './BinLocationDetailModal'
 
 const STATUS_OPTIONS = [
   {
@@ -24,8 +26,7 @@ const STATUS_OPTIONS = [
   },
 ]
 
-const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
-  const router = useRouter()
+const WarehouseBinLocationsSection = ({ warehouseId, companyId, warehouseCode = '', warehouseName = '' }) => {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [searchText, setSearchText] = useState('')
@@ -34,6 +35,8 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
   const [selectedBin, setSelectedBin] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
+  const createModal = useModal()
+  const detailModal = useModal()
   const deleteConfirmModal = useModal()
   const recordHistoryModal = useModal()
 
@@ -56,6 +59,12 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
   }), [warehouseId, status, debouncedSearch])
 
+  const refetch = () => {
+    if (companyId && warehouseId) {
+      fetchBinLocations(companyId, page, pageSize, filters)
+    }
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchText.trim()), 400)
     return () => clearTimeout(timer)
@@ -66,6 +75,21 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
       fetchBinLocations(companyId, page, pageSize, filters)
     }
   }, [permissionsLoading, can.view, companyId, warehouseId, page, pageSize, filters, fetchBinLocations])
+
+  const handleCreateBin = async (data) => {
+    setSubmitting(true)
+    try {
+      await binLocationApi.create(data)
+      showToast('Bin Location created successfully.', 'success')
+      createModal.hide()
+      setPage(1)
+      fetchBinLocations(companyId, 1, pageSize, filters)
+    } catch (err) {
+      showToast(err.message || 'Failed to create bin location.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   const handleDeleteBin = async () => {
     if (!selectedBin?.id) return
@@ -83,12 +107,13 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
     }
   }
 
-  const openBinLocation = (row) => {
-    router.push(`/inventory-management/bin-location/${row.id}?company=${companyId}`)
+  const openBinDetail = (row) => {
+    setSelectedBin(row)
+    detailModal.show()
   }
 
   const { columns, actions, searchPlaceholder } = useBinLocationTableConfig({
-    onView: openBinLocation,
+    onView: openBinDetail,
     onHistory: (row) => {
       setSelectedBin(row)
       recordHistoryModal.show()
@@ -124,9 +149,18 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
         }}
         onPageChange={setPage}
         company={companyId}
-        onRowClick={openBinLocation}
+        onRowClick={openBinDetail}
         emptyText="No Bin Locations Found."
         selectCompanyText="No Company Selected."
+        headerActions={can.create ? (
+          <AppButton
+            variant="primary"
+            icon="solar:add-circle-broken"
+            onClick={createModal.show}
+            disabled={!companyId || !warehouseId}>
+            Create Bin Location
+          </AppButton>
+        ) : null}
         searchActions={(
           <div style={{ width: 150 }}>
             <UniversalSearchableDropdown
@@ -143,6 +177,31 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
             />
           </div>
         )}
+      />
+
+      <CreateBinLocationModal
+        show={createModal.open}
+        onHide={createModal.hide}
+        onSubmit={handleCreateBin}
+        warehouseId={warehouseId}
+        warehouseCode={warehouseCode}
+        warehouseName={warehouseName}
+        submitting={submitting}
+      />
+
+      <BinLocationDetailModal
+        show={detailModal.open}
+        onHide={() => {
+          detailModal.hide()
+          setSelectedBin(null)
+        }}
+        binId={selectedBin?.id}
+        can={can}
+        onUpdated={refetch}
+        onHistory={(bin) => {
+          if (bin) setSelectedBin(bin)
+          recordHistoryModal.show()
+        }}
       />
 
       <ActionConfirmModal
@@ -164,7 +223,6 @@ const WarehouseBinLocationsSection = ({ warehouseId, companyId }) => {
         show={recordHistoryModal.open}
         onHide={() => {
           recordHistoryModal.hide()
-          setSelectedBin(null)
         }}
         fetchData={() => binLocationApi.getHistory(selectedBin?.id)}
         modelName={`Bin Location: ${selectedBin?.name}`}

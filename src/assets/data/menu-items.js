@@ -1383,12 +1383,6 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
-        key: 'bin-location',
-        label: 'Bin Location',
-        url: '/inventory-management/bin-location',
-        parentKey: 'inventory-management',
-      },
-      {
         key: 'manage-meterials-received',
         label: 'Manage Materials Received',
         url: '/inventory-management/manage-meterials-received',
@@ -1464,6 +1458,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-management',
         parentKey: 'inventory-management',
         hideInMenu: true,
+      },
+      {
+        key: 'inventory-reports',
+        label: 'Inventory Reports',
+        url: '/inventory-management/inventory-reports',
+        parentKey: 'inventory-management',
       },
 
     ],

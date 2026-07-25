@@ -62,6 +62,8 @@ const ItemCategoryDetailsPage = () => {
     inventory_account: '',
     cogs_account: '',
     adjustment_account: '',
+    wip_account: '',
+    direct_cost_account: '',
     is_active: true,
     category_priority: 0,
   })
@@ -81,6 +83,8 @@ const ItemCategoryDetailsPage = () => {
         inventory_account: data.inventory_account || '',
         cogs_account: data.cogs_account || '',
         adjustment_account: data.adjustment_account || '',
+        wip_account: data.wip_account || '',
+        direct_cost_account: data.direct_cost_account || '',
         is_active: data.is_active ?? true,
         category_priority: data.category_priority ?? 0,
       })
@@ -172,6 +176,8 @@ const ItemCategoryDetailsPage = () => {
         inventory_account: details.inventory_account || '',
         cogs_account: details.cogs_account || '',
         adjustment_account: details.adjustment_account || '',
+        wip_account: details.wip_account || '',
+        direct_cost_account: details.direct_cost_account || '',
         is_active: details.is_active ?? true,
         category_priority: details.category_priority ?? 0,
       })
@@ -195,6 +201,8 @@ const ItemCategoryDetailsPage = () => {
         inventory_account: formData.inventory_account ? formData.inventory_account : null,
         cogs_account: formData.cogs_account ? formData.cogs_account : null,
         adjustment_account: formData.adjustment_account ? formData.adjustment_account : null,
+        wip_account: formData.wip_account ? formData.wip_account : null,
+        direct_cost_account: formData.direct_cost_account ? formData.direct_cost_account : null,
         is_active: formData.is_active,
         category_priority: Number(formData.category_priority) || 0,
       }
@@ -387,6 +395,26 @@ const ItemCategoryDetailsPage = () => {
                 />
               </DetailsFormField>
 
+              <DetailsFormField label="WIP Account">
+                <UniversalSearchableDropdown
+                  options={accountOptionsList}
+                  value={formData.wip_account}
+                  onChange={(e) => handleFormChange('wip_account', e.target.value)}
+                  placeholder="Select WIP account..."
+                  showIcon={false}
+                />
+              </DetailsFormField>
+
+              <DetailsFormField label="Direct Cost Account">
+                <UniversalSearchableDropdown
+                  options={accountOptionsList}
+                  value={formData.direct_cost_account}
+                  onChange={(e) => handleFormChange('direct_cost_account', e.target.value)}
+                  placeholder="Select direct cost account..."
+                  showIcon={false}
+                />
+              </DetailsFormField>
+
               <DetailsFormField
                 label="Category Priority"
                 type="number"
@@ -417,6 +445,8 @@ const ItemCategoryDetailsPage = () => {
         <DetailsField label="Inventory Account" value={details?.inventory_account_name} />
         <DetailsField label="COGS Account" value={details?.cogs_account_name} />
         <DetailsField label="Adjustment Account" value={details?.adjustment_account_name} />
+        <DetailsField label="WIP Account" value={details?.wip_account_name} />
+        <DetailsField label="Direct Cost Account" value={details?.direct_cost_account_name} />
         <DetailsField label="Category Priority" value={details?.category_priority ?? 0} fontMonospace />
         <DetailsField label="Status" xl={3} lg={4} sm={6}>
           <span className={`badge bg-${details?.is_active ? 'success' : 'secondary'} fw-semibold fs-12`}>

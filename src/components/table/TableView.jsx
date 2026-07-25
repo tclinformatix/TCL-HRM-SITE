@@ -409,6 +409,10 @@ width: 40
                 key={col.id ?? col.key ?? ind}
                 style={{
                   ...thStyle,
+                  // Headers are nowrap by default, which makes a long label — not `width` —
+                  // the column's real minimum. `headerWhiteSpace: 'normal'` lets a column opt
+                  // into wrapping its header onto two lines so `width` is honoured.
+                  whiteSpace: col.headerWhiteSpace ?? thStyle.whiteSpace,
                   width: col.width,
                   textAlign: col.align ?? 'start',
                 }}>

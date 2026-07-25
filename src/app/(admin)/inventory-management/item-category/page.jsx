@@ -11,6 +11,7 @@ import { itemCategoryApi } from './utils/itemCategoryApi'
 import ItemCategoryFilters from './components/ItemCategoryFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useItemCategoryTableConfig } from './hooks/useItemCategoryTableConfig'
+import CategoryAnalyticsStrip from './components/CategoryAnalyticsStrip'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import CreateCategoryModal from './modals/CreateCategoryModal'
@@ -145,6 +146,12 @@ const ItemCategoryPage = () => {
         <PageTitle title="Item Category" />
         <Row>
           <Col xl={12}>
+            <CategoryAnalyticsStrip
+              companyId={company}
+              title="Category Analytics"
+              onCategorySelect={(categoryId) => handleFilterChange('parent_id', categoryId)}
+            />
+
             <ItemCategoryFilters
               companyOptions={companyOptions}
               company={company}
