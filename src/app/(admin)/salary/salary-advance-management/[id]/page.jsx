@@ -1,12 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Col, Row, ProgressBar } from 'react-bootstrap';
+import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
 import useModulePermissions from '@/hooks/useModulePermissions';
+import useTabState from '@/hooks/useTabState';
+import CardTabs from '@/components/ui/CardTabs';
+import TableView from '@/components/table/TableView';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { salaryAdvanceApi } from '../utils/salaryAdvanceApi';
 import { showToast } from '@/utils/toast';
 import SignatoryCard from '@/components/signatory/SignatoryCard';
@@ -21,8 +26,22 @@ import formatDate from '@/utils/formatDate';
 import EditSalaryAdvanceModal from '../modals/EditSalaryAdvanceModal';
 import MarkAsPaidModal from '../modals/MarkAsPaidModal';
 import StatusBadge from '@/components/ui/StatusBadge';
-import AdvanceDeductionBreakdown from '@/app/(admin)/employees/employee-salary-advance-request/components/AdvanceDeductionBreakdown';
-import EmployeeAdvanceStats from '../components/EmployeeAdvanceStats';
+import { useRecoveriesTableConfig } from '../hooks/useRecoveriesTableConfig';
+
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
+
+const SUB_TABS = [
+  {
+    eventKey: 'current',
+    label: 'Current Breakdown',
+    icon: 'solar:widget-broken'
+  },
+  {
+    eventKey: 'past',
+    label: 'Past Breakdown',
+    icon: 'solar:history-broken'
+  }
+];
 
 
 
@@ -47,23 +66,20 @@ const SalaryAdvanceDetailsPage = () => {
   const [companies, setCompanies] = useState([]);
   const [formErrors, setFormErrors] = useState({});
 
-  const [allStats, setAllStats] = useState(null);
-  const [currentStats, setCurrentStats] = useState(null);
+  const [employeeStats, setEmployeeStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(false);
+  const [activeTab, setActiveTab] = useTabState('tab', 'current');
 
   const editModal = useModal();
   const markAsPaidModal = useModal();
+  const { columns } = useRecoveriesTableConfig();
 
-  const loadStats = useCallback(async (employeeId, advanceId) => {
+  const loadStats = useCallback(async (employeeId) => {
     if (!employeeId) return;
     setStatsLoading(true);
     try {
-      const [allData, currentData] = await Promise.all([
-        salaryAdvanceApi.getEmployeeStatistics(employeeId),
-        salaryAdvanceApi.getEmployeeStatistics(employeeId, advanceId)
-      ]);
-      setAllStats(allData);
-      setCurrentStats(currentData);
+      const data = await salaryAdvanceApi.getEmployeeStatistics(employeeId);
+      setEmployeeStats(data);
     } catch (err) {
       console.error('Failed to load employee statistics:', err);
     } finally {
@@ -75,7 +91,7 @@ const SalaryAdvanceDetailsPage = () => {
     if (details) {
       const empId = details.employee_details?.employee_id || details?.employee;
       if (empId) {
-        loadStats(empId, details.id);
+        loadStats(empId);
       }
     }
   }, [details, loadStats]);
@@ -164,23 +180,73 @@ const SalaryAdvanceDetailsPage = () => {
 
   const progress = details ? (((parseFloat(details.total_recovered) || 0) / (parseFloat(details.advance_amount) || 1)) * 100) : 0;
 
-  const getDeductionBreakdown = () => {
-    const currentBreakdown = currentStats?.current_advance?.breakdown;
-    if (currentBreakdown?.remaining_in_future_periods?.periods?.length > 0) {
-      return currentBreakdown;
-    }
-    const allBreakdown = allStats?.current_advance?.breakdown;
-    if (allBreakdown?.remaining_in_future_periods?.periods?.length > 0) {
-      return allBreakdown;
-    }
-    const detailsBreakdown = details?.advance_breakdown;
-    if (detailsBreakdown?.remaining_in_future_periods?.periods?.length > 0) {
-      return detailsBreakdown;
-    }
-    return currentBreakdown || allBreakdown || detailsBreakdown;
+  const currentAdvance = employeeStats?.current_advance || details;
+  const taken = parseFloat(currentAdvance?.advance_amount) || 0;
+  const paid = parseFloat(currentAdvance?.total_recovered) || 0;
+  const remaining = parseFloat(currentAdvance?.remaining_balance) || 0;
+
+  const chartSeries = [paid, remaining];
+  const chartOptions = {
+    chart: {
+      type: 'donut',
+      fontFamily: 'Outfit, Inter, sans-serif',
+    },
+    labels: ['Recovered', 'Remaining'],
+    colors: ['#10b981', '#f59e0b'],
+    legend: {
+      position: 'bottom',
+    },
+    dataLabels: {
+      enabled: false,
+    },
+    tooltip: {
+      y: {
+        formatter: (val) => formatCurrency(val),
+      },
+    },
+    plotOptions: {
+      pie: {
+        donut: {
+          labels: {
+            show: true,
+            total: {
+              show: true,
+              label: 'Total',
+              formatter: () => formatCurrency(taken),
+            },
+          },
+        },
+      },
+    },
   };
 
-  const deductionBreakdown = getDeductionBreakdown();
+  const pastRecoveries = (employeeStats?.history || [])
+    .flatMap((adv) => (adv.recoveries || []))
+    .sort((a, b) => new Date(b.recovery_date) - new Date(a.recovery_date));
+
+  const lifetimeTaken = parseFloat(employeeStats?.summary?.total_taken) || 0;
+  const lifetimeRecovered = parseFloat(employeeStats?.summary?.total_recovered) || 0;
+  const lifetimeOutstanding = parseFloat(employeeStats?.summary?.total_outstanding) || 0;
+
+  const pastChartSeries = [lifetimeRecovered, lifetimeOutstanding];
+  const pastChartOptions = {
+    ...chartOptions,
+    labels: ['Total Recovered', 'Total Outstanding'],
+    plotOptions: {
+      pie: {
+        donut: {
+          labels: {
+            show: true,
+            total: {
+              show: true,
+              label: 'Total Taken',
+              formatter: () => formatCurrency(lifetimeTaken),
+            },
+          },
+        },
+      },
+    },
+  };
 
   const extraActions = (
     <>
@@ -355,21 +421,141 @@ const SalaryAdvanceDetailsPage = () => {
             </Col>
           )}
 
-          {/* Employee Advance Statistics */}
+          {/* Employee Advance Statistics Tabs */}
           <Col md={12} className="mt-3">
-            <EmployeeAdvanceStats
-              allStats={allStats}
-              currentStats={currentStats}
-              loading={statsLoading}
-            />
+            <Card className="border shadow-none bg-white" style={{ borderRadius: '8px' }}>
+              <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+              <CardBody className="p-3">
+                {activeTab === 'current' ? (
+                  <div>
+                    {/* KPI Summary Cards */}
+                    <Row className="g-3 mb-4">
+                      <Col md={4}>
+                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
+                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Advance Amount</span>
+                          <h4 className="mb-0 text-dark fw-bold font-monospace fs-18">{formatCurrency(taken)}</h4>
+                        </div>
+                      </Col>
+                      <Col md={4}>
+                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
+                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Total Recovered</span>
+                          <h4 className="mb-0 text-success fw-bold font-monospace fs-18">{formatCurrency(paid)}</h4>
+                        </div>
+                      </Col>
+                      <Col md={4}>
+                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
+                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Remaining Balance</span>
+                          <h4 className="mb-0 text-danger fw-bold font-monospace fs-18">{formatCurrency(remaining)}</h4>
+                        </div>
+                      </Col>
+                    </Row>
+                    
+                    {/* Chart and recoveries table */}
+                    <Row className="g-3">
+                      <Col lg={4} md={12}>
+                        <div className="border rounded bg-white p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
+                          {taken > 0 ? (
+                            <ReactApexChart
+                              options={chartOptions}
+                              series={chartSeries}
+                              type="donut"
+                              width="100%"
+                              height={280}
+                            />
+                          ) : (
+                            <div className="text-center py-4">
+                              <span className="text-muted fs-13">No advance breakdown available</span>
+                            </div>
+                          )}
+                        </div>
+                      </Col>
+                      <Col lg={8} md={12}>
+                        <div className="border rounded bg-white overflow-hidden p-3 h-100">
+                          <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                            <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
+                            <h5 className="mb-0 text-dark fw-bold fs-14">Current Advance Recoveries</h5>
+                          </div>
+                          <TableView
+                            data={currentAdvance?.recoveries || []}
+                            columns={columns}
+                            actions={[]}
+                            loading={statsLoading}
+                            emptyText="No recovery records found for this advance."
+                            showSerial={true}
+                            striped={false}
+                            bordered={true}
+                          />
+                        </div>
+                      </Col>
+                    </Row>
+                  </div>
+                ) : (
+                  <div>
+                    {/* KPI Summary Cards for Past Breakdown */}
+                    <Row className="g-3 mb-4">
+                      <Col md={4}>
+                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
+                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Taken</span>
+                          <h4 className="mb-0 text-dark fw-bold font-monospace fs-18">{formatCurrency(lifetimeTaken)}</h4>
+                        </div>
+                      </Col>
+                      <Col md={4}>
+                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
+                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Recovered</span>
+                          <h4 className="mb-0 text-success fw-bold font-monospace fs-18">{formatCurrency(lifetimeRecovered)}</h4>
+                        </div>
+                      </Col>
+                      <Col md={4}>
+                        <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
+                          <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Outstanding Balance</span>
+                          <h4 className="mb-0 text-danger fw-bold font-monospace fs-18">{formatCurrency(lifetimeOutstanding)}</h4>
+                        </div>
+                      </Col>
+                    </Row>
+                    
+                    {/* Chart and recoveries table */}
+                    <Row className="g-3">
+                      <Col lg={4} md={12}>
+                        <div className="border rounded bg-white p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
+                          {lifetimeTaken > 0 ? (
+                            <ReactApexChart
+                              options={pastChartOptions}
+                              series={pastChartSeries}
+                              type="donut"
+                              width="100%"
+                              height={280}
+                            />
+                          ) : (
+                            <div className="text-center py-4">
+                              <span className="text-muted fs-13">No lifetime advance data available</span>
+                            </div>
+                          )}
+                        </div>
+                      </Col>
+                      <Col lg={8} md={12}>
+                        <div className="border rounded bg-white overflow-hidden p-3 h-100">
+                          <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
+                            <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
+                            <h5 className="mb-0 text-dark fw-bold fs-14">All Past Recoveries</h5>
+                          </div>
+                          <TableView
+                            data={pastRecoveries}
+                            columns={columns}
+                            actions={[]}
+                            loading={statsLoading}
+                            emptyText="No historical recovery records found."
+                            showSerial={true}
+                            striped={false}
+                            bordered={true}
+                          />
+                        </div>
+                      </Col>
+                    </Row>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
           </Col>
-
-          {/* Advance Deduction Breakdown */}
-          {deductionBreakdown && (
-            <Col md={12} className="mt-3">
-              <AdvanceDeductionBreakdown breakdown={deductionBreakdown} />
-            </Col>
-          )}
         </Row>
 
         <div className="mt-4">
