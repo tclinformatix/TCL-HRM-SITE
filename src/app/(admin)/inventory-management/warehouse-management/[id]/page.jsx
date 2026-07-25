@@ -14,6 +14,7 @@ import useOpt from '@/hooks/useOpt'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import WarehouseBinLocationsSection from './components/WarehouseBinLocationsSection'
+import WarehouseDetailDashboard from './components/WarehouseDetailDashboard'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 const WarehouseDetailsPage = () => {
@@ -205,6 +206,13 @@ const WarehouseDetailsPage = () => {
           saveDisabled={!formData.name?.trim() || !formData.warehouse_type || !formData.project || !formData.address?.trim()}
           onDeleteSuccess={handleDeleteSuccess}
         />
+
+        {!isEditing && (
+          <WarehouseDetailDashboard
+            company={details?.company || searchParams.get('company') || ''}
+            warehouseId={warehouseId}
+          />
+        )}
 
         <DetailsCard
           title="Warehouse Specifications"

@@ -12,6 +12,7 @@ import { itemSubcategoryApi } from './utils/itemSubcategoryApi'
 import ItemSubCategoryFilters from './components/ItemSubCategoryFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useItemSubCategoryTableConfig } from './hooks/useItemSubCategoryTableConfig'
+import CategoryAnalyticsStrip from '../item-category/components/CategoryAnalyticsStrip'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import CreateSubCategoryModal from './modals/CreateSubCategoryModal'
@@ -149,6 +150,8 @@ const ItemSubCategoryPage = () => {
         <PageTitle title="Item Subcategory" />
         <Row>
           <Col xl={12}>
+            <CategoryAnalyticsStrip companyId={company} title="Catalogue Analytics" />
+
             <ItemSubCategoryFilters
               companyOptions={companyOptions}
               company={company}

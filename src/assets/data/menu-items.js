@@ -1454,6 +1454,12 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
         hideInMenu: true,
       },
+      {
+        key: 'inventory-reports',
+        label: 'Inventory Reports',
+        url: '/inventory-management/inventory-reports',
+        parentKey: 'inventory-management',
+      },
 
     ],
   },
