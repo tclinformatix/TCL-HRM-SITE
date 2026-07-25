@@ -1,7 +1,8 @@
 import React from 'react';
-import { Card, CardBody, CardHeader, Table, Row, Col } from 'react-bootstrap';
+import { Card, CardBody, CardHeader, Row, Col } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
+import TableView from '@/components/table/TableView';
 
 const PayPeriodStatistics = ({ statistics, loading }) => {
     if (loading) {
@@ -20,6 +21,61 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
     if (!statistics) return null;
 
     const { pay_period, is_processed, entries = [], total = 0 } = statistics;
+
+    // Define table columns dynamically based on processing state
+    const tableColumns = [
+        {
+            key: 'employee',
+            label: 'Employee',
+            render: (emp) => (
+                <div>
+                    <span className="fw-semibold text-dark fs-12.5 d-block">
+                        {emp?.employee_full_name}
+                    </span>
+                    <small className="text-muted font-monospace fs-10">
+                        {emp?.employee_id}
+                    </small>
+                </div>
+            )
+        },
+        {
+            key: 'department_designation',
+            label: 'Department / Designation',
+            render: (_, record) => {
+                const emp = record.employee;
+                return (
+                    <div>
+                        <span className="fw-medium text-dark-emphasis fs-12 d-block">
+                            {emp?.department || '—'}
+                        </span>
+                        <small className="text-muted fs-10">
+                            {emp?.designation || '—'}
+                        </small>
+                    </div>
+                );
+            }
+        },
+        {
+            key: is_processed ? 'amount_recovered' : 'expected_amount',
+            label: is_processed ? 'Amount Recovered' : 'Expected Deduction',
+            align: 'end',
+            render: (val) => (
+                <span className="fw-bold text-dark font-monospace fs-12.5">
+                    {formatCurrency(val)}
+                </span>
+            )
+        },
+        {
+            key: is_processed ? 'balance_after' : 'remaining_after',
+            label: is_processed ? 'Balance After' : 'Remaining Balance',
+            align: 'end',
+            render: (val) => (
+                <span className="text-muted fw-medium font-monospace fs-12.5">
+                    {formatCurrency(val)}
+                </span>
+            )
+        }
+    ];
 
     return (
         <Card className="border shadow-none mb-4 bg-white" style={{ borderRadius: '8px' }}>
@@ -45,15 +101,15 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
                 <Row className="g-3">
                     {/* Left Column: Summary Card */}
                     <Col lg={3} md={4} sm={12}>
-                        <div className="bg-success bg-opacity-10 rounded-3 p-3 h-100 d-flex flex-column justify-content-center align-items-center text-center border border-success border-opacity-10">
-                            <div className="bg-success bg-opacity-20 text-success rounded-circle p-2.5 d-flex align-items-center justify-content-center mb-2.5" style={{ width: '48px', height: '48px' }}>
-                                <IconifyIcon icon="solar:wallet-money-bold-duotone" className="fs-24 text-success" />
+                        <div className="bg-light bg-opacity-40 rounded-3 p-4 h-100 d-flex flex-column justify-content-center align-items-center text-center border border-light-subtle shadow-sm" style={{ borderRadius: '8px' }}>
+                            <div className="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '52px', height: '52px' }}>
+                                <IconifyIcon icon="solar:hand-money-bold-duotone" className="fs-26 text-success" />
                             </div>
-                            <p className="text-success-emphasis mb-1 fs-11 fw-bold text-uppercase tracking-wider">Expected Recovery</p>
-                            <h3 className="mb-1 text-success fw-bold font-monospace fs-20">
+                            <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider">Expected Recovery</span>
+                            <h3 className="mb-2 text-success fw-bold font-monospace fs-20">
                                 {formatCurrency(total)}
                             </h3>
-                            <span className="badge bg-white text-success border border-success border-opacity-20 mt-2 fs-10 px-2 py-1.5 fw-semibold rounded-pill shadow-none">
+                            <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-10 mt-1 fs-11 px-3 py-1.5 fw-semibold rounded-pill">
                                 {entries.length} Active Advances
                             </span>
                         </div>
@@ -62,46 +118,16 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
                     {/* Right Column: Table List */}
                     <Col lg={9} md={8} sm={12}>
                         <div className="border rounded bg-white overflow-hidden h-100">
-                            <div className="table-responsive" style={{ maxHeight: '250px' }}>
-                                <Table hover size="sm" className="mb-0 align-middle fs-12">
-                                    <thead className="table-light border-bottom">
-                                        <tr>
-                                            <th className="py-2.5 ps-3 text-dark fw-bold" style={{ width: '25%' }}>Employee</th>
-                                            <th className="py-2.5 text-dark fw-bold" style={{ width: '35%' }}>Department / Designation</th>
-                                            <th className="py-2.5 text-end text-dark fw-bold" style={{ width: '20%' }}>Expected Deduction</th>
-                                            <th className="py-2.5 pe-3 text-end text-dark fw-bold" style={{ width: '20%' }}>Remaining Balance</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {entries.length > 0 ? (
-                                            entries.map((entry, idx) => (
-                                                <tr key={entry.advance_id || idx}>
-                                                    <td className="py-2.5 ps-3 text-dark">
-                                                        <div className="fw-semibold text-dark fs-12.5">{entry.employee?.employee_full_name}</div>
-                                                        <small className="text-muted font-monospace fs-10">{entry.employee?.employee_id}</small>
-                                                    </td>
-                                                    <td className="py-2.5 text-dark">
-                                                        <div className="fw-medium text-dark-emphasis fs-12">{entry.employee?.department}</div>
-                                                        <small className="text-muted fs-10">{entry.employee?.designation}</small>
-                                                    </td>
-                                                    <td className="py-2.5 text-end text-dark fw-bold fs-12">
-                                                        {formatCurrency(entry.expected_amount)}
-                                                    </td>
-                                                    <td className="py-2.5 pe-3 text-end text-muted fw-medium fs-12">
-                                                        {formatCurrency(entry.remaining_after)}
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        ) : (
-                                            <tr>
-                                                <td colSpan={4} className="text-center py-4 text-muted border-0">
-                                                    No advances scheduled for recovery in this period.
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </Table>
-                            </div>
+                            <TableView
+                                data={entries}
+                                columns={tableColumns}
+                                actions={[]}
+                                loading={false}
+                                emptyText="No advances scheduled for recovery in this period."
+                                showSerial={true}
+                                striped={false}
+                                bordered={true}
+                            />
                         </div>
                     </Col>
                 </Row>

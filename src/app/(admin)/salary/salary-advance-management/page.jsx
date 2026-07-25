@@ -175,33 +175,6 @@ const SalaryAdvanceManagementPage = () => {
         fetchStatistics();
     }, [fetchStatistics]);
 
-    // 5.6 Pay Period Statistics Fetching
-    const [payPeriodStats, setPayPeriodStats] = useState(null);
-    const [payPeriodStatsLoading, setPayPeriodStatsLoading] = useState(false);
-
-    const fetchPayPeriodStatistics = useCallback(async () => {
-        if (!company || !activeFilters.pay_period_id) {
-            setPayPeriodStats(null);
-            return;
-        }
-        setPayPeriodStatsLoading(true);
-        try {
-            const data = await salaryAdvanceApi.getPayPeriodStatistics({
-                companyId: company,
-                pay_period_id: activeFilters.pay_period_id,
-            });
-            setPayPeriodStats(data);
-        } catch (err) {
-            console.error('Failed to fetch pay period statistics:', err);
-        } finally {
-            setPayPeriodStatsLoading(false);
-        }
-    }, [company, activeFilters.pay_period_id]);
-
-    useEffect(() => {
-        fetchPayPeriodStatistics();
-    }, [fetchPayPeriodStatistics]);
-
     useEffect(() => {
         if (activeFilters.pay_period_id) {
             setShowStats(true);
@@ -220,7 +193,6 @@ const SalaryAdvanceManagementPage = () => {
         onDeleteSuccess: () => {
             fetchSalaryAdvances();
             fetchStatistics();
-            fetchPayPeriodStatistics();
         }
     });
 
@@ -270,7 +242,6 @@ const SalaryAdvanceManagementPage = () => {
             } else {
                 fetchSalaryAdvances();
                 fetchStatistics();
-                fetchPayPeriodStatistics();
             }
         } catch (err) {
             showToast(err.message || 'Failed to create salary advance.', 'danger');
@@ -345,9 +316,9 @@ const SalaryAdvanceManagementPage = () => {
                                         activeStatus={activeFilters.status}
                                     />
                                 </div>
-                                {activeFilters.pay_period_id && (
+                                {statistics?.pay_period && (
                                     <div className="mt-3">
-                                        <PayPeriodStatistics statistics={payPeriodStats} loading={payPeriodStatsLoading} />
+                                        <PayPeriodStatistics statistics={statistics.pay_period} loading={statsLoading} />
                                     </div>
                                 )}
                             </div>
