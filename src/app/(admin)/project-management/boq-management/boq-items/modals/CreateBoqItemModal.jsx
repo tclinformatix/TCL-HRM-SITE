@@ -500,7 +500,10 @@ const CreateBoqItemModal = ({
                         <Form.Label>
                             Work Breakdown <span className="text-danger">*</span>
                         </Form.Label>
-                        <div className="d-flex gap-2">
+                        <div 
+                            className="position-relative" 
+                            style={{ cursor: (!formData.project_code || !formData.work_type || mainFormDisabled) ? 'not-allowed' : 'pointer' }}
+                        >
                             <Form.Control
                                 type="text"
                                 readOnly
@@ -510,21 +513,45 @@ const CreateBoqItemModal = ({
                                         ? 'Select Project first'
                                         : !formData.work_type
                                             ? 'Select Work Type first'
-                                            : 'Select Work Breakdown'
+                                            : 'Select Work Breakdown...'
                                 }
+                                onClick={() => {
+                                    if (formData.project_code && formData.work_type && !mainFormDisabled) {
+                                        setWbSelectionModalOpen(true);
+                                    }
+                                }}
                                 isInvalid={!!validationErrors.work_breakdown}
                                 disabled={mainFormDisabled}
+                                style={{ 
+                                    paddingRight: selectedWb ? '55px' : '35px',
+                                    cursor: (!formData.project_code || !formData.work_type || mainFormDisabled) ? 'not-allowed' : 'pointer' 
+                                }}
                             />
-                            <AppButton
-                                variant="outline-primary"
-                                onClick={() => setWbSelectionModalOpen(true)}
-                                disabled={!formData.project_code || !formData.work_type || mainFormDisabled}
-                                type="button"
-                                style={{ whiteSpace: 'nowrap' }}
+                            <div 
+                                className="position-absolute end-0 top-50 translate-middle-y d-flex align-items-center gap-1 me-2"
+                                style={{ pointerEvents: 'none' }}
                             >
-                                <IconifyIcon icon="solar:magnifer-broken" className="me-1" />
-                                Select
-                            </AppButton>
+                                <IconifyIcon icon="solar:alt-arrow-down-broken" className="text-muted fs-16" />
+                            </div>
+                            
+                            {selectedWb && !mainFormDisabled && (
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 position-absolute end-0 top-50 translate-middle-y d-flex align-items-center justify-content-center me-4"
+                                    style={{ 
+                                        width: '24px', 
+                                        height: '24px', 
+                                        zIndex: 4 
+                                    }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        set('work_breakdown', '');
+                                        setSelectedWb(null);
+                                    }}
+                                >
+                                    <IconifyIcon icon="solar:close-circle-bold-duotone" className="text-danger fs-18" />
+                                </button>
+                            )}
                         </div>
                         {validationErrors.work_breakdown && (
                             <div className="text-danger small mt-1">
