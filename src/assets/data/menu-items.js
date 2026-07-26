@@ -592,12 +592,7 @@ export const MENU_ITEMS = [
     label: 'Loan',
     icon: 'ri:shake-hands-line',
     children: [
-      {
-        key: 'loan-settings',
-        label: 'Settings',
-        url: '/loan/loan-settings',
-        parentKey: 'loan',
-      },
+
       {
         key: 'loan-analytics',
         label: 'Loan Analytics',
@@ -608,18 +603,6 @@ export const MENU_ITEMS = [
         key: 'loan-calculator',
         label: 'Loan Calculator',
         url: '/loan/loan-calculator',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-signatory',
-        label: 'Loan Signatory',
-        url: '/loan/loan-signatory',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-approval',
-        label: 'Approval',
-        url: '/loan/loan-approval',
         parentKey: 'loan',
       },
       {
