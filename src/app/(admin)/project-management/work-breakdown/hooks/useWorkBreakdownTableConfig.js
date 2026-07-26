@@ -19,9 +19,13 @@ export const useWorkBreakdownTableConfig = ({
         {
             key: 'name',
             label: 'Work Breakdown',
+            underlineOnHover: true,
             width: '35%',
             render: (value) => (
-                <span className="fw-semibold text-primary text-hover-underline">
+                <span
+                    className="fw-semibold text-primary tree-table-hover-underline"
+                    style={{ textDecoration: 'none' }}
+                >
                     {truncateText(value, 40)}
                 </span>
             ),
@@ -32,8 +36,10 @@ export const useWorkBreakdownTableConfig = ({
             width: '15%',
             render: (value, row) => (
                 <span
-                    className="text-primary text-hover-underline fw-semibold fs-14"
-                    style={{ cursor: 'pointer' }}
+                    className="text-primary fw-semibold fs-14"
+                    style={{ cursor: 'pointer', textDecoration: 'none' }}
+                    onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
+                    onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
                     onClick={(e) => {
                         e.stopPropagation();
                         if (recordActions?.handleView) {

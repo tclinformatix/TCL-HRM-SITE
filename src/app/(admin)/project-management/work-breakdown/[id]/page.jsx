@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -48,22 +48,63 @@ const WorkBreakdownDetailsPage = () => {
         loadDetails();
     }, [loadDetails]);
 
-    const buildHierarchyPath = (node) => {
-        if (!node) return [];
-        const path = [];
-        let current = node;
-        while (current && current.id) {
-            path.unshift({
-                id: current.id,
-                name: current.name,
-                code: current.code,
-            });
-            current = current.parent;
-        }
-        return path;
-    };
+    const renderTreeNode = useCallback((node, level = 0) => {
+        if (!node) return null;
+        const isCurrent = node.id === Number(workBreakdownId);
+        const hasChildren = node.children && node.children.length > 0;
 
-    const hierarchyPath = useMemo(() => buildHierarchyPath(details?.hierarchy_tree), [details?.hierarchy_tree]);
+        return (
+            <div key={node.id} className="position-relative">
+                <div className="d-flex align-items-stretch my-1">
+                    {/* Vertical guide lines */}
+                    {Array.from({ length: level }).map((_, i) => (
+                        <div
+                            key={i}
+                            style={{
+                                width: '20px',
+                                alignSelf: 'stretch',
+                                borderRight: '1px dashed #dee2e6',
+                                marginRight: '10px',
+                            }}
+                        />
+                    ))}
+
+                    <div
+                        className={`d-flex align-items-center py-2 px-3 flex-grow-1 tree-node-row ${isCurrent ? 'bg-soft-primary border-start border-3 border-primary' : ''}`}
+                        style={{
+                            cursor: isCurrent ? 'default' : 'pointer',
+                        }}
+                        onClick={() => {
+                            if (!isCurrent) {
+                                const defaultCompany = details?.work_type?.company?.id || '';
+                                router.push(`/project-management/work-breakdown/${node.id}?company=${defaultCompany}`);
+                            }
+                        }}
+                    >
+                        <IconifyIcon
+                            icon={isCurrent ? 'solar:document-bold-duotone' : hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
+                            className={`me-2 ${isCurrent ? 'text-primary' : hasChildren ? 'text-warning' : 'text-secondary'}`}
+                            style={{ fontSize: '1.25rem' }}
+                        />
+                        <div className="d-flex flex-column flex-grow-1">
+                            <span className={`fs-14 ${isCurrent ? 'fw-bold text-primary' : 'fw-medium text-dark'}`}>
+                                {node.name}
+                            </span>
+                            <small className="text-muted font-monospace fs-11" style={{ marginTop: '-2px' }}>
+                                {node.code}
+                            </small>
+                        </div>
+                        {isCurrent && (
+                            <span className="badge bg-primary rounded-pill px-2 py-1 fs-10 text-uppercase fw-semibold ms-2">
+                                Current
+                            </span>
+                        )}
+                    </div>
+                </div>
+                {hasChildren && node.children.map((child) => renderTreeNode(child, level + 1))}
+            </div>
+        );
+    }, [details, router, workBreakdownId]);
 
     const handleBack = () => {
         const defaultCompany = details?.work_type?.company?.id || searchParams.get('company') || '';
@@ -169,56 +210,9 @@ const WorkBreakdownDetailsPage = () => {
                             <h6 className="mb-0">Work Breakdown Hierarchy</h6>
                         </CardHeader>
                         <CardBody className="p-3">
-                            {hierarchyPath.length > 0 ? (
+                            {details?.hierarchy_tree ? (
                                 <div className="position-relative">
-                                    {hierarchyPath.map((item, index) => {
-                                        const isLast = index === hierarchyPath.length - 1;
-                                        return (
-                                            <div
-                                                key={item.id}
-                                                className="d-flex align-items-start my-3 position-relative"
-                                                style={{ paddingLeft: `${index * 24}px` }}
-                                            >
-                                                {index > 0 && (
-                                                    <div
-                                                        className="position-absolute border-start border-bottom"
-                                                        style={{
-                                                            left: `${(index - 1) * 24 + 10}px`,
-                                                            top: '-14px',
-                                                            width: '14px',
-                                                            height: '28px',
-                                                            borderStyle: 'dashed',
-                                                            borderColor: '#cbd5e1',
-                                                        }}
-                                                    />
-                                                )}
-                                                <div className="d-flex align-items-center">
-                                                    <IconifyIcon
-                                                        icon={isLast ? 'solar:document-bold-duotone' : 'solar:folder-bold-duotone'}
-                                                        className={`me-2 ${isLast ? 'text-primary' : 'text-warning'}`}
-                                                        style={{ fontSize: '1.25rem' }}
-                                                    />
-                                                    <div className="d-flex flex-column">
-                                                        <span
-                                                            className={`fs-13 ${isLast ? 'fw-bold text-dark' : 'text-primary text-hover-underline fw-semibold'}`}
-                                                            style={{ cursor: isLast ? 'default' : 'pointer' }}
-                                                            onClick={() => {
-                                                                if (!isLast) {
-                                                                    const defaultCompany = details?.work_type?.company?.id || '';
-                                                                    router.push(`/project-management/work-breakdown/${item.id}?company=${defaultCompany}`);
-                                                                }
-                                                            }}
-                                                        >
-                                                            {item.name}
-                                                        </span>
-                                                        <small className="text-muted font-monospace fs-11" style={{ marginTop: '-2px' }}>
-                                                            {item.code}
-                                                        </small>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
+                                    {renderTreeNode(details.hierarchy_tree)}
                                 </div>
                             ) : (
                                 <div className="text-center py-4 text-muted fs-13">
