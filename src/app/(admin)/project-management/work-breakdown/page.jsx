@@ -438,7 +438,6 @@ const WorkBreakdownPage = () => {
                         preselectedWorkType={createModalPreselect.workType}
                         preselectedParent={createModalPreselect.parent}
                         preselectedWorkTypeObj={createModalPreselect.workTypeObj}
-                        preselectedParentObj={createModalPreselect.parentObj}
                         submitting={submitting}
                     />
                 )}
