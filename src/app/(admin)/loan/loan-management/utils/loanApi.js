@@ -106,9 +106,9 @@ export const loanApi = {
 
     delete: async (id) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/loan/${id}/update/`,
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/delete/`,
             {
-                method: 'PATCH',
+                method: 'DELETE',
                 headers: getHeaders(),
             }
         );
