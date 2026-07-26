@@ -17,6 +17,8 @@ const CreateWorkBreakdownModal = ({
     preselectedProject = '',
     preselectedWorkType = '',
     preselectedParent = '',
+    preselectedWorkTypeObj = null,
+    preselectedParentObj = null,
     disableWorkType = false,
     submitting = false,
 }) => {
@@ -136,6 +138,32 @@ const CreateWorkBreakdownModal = ({
         });
     };
 
+    // Inject preselected work type if not present in options
+    const workTypeOptions = useMemo(() => {
+        const opts = [...(workTypeField?.options || [])];
+        if (preselectedWorkTypeObj && !opts.some((o) => o.value === String(preselectedWorkTypeObj.id))) {
+            opts.push({
+                value: String(preselectedWorkTypeObj.id),
+                label: preselectedWorkTypeObj.work_type || preselectedWorkTypeObj.name || '',
+            });
+        }
+        return opts;
+    }, [workTypeField?.options, preselectedWorkTypeObj]);
+
+    // Inject preselected parent if not present in options
+    const parentOptions = useMemo(() => {
+        const opts = [...(parentField?.options || [])];
+        if (preselectedParentObj && !opts.some((o) => o.value === String(preselectedParentObj.id))) {
+            opts.push({
+                value: String(preselectedParentObj.id),
+                label: preselectedParentObj.code
+                    ? `${preselectedParentObj.name} (${preselectedParentObj.code})`
+                    : preselectedParentObj.name || '',
+            });
+        }
+        return opts;
+    }, [parentField?.options, preselectedParentObj]);
+
     return (
         <AppModal
             show={show}
@@ -171,7 +199,7 @@ const CreateWorkBreakdownModal = ({
                         onChange={(e) => handleChange('project', e.target.value)}
                         placeholder={projectField?.placeholder || 'Select Project'}
                         showIcon={false}
-                        disabled={projectField?.disabled}
+                        disabled={!!preselectedParent || projectField?.disabled}
                         valueKey="value"
                         labelKey="label"
                         hasMore={projectField?.hasMore}
@@ -183,13 +211,13 @@ const CreateWorkBreakdownModal = ({
                     <UniversalSearchableDropdown
                         label={workTypeField?.label || 'Work Type'}
                         required
-                        options={workTypeField?.options || []}
+                        options={workTypeOptions}
                         fetchOptions={workTypeField?.fetchOptions}
                         value={formData.work_type}
                         onChange={(e) => handleChange('work_type', e.target.value)}
                         placeholder={workTypeField?.placeholder || 'Select Work Type'}
                         showIcon={false}
-                        disabled={disableWorkType || workTypeField?.disabled}
+                        disabled={disableWorkType || !!preselectedParent || workTypeField?.disabled}
                         valueKey="value"
                         labelKey="label"
                         hasMore={workTypeField?.hasMore}
@@ -200,13 +228,13 @@ const CreateWorkBreakdownModal = ({
                 <Col md={12}>
                     <UniversalSearchableDropdown
                         label={parentField?.label || 'Parent Work Breakdown'}
-                        options={parentField?.options || []}
+                        options={parentOptions}
                         fetchOptions={parentField?.fetchOptions}
                         value={formData.parent}
                         onChange={(e) => handleChange('parent', e.target.value)}
-                        placeholder={parentField?.placeholder || 'Select Parent Work Breakdown'}
+                        placeholder={preselectedParentObj ? 'Select Parent Work Breakdown' : (parentField?.placeholder || 'Select Parent Work Breakdown')}
                         showIcon={false}
-                        disabled={parentField?.disabled}
+                        disabled={!!preselectedParent || parentField?.disabled}
                         valueKey="value"
                         labelKey="label"
                         hasMore={parentField?.hasMore}

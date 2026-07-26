@@ -224,6 +224,8 @@ const WorkBreakdownPage = () => {
         project: '',
         workType: '',
         parent: '',
+        workTypeObj: null,
+        parentObj: null,
     });
 
     const handleCreateClick = () => {
@@ -231,13 +233,20 @@ const WorkBreakdownPage = () => {
             project: activeFilters.project_code || '',
             workType: activeFilters.work_type_id || '',
             parent: '',
+            workTypeObj: null,
+            parentObj: null,
         });
         createModal.show();
     };
 
-    const handleEditClick = (row) => {
-        setEditRecord(row);
-        editModal.show();
+    const handleEditClick = async (row) => {
+        try {
+            const details = await workBreakdownApi.getById(row.id);
+            setEditRecord(details);
+            editModal.show();
+        } catch (err) {
+            showToast(err.message || 'Failed to load details.', 'danger');
+        }
     };
 
     const recordActions = useRecordActions({
@@ -291,13 +300,22 @@ const WorkBreakdownPage = () => {
     const { columns, actions: tableActions } = useWorkBreakdownTableConfig({
         recordActions,
         can,
-        onCreateChild: (row) => {
-            setCreateModalPreselect({
-                project: row.project?.project_code || row.project_code || '',
-                workType: !isNaN(Number(row.work_type)) ? String(row.work_type) : (row.work_type_id || ''),
-                parent: String(row.id),
-            });
-            createModal.show();
+        onCreateChild: async (row) => {
+            try {
+                const details = await workBreakdownApi.getById(row.id);
+                const projectCode = details.project?.project_code || details.project_code || '';
+                const workTypeId = details.work_type?.id || '';
+                setCreateModalPreselect({
+                    project: projectCode,
+                    workType: String(workTypeId),
+                    parent: String(row.id),
+                    workTypeObj: details.work_type,
+                    parentObj: details,
+                });
+                createModal.show();
+            } catch (err) {
+                showToast(err.message || 'Failed to load parent details.', 'danger');
+            }
         },
         onEdit: handleEditClick,
     });
@@ -419,6 +437,8 @@ const WorkBreakdownPage = () => {
                         preselectedProject={createModalPreselect.project}
                         preselectedWorkType={createModalPreselect.workType}
                         preselectedParent={createModalPreselect.parent}
+                        preselectedWorkTypeObj={createModalPreselect.workTypeObj}
+                        preselectedParentObj={createModalPreselect.parentObj}
                         submitting={submitting}
                     />
                 )}
