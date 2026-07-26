@@ -17,22 +17,25 @@ const EditWorkBreakdownModal = ({
     const [formData, setFormData] = useState({
         name: '',
         work_type: '',
+        parent: '',
     });
 
     const companyId = workBreakdown?.work_type?.company?.id || '';
+    const projectCode = workBreakdown?.project?.project_code || workBreakdown?.project_code || '';
 
     useEffect(() => {
         if (show && workBreakdown) {
             setFormData({
                 name: workBreakdown.name || '',
                 work_type: workBreakdown.work_type?.id || '',
+                parent: workBreakdown.parent?.id || workBreakdown.parent_id || '',
             });
         }
     }, [show, workBreakdown]);
 
     const dropdownFields = useMemo(() => ({
         work_type: {
-            dependsOn: 'company',
+            dependsOn: 'project',
             apiKey: 'work_type',
             queryParamKey: 'work_type_id',
             responseKey: 'work_type',
@@ -41,6 +44,17 @@ const EditWorkBreakdownModal = ({
             label: 'Work Type',
             valueKey: 'id',
             labelKey: 'work_type',
+        },
+        parent: {
+            dependsOn: 'work_type',
+            apiKey: 'work_breakdown_hierarchy',
+            queryParamKey: 'parent_id',
+            responseKey: 'work_breakdown_hierarchy',
+            searchParam: 'parent_search',
+            pageParam: 'parent_page',
+            label: 'Parent Work Breakdown',
+            valueKey: 'id',
+            labelKey: (item) => (item.code ? `${item.name} (${item.code})` : item.name || ''),
         },
     }), []);
 
@@ -51,21 +65,36 @@ const EditWorkBreakdownModal = ({
                 value: companyId,
                 queryParamKey: 'company_id',
             },
-            work_type: dropdownFields.work_type,
+            project: {
+                value: projectCode,
+                queryParamKey: 'project_code',
+            },
+            work_type: {
+                ...dropdownFields.work_type,
+                value: formData.work_type,
+            },
+            parent: dropdownFields.parent,
         },
         {
-            autoFetch: show && !!companyId,
+            autoFetch: show && !!companyId && !!projectCode,
             syncToUrl: false,
         }
     );
 
     const workTypeField = fields.find((f) => f.queryParamKey === 'work_type_id');
+    const parentField = fields.find((f) => f.queryParamKey === 'parent_id');
 
     const handleChange = (key, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [key]: value,
-        }));
+        setFormData((prev) => {
+            const updated = {
+                ...prev,
+                [key]: value,
+            };
+            if (key === 'work_type') {
+                updated.parent = '';
+            }
+            return updated;
+        });
     };
 
     const handleSubmit = (e) => {
@@ -77,6 +106,7 @@ const EditWorkBreakdownModal = ({
         onSubmit({
             name: formData.name.trim(),
             work_type: Number(formData.work_type),
+            parent: formData.parent ? Number(formData.parent) : null,
         });
     };
 
@@ -140,6 +170,23 @@ const EditWorkBreakdownModal = ({
                         labelKey="label"
                         hasMore={workTypeField?.hasMore}
                         nextUrl={workTypeField?.nextUrl}
+                    />
+                </Col>
+
+                <Col md={12}>
+                    <UniversalSearchableDropdown
+                        label={parentField?.label || 'Parent Work Breakdown'}
+                        options={parentField?.options || []}
+                        fetchOptions={parentField?.fetchOptions}
+                        value={formData.parent}
+                        onChange={(e) => handleChange('parent', e.target.value)}
+                        placeholder={parentField?.placeholder || 'Select Parent Work Breakdown'}
+                        showIcon={false}
+                        disabled={parentField?.disabled}
+                        valueKey="value"
+                        labelKey="label"
+                        hasMore={parentField?.hasMore}
+                        nextUrl={parentField?.nextUrl}
                     />
                 </Col>
 

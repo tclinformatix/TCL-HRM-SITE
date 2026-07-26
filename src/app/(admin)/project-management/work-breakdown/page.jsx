@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -28,8 +28,19 @@ const WorkBreakdownPage = () => {
 
     // ── Cascading Dropdown Schema ──────────────────────────────────────────────
     const dropdownFields = useMemo(() => ({
-        work_type: {
+        project: {
             dependsOn: 'company',
+            apiKey: 'project',
+            queryParamKey: 'project_code',
+            responseKey: 'projects',
+            searchParam: 'project_search',
+            pageParam: 'project_page',
+            label: 'Project',
+            valueKey: 'project_code',
+            labelKey: (p) => (p.project_name ? `${p.project_name} (${p.project_code})` : p.project_code || ''),
+        },
+        work_type: {
+            dependsOn: 'project',
             apiKey: 'work_type',
             queryParamKey: 'work_type_id',
             responseKey: 'work_type',
@@ -38,6 +49,17 @@ const WorkBreakdownPage = () => {
             label: 'Work Type',
             valueKey: 'id',
             labelKey: 'work_type',
+        },
+        parent: {
+            dependsOn: 'work_type',
+            apiKey: 'work_breakdown_hierarchy',
+            queryParamKey: 'parent_id',
+            responseKey: 'work_breakdown_hierarchy',
+            searchParam: 'parent_search',
+            pageParam: 'parent_page',
+            label: 'Parent Work Breakdown',
+            valueKey: 'id',
+            labelKey: (item) => (item.code ? `${item.name} (${item.code})` : item.name || ''),
         },
     }), []);
 
@@ -61,7 +83,6 @@ const WorkBreakdownPage = () => {
         pageSize,
         activeFilters,
         activeFilterCount,
-        patchUrl,
     } = useDependencyDropdowns(
         workBreakdownApi.getUtils,
         {
@@ -69,7 +90,9 @@ const WorkBreakdownPage = () => {
                 value: company,
                 queryParamKey: 'company_id',
             },
+            project: dropdownFields.project,
             work_type: dropdownFields.work_type,
+            parent: dropdownFields.parent,
         },
         {
             defaultPageSize: 10,
@@ -79,7 +102,6 @@ const WorkBreakdownPage = () => {
     // ── 3. Fetch Paginated Work Breakdowns List ───────────────────────────────
     const {
         dataList: workBreakdowns,
-        pagination,
         loading: tableLoading,
         apiError,
         setApiError,
@@ -89,13 +111,115 @@ const WorkBreakdownPage = () => {
         page: pageNo,
         pageSize: pageSize,
         filters: {
+            project_code: activeFilters.project_code || undefined,
             work_type_id: activeFilters.work_type_id || undefined,
+            parent_id: activeFilters.parent_id || undefined,
             search: activeFilters.search || undefined,
         },
         passAsObject: true,
         autoFetch: !initLoading,
         errorMessage: 'Failed to fetch work breakdowns.',
+        mapData: (res) => (Array.isArray(res) ? res : (res?.results || [])),
     });
+
+    // ── Tree state management for parent-child relationship ───────────────────
+    const [items, setItems] = useState([]);
+    const [expandedIds, setExpandedIds] = useState(new Set());
+    const [loadingIds, setLoadingIds] = useState(new Set());
+
+    useEffect(() => {
+        setItems((workBreakdowns || []).map((wb) => ({ ...wb, level: 0 })));
+        setExpandedIds(new Set());
+        setLoadingIds(new Set());
+    }, [workBreakdowns]);
+
+    const expandNode = async (id, level) => {
+        setLoadingIds((prev) => {
+            const next = new Set(prev);
+            next.add(id);
+            return next;
+        });
+        try {
+            const res = await workBreakdownApi.get({
+                company_id: company,
+                parent_id: id,
+            });
+            const children = Array.isArray(res) ? res : (res?.results || []);
+            const mappedChildren = children.map((c) => ({ ...c, level: level + 1 }));
+
+            setItems((prev) => {
+                const idx = prev.findIndex((item) => item.id === id);
+                if (idx === -1) return prev;
+                const updated = [...prev];
+                updated.splice(idx + 1, 0, ...mappedChildren);
+                return updated;
+            });
+
+            setExpandedIds((prev) => {
+                const next = new Set(prev);
+                next.add(id);
+                return next;
+            });
+        } catch (err) {
+            showToast(err.message || 'Failed to load children.', 'danger');
+        } finally {
+            setLoadingIds((prev) => {
+                const next = new Set(prev);
+                next.delete(id);
+                return next;
+            });
+        }
+    };
+
+    const collapseNode = (id, level) => {
+        setExpandedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+        });
+
+        setItems((prev) => {
+            const idx = prev.findIndex((item) => item.id === id);
+            if (idx === -1) return prev;
+
+            let count = 0;
+            for (let i = idx + 1; i < prev.length; i++) {
+                if (prev[i].level > level) {
+                    count++;
+                } else {
+                    break;
+                }
+            }
+
+            if (count === 0) return prev;
+            const updated = [...prev];
+            updated.splice(idx + 1, count);
+            return updated;
+        });
+    };
+
+    const handleRowClick = async (row, e) => {
+        if (
+            e?.target?.closest('button') ||
+            e?.target?.closest('a') ||
+            e?.target?.closest('.btn') ||
+            e?.target?.closest('.RichActionDropdown') ||
+            e?.target?.closest('.copy-btn')
+        ) {
+            return;
+        }
+
+        if (!row.has_children) {
+            recordActions.handleView(row);
+            return;
+        }
+
+        if (expandedIds.has(row.id)) {
+            collapseNode(row.id, row.level);
+        } else {
+            await expandNode(row.id, row.level);
+        }
+    };
 
     // ── Modals & Row Actions Setup ────────────────────────────────────────────
     const createModal = useModal();
@@ -138,6 +262,8 @@ const WorkBreakdownPage = () => {
         onView: recordActions.handleView,
         onHistory: recordActions.recordHistoryModal.show,
         onDelete: recordActions.deleteConfirmModal.show,
+        expandedIds,
+        loadingIds,
     });
 
     return (
@@ -171,23 +297,17 @@ const WorkBreakdownPage = () => {
                         />
 
                         <SmartTableSection
-                            data={workBreakdowns}
+                            data={items}
                             columns={columns}
                             actions={actions}
                             can={can}
                             searchPlaceholder="Search by name, code, worktype..."
-                            pagination={pagination}
+                            pagination={null}
                             tableLoading={tableLoading}
                             searchText={searchText}
                             onSearchChange={setSearchText}
-                            pageSize={pageSize}
-                            onPageSizeChange={(size) => patchUrl({
-                                page_size: String(size),
-                                page: '1',
-                            })}
-                            onPageChange={(p) => patchUrl({ page: String(p) })}
                             company={company}
-                            onRowClick={recordActions.handleView}
+                            onRowClick={handleRowClick}
                             emptyText="No work breakdowns found for this company. Create the first one."
                             selectCompanyText="Select a company to load work breakdowns."
                         />
@@ -195,15 +315,18 @@ const WorkBreakdownPage = () => {
                 </Row>
 
                 {/* Modals */}
-                <CreateWorkBreakdownModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreateWorkBreakdown}
-                    companies={companies}
-                    preselectedCompany={company}
-                    preselectedWorkType={activeFilters.work_type_id || ''}
-                    submitting={submitting}
-                />
+                {createModal.open && (
+                    <CreateWorkBreakdownModal
+                        show={createModal.open}
+                        onHide={createModal.hide}
+                        onSubmit={handleCreateWorkBreakdown}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedProject={activeFilters.project_code || ''}
+                        preselectedWorkType={activeFilters.work_type_id || ''}
+                        submitting={submitting}
+                    />
+                )}
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
