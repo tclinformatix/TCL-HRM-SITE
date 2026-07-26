@@ -146,13 +146,15 @@ const WorkBreakdownDetailsPage = () => {
                 </Col>
             </Row>
 
-            <EditWorkBreakdownModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdateWorkBreakdown}
-                workBreakdown={details}
-                submitting={submitting}
-            />
+            {editModal.open && (
+                <EditWorkBreakdownModal
+                    show={editModal.open}
+                    onHide={editModal.hide}
+                    onSubmit={handleUpdateWorkBreakdown}
+                    workBreakdown={details}
+                    submitting={submitting}
+                />
+            )}
         </PageAccessGuard>
     );
 };

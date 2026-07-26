@@ -315,16 +315,18 @@ const WorkBreakdownPage = () => {
                 </Row>
 
                 {/* Modals */}
-                <CreateWorkBreakdownModal
-                    show={createModal.open}
-                    onHide={createModal.hide}
-                    onSubmit={handleCreateWorkBreakdown}
-                    companies={companies}
-                    preselectedCompany={company}
-                    preselectedProject={activeFilters.project_code || ''}
-                    preselectedWorkType={activeFilters.work_type_id || ''}
-                    submitting={submitting}
-                />
+                {createModal.open && (
+                    <CreateWorkBreakdownModal
+                        show={createModal.open}
+                        onHide={createModal.hide}
+                        onSubmit={handleCreateWorkBreakdown}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedProject={activeFilters.project_code || ''}
+                        preselectedWorkType={activeFilters.work_type_id || ''}
+                        submitting={submitting}
+                    />
+                )}
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
