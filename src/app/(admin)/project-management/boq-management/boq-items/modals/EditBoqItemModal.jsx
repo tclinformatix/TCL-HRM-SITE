@@ -521,6 +521,7 @@ const EditBoqItemModal = ({
                         {canCreateUnit ? (
                             <CreatableSearchSelect
                                 options={uomField?.options || []}
+                                fetchOptions={uomField?.fetchOptions}
                                 value={formData.unit}
                                 onChange={e => {
                                     set('unit', e.target.value);
@@ -532,6 +533,10 @@ const EditBoqItemModal = ({
                                 placeholder="Select Unit"
                                 disabled={mainFormDisabled || uomField?.disabled}
                                 isInvalid={!!validationErrors.unit}
+                                valueKey="value"
+                                labelKey="label"
+                                hasMore={uomField?.hasMore}
+                                nextUrl={uomField?.nextUrl}
                             />
                         ) : (
                             <UniversalSearchableDropdown
