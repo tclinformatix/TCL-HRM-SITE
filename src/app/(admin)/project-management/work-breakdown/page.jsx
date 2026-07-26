@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, useEffect } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import { Col, Row, Card, CardBody, CardHeader, Badge, InputGroup, Form, Spinner } from 'react-bootstrap';
 import { useRouter } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -15,9 +15,12 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { workBreakdownApi } from './utils/workBreakdownApi';
 import WorkBreakdownFilters from './components/WorkBreakdownFilters';
 import CreateWorkBreakdownModal from './modals/CreateWorkBreakdownModal';
-import SmartTableSection from '@/components/table/SmartTableSection';
-import { useWorkBreakdownTableConfig } from './hooks/useWorkBreakdownTableConfig';
+import EditWorkBreakdownModal from './modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import Button from '@/components/ui/AppButton';
+import TreeTableView from '@/components/table/TreeTableView';
+import { useWorkBreakdownTableConfig } from './hooks/useWorkBreakdownTableConfig';
 
 const WorkBreakdownPage = () => {
     const FEATURE_NAME = 'work-breakdown';
@@ -214,7 +217,28 @@ const WorkBreakdownPage = () => {
 
     // ── Modals & Row Actions Setup ────────────────────────────────────────────
     const createModal = useModal();
+    const editModal = useModal();
     const [submitting, setSubmitting] = useState(false);
+    const [editRecord, setEditRecord] = useState(null);
+    const [createModalPreselect, setCreateModalPreselect] = useState({
+        project: '',
+        workType: '',
+        parent: '',
+    });
+
+    const handleCreateClick = () => {
+        setCreateModalPreselect({
+            project: activeFilters.project_code || '',
+            workType: activeFilters.work_type_id || '',
+            parent: '',
+        });
+        createModal.show();
+    };
+
+    const handleEditClick = (row) => {
+        setEditRecord(row);
+        editModal.show();
+    };
 
     const recordActions = useRecordActions({
         modelName: 'Work Breakdown',
@@ -248,20 +272,34 @@ const WorkBreakdownPage = () => {
         }
     };
 
-    // ── Table Config ──────────────────────────────────────────────────────────
-    const { columns, actions } = useWorkBreakdownTableConfig({
-        onView: recordActions.handleView,
-        onHistory: recordActions.recordHistoryModal.show,
-        onDelete: recordActions.deleteConfirmModal.show,
-        expandedIds,
-        loadingIds,
-        onToggleExpand: async (row) => {
-            if (expandedIds.has(row.id)) {
-                collapseNode(row.id, row.level);
-            } else {
-                await expandNode(row.id, row.level);
-            }
+    // Edit Form Submission
+    const handleEditWorkBreakdown = async (payload) => {
+        setSubmitting(true);
+        try {
+            await workBreakdownApi.update(editRecord.id, payload);
+            showToast('Work Breakdown updated successfully.', 'success');
+            editModal.hide();
+            fetchWorkBreakdowns(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            showToast(err.message || 'Failed to update work breakdown.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    // Load columns and actions from hook
+    const { columns, actions: tableActions } = useWorkBreakdownTableConfig({
+        recordActions,
+        can,
+        onCreateChild: (row) => {
+            setCreateModalPreselect({
+                project: row.project?.project_code || row.project_code || '',
+                workType: !isNaN(Number(row.work_type)) ? String(row.work_type) : (row.work_type_id || ''),
+                parent: String(row.id),
+            });
+            createModal.show();
         },
+        onEdit: handleEditClick,
     });
 
     return (
@@ -289,26 +327,84 @@ const WorkBreakdownPage = () => {
                             appliedFilters={appliedFilters}
                             canCreate={can.create}
                             canAuditViewModel={can.auditViewModel}
-                            onCreateClick={createModal.show}
+                            onCreateClick={handleCreateClick}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
                         />
 
-                        <SmartTableSection
-                            data={items}
-                            columns={columns}
-                            actions={actions}
-                            can={can}
-                            searchPlaceholder="Search by name, code, worktype..."
-                            pagination={null}
-                            tableLoading={tableLoading}
-                            searchText={searchText}
-                            onSearchChange={setSearchText}
-                            company={company}
-                            onRowClick={handleRowClick}
-                            emptyText="No work breakdowns found for this company. Create the first one."
-                            selectCompanyText="Select a company to load work breakdowns."
-                        />
+                        {/* Custom Chart of Accounts style Tree Table */}
+                        <Card className="border shadow-sm mb-3">
+                            <CardHeader className="py-2 border-bottom bg-transparent">
+                                <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <span className="fw-medium d-flex align-items-center gap-2">
+                                        <IconifyIcon icon="solar:folder-open-broken" className="fs-16 text-primary" />
+                                        Work Breakdown List
+                                        {company && items.length > 0 && (
+                                            <Badge bg="soft-primary" text="primary" className="px-2 py-1">
+                                                {items.length} records
+                                            </Badge>
+                                        )}
+                                    </span>
+
+                                    <div style={{ maxWidth: 320, width: '100%' }}>
+                                        <InputGroup size="sm">
+                                            <InputGroup.Text className="bg-light border-end-0">
+                                                <IconifyIcon icon="solar:magnifer-broken" className="text-muted" />
+                                            </InputGroup.Text>
+                                            <Form.Control
+                                                className="border-start-0 bg-light"
+                                                placeholder="Search by name, code, worktype..."
+                                                value={searchText}
+                                                onChange={(e) => setSearchText(e.target.value)}
+                                            />
+                                            {searchText && (
+                                                <Button variant="outline-secondary" onClick={() => setSearchText('')} style={{ padding: '0.25rem 0.5rem' }}>
+                                                    <IconifyIcon icon="solar:close-circle-broken" />
+                                                </Button>
+                                            )}
+                                        </InputGroup>
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardBody className="p-0">
+                                {!company ? (
+                                    <div className="text-center py-5 text-muted">
+                                        <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
+                                        <h5>No Company Selected</h5>
+                                        <p>Select a company to load work breakdowns.</p>
+                                    </div>
+                                ) : tableLoading ? (
+                                    <div className="text-center py-5">
+                                        <Spinner animation="border" role="status">
+                                            <span className="visually-hidden">Loading...</span>
+                                        </Spinner>
+                                        <p className="mt-2 text-muted">Loading work breakdowns...</p>
+                                    </div>
+                                ) : items.length > 0 ? (
+                                    <TreeTableView
+                                        data={items}
+                                        columns={columns}
+                                        actions={tableActions}
+                                        expandedIds={expandedIds}
+                                        loadingIds={loadingIds}
+                                        onToggleExpand={(row) => {
+                                            if (expandedIds.has(row.id)) {
+                                                collapseNode(row.id, row.level);
+                                            } else {
+                                                expandNode(row.id, row.level);
+                                            }
+                                        }}
+                                        onRowClick={handleRowClick}
+                                    />
+                                ) : (
+                                    <div className="text-center py-5 text-muted">
+                                        <IconifyIcon icon="solar:folder-open-broken" className="fs-48 mb-3" />
+                                        <h5>No Work Breakdowns Found</h5>
+                                        <p>Create the first one to get started.</p>
+                                    </div>
+                                )}
+                            </CardBody>
+                        </Card>
                     </Col>
                 </Row>
 
@@ -320,8 +416,19 @@ const WorkBreakdownPage = () => {
                         onSubmit={handleCreateWorkBreakdown}
                         companies={companies}
                         preselectedCompany={company}
-                        preselectedProject={activeFilters.project_code || ''}
-                        preselectedWorkType={activeFilters.work_type_id || ''}
+                        preselectedProject={createModalPreselect.project}
+                        preselectedWorkType={createModalPreselect.workType}
+                        preselectedParent={createModalPreselect.parent}
+                        submitting={submitting}
+                    />
+                )}
+
+                {editModal.open && editRecord && (
+                    <EditWorkBreakdownModal
+                        show={editModal.open}
+                        onHide={editModal.hide}
+                        onSubmit={handleEditWorkBreakdown}
+                        workBreakdown={editRecord}
                         submitting={submitting}
                     />
                 )}

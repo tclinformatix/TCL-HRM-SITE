@@ -16,6 +16,7 @@ const CreateWorkBreakdownModal = ({
     preselectedCompany = '',
     preselectedProject = '',
     preselectedWorkType = '',
+    preselectedParent = '',
     disableWorkType = false,
     submitting = false,
 }) => {
@@ -33,11 +34,11 @@ const CreateWorkBreakdownModal = ({
                 company: preselectedCompany || '',
                 project: preselectedProject || '',
                 work_type: preselectedWorkType || '',
-                parent: '',
+                parent: preselectedParent || '',
                 name: '',
             });
         }
-    }, [show, preselectedCompany, preselectedProject, preselectedWorkType]);
+    }, [show, preselectedCompany, preselectedProject, preselectedWorkType, preselectedParent]);
 
     const dropdownFields = useMemo(() => ({
         project: {
