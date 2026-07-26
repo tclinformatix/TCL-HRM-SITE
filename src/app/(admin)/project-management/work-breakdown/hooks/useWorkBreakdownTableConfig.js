@@ -1,116 +1,142 @@
 import { useMemo } from 'react';
 import { truncateText } from '@/utils/text';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory, expandedIds, loadingIds, onToggleExpand }) => {
-    const columns = useMemo(
-        () => [
-            {
-                key: 'code',
-                label: 'Code',
-                copyable: true,
-                render: (val) => (
-                    <span className="text-secondary text-wrap d-block fw-normal font-monospace fs-14" style={{ minWidth: 120 }}>
-                        {val ?? '—'}
+/**
+ * Reusable hook to construct column and action definitions for Work Breakdown tables.
+ * Fully compatible with both TreeTableView and standard SmartTableSection (via backward compatibility params).
+ */
+export const useWorkBreakdownTableConfig = ({
+    recordActions,
+    can = {},
+    onCreateChild,
+    onEdit,
+    // Backward compatibility for work-type details page
+    onView,
+    onDelete,
+    onHistory,
+}) => {
+    const columns = useMemo(() => [
+        {
+            key: 'name',
+            label: 'Work Breakdown',
+            width: '35%',
+            render: (value) => (
+                <span className="fw-semibold text-primary text-hover-underline">
+                    {truncateText(value, 40)}
+                </span>
+            ),
+        },
+        {
+            key: 'code',
+            label: 'Code',
+            width: '15%',
+            render: (value, row) => (
+                <span
+                    className="text-primary text-hover-underline fw-semibold fs-14"
+                    style={{ cursor: 'pointer' }}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (recordActions?.handleView) {
+                            recordActions.handleView(row);
+                        } else {
+                            onView?.(row);
+                        }
+                    }}
+                >
+                    {value || '—'}
+                </span>
+            ),
+        },
+        {
+            key: 'work_type_name',
+            label: 'Work Type',
+            width: '18%',
+            render: (value, row) => (
+                <span className="text-muted fw-medium fs-13">
+                    {truncateText(row.work_type_name || row.work_type || '—', 30)}
+                </span>
+            ),
+        },
+        {
+            key: 'project',
+            label: 'Project',
+            width: '20%',
+            render: (value, row) => (
+                <div className="d-flex flex-column">
+                    <span className="fw-semibold text-dark fs-13">
+                        {truncateText(row.project?.project_name || row.project_name || '—', 35)}
                     </span>
-                ),
-            },
-            {
-                key: 'name',
-                label: 'Work Breakdown',
-                underlineOnHover: true,
-                render: (val, row) => {
-                    const level = row.level || 0;
-                    const hasChildren = !!row.has_children;
-                    const isExpanded = expandedIds?.has(row.id);
-                    const isLoading = loadingIds?.has(row.id);
+                    {(row.project?.project_code || row.project_code) && (
+                        <small className="text-muted font-monospace fs-12">
+                            {row.project?.project_code || row.project_code}
+                        </small>
+                    )}
+                </div>
+            ),
+        },
+    ], [recordActions, onView]);
 
-                    return (
-                        <div className="d-flex align-items-center" style={{ paddingLeft: `${level * 20}px` }}>
-                            {hasChildren ? (
-                                <span
-                                    className="me-2 text-primary d-inline-flex align-items-center justify-content-center"
-                                    style={{ cursor: 'pointer', width: 20 }}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onToggleExpand?.(row);
-                                    }}
-                                >
-                                    {isLoading ? (
-                                        <span className="spinner-border spinner-border-sm text-primary" role="status" style={{ width: 14, height: 14 }} />
-                                    ) : (
-                                        <IconifyIcon
-                                            icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                            className="fs-16 align-middle"
-                                        />
-                                    )}
-                                </span>
-                            ) : (
-                                <span className="me-2 text-muted text-center d-inline-block" style={{ width: 20 }}>
-                                    •
-                                </span>
-                            )}
-                            <span className="fw-semibold text-dark">
-                                {truncateText(val, 40)}
-                            </span>
-                        </div>
-                    );
-                },
+    const actions = useMemo(() => [
+        {
+            key: 'create_child',
+            title: 'Create Child Breakdown',
+            icon: 'solar:add-folder-bold',
+            variant: 'soft-success',
+            visible: () => !!can.create,
+            onClick: onCreateChild,
+        },
+        {
+            key: 'view',
+            title: 'View Details',
+            onClick: (row) => {
+                if (recordActions?.handleView) {
+                    recordActions.handleView(row);
+                } else {
+                    onView?.(row);
+                }
             },
-            {
-                key: 'work_type_name',
-                label: 'Work Type',
-                render: (val, row) => {
-                    const displayName = row?.work_type_name || row?.work_type || '—';
-                    return (
-                        <span className="text-muted fw-medium">
-                            {truncateText(displayName, 30)}
-                        </span>
-                    );
-                },
+        },
+        {
+            key: 'edit',
+            title: 'Edit Work Breakdown',
+            visible: () => !!can.update,
+            onClick: onEdit,
+        },
+        {
+            key: 'delete',
+            title: 'Delete Work Breakdown',
+            visible: (row) => {
+                const deleteAllowed = can.delete !== undefined ? can.delete : true;
+                return deleteAllowed && !row.has_children;
             },
-            {
-                key: 'project',
-                label: 'Project',
-                render: (val, row) => {
-                    const projectName = row?.project?.project_name || row?.project_name || '—';
-                    const projectCode = row?.project?.project_code || row?.project_code || '';
-
-                    return (
-                        <div className="d-flex flex-column">
-                            <span className="fw-semibold text-dark fs-13">
-                                {truncateText(projectName, 35)}
-                            </span>
-                            {projectCode && (
-                                <small className="text-muted font-monospace fs-12">
-                                    {projectCode}
-                                </small>
-                            )}
-                        </div>
-                    );
-                },
+            onClick: (row) => {
+                if (recordActions?.deleteConfirmModal?.show) {
+                    recordActions.deleteConfirmModal.show(row);
+                } else {
+                    onDelete?.(row);
+                }
             },
-        ],
-        []
-    );
-
-    const actions = useMemo(
-        () => [
-            {
-                key: 'view',
-                onClick: onView,
+        },
+        {
+            key: 'history',
+            title: 'View Edit History',
+            icon: 'solar:history-broken',
+            variant: 'soft-secondary',
+            visible: () => {
+                const historyAllowed = (can.auditView !== undefined || can.auditViewModel !== undefined)
+                    ? (can.auditView || can.auditViewModel)
+                    : true;
+                return historyAllowed;
             },
-            {
-                key: 'delete',
-                onClick: onDelete,
+            onClick: (row) => {
+                if (recordActions?.recordHistoryModal?.show) {
+                    recordActions.recordHistoryModal.show(row);
+                } else {
+                    onHistory?.(row);
+                }
             },
-            {
-                key: 'history',
-                onClick: onHistory,
-            },
-        ],
-        [onView, onDelete, onHistory]
-    );
+        },
+    ], [can, recordActions, onCreateChild, onEdit, onView, onDelete, onHistory]);
 
     return {
         columns,

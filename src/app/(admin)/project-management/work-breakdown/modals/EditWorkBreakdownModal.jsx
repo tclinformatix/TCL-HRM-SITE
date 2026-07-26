@@ -15,25 +15,42 @@ const EditWorkBreakdownModal = ({
     submitting = false,
 }) => {
     const [formData, setFormData] = useState({
-        name: '',
+        company: '',
+        project: '',
         work_type: '',
         parent: '',
+        name: '',
     });
 
-    const companyId = workBreakdown?.work_type?.company?.id || '';
-    const projectCode = workBreakdown?.project?.project_code || workBreakdown?.project_code || '';
+    const [drillDownParent, setDrillDownParent] = useState('');
+    const [drillDownParentObj, setDrillDownParentObj] = useState(null);
 
     useEffect(() => {
         if (show && workBreakdown) {
             setFormData({
-                name: workBreakdown.name || '',
+                company: workBreakdown.work_type?.company?.id || '',
+                project: workBreakdown.project?.project_code || workBreakdown.project_code || '',
                 work_type: workBreakdown.work_type?.id || '',
                 parent: workBreakdown.parent?.id || workBreakdown.parent_id || '',
+                name: workBreakdown.name || '',
             });
+            setDrillDownParent(workBreakdown.parent?.id || workBreakdown.parent_id || '');
+            setDrillDownParentObj(workBreakdown.parent || null);
         }
     }, [show, workBreakdown]);
 
     const dropdownFields = useMemo(() => ({
+        project: {
+            dependsOn: 'company',
+            apiKey: 'project',
+            queryParamKey: 'project_code',
+            responseKey: 'projects',
+            searchParam: 'project_search',
+            pageParam: 'project_page',
+            label: 'Project',
+            valueKey: 'project_code',
+            labelKey: (p) => (p.project_name ? `${p.project_name} (${p.project_code})` : p.project_code || ''),
+        },
         work_type: {
             dependsOn: 'project',
             apiKey: 'work_type',
@@ -47,6 +64,7 @@ const EditWorkBreakdownModal = ({
         },
         parent: {
             dependsOn: 'work_type',
+            optionalDependsOn: 'drillDownParent',
             apiKey: 'work_breakdown_hierarchy',
             queryParamKey: 'parent_id',
             responseKey: 'work_breakdown',
@@ -62,25 +80,30 @@ const EditWorkBreakdownModal = ({
         workBreakdownApi.getUtils,
         {
             company: {
-                value: companyId,
+                value: formData.company,
                 queryParamKey: 'company_id',
             },
             project: {
-                value: projectCode,
-                queryParamKey: 'project_code',
+                ...dropdownFields.project,
+                value: formData.project,
             },
             work_type: {
                 ...dropdownFields.work_type,
                 value: formData.work_type,
             },
             parent: dropdownFields.parent,
+            drillDownParent: {
+                value: drillDownParent,
+                queryParamKey: 'parent_id',
+            },
         },
         {
-            autoFetch: show && !!companyId && !!projectCode,
+            autoFetch: show && !!formData.company,
             syncToUrl: false,
         }
     );
 
+    const projectField = fields.find((f) => f.queryParamKey === 'project_code');
     const workTypeField = fields.find((f) => f.queryParamKey === 'work_type_id');
     const parentField = fields.find((f) => f.queryParamKey === 'parent_id');
 
@@ -90,11 +113,58 @@ const EditWorkBreakdownModal = ({
                 ...prev,
                 [key]: value,
             };
-            if (key === 'work_type') {
+            if (key === 'company') {
+                updated.project = '';
+                updated.work_type = '';
                 updated.parent = '';
+            } else if (key === 'project') {
+                updated.work_type = '';
+                updated.parent = '';
+            } else if (key === 'work_type') {
+                updated.parent = '';
+                setDrillDownParent('');
+                setDrillDownParentObj(null);
             }
             return updated;
         });
+    };
+
+    const handleParentChange = async (parentId) => {
+        handleChange('parent', parentId);
+        setDrillDownParent(parentId);
+        if (parentId) {
+            try {
+                const details = await workBreakdownApi.getById(parentId);
+                setDrillDownParentObj(details);
+            } catch (err) {
+                setDrillDownParentObj(null);
+            }
+        } else {
+            setDrillDownParentObj(null);
+        }
+    };
+
+    const handleGoUpParent = async () => {
+        if (!drillDownParent) return;
+        try {
+            const details = await workBreakdownApi.getById(drillDownParent);
+            const parentParentId = details.parent?.id || '';
+            const parentParentObj = details.parent || null;
+
+            handleChange('parent', parentParentId ? String(parentParentId) : '');
+            setDrillDownParent(parentParentId ? String(parentParentId) : '');
+            setDrillDownParentObj(parentParentObj);
+        } catch (err) {
+            handleChange('parent', '');
+            setDrillDownParent('');
+            setDrillDownParentObj(null);
+        }
+    };
+
+    const handleResetParent = () => {
+        handleChange('parent', '');
+        setDrillDownParent('');
+        setDrillDownParentObj(null);
     };
 
     const handleSubmit = (e) => {
@@ -110,10 +180,36 @@ const EditWorkBreakdownModal = ({
         });
     };
 
+    // Inject preselected work type if not present in options
+    const workTypeOptions = useMemo(() => {
+        const opts = [...(workTypeField?.options || [])];
+        const preselectedWorkTypeObj = workBreakdown?.work_type;
+        if (preselectedWorkTypeObj && !opts.some((o) => o.value === String(preselectedWorkTypeObj.id))) {
+            opts.push({
+                value: String(preselectedWorkTypeObj.id),
+                label: preselectedWorkTypeObj.work_type || preselectedWorkTypeObj.name || '',
+            });
+        }
+        return opts;
+    }, [workTypeField?.options, workBreakdown?.work_type]);
+
+    // Inject preselected parent or current drilldown parent if not present in options
+    const parentOptions = useMemo(() => {
+        const opts = [...(parentField?.options || [])];
+        const preselectedParentObj = workBreakdown?.parent;
+        const targetObj = drillDownParentObj || preselectedParentObj;
+        if (targetObj && !opts.some((o) => o.value === String(targetObj.id))) {
+            opts.push({
+                value: String(targetObj.id),
+                label: targetObj.code
+                    ? `${targetObj.name} (${targetObj.code})`
+                    : targetObj.name || '',
+            });
+        }
+        return opts;
+    }, [parentField?.options, workBreakdown?.parent, drillDownParentObj]);
+
     const companyName = workBreakdown?.work_type?.company?.company_name || '';
-    const projectName = workBreakdown?.project?.project_name
-        ? `${workBreakdown.project.project_name} (${workBreakdown.project.project_code || ''})`
-        : workBreakdown?.project_name || '';
 
     return (
         <AppModal
@@ -141,25 +237,29 @@ const EditWorkBreakdownModal = ({
                     </Col>
                 )}
 
-                {projectName && (
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Project</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={projectName}
-                                disabled
-                                className="bg-light"
-                            />
-                        </Form.Group>
-                    </Col>
-                )}
+                <Col md={12}>
+                    <UniversalSearchableDropdown
+                        label={projectField?.label || 'Project'}
+                        required
+                        options={projectField?.options || []}
+                        fetchOptions={projectField?.fetchOptions}
+                        value={formData.project}
+                        onChange={(e) => handleChange('project', e.target.value)}
+                        placeholder={projectField?.placeholder || 'Select Project'}
+                        showIcon={false}
+                        disabled={projectField?.disabled}
+                        valueKey="value"
+                        labelKey="label"
+                        hasMore={projectField?.hasMore}
+                        nextUrl={projectField?.nextUrl}
+                    />
+                </Col>
 
                 <Col md={12}>
                     <UniversalSearchableDropdown
                         label={workTypeField?.label || 'Work Type'}
                         required
-                        options={workTypeField?.options || []}
+                        options={workTypeOptions}
                         fetchOptions={workTypeField?.fetchOptions}
                         value={formData.work_type}
                         onChange={(e) => handleChange('work_type', e.target.value)}
@@ -176,11 +276,11 @@ const EditWorkBreakdownModal = ({
                 <Col md={12}>
                     <UniversalSearchableDropdown
                         label={parentField?.label || 'Parent Work Breakdown'}
-                        options={parentField?.options || []}
+                        options={parentOptions}
                         fetchOptions={parentField?.fetchOptions}
                         value={formData.parent}
-                        onChange={(e) => handleChange('parent', e.target.value)}
-                        placeholder={parentField?.placeholder || 'Select Parent Work Breakdown'}
+                        onChange={(e) => handleParentChange(e.target.value)}
+                        placeholder={workBreakdown?.parent ? 'Select Parent Work Breakdown' : (parentField?.placeholder || 'Select Parent Work Breakdown')}
                         showIcon={false}
                         disabled={parentField?.disabled}
                         valueKey="value"
@@ -188,6 +288,29 @@ const EditWorkBreakdownModal = ({
                         hasMore={parentField?.hasMore}
                         nextUrl={parentField?.nextUrl}
                     />
+                    {drillDownParentObj && (
+                        <div className="d-flex align-items-center justify-content-between mt-1 px-1">
+                            <span className="text-muted fs-12">
+                                Selected: <strong className="text-primary">{drillDownParentObj.name}</strong>
+                            </span>
+                            <div className="d-flex gap-2">
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none fs-12 fw-medium"
+                                    onClick={handleGoUpParent}
+                                >
+                                    ← Go Up
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none text-danger fs-12 fw-medium"
+                                    onClick={handleResetParent}
+                                >
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </Col>
 
                 <Col md={12}>
