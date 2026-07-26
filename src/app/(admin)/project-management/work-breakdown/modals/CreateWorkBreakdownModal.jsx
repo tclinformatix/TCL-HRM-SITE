@@ -30,6 +30,9 @@ const CreateWorkBreakdownModal = ({
         name: '',
     });
 
+    const [drillDownParent, setDrillDownParent] = useState('');
+    const [drillDownParentObj, setDrillDownParentObj] = useState(null);
+
     useEffect(() => {
         if (show) {
             setFormData({
@@ -39,8 +42,10 @@ const CreateWorkBreakdownModal = ({
                 parent: preselectedParent || '',
                 name: '',
             });
+            setDrillDownParent(preselectedParent || '');
+            setDrillDownParentObj(preselectedParentObj || null);
         }
-    }, [show, preselectedCompany, preselectedProject, preselectedWorkType, preselectedParent]);
+    }, [show, preselectedCompany, preselectedProject, preselectedWorkType, preselectedParent, preselectedParentObj]);
 
     const dropdownFields = useMemo(() => ({
         project: {
@@ -67,6 +72,7 @@ const CreateWorkBreakdownModal = ({
         },
         parent: {
             dependsOn: 'work_type',
+            optionalDependsOn: 'drillDownParent',
             apiKey: 'work_breakdown_hierarchy',
             queryParamKey: 'parent_id',
             responseKey: 'work_breakdown',
@@ -94,6 +100,10 @@ const CreateWorkBreakdownModal = ({
                 value: formData.work_type,
             },
             parent: dropdownFields.parent,
+            drillDownParent: {
+                value: drillDownParent,
+                queryParamKey: 'parent_id',
+            },
         },
         {
             autoFetch: show && !!formData.company,
@@ -120,9 +130,49 @@ const CreateWorkBreakdownModal = ({
                 updated.parent = '';
             } else if (key === 'work_type') {
                 updated.parent = '';
+                setDrillDownParent('');
+                setDrillDownParentObj(null);
             }
             return updated;
         });
+    };
+
+    const handleParentChange = async (parentId) => {
+        handleChange('parent', parentId);
+        setDrillDownParent(parentId);
+        if (parentId) {
+            try {
+                const details = await workBreakdownApi.getById(parentId);
+                setDrillDownParentObj(details);
+            } catch (err) {
+                setDrillDownParentObj(null);
+            }
+        } else {
+            setDrillDownParentObj(null);
+        }
+    };
+
+    const handleGoUpParent = async () => {
+        if (!drillDownParent) return;
+        try {
+            const details = await workBreakdownApi.getById(drillDownParent);
+            const parentParentId = details.parent?.id || '';
+            const parentParentObj = details.parent || null;
+
+            handleChange('parent', parentParentId ? String(parentParentId) : '');
+            setDrillDownParent(parentParentId ? String(parentParentId) : '');
+            setDrillDownParentObj(parentParentObj);
+        } catch (err) {
+            handleChange('parent', '');
+            setDrillDownParent('');
+            setDrillDownParentObj(null);
+        }
+    };
+
+    const handleResetParent = () => {
+        handleChange('parent', '');
+        setDrillDownParent('');
+        setDrillDownParentObj(null);
     };
 
     const handleSubmit = (e) => {
@@ -150,19 +200,20 @@ const CreateWorkBreakdownModal = ({
         return opts;
     }, [workTypeField?.options, preselectedWorkTypeObj]);
 
-    // Inject preselected parent if not present in options
+    // Inject preselected parent or current drilldown parent if not present in options
     const parentOptions = useMemo(() => {
         const opts = [...(parentField?.options || [])];
-        if (preselectedParentObj && !opts.some((o) => o.value === String(preselectedParentObj.id))) {
+        const targetObj = drillDownParentObj || preselectedParentObj;
+        if (targetObj && !opts.some((o) => o.value === String(targetObj.id))) {
             opts.push({
-                value: String(preselectedParentObj.id),
-                label: preselectedParentObj.code
-                    ? `${preselectedParentObj.name} (${preselectedParentObj.code})`
-                    : preselectedParentObj.name || '',
+                value: String(targetObj.id),
+                label: targetObj.code
+                    ? `${targetObj.name} (${targetObj.code})`
+                    : targetObj.name || '',
             });
         }
         return opts;
-    }, [parentField?.options, preselectedParentObj]);
+    }, [parentField?.options, preselectedParentObj, drillDownParentObj]);
 
     return (
         <AppModal
@@ -231,7 +282,7 @@ const CreateWorkBreakdownModal = ({
                         options={parentOptions}
                         fetchOptions={parentField?.fetchOptions}
                         value={formData.parent}
-                        onChange={(e) => handleChange('parent', e.target.value)}
+                        onChange={(e) => handleParentChange(e.target.value)}
                         placeholder={preselectedParentObj ? 'Select Parent Work Breakdown' : (parentField?.placeholder || 'Select Parent Work Breakdown')}
                         showIcon={false}
                         disabled={!!preselectedParent || parentField?.disabled}
@@ -240,6 +291,29 @@ const CreateWorkBreakdownModal = ({
                         hasMore={parentField?.hasMore}
                         nextUrl={parentField?.nextUrl}
                     />
+                    {!preselectedParent && drillDownParentObj && (
+                        <div className="d-flex align-items-center justify-content-between mt-1 px-1">
+                            <span className="text-muted fs-12">
+                                Selected: <strong className="text-primary">{drillDownParentObj.name}</strong>
+                            </span>
+                            <div className="d-flex gap-2">
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none fs-12 fw-medium"
+                                    onClick={handleGoUpParent}
+                                >
+                                    ← Go Up
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-link p-0 text-decoration-none text-danger fs-12 fw-medium"
+                                    onClick={handleResetParent}
+                                >
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </Col>
 
                 <Col md={12}>
