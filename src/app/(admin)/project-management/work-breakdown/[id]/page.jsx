@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -12,6 +12,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { workBreakdownApi } from '../utils/workBreakdownApi';
 import EditWorkBreakdownModal from '../modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const WorkBreakdownDetailsPage = () => {
     const params = useParams();
@@ -46,6 +47,23 @@ const WorkBreakdownDetailsPage = () => {
     useEffect(() => {
         loadDetails();
     }, [loadDetails]);
+
+    const buildHierarchyPath = (node) => {
+        if (!node) return [];
+        const path = [];
+        let current = node;
+        while (current && current.id) {
+            path.unshift({
+                id: current.id,
+                name: current.name,
+                code: current.code,
+            });
+            current = current.parent;
+        }
+        return path;
+    };
+
+    const hierarchyPath = useMemo(() => buildHierarchyPath(details?.hierarchy_tree), [details?.hierarchy_tree]);
 
     const handleBack = () => {
         const defaultCompany = details?.work_type?.company?.id || searchParams.get('company') || '';
@@ -141,6 +159,72 @@ const WorkBreakdownDetailsPage = () => {
                                     <span className="text-dark fw-semibold fs-13 font-monospace">{details?.work_type?.company?.reference_id || '—'}</span>
                                 </Col>
                             </Row>
+                        </CardBody>
+                    </Card>
+                </Col>
+
+                <Col xl={12}>
+                    <Card className="h-100">
+                        <CardHeader className="py-2 border-bottom">
+                            <h6 className="mb-0">Work Breakdown Hierarchy</h6>
+                        </CardHeader>
+                        <CardBody className="p-3">
+                            {hierarchyPath.length > 0 ? (
+                                <div className="position-relative">
+                                    {hierarchyPath.map((item, index) => {
+                                        const isLast = index === hierarchyPath.length - 1;
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className="d-flex align-items-start my-3 position-relative"
+                                                style={{ paddingLeft: `${index * 24}px` }}
+                                            >
+                                                {index > 0 && (
+                                                    <div
+                                                        className="position-absolute border-start border-bottom"
+                                                        style={{
+                                                            left: `${(index - 1) * 24 + 10}px`,
+                                                            top: '-14px',
+                                                            width: '14px',
+                                                            height: '28px',
+                                                            borderStyle: 'dashed',
+                                                            borderColor: '#cbd5e1',
+                                                        }}
+                                                    />
+                                                )}
+                                                <div className="d-flex align-items-center">
+                                                    <IconifyIcon
+                                                        icon={isLast ? 'solar:document-bold-duotone' : 'solar:folder-bold-duotone'}
+                                                        className={`me-2 ${isLast ? 'text-primary' : 'text-warning'}`}
+                                                        style={{ fontSize: '1.25rem' }}
+                                                    />
+                                                    <div className="d-flex flex-column">
+                                                        <span
+                                                            className={`fs-13 ${isLast ? 'fw-bold text-dark' : 'text-primary text-hover-underline fw-semibold'}`}
+                                                            style={{ cursor: isLast ? 'default' : 'pointer' }}
+                                                            onClick={() => {
+                                                                if (!isLast) {
+                                                                    const defaultCompany = details?.work_type?.company?.id || '';
+                                                                    router.push(`/project-management/work-breakdown/${item.id}?company=${defaultCompany}`);
+                                                                }
+                                                            }}
+                                                        >
+                                                            {item.name}
+                                                        </span>
+                                                        <small className="text-muted font-monospace fs-11" style={{ marginTop: '-2px' }}>
+                                                            {item.code}
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ) : (
+                                <div className="text-center py-4 text-muted fs-13">
+                                    No Hierarchy Available
+                                </div>
+                            )}
                         </CardBody>
                     </Card>
                 </Col>
