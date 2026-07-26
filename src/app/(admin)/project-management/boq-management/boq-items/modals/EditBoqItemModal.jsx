@@ -47,6 +47,7 @@ const EditBoqItemModal = ({
 
     // ── Inline WB create state ─────────────────────────────────────────────────
     const [showWbCreate, setShowWbCreate] = useState(false);
+    const [wbCreateName, setWbCreateName] = useState('');
     const [wbCreateError, setWbCreateError] = useState('');
     const [wbCreating, setWbCreating] = useState(false);
     const [validationErrors, setValidationErrors] = useState({});
@@ -97,8 +98,7 @@ const EditBoqItemModal = ({
             label: 'BOQ Header',
         },
         work_type: {
-            dependsOn: 'company',
-            optionalDependsOn: 'project',
+            dependsOn: 'project',
             apiKey: 'work_type',
             queryParamKey: 'work_type_id',
             responseKey: 'work_type',
@@ -392,7 +392,7 @@ const EditBoqItemModal = ({
                                     onChange={e => handleWorkTypeChange(e.target.value)}
                                     placeholder={workTypeField?.placeholder || 'Select Work Type'}
                                     showIcon={false}
-                                    disabled={mainFormDisabled || workTypeField?.disabled}
+                                    disabled={!formData.project_code || mainFormDisabled || workTypeField?.disabled}
                                     valueKey="value"
                                     labelKey="label"
                                     hasMore={workTypeField?.hasMore}
@@ -405,7 +405,7 @@ const EditBoqItemModal = ({
                                     size="sm"
                                     style={{ marginTop: '2px' }}
                                     onClick={() => { setShowWtCreate(true); setWtCreateError(''); }}
-                                    disabled={submitting}
+                                    disabled={submitting || !formData.project_code}
                                     title="Create new work type"
                                     type="button"
                                 >

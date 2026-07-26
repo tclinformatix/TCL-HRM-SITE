@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Row, Col, Spinner, Card, Button } from 'react-bootstrap';
+import { Row, Col, Spinner, Card, Button, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import { boqLineItemApi } from '../utils/boqItemApi';
+import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi';
 import { showToast } from '@/utils/toast';
 
 const SelectWorkBreakdownModal = ({
@@ -15,6 +16,7 @@ const SelectWorkBreakdownModal = ({
     onSelect,
     companyId = '',
     preselectedProjectCode = '',
+    preselectedWorkTypeId = '',
 }) => {
     const [projectCode, setProjectCode] = useState('');
     const [workTypeId, setWorkTypeId] = useState('');
@@ -24,16 +26,50 @@ const SelectWorkBreakdownModal = ({
     const [loadingIds, setLoadingIds] = useState(new Set());
     const [treeLoading, setTreeLoading] = useState(false);
 
+    // New inline creation states
+    const [newName, setNewName] = useState('');
+    const [creatingRoot, setCreatingRoot] = useState(false);
+    const [creatingChildOfId, setCreatingChildOfId] = useState(null);
+    const [isCreating, setIsCreating] = useState(false);
+
     // Reset fields on show
     useEffect(() => {
         if (show) {
             setProjectCode(preselectedProjectCode || '');
-            setWorkTypeId('');
+            setWorkTypeId(preselectedWorkTypeId || '');
             setItems([]);
             setExpandedIds(new Set());
             setLoadingIds(new Set());
+            setNewName('');
+            setCreatingRoot(false);
+            setCreatingChildOfId(null);
+            setIsCreating(false);
         }
-    }, [show, preselectedProjectCode]);
+    }, [show, preselectedProjectCode, preselectedWorkTypeId]);
+
+    const handleCreateSave = async (parentId = null) => {
+        if (!newName.trim() || !projectCode || !workTypeId) return;
+        setIsCreating(true);
+        try {
+            const created = await workBreakdownApi.create({
+                company: companyId,
+                project: projectCode,
+                work_type: Number(workTypeId),
+                parent: parentId,
+                name: newName.trim(),
+            });
+            showToast('Work Breakdown created successfully.', 'success');
+            const node = created?.data ?? created;
+            onSelect(node);
+        } catch (err) {
+            showToast(err.message || 'Failed to create Work Breakdown.', 'danger');
+        } finally {
+            setIsCreating(false);
+            setCreatingRoot(false);
+            setCreatingChildOfId(null);
+            setNewName('');
+        }
+    };
 
     // Cascading dropdown config
     const dropdownFields = useMemo(() => ({
@@ -124,6 +160,7 @@ const SelectWorkBreakdownModal = ({
                 companyId,
                 projectCode,
                 parent_id: id,
+                work_breakdown_hierarchy: true,
             });
             const children = res?.work_breakdown || [];
             const mappedChildren = children.map((c) => ({ ...c, level: level + 1 }));
@@ -195,7 +232,7 @@ const SelectWorkBreakdownModal = ({
                         onChange={(e) => handleProjectChange(e.target.value)}
                         placeholder="Select Project"
                         showIcon={false}
-                        disabled={projectField?.disabled}
+                        disabled={!!preselectedProjectCode || projectField?.disabled}
                         valueKey="value"
                         labelKey="label"
                         hasMore={projectField?.hasMore}
@@ -212,7 +249,7 @@ const SelectWorkBreakdownModal = ({
                         onChange={(e) => handleWorkTypeChange(e.target.value)}
                         placeholder="Select Work Type"
                         showIcon={false}
-                        disabled={!projectCode || workTypeField?.disabled}
+                        disabled={!!preselectedWorkTypeId || !projectCode || workTypeField?.disabled}
                         valueKey="value"
                         labelKey="label"
                         hasMore={workTypeField?.hasMore}
@@ -222,8 +259,24 @@ const SelectWorkBreakdownModal = ({
             </Row>
 
             <Card className="border shadow-sm">
-                <Card.Header className="py-2 bg-transparent border-bottom">
+                <Card.Header className="py-2 bg-transparent border-bottom d-flex align-items-center justify-content-between">
                     <span className="fw-semibold text-dark fs-13">Work Breakdown Tree Explorer</span>
+                    {projectCode && workTypeId && (
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            className="py-1 px-3 fs-12 fw-semibold rounded-pill"
+                            onClick={() => {
+                                setCreatingRoot(true);
+                                setCreatingChildOfId(null);
+                                setNewName('');
+                            }}
+                            disabled={creatingRoot || isCreating}
+                        >
+                            <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
+                            Create Root
+                        </Button>
+                    )}
                 </Card.Header>
                 <Card.Body className="p-0" style={{ minHeight: '300px', maxHeight: '450px', overflowY: 'auto' }}>
                     {!projectCode ? (
@@ -239,10 +292,43 @@ const SelectWorkBreakdownModal = ({
                             </Spinner>
                             <p className="mt-2 text-muted">Loading hierarchy tree...</p>
                         </div>
-                    ) : items.length > 0 ? (
+                    ) : (items.length > 0 || creatingRoot) ? (
                         <div className="table-responsive">
                             <table className="table align-middle text-nowrap table-hover mb-0">
                                 <tbody>
+                                    {/* Inline Root creation row */}
+                                    {creatingRoot && (
+                                        <tr>
+                                            <td style={{ paddingLeft: '12px', paddingTop: '8px', paddingBottom: '8px' }}>
+                                                <div className="d-flex align-items-center gap-2">
+                                                    <IconifyIcon icon="solar:folder-bold-duotone" className="text-warning fs-18" />
+                                                    <Form.Control
+                                                        size="sm"
+                                                        autoFocus
+                                                        placeholder="Root breakdown name..."
+                                                        value={newName}
+                                                        onChange={(e) => setNewName(e.target.value)}
+                                                        disabled={isCreating}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' && newName.trim()) {
+                                                                handleCreateSave(null);
+                                                            } else if (e.key === 'Escape') {
+                                                                setCreatingRoot(false);
+                                                                setNewName('');
+                                                            }
+                                                        }}
+                                                    />
+                                                    <Button variant="primary" size="sm" onClick={() => handleCreateSave(null)} disabled={isCreating || !newName.trim()}>
+                                                        {isCreating ? 'Saving...' : 'Save'}
+                                                    </Button>
+                                                    <Button variant="secondary" size="sm" onClick={() => { setCreatingRoot(false); setNewName(''); }} disabled={isCreating}>
+                                                        Cancel
+                                                    </Button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )}
+
                                     {items.map((row) => {
                                         const hasChildren = !!row.has_children;
                                         const isExpanded = expandedIds.has(row.id);
@@ -251,78 +337,132 @@ const SelectWorkBreakdownModal = ({
                                         const indent = level * 24;
 
                                         return (
-                                            <tr key={row.id} className="account-tree-row">
-                                                <td
-                                                    style={{
-                                                        paddingLeft: `${indent + 12}px`,
-                                                        paddingTop: '12px',
-                                                        paddingBottom: '12px',
-                                                    }}
-                                                >
-                                                    <div className="d-flex align-items-center justify-content-between">
-                                                        <div className="d-flex align-items-center">
-                                                            {hasChildren ? (
-                                                                <Button
-                                                                    variant="link"
-                                                                    size="sm"
-                                                                    className="p-0 me-2 text-decoration-none d-inline-flex align-items-center justify-content-center"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        if (isExpanded) {
-                                                                            collapseNode(row.id, level);
-                                                                        } else {
-                                                                            expandNode(row.id, level);
-                                                                        }
-                                                                    }}
-                                                                    style={{ width: '20px', border: 'none', background: 'transparent' }}
-                                                                    disabled={isLoading}
-                                                                >
-                                                                    <IconifyIcon
-                                                                        icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                                                        className="text-muted fs-14"
-                                                                        style={{ opacity: isLoading ? 0.5 : 1 }}
-                                                                    />
-                                                                </Button>
-                                                            ) : (
-                                                                <span style={{ width: '20px', display: 'inline-block', marginRight: '8px' }}></span>
-                                                            )}
-
+                                            <React.Fragment key={row.id}>
+                                                <tr className="account-tree-row">
+                                                    <td
+                                                        style={{
+                                                            paddingLeft: `${indent + 12}px`,
+                                                            paddingTop: '12px',
+                                                            paddingBottom: '12px',
+                                                        }}
+                                                    >
+                                                        <div className="d-flex align-items-center justify-content-between">
                                                             <div className="d-flex align-items-center">
-                                                                {isLoading ? (
-                                                                    <div
-                                                                        className="spinner-border spinner-border-sm text-warning me-2"
-                                                                        role="status"
-                                                                        style={{ width: '1rem', height: '1rem', borderWidth: '1.5px' }}
-                                                                    />
+                                                                {hasChildren ? (
+                                                                    <Button
+                                                                        variant="link"
+                                                                        size="sm"
+                                                                        className="p-0 me-2 text-decoration-none d-inline-flex align-items-center justify-content-center"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            if (isExpanded) {
+                                                                                collapseNode(row.id, level);
+                                                                            } else {
+                                                                                expandNode(row.id, level);
+                                                                            }
+                                                                        }}
+                                                                        style={{ width: '20px', border: 'none', background: 'transparent' }}
+                                                                        disabled={isLoading}
+                                                                    >
+                                                                        <IconifyIcon
+                                                                            icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                                                            className="text-muted fs-14"
+                                                                            style={{ opacity: isLoading ? 0.5 : 1 }}
+                                                                        />
+                                                                    </Button>
                                                                 ) : (
-                                                                    <IconifyIcon
-                                                                        icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
-                                                                        className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
-                                                                        style={{ fontSize: '1.15rem' }}
-                                                                    />
+                                                                    <span style={{ width: '20px', display: 'inline-block', marginRight: '8px' }}></span>
                                                                 )}
-                                                                <div className="d-flex flex-column">
-                                                                    <span className="fw-semibold text-dark fs-13">
-                                                                        {row.name}
-                                                                    </span>
-                                                                    <small className="text-muted font-monospace fs-10" style={{ marginTop: '-2px' }}>
-                                                                        {row.code}
-                                                                    </small>
+
+                                                                <div className="d-flex align-items-center">
+                                                                    {isLoading ? (
+                                                                        <div
+                                                                            className="spinner-border spinner-border-sm text-warning me-2"
+                                                                            role="status"
+                                                                            style={{ width: '1rem', height: '1rem', borderWidth: '1.5px' }}
+                                                                        />
+                                                                    ) : (
+                                                                        <IconifyIcon
+                                                                            icon={hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
+                                                                            className={`me-2 ${hasChildren ? 'text-warning' : 'text-primary'}`}
+                                                                            style={{ fontSize: '1.15rem' }}
+                                                                        />
+                                                                    )}
+                                                                    <div className="d-flex flex-column">
+                                                                        <span className="fw-semibold text-dark fs-13">
+                                                                            {row.name}
+                                                                        </span>
+                                                                        <small className="text-muted font-monospace fs-10" style={{ marginTop: '-2px' }}>
+                                                                            {row.code}
+                                                                        </small>
+                                                                    </div>
                                                                 </div>
                                                             </div>
-                                                        </div>
 
-                                                        <Button
-                                                            variant="soft-primary"
-                                                            size="sm"
-                                                            className="py-1 px-3 fs-12 fw-semibold rounded-pill me-3"
-                                                            onClick={() => onSelect(row)}
-                                                        >
-                                                            Select
-                                                        </Button>
-                                                    </div>
-                                                </td>
-                                            </tr>
+                                                            <div className="d-flex align-items-center">
+                                                                {/* Create child breakdown button */}
+                                                                <Button
+                                                                    variant="soft-secondary"
+                                                                    size="sm"
+                                                                    className="p-1 d-inline-flex align-items-center justify-content-center me-2 rounded-circle"
+                                                                    style={{ width: '28px', height: '28px' }}
+                                                                    title="Create Child"
+                                                                    onClick={() => {
+                                                                        setCreatingChildOfId(row.id);
+                                                                        setCreatingRoot(false);
+                                                                        setNewName('');
+                                                                    }}
+                                                                    disabled={isCreating}
+                                                                >
+                                                                    <IconifyIcon icon="solar:add-circle-broken" className="fs-14" />
+                                                                </Button>
+                                                                
+                                                                <Button
+                                                                    variant="soft-primary"
+                                                                    size="sm"
+                                                                    className="py-1 px-3 fs-12 fw-semibold rounded-pill me-3"
+                                                                    onClick={() => onSelect(row)}
+                                                                >
+                                                                    Select
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+
+                                                {/* Inline Child creation row */}
+                                                {creatingChildOfId === row.id && (
+                                                    <tr>
+                                                        <td style={{ paddingLeft: `${(level + 1) * 24 + 12}px`, paddingTop: '8px', paddingBottom: '8px' }}>
+                                                            <div className="d-flex align-items-center gap-2">
+                                                                <IconifyIcon icon="solar:folder-bold-duotone" className="text-warning fs-18" />
+                                                                <Form.Control
+                                                                    size="sm"
+                                                                    autoFocus
+                                                                    placeholder="Child breakdown name..."
+                                                                    value={newName}
+                                                                    onChange={(e) => setNewName(e.target.value)}
+                                                                    disabled={isCreating}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter' && newName.trim()) {
+                                                                            handleCreateSave(row.id);
+                                                                        } else if (e.key === 'Escape') {
+                                                                            setCreatingChildOfId(null);
+                                                                            setNewName('');
+                                                                        }
+                                                                    }}
+                                                                />
+                                                                <Button variant="primary" size="sm" onClick={() => handleCreateSave(row.id)} disabled={isCreating || !newName.trim()}>
+                                                                    {isCreating ? 'Saving...' : 'Save'}
+                                                                </Button>
+                                                                <Button variant="secondary" size="sm" onClick={() => { setCreatingChildOfId(null); setNewName(''); }} disabled={isCreating}>
+                                                                    Cancel
+                                                                </Button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                )}
+                                            </React.Fragment>
                                         );
                                     })}
                                 </tbody>
