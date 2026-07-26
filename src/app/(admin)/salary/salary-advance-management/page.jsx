@@ -37,15 +37,6 @@ const SalaryAdvanceManagementPage = () => {
     const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
-    const uiPermissions = useMemo(() => ({
-        canView: !!can.view,
-        canCreate: !!can.create,
-        canUpdate: !!can.update,
-        canDelete: !!can.delete,
-        canAuditView: !!can.auditView,
-        canAuditViewModel: !!can.auditViewModel,
-    }), [can]);
-
     // 2. Cascading Dropdown Schema
     const dropdownFields = useMemo(() => ({
         employee: {
@@ -288,8 +279,8 @@ const SalaryAdvanceManagementPage = () => {
                             onResetFilters={handleClearFilters}
                             activeFilterCount={activeFilterCount}
                             appliedFilters={appliedFilters}
-                            canCreate={uiPermissions.canCreate}
-                            canAuditViewModel={uiPermissions.canAuditViewModel}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
