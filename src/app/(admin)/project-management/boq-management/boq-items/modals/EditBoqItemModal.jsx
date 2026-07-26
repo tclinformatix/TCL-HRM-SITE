@@ -158,6 +158,18 @@ const EditBoqItemModal = ({
     const workTypeField = fields.find(f => f.queryParamKey === 'work_type_id');
     const uomField = fields.find(f => f.queryParamKey === 'uom_id');
 
+    // Resolve the work type ID once workTypeField options load
+    useEffect(() => {
+        if (!show || !item || formData.work_type) return;
+        const wtName = item.work_breakdown?.work_type;
+        if (!wtName) return;
+        const optionsList = workTypeField?.options || [];
+        const match = optionsList.find((opt) => opt.work_type === wtName || opt.label === wtName);
+        if (match) {
+            set('work_type', String(match.value));
+        }
+    }, [show, item, workTypeField?.options, formData.work_type]);
+
     const handleProjectChange = (code) => {
         setFormData(f => ({ ...f, project_code: code, boq_header: '', work_type: '', work_breakdown: '' }));
         setSelectedWb(null);
