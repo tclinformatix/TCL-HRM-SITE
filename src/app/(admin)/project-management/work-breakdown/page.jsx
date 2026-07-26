@@ -55,7 +55,7 @@ const WorkBreakdownPage = () => {
         },
         parent: {
             dependsOn: 'work_type',
-            apiKey: 'work_breakdown_hierarchy',
+            apiKey: 'work_breakdown',
             queryParamKey: 'parent_id',
             responseKey: 'work_breakdown',
             searchParam: 'parent_search',
