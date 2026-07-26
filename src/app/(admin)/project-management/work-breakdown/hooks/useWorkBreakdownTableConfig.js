@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { truncateText } from '@/utils/text';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory, expandedIds, loadingIds }) => {
+export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory, expandedIds, loadingIds, onToggleExpand }) => {
     const columns = useMemo(
         () => [
             {
@@ -28,7 +28,14 @@ export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory, expan
                     return (
                         <div className="d-flex align-items-center" style={{ paddingLeft: `${level * 20}px` }}>
                             {hasChildren ? (
-                                <span className="me-2 text-primary d-inline-flex align-items-center justify-content-center" style={{ cursor: 'pointer', width: 20 }}>
+                                <span
+                                    className="me-2 text-primary d-inline-flex align-items-center justify-content-center"
+                                    style={{ cursor: 'pointer', width: 20 }}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onToggleExpand?.(row);
+                                    }}
+                                >
                                     {isLoading ? (
                                         <span className="spinner-border spinner-border-sm text-primary" role="status" style={{ width: 14, height: 14 }} />
                                     ) : (

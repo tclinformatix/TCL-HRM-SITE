@@ -54,7 +54,7 @@ const WorkBreakdownPage = () => {
             dependsOn: 'work_type',
             apiKey: 'work_breakdown_hierarchy',
             queryParamKey: 'parent_id',
-            responseKey: 'work_breakdown_hierarchy',
+            responseKey: 'work_breakdown',
             searchParam: 'parent_search',
             pageParam: 'parent_page',
             label: 'Parent Work Breakdown',
@@ -198,7 +198,7 @@ const WorkBreakdownPage = () => {
         });
     };
 
-    const handleRowClick = async (row, e) => {
+    const handleRowClick = (row, e) => {
         if (
             e?.target?.closest('button') ||
             e?.target?.closest('a') ||
@@ -209,16 +209,7 @@ const WorkBreakdownPage = () => {
             return;
         }
 
-        if (!row.has_children) {
-            recordActions.handleView(row);
-            return;
-        }
-
-        if (expandedIds.has(row.id)) {
-            collapseNode(row.id, row.level);
-        } else {
-            await expandNode(row.id, row.level);
-        }
+        recordActions.handleView(row);
     };
 
     // ── Modals & Row Actions Setup ────────────────────────────────────────────
@@ -264,6 +255,13 @@ const WorkBreakdownPage = () => {
         onDelete: recordActions.deleteConfirmModal.show,
         expandedIds,
         loadingIds,
+        onToggleExpand: async (row) => {
+            if (expandedIds.has(row.id)) {
+                collapseNode(row.id, row.level);
+            } else {
+                await expandNode(row.id, row.level);
+            }
+        },
     });
 
     return (

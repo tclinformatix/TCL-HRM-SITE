@@ -49,7 +49,7 @@ const EditWorkBreakdownModal = ({
             dependsOn: 'work_type',
             apiKey: 'work_breakdown_hierarchy',
             queryParamKey: 'parent_id',
-            responseKey: 'work_breakdown_hierarchy',
+            responseKey: 'work_breakdown',
             searchParam: 'parent_search',
             pageParam: 'parent_page',
             label: 'Parent Work Breakdown',
