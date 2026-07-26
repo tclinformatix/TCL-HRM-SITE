@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { truncateText } from '@/utils/text';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
-export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory, expandedIds, loadingIds }) => {
     const columns = useMemo(
         () => [
             {
@@ -18,20 +19,48 @@ export const useWorkBreakdownTableConfig = ({ onView, onDelete, onHistory }) => 
                 key: 'name',
                 label: 'Work Breakdown',
                 underlineOnHover: true,
-                render: (val) => (
-                    <span className="fw-semibold text-dark">
-                        {truncateText(val, 40)}
-                    </span>
-                ),
+                render: (val, row) => {
+                    const level = row.level || 0;
+                    const hasChildren = !!row.has_children;
+                    const isExpanded = expandedIds?.has(row.id);
+                    const isLoading = loadingIds?.has(row.id);
+
+                    return (
+                        <div className="d-flex align-items-center" style={{ paddingLeft: `${level * 20}px` }}>
+                            {hasChildren ? (
+                                <span className="me-2 text-primary d-inline-flex align-items-center justify-content-center" style={{ cursor: 'pointer', width: 20 }}>
+                                    {isLoading ? (
+                                        <span className="spinner-border spinner-border-sm text-primary" role="status" style={{ width: 14, height: 14 }} />
+                                    ) : (
+                                        <IconifyIcon
+                                            icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
+                                            className="fs-16 align-middle"
+                                        />
+                                    )}
+                                </span>
+                            ) : (
+                                <span className="me-2 text-muted text-center d-inline-block" style={{ width: 20 }}>
+                                    •
+                                </span>
+                            )}
+                            <span className="fw-semibold text-dark">
+                                {truncateText(val, 40)}
+                            </span>
+                        </div>
+                    );
+                },
             },
             {
                 key: 'work_type_name',
                 label: 'Work Type',
-                render: (val) => (
-                    <span className="text-muted fw-medium">
-                        {truncateText(val, 30)}
-                    </span>
-                ),
+                render: (val, row) => {
+                    const displayName = row?.work_type_name || row?.work_type || '—';
+                    return (
+                        <span className="text-muted fw-medium">
+                            {truncateText(displayName, 30)}
+                        </span>
+                    );
+                },
             },
             {
                 key: 'project',
