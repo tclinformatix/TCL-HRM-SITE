@@ -11,9 +11,9 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 
 import { boqLineItemApi } from '../utils/boqItemApi';
 import { workTypeApi } from '@/app/(admin)/project-management/work-type/utils/workTypeApi';
-import { workBreakdownApi } from '@/app/(admin)/project-management/work-breakdown/utils/workBreakdownApi';
 import { uomApi } from '@/app/(admin)/inventory-management/unit-of-measurement/utils/uomApi';
 import { ceilTo3Decimals, formatCeil3Decimals } from '@/utils/numberFormatter';
+import SelectWorkBreakdownModal from './SelectWorkBreakdownModal';
 
 const CreateBoqItemModal = ({
     show,
@@ -22,11 +22,11 @@ const CreateBoqItemModal = ({
     companyId = '',
     preselectedProjectCode = '',
     preselectedBoqHeaderPk = '',
-    canCreateWorkBreakdown = false,
     canCreateWorkType = false,
     canCreateUnit = false,
     submitting = false,
     onRefreshUtils,
+    selectedWorkBreakdown = null,
 }) => {
     const EMPTY = {
         project_code: '',
@@ -50,28 +50,59 @@ const CreateBoqItemModal = ({
     const [wtCreating, setWtCreating] = useState(false);
 
     // ── Inline WB create state ─────────────────────────────────────────────────
-    const [showWbCreate, setShowWbCreate] = useState(false);
-    const [wbCreateName, setWbCreateName] = useState('');
-    const [wbCreateError, setWbCreateError] = useState('');
-    const [wbCreating, setWbCreating] = useState(false);
     const [validationErrors, setValidationErrors] = useState({});
+
+    const [wbSelectionModalOpen, setWbSelectionModalOpen] = useState(false);
+    const [selectedWb, setSelectedWb] = useState(null);
+
+    const resolvedProjectCode = useMemo(() => {
+        if (selectedWorkBreakdown) {
+            if (typeof selectedWorkBreakdown.project === 'object' && selectedWorkBreakdown.project !== null) {
+                return selectedWorkBreakdown.project.project_code || '';
+            }
+            return selectedWorkBreakdown.project_code || '';
+        }
+        return '';
+    }, [selectedWorkBreakdown]);
+
+    const resolvedWorkTypeId = useMemo(() => {
+        if (selectedWorkBreakdown) {
+            if (typeof selectedWorkBreakdown.work_type === 'object' && selectedWorkBreakdown.work_type !== null) {
+                return selectedWorkBreakdown.work_type.id || '';
+            }
+            return selectedWorkBreakdown.work_type_id || selectedWorkBreakdown.work_type || '';
+        }
+        return '';
+    }, [selectedWorkBreakdown]);
+
+    const isInitializedRef = React.useRef(false);
 
     // Seed on open
     useEffect(() => {
         if (!show) {
+            isInitializedRef.current = false;
             setShowWtCreate(false);
             setWtCreateName(''); setWtCreateError(''); setWtCreating(false);
-            setShowWbCreate(false);
-            setWbCreateName(''); setWbCreateError(''); setWbCreating(false);
             setValidationErrors({});
+            setSelectedWb(null);
+            setWbSelectionModalOpen(false);
             return;
         }
-        setFormData({
-            ...EMPTY,
-            project_code: preselectedProjectCode || '',
-            boq_header: preselectedBoqHeaderPk || '',
-        });
-    }, [show, preselectedProjectCode, preselectedBoqHeaderPk]);
+
+        if (!isInitializedRef.current) {
+            isInitializedRef.current = true;
+            setFormData({
+                ...EMPTY,
+                project_code: resolvedProjectCode || preselectedProjectCode || '',
+                boq_header: preselectedBoqHeaderPk || '',
+                work_type: resolvedWorkTypeId || '',
+                work_breakdown: selectedWorkBreakdown?.id ? String(selectedWorkBreakdown.id) : '',
+            });
+            if (selectedWorkBreakdown) {
+                setSelectedWb(selectedWorkBreakdown);
+            }
+        }
+    }, [show, preselectedProjectCode, preselectedBoqHeaderPk, selectedWorkBreakdown, resolvedProjectCode, resolvedWorkTypeId]);
 
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
 
@@ -96,8 +127,7 @@ const CreateBoqItemModal = ({
             label: 'BOQ Header',
         },
         work_type: {
-            dependsOn: 'company',
-            optionalDependsOn: 'project',
+            dependsOn: 'project',
             apiKey: 'work_type',
             queryParamKey: 'work_type_id',
             responseKey: 'work_type',
@@ -147,22 +177,63 @@ const CreateBoqItemModal = ({
     const projectField = fields.find(f => f.queryParamKey === 'project_code');
     const boqHeaderField = fields.find(f => f.queryParamKey === 'boq_header_code');
     const workTypeField = fields.find(f => f.queryParamKey === 'work_type_id');
-    const workBreakdownField = fields.find(f => f.queryParamKey === 'work_breakdown_id');
     const uomField = fields.find(f => f.queryParamKey === 'uom_id');
+
+    // Inject preselected project if not present in options
+    const projectOptions = useMemo(() => {
+        const opts = [...(projectField?.options || [])];
+        const projCode = resolvedProjectCode;
+        if (projCode && !opts.some((o) => o.value === projCode)) {
+            const label = selectedWorkBreakdown?.project?.project_name
+                ? `${selectedWorkBreakdown.project.project_name} (${projCode})`
+                : selectedWorkBreakdown?.project_name
+                ? `${selectedWorkBreakdown.project_name} (${projCode})`
+                : projCode;
+            opts.push({
+                value: projCode,
+                label: label,
+            });
+        }
+        return opts;
+    }, [projectField?.options, selectedWorkBreakdown, resolvedProjectCode]);
+
+    // Inject preselected work type if not present in options
+    const workTypeOptions = useMemo(() => {
+        const opts = [...(workTypeField?.options || [])];
+        const preSelectedWt = selectedWorkBreakdown?.work_type;
+        const wtId = String(resolvedWorkTypeId);
+        if (wtId && !opts.some((o) => o.value === wtId)) {
+            let label = 'Work Type';
+            if (preSelectedWt && typeof preSelectedWt === 'object') {
+                label = preSelectedWt.work_type || preSelectedWt.name || '';
+            } else if (selectedWorkBreakdown?.work_type_name) {
+                label = selectedWorkBreakdown.work_type_name;
+            } else {
+                label = `Work Type #${wtId}`;
+            }
+            opts.push({
+                value: wtId,
+                label: label,
+            });
+        }
+        return opts;
+    }, [workTypeField?.options, selectedWorkBreakdown, resolvedWorkTypeId]);
 
     const handleProjectChange = (code) => {
         setFormData(f => ({ ...f, project_code: code, boq_header: '', work_type: '', work_breakdown: '' }));
+        setSelectedWb(null);
     };
 
     const handleWorkTypeChange = (val) => {
         setFormData(f => ({ ...f, work_type: val, work_breakdown: '' }));
+        setSelectedWb(null);
     };
 
     const estimatedCost = ceilTo3Decimals((Number(formData.quantity) || 0) * (Number(formData.rate) || 0));
     const estimatedCostText = formatCeil3Decimals(estimatedCost);
 
     // Disable flags
-    const mainFormDisabled = showWtCreate || showWbCreate || submitting;
+    const mainFormDisabled = showWtCreate || submitting;
 
     const handleWtCreate = async () => {
         setWtCreating(true); setWtCreateError('');
@@ -179,24 +250,6 @@ const CreateBoqItemModal = ({
             setWtCreateError(err.message || 'Failed to create work type.');
         } finally {
             setWtCreating(false);
-        }
-    };
-
-    const handleWbCreate = async () => {
-        setWbCreating(true); setWbCreateError('');
-        try {
-            const created = await workBreakdownApi.create({ work_type: Number(formData.work_type), name: wbCreateName.trim() });
-            if (fetchers.work_breakdown) await fetchers.work_breakdown();
-            const rec = created?.data ?? created;
-            const newId = String(rec?.pk ?? rec?.id ?? rec?.work_breakdown_id ?? rec?.work_breakdown?.id ?? '');
-            if (newId) set('work_breakdown', newId);
-            setShowWbCreate(false);
-            setWbCreateName('');
-            onRefreshUtils?.();
-        } catch (err) {
-            setWbCreateError(err.message || 'Failed to create work breakdown.');
-        } finally {
-            setWbCreating(false);
         }
     };
 
@@ -258,28 +311,23 @@ const CreateBoqItemModal = ({
         });
     };
 
-    const workBreakdownPlaceholder = !formData.project_code
-        ? 'Select a project first'
-        : workBreakdownField?.disabled
-            ? 'Loading…'
-            : 'Select Work Breakdown';
-
     return (
+        <>
         <AppModal
-            show={show}
+            show={show && !wbSelectionModalOpen}
             onHide={onHide}
             title="Add BOQ Item"
             size="lg"
             onSubmit={handleSubmit}
             submitLabel="Add Item"
             submitting={submitting}
-            submitDisabled={submitting || showWtCreate || showWbCreate}
+            submitDisabled={submitting || showWtCreate}
         >
             <Row className="g-3">
                 {/* Project */}
                 <Col md={6}>
                     <UniversalSearchableDropdown
-                        options={projectField?.options || []}
+                        options={projectOptions}
                         fetchOptions={projectField?.fetchOptions}
                         value={formData.project_code}
                         onChange={e => {
@@ -294,7 +342,7 @@ const CreateBoqItemModal = ({
                         }
                         required
                         showIcon={false}
-                        disabled={mainFormDisabled || projectField?.disabled}
+                        disabled={!!selectedWorkBreakdown || mainFormDisabled || projectField?.disabled}
                         isInvalid={!!validationErrors.project_code}
                         valueKey="value"
                         labelKey="label"
@@ -373,26 +421,26 @@ const CreateBoqItemModal = ({
                         <div className="d-flex gap-2 align-items-start">
                             <div className="flex-grow-1">
                                 <UniversalSearchableDropdown
-                                    options={workTypeField?.options || []}
+                                    options={workTypeOptions}
                                     fetchOptions={workTypeField?.fetchOptions}
                                     value={formData.work_type}
                                     onChange={e => handleWorkTypeChange(e.target.value)}
                                     placeholder={workTypeField?.placeholder || 'Select Work Type'}
                                     showIcon={false}
-                                    disabled={mainFormDisabled || workTypeField?.disabled}
+                                    disabled={!formData.project_code || !!selectedWorkBreakdown || mainFormDisabled || workTypeField?.disabled}
                                     valueKey="value"
                                     labelKey="label"
                                     hasMore={workTypeField?.hasMore}
                                     nextUrl={workTypeField?.nextUrl}
                                 />
                             </div>
-                            {canCreateWorkType && !showWtCreate && (
+                            {canCreateWorkType && !showWtCreate && !selectedWorkBreakdown && (
                                 <AppButton
                                     variant="outline-primary"
                                     size="sm"
                                     style={{ marginTop: '2px' }}
                                     onClick={() => { setShowWtCreate(true); setWtCreateError(''); }}
-                                    disabled={submitting}
+                                    disabled={submitting || !formData.project_code}
                                     title="Create new work type"
                                     type="button"
                                 >
@@ -452,92 +500,35 @@ const CreateBoqItemModal = ({
                         <Form.Label>
                             Work Breakdown <span className="text-danger">*</span>
                         </Form.Label>
-                        <div className="d-flex gap-2 align-items-start">
-                            <div className="flex-grow-1">
-                                <UniversalSearchableDropdown
-                                    options={workBreakdownField?.options || []}
-                                    fetchOptions={workBreakdownField?.fetchOptions}
-                                    value={formData.work_breakdown}
-                                    onChange={e => {
-                                        set('work_breakdown', e.target.value);
-                                        if (validationErrors.work_breakdown) {
-                                            setValidationErrors(prev => ({ ...prev, work_breakdown: null }));
-                                        }
-                                    }}
-                                    placeholder={workBreakdownPlaceholder}
-                                    required
-                                    showIcon={false}
-                                    disabled={mainFormDisabled || !formData.project_code || workBreakdownField?.disabled}
-                                    isInvalid={!!validationErrors.work_breakdown}
-                                    valueKey="value"
-                                    labelKey="label"
-                                    hasMore={workBreakdownField?.hasMore}
-                                    nextUrl={workBreakdownField?.nextUrl}
-                                />
-                            </div>
-                            {canCreateWorkBreakdown && !showWbCreate && (
-                                <AppButton
-                                    variant="outline-primary"
-                                    size="sm"
-                                    style={{ marginTop: '2px' }}
-                                    onClick={() => { setShowWbCreate(true); setWbCreateError(''); }}
-                                    disabled={submitting || !formData.work_type}
-                                    title={!formData.work_type ? 'Select a work type first' : 'Create new work breakdown'}
-                                    type="button"
-                                >
-                                    <IconifyIcon icon="solar:add-circle-broken" />
-                                </AppButton>
-                            )}
+                        <div className="d-flex gap-2">
+                            <Form.Control
+                                type="text"
+                                readOnly
+                                value={selectedWb ? `${selectedWb.name} (${selectedWb.code})` : ''}
+                                placeholder={
+                                    !formData.project_code
+                                        ? 'Select Project first'
+                                        : !formData.work_type
+                                            ? 'Select Work Type first'
+                                            : 'Select Work Breakdown'
+                                }
+                                isInvalid={!!validationErrors.work_breakdown}
+                                disabled={mainFormDisabled}
+                            />
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={() => setWbSelectionModalOpen(true)}
+                                disabled={!formData.project_code || !formData.work_type || mainFormDisabled}
+                                type="button"
+                                style={{ whiteSpace: 'nowrap' }}
+                            >
+                                <IconifyIcon icon="solar:magnifer-broken" className="me-1" />
+                                Select
+                            </AppButton>
+                        </div>
                         {validationErrors.work_breakdown && (
                             <div className="text-danger small mt-1">
                                 {validationErrors.work_breakdown}
-                            </div>
-                        )}
-                        </div>
-
-                        {/* Inline WB create section */}
-                        {showWbCreate && (
-                            <div className="border rounded p-3 mt-2 bg-light">
-                                <div className="fw-semibold small mb-2 text-primary">
-                                    <IconifyIcon icon="solar:add-circle-broken" className="me-1" />New Work Breakdown
-                                </div>
-                                {wbCreateError && (
-                                    <Alert variant="danger" className="mb-2 py-2 small">
-                                        <IconifyIcon icon="solar:danger-triangle-broken" className="me-1" />{wbCreateError}
-                                    </Alert>
-                                )}
-                                <Form.Group className="mb-2">
-                                    <Form.Label className="small mb-1">
-                                        Name <span className="text-danger">*</span>
-                                    </Form.Label>
-                                    <Form.Control
-                                        size="md"
-                                        value={wbCreateName}
-                                        onChange={e => setWbCreateName(e.target.value)}
-                                        placeholder="Work breakdown name…"
-                                        required
-                                        disabled={wbCreating}
-                                    />
-                                </Form.Group>
-                                <div className="d-flex gap-2 justify-content-end">
-                                    <AppButton
-                                        variant="secondary" size="sm" type="button"
-                                        disabled={wbCreating}
-                                        onClick={() => {
-                                            setShowWbCreate(false);
-                                            setWbCreateName(''); setWbCreateError('');
-                                        }}
-                                    >
-                                        Cancel
-                                    </AppButton>
-                                    <AppButton
-                                        variant="primary" size="sm" type="button"
-                                        disabled={wbCreating || !wbCreateName.trim()}
-                                        onClick={handleWbCreate}
-                                    >
-                                        {wbCreating ? 'Saving…' : 'Save'}
-                                    </AppButton>
-                                </div>
                             </div>
                         )}
                     </Form.Group>
@@ -692,6 +683,25 @@ const CreateBoqItemModal = ({
                 </Col>
             </Row>
         </AppModal>
+
+        {wbSelectionModalOpen && (
+            <SelectWorkBreakdownModal
+                show={wbSelectionModalOpen}
+                onHide={() => setWbSelectionModalOpen(false)}
+                onSelect={(wbNode) => {
+                    setSelectedWb(wbNode);
+                    set('work_breakdown', String(wbNode.id));
+                    if (validationErrors.work_breakdown) {
+                        setValidationErrors(prev => ({ ...prev, work_breakdown: null }));
+                    }
+                    setWbSelectionModalOpen(false);
+                }}
+                companyId={companyId}
+                preselectedProjectCode={formData.project_code}
+                preselectedWorkTypeId={formData.work_type}
+            />
+        )}
+    </>
     );
 };
 
