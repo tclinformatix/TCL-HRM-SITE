@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
-import { Col, Row } from 'react-bootstrap'
+'use client';
+
+import React from 'react';
+import { Col, Row } from 'react-bootstrap';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 
@@ -8,98 +11,70 @@ const BoqItemFilters = ({
     companyOptions = [],
     company = '',
     onCompanyChange,
-    projectOptions = [],
-    project = '',
-    onProjectChange,
-    boqHeaderOptions = [],
-    boqHeader = '',
-    onBoqHeaderChange,
-    workBreakdownOptions = [],
-    workBreakdown = '',
-    onWorkBreakdownChange,
-    onClearFilters,
+    fields = [],
+    onFilterChange,
+    onResetFilters,
     activeFilterCount = 0,
+    appliedFilters = [],
     canCreate = false,
     canAuditViewModel = false,
     onCreateClick,
-    onHistoryClick,
+    onOpenHistory,
     utilsLoading = false,
 }) => {
-    const filterFieldMeta = [
-        { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
-        { key: 'boqHeader', label: 'BOQ Header', value: boqHeader, options: boqHeaderOptions, onChange: onBoqHeaderChange },
-        { key: 'workBreakdown', label: 'Work Breakdown', value: workBreakdown, options: workBreakdownOptions, onChange: onWorkBreakdownChange },
-    ];
-
-    const appliedFilters = useMemo(() => {
-        return filterFieldMeta
-            .filter(({ value }) => value !== '' && value !== null && value !== undefined)
-            .map(({ key, label, value, options }) => ({
-                key,
-                label,
-                value: options.find((o) => String(o.value) === String(value))?.label ?? value,
-            }));
-    }, [project, boqHeader, workBreakdown, projectOptions, boqHeaderOptions, workBreakdownOptions]);
-
     const handleRemoveFilter = (key) => {
-        const field = filterFieldMeta.find((f) => f.key === key);
-        field?.onChange?.('');
+        onFilterChange(key, '');
     };
 
     return (
-        <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
-            <Row className="align-items-stretch g-2">
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Company" required
-                        options={companyOptions} value={company}
-                        onChange={e => onCompanyChange(e.target.value)}
-                        placeholder="Select company…" showIcon={false}
+        <FilterContainer
+            activeFilterCount={activeFilterCount}
+            appliedFilters={appliedFilters}
+            onRemoveFilter={handleRemoveFilter}
+        >
+            <Row className="align-items-end g-2">
+                <Col xs={12} md={3}>
+                    <CompanyFilter
+                        options={companyOptions}
+                        value={company}
+                        onChange={(e) => onCompanyChange(e.target.value)}
+                        valueKey="id"
+                        labelKey="company_name"
                     />
                 </Col>
 
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Project" options={projectOptions} value={project}
-                        onChange={e => onProjectChange(e.target.value)}
-                        placeholder={utilsLoading ? 'Loading…' : 'All projects'}
-                        showIcon={false} disabled={!company || utilsLoading}
-                    />
-                </Col>
-
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="BOQ Header" options={boqHeaderOptions} value={boqHeader}
-                        onChange={e => onBoqHeaderChange(e.target.value)}
-                        placeholder="All BOQ headers"
-                        showIcon={false} disabled={!project}
-                    />
-                </Col>
-
-                <Col xs={12} sm={6} md={3}>
-                    <UniversalSearchableDropdown
-                        label="Work Breakdown" options={workBreakdownOptions} value={workBreakdown}
-                        onChange={e => onWorkBreakdownChange(e.target.value)}
-                        placeholder="All work breakdowns"
-                        showIcon={false} disabled={!company}
-                    />
-                </Col>
+                {fields.map((field) => (
+                    <Col xs={12} md={3} key={field.queryParamKey}>
+                        <UniversalSearchableDropdown
+                            label={field.label}
+                            options={field.options}
+                            fetchOptions={field.fetchOptions}
+                            value={field.value}
+                            onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
+                            placeholder={field.placeholder}
+                            showIcon={false}
+                            disabled={field.disabled}
+                            valueKey="value"
+                            labelKey="label"
+                            hasMore={field.hasMore}
+                            nextUrl={field.nextUrl}
+                        />
+                    </Col>
+                ))}
             </Row>
 
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
+                        showReset={true}
+                        onReset={onResetFilters}
+                        resetDisabled={activeFilterCount === 0}
                         showCreate={canCreate}
                         onCreate={onCreateClick}
                         createLabel="Add BOQ Item"
                         createDisabled={!company || utilsLoading}
-                        
-                        showReset={true}
-                        onReset={onClearFilters}
-                        resetDisabled={activeFilterCount === 0}
-                        
                         showHistory={canAuditViewModel}
-                        onHistory={onHistoryClick}
+                        onHistory={onOpenHistory}
                     />
                 </Col>
             </Row>

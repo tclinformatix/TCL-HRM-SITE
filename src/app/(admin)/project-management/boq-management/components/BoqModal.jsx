@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { Modal, Form, Alert, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
+import { Form, Alert, Row, Col } from 'react-bootstrap'
+import AppModal from '@/components/ui/AppModal';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { boqApi } from '../utils/boqApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -127,20 +127,28 @@ const BoqModal = ({
     };
     const { icon, label } = TITLE[mode] ?? TITLE.create;
 
+    const modalTitle = (
+        <span>
+            <IconifyIcon icon={icon} className="me-2 align-middle" />
+            {label}
+        </span>
+    );
+
     const projectOptions     = useOpt(projects, 'project_code', 'project_name');
     const projectWorkOptions = useOpt(projectWorks, 'project_work_id', 'project_work_name');
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
-        <Modal show={show} onHide={onHide} size="lg" centered backdrop="static">
-            <Modal.Header closeButton>
-                <Modal.Title>
-                    <IconifyIcon icon={icon} className="me-2" />{label}
-                </Modal.Title>
-            </Modal.Header>
-
-            <Form onSubmit={handleSubmit}>
-                <Modal.Body>
+        <AppModal
+            show={show}
+            onHide={onHide}
+            title={modalTitle}
+            size="lg"
+            onSubmit={handleSubmit}
+            submitLabel={isEdit ? 'Save Changes' : 'Create BOQ Header'}
+            submitting={submitting}
+            submitDisabled={projectsLoading || worksLoading}
+        >
                     {error && (
                         <Alert variant="danger" className="mb-3">
                             <IconifyIcon icon="solar:danger-triangle-broken" className="me-2" />{error}
@@ -263,19 +271,7 @@ const BoqModal = ({
                             {isEdit && ' Project and project work cannot be changed after creation.'}
                         </small>
                     </Alert>
-                </Modal.Body>
-
-                <Modal.Footer>
-                    <AppButton variant="secondary" onClick={onHide} disabled={submitting}>Cancel</AppButton>
-                    <AppButton variant="primary" type="submit" disabled={submitting || projectsLoading || worksLoading}>
-                        {submitting
-                            ? <><IconifyIcon icon="solar:refresh-broken" className="" />Saving…</>
-                            : <><IconifyIcon icon="solar:diskette-broken" className="" />{isEdit ? 'Save Changes' : 'Create BOQ Header'}</>
-                        }
-                    </AppButton>
-                </Modal.Footer>
-            </Form>
-        </Modal>
+        </AppModal>
     );
 };
 

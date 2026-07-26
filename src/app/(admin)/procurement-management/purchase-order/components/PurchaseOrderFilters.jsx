@@ -68,7 +68,7 @@ const PurchaseOrderFilters = ({
     },
     {
       key: 'raised_for_po',
-      label: 'Raised For PO',
+      label: 'Raised Requisition',
       options: raisedForPoOptions,
     },
     {
@@ -166,9 +166,9 @@ const PurchaseOrderFilters = ({
             className="h-100 w-100 d-flex flex-column"
             options={raisedForPoOptions}
             value={filters.raised_for_po || ''}
-            label="Raised For PO"
+            label="Raised Requisition"
             onChange={(e) => onFilterChange('raised_for_po', e.target.value)}
-            placeholder="All Raised For POs"
+            placeholder="All Raised Requisitions"
             showIcon={false}
             disabled={!company}
           />

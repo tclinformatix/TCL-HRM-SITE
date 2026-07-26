@@ -1,20 +1,20 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useFetchList from '@/hooks/useFetchList'
-import useModuleUtils from '@/hooks/useModuleUtils'
 import useModuleFilters from '@/hooks/useModuleFilters'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
-import useOpt from '@/hooks/useOpt'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 // Module-Specific API, Components, and Table Config
 import { projectsApi } from './utils/projectsApi'
+import { planningCommonApi } from '../_shared/planningApi'
 import ProjectFilters from './components/ProjectFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useProjectTableConfig } from './hooks/useProjectTableConfig'
@@ -23,26 +23,33 @@ const PAGE_SIZE = 20
 
 const ProjectsExplorerPage = () => {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [company, setCompany] = useState('')
 
   // 1. Fetch Module Permissions
   const { loading: permissionsLoading, can } = useModulePermissions('planning-program')
 
-  // 2. Fetch Lookups (Utils)
-  const {
-    initLoading,
-    companies = [],
-  } = useModuleUtils(
-    projectsApi.getUtils,
-    {
-      companies: [],
-    },
-    {
-      companyId: company,
-      setCompanyId: setCompany,
-      urlKey: 'company_id',
-    }
+  // 2. Fetch Company options using useDependencyDropdowns
+  const dropdownConfig = useMemo(
+    () => ({
+      company: {
+        apiKey: 'static',
+        responseKey: 'companies',
+        queryParamKey: 'company_id',
+        label: 'Company',
+        valueKey: 'id',
+        labelKey: 'company_name',
+      },
+    }),
+    []
   )
+
+  const {
+    options: dropdownOptions,
+    loading: dropdownsLoading,
+  } = useDependencyDropdowns(planningCommonApi.getUtils, dropdownConfig)
+
+  const companyOptions = dropdownOptions.company || []
 
   // 3. Fetch Paginated List
   const {
@@ -83,12 +90,22 @@ const ProjectsExplorerPage = () => {
     defaultPageSize: PAGE_SIZE,
   })
 
+  // Ensure default company selection if none selected in URL
+  useEffect(() => {
+    if (companyOptions.length > 0) {
+      const urlCompany = searchParams.get('company_id')
+      if (!urlCompany || !companyOptions.some((c) => String(c.value) === String(urlCompany))) {
+        patchUrl({ company_id: String(companyOptions[0].value) })
+      }
+    }
+  }, [companyOptions, searchParams, patchUrl])
+
   // 5. Fetch list when parameters change
   useEffect(() => {
-    if (company && !initLoading) {
+    if (company && !dropdownsLoading) {
       fetchProjects(company, pageNo, pageSize, activeFilters)
     }
-  }, [company, pageNo, pageSize, activeFilters, fetchProjects, initLoading])
+  }, [company, pageNo, pageSize, activeFilters, fetchProjects, dropdownsLoading])
 
   // 6. Setup Record Actions
   const recordActions = useRecordActions({
@@ -113,15 +130,12 @@ const ProjectsExplorerPage = () => {
     onView: handleView,
   })
 
-  // Memoized standardized dropdown options
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-
   return (
     <PageAccessGuard featureName="planning-program" requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
-        initLoading={permissionsLoading || initLoading}
+        initLoading={permissionsLoading || (dropdownsLoading && companyOptions.length === 0)}
         subName="Planning & Forecasting"
         title="Projects"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}

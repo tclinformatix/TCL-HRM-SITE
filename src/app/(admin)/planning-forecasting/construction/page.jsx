@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Card, CardBody } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -11,7 +11,7 @@ import CardTabs from '@/components/ui/CardTabs'
 import CompanySelector from '@/components/ui/CompanySelector'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
-import { showToast } from '@/utils/toast'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 import { planningCommonApi } from '../_shared/planningApi'
 import ContractsTab from './_features/contracts/ContractsTab'
@@ -66,64 +66,53 @@ const ConstructionPage = () => {
   const { loading: permissionsLoading } = useModulePermissions('construction-and-wip')
 
   const [activeTab, setActiveTab] = useTabState('tab', 'contracts')
-  const [companies, setCompanies] = useState([])
-  const [company, setCompany] = useState('')
-  const [projects, setProjects] = useState([])
-  const [initLoading, setInitLoading] = useState(true)
 
-  const loadProjects = useCallback(async (compId) => {
-    try {
-      const data = await planningCommonApi.getUtils(compId)
-      setProjects(data?.projects || [])
-    } catch { setProjects([]) }
-  }, [])
+  const dropdownConfig = useMemo(
+    () => ({
+      company: {
+        apiKey: 'static',
+        responseKey: 'companies',
+        queryParamKey: 'company_id',
+        label: 'Company',
+        valueKey: 'id',
+        labelKey: 'company_name',
+      },
+    }),
+    []
+  )
+
+  const {
+    options: dropdownOptions,
+    loading: dropdownsLoading,
+    handleFilterChange,
+  } = useDependencyDropdowns(planningCommonApi.getUtils, dropdownConfig)
+
+  const companyOptions = dropdownOptions.company || []
+
+  const urlCompany = searchParams.get('company_id') || ''
 
   useEffect(() => {
-    ;(async () => {
-      try {
-        const data = await planningCommonApi.getUtils()
-        const list = data?.companies || []
-        setCompanies(list)
-        if (list.length) {
-          const urlCompany = searchParams.get('company_id')
-          const target = urlCompany && list.some((c) => String(c.id) === String(urlCompany)) ? urlCompany : String(list[0].id)
-          setCompany(target)
-          await loadProjects(target)
-          if (!urlCompany) patchUrl('company_id', target)
-        }
-      } catch (err) {
-        showToast(err.message || 'Failed to initialize.', 'danger')
-      } finally {
-        setInitLoading(false)
+    if (companyOptions.length > 0) {
+      if (!urlCompany || !companyOptions.some((c) => String(c.value) === String(urlCompany))) {
+        patchUrl({ company_id: String(companyOptions[0].value) })
       }
-    })()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    }
+  }, [companyOptions, urlCompany, patchUrl])
 
-  const handleCompanyChange = useCallback(async (id) => {
-    setCompany(id)
-    setProjects([])
-    await loadProjects(id)
-    patchUrl('company_id', id)
-  }, [loadProjects, patchUrl])
+  const company = urlCompany || (companyOptions[0]?.value ? String(companyOptions[0].value) : '')
 
-  const companyOptions = useMemo(() => companies.map((c) => ({
-    value: String(c.id),
-    label: c.company_name
-  })), [companies])
-  const projectOptions = useMemo(() => projects.map((p) => ({
-    value: p.project_code,
-    label: `${p.project_name} (${p.project_code})`
-  })), [projects])
+  const handleCompanyChange = (id) => {
+    handleFilterChange('company_id', id)
+  }
 
   const tabProps = {
     companyId: company,
-    projectOptions
   }
 
   return (
     <PageAccessGuard featureName="construction-and-wip" requiredAction="view">
       <ModuleStateGuard
-        initLoading={permissionsLoading || initLoading}
+        initLoading={permissionsLoading || (dropdownsLoading && companyOptions.length === 0)}
         subName="Planning & Forecasting"
         title="Construction & WIP"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}

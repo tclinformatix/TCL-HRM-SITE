@@ -1,9 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardBody, Col, Form, Row } from 'react-bootstrap'
+import { Card, CardBody } from 'react-bootstrap'
 import CardTabs from '@/components/ui/CardTabs'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AccessDeniedView from '@/components/guards/AccessDeniedView'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -31,13 +30,12 @@ const SUB_TABS = [
   },
 ]
 
-const WipTab = ({ companyId, projectOptions }) => {
+const WipTab = ({ companyId }) => {
   const { loading: permissionsLoading, can } = useModulePermissions('planning-wip')
   const [apiError, setApiError] = useState(null)
   const [activeTab, setActiveTab] = useTabState('sub_tab', 'ledger', {
     preserveParams: ['company_id', 'tab'],
   })
-  const [project, setProject] = useState('')
 
   if (!can.view && !permissionsLoading) {
     return <AccessDeniedView tabName="WIP" />
@@ -52,37 +50,17 @@ const WipTab = ({ companyId, projectOptions }) => {
       title="WIP"
       message="Checking permissions…"
     >
-      <Row className="g-2 align-items-end mb-3">
-        <Col xs={12} sm={6} md={4}>
-          <Form.Label className="mb-1 small">Project</Form.Label>
-          <UniversalSearchableDropdown
-            options={[
-              {
-                value: '',
-                label: 'All projects'
-              },
-              ...projectOptions
-            ]}
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
-            placeholder="All projects"
-            showIcon={false}
-          />
-        </Col>
-      </Row>
       <Card className="border">
         <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
         <CardBody>
-          {activeTab === 'ledger' && <LedgerTab project={project} companyId={companyId} />}
+          {activeTab === 'ledger' && <LedgerTab companyId={companyId} />}
           {activeTab === 'relief' && (
             <ReliefTab
-              project={project}
-              projectOptions={projectOptions}
               companyId={companyId}
               can={can}
             />
           )}
-          {activeTab === 'report' && <ReportTab project={project} companyId={companyId} />}
+          {activeTab === 'report' && <ReportTab companyId={companyId} />}
         </CardBody>
       </Card>
     </ModuleStateGuard>

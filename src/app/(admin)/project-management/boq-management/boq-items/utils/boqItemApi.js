@@ -27,10 +27,20 @@ const handleApiError = async (response) => {
 };
 
 export const boqLineItemApi = {
-    getUtils: async ({ companyId, projectCode } = {}) => {
+    getUtils: async (params = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId)   queryParams.append('company_id',   companyId);
-        if (projectCode) queryParams.append('project_code', projectCode);
+        if (typeof params === 'object' && params !== null) {
+            Object.entries(params).forEach(([key, value]) => {
+                if (value !== undefined && value !== null && value !== '') {
+                    // Map camelCase fields to snake_case query params
+                    let k = key;
+                    if (key === 'companyId') k = 'company_id';
+                    else if (key === 'projectCode') k = 'project_code';
+                    else if (key === 'workTypeId') k = 'work_type_id';
+                    queryParams.append(k, value);
+                }
+            });
+        }
 
         const response = await fetch(
             `${API_BASE_URL}/api/project-management/project-management-utils/boq-header-line-items/utils${queryParams.toString() ? '?' + queryParams.toString() : ''}`,

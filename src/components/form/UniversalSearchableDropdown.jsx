@@ -70,7 +70,7 @@ const UniversalSearchableDropdown = ({
   const [showAssigned, setShowAssigned] = useState('all')
   const [theme, setTheme] = useState('light')
   const [resolvedPortalTarget, setResolvedPortalTarget] = useState(null)
-  
+
   const [localOptions, setLocalOptions] = useState([])
   const [localLoading, setLocalLoading] = useState(false)
   const [localLoadingMore, setLocalLoadingMore] = useState(false)
@@ -119,7 +119,7 @@ const UniversalSearchableDropdown = ({
       const res = await fetchOptions(search, page, append ? localNextUrl : null)
       const newResults = res?.results || []
       const hasNext = Boolean(res?.next)
-      
+
       setLocalOptions(prev => {
         if (append) {
           const existingIds = new Set(prev.map(o => String(o[valueKey])))
@@ -139,24 +139,24 @@ const UniversalSearchableDropdown = ({
     }
   }, [fetchOptions, valueKey, localNextUrl])
 
-  // Trigger initial load when dropdown is opened.
-  // The `!searchTerm` guard is essential: a search that matches nothing sets
-  // localOptions to [], which drops localOptions.length to 0 and re-fires this effect.
-  // Without the guard it would then reload the full unfiltered list — making a no-match
-  // search snap back to showing every item. Only auto-load the default page when the
-  // user is NOT searching; an empty search result must stay empty.
+  const hasLoadedRef = useRef(false)
+
+  // Trigger initial load when dropdown is opened
   useEffect(() => {
     if (isOpen && fetchOptions) {
-      if (mappedOptions.length > 0 && localOptions.length === 0 && !searchTerm) {
-        setLocalOptions(mappedOptions)
-        setLocalHasMore(hasMore)
-        setLocalNextUrl(nextUrl)
-        setLocalPage(1)
-      } else if (localOptions.length === 0 && !searchTerm) {
-        loadData('', 1)
+      if (!hasLoadedRef.current) {
+        hasLoadedRef.current = true
+        if (mappedOptions.length > 0) {
+          setLocalOptions(mappedOptions)
+          setLocalHasMore(hasMore)
+          setLocalNextUrl(nextUrl)
+          setLocalPage(1)
+        } else {
+          loadData('', 1)
+        }
       }
     }
-  }, [isOpen, fetchOptions, loadData, localOptions.length, mappedOptions, hasMore, nextUrl, searchTerm])
+  }, [isOpen, fetchOptions, loadData, mappedOptions, hasMore, nextUrl])
 
   // Reset local state when dropdown is closed
   useEffect(() => {
@@ -166,6 +166,7 @@ const UniversalSearchableDropdown = ({
       setLocalHasMore(false)
       setLocalNextUrl(null)
       setSearchTerm('')
+      hasLoadedRef.current = false
     }
   }, [isOpen, fetchOptions])
 
@@ -201,11 +202,11 @@ const UniversalSearchableDropdown = ({
     (nextValue, selectedPayload) => {
       if (typeof onChange !== 'function') return
       onChange({
- target: {
- name,
-value: nextValue 
-} 
-}, selectedPayload)
+        target: {
+          name,
+          value: nextValue
+        }
+      }, selectedPayload)
     },
     [onChange, name],
   )
@@ -346,8 +347,8 @@ value: nextValue
 
     const list = fetchOptions
       ? [...internalLocalOptions, ...mappedOptions].filter(
-          (opt, idx, self) => self.findIndex((o) => o.value === opt.value) === idx
-        )
+        (opt, idx, self) => self.findIndex((o) => o.value === opt.value) === idx
+      )
       : mappedOptions
     if (isMulti) {
       setSelected(list.filter((opt) => value?.includes(opt.value)))
@@ -366,9 +367,9 @@ value: nextValue
         setSelected(found || null)
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mappedOptions, internalLocalOptions, isMulti, fetchOptions, mappedInitialOption])
- 
+
   const filteredOptions = useMemo(() => {
     const list = (fetchOptions && (searchTerm || localOptions.length > 0)) ? internalLocalOptions : mappedOptions
     let finalOptions = [...list]
@@ -385,7 +386,7 @@ value: nextValue
     if (!searchTerm && mappedInitialOption && !finalOptions.some(opt => String(opt.value) === String(mappedInitialOption.value))) {
       finalOptions.unshift(mappedInitialOption)
     }
-    
+
     let filtered = finalOptions.filter((opt) => {
       if (serverSearch || fetchOptions) return true
       const labelText = opt.label?.toString().toLowerCase() || ''
@@ -490,10 +491,10 @@ value: nextValue
           icon="solar:magnifer-linear"
           className="position-absolute text-muted"
           style={{
- left: '10px',
-fontSize: '15px',
-pointerEvents: 'none' 
-}}
+            left: '10px',
+            fontSize: '15px',
+            pointerEvents: 'none'
+          }}
         />
         <input
           type="text"
@@ -540,9 +541,9 @@ pointerEvents: 'none'
             icon="solar:close-circle-bold-duotone"
             className="position-absolute text-muted cursor-pointer"
             style={{
- right: '10px',
-fontSize: '15px' 
-}}
+              right: '10px',
+              fontSize: '15px'
+            }}
             onClick={() => {
               setSearchTerm('')
               if (fetchOptions) {
@@ -572,11 +573,11 @@ fontSize: '15px'
 
   const optionsSection = (
     <div style={{
- flex: 1,
-overflowY: 'auto',
-minHeight: 0,
-padding: '4px' 
-}}>
+      flex: 1,
+      overflowY: 'auto',
+      minHeight: 0,
+      padding: '4px'
+    }}>
       {(fetchOptions ? localLoading : loading) ? (
         <div
           style={{
@@ -637,7 +638,7 @@ padding: '4px'
               {showIcon && (
                 <div className="me-2">
                   <div
-                     className={`avatar-xs rounded-circle d-flex align-items-center justify-content-center ${isDarkTheme ? 'bg-secondary' : 'bg-light'}`}>
+                    className={`avatar-xs rounded-circle d-flex align-items-center justify-content-center ${isDarkTheme ? 'bg-secondary' : 'bg-light'}`}>
                     <IconifyIcon icon={icon} className={`text-muted fs-12 ${isDarkTheme ? 'text-secondary' : ''}`} />
                   </div>
                 </div>
@@ -646,9 +647,9 @@ padding: '4px'
                 {getDisplayText(opt, false)}
               </div>
               {isOptionSelected(opt) && textAlign !== 'center' && (
-                <IconifyIcon 
-                  icon="solar:check-bold" 
-                  className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`} 
+                <IconifyIcon
+                  icon="solar:check-bold"
+                  className={`ms-2 fs-14 ${isDarkTheme ? '' : 'text-primary'}`}
                   style={{ color: isDarkTheme ? '#b8aeff' : 'inherit' }}
                 />
               )}
@@ -766,9 +767,9 @@ padding: '4px'
         <div
           className={`d-flex ${isMulti ? 'flex-wrap' : 'flex-nowrap'} align-items-center gap-1 flex-grow-1`}
           style={{
- minWidth: 0,
-overflow: 'hidden' 
-}}>
+            minWidth: 0,
+            overflow: 'hidden'
+          }}>
           {isMulti && selected?.length > 0 ? (
             selected.map((item) => (
               <span key={item.value} className="badge bg-primary-subtle text-primary d-flex align-items-center gap-1">
@@ -791,18 +792,18 @@ overflow: 'hidden'
               className={`text-truncate text-${textAlign} d-block w-100`}
               title={getDisplayText(selected, false)}
               style={{
- whiteSpace: 'nowrap',
-overflow: 'hidden',
-textOverflow: 'ellipsis',
-color: 'inherit' 
-}}>
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                color: 'inherit'
+              }}>
               {showIcon && <IconifyIcon icon={icon} className="fs-14 d-inline-block" style={{ verticalAlign: 'middle' }} />}
               <span style={{
- verticalAlign: 'middle',
-whiteSpace: 'nowrap',
-overflow: 'hidden',
-textOverflow: 'ellipsis' 
-}}>
+                verticalAlign: 'middle',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}>
                 {getDisplayText(selected, true)}
               </span>
             </span>
@@ -810,10 +811,10 @@ textOverflow: 'ellipsis'
             <span
               className={`text-muted text-truncate text-${textAlign} d-block w-100`}
               style={{
- whiteSpace: 'nowrap',
-overflow: 'hidden',
-textOverflow: 'ellipsis' 
-}}>
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis'
+              }}>
               {formattedPlaceholder}
               {required && ' *'}
             </span>
@@ -830,9 +831,9 @@ textOverflow: 'ellipsis'
               }}
             />
           )}
-          <IconifyIcon 
-            icon="solar:alt-arrow-down-broken" 
-            className={`text-muted ${size === 'sm' ? 'fs-12' : 'fs-16'}`} 
+          <IconifyIcon
+            icon="solar:alt-arrow-down-broken"
+            className={`text-muted ${size === 'sm' ? 'fs-12' : 'fs-16'}`}
             style={{
               transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
               transition: 'transform 0.2s ease-in-out'
@@ -848,12 +849,12 @@ textOverflow: 'ellipsis'
           createPortal(menuContent, resolvedPortalTarget || document.body)
         ) : (
           <div style={{
- position: 'absolute',
-top: '100%',
-left: 0,
-width: '100%',
-zIndex: 'auto' 
-}}>{menuContent}</div>
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            width: '100%',
+            zIndex: 'auto'
+          }}>{menuContent}</div>
         ))}
     </div>
   )

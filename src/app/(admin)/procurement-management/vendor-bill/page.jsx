@@ -82,8 +82,8 @@ const VendorBillPage = () => {
     },
   )
 
-  const companyOptions = useOpt(companies, 'id', 'company_name')
-  const supplierOptions = useOpt(suppliers, 'id', (supplier) => supplier.supplier_name || supplier.name || supplier.id)
+  const companyOptions = useOpt(companies, 'id', 'label')
+  const supplierOptions = useOpt(suppliers, 'id', 'label')
 
   const {
     pageNo,

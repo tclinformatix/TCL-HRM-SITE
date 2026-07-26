@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Card, CardBody, Col, Row } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
@@ -10,10 +11,8 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useTabState from '@/hooks/useTabState'
 import useModulePermissions from '@/hooks/useModulePermissions'
-import useOpt from '@/hooks/useOpt'
-import useModuleUtils from '@/hooks/useModuleUtils'
 import useUrlFilter from '@/hooks/useUrlFilter'
-import useUrlParamSync from '@/hooks/useUrlParamSync'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 import { planningCommonApi } from '../_shared/planningApi'
 import HierarchyTab from './_features/hierarchy/HierarchyTab'
@@ -24,73 +23,82 @@ import TemplatesTab from './_features/templates/TemplatesTab'
 
 const SUB_TABS = [
   {
- eventKey: 'hierarchy',
-label: 'Hierarchy',
-icon: 'solar:siderbar-broken' 
-},
+    eventKey: 'hierarchy',
+    label: 'Hierarchy',
+    icon: 'solar:siderbar-broken' 
+  },
   {
- eventKey: 'goals',
-label: 'Strategic Goals',
-icon: 'solar:target-broken' 
-},
+    eventKey: 'goals',
+    label: 'Strategic Goals',
+    icon: 'solar:target-broken' 
+  },
   {
- eventKey: 'business-units',
-label: 'Business Units',
-icon: 'solar:buildings-3-broken' 
-},
+    eventKey: 'business-units',
+    label: 'Business Units',
+    icon: 'solar:buildings-3-broken' 
+  },
   {
- eventKey: 'categories',
-label: 'Categories',
-icon: 'solar:widget-broken' 
-},
+    eventKey: 'categories',
+    label: 'Categories',
+    icon: 'solar:widget-broken' 
+  },
   {
- eventKey: 'templates',
-label: 'Templates',
-icon: 'solar:copy-broken' 
-},
+    eventKey: 'templates',
+    label: 'Templates',
+    icon: 'solar:copy-broken' 
+  },
 ]
 
 const StructurePage = () => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
   const [activeTab, setActiveTab] = useTabState('tab', 'hierarchy')
 
   // Page permissions check
   const { loading: permissionsLoading } = useModulePermissions('planning-portfolio', ['view'])
 
   // Company selection state
-  const [company, setCompany] = useState('')
-
-  // Company utilities using hook
-  const {
-    initLoading,
-    companies = [],
-  } = useModuleUtils(
-    planningCommonApi.getUtils,
-    {
-      companies: [],
-    },
-    {
-      urlKey: 'company_id',
-      companyId: company,
-      setCompanyId: setCompany,
-    }
+  const dropdownConfig = useMemo(
+    () => ({
+      company: {
+        apiKey: 'static',
+        responseKey: 'companies',
+        queryParamKey: 'company_id',
+        label: 'Company',
+        valueKey: 'id',
+        labelKey: 'company_name',
+      },
+    }),
+    []
   )
 
-  const patchUrl = useUrlFilter()
+  const {
+    options: dropdownOptions,
+    loading: dropdownsLoading,
+    handleFilterChange,
+  } = useDependencyDropdowns(planningCommonApi.getUtils, dropdownConfig)
 
-  // Sync state with URL and get change handler
-  useUrlParamSync(company, setCompany, patchUrl, 'company_id')
+  const companyOptions = dropdownOptions.company || []
+  const urlCompany = searchParams.get('company_id') || ''
+
+  useEffect(() => {
+    if (companyOptions.length > 0) {
+      if (!urlCompany || !companyOptions.some((c) => String(c.value) === String(urlCompany))) {
+        patchUrl({ company_id: String(companyOptions[0].value) })
+      }
+    }
+  }, [companyOptions, urlCompany, patchUrl])
+
+  const company = urlCompany || (companyOptions[0]?.value ? String(companyOptions[0].value) : '')
 
   const handleCompanyChange = (value) => {
-    setCompany(value)
-    patchUrl({ company_id: value }, ['search', 'page'])
+    handleFilterChange('company_id', value)
   }
-
-  const companyOptions = useOpt(companies, 'id', 'company_name')
 
   return (
     <PageAccessGuard featureName="planning-portfolio" requiredAction="view">
       <ModuleStateGuard
-        initLoading={permissionsLoading || initLoading}
+        initLoading={permissionsLoading || (dropdownsLoading && companyOptions.length === 0)}
         subName="Planning & Forecasting"
         title="Structure"
         message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}

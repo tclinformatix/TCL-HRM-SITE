@@ -324,7 +324,14 @@ const PhysicalCountDetailPage = () => {
                 </a>
               </DetailsField>
               <DetailsField label="Count Date" value={details?.count_date ? new Date(details.count_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
-              <DetailsField label="Counted By" value={details?.counted_by} />
+              <DetailsField label="Counted By">
+                <span className="text-dark fs-13 fw-semibold">
+                  {details?.counted_by?.counted_by_name || '—'}
+                  {details?.counted_by?.counted_by_employee_id && (
+                    <small className="text-muted ms-1 font-monospace">({details.counted_by.counted_by_employee_id})</small>
+                  )}
+                </span>
+              </DetailsField>
               <DetailsField label="Created By">
                 <span className="text-dark fs-13 fw-semibold">
                   {details?.created_by?.created_by_name || '—'}
