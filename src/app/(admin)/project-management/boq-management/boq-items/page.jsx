@@ -19,6 +19,7 @@ import { showToast } from '@/utils/toast';
 import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi';
 import CreateBoqItemModal from './modals/CreateBoqItemModal';
 import EditBoqItemModal from './modals/EditBoqItemModal';
+import SelectWorkBreakdownModal from './modals/SelectWorkBreakdownModal';
 import BoqItemFilters from './components/BoqItemFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig';
@@ -161,6 +162,8 @@ const BoqItemsAllPage = () => {
     const [modalMode, setModalMode] = useState('create');
     const [submitting, setSubmitting] = useState(false);
     const [itemLoading, setItemLoading] = useState(false);
+    const [wbSelectionModalOpen, setWbSelectionModalOpen] = useState(false);
+    const [selectedWb, setSelectedWb] = useState(null);
 
     const recordActions = useRecordActions({
         modelName: 'BOQ Item',
@@ -225,6 +228,12 @@ const BoqItemsAllPage = () => {
 
     const openCreateModal = () => {
         setSelectedRecord(null);
+        setWbSelectionModalOpen(true);
+    };
+
+    const handleWbSelect = (wbNode) => {
+        setSelectedWb(wbNode);
+        setWbSelectionModalOpen(false);
         setModalMode('create');
         itemModal.show();
     };
@@ -246,6 +255,7 @@ const BoqItemsAllPage = () => {
     const closeItemModal = () => {
         itemModal.hide();
         setSelectedRecord(null);
+        setSelectedWb(null);
     };
 
     const handleSave = useCallback(async (payload) => {
@@ -357,7 +367,8 @@ const BoqItemsAllPage = () => {
                     onHide={closeItemModal}
                     onSubmit={handleSave}
                     companyId={company}
-                    preselectedProjectCode={activeFilters.project_code || ''}
+                    selectedWorkBreakdown={selectedWb}
+                    preselectedProjectCode={selectedWb?.project?.project_code || activeFilters.project_code || ''}
                     preselectedBoqHeaderPk={
                         (dropdownOptions.boq_header || []).find(bh => bh.code === activeFilters.boq_header_code)?.pk ?? ''
                     }
@@ -366,6 +377,14 @@ const BoqItemsAllPage = () => {
                     canCreateUnit={canCreateUnit}
                     submitting={submitting}
                     onRefreshUtils={refreshItemUtils}
+                />
+
+                <SelectWorkBreakdownModal
+                    show={wbSelectionModalOpen}
+                    onHide={() => setWbSelectionModalOpen(false)}
+                    onSelect={handleWbSelect}
+                    companyId={company}
+                    preselectedProjectCode={activeFilters.project_code || ''}
                 />
 
                 <EditBoqItemModal
