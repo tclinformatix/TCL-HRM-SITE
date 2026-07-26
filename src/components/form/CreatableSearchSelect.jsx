@@ -34,6 +34,11 @@ const CreatableSearchSelect = ({
   disabled = false,
   showIcon = false,
   loading = false,
+  fetchOptions = null,
+  hasMore = false,
+  nextUrl = null,
+  valueKey = 'value',
+  labelKey = 'label',
   // ── create affordance ──
   canCreate = false,
   fields = [],
@@ -122,6 +127,11 @@ const CreatableSearchSelect = ({
         disabled={controlsDisabled}
         showIcon={showIcon}
         loading={loading}
+        fetchOptions={fetchOptions}
+        hasMore={hasMore}
+        nextUrl={nextUrl}
+        valueKey={valueKey}
+        labelKey={labelKey}
       />
 
       {canCreate && !showCreate && (
