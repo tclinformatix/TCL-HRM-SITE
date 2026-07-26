@@ -85,3 +85,24 @@ textarea::placeholder,
   text-transform: capitalize !important;
 }
 
+.text-hover-underline {
+  text-decoration: none;
+}
+.text-hover-underline:hover {
+  text-decoration: underline !important;
+}
+
+tr:hover .tree-table-hover-underline {
+  text-decoration: underline !important;
+}
+
+.tree-node-row {
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 6px;
+  cursor: pointer;
+  
+  &:hover {
+    background-color: var(--bs-light) !important;
+  }
+}
+

@@ -1,11 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
-import { workBreakdownApi } from '../utils/workBreakdownApi';
 
 const EditWorkBreakdownModal = ({
     show,
@@ -14,76 +11,36 @@ const EditWorkBreakdownModal = ({
     workBreakdown = null,
     submitting = false,
 }) => {
-    const [formData, setFormData] = useState({
-        name: '',
-        work_type: '',
-    });
-
-    const companyId = workBreakdown?.work_type?.company?.id || '';
+    const [name, setName] = useState('');
 
     useEffect(() => {
         if (show && workBreakdown) {
-            setFormData({
-                name: workBreakdown.name || '',
-                work_type: workBreakdown.work_type?.id || '',
-            });
+            setName(workBreakdown.name || '');
         }
     }, [show, workBreakdown]);
 
-    const dropdownFields = useMemo(() => ({
-        work_type: {
-            dependsOn: 'company',
-            apiKey: 'work_type',
-            queryParamKey: 'work_type_id',
-            responseKey: 'work_type',
-            searchParam: 'work_type_search',
-            pageParam: 'work_type_page',
-            label: 'Work Type',
-            valueKey: 'id',
-            labelKey: 'work_type',
-        },
-    }), []);
-
-    const { fields } = useDependencyDropdowns(
-        workBreakdownApi.getUtils,
-        {
-            company: {
-                value: companyId,
-                queryParamKey: 'company_id',
-            },
-            work_type: dropdownFields.work_type,
-        },
-        {
-            autoFetch: show && !!companyId,
-            syncToUrl: false,
-        }
-    );
-
-    const workTypeField = fields.find((f) => f.queryParamKey === 'work_type_id');
-
-    const handleChange = (key, value) => {
-        setFormData((prev) => ({
-            ...prev,
-            [key]: value,
-        }));
-    };
-
     const handleSubmit = (e) => {
         if (e && typeof e.preventDefault === 'function') e.preventDefault();
-        if (!formData.name.trim() || !formData.work_type) {
+        if (!name.trim()) {
             return;
         }
 
+        // Send only name and keep the existing work_type and parent
         onSubmit({
-            name: formData.name.trim(),
-            work_type: Number(formData.work_type),
+            name: name.trim(),
+            work_type: workBreakdown?.work_type?.id,
+            parent: workBreakdown?.parent?.id || null,
         });
     };
 
-    const companyName = workBreakdown?.work_type?.company?.company_name || '';
+    const companyName = workBreakdown?.work_type?.company?.company_name || '—';
     const projectName = workBreakdown?.project?.project_name
         ? `${workBreakdown.project.project_name} (${workBreakdown.project.project_code || ''})`
-        : workBreakdown?.project_name || '';
+        : workBreakdown?.project_name || '—';
+    const workTypeName = workBreakdown?.work_type?.work_type || '—';
+    const parentName = workBreakdown?.parent?.name
+        ? `${workBreakdown.parent.name} (${workBreakdown.parent.code || ''})`
+        : '— (Root Level)';
 
     return (
         <AppModal
@@ -94,53 +51,55 @@ const EditWorkBreakdownModal = ({
             onSubmit={handleSubmit}
             submitLabel="Update Work Breakdown"
             submitting={submitting}
-            submitDisabled={!formData.name.trim() || !formData.work_type}
+            submitDisabled={!name.trim()}
         >
             <Row className="g-3">
-                {companyName && (
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Company</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={companyName}
-                                disabled
-                                className="bg-light"
-                            />
-                        </Form.Group>
-                    </Col>
-                )}
-
-                {projectName && (
-                    <Col md={12}>
-                        <Form.Group>
-                            <Form.Label>Project</Form.Label>
-                            <Form.Control
-                                type="text"
-                                value={projectName}
-                                disabled
-                                className="bg-light"
-                            />
-                        </Form.Group>
-                    </Col>
-                )}
+                <Col md={12}>
+                    <Form.Group>
+                        <Form.Label>Company</Form.Label>
+                        <Form.Control
+                            type="text"
+                            value={companyName}
+                            disabled
+                            className="bg-light text-muted"
+                        />
+                    </Form.Group>
+                </Col>
 
                 <Col md={12}>
-                    <UniversalSearchableDropdown
-                        label={workTypeField?.label || 'Work Type'}
-                        required
-                        options={workTypeField?.options || []}
-                        fetchOptions={workTypeField?.fetchOptions}
-                        value={formData.work_type}
-                        onChange={(e) => handleChange('work_type', e.target.value)}
-                        placeholder={workTypeField?.placeholder || 'Select Work Type'}
-                        showIcon={false}
-                        disabled={workTypeField?.disabled}
-                        valueKey="value"
-                        labelKey="label"
-                        hasMore={workTypeField?.hasMore}
-                        nextUrl={workTypeField?.nextUrl}
-                    />
+                    <Form.Group>
+                        <Form.Label>Project</Form.Label>
+                        <Form.Control
+                            type="text"
+                            value={projectName}
+                            disabled
+                            className="bg-light text-muted"
+                        />
+                    </Form.Group>
+                </Col>
+
+                <Col md={12}>
+                    <Form.Group>
+                        <Form.Label>Work Type</Form.Label>
+                        <Form.Control
+                            type="text"
+                            value={workTypeName}
+                            disabled
+                            className="bg-light text-muted"
+                        />
+                    </Form.Group>
+                </Col>
+
+                <Col md={12}>
+                    <Form.Group>
+                        <Form.Label>Parent Work Breakdown</Form.Label>
+                        <Form.Control
+                            type="text"
+                            value={parentName}
+                            disabled
+                            className="bg-light text-muted"
+                        />
+                    </Form.Group>
                 </Col>
 
                 <Col md={12}>
@@ -150,8 +109,8 @@ const EditWorkBreakdownModal = ({
                         </Form.Label>
                         <Form.Control
                             type="text"
-                            value={formData.name}
-                            onChange={(e) => handleChange('name', e.target.value)}
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
                             placeholder="e.g. Earth Work"
                             required
                         />

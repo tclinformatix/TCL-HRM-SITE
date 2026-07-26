@@ -368,6 +368,7 @@ const BoqItemsAllPage = () => {
                     onRefreshUtils={refreshItemUtils}
                 />
 
+
                 <EditBoqItemModal
                     show={itemModal.open && modalMode === 'edit'}
                     onHide={closeItemModal}

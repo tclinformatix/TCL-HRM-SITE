@@ -12,6 +12,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader';
 import { workBreakdownApi } from '../utils/workBreakdownApi';
 import EditWorkBreakdownModal from '../modals/EditWorkBreakdownModal';
 import { showToast } from '@/utils/toast';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const WorkBreakdownDetailsPage = () => {
     const params = useParams();
@@ -46,6 +47,64 @@ const WorkBreakdownDetailsPage = () => {
     useEffect(() => {
         loadDetails();
     }, [loadDetails]);
+
+    const renderTreeNode = useCallback((node, level = 0) => {
+        if (!node) return null;
+        const isCurrent = node.id === Number(workBreakdownId);
+        const hasChildren = node.children && node.children.length > 0;
+
+        return (
+            <div key={node.id} className="position-relative">
+                <div className="d-flex align-items-stretch my-1">
+                    {/* Vertical guide lines */}
+                    {Array.from({ length: level }).map((_, i) => (
+                        <div
+                            key={i}
+                            style={{
+                                width: '20px',
+                                alignSelf: 'stretch',
+                                borderRight: '1px dashed #dee2e6',
+                                marginRight: '10px',
+                            }}
+                        />
+                    ))}
+
+                    <div
+                        className={`d-flex align-items-center py-2 px-3 flex-grow-1 tree-node-row ${isCurrent ? 'bg-soft-primary border-start border-3 border-primary' : ''}`}
+                        style={{
+                            cursor: isCurrent ? 'default' : 'pointer',
+                        }}
+                        onClick={() => {
+                            if (!isCurrent) {
+                                const defaultCompany = details?.work_type?.company?.id || '';
+                                router.push(`/project-management/work-breakdown/${node.id}?company=${defaultCompany}`);
+                            }
+                        }}
+                    >
+                        <IconifyIcon
+                            icon={isCurrent ? 'solar:document-bold-duotone' : hasChildren ? 'solar:folder-bold-duotone' : 'solar:document-bold-duotone'}
+                            className={`me-2 ${isCurrent ? 'text-primary' : hasChildren ? 'text-warning' : 'text-secondary'}`}
+                            style={{ fontSize: '1.25rem' }}
+                        />
+                        <div className="d-flex flex-column flex-grow-1">
+                            <span className={`fs-14 ${isCurrent ? 'fw-bold text-primary' : 'fw-medium text-dark'}`}>
+                                {node.name}
+                            </span>
+                            <small className="text-muted font-monospace fs-11" style={{ marginTop: '-2px' }}>
+                                {node.code}
+                            </small>
+                        </div>
+                        {isCurrent && (
+                            <span className="badge bg-primary rounded-pill px-2 py-1 fs-10 text-uppercase fw-semibold ms-2">
+                                Current
+                            </span>
+                        )}
+                    </div>
+                </div>
+                {hasChildren && node.children.map((child) => renderTreeNode(child, level + 1))}
+            </div>
+        );
+    }, [details, router, workBreakdownId]);
 
     const handleBack = () => {
         const defaultCompany = details?.work_type?.company?.id || searchParams.get('company') || '';
@@ -144,15 +203,36 @@ const WorkBreakdownDetailsPage = () => {
                         </CardBody>
                     </Card>
                 </Col>
+
+                <Col xl={12}>
+                    <Card className="h-100">
+                        <CardHeader className="py-2 border-bottom">
+                            <h6 className="mb-0">Work Breakdown Hierarchy</h6>
+                        </CardHeader>
+                        <CardBody className="p-3">
+                            {details?.hierarchy_tree ? (
+                                <div className="position-relative">
+                                    {renderTreeNode(details.hierarchy_tree)}
+                                </div>
+                            ) : (
+                                <div className="text-center py-4 text-muted fs-13">
+                                    No Hierarchy Available
+                                </div>
+                            )}
+                        </CardBody>
+                    </Card>
+                </Col>
             </Row>
 
-            <EditWorkBreakdownModal
-                show={editModal.open}
-                onHide={editModal.hide}
-                onSubmit={handleUpdateWorkBreakdown}
-                workBreakdown={details}
-                submitting={submitting}
-            />
+            {editModal.open && (
+                <EditWorkBreakdownModal
+                    show={editModal.open}
+                    onHide={editModal.hide}
+                    onSubmit={handleUpdateWorkBreakdown}
+                    workBreakdown={details}
+                    submitting={submitting}
+                />
+            )}
         </PageAccessGuard>
     );
 };
