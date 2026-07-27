@@ -101,7 +101,7 @@ const ItemFilters = ({
             onChange={(e) => onFilterChange('sub_category_id', e.target.value)}
             placeholder="All Sub Categories"
             showIcon={false}
-            disabled={!company}
+            disabled={!company || !filters.category_id}
             truncateLength={30}
           />
         </Col>
