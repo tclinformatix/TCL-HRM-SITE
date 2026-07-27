@@ -1,0 +1,214 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { Col, Row } from 'react-bootstrap';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import { useModal } from '@/hooks/useModalView';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import useFetchList from '@/hooks/useFetchList';
+import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { showToast } from '@/utils/toast';
+
+// Module Components
+import PayrollRunFilters from './components/PayrollRunFilters';
+import CreatePayrollRunModal from './modals/CreatePayrollRunModal';
+import { payrollRunApi } from './utils/payrollRunApi';
+import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
+
+const PayrollRunManagementPage = () => {
+    const FEATURE_NAME = 'payroll-run-management';
+
+    // 1. RBAC Permissions
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+
+    // 2. Cascading Dropdown Schema
+    const dropdownFields = useMemo(() => ({
+        location: {
+            dependsOn: 'company',
+            apiKey: 'static',
+            queryParamKey: 'location_id',
+            responseKey: 'locations',
+            label: 'Location',
+            valueKey: 'id',
+            labelKey: 'name',
+        },
+        pay_period: {
+            dependsOn: 'company',
+            apiKey: 'pay_period',
+            queryParamKey: 'pay_period_id',
+            responseKey: 'payperiods',
+            label: 'Pay Period',
+            valueKey: 'id',
+            labelKey: 'period_name',
+        },
+        status: {
+            apiKey: 'static',
+            queryParamKey: 'status',
+            responseKey: 'status',
+            label: 'Status',
+            valueKey: 'id',
+            labelKey: 'name',
+        },
+        start_date: {
+            queryParamKey: 'start_date',
+            label: 'Start Date',
+        },
+        end_date: {
+            queryParamKey: 'end_date',
+            label: 'End Date',
+        }
+    }), []);
+
+    // 3. Global Company Context
+    const {
+        companies,
+        companyId: company,
+        loading: initLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(() => payrollRunApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
+
+    // 4. Cascading Dropdowns & URL Sync
+    const {
+        appliedFilters,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        patchUrl,
+    } = useDependencyDropdowns(
+        payrollRunApi.getUtils,
+        {
+            company: { value: company, queryParamKey: 'company_id' },
+            location: dropdownFields.location,
+            pay_period: dropdownFields.pay_period,
+            status: dropdownFields.status,
+            start_date: dropdownFields.start_date,
+            end_date: dropdownFields.end_date,
+        },
+        { defaultPageSize: 10 }
+    );
+
+    // 5. Paginated List Fetching
+    const {
+        dataList: payrollRuns,
+        pagination,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        fetchList,
+    } = useFetchList(payrollRunApi.get, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: activeFilters,
+        passAsObject: true,
+        autoFetch: !initLoading,
+    });
+
+    // 6. Record Actions Orchestration
+    const createModal = useModal();
+    const recordActions = useRecordActions({
+        modelName: 'Payroll Run',
+        basePath: '/payroll/payroll-run-management-updated',
+        selectedCompany: company,
+        deleteApiFn: payrollRunApi.delete,
+        historyApiFn: payrollRunApi.getHistory,
+        modelHistoryApiFn: payrollRunApi.getHistory,
+        recordLabel: (row) => row?.run_name ? `${row.run_name} (${row.pay_period_name})` : `#${row.id}`,
+        onDeleteSuccess: () => fetchList(company, pageNo, pageSize, activeFilters),
+    });
+
+    const { columns, actions } = usePayrollRunTableConfig({
+        onView: recordActions.handleView,
+        onHistory: recordActions.recordHistoryModal.show,
+        onDelete: recordActions.deleteConfirmModal.show,
+    });
+
+    const [submitting, setSubmitting] = useState(false);
+    const handleCreate = async (data) => {
+        setSubmitting(true);
+        try {
+            await payrollRunApi.create(data);
+            showToast('Payroll run created successfully.', 'success');
+            createModal.hide();
+            fetchList(company, pageNo, pageSize, activeFilters);
+        } catch (err) {
+            showToast(err.message || 'Failed to create payroll run.', 'danger');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || initLoading}
+                subName="Payroll"
+                title="Payroll Run Management"
+            >
+                <PageTitle title="Payroll Run Management" />
+
+                <Row>
+                    <Col xl={12}>
+                        <PayrollRunFilters
+                            companyOptions={companies}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            fields={fields}
+                            onFilterChange={handleFilterChange}
+                            onResetFilters={handleClearFilters}
+                            activeFilterCount={activeFilterCount}
+                            appliedFilters={appliedFilters}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateClick={createModal.show}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
+                        />
+
+                        <SmartTableSection
+                            data={payrollRuns}
+                            columns={columns}
+                            actions={actions}
+                            can={can}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            pageSize={pageSize}
+                            onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
+                            onPageChange={(p) => patchUrl({ page: String(p) })}
+                            company={company}
+                            onRowClick={recordActions.handleView}
+                        />
+                    </Col>
+                </Row>
+
+                <CreatePayrollRunModal
+                    show={createModal.open}
+                    onHide={createModal.hide}
+                    onSubmit={handleCreate}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
+                />
+
+                <ModuleActionModals recordActions={recordActions} />
+            </ModuleStateGuard>
+        </PageAccessGuard>
+    );
+};
+
+export default PayrollRunManagementPage;

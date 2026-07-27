@@ -117,7 +117,7 @@ const CreatePayrollSettingsModal = ({
             <Tabs
                 activeKey={activeTab}
                 onSelect={(k) => setActiveTab(k || 'general')}
-                className="nav-line-tabs mb-4"
+                className="mb-3"
             >
                 <Tab eventKey="general" title="General & Pay Period">
                     <Row className="g-3 mt-1">
@@ -419,6 +419,16 @@ const CreatePayrollSettingsModal = ({
                     </Row>
                 </Tab>
             </Tabs>
+            <style dangerouslySetInnerHTML={{__html: `
+                .tab-content {
+                    padding: 0 !important;
+                    margin: 0 !important;
+                }
+                .tab-pane {
+                    padding: 0 !important;
+                    margin: 0 !important;
+                }
+            `}} />
         </AppModal>
     );
 };

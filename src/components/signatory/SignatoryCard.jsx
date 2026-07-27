@@ -115,10 +115,10 @@ const SignatoryCard = ({
   }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
-  const layers = Object.entries(signatory_details).sort(([a], [b]) => Number(a) - Number(b))
+  const layers = Object.entries(signatory_details || {}).sort(([a], [b]) => Number(a) - Number(b))
 
   // Guard: If there are no signatories defined, we don't render the card at all
-  if (layers.length === 0 || !signatory_details?.['1']) {
+  if (layers.length === 0 || !signatory_details || !signatory_details['1']) {
     return null
   }
   const totalLayers = layers.length
