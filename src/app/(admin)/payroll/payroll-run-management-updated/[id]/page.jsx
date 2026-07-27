@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Row, Col, Table, Form } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
 import LoadingComponent from '@/components/ui/LoadingComponent';
@@ -18,6 +19,11 @@ import { useModal } from '@/hooks/useModalView';
 import { formatCurrency } from '@/utils/numberFormatter';
 import formatDate from '@/utils/formatDate';
 import StatusBadge from '@/components/ui/StatusBadge';
+import useActionConfirm from '@/hooks/useActionConfirm';
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
+const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
 const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
     const [config, setConfig] = useState({
@@ -198,6 +204,7 @@ const PayrollRunDetailsPage = () => {
     const [markPaidLoading, setMarkPaidLoading] = useState(false);
 
     const calculateModal = useModal();
+    const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const loadDetails = useCallback(async () => {
         if (!requestId) return;
@@ -245,32 +252,44 @@ const PayrollRunDetailsPage = () => {
         }
     };
 
-    const handleFinalize = async () => {
-        if (!confirm('Are you sure you want to finalize this payroll run? This action cannot be undone.')) return;
-        setFinalizeLoading(true);
-        try {
-            await payrollRunApi.finalize(requestId);
-            showToast('Payroll run finalized successfully.', 'success');
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to finalize payroll run.', 'danger');
-        } finally {
-            setFinalizeLoading(false);
-        }
+    const handleFinalize = () => {
+        triggerConfirm({
+            actionName: 'Finalize',
+            variant: 'success',
+            message: 'Are you sure you want to finalize this payroll run? This action cannot be undone.',
+            onConfirm: async () => {
+                setFinalizeLoading(true);
+                try {
+                    await payrollRunApi.finalize(requestId);
+                    showToast('Payroll run finalized successfully.', 'success');
+                    await loadDetails();
+                } catch (err) {
+                    showToast(err.message || 'Failed to finalize payroll run.', 'danger');
+                } finally {
+                    setFinalizeLoading(false);
+                }
+            }
+        });
     };
 
-    const handleMarkPaid = async () => {
-        if (!confirm('Are you sure you want to mark this payroll run as paid?')) return;
-        setMarkPaidLoading(true);
-        try {
-            await payrollRunApi.markPaid(requestId);
-            showToast('Payroll run marked as paid successfully.', 'success');
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to mark payroll run as paid.', 'danger');
-        } finally {
-            setMarkPaidLoading(false);
-        }
+    const handleMarkPaid = () => {
+        triggerConfirm({
+            actionName: 'Mark as Paid',
+            variant: 'info',
+            message: 'Are you sure you want to mark this payroll run as paid?',
+            onConfirm: async () => {
+                setMarkPaidLoading(true);
+                try {
+                    await payrollRunApi.markPaid(requestId);
+                    showToast('Payroll run marked as paid successfully.', 'success');
+                    await loadDetails();
+                } catch (err) {
+                    showToast(err.message || 'Failed to mark payroll run as paid.', 'danger');
+                } finally {
+                    setMarkPaidLoading(false);
+                }
+            }
+        });
     };
 
     const extraActions = (
@@ -348,6 +367,90 @@ const PayrollRunDetailsPage = () => {
 
     const skipLoansList = details?.skip_loan_for_employees || details?.skip_loans_for_employees || [];
 
+    const netPay = parseFloat(details?.total_net_pay) || 0;
+    const deductions = parseFloat(details?.total_deductions) || 0;
+    const grossPay = parseFloat(details?.total_gross_pay) || 0;
+    const hasChartData = grossPay > 0 || netPay > 0 || deductions > 0;
+
+    const chartSeries = hasChartData ? [netPay, deductions] : [1];
+    const chartColors = hasChartData ? ['#3b82f6', '#f43f5e'] : ['#e2e8f0'];
+    const chartLabels = hasChartData ? ['Net Pay', 'Deductions'] : ['No Data'];
+
+    const formatCompactCurrency = (value) => {
+        const num = parseFloat(value) || 0;
+        if (num === 0) return '৳0';
+        if (num >= 10000000) {
+            return `৳${(num / 10000000).toFixed(2)} Cr`;
+        }
+        if (num >= 100000) {
+            return `৳${(num / 100000).toFixed(2)} L`;
+        }
+        if (num >= 1000) {
+            return `৳${(num / 1000).toFixed(1)} K`;
+        }
+        return `৳${num.toFixed(2)}`;
+    };
+
+    const chartOptions = {
+        chart: {
+            type: 'donut',
+            fontFamily: 'Outfit, Inter, sans-serif',
+            toolbar: { show: false }
+        },
+        labels: chartLabels,
+        colors: chartColors,
+        stroke: {
+            width: hasChartData ? 2 : 0,
+            colors: ['#ffffff']
+        },
+        legend: {
+            show: false
+        },
+        dataLabels: {
+            enabled: false
+        },
+        plotOptions: {
+            pie: {
+                donut: {
+                    size: '76%',
+                    labels: {
+                        show: true,
+                        name: {
+                            show: hasChartData,
+                            fontSize: '11px',
+                            fontFamily: 'Outfit, Inter, sans-serif',
+                            color: '#64748b',
+                            offsetY: -4
+                        },
+                        value: {
+                            show: hasChartData,
+                            fontSize: '14px',
+                            fontFamily: 'Outfit, Inter, sans-serif',
+                            color: '#1e293b',
+                            fontWeight: 700,
+                            offsetY: 4,
+                            formatter: (val) => formatCompactCurrency(parseFloat(val) || 0)
+                        },
+                        total: {
+                            show: true,
+                            label: 'Gross Pay',
+                            fontFamily: 'Outfit, Inter, sans-serif',
+                            color: '#64748b',
+                            fontSize: '11px',
+                            formatter: () => formatCompactCurrency(grossPay)
+                        }
+                    }
+                }
+            }
+        },
+        tooltip: {
+            enabled: hasChartData,
+            y: {
+                formatter: (val) => formatCurrency(val)
+            }
+        }
+    };
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <>
@@ -410,24 +513,60 @@ const PayrollRunDetailsPage = () => {
                         </DetailsCard>
 
                         <DetailsCard title="Financial Summary">
-                            <DetailsField
-                                label="Total Gross Pay"
-                                value={formatCurrency(details?.total_gross_pay)}
-                                xl={4} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Total Deductions"
-                                value={formatCurrency(details?.total_deductions)}
-                                xl={4} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Total Net Pay"
-                                xl={4} lg={4} md={12} sm={12}
-                            >
-                                <span className="fw-bold text-primary font-monospace">
-                                    {formatCurrency(details?.total_net_pay)}
-                                </span>
-                            </DetailsField>
+                            <Col md={7} className="d-flex flex-column justify-content-center">
+                                <div className="d-flex flex-column gap-2 py-2">
+                                    {/* Gross Pay */}
+                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 border-bottom border-light">
+                                        <div className="d-flex align-items-center">
+                                            <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                <IconifyIcon icon="solar:banknote-broken" className="fs-16" />
+                                            </div>
+                                            <span className="text-muted fs-13">Total Gross Pay</span>
+                                        </div>
+                                        <span className="fw-bold font-monospace text-dark fs-14">
+                                            {formatCurrency(details?.total_gross_pay)}
+                                        </span>
+                                    </div>
+
+                                    {/* Net Pay */}
+                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 border-bottom border-light">
+                                        <div className="d-flex align-items-center">
+                                            <div className="bg-primary-subtle text-primary rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
+                                            </div>
+                                            <span className="text-muted fs-13">Total Net Pay</span>
+                                        </div>
+                                        <span className="fw-bold font-monospace text-primary fs-14">
+                                            {formatCurrency(details?.total_net_pay)}
+                                        </span>
+                                    </div>
+
+                                    {/* Deductions */}
+                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2">
+                                        <div className="d-flex align-items-center">
+                                            <div className="bg-danger-subtle text-danger rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                <IconifyIcon icon="solar:minus-circle-broken" className="fs-16" />
+                                            </div>
+                                            <span className="text-muted fs-13">Total Deductions</span>
+                                        </div>
+                                        <span className="fw-bold font-monospace text-danger fs-14">
+                                            {formatCurrency(details?.total_deductions)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </Col>
+                            <Col md={5} className="d-flex justify-content-center align-items-center">
+                                <div style={{ minHeight: '180px', width: '100%', maxWidth: '200px' }} className="d-flex justify-content-center align-items-center">
+                                    <ReactApexChart
+                                        key={hasChartData ? 'chart-has-data' : 'chart-no-data'}
+                                        options={chartOptions}
+                                        series={chartSeries}
+                                        type="donut"
+                                        width="100%"
+                                        height={180}
+                                    />
+                                </div>
+                            </Col>
                         </DetailsCard>
 
                         <DetailsCard title="Configuration Settings">
@@ -567,6 +706,8 @@ const PayrollRunDetailsPage = () => {
                     onSubmit={handleRunCalculation}
                     initialData={details}
                 />
+
+                <ActionConfirmModal {...confirmModalProps} />
             </>
         </PageAccessGuard>
     );
