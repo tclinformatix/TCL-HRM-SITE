@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -21,6 +21,7 @@ const EMPTY_ATTR = { key: '', label: '', data_type: 'TEXT', is_required: false, 
 
 const VendorTypeManagement = ({ uiPermissions }) => {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const patchUrl = useUrlFilter()
 
   const [companies, setCompanies] = useState([])
@@ -207,6 +208,14 @@ is_active: record.is_active,
     patchUrl({ is_active: value })
   }, [patchUrl])
 
+  const handleRowClick = useCallback((record) => {
+    const params = new URLSearchParams({
+      company: companyId,
+      type_code: record.code,
+    })
+    router.push(`/vendor-management/vendors?${params.toString()}`)
+  }, [companyId, router])
+
   if (initLoading) {
     return <LoadingComponent subName="Vendor Management" title="Vendor Types" message="Loading companies…" />
   }
@@ -235,6 +244,8 @@ is_active: record.is_active,
         searchText={searchInput}
         onSearchChange={onSearchChange}
         searchPlaceholder="Search by Code or Name…"
+        onRowClick={handleRowClick}
+        rowClassName="entity-list-row cursor-pointer"
         emptyText="No Vendor Types Found."
         selectCompanyText="Select A Company To Load Vendor Types."
       />
