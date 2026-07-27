@@ -126,12 +126,19 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    markPaid: async (id) => {
+    markPaid: async (id, data) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/mark-paid/`;
         const response = await fetch(url, {
             method: 'POST',
             headers: getHeaders(),
+            body: JSON.stringify(data || {}),
         });
+        return handleApiError(response);
+    },
+
+    fetchPayrollEmployees: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/payroll-employees/?payroll_run_id=${id}`;
+        const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
 

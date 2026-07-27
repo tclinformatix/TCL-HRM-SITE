@@ -176,6 +176,122 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
     );
 };
 
+const MarkPaidModal = ({ show, onHide, onSubmit, employees, submitting }) => {
+    const [selectedIds, setSelectedIds] = useState(new Set());
+    const [searchTerm, setSearchTerm] = useState('');
+
+    useEffect(() => {
+        if (show && employees) {
+            const initialSelected = new Set(
+                employees.filter(emp => !emp.is_paid).map(emp => emp.id)
+            );
+            setSelectedIds(initialSelected);
+            setSearchTerm('');
+        }
+    }, [show, employees]);
+
+    const filtered = (employees || []).filter(emp => 
+        emp.employee_full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        emp.id.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+
+    const allFilteredAreSelected = filtered.length > 0 && filtered.every(emp => selectedIds.has(emp.id));
+
+    const handleCheckboxChange = (id) => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            if (next.has(id)) {
+                next.delete(id);
+            } else {
+                next.add(id);
+            }
+            return next;
+        });
+    };
+
+    const handleToggleAll = (checked) => {
+        setSelectedIds(prev => {
+            const next = new Set(prev);
+            filtered.forEach(emp => {
+                if (checked) {
+                    next.add(emp.id);
+                } else {
+                    next.delete(emp.id);
+                }
+            });
+            return next;
+        });
+    };
+
+    const handleFormSubmit = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        onSubmit(Array.from(selectedIds));
+    };
+
+    return (
+        <AppModal
+            show={show}
+            onHide={onHide}
+            title="Mark Payroll as Paid"
+            onSubmit={handleFormSubmit}
+            submitLabel="Mark as Paid"
+            submitVariant="info"
+            submitting={submitting}
+        >
+            <p className="text-muted fs-13 mb-3">
+                Select the employees whom you want to disburse payments for. By default, all unpaid employees are selected.
+            </p>
+
+            <Form.Group className="mb-2">
+                <Form.Control
+                    type="text"
+                    placeholder="Search employees..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    size="sm"
+                />
+            </Form.Group>
+
+            <div className="d-flex align-items-center justify-content-between mb-2 px-2 py-1.5 bg-light rounded fs-12 fw-semibold">
+                <Form.Check
+                    type="checkbox"
+                    id="select-all-disburse"
+                    label="Select All"
+                    checked={allFilteredAreSelected}
+                    onChange={(e) => handleToggleAll(e.target.checked)}
+                />
+                <span className="text-muted">
+                    {selectedIds.size} / {(employees || []).length} Selected
+                </span>
+            </div>
+
+            <div className="border rounded overflow-auto p-2 bg-white" style={{ maxHeight: '250px' }}>
+                {filtered.length > 0 ? (
+                    filtered.map((emp) => (
+                        <div key={emp.id} className="d-flex align-items-center justify-content-between py-2 px-2 border-bottom border-light fs-13">
+                            <Form.Check
+                                type="checkbox"
+                                id={`emp-disburse-${emp.id}`}
+                                label={
+                                    <span className="ms-1">
+                                        <strong className="font-monospace text-dark">{emp.id}</strong> - {emp.employee_full_name}
+                                    </span>
+                                }
+                                checked={selectedIds.has(emp.id)}
+                                onChange={() => handleCheckboxChange(emp.id)}
+                                disabled={emp.is_paid}
+                            />
+                            {emp.is_paid && <span className="badge bg-success-subtle text-success fs-10">Paid</span>}
+                        </div>
+                    ))
+                ) : (
+                    <div className="text-center text-muted fs-12 py-3">No employees found.</div>
+                )}
+            </div>
+        </AppModal>
+    );
+};
+
 const PayrollRunDetailsPage = () => {
     const params = useParams();
     const router = useRouter();
@@ -202,8 +318,11 @@ const PayrollRunDetailsPage = () => {
 
     const [finalizeLoading, setFinalizeLoading] = useState(false);
     const [markPaidLoading, setMarkPaidLoading] = useState(false);
+    const [employeesList, setEmployeesList] = useState([]);
+    const [loadingEmployees, setLoadingEmployees] = useState(false);
 
     const calculateModal = useModal();
+    const markPaidModal = useModal();
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const loadDetails = useCallback(async () => {
@@ -272,24 +391,39 @@ const PayrollRunDetailsPage = () => {
         });
     };
 
-    const handleMarkPaid = () => {
-        triggerConfirm({
-            actionName: 'Mark as Paid',
-            variant: 'info',
-            message: 'Are you sure you want to mark this payroll run as paid?',
-            onConfirm: async () => {
-                setMarkPaidLoading(true);
-                try {
-                    await payrollRunApi.markPaid(requestId);
-                    showToast('Payroll run marked as paid successfully.', 'success');
-                    await loadDetails();
-                } catch (err) {
-                    showToast(err.message || 'Failed to mark payroll run as paid.', 'danger');
-                } finally {
-                    setMarkPaidLoading(false);
-                }
-            }
-        });
+    const handleMarkPaid = async () => {
+        setLoadingEmployees(true);
+        try {
+            const data = await payrollRunApi.fetchPayrollEmployees(requestId);
+            const list = Object.entries(data || {}).map(([id, info]) => ({
+                id,
+                ...info
+            }));
+            setEmployeesList(list);
+            markPaidModal.show();
+        } catch (err) {
+            showToast(err.message || 'Failed to fetch payroll employees.', 'danger');
+        } finally {
+            setLoadingEmployees(false);
+        }
+    };
+
+    const handleSubmitMarkPaid = async (selectedIds) => {
+        if (selectedIds.length === 0) {
+            showToast('Please select at least one employee to disburse.', 'warning');
+            return;
+        }
+        setMarkPaidLoading(true);
+        try {
+            await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
+            showToast('Payroll run marked as paid successfully.', 'success');
+            markPaidModal.hide();
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to mark payroll run as paid.', 'danger');
+        } finally {
+            setMarkPaidLoading(false);
+        }
     };
 
     const extraActions = (
@@ -352,8 +486,8 @@ const PayrollRunDetailsPage = () => {
                     size="sm"
                     onClick={handleMarkPaid}
                     icon="solar:dollar-minimalistic-broken"
-                    loading={markPaidLoading}
-                    disabled={actionLoading}
+                    loading={markPaidLoading || loadingEmployees}
+                    disabled={actionLoading || loadingEmployees}
                 >
                     Mark as Paid
                 </AppButton>
@@ -705,6 +839,14 @@ const PayrollRunDetailsPage = () => {
                     onHide={calculateModal.hide}
                     onSubmit={handleRunCalculation}
                     initialData={details}
+                />
+
+                <MarkPaidModal
+                    show={markPaidModal.open}
+                    onHide={markPaidModal.hide}
+                    onSubmit={handleSubmitMarkPaid}
+                    employees={employeesList}
+                    submitting={markPaidLoading}
                 />
 
                 <ActionConfirmModal {...confirmModalProps} />
