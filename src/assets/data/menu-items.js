@@ -1460,6 +1460,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/inventory-reports',
         parentKey: 'inventory-management',
       },
+      {
+        key: 'inventory-gl-reconciliation',
+        label: 'GL Reconciliation',
+        url: '/inventory-management/gl-reconciliation',
+        parentKey: 'inventory-management',
+      },
 
     ],
   },

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Row, Col, Card, CardBody, Collapse, Alert, Badge } from 'react-bootstrap'
+import { Row, Col, Card, CardBody, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 import { warehouseDashboardApi } from '../../utils/warehouseDashboardApi'
@@ -12,6 +12,7 @@ import RankedBarChart from './RankedBarChart'
 import AlertsPanel from './AlertsPanel'
 import RecentMovementsList from './RecentMovementsList'
 import QuickActionsBar from './QuickActionsBar'
+import GLReconciliationBanner from './GLReconciliationBanner'
 import { fmtMoney, fmtInt, balanceHref, usePersistedCollapse } from './dashboardHelpers'
 
 /**
@@ -58,6 +59,7 @@ const WarehouseDashboardSection = ({ company }) => {
     { label: 'Pending Transfers', value: aq.pending_transfer, icon: 'solar:transfer-horizontal-broken', variant: 'warning', href: `/inventory-management/stock-transfer${companyQS}` },
     { label: 'Draft Adjustments', value: aq.pending_adjustment, icon: 'solar:tuning-2-broken', variant: 'secondary', href: `/inventory-management/stock-adjustment${companyQS}` },
     { label: 'Pending Issues', value: aq.pending_issue, icon: 'solar:export-broken', variant: 'danger', href: `/inventory-management/material-issue${companyQS}` },
+    { label: 'Open Reconciliations', value: aq.open_reconciliations, icon: 'solar:scale-broken', variant: 'info', href: `/inventory-management/gl-reconciliation${companyQS}&tab=reconciliations` },
   ]
 
   return (
@@ -89,19 +91,9 @@ const WarehouseDashboardSection = ({ company }) => {
               </div>
             ) : data ? (
               <>
-                {/* GL recon banner */}
-                {gl && gl.reconciled === false && (
-                  <Alert variant="danger" className="d-flex align-items-center justify-content-between p-3 mb-3 border-0 shadow-sm rounded-4">
-                    <div className="d-flex align-items-center gap-2">
-                      <IconifyIcon icon="solar:danger-broken" className="fs-24 text-danger" />
-                      <div>
-                        <strong className="fs-14 text-dark">GL Reconciliation Mismatch</strong>
-                        <div className="fs-12 text-muted mt-1">Subledger vs GL difference: <strong>{fmtMoney(gl.difference)}</strong></div>
-                      </div>
-                    </div>
-                    <Badge bg="danger" className="fw-bold">OUT OF BALANCE</Badge>
-                  </Alert>
-                )}
+                {/* GL recon banner — see GLReconciliationBanner for why it is not
+                    simply "difference != 0 → red". */}
+                <GLReconciliationBanner gl={gl} company={company} />
 
                 {/* KPI hero + tiles */}
                 <Row className="g-3 mb-3">
