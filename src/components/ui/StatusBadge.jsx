@@ -45,12 +45,13 @@ const STATUS_VARIANTS = {
   inspected: 'primary',
   counted: 'primary',
   received: 'primary',
-  paid: 'primary',
+  paid: 'success',
 
   // Awaiting action
   
   pending: 'warning',
   pending_approval: 'warning',
+  processing: 'warning',
   capa_pending: 'warning',
   projected: 'warning',
   conditional: 'warning',
@@ -74,6 +75,7 @@ const STATUS_VARIANTS = {
   signed: 'success',
   done: 'success',
   completed: 'success',
+  finalized: 'success',
   pass: 'success',
   implemented: 'success',
   achieved: 'success',
@@ -94,6 +96,7 @@ const STATUS_VARIANTS = {
 
   // Info / Light Progress
   fixed: 'info',
+  calculated: 'info',
   resolved: 'info',
   presented: 'info',
   deposited: 'info',
