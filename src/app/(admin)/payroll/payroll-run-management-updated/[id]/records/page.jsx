@@ -118,8 +118,10 @@ const PayrollRunRecordsPage = () => {
             setRunDetails(detailsData);
             
             // Fetch company payroll settings
-            if (detailsData?.company) {
-                const settingsData = await payrollRunApi.getCompanySettings(detailsData.company);
+            const company = detailsData?.company || companyId;
+            if (company) {
+                const response = await payrollRunApi.getCompanySettings(company);
+                const settingsData = response?.payroll_setting?.results?.[0] || null;
                 setCompanySettings(settingsData);
             }
             

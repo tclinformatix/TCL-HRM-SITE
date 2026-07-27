@@ -159,7 +159,7 @@ export const payrollRunApi = {
     },
 
     getCompanySettings: async (companyId) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/company-payroll-settings/?company_id=${companyId}`;
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/utils/?company_id=${companyId}&payroll_setting=true`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
