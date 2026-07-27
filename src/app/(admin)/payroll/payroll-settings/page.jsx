@@ -35,6 +35,7 @@ export default function PayrollSettingsPage() {
     const [settings, setSettings] = useState(null);
     const [fetchingSettings, setFetchingSettings] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [cardHovered, setCardHovered] = useState(false);
 
     // Fetch payroll settings for a company
     const fetchSettings = useCallback(async (companyId) => {
@@ -174,7 +175,7 @@ export default function PayrollSettingsPage() {
                                 </div>
                             </Col>
                             <Col md={6} className="text-md-end">
-                                {settings && (
+                                {settings ? (
                                     <div className="d-flex gap-2 justify-content-md-end justify-content-start mt-2 mt-md-0">
                                         {can.update && (
                                             <AppButton
@@ -207,6 +208,15 @@ export default function PayrollSettingsPage() {
                                             />
                                         )}
                                     </div>
+                                ) : (
+                                    !fetchingSettings && (
+                                        <div className="d-flex justify-content-md-end justify-content-start align-items-center h-100 mt-2 mt-md-0">
+                                            <Badge bg="warning-subtle" className="text-warning fs-12 px-3 py-1.5 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle">
+                                                <IconifyIcon icon="solar:info-circle-bold-duotone" className="fs-16" />
+                                                Pending Configuration
+                                            </Badge>
+                                        </div>
+                                    )
                                 )}
                             </Col>
                         </Row>
@@ -215,30 +225,58 @@ export default function PayrollSettingsPage() {
 
                 {/* Empty State Callout when Settings do not exist */}
                 {!fetchingSettings && !settings && (
-                    <Card className="border-dashed border-primary bg-primary-subtle text-center py-5 shadow-sm">
-                        <CardBody className="py-4">
-                            <div
-                                className="avatar avatar-lg bg-primary text-primary rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center shadow"
-                                style={{ width: '64px', height: '64px' }}
-                            >
-                                <IconifyIcon icon="ri:settings-5-line" className="fs-32 text-white" />
-                            </div>
-                            <h4 className="fw-semibold mb-2 text-primary">Initialize Payroll Settings</h4>
-                            <p className="text-muted mx-auto mb-4" style={{ maxWidth: '520px' }}>
-                                Payroll rules, payment dates, tax options, and overtime calculations have not been configured for the selected company yet. Configure them now to start processing salaries.
-                            </p>
-                            {can.create && (
-                                <AppButton
-                                    variant="primary"
-                                    icon="ri:add-circle-line"
-                                    onClick={createModal.show}
-                                    className="px-4 py-2 shadow"
+                    <div className="d-flex justify-content-center my-5">
+                        <Card 
+                            className="border-0 text-center py-5 card-glass" 
+                            onMouseEnter={() => setCardHovered(true)}
+                            onMouseLeave={() => setCardHovered(false)}
+                            style={{ 
+                                maxWidth: '600px', 
+                                borderRadius: '20px',
+                                transition: 'all 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+                                transform: cardHovered ? 'translateY(-6px)' : 'none',
+                                boxShadow: cardHovered
+                                    ? '0 25px 50px -12px rgba(96, 75, 235, 0.18), 0 1px 4px rgba(0, 0, 0, 0.04)'
+                                    : '0 10px 30px -10px rgba(96, 75, 235, 0.1), 0 1px 3px rgba(0, 0, 0, 0.05)',
+                                border: '1px solid rgba(96, 75, 235, 0.08)'
+                            }}
+                        >
+                            <CardBody className="py-4 px-5">
+                                <div
+                                    className="d-flex align-items-center justify-content-center mx-auto mb-4"
+                                    style={{
+                                        width: '84px',
+                                        height: '84px',
+                                        borderRadius: '26px',
+                                        background: cardHovered 
+                                            ? 'linear-gradient(135deg, rgba(96, 75, 235, 0.25) 0%, rgba(96, 75, 235, 0.08) 100%)'
+                                            : 'linear-gradient(135deg, rgba(96, 75, 235, 0.15) 0%, rgba(96, 75, 235, 0.05) 100%)',
+                                        color: 'var(--bs-primary, #604beb)',
+                                        border: cardHovered ? '1px solid rgba(96, 75, 235, 0.3)' : '1px solid rgba(96, 75, 235, 0.15)',
+                                        transition: 'all 0.4s ease-in-out',
+                                        transform: cardHovered ? 'rotate(15deg) scale(1.05)' : 'none',
+                                    }}
                                 >
-                                    Configure Payroll Settings
-                                </AppButton>
-                            )}
-                        </CardBody>
-                    </Card>
+                                    <IconifyIcon icon="solar:settings-bold-duotone" style={{ fontSize: '44px' }} />
+                                </div>
+                                <h3 className="fw-bold mb-3 text-dark">Initialize Payroll Settings</h3>
+                                <p className="text-muted fs-14 line-height-base mb-4 mx-auto" style={{ maxWidth: '485px' }}>
+                                    Payroll rules, payment dates, tax options, and overtime calculations have not been configured for this company yet. Set them up now to enable salary processing.
+                                </p>
+                                {can.create && (
+                                    <AppButton
+                                        variant="primary"
+                                        icon="ri:add-circle-line"
+                                        onClick={createModal.show}
+                                        className="px-4 py-2 shadow-sm fs-14 fw-semibold"
+                                        style={{ borderRadius: '10px' }}
+                                    >
+                                        Configure Payroll Settings
+                                    </AppButton>
+                                )}
+                            </CardBody>
+                        </Card>
+                    </div>
                 )}
 
                 {/* Structured Settings Dashboard when Settings exist */}
