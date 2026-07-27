@@ -163,4 +163,10 @@ export const payrollRunApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    fetchEmployeesDueLoan: async () => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
 };

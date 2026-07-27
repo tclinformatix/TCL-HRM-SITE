@@ -36,7 +36,11 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
         bonus_taxable: false,
         override_rebate_requirement: true,
         skip_loan_for_employee: false,
+        skip_loans_for_employees: [],
     });
+
+    const [loanEmployees, setLoanEmployees] = useState([]);
+    const [loadingLoanEmployees, setLoadingLoanEmployees] = useState(false);
 
     useEffect(() => {
         if (show && initialData) {
@@ -50,9 +54,36 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                 bonus_taxable: initialData.bonus_taxable ?? false,
                 override_rebate_requirement: initialData.override_rebate_requirement ?? true,
                 skip_loan_for_employee: initialData.skip_loan_for_employee ?? false,
+                skip_loans_for_employees: initialData.skip_loan_for_employees || initialData.skip_loan_for_employee_list || initialData.skip_loans_for_employees || [],
             });
         }
     }, [show, initialData]);
+
+    useEffect(() => {
+        if (config.skip_loan_for_employee && loanEmployees.length === 0) {
+            setLoadingLoanEmployees(true);
+            payrollRunApi.fetchEmployeesDueLoan()
+                .then(data => {
+                    const list = Object.entries(data || {}).map(([key, info]) => ({
+                        id: info.emloyee_id || info.employee_id,
+                        name: info.employee_full_name,
+                        designation: info.employee_designation_name,
+                        department: info.employee_department_name,
+                    }));
+                    setLoanEmployees(list);
+                })
+                .catch(err => {
+                    console.error('Failed to load employees with loans', err);
+                })
+                .finally(() => {
+                    setLoadingLoanEmployees(false);
+                });
+        }
+
+        if (!config.skip_loan_for_employee) {
+            setConfig(prev => ({ ...prev, skip_loans_for_employees: [] }));
+        }
+    }, [config.skip_loan_for_employee]);
 
     const handleChange = (field, checked) => {
         setConfig((prev) => ({ ...prev, [field]: checked }));
@@ -171,6 +202,51 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                         <Form.Label htmlFor="skip_loan_for_employee" className="mb-0 fw-medium">Skip Loan for Employee</Form.Label>
                     </Form.Group>
                 </Col>
+                {config.skip_loan_for_employee && (
+                    <Col md={12} className="mt-2">
+                        <Form.Label className="fs-12 fw-semibold text-muted mb-1">
+                            Select Employees to Skip Loan Deductions
+                        </Form.Label>
+                        {loadingLoanEmployees ? (
+                            <div className="text-center py-2 fs-12 text-muted">
+                                Loading employees with due loans...
+                            </div>
+                        ) : loanEmployees.length > 0 ? (
+                            <div className="border rounded overflow-auto p-2 bg-light bg-opacity-25" style={{ maxHeight: '180px' }}>
+                                {loanEmployees.map((emp) => {
+                                    const isChecked = config.skip_loans_for_employees?.includes(emp.id) ?? false;
+                                    return (
+                                        <div key={emp.id} className="d-flex align-items-center py-1 px-2 border-bottom border-light fs-13">
+                                            <Form.Check
+                                                type="checkbox"
+                                                id={`skip-loan-${emp.id}`}
+                                                label={
+                                                    <span className="ms-1">
+                                                        <strong className="font-monospace text-dark">{emp.id}</strong> - {emp.name} <span className="text-muted fs-11">({emp.designation})</span>
+                                                    </span>
+                                                }
+                                                checked={isChecked}
+                                                onChange={(e) => {
+                                                    const updatedList = e.target.checked
+                                                        ? [...(config.skip_loans_for_employees || []), emp.id]
+                                                        : (config.skip_loans_for_employees || []).filter(id => id !== emp.id);
+                                                    setConfig(prev => ({
+                                                        ...prev,
+                                                        skip_loans_for_employees: updatedList
+                                                    }));
+                                                }}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="text-center py-2 fs-12 text-muted border rounded bg-light bg-opacity-10">
+                                No employees found with due/active loans.
+                            </div>
+                        )}
+                    </Col>
+                )}
             </Row>
         </AppModal>
     );
@@ -352,13 +428,12 @@ const PayrollRunDetailsPage = () => {
     const handleRunCalculation = async (config) => {
         setActionLoading(true);
         try {
-            const skipLoansList = details?.skip_loan_for_employees || details?.skip_loans_for_employees || [];
             const payload = {
                 ...config,
                 employee_ids: details?.employee_ids || [],
                 apply_rebate_for_employees: details?.apply_rebate_for_employees || [],
-                skip_loan_for_employees: skipLoansList,
-                skip_loans_for_employees: skipLoansList,
+                skip_loan_for_employees: config.skip_loans_for_employees || [],
+                skip_loans_for_employees: config.skip_loans_for_employees || [],
             };
             await payrollRunApi.calculate(requestId, payload);
             showToast(`${isRecalculate ? 'Recalculation' : 'Calculation'} initiated successfully.`, 'success');
