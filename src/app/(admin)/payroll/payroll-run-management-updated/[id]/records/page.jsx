@@ -16,18 +16,55 @@ import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
+import { useBreakdownTableConfig } from '../../hooks/useBreakdownTableConfig';
+import TableView from '@/components/table/TableView';
 import * as XLSX from 'xlsx';
 
-// Breakdown modal displaying total sums for allowances and deductions
+// Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
+const BreakdownDetailTable = ({ employees, isDeduction }) => {
+    const { columns } = useBreakdownTableConfig(isDeduction);
+    return (
+        <TableView
+            data={employees}
+            columns={columns}
+            showSerial={true}
+            striped={true}
+            bordered={true}
+        />
+    );
+};
+
+// Breakdown modal displaying total sums for allowances and deductions with collapsible employee details
 const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
+    const [expandedKey, setExpandedKey] = useState(null);
+
     const summary = useMemo(() => {
         const data = [];
         
         const addCategory = (title, keys, recordField) => {
             keys.forEach(k => {
-                const sum = records.reduce((acc, r) => acc + (parseFloat(r[recordField]?.[k]) || 0), 0);
+                const employees = [];
+                let sum = 0;
+                records.forEach(r => {
+                    const val = parseFloat(r[recordField]?.[k]) || 0;
+                    if (val > 0) {
+                        sum += val;
+                        employees.push({
+                            id: r.employee_id_display || r.employee || '—',
+                            name: r.employee_name || '—',
+                            amount: val
+                        });
+                    }
+                });
                 if (sum > 0) {
-                    data.push({ name: `${title}: ${k}`, amount: sum });
+                    data.push({
+                        key: `${title}-${k}`,
+                        label: `${title}: ${k}`,
+                        category: title,
+                        name: k,
+                        total: sum,
+                        employees: employees.sort((a, b) => b.amount - a.amount)
+                    });
                 }
             });
         };
@@ -44,6 +81,13 @@ const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
         return data;
     }, [records, dynamicKeys]);
 
+    // Reset expanded state when modal visibility changes
+    useEffect(() => {
+        if (!show) {
+            setExpandedKey(null);
+        }
+    }, [show]);
+
     return (
         <AppModal
             show={show}
@@ -52,29 +96,98 @@ const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
             showFooter={true}
             showSubmit={false}
             cancelLabel="Close"
+            size="lg"
         >
-            <Table size="sm" hover bordered className="mb-0 fs-12 bg-white">
-                <thead>
-                    <tr className="bg-light">
-                        <th>Component Description</th>
-                        <th className="text-end" style={{ width: '120px' }}>Total Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {summary.length > 0 ? (
-                        summary.map((item, idx) => (
-                            <tr key={idx}>
-                                <td className="fw-medium text-dark">{item.name}</td>
-                                <td className="text-end font-monospace fw-semibold">{formatCurrency(item.amount)}</td>
-                            </tr>
-                        ))
-                    ) : (
-                        <tr>
-                            <td colSpan={2} className="text-center text-muted py-3">No component breakdown available.</td>
-                        </tr>
-                    )}
-                </tbody>
-            </Table>
+            <style dangerouslySetInnerHTML={{ __html: `
+                .breakdown-row {
+                    cursor: pointer;
+                    transition: background-color 0.2s ease;
+                }
+                .breakdown-row:hover {
+                    background-color: rgba(0, 0, 0, 0.015) !important;
+                }
+            `}} />
+            <div className="d-flex flex-column gap-3">
+                {summary.length > 0 ? (
+                    summary.map((item, idx) => {
+                        const isExpanded = expandedKey === item.key;
+                        const isDeduction = item.category.toLowerCase().includes('deduction');
+                        
+                        // Professional neutral colors: primary (blue) for credit components, secondary (slate) for deductions
+                        const badgeBg = isDeduction ? 'rgba(108, 117, 125, 0.08)' : 'rgba(13, 110, 253, 0.08)';
+                        const badgeText = isDeduction ? '#6c757d' : '#0d6efd';
+                        const badgeBorder = isDeduction ? 'rgba(108, 117, 125, 0.15)' : 'rgba(13, 110, 253, 0.15)';
+                        
+                        return (
+                            <div 
+                                key={item.key} 
+                                className="border rounded-3 bg-white"
+                                style={{ transition: 'all 0.2s ease', boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.03)' : 'none' }}
+                            >
+                                {/* Header Row */}
+                                <div 
+                                    className="d-flex align-items-center justify-content-between p-3 breakdown-row select-none"
+                                    onClick={() => setExpandedKey(isExpanded ? null : item.key)}
+                                    style={{ borderBottom: isExpanded ? '1px solid #f1f5f9' : 'none' }}
+                                >
+                                    <div className="d-flex align-items-center gap-3">
+                                        {/* Category Badge */}
+                                        <span 
+                                            className="badge px-2 py-1 fs-11 fw-semibold"
+                                            style={{ 
+                                                backgroundColor: badgeBg, 
+                                                color: badgeText, 
+                                                border: `1px solid ${badgeBorder}`,
+                                                borderRadius: '4px' 
+                                            }}
+                                        >
+                                            {item.category}
+                                        </span>
+                                        {/* Component Name */}
+                                        <span className="fw-semibold text-dark fs-13">
+                                            {item.name}
+                                        </span>
+                                        {/* Employee Count Pill */}
+                                        <span className="text-muted fs-11">
+                                            ({item.employees.length} {item.employees.length === 1 ? 'employee' : 'employees'})
+                                        </span>
+                                    </div>
+                                    
+                                    <div className="d-flex align-items-center gap-3">
+                                        {/* Total Amount */}
+                                        <span className="fw-bold font-monospace fs-14 text-dark-emphasis">
+                                            {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
+                                        </span>
+                                        <IconifyIcon 
+                                            icon={isExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"} 
+                                            className="text-muted fs-16" 
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Expanded Child Section */}
+                                {isExpanded && (
+                                    <div className="bg-light bg-opacity-25 p-3">
+                                        <div className="text-muted fw-semibold mb-2 fs-10 select-none" style={{ letterSpacing: '0.05em' }}>
+                                            CONTRIBUTING EMPLOYEES
+                                        </div>
+                                        <div className="overflow-auto border rounded bg-white" style={{ maxHeight: '280px' }}>
+                                            <BreakdownDetailTable 
+                                                employees={item.employees}
+                                                isDeduction={isDeduction}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })
+                ) : (
+                    <div className="text-center text-muted py-4 border rounded-3 bg-white">
+                        No component breakdown available.
+                    </div>
+                )}
+            </div>
         </AppModal>
     );
 };
@@ -196,6 +309,33 @@ const PayrollRunRecordsPage = () => {
             return `Total days mismatch (Sum: ${sum}, Expected: ${totalDays})`;
         }
         return null;
+    };
+
+    const getDaysStatusTooltip = (r) => {
+        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+        
+        const present = parseFloat(r.days_present) || 0;
+        const halfDay = parseFloat(r.days_half_day) || 0;
+        const late = parseFloat(r.days_late) || 0;
+        const absent = parseFloat(r.days_absent) || 0;
+        
+        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) + 
+                              (parseFloat(r.special_holidays) || 0);
+
+        const sum = present + halfDay + late + absent + totalLeave + totalHolidays;
+        
+        if (sum === 0) {
+            return `Expected total days: ${totalDays}`;
+        }
+        
+        const diff = sum - totalDays;
+        if (diff > 0) {
+            return `Crossed by ${diff} day${diff === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
+        } else if (diff < 0) {
+            return `Deficit of ${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
+        }
+        return `Sum: ${sum} / Expected: ${totalDays} (Perfect Match)`;
     };
 
     const isInputInvalid = (r, field) => {
@@ -740,6 +880,7 @@ const PayrollRunRecordsPage = () => {
                                                         }
 
                                                         // Editable cell bounds validation
+                                                        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
                                                         const isInvalid = isInputInvalid(r, col.field);
                                                         const isFieldInvalid = col.isDayField && isInvalid;
                                                         
@@ -752,12 +893,19 @@ const PayrollRunRecordsPage = () => {
                                                             : (value || '');
                                                         
                                                         const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
+                                                        
+                                                        const cellTitle = col.isDayField 
+                                                            ? (isInvalid 
+                                                                ? `Invalid: Input cannot exceed total days (${totalDays})`
+                                                                : getDaysStatusTooltip(r))
+                                                            : '';
 
                                                         return (
                                                             <td 
                                                                 key={col.key}
                                                                 className={col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
                                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                title={cellTitle}
                                                             >
                                                                 <input
                                                                     type={col.inputType}
@@ -765,6 +913,7 @@ const PayrollRunRecordsPage = () => {
                                                                     value={formattedVal}
                                                                     disabled={isReadOnly}
                                                                     onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                    title={cellTitle}
                                                                 />
                                                             </td>
                                                         );
