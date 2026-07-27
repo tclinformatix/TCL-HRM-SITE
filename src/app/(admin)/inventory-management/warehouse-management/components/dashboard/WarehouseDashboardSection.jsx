@@ -12,17 +12,18 @@ import RankedBarChart from './RankedBarChart'
 import AlertsPanel from './AlertsPanel'
 import RecentMovementsList from './RecentMovementsList'
 import QuickActionsBar from './QuickActionsBar'
-import { fmtMoney, fmtInt } from './dashboardHelpers'
+import { fmtMoney, fmtInt, balanceHref, usePersistedCollapse } from './dashboardHelpers'
 
 /**
  * WarehouseDashboardSection — the company-wide inventory overview rendered above
  * the warehouse list. One call to /inventory-dashboard/company-summary drives all
  * KPIs, charts, warnings, the movement trend, recent activity and the action queue.
+ * Collapsible (persisted) so it never permanently buries the warehouse list below.
  */
 const WarehouseDashboardSection = ({ company }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(true)
+  const [open, toggleOpen] = usePersistedCollapse('inv-dash-company', false)
 
   const companyQS = company ? `?company=${company}` : ''
 
@@ -69,14 +70,14 @@ const WarehouseDashboardSection = ({ company }) => {
             <div className="bg-soft-primary p-2 rounded-3 text-primary d-flex">
               <IconifyIcon icon="solar:chart-square-bold" className="fs-22" />
             </div>
-            <div>
-              <h5 className="mb-0 fw-bold text-dark" style={{ fontFamily: 'Outfit, sans-serif' }}>Inventory Overview</h5>
-              <small className="text-muted">Company-wide stock position, warnings & activity</small>
+            <div className="min-w-0">
+              <h5 className="mb-0 fw-bold text-dark text-truncate" style={{ fontFamily: 'Outfit, sans-serif' }}>Inventory Overview</h5>
+              <small className="text-muted d-none d-sm-block">Company-wide stock position, warnings & activity</small>
             </div>
           </div>
-          <button className="btn btn-sm btn-soft-secondary rounded-3 d-inline-flex align-items-center gap-1" onClick={() => setOpen((o) => !o)}>
+          <button className="btn btn-sm btn-soft-secondary rounded-3 d-inline-flex align-items-center gap-1 flex-shrink-0" onClick={toggleOpen}>
             <IconifyIcon icon={open ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'} className="fs-16" />
-            {open ? 'Collapse' : 'Expand'}
+            <span className="d-none d-sm-inline">{open ? 'Collapse' : 'Show dashboard'}</span>
           </button>
         </div>
 
@@ -106,13 +107,13 @@ const WarehouseDashboardSection = ({ company }) => {
                 <Row className="g-3 mb-3">
                   <Col xl={4} md={12}>
                     <Card className="border shadow-none rounded-4 h-100" style={{ background: 'linear-gradient(135deg, rgba(79,70,229,0.10) 0%, rgba(99,102,241,0.04) 100%)' }}>
-                      <CardBody className="p-4 d-flex align-items-center justify-content-between">
-                        <div>
+                      <CardBody className="p-3 p-md-4 d-flex align-items-center justify-content-between gap-2">
+                        <div className="min-w-0">
                           <span className="text-muted fs-11 text-uppercase fw-bold" style={{ letterSpacing: '0.06em' }}>Total Inventory Value</span>
-                          <h2 className="mb-0 mt-1 fw-bold text-primary font-monospace" style={{ fontSize: '30px', fontFamily: 'Outfit, sans-serif' }}>{fmtMoney(k.total_value)}</h2>
+                          <h2 className="mb-0 mt-1 fw-bold text-primary font-monospace text-truncate" style={{ fontSize: 'clamp(1.4rem, 4vw, 1.9rem)', fontFamily: 'Outfit, sans-serif' }} title={fmtMoney(k.total_value)}>{fmtMoney(k.total_value)}</h2>
                           <span className="text-muted fs-12 d-block mt-1">{fmtInt(k.distinct_items)} items in stock across {fmtInt(k.warehouse_active)} active warehouses</span>
                         </div>
-                        <div className="bg-soft-primary p-3 rounded-4 d-flex align-items-center justify-content-center" style={{ width: 60, height: 60 }}>
+                        <div className="bg-soft-primary rounded-4 d-none d-sm-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 56, height: 56 }}>
                           <IconifyIcon icon="solar:wallet-money-bold" className="fs-32 text-primary" />
                         </div>
                       </CardBody>
@@ -120,10 +121,10 @@ const WarehouseDashboardSection = ({ company }) => {
                   </Col>
                   <Col xl={8} md={12}>
                     <Row className="g-3 h-100">
-                      <Col sm={6} lg={3}><StatTile label="Items in Stock" value={fmtInt(k.distinct_items)} icon="solar:box-broken" variant="info" sub="distinct SKUs" /></Col>
-                      <Col sm={6} lg={3}><StatTile label="Warehouses" value={fmtInt(k.warehouse_total)} icon="solar:garage-broken" variant="primary" sub={`${fmtInt(k.warehouse_active)} active`} href={`/inventory-management/warehouse-management${companyQS}`} /></Col>
-                      <Col sm={6} lg={3}><StatTile label="Low Stock" value={fmtInt(k.low_stock_count)} icon="solar:danger-triangle-broken" variant="warning" sub={`${fmtInt(k.out_of_stock_count)} out of stock`} href={`/inventory-management/stock-management${companyQS}`} /></Col>
-                      <Col sm={6} lg={3}><StatTile label="Quarantine Value" value={fmtMoney(k.quarantine_value)} icon="solar:hourglass-broken" variant="danger" sub={`${fmtInt(k.quarantine_lines)} lines held`} href={`/inventory-management/qc-inspection${companyQS}`} /></Col>
+                      <Col xs={6} lg={3}><StatTile label="Items in Stock" value={fmtInt(k.distinct_items)} icon="solar:box-broken" variant="info" sub="distinct SKUs" href={balanceHref(company, { hasStock: true })} /></Col>
+                      <Col xs={6} lg={3}><StatTile label="Warehouses" value={fmtInt(k.warehouse_total)} icon="solar:garage-broken" variant="primary" sub={`${fmtInt(k.warehouse_active)} active`} href={`/inventory-management/warehouse-management${companyQS}`} /></Col>
+                      <Col xs={6} lg={3}><StatTile label="Low Stock" value={fmtInt(k.low_stock_count)} icon="solar:danger-triangle-broken" variant="warning" sub={`${fmtInt(k.out_of_stock_count)} out of stock`} href={balanceHref(company, { status: 'AVAILABLE' })} /></Col>
+                      <Col xs={6} lg={3}><StatTile label="Quarantine Value" value={fmtMoney(k.quarantine_value)} icon="solar:hourglass-broken" variant="danger" sub={`${fmtInt(k.quarantine_lines)} lines held`} href={balanceHref(company, { status: 'QUARANTINE' })} /></Col>
                     </Row>
                   </Col>
                 </Row>
@@ -146,19 +147,18 @@ const WarehouseDashboardSection = ({ company }) => {
                     <AlertsPanel
                       kpis={k}
                       lowStockItems={data.low_stock_preview}
-                      lowStockHref={`/inventory-management/stock-management${companyQS}`}
+                      companyId={company}
                       reorderHref={`/inventory-management/item${companyQS}`}
-                      quarantineHref={`/inventory-management/qc-inspection${companyQS}`}
                     />
                   </Col>
                   <Col lg={7}><RecentMovementsList movements={data.recent_movements} /></Col>
                 </Row>
 
                 {/* Action queue */}
-                <Row className="g-3 mb-3">
+                <Row className="g-2 g-md-3 mb-3">
                   {queueTiles.map((q) => (
                     <Col key={q.label} xs={6} md={4} xl>
-                      <StatTile label={q.label} value={fmtInt(q.value)} icon={q.icon} variant={q.variant} href={q.href} />
+                      <StatTile label={q.label} value={fmtInt(q.value)} icon={q.icon} variant={q.variant} href={q.href} compact />
                     </Col>
                   ))}
                 </Row>
