@@ -2,20 +2,23 @@
 
 import { Suspense } from 'react'
 import { Col, Row } from 'react-bootstrap'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import VendorManagement from './components/VendorManagement'
 import { usePageSetup } from './utils/usePageSetup'
 
+const FEATURE_NAME = 'supplier'
+
 const VendorsPage = () => {
-  const { uiPermissions, permissionsLoading } = usePageSetup()
+  const { uiPermissions, permissionsLoading } = usePageSetup(FEATURE_NAME)
 
   if (permissionsLoading) {
     return <LoadingComponent subName="Vendor Management" title="Vendors" message="Checking permissions..." />
   }
 
   return (
-    <>
+    <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
       <PageTitle title="Vendors" subName="Vendor Management" />
       <Row>
         <Col xl={12}>
@@ -24,7 +27,7 @@ const VendorsPage = () => {
           </Suspense>
         </Col>
       </Row>
-    </>
+    </PageAccessGuard>
   )
 }
 

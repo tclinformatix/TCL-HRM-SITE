@@ -16,7 +16,7 @@ import VendorTypeAttributesModal from '../modals/VendorTypeAttributesModal'
 import VendorTypeModal from '../modals/VendorTypeModal'
 import VendorTypeFilters from './VendorTypeFilters'
 
-const EMPTY_TYPE = { code: '', name: '', description: '', is_active: true }
+const EMPTY_TYPE = { name: '', description: '', is_active: true }
 const EMPTY_ATTR = { key: '', label: '', data_type: 'TEXT', is_required: false, options: '', order: 0 }
 
 const VendorTypeManagement = ({ uiPermissions }) => {
@@ -100,10 +100,9 @@ const VendorTypeManagement = ({ uiPermissions }) => {
   const openEdit = useCallback((record) => {
     setEditingType(record)
     setTypeForm({
-      code: record.code,
-name: record.name,
+      name: record.name,
       description: record.description || '',
-is_active: record.is_active,
+      is_active: record.is_active,
     })
     typeModal.show()
   }, [typeModal])
