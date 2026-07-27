@@ -58,10 +58,10 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics', onCa
   const totalItems = dist?.total_items ?? categories.reduce((s, c) => s + (c.total_items || 0), 0)
 
   return (
-    <div className="border shadow-sm rounded-4 mb-3 bg-body">
+    <div className="border shadow-sm rounded-4 mb-1 bg-body">
       <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       <div className="p-3">
-        <div className="d-flex align-items-center justify-content-between mb-2">
+        <div className="d-flex align-items-center justify-content-between">
           <div className="d-flex align-items-center gap-2">
             <div className="bg-soft-primary p-2 rounded-3 text-primary d-flex"><IconifyIcon icon="solar:chart-square-bold" className="fs-20" /></div>
             <h5 className="mb-0 fw-bold text-dark" style={{ fontFamily: 'Outfit, sans-serif' }}>{title}</h5>
@@ -72,30 +72,32 @@ const CategoryAnalyticsStrip = ({ companyId, title = 'Catalogue Analytics', onCa
         </div>
 
         <Collapse in={open}>
-          <div>
+          <div className='mt-3'>
             {loading && categories.length === 0 ? (
               <div className="text-center py-4 text-muted"><div className="spinner-border spinner-border-sm me-2" /> Loading analytics…</div>
             ) : (
-              <>
-                <Row className="g-3 mb-3">
-                  <Col xs={6} xl={3}><StatTile label="Categories" value={fmtInt(categories.length)} icon="solar:widget-4-broken" variant="primary" /></Col>
-                  <Col xs={6} xl={3}><StatTile label="Total Items" value={fmtInt(totalItems)} icon="solar:box-broken" variant="info" /></Col>
-                  <Col xs={6} xl={3}><StatTile label="Stock Items" value={fmtInt(dist?.stock_items)} icon="solar:archive-check-broken" variant="success" sub={`${fmtInt(dist?.service_items)} service`} /></Col>
-                  <Col xs={6} xl={3}><StatTile label="Producible / Tools" value={`${fmtInt(dist?.producible_items)} / ${fmtInt(dist?.tool_items)}`} icon="solar:shield-check-broken" variant="secondary" /></Col>
-                </Row>
-                <Row className="g-3">
-                  <Col xs={12}>
-                    <RankedBarChart
-                      title="Items per Category"
-                      icon="solar:pie-chart-2-broken"
-                      data={barData}
-                      color="#4f46e5"
-                      valueFormatter={fmtInt}
-                      labelFormatter={fmtInt}
-                    />
-                  </Col>
-                </Row>
-              </>
+              <Row className="align-items-stretch">
+                <Col lg={6} className="d-flex mb-3 mb-lg-0">
+                  <Row className="g-3 flex-fill">
+                    <Col sm={6}><StatTile label="Total Categories" value={fmtInt(categories.length)} icon="solar:widget-4-broken" variant="primary" /></Col>
+                    <Col sm={6}><StatTile label="Total Active Items" value={fmtInt(totalItems)} icon="solar:box-broken" variant="info" /></Col>
+                    <Col sm={6}><StatTile label="Stock Items" value={fmtInt(dist?.stock_items)} icon="solar:archive-check-broken" variant="success" sub={`${fmtInt(dist?.service_items)} service`} /></Col>
+                    <Col sm={6}><StatTile label="Producible / Tools" value={`${fmtInt(dist?.producible_items)} / ${fmtInt(dist?.tool_items)}`} icon="solar:shield-check-broken" variant="secondary" /></Col>
+                  </Row>
+                </Col>
+
+                <Col lg={6}>
+                  <RankedBarChart
+                    title="Items per Category"
+                    icon="solar:pie-chart-2-broken"
+                    data={barData}
+                    color="#4f46e5"
+                    valueFormatter={fmtInt}
+                    labelFormatter={fmtInt}
+                  />
+                </Col>
+                
+              </Row>
             )}
           </div>
         </Collapse>
