@@ -23,7 +23,7 @@ export const useAssetSubCategoryTableConfig = ({
       },
       {
         key: 'name',
-        label: 'Name',
+        label: 'Sub-Category Name',
         underlineOnHover: true,
         render: (value) => <span className="fw-medium text-dark">{truncateText(value, 25)}</span>,
       },

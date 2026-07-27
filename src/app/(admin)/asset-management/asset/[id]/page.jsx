@@ -1369,6 +1369,7 @@ const AssetDetailsPage = () => {
               {can.update && !editMode && (
                 <>
                   <UniversalSearchableDropdown
+                    compact
                     options={statusOptionsFromUtils}
                     value={String(statusValue)}
                     onChange={(e) => setStatusValue(e.target.value)}
@@ -1396,9 +1397,9 @@ const AssetDetailsPage = () => {
           postActions={
             !editMode && (
               <Dropdown align="end" className="d-inline-block">
-                <Dropdown.Toggle variant="secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
+                <Dropdown.Toggle variant="soft-secondary" size="sm" className="action-btn d-inline-flex align-items-center text-nowrap arrow-none">
                   <IconifyIcon icon="solar:history-broken" className="me-1" />
-                  View History
+                  History
                 </Dropdown.Toggle>
 
                 <Dropdown.Menu>
