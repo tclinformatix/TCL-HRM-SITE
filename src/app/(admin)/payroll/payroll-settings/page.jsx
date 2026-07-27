@@ -19,6 +19,44 @@ import { payrollSettingsApi } from './utils/payrollSettingsApi';
 import CreatePayrollSettingsModal from './modals/CreatePayrollSettingsModal';
 import EditPayrollSettingsModal from './modals/EditPayrollSettingsModal';
 
+const SettingsCard = ({ title, icon, variant, items }) => {
+    const variantClasses = {
+        primary: { bg: 'bg-primary-subtle', text: 'text-primary' },
+        success: { bg: 'bg-success-subtle', text: 'text-success' },
+        warning: { bg: 'bg-warning-subtle', text: 'text-warning' },
+        danger: { bg: 'bg-danger-subtle', text: 'text-danger' },
+    }[variant] || { bg: 'bg-primary-subtle', text: 'text-primary' };
+
+    return (
+        <Card className="card-settings mb-4 h-100">
+            <CardHeader className="card-header-custom d-flex align-items-center py-3">
+                <div className={`avatar avatar-sm ${variantClasses.bg} ${variantClasses.text} rounded-circle me-2 d-flex align-items-center justify-content-center`} style={{ width: '32px', height: '32px' }}>
+                    <IconifyIcon icon={icon} className="fs-18" />
+                </div>
+                <CardTitle className="mb-0 fs-14 fw-bold text-dark">{title}</CardTitle>
+            </CardHeader>
+            <CardBody className="p-0">
+                <div className="d-flex flex-column h-100">
+                    {items.map((item, index) => {
+                        if (item.show === false) return null;
+                        return (
+                            <div key={index} className="setting-row">
+                                <div className="d-flex align-items-center gap-2">
+                                    <IconifyIcon icon={item.icon} className={`${variantClasses.text} fs-16 opacity-75`} />
+                                    <span className="text-muted fs-13 fw-medium">{item.label}</span>
+                                </div>
+                                <span className="fw-semibold text-dark fs-13">
+                                    {item.value}
+                                </span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </CardBody>
+        </Card>
+    );
+};
+
 export default function PayrollSettingsPage() {
     const FEATURE_NAME = 'payroll-settings';
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
@@ -226,214 +264,197 @@ export default function PayrollSettingsPage() {
                 {/* Structured Settings Dashboard when Settings exist */}
                 {settings && (
                     <Row className="g-4">
-                        <Col lg={6}>
-                            {/* Section 1: General & Pay Period */}
-                            <Card className="shadow-sm border-0 mb-4 h-100">
-                                <CardHeader className="bg-light border-0 d-flex align-items-center py-3">
-                                    <div className="avatar avatar-sm bg-primary-subtle text-primary rounded-circle me-2 d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-                                        <IconifyIcon icon="ri:calendar-event-line" className="fs-18" />
-                                    </div>
-                                    <CardTitle className="mb-0 fs-15 fw-semibold text-dark">General & Pay Period</CardTitle>
-                                </CardHeader>
-                                <CardBody className="p-0">
-                                    <Table hover responsive className="mb-0 align-middle fs-13">
-                                        <tbody>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3" style={{ width: '50%' }}>Payroll Frequency</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {choices.frequency_choices[settings.payroll_frequency] || settings.payroll_frequency}
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Default Currency</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {choices.currency_choices[settings.currency] || settings.currency} ({settings.currency})
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Pay Period Range</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    Day {settings.pay_period_start_day} to Day {settings.pay_period_end_day}
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Default Payment Date</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    Day {settings.default_payment_date} of the following month
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Standard Month basis</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {settings.use_fixed_30_days ? 'Fixed 30 Days' : 'Actual Days of Month'}
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </Table>
-                                </CardBody>
-                            </Card>
+                        <style dangerouslySetInnerHTML={{__html: `
+                            .card-settings {
+                                border: 1px solid rgba(96, 75, 235, 0.08) !important;
+                                border-radius: 16px !important;
+                                box-shadow: 0 10px 30px -10px rgba(96, 75, 235, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+                                overflow: hidden;
+                                transition: all 0.3s ease;
+                            }
+                            .card-settings:hover {
+                                transform: translateY(-4px);
+                                box-shadow: 0 15px 35px -12px rgba(96, 75, 235, 0.12), 0 1px 4px rgba(0, 0, 0, 0.04) !important;
+                            }
+                            .card-header-custom {
+                                border-bottom: 1px solid rgba(96, 75, 235, 0.08) !important;
+                                background: transparent !important;
+                            }
+                            .setting-row {
+                                display: flex;
+                                align-items: center;
+                                justify-content: space-between;
+                                padding: 11px 16px;
+                                border-bottom: 1px solid rgba(0, 0, 0, 0.03);
+                                transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+                            }
+                            .setting-row:last-child {
+                                border-bottom: none;
+                            }
+                            .setting-row:hover {
+                                background-color: rgba(96, 75, 235, 0.04);
+                            }
+                        `}} />
+
+                        <Col lg={3} md={6}>
+                            <SettingsCard
+                                title="General & Pay Period"
+                                icon="ri:calendar-line"
+                                variant="primary"
+                                items={[
+                                    {
+                                        icon: 'ri:calendar-line',
+                                        label: 'Frequency',
+                                        value: choices.frequency_choices[settings.payroll_frequency] || settings.payroll_frequency
+                                    },
+                                    {
+                                        icon: 'ri:money-dollar-circle-line',
+                                        label: 'Currency',
+                                        value: settings.currency
+                                    },
+                                    {
+                                        icon: 'ri:split-cells-horizontal',
+                                        label: 'Range',
+                                        value: `Day ${settings.pay_period_start_day} - ${settings.pay_period_end_day}`
+                                    },
+                                    {
+                                        icon: 'ri:calendar-todo-line',
+                                        label: 'Pay Date',
+                                        value: `Day ${settings.default_payment_date}`
+                                    },
+                                    {
+                                        icon: 'ri:time-line',
+                                        label: 'Month Basis',
+                                        value: settings.use_fixed_30_days ? 'Fixed 30 Days' : 'Actual Days'
+                                    }
+                                ]}
+                            />
                         </Col>
 
-                        <Col lg={6}>
-                            {/* Section 2: Overtime Settings */}
-                            <Card className="shadow-sm border-0 mb-4 h-100">
-                                <CardHeader className="bg-light border-0 d-flex align-items-center py-3">
-                                    <div className="avatar avatar-sm bg-success-subtle text-success rounded-circle me-2 d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-                                        <IconifyIcon icon="ri:time-line" className="fs-18" />
-                                    </div>
-                                    <CardTitle className="mb-0 fs-15 fw-semibold text-dark">Overtime Settings</CardTitle>
-                                </CardHeader>
-                                <CardBody className="p-0">
-                                    <Table hover responsive className="mb-0 align-middle fs-13">
-                                        <tbody>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3" style={{ width: '50%' }}>Overtime Calculation</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {formatBoolean(settings.overtime_calculation_enabled)}
-                                                </td>
-                                            </tr>
-                                            {settings.overtime_calculation_enabled && (
-                                                <>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Standard Daily Working Hours</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.standard_working_hours_per_day} hrs
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Overtime Multiplier Rate</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.overtime_multiplier}x standard rate
-                                                        </td>
-                                                    </tr>
-                                                </>
-                                            )}
-                                        </tbody>
-                                    </Table>
-                                </CardBody>
-                            </Card>
+                        <Col lg={3} md={6}>
+                            <SettingsCard
+                                title="Overtime Settings"
+                                icon="ri:time-line"
+                                variant="success"
+                                items={[
+                                    {
+                                        icon: 'ri:checkbox-circle-line',
+                                        label: 'Overtime',
+                                        value: formatBoolean(settings.overtime_calculation_enabled)
+                                    },
+                                    {
+                                        icon: 'ri:alarm-warning-line',
+                                        label: 'Daily Hours',
+                                        value: `${settings.standard_working_hours_per_day} hrs`,
+                                        show: settings.overtime_calculation_enabled
+                                    },
+                                    {
+                                        icon: 'ri:calculator-line',
+                                        label: 'Multiplier',
+                                        value: `${settings.overtime_multiplier}x rate`,
+                                        show: settings.overtime_calculation_enabled
+                                    }
+                                ]}
+                            />
                         </Col>
 
-                        <Col lg={6}>
-                            {/* Section 3: Tax & Statutory Settings */}
-                            <Card className="shadow-sm border-0 mb-4">
-                                <CardHeader className="bg-light border-0 d-flex align-items-center py-3">
-                                    <div className="avatar avatar-sm bg-warning-subtle text-warning rounded-circle me-2 d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-                                        <IconifyIcon icon="ri:percent-line" className="fs-18" />
-                                    </div>
-                                    <CardTitle className="mb-0 fs-15 fw-semibold text-dark">Tax & Statutory Settings</CardTitle>
-                                </CardHeader>
-                                <CardBody className="p-0">
-                                    <Table hover responsive className="mb-0 align-middle fs-13">
-                                        <tbody>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3" style={{ width: '50%' }}>Tax Calculation</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {formatBoolean(settings.tax_calculation_enabled)}
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Auto Statutory Deductions</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {formatBoolean(settings.auto_calculate_statutory_deductions)}
-                                                </td>
-                                            </tr>
-                                            {settings.tax_calculation_enabled && (
-                                                <>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Fiscal Year Range</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.fiscal_start} to {settings.fiscal_end}
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Exemption Type</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {choices.exemption_choices[settings.exemption_type] || settings.exemption_type}
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Exemption Amount</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {formatCurrency(settings.exemption_amount)} {settings.currency}
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Company Tax Percentage</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.company_tax_percentage}%
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Rebate Percentage</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.rebate_percentage}%
-                                                        </td>
-                                                    </tr>
-                                                </>
-                                            )}
-                                        </tbody>
-                                    </Table>
-                                </CardBody>
-                            </Card>
+                        <Col lg={3} md={6}>
+                            <SettingsCard
+                                title="Tax & Statutory"
+                                icon="ri:percent-line"
+                                variant="warning"
+                                items={[
+                                    {
+                                        icon: 'ri:checkbox-circle-line',
+                                        label: 'Tax Calc',
+                                        value: formatBoolean(settings.tax_calculation_enabled)
+                                    },
+                                    {
+                                        icon: 'ri:file-list-3-line',
+                                        label: 'Deductions',
+                                        value: formatBoolean(settings.auto_calculate_statutory_deductions)
+                                    },
+                                    {
+                                        icon: 'ri:play-circle-line',
+                                        label: 'Fiscal Start',
+                                        value: settings.fiscal_start,
+                                        show: settings.tax_calculation_enabled
+                                    },
+                                    {
+                                        icon: 'ri:stop-circle-line',
+                                        label: 'Fiscal End',
+                                        value: settings.fiscal_end,
+                                        show: settings.tax_calculation_enabled
+                                    },
+                                    {
+                                        icon: 'ri:shield-line',
+                                        label: 'Exemption',
+                                        value: choices.exemption_choices[settings.exemption_type] || settings.exemption_type,
+                                        show: settings.tax_calculation_enabled
+                                    },
+                                    {
+                                        icon: 'ri:money-dollar-box-line',
+                                        label: 'Amount',
+                                        value: `${formatCurrency(settings.exemption_amount)} ${settings.currency}`,
+                                        show: settings.tax_calculation_enabled
+                                    },
+                                    {
+                                        icon: 'ri:percent-line',
+                                        label: 'Tax Rate',
+                                        value: `${settings.company_tax_percentage}%`,
+                                        show: settings.tax_calculation_enabled
+                                    },
+                                    {
+                                        icon: 'ri:discount-percent-line',
+                                        label: 'Rebate',
+                                        value: `${settings.rebate_percentage}%`,
+                                        show: settings.tax_calculation_enabled
+                                    }
+                                ]}
+                            />
                         </Col>
 
-                        <Col lg={6}>
-                            {/* Section 4: Rules & Late Penalty Settings */}
-                            <Card className="shadow-sm border-0 mb-4">
-                                <CardHeader className="bg-light border-0 d-flex align-items-center py-3">
-                                    <div className="avatar avatar-sm bg-danger-subtle text-danger rounded-circle me-2 d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-                                        <IconifyIcon icon="ri:alert-line" className="fs-18" />
-                                    </div>
-                                    <CardTitle className="mb-0 fs-15 fw-semibold text-dark">Rules & Penalty Settings</CardTitle>
-                                </CardHeader>
-                                <CardBody className="p-0">
-                                    <Table hover responsive className="mb-0 align-middle fs-13">
-                                        <tbody>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3" style={{ width: '50%' }}>Allow Negative Net Pay</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {formatBoolean(settings.allow_negative_pay)}
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Round to Nearest Cent</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {formatBoolean(settings.round_to_nearest_cent)}
-                                                </td>
-                                            </tr>
-                                            <tr>
-                                                <td className="text-muted ps-4 py-3">Allow Late Attendance Penalty</td>
-                                                <td className="fw-semibold text-dark pe-4 py-3">
-                                                    {formatBoolean(settings.allow_late_penalty)}
-                                                </td>
-                                            </tr>
-                                            {settings.allow_late_penalty && (
-                                                <>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Late Penalty Amount</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {formatCurrency(settings.late_days_amount)} {settings.currency}
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Late Days Threshold</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.late_days_threshold} days
-                                                        </td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td className="text-muted ps-4 py-3">Late Penalty Percentage</td>
-                                                        <td className="fw-semibold text-dark pe-4 py-3">
-                                                            {settings.late_penalty_percentage}%
-                                                        </td>
-                                                    </tr>
-                                                </>
-                                            )}
-                                        </tbody>
-                                    </Table>
-                                </CardBody>
-                            </Card>
+                        <Col lg={3} md={6}>
+                            <SettingsCard
+                                title="Rules & Penalty"
+                                icon="ri:alert-line"
+                                variant="danger"
+                                items={[
+                                    {
+                                        icon: 'ri:subtract-line',
+                                        label: 'Negative Pay',
+                                        value: formatBoolean(settings.allow_negative_pay)
+                                    },
+                                    {
+                                        icon: 'ri:copper-coin-line',
+                                        label: 'Round Cent',
+                                        value: formatBoolean(settings.round_to_nearest_cent)
+                                    },
+                                    {
+                                        icon: 'ri:alert-line',
+                                        label: 'Penalty',
+                                        value: formatBoolean(settings.allow_late_penalty)
+                                    },
+                                    {
+                                        icon: 'ri:money-dollar-circle-line',
+                                        label: 'Amount',
+                                        value: `${formatCurrency(settings.late_days_amount)} ${settings.currency}`,
+                                        show: settings.allow_late_penalty
+                                    },
+                                    {
+                                        icon: 'ri:calendar-line',
+                                        label: 'Threshold',
+                                        value: `${settings.late_days_threshold} days`,
+                                        show: settings.allow_late_penalty
+                                    },
+                                    {
+                                        icon: 'ri:percent-line',
+                                        label: 'Rate',
+                                        value: `${settings.late_penalty_percentage}%`,
+                                        show: settings.allow_late_penalty
+                                    }
+                                ]}
+                            />
                         </Col>
                     </Row>
                 )}
