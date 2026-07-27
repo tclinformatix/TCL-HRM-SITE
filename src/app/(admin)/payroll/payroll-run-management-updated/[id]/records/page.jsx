@@ -399,6 +399,61 @@ const PayrollRunRecordsPage = () => {
     // Resolve column layout dynamically from the spreadsheet hook configuration
     const columns = usePayrollSpreadsheetConfig(dynamicKeys);
 
+    // Build two-row category header groups
+    const categoryHeaders = useMemo(() => {
+        if (!columns || columns.length === 0) return [];
+        
+        const groups = [];
+        
+        // Explicitly isolate the first two columns (Employee ID and Employee Name) for sticky layout offsets
+        groups.push({
+            category: 'info',
+            colSpan: 1,
+            label: 'Employee ID'
+        });
+        groups.push({
+            category: 'info',
+            colSpan: 1,
+            label: 'Employee Name'
+        });
+        
+        if (columns.length > 2) {
+            let currentGroup = {
+                category: columns[2].category,
+                colSpan: 1
+            };
+            
+            for (let i = 3; i < columns.length; i++) {
+                if (columns[i].category === currentGroup.category) {
+                    currentGroup.colSpan++;
+                } else {
+                    groups.push(currentGroup);
+                    currentGroup = {
+                        category: columns[i].category,
+                        colSpan: 1
+                    };
+                }
+            }
+            groups.push(currentGroup);
+        }
+        
+        const categoryLabels = {
+            info: 'Employee Details',
+            attendance: 'Attendance Metrics',
+            allowance: 'Allowances & Earnings',
+            deduction: 'Deductions & Recoveries',
+            summary: 'Payment & Financial Summary'
+        };
+        
+        return groups.map(g => {
+            if (g.label) return g;
+            return {
+                ...g,
+                label: categoryLabels[g.category] || g.category
+            };
+        });
+    }, [columns]);
+
     // Calculate sum of columns for the bottom summary bar
     const summaryTotals = useMemo(() => {
         let totalBaseSalary = 0;
@@ -842,6 +897,27 @@ const PayrollRunRecordsPage = () => {
                         <div className="excel-container">
                             <table className="excel-table table-hover">
                                 <thead>
+                                    {/* Row 1: Merged Category Headers */}
+                                    <tr>
+                                        {categoryHeaders.map((grp, idx) => (
+                                            <th 
+                                                key={`cat-${idx}`}
+                                                colSpan={grp.colSpan}
+                                                className={`hdr-${grp.category} text-center fw-bold`}
+                                                style={{ 
+                                                    borderBottom: '2px solid rgba(0,0,0,0.1)',
+                                                    borderRight: '1px solid #dee2e6',
+                                                    fontSize: '11px',
+                                                    textTransform: 'uppercase',
+                                                    letterSpacing: '0.05em',
+                                                    padding: '6px 4px'
+                                                }}
+                                            >
+                                                {grp.label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                    {/* Row 2: Sub-column Header Names */}
                                     <tr>
                                         {columns.map(col => (
                                             <th 
