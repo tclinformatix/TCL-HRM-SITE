@@ -275,6 +275,12 @@ const PayrollRunRecordsPage = () => {
     };
 
     const isReadOnly = useMemo(() => {
+        // Respect explicit can_update flag from details API if present
+        if (runDetails && typeof runDetails.can_update === 'boolean') {
+            return !runDetails.can_update || !can.update;
+        }
+
+        // Fallback status checks
         return runDetails?.status === 'POSTED' || 
                runDetails?.status === 'APPROVED' || 
                runDetails?.status === 'Approved' || 
@@ -570,14 +576,8 @@ const PayrollRunRecordsPage = () => {
     };
 
     const handleSaveChanges = async () => {
-        // 1. Check sum equation errors
+        // Check for validation errors
         const hasValidationErrors = excelData.some(r => getRowValidationError(r) !== null);
-        if (hasValidationErrors) {
-            showToast('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
-            return;
-        }
-
-        // 2. Check individual cell bounds errors
         const hasCellErrors = excelData.some(r => 
             isInputInvalid(r, 'days_present') ||
             isInputInvalid(r, 'days_absent') ||
@@ -587,8 +587,49 @@ const PayrollRunRecordsPage = () => {
             isInputInvalid(r, 'weekly_holidays') ||
             isInputInvalid(r, 'special_holidays')
         );
-        if (hasCellErrors) {
-            showToast('Please fix cell validation errors (e.g. values cannot be negative or exceed total calendar days) before saving.', 'danger');
+
+        if (hasValidationErrors || hasCellErrors) {
+            // Find the first row with error
+            const firstErrorRow = excelData.find(r => 
+                getRowValidationError(r) !== null || 
+                isInputInvalid(r, 'days_present') ||
+                isInputInvalid(r, 'days_absent') ||
+                isInputInvalid(r, 'days_late') ||
+                isInputInvalid(r, 'days_half_day') ||
+                isInputInvalid(r, 'days_on_leave') ||
+                isInputInvalid(r, 'weekly_holidays') ||
+                isInputInvalid(r, 'special_holidays')
+            );
+            
+            if (firstErrorRow) {
+                // Scroll to the row
+                const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
+                if (rowElement) {
+                    rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    rowElement.classList.add('row-flash-highlight');
+                    setTimeout(() => {
+                        rowElement.classList.remove('row-flash-highlight');
+                    }, 2000);
+                    
+                    // Focus on the first error input inside the row
+                    setTimeout(() => {
+                        const errorInput = rowElement.querySelector('.excel-input-error') || 
+                                           rowElement.querySelector('.excel-input');
+                        if (errorInput) {
+                            errorInput.focus();
+                            if (typeof errorInput.select === 'function') {
+                                errorInput.select();
+                            }
+                        }
+                    }, 300);
+                }
+            }
+
+            if (hasValidationErrors) {
+                showToast('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
+            } else {
+                showToast('Please fix cell validation errors (e.g. values cannot be negative or exceed total calendar days) before saving.', 'danger');
+            }
             return;
         }
 
@@ -699,6 +740,14 @@ const PayrollRunRecordsPage = () => {
 
                 {/* Scoped Excel Style Grid styling */}
                 <style>{`
+                    @keyframes rowFlash {
+                        0% { background-color: rgba(220, 53, 69, 0.2) !important; }
+                        50% { background-color: rgba(220, 53, 69, 0.35) !important; }
+                        100% { background-color: transparent; }
+                    }
+                    .row-flash-highlight td {
+                        animation: rowFlash 1.5s ease-in-out;
+                    }
                     .excel-container {
                         overflow: auto;
                         max-height: 60vh;
@@ -771,28 +820,34 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f8f9fa !important;
                     }
                     /* Sticky first columns */
-                    .excel-table th:nth-child(-n+2), .excel-table td:nth-child(-n+2) {
+                    .sticky-th-1, .sticky-td-1 {
                         position: sticky;
+                        left: 0;
                         background-color: #f8f9fa !important;
                         z-index: 5;
+                    }
+                    .sticky-th-2, .sticky-td-2 {
+                        position: sticky;
+                        left: 80px;
+                        background-color: #f8f9fa !important;
+                        z-index: 5;
+                        border-right: 2px solid #dee2e6;
                         box-shadow: 2px 0 5px rgba(0,0,0,0.05);
                     }
-                    .excel-table th:nth-child(1), .excel-table td:nth-child(1) {
-                        left: 0;
+                    /* Stacking order of headers to prevent Row 2 cells from overlapping Row 1 sticky columns */
+                    .excel-table thead tr:nth-child(1) th {
+                        z-index: 12;
                     }
-                    .excel-table th:nth-child(2), .excel-table td:nth-child(2) {
-                        left: 80px;
-                        border-right: 2px solid #dee2e6;
+                    .excel-table thead tr:nth-child(2) th {
+                        z-index: 10;
                     }
-                    .excel-table th:nth-child(1) {
+                    .excel-table thead tr:nth-child(1) th.sticky-th-1,
+                    .excel-table thead tr:nth-child(1) th.sticky-th-2 {
                         z-index: 15;
                         background-color: #f1f3f5 !important;
                     }
-                    .excel-table th:nth-child(2) {
-                        z-index: 15;
-                        background-color: #f1f3f5 !important;
-                    }
-                    .excel-table tr:hover td:nth-child(-n+2) {
+                    .excel-table tr:hover td.sticky-td-1,
+                    .excel-table tr:hover td.sticky-td-2 {
                         background-color: #f1f3f5 !important;
                     }
 
@@ -903,25 +958,31 @@ const PayrollRunRecordsPage = () => {
                                 <thead>
                                     {/* Row 1: Merged Category Headers */}
                                     <tr>
-                                        {categoryHeaders.map((grp, idx) => (
-                                            <th 
-                                                key={`cat-${idx}`}
-                                                colSpan={grp.colSpan}
-                                                rowSpan={grp.rowSpan}
-                                                className={`hdr-${grp.category} text-center fw-bold`}
-                                                style={{ 
-                                                    borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
-                                                    borderRight: '1px solid #dee2e6',
-                                                    fontSize: '11px',
-                                                    textTransform: 'uppercase',
-                                                    letterSpacing: '0.05em',
-                                                    padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
-                                                    verticalAlign: 'middle'
-                                                }}
-                                            >
-                                                {grp.label}
-                                            </th>
-                                        ))}
+                                        {categoryHeaders.map((grp, idx) => {
+                                            const isSticky = grp.rowSpan === 2;
+                                            const stickyClass = isSticky 
+                                                ? (idx === 0 ? 'sticky-th-1' : 'sticky-th-2') 
+                                                : '';
+                                            return (
+                                                <th 
+                                                    key={`cat-${idx}`}
+                                                    colSpan={grp.colSpan}
+                                                    rowSpan={grp.rowSpan}
+                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold`}
+                                                    style={{ 
+                                                        borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
+                                                        borderRight: '1px solid #dee2e6',
+                                                        fontSize: '11px',
+                                                        textTransform: 'uppercase',
+                                                        letterSpacing: '0.05em',
+                                                        padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
+                                                        verticalAlign: 'middle'
+                                                    }}
+                                                >
+                                                    {grp.label}
+                                                </th>
+                                            );
+                                        })}
                                     </tr>
                                     {/* Row 2: Sub-column Header Names */}
                                     <tr>
@@ -944,13 +1005,17 @@ const PayrollRunRecordsPage = () => {
                                             const hasRowWarning = rowError !== null;
 
                                             return (
-                                                <tr key={r.id} title={rowError || ''}>
-                                                    {columns.map(col => {
+                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''}>
+                                                    {columns.map((col, colIdx) => {
+                                                        const stickyTdClass = colIdx === 0 
+                                                            ? 'sticky-td-1' 
+                                                            : (colIdx === 1 ? 'sticky-td-2' : '');
+                                                        
                                                         if (col.isStatic) {
                                                             return (
                                                                 <td 
                                                                     key={col.key}
-                                                                    className={col.alignClass}
+                                                                    className={`${col.alignClass || ''} ${stickyTdClass}`}
                                                                     style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                                                 >
                                                                     {col.renderCell 
@@ -985,7 +1050,7 @@ const PayrollRunRecordsPage = () => {
                                                         return (
                                                             <td 
                                                                 key={col.key}
-                                                                className={col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
+                                                                className={`${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'} ${stickyTdClass}`}
                                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                                                 title={cellTitle}
                                                             >
