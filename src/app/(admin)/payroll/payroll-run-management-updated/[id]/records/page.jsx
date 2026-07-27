@@ -405,22 +405,25 @@ const PayrollRunRecordsPage = () => {
         
         const groups = [];
         
-        // Explicitly isolate the first two columns (Employee ID and Employee Name) for sticky layout offsets
+        // The first two sticky columns will span 2 rows vertically, so they are marked as rowSpan: 2
         groups.push({
             category: 'info',
             colSpan: 1,
+            rowSpan: 2,
             label: 'Employee ID'
         });
         groups.push({
             category: 'info',
             colSpan: 1,
+            rowSpan: 2,
             label: 'Employee Name'
         });
         
         if (columns.length > 2) {
             let currentGroup = {
                 category: columns[2].category,
-                colSpan: 1
+                colSpan: 1,
+                rowSpan: 1
             };
             
             for (let i = 3; i < columns.length; i++) {
@@ -430,7 +433,8 @@ const PayrollRunRecordsPage = () => {
                     groups.push(currentGroup);
                     currentGroup = {
                         category: columns[i].category,
-                        colSpan: 1
+                        colSpan: 1,
+                        rowSpan: 1
                     };
                 }
             }
@@ -903,14 +907,16 @@ const PayrollRunRecordsPage = () => {
                                             <th 
                                                 key={`cat-${idx}`}
                                                 colSpan={grp.colSpan}
+                                                rowSpan={grp.rowSpan}
                                                 className={`hdr-${grp.category} text-center fw-bold`}
                                                 style={{ 
-                                                    borderBottom: '2px solid rgba(0,0,0,0.1)',
+                                                    borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
                                                     borderRight: '1px solid #dee2e6',
                                                     fontSize: '11px',
                                                     textTransform: 'uppercase',
                                                     letterSpacing: '0.05em',
-                                                    padding: '6px 4px'
+                                                    padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
+                                                    verticalAlign: 'middle'
                                                 }}
                                             >
                                                 {grp.label}
@@ -919,7 +925,7 @@ const PayrollRunRecordsPage = () => {
                                     </tr>
                                     {/* Row 2: Sub-column Header Names */}
                                     <tr>
-                                        {columns.map(col => (
+                                        {columns.slice(2).map(col => (
                                             <th 
                                                 key={col.key} 
                                                 className={`hdr-${col.category}`}
