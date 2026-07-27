@@ -4,6 +4,60 @@ import { secureTokenManager, authManager, authenticatedFetch } from '@/utils/sec
 
 const API_BASE_URL = BaseURL;
 
+export const getHeaders = () => {
+    const token = secureTokenManager.getToken('access_token');
+    return {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+    };
+};
+
+export const handleApiError = async (response) => {
+    if (!response.ok) {
+        let error;
+        try {
+            error = await response.json();
+        } catch {
+            error = { error: 'Unknown error occurred' };
+        }
+
+        // If it's a 400 Bad Request and contains structured validation errors,
+        // throw the JSON string of the error map so form components can parse it.
+        if (response.status === 400 && typeof error === 'object' && error !== null) {
+            throw new Error(JSON.stringify(error));
+        }
+
+        // Otherwise, extract a human-readable message string
+        let message = '';
+        if (typeof error === 'string') {
+            message = error;
+        } else if (error) {
+            const possibleErrorMsg = 
+                (Array.isArray(error.non_field_errors) ? error.non_field_errors[0] : error.non_field_errors) ||
+                error.error || 
+                error.detail || 
+                error.message;
+            
+            if (possibleErrorMsg) {
+                message = possibleErrorMsg;
+            } else {
+                const firstVal = Object.values(error)[0];
+                message = Array.isArray(firstVal) ? firstVal[0] : String(firstVal);
+            }
+        }
+
+        message = message || 'API request failed';
+        const nonFieldMatch = String(message).match(/non_field_errors.*?string='([^']+)'/);
+        throw new Error(nonFieldMatch ? nonFieldMatch[1] : message);
+    }
+
+    if (response.status === 204 || response.headers.get('content-length') === '0') {
+        return null;
+    }
+
+    return response.json();
+};
+
 export const apiEndpoints = {
     auth: {
         signup: `${API_BASE_URL}/api/auth/signup/`,

@@ -279,6 +279,12 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                     fieldsToLoad.forEach((key) => {
                         const fieldConf = configRef.current[key];
                         if (fieldConf && fieldConf.apiKey) {
+                            if (fieldConf.dependsOn) {
+                                const parentVal = depValues[fieldConf.dependsOn];
+                                if (!parentVal) {
+                                    return; // Skip loading if parent dependency is not resolved
+                                }
+                            }
                             const apiKey = fieldConf.apiKey;
                             if (!groups[apiKey]) {
                                 groups[apiKey] = [];
@@ -619,6 +625,7 @@ export function useDependencyDropdowns(apiFn, config, options = {}) {
                 const resolvedValue = depValues[key] || '';
 
                 return {
+                    ...field,
                     queryParamKey: field.queryParamKey,
                     label: field.label,
                     value: resolvedValue,

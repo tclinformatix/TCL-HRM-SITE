@@ -26,8 +26,17 @@ export function useFetchList(fetchApiFn, options = {}) {
   const {
     errorMessage = 'Failed to fetch records.',
     onError,
-    mapData = (data) => data?.results || [],
+    mapData = (data) => Array.isArray(data) ? data : (data?.results || []),
     mapPagination = (data, pageNum) => {
+      if (Array.isArray(data)) {
+        return {
+          currentPage: 1,
+          totalPage: 1,
+          previousPage: null,
+          nextPage: null,
+          totalRecords: data.length,
+        }
+      }
       if (data && ('current_page' in data || 'count' in data)) {
         return {
           currentPage: data.current_page ?? 1,

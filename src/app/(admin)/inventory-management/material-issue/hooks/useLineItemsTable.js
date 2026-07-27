@@ -37,9 +37,23 @@ export const useLineItemsTable = ({
         label: 'Item Details',
         width: 220,
         render: (_, record) => {
+          const hasCategory = record.item_category || record.item_sub_category
           return (
             <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
               <span className="fw-semibold text-dark d-block fs-12">{record.item_name}</span>
+              {hasCategory && (
+                <span className="text-muted d-block fs-10">
+                  {record.item_category || '—'}
+                  {record.item_sub_category ? (
+                    <>
+                      {' '}
+                      <IconifyIcon icon="solar:alt-arrow-right-linear" className="fs-10" />
+                      {' '}
+                      {record.item_sub_category}
+                    </>
+                  ) : null}
+                </span>
+              )}
               <small className="text-muted font-monospace fs-10">{record.item_sku}</small>
             </div>
           )

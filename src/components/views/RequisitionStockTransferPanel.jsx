@@ -5,6 +5,12 @@ import { Card, Table, Badge, Spinner } from 'react-bootstrap'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import InfoAlert from '@/components/ui/InfoAlert'
+import { formatAmount } from '@/utils/numberFormatter'
+import { fulfilmentVariant, humanizeStatus } from './fulfilmentStatus'
+
+/** Quantity in accounting format; a dash when there is nothing to show. */
+const Amount = ({ v }) =>
+  v != null && v !== '' ? <>{formatAmount(v)}</> : <span className="text-muted">—</span>
 
 /**
  * "What has been delivered against this requisition by stock transfer?"
@@ -42,11 +48,7 @@ const RequisitionStockTransferPanel = ({ fetchFn, recordId, companyId = '' }) =>
 
   const transfers = data?.transfers || []
   const lineFulfilment = data?.line_fulfilment || []
-
-  const transferStatusVariant = (status) =>
-    status === 'FULLY_TRANSFERRED' ? 'success'
-      : status === 'PARTIALLY_TRANSFERRED' ? 'warning'
-        : 'secondary'
+  const totals = data?.totals || {}
 
   return (
     <Card className="mt-3">
@@ -58,6 +60,11 @@ const RequisitionStockTransferPanel = ({ fetchFn, recordId, companyId = '' }) =>
         {transfers.length > 0 && (
           <span className="text-muted fs-12">
             {transfers.length} transfer{transfers.length === 1 ? '' : 's'}
+            {/* Only APPROVED, unreversed transfers moved the requisition's transferred qty. */}
+            {totals.counted_transfer_count != null
+              && totals.counted_transfer_count !== transfers.length && (
+              <span className="ms-1">({totals.counted_transfer_count} counted)</span>
+            )}
           </span>
         )}
       </Card.Header>
@@ -85,6 +92,7 @@ const RequisitionStockTransferPanel = ({ fetchFn, recordId, companyId = '' }) =>
                     <th>Item</th>
                     <th className="text-end">Requisitioned</th>
                     <th className="text-end">Transferred</th>
+                    <th className="text-end">Pending</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -98,11 +106,18 @@ const RequisitionStockTransferPanel = ({ fetchFn, recordId, companyId = '' }) =>
                           {l.item_sku && <small className="text-muted font-monospace">{l.item_sku}</small>}
                         </div>
                       </td>
-                      <td className="text-end font-monospace">{l.requisition_quantity ?? '—'}</td>
-                      <td className="text-end font-monospace">{l.transferred_quantity ?? '—'}</td>
+                      <td className="text-end font-monospace">
+                        <Amount v={l.requisition_quantity} />
+                      </td>
+                      <td className="text-end font-monospace">
+                        <Amount v={l.transferred_quantity} />
+                      </td>
+                      <td className="text-end font-monospace text-muted">
+                        <Amount v={l.pending_quantity} />
+                      </td>
                       <td>
-                        <Badge bg={transferStatusVariant(l.transfer_status)} className="fw-normal fs-10">
-                          {(l.transfer_status || 'NOT_TRANSFERRED').replace(/_/g, ' ')}
+                        <Badge bg={fulfilmentVariant(l.transfer_status)} className="fw-normal fs-10">
+                          {l.transfer_status_display || humanizeStatus(l.transfer_status, 'Not Transferred')}
                         </Badge>
                       </td>
                     </tr>
@@ -128,12 +143,18 @@ const RequisitionStockTransferPanel = ({ fetchFn, recordId, companyId = '' }) =>
                   <th>Date</th>
                   <th>From</th>
                   <th>To</th>
+                  <th className="text-end">Delivered Qty</th>
                   <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {transfers.map((t) => (
-                  <tr key={t.id}>
+                  // In-flight (DRAFT / PENDING_APPROVAL) and reversed transfers are listed for a
+                  // complete trail but dimmed — they have not moved the transferred quantity.
+                  <tr
+                    key={t.id}
+                    className={t.counts_towards_fulfilment === false ? 'opacity-50' : undefined}
+                  >
                     <td>
                       <Link
                         href={`/inventory-management/stock-transfer/${t.id}?company=${companyId}`}
@@ -149,8 +170,22 @@ const RequisitionStockTransferPanel = ({ fetchFn, recordId, companyId = '' }) =>
                     </td>
                     <td className="text-muted fs-12">{t.source_warehouse_name || '—'}</td>
                     <td className="text-muted fs-12">{t.destination_warehouse_name || '—'}</td>
+                    <td className="text-end font-monospace fs-12">
+                      {/* One transfer can serve several requisition lines — sum what it
+                          delivered against this requisition rather than its whole quantity. */}
+                      <Amount
+                        v={(t.served_lines || []).reduce((sum, l) => sum + Number(l.quantity || 0), 0)}
+                      />
+                    </td>
                     <td>
-                      <Badge bg={t.is_reversed ? 'secondary' : 'success'} className="fw-normal fs-10">
+                      <Badge
+                        bg={
+                          t.is_reversed ? 'secondary'
+                            : t.counts_towards_fulfilment === false ? 'warning'
+                              : 'success'
+                        }
+                        className="fw-normal fs-10"
+                      >
                         {t.is_reversed ? 'Reversed' : (t.status_display || t.status)}
                       </Badge>
                     </td>

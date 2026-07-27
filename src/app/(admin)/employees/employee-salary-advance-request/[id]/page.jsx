@@ -1,0 +1,182 @@
+'use client';
+
+import React, { useEffect, useState, useCallback } from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { Row, Col } from 'react-bootstrap';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import { showToast } from '@/utils/toast';
+import formatDate from '@/utils/formatDate';
+import { formatCurrency } from '@/utils/numberFormatter';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import { useModal } from '@/hooks/useModalView';
+
+import DetailsPageHeader from '@/components/details/DetailsPageHeader';
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard';
+import SignatoryCard from '@/components/signatory/SignatoryCard';
+import EditAdvanceRequestModal from '../modals/EditAdvanceRequestModal';
+import { employeeSalaryAdvanceRequestApi } from '../utils/employeeSalaryAdvanceRequestApi';
+import AdvanceDeductionBreakdown from '../components/AdvanceDeductionBreakdown';
+
+const EmployeeSalaryAdvanceRequestDetailPage = () => {
+    const { id } = useParams();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const companyQuery = searchParams.get('company') || '';
+
+    const FEATURE_NAME = 'employee-salary-advance-request';
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+
+    const [record, setRecord] = useState(null);
+    const [companies, setCompanies] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [apiError, setApiError] = useState(null);
+
+    const [submitting, setSubmitting] = useState(false);
+    const [formErrors, setFormErrors] = useState({});
+
+    const editModal = useModal();
+
+    // Fetch detail record
+    const fetchRecord = useCallback(async () => {
+        setLoading(true);
+        setApiError(null);
+        try {
+            const [detailData, utilsData] = await Promise.all([
+                employeeSalaryAdvanceRequestApi.getById(id),
+                employeeSalaryAdvanceRequestApi.getUtils({ static: 'true' }).catch(() => ({ companies: [] }))
+            ]);
+            setRecord(detailData);
+            setCompanies(utilsData.companies || []);
+        } catch (error) {
+            setApiError(error.message || 'Failed to load details.');
+        } finally {
+            setLoading(false);
+        }
+    }, [id]);
+
+    useEffect(() => {
+        if (id) {
+            fetchRecord();
+        }
+    }, [id, fetchRecord]);
+
+    // Save editing form changes from modal
+    const handleEditSubmit = async (recordId, payload) => {
+        setSubmitting(true);
+        setFormErrors({});
+        try {
+            await employeeSalaryAdvanceRequestApi.update(recordId, payload);
+            editModal.hide();
+            showToast('Salary advance request updated successfully!', 'success');
+            await fetchRecord();
+        } catch (error) {
+            try {
+                if (error.message.startsWith('{') || error.message.startsWith('[')) {
+                    setFormErrors(JSON.parse(error.message));
+                } else {
+                    setFormErrors({ error: error.message });
+                }
+            } catch {
+                setFormErrors({ error: error.message });
+            }
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+
+
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || loading}
+                subName="Employee Self Service"
+                title="Salary Advance Request Details"
+            >
+                <DetailsPageHeader
+                    record={record}
+                    title={record ? `Salary Advance - ${record.employee_full_name || record.employee_details?.employee_full_name}` : 'Salary Advance Request Details'}
+                    subTitle={record ? `${formatCurrency(record?.advance_amount)}` : ''}
+                    can={can}
+                    api={employeeSalaryAdvanceRequestApi}
+                    modelName="Salary Advance Request"
+                    onBack={() => router.push(`/employees/employee-salary-advance-request${companyQuery ? `?company=${companyQuery}` : ''}`)}
+                    isEditing={false}
+                    setIsEditing={editModal.show}
+                    canUpdate={record?.can_edit && can.update}
+                    canDelete={record?.can_delete && can.delete}
+                    onDeleteSuccess={() => {
+                        router.push(`/employees/employee-salary-advance-request${companyQuery ? `?company=${companyQuery}` : ''}`);
+                    }}
+                />
+
+                {record && (
+                    <Row className="gy-4 mt-1">
+                        <Col xl={12}>
+                            <DetailsCard title="Advance Request Specifications">
+                                <DetailsField label="Employee ID" value={record.employee_details?.employee_id || record.employee} />
+                                <DetailsField label="Full Name" value={record.employee_details?.employee_full_name || record.employee_full_name} />
+                                <DetailsField label="Company" value={record.employee_details?.company_name} />
+                                <DetailsField label="Advance Amount">
+                                    <span className="fw-bold text-success font-monospace">
+                                        {formatCurrency(record.advance_amount)}
+                                    </span>
+                                </DetailsField>
+                                <DetailsField label="Advance Date" value={formatDate(record.advance_date, '—')} />
+                                <DetailsField label="Recovery Start Period" value={record.recovery_period_name || '—'} />
+                                <DetailsField label="Recovery Installments" value={record.recovery_installments ? `${record.recovery_installments} Month(s)` : '—'} />
+                                <DetailsField label="Installment Amount">
+                                    <span className="fw-medium text-danger font-monospace">
+                                        {formatCurrency(record.installment_amount)}
+                                    </span>
+                                </DetailsField>
+                                <DetailsField label="Reason" value={record.reason} xl={6} lg={6} />
+                                <DetailsField label="Remarks" value={record.remarks} xl={6} lg={6} />
+                            </DetailsCard>
+                        </Col>
+
+                        {/* Advance Breakdown Card */}
+                        {record.advance_breakdown && (
+                            <Col xl={12}>
+                                <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
+                            </Col>
+                        )}
+
+                        {/* Signatories layers card */}
+                        <Col xl={12}>
+                            <SignatoryCard
+                                signatory_details={record.signatory_details?.data || {}}
+                                signatory_history={record.signatory_history || {}}
+                                objectId={record.id}
+                                taskId={record.signatory_details?.task_content_type_id}
+                                modelName="salaryadvance"
+                                status={record.status}
+                                uiPermissions={can}
+                                onActionSuccess={fetchRecord}
+                                isHrm={true}
+                            />
+                        </Col>
+                    </Row>
+                )}
+
+                {record && editModal.open && (
+                    <EditAdvanceRequestModal
+                        show={editModal.open}
+                        onHide={editModal.hide}
+                        onSubmit={handleEditSubmit}
+                        record={record}
+                        companies={companies}
+                        preselectedCompany={record.employee_details?.company_name || record.company}
+                        submitting={submitting}
+                        formErrors={formErrors}
+                    />
+                )}
+            </ModuleStateGuard>
+        </PageAccessGuard>
+    );
+};
+
+export default EmployeeSalaryAdvanceRequestDetailPage;

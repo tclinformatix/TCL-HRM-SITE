@@ -139,7 +139,11 @@ export default function DetailsActionsRenderer({
       ? canDelete
       : (can?.delete || false) && isDraftOrNoStatus
   )
-  const resolvedCanHistory = showHistory && (historyFetchData || (canHistory !== undefined ? canHistory : (can?.auditView || false)))
+  const resolvedCanHistory = showHistory && !!apiHistory && (
+    canHistory !== undefined
+      ? canHistory
+      : (can?.auditView || false)
+  )
   const resolvedCanRevise = (can?.submit || false) && !!record?.can_resubmit_after_approved
 
   // Detail/Record State Checks

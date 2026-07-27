@@ -29,13 +29,19 @@ const handleApiError = async (response) => {
 }
 
 export const grnApi = {
-  getUtils: async (companyId = '', poId = '') => {
+  getUtils: async (companyId = '', poId = '', { requisitionId = '', warehouseId = '' } = {}) => {
     const params = new URLSearchParams()
     if (companyId) {
       params.set('company_id', companyId)
     }
     if (poId) {
       params.set('po_id', poId)
+    }
+    if (requisitionId) {
+      params.set('requisition_id', requisitionId)
+    }
+    if (warehouseId) {
+      params.set('warehouse_id', warehouseId)
     }
     const query = params.toString()
     const response = await fetch(
@@ -74,6 +80,18 @@ export const grnApi = {
       headers: getHeaders(),
       body: JSON.stringify(data),
     })
+    return handleApiError(response)
+  },
+
+  createFromRequisition: async (data) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn/create-from-requisition/`,
+      {
+        method: 'POST',
+        headers: getHeaders(),
+        body: JSON.stringify(data),
+      }
+    )
     return handleApiError(response)
   },
 

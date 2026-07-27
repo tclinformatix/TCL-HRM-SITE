@@ -30,7 +30,8 @@ const SignatoryCard = ({
   modelName, 
   status, 
   uiPermissions = {}, 
-  onActionSuccess 
+  onActionSuccess,
+  isHrm = false
 }) => {
   const [activeTaskId, setActiveTaskId] = useState(taskId || null)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
@@ -86,15 +87,15 @@ const SignatoryCard = ({
     }
 
     const apiMap = {
-      approve: () => signatoryApprovalApi.approve(selectedPk, c),
-      reject: () => signatoryApprovalApi.reject(selectedPk, c),
+      approve: () => signatoryApprovalApi.approve(selectedPk, c, isHrm),
+      reject: () => signatoryApprovalApi.reject(selectedPk, c, isHrm),
       overrideApprove: () => {
         if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideApprove(activeTaskId, objectId, c)
+        return signatoryApprovalApi.overrideApprove(activeTaskId, objectId, c, isHrm)
       },
       overrideReject: () => {
         if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideReject(activeTaskId, objectId, c)
+        return signatoryApprovalApi.overrideReject(activeTaskId, objectId, c, isHrm)
       },
     }
 
@@ -111,7 +112,7 @@ const SignatoryCard = ({
     } finally {
       setActionLoading(false)
     }
-  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess])
+  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
   const layers = Object.entries(signatory_details).sort(([a], [b]) => Number(a) - Number(b))

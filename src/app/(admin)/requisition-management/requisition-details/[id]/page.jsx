@@ -27,6 +27,8 @@ import AddEditLineItemModal from './modals/AddEditLineItemModal'
 import { detailsApi } from './utils/detailsApi'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import RequisitionStockTransferPanel from '@/components/views/RequisitionStockTransferPanel'
+import RequisitionPurchaseOrderPanel from '@/components/views/RequisitionPurchaseOrderPanel'
+import { FULFILMENT_STATUS_COLORS, humanizeStatus } from '@/components/views/fulfilmentStatus'
 import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ItemRequisitionHistoryModal from './modals/ItemRequisitionHistoryModal'
 import { raisedRequisitionApi } from '../../../procurement-management/raised-requisitions-for-purchase/utils/raisedRequisitionApi'
@@ -478,13 +480,22 @@ const RequisitionDetailsPage = () => {
 
             <Col xs={12}>
               <DetailsCard title="Overview" titleTrailing={
-                <span className="d-flex align-items-center gap-1">
-                  <span className="text-muted fs-12">Priority:</span>
-                  <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
-                    {requisition?.priority_display}
-                  </Badge>
+                <span className="d-flex align-items-center gap-3">
+                  {/* Derived from the line fulfilment axes — distinct from requisition_status,
+                      which stays the approval lifecycle. */}
+                  <span className="d-flex align-items-center gap-1">
+                    <span className="text-muted fs-12">Fulfilment:</span>
+                    <Badge bg={FULFILMENT_STATUS_COLORS[requisition?.fulfilment_status] ?? 'secondary'}>
+                      {humanizeStatus(requisition?.fulfilment_status, 'Not Started')}
+                    </Badge>
+                  </span>
+                  <span className="d-flex align-items-center gap-1">
+                    <span className="text-muted fs-12">Priority:</span>
+                    <Badge bg={PRIORITY_COLORS[requisition?.priority] ?? 'secondary'}>
+                      {requisition?.priority_display}
+                    </Badge>
+                  </span>
                 </span>
-                
               }>
                 <DetailsField label="Project">
                   {requisition.project_code ? (
@@ -685,6 +696,15 @@ const RequisitionDetailsPage = () => {
                 }}
                 onRefreshBudget={handleRefreshBudget}
                 canRefreshBudget={requisition?.requisition_status === 'DRAFT'}
+              />
+            </Col>
+
+            {/* Procurement trail — purchase orders raised against this requisition */}
+            <Col xs={12}>
+              <RequisitionPurchaseOrderPanel
+                fetchFn={detailsApi.getPurchaseOrders}
+                recordId={requisition?.id}
+                companyId={requisition?.company_id || searchParams.get('company') || ''}
               />
             </Col>
 

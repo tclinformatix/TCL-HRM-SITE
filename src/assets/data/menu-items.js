@@ -162,12 +162,12 @@ export const MENU_ITEMS = [
         url: '/employees/employee-loan-request',
         parentKey: 'employees',
       },
-      {
-        key: 'employee-salary-advance-request',
-        label: 'Employee Advance Requests',
-        url: '/employees/employee-salary-advance-request',
-        parentKey: 'employees',
-      },
+      // {
+      //   key: 'employee-salary-advance-request',
+      //   label: 'Employee Advance Requests',
+      //   url: '/employees/employee-salary-advance-request',
+      //   parentKey: 'employees',
+      // },
       {
         key: 'employee-salary-management',
         label: 'Employee Salary Management',
@@ -210,6 +210,12 @@ export const MENU_ITEMS = [
         url: '/employees/employee-working-location-transfer-signatory',
         parentKey: 'employees',
       },
+      {
+        key: 'employee-salary-advance',
+        label: "Employee Salary Advance",
+        url: "/employees/employee-salary-advance-request",
+        parentKey: "employees",
+      }
     ],
   },
   {
@@ -531,37 +537,37 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  {
-    key: 'salary-advance',
-    label: 'Salary Advance',
-    icon: 'ri:hand-coin-line',
-    children: [
-      {
-        key: 'salary-advance-settings',
-        label: 'Settings',
-        url: '/salary-advance/salary-advance-settings',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-signatory',
-        label: 'Signatory Layers',
-        url: '/salary-advance/salary-advance-signatory',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-approval',
-        label: 'Approval',
-        url: '/salary-advance/salary-advance-approval',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-management',
-        label: 'Advance Management',
-        url: '/salary-advance/salary-advance-management',
-        parentKey: 'salary-advance',
-      },
-    ],
-  },
+  // {
+  //   key: 'salary-advance',
+  //   label: 'Salary Advance',
+  //   icon: 'ri:hand-coin-line',
+  //   children: [
+  //     // {
+  //     //   key: 'salary-advance-settings',
+  //     //   label: 'Settings',
+  //     //   url: '/salary-advance/salary-advance-settings',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     // {
+  //     //   key: 'salary-advance-signatory',
+  //     //   label: 'Signatory Layers',
+  //     //   url: '/salary-advance/salary-advance-signatory',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     // {
+  //     //   key: 'salary-advance-approval',
+  //     //   label: 'Approval',
+  //     //   url: '/salary-advance/salary-advance-approval',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     {
+  //       key: 'salary-advance-management',
+  //       label: 'Advance Management',
+  //       url: '/salary-advance/salary-advance-management',
+  //       parentKey: 'salary-advance',
+  //     },
+  //   ],
+  // },
   {
     key: 'investment',
     label: 'Investment',
@@ -586,12 +592,7 @@ export const MENU_ITEMS = [
     label: 'Loan',
     icon: 'ri:shake-hands-line',
     children: [
-      {
-        key: 'loan-settings',
-        label: 'Settings',
-        url: '/loan/loan-settings',
-        parentKey: 'loan',
-      },
+
       {
         key: 'loan-analytics',
         label: 'Loan Analytics',
@@ -602,18 +603,6 @@ export const MENU_ITEMS = [
         key: 'loan-calculator',
         label: 'Loan Calculator',
         url: '/loan/loan-calculator',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-signatory',
-        label: 'Loan Signatory',
-        url: '/loan/loan-signatory',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-approval',
-        label: 'Approval',
-        url: '/loan/loan-approval',
         parentKey: 'loan',
       },
       {
@@ -1377,12 +1366,6 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
-        key: 'bin-location',
-        label: 'Bin Location',
-        url: '/inventory-management/bin-location',
-        parentKey: 'inventory-management',
-      },
-      {
         key: 'manage-meterials-received',
         label: 'Manage Materials Received',
         url: '/inventory-management/manage-meterials-received',
@@ -1458,6 +1441,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-management',
         parentKey: 'inventory-management',
         hideInMenu: true,
+      },
+      {
+        key: 'inventory-reports',
+        label: 'Inventory Reports',
+        url: '/inventory-management/inventory-reports',
+        parentKey: 'inventory-management',
       },
 
     ],

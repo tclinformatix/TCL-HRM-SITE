@@ -146,11 +146,20 @@ const LineItemsSection = ({
         </div>
       ),
     },
+    // Quantity columns are kept narrow to leave room for Remarks and Actions. Their headers
+    // wrap (headerWhiteSpace) — without that, TableView's nowrap header style would let the
+    // label set the column's minimum width and ignore `width` entirely.
+    //
+    // Each width is sized so its header lands on exactly two lines: the widest of the two
+    // wrapped lines has to fit in `width` minus 8px of table-sm cell padding. The comment
+    // above each one records the intended break.
     {
       key: 'boq_planned_quantity',
       label: 'Budget Quantity',
       align: 'end',
-      width: 130,
+      // "Budget" / "Quantity"
+      width: 80,
+      headerWhiteSpace: 'normal',
       render: (value, item) => (
         <small className="text-muted">
           <Num v={value} />
@@ -162,7 +171,9 @@ const LineItemsSection = ({
       key: 'requisition_quantity',
       label: 'Requisition Quantity',
       align: 'end',
-      width: 130,
+      // "Requisition" / "Quantity"
+      width: 95,
+      headerWhiteSpace: 'normal',
       render: (value, item) => (
         <span className={`fw-medium ${item.is_over_budget ? 'text-danger' : ''}`}>
           {value}
@@ -181,8 +192,10 @@ const LineItemsSection = ({
       key: 'total_committed_quantity_on_requisition_date',
       label: 'Total Committed Quantity',
       align: 'center',
+      // "Total Committed" / "Quantity"
       width: 120,
       whiteSpace: 'normal',
+      headerWhiteSpace: 'normal',
       render: (value, item) => (
         <small className="text-muted">
           <Num v={value} />
@@ -194,8 +207,10 @@ const LineItemsSection = ({
       key: 'remaining_quantity_on_requisition_date',
       label: 'Remaining Quantity on Requisition Date',
       align: 'center',
-      width: 130,
+      // "Remaining Quantity" / "on Requisition Date"
+      width: 145,
       whiteSpace: 'normal',
+      headerWhiteSpace: 'normal',
       render: (value, item) => (
         <small className="text-muted">
           <Num v={value} />
@@ -220,7 +235,7 @@ const LineItemsSection = ({
     {
       key: 'requisition_remarks',
       label: 'Remarks',
-      width: 130,
+      width: 260,
       whiteSpace: 'normal',
       render: (value) => <small className="text-muted">{value || '—'}</small>,
     },
@@ -244,9 +259,13 @@ const LineItemsSection = ({
     },
   ]
 
+  // Derive the Grand Total spans from the column list rather than hardcoding them, so adding
+  // or reordering a column can no longer silently misalign the footer.
+  const lineTotalIndex = columns.findIndex((c) => c.key === 'line_total')
   const footerCells = lineTotal != null && lineItems.length > 0 ? [
     {
-      colSpan: selectionMode ? 11 : 10,
+      // +1 for the serial column rendered by showSerial.
+      colSpan: lineTotalIndex + 1,
       content: 'Grand Total',
       align: 'end',
       className: 'fw-semibold fs-14',
@@ -257,7 +276,8 @@ const LineItemsSection = ({
       className: 'fw-semibold',
     },
     {
-      colSpan: 2,
+      // Everything after line_total, plus the trailing actions column.
+      colSpan: columns.length - lineTotalIndex,
       content: '',
     },
   ] : null

@@ -21,6 +21,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
 import CreateGrnModal from './modals/CreateGrnModal'
+import CreateGeneralGrnModal from './modals/CreateGeneralGrnModal'
 
 const GrnPage = () => {
   const [apiError, setApiError] = useState(null)
@@ -63,6 +64,7 @@ const GrnPage = () => {
 
   // Modals
   const createModal = useModal()
+  const createGeneralModal = useModal()
   const deleteConfirmModal = useModal()
   const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
@@ -227,6 +229,26 @@ const GrnPage = () => {
     }
   }
 
+  // Form Submission for Receive General Items from Requisition
+  const handleCreateFromRequisition = async (data) => {
+    setSubmitting(true)
+    try {
+      const res = await grnApi.createFromRequisition(data)
+      const grnData = res?.data || res
+      showToast('General items receipt created successfully.', 'success')
+      createGeneralModal.hide()
+      if (grnData && grnData.id) {
+        router.push(`/inventory-management/manage-meterials-received/${grnData.id}?company=${company}`)
+      } else {
+        fetchGrnList(company, page, pageSize, activeFilters)
+      }
+    } catch (err) {
+      showToast(err.message || 'Failed to create general items receipt.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   // Delete GRN confirmation
   const handleDeleteGrn = async () => {
     if (!selectedGrn?.id) return
@@ -321,6 +343,7 @@ const GrnPage = () => {
             onClearFilters={handleResetFilter}
             canCreate={can.create}
             onCreateClick={createModal.show}
+            onCreateGeneralClick={createGeneralModal.show}
             canAuditViewModel={can.auditViewModel}
             onOpenHistory={modelHistoryModal.show}
           />
@@ -354,6 +377,14 @@ const GrnPage = () => {
         purchaseOrderOptions={poOptions}
         warehouseOptions={warehouseOptions}
         currencyOptions={currencyOptions}
+        submitting={submitting}
+      />
+
+      <CreateGeneralGrnModal
+        show={createGeneralModal.open}
+        onHide={createGeneralModal.hide}
+        onSubmit={handleCreateFromRequisition}
+        companyId={company}
         submitting={submitting}
       />
 

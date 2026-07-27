@@ -45,6 +45,7 @@ const STATUS_VARIANTS = {
   inspected: 'primary',
   counted: 'primary',
   received: 'primary',
+  paid: 'primary',
 
   // Awaiting action
   
@@ -65,6 +66,7 @@ const STATUS_VARIANTS = {
   // Good / done / approved
   submitted: 'success',
   approved: 'success',
+  recovered: 'success',
   active: 'success',
   frozen: 'success',
   accepted: 'success',
@@ -184,7 +186,7 @@ const prettify = (v) => {
 
 export const getStatusVariant = (value) => STATUS_VARIANTS[String(value ?? '').toLowerCase()] || 'secondary'
 
-const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold' }) => {
+const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold', style }) => {
   if (value === undefined || value === null || value === '') {
     return <span className="text-muted">—</span>
   }
@@ -205,6 +207,7 @@ const StatusBadge = ({ value, status_display, variant, className = 'fw-semibold'
         fontSize: '11px',
         letterSpacing: '0.2px',
         textTransform: 'none',
+        ...style
       }}
     >
       <span

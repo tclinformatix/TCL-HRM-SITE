@@ -20,6 +20,7 @@ const GrnFilters = ({
   warehouseOptions = [],
   canCreate = false,
   onCreateClick = () => { },
+  onCreateGeneralClick = () => { },
   canAuditViewModel = false,
   onOpenHistory = () => { },
 }) => {
@@ -163,6 +164,18 @@ const GrnFilters = ({
       {/* Action Buttons Row */}
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          {canCreate && (
+            <Button
+              variant="outline-primary"
+              size="sm"
+              onClick={onCreateGeneralClick}
+              className="d-inline-flex align-items-center gap-1"
+              style={{ height: 38, whiteSpace: 'nowrap' }}
+              disabled={!company}>
+              <IconifyIcon icon="solar:box-broken" className="fs-16" />
+              Receive General Items from Requisition
+            </Button>
+          )}
           {canCreate && (
             <Button
               variant="primary"

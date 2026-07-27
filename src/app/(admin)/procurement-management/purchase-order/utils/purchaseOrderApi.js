@@ -174,6 +174,22 @@ export const purchaseOrderApi = {
   },
 
   /**
+   * Stock transfers that moved stock received against this PO to another warehouse.
+   *
+   * The other half of "where did this PO's material go" — gated by `purchase-order:view`
+   * like getMaterialIssues, so no `stock-transfer` permissions are needed.
+   */
+  getStockTransfers: async (id) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/procurement/purchase-order/purchase-orders/${id}/stock-transfers/`,
+      {
+        headers: getHeaders(),
+      }
+    )
+    return handleApiError(response)
+  },
+
+  /**
    * Create a new purchase order
    */
   create: async (data) => {
