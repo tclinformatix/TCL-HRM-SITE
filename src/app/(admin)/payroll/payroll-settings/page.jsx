@@ -12,9 +12,7 @@ import useModulePermissions from '@/hooks/useModulePermissions';
 import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
-import CompanyFilter from '@/components/ui/CompanyFilter';
-import HistoryButton from '@/components/ui/HistoryButton';
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import PayrollSettingsFilters from './components/PayrollSettingsFilters';
 
 // Module-Specific API and Modals
 import { payrollSettingsApi } from './utils/payrollSettingsApi';
@@ -155,73 +153,19 @@ export default function PayrollSettingsPage() {
             >
                 <PageTitle title="Payroll Settings" />
 
-                {/* Company Context & Top Actions Row */}
-                <Card className="mb-4 shadow-sm border-0 card-glass">
-                    <CardBody className="py-3">
-                        <Row className="align-items-center g-3">
-                            <Col md={6}>
-                                <div className="d-flex align-items-center gap-2">
-                                    <span className="text-muted fw-medium fs-13 text-nowrap">Select Company:</span>
-                                    <CompanyFilter
-                                        options={companies}
-                                        value={company}
-                                        onChange={(e) => handleCompanyChange(e.target.value)}
-                                        valueKey="id"
-                                        labelKey={(c) => c.name || c.company_name}
-                                        label={null}
-                                        size="sm"
-                                        style={{ maxWidth: '320px' }}
-                                    />
-                                </div>
-                            </Col>
-                            <Col md={6} className="text-md-end">
-                                {settings ? (
-                                    <div className="d-flex gap-2 justify-content-md-end justify-content-start mt-2 mt-md-0">
-                                        {can.update && (
-                                            <AppButton
-                                                variant="primary"
-                                                icon="ri:edit-line"
-                                                onClick={editModal.show}
-                                                className="shadow-sm"
-                                            >
-                                                Edit Settings
-                                            </AppButton>
-                                        )}
-                                        {can.delete && (
-                                            <AppButton
-                                                variant="danger"
-                                                icon="ri:refresh-line"
-                                                onClick={() => recordActions.deleteConfirmModal.show(settings)}
-                                                className="shadow-sm"
-                                            >
-                                                Reset Settings
-                                            </AppButton>
-                                        )}
-                                        {can.auditView && (
-                                            <HistoryButton
-                                                onClick={() => recordActions.recordHistoryModal.show(settings)}
-                                            />
-                                        )}
-                                        {can.auditViewModel && (
-                                            <ModelHistoryButton
-                                                onClick={recordActions.modelHistoryModal.show}
-                                            />
-                                        )}
-                                    </div>
-                                ) : (
-                                    !fetchingSettings && (
-                                        <div className="d-flex justify-content-md-end justify-content-start align-items-center h-100 mt-2 mt-md-0">
-                                            <Badge bg="warning-subtle" className="text-warning fs-12 px-3 py-1.5 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle">
-                                                <IconifyIcon icon="solar:info-circle-bold-duotone" className="fs-16" />
-                                                Pending Configuration
-                                            </Badge>
-                                        </div>
-                                    )
-                                )}
-                            </Col>
-                        </Row>
-                    </CardBody>
-                </Card>
+                {/* Standardized Filters and Actions */}
+                <PayrollSettingsFilters
+                    companies={companies}
+                    company={company}
+                    onCompanyChange={handleCompanyChange}
+                    settings={settings}
+                    can={can}
+                    onEditSettings={editModal.show}
+                    onResetSettings={() => recordActions.deleteConfirmModal.show(settings)}
+                    onRecordHistory={() => recordActions.recordHistoryModal.show(settings)}
+                    onModelHistory={recordActions.modelHistoryModal.show}
+                    fetchingSettings={fetchingSettings}
+                />
 
                 {/* Empty State Callout when Settings do not exist */}
                 {!fetchingSettings && !settings && (
