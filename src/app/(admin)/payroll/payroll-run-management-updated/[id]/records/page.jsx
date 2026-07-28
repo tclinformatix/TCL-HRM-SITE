@@ -256,7 +256,6 @@ const PayrollRunRecordsPage = () => {
         }
 
         updated.attendance_deductions = {
-            ...(updated.attendance_deductions || {}),
             'Absent Deduction': absentDeduction,
             'Late Deduction': lateDeduction
         };
@@ -269,7 +268,8 @@ const PayrollRunRecordsPage = () => {
         const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
         updated.gross_salary = gross.toFixed(2);
 
-        const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const attDeductions = (parseFloat(updated.attendance_deductions?.['Absent Deduction']) || 0) +
+                              (parseFloat(updated.attendance_deductions?.['Late Deduction']) || 0);
         const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
         const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
