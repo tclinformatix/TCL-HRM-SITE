@@ -73,6 +73,7 @@ const PaymentFilters = ({
           <Form.Label>From date</Form.Label>
           <Form.Control
             type="date"
+            style={{ height: 42 }}
             value={filters.date_from || ''}
             onChange={(e) => onFilterChange('date_from', e.target.value)}
             disabled={!company}
@@ -82,6 +83,7 @@ const PaymentFilters = ({
           <Form.Label>To date</Form.Label>
           <Form.Control
             type="date"
+            style={{ height: 42 }}
             value={filters.date_to || ''}
             onChange={(e) => onFilterChange('date_to', e.target.value)}
             disabled={!company}
