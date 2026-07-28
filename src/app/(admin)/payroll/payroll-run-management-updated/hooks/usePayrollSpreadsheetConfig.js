@@ -147,7 +147,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_present',
                 inputType: 'number',
-                inputClass: 'excel-input-center text-dark',
+                inputClass: 'excel-input-center text-success',
                 isDayField: true,
                 minWidth: 80,
                 rowSpan: 1
@@ -159,7 +159,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_half_day',
                 inputType: 'number',
-                inputClass: 'excel-input-center',
+                inputClass: 'excel-input-center text-warning',
                 isDayField: true,
                 minWidth: 85,
                 rowSpan: 1
@@ -171,7 +171,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_late',
                 inputType: 'number',
-                inputClass: 'excel-input-center text-dark',
+                inputClass: 'excel-input-center text-warning',
                 isDayField: true,
                 minWidth: 80,
                 rowSpan: 1
@@ -183,7 +183,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_absent',
                 inputType: 'number',
-                inputClass: 'excel-input-center text-dark',
+                inputClass: 'excel-input-center text-danger',
                 isDayField: true,
                 minWidth: 80,
                 rowSpan: 1
@@ -218,7 +218,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     header: k,
                     category: 'leave',
                     isStatic: true,
-                    alignClass: 'excel-center-cell static-cell text-muted',
+                    alignClass: 'excel-center-cell static-cell text-info',
                     minWidth: 90,
                     rowSpan: 1,
                     renderCell: (r) => r.leave?.[k] ?? 0
@@ -232,7 +232,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             header: 'Total Leave',
             category: 'leave',
             isStatic: true,
-            alignClass: 'excel-center-cell fw-bold text-dark static-cell',
+            alignClass: 'excel-center-cell fw-bold text-info static-cell',
             minWidth: 100,
             rowSpan: 1,
             renderCell: (r) => Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0)
