@@ -539,10 +539,9 @@ const LoanDetailsPage = () => {
 
         <div className="mt-4">
           <SignatoryCard
-            signatory_details={details?.signatory_details?.data || {}}
+            signatory_details={details?.signatory_details || {}}
             signatory_history={details?.signatory_history || {}}
             objectId={details?.id}
-            taskId={details?.signatory_details?.task_content_type_id}
             modelName="loan"
             status={details?.status}
             onActionSuccess={loadRequest}
