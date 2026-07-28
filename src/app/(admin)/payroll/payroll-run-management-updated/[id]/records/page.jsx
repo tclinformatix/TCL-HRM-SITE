@@ -37,6 +37,7 @@ const PayrollRunRecordsPage = () => {
 
     const breakdownModal = useModal();
     const discardModal = useModal();
+    const reviewChangesModal = useModal();
 
     const [records, setRecords] = useState([]);
     const [excelData, setExcelData] = useState([]);
@@ -50,6 +51,30 @@ const PayrollRunRecordsPage = () => {
     const [historyIndex, setHistoryIndex] = useState(-1);
     const [showChangesPanel, setShowChangesPanel] = useState(false);
     const activeCellRef = useRef(null);
+    const [selectedCell, setSelectedCell] = useState(null);
+    const [editingCell, setEditingCell] = useState(null);
+    const [dragStartCell, setDragStartCell] = useState(null);
+    const [dragHoveredCell, setDragHoveredCell] = useState(null);
+
+    const excelDataRef = useRef(excelData);
+    const editedRecordsRef = useRef(editedRecords);
+    const filteredRecordsRef = useRef([]);
+    const historyRef = useRef(history);
+    const historyIndexRef = useRef(historyIndex);
+    const recordsRef = useRef(records);
+    const companySettingsRef = useRef(companySettings);
+    const dragStartCellRef = useRef(null);
+    const dragHoveredCellRef = useRef(null);
+
+    useEffect(() => {
+        excelDataRef.current = excelData;
+        editedRecordsRef.current = editedRecords;
+        filteredRecordsRef.current = filteredRecords;
+        historyRef.current = history;
+        historyIndexRef.current = historyIndex;
+        recordsRef.current = records;
+        companySettingsRef.current = companySettings;
+    });
 
     const loadData = useCallback(async () => {
         if (!requestId) return;
@@ -593,6 +618,375 @@ const PayrollRunRecordsPage = () => {
         handleCellChange(recordId, field, originalVal === undefined || originalVal === null ? '' : originalVal, subkey);
     };
 
+    const handleRevertAll = () => {
+        if (isReadOnly) return;
+        
+        const copiedData = JSON.parse(JSON.stringify(records || []));
+        setExcelData(copiedData);
+        setEditedRecords(new Set());
+        setHistory([{ data: copiedData, edited: new Set() }]);
+        setHistoryIndex(0);
+        activeCellRef.current = null;
+        
+        showToast('All unsaved modifications have been reverted.', 'success');
+    };
+
+    const handleFillDown = (recordId, field, subkey = null) => {
+        if (isReadOnly) return;
+
+        const sourceIndex = filteredRecords.findIndex(r => r.id === recordId);
+        if (sourceIndex === -1) return;
+
+        const sourceRecord = filteredRecords[sourceIndex];
+        const valueToCopy = subkey ? sourceRecord[field]?.[subkey] : sourceRecord[field];
+
+        const targetIds = new Set(filteredRecords.slice(sourceIndex + 1).map(r => r.id));
+        if (targetIds.size === 0) return;
+
+        const nextEdited = new Set(editedRecords);
+
+        const updatedData = excelData.map((r) => {
+            if (!targetIds.has(r.id)) return r;
+
+            nextEdited.add(r.id);
+
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = valueToCopy;
+                } else {
+                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                }
+            }
+
+            const base = parseFloat(updated.base_salary) || 0;
+            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+            const isFixed30 = companySettings?.use_fixed_30_days ?? false;
+            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+
+            const absentDays = parseFloat(updated.days_absent) || 0;
+            const absentDeduction = Math.round(dailySalary * absentDays);
+
+            const daysLate = parseFloat(updated.days_late) || 0;
+            const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
+            const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
+            const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
+            const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
+            
+            let lateDeduction = 0;
+            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+                const penaltyDays = Math.floor(daysLate / lateThreshold);
+                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+            }
+
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+
+            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            
+            const gross = base + totalAllowances + totalOvertime + totalBonuses;
+            updated.gross_salary = gross.toFixed(2);
+
+            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
+            updated.total_deductions = totalDeductions.toFixed(2);
+            updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.total_income = gross - attDeductions;
+
+            return updated;
+        });
+
+        setEditedRecords(nextEdited);
+        setExcelData(updatedData);
+
+        setHistory((prevHistory) => {
+            const truncated = prevHistory.slice(0, historyIndex + 1);
+            activeCellRef.current = null;
+            setHistoryIndex(truncated.length);
+            return [...truncated, {
+                data: updatedData,
+                edited: nextEdited
+            }];
+        });
+
+        showToast(`Filled value down to target records.`, 'success');
+    };
+
+    const handleFillHandleMouseDown = (e, recordId, field, subkey, currentValue) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const currentFiltered = filteredRecordsRef.current;
+        const sourceIndex = currentFiltered.findIndex(r => String(r.id) === String(recordId));
+        if (sourceIndex === -1) return;
+
+        const startCell = {
+            recordId,
+            field,
+            subkey,
+            value: currentValue,
+            index: sourceIndex
+        };
+
+        dragStartCellRef.current = startCell;
+        dragHoveredCellRef.current = { recordId, index: sourceIndex };
+
+        setDragStartCell(startCell);
+        setDragHoveredCell({
+            recordId,
+            index: sourceIndex
+        });
+
+        // Block text selection and native drag events
+        const preventDefaultSelection = (event) => {
+            event.preventDefault();
+        };
+        document.addEventListener('selectstart', preventDefaultSelection);
+        document.addEventListener('dragstart', preventDefaultSelection);
+        document.body.classList.add('excel-dragging');
+
+        // Coordinate-based mousemove tracking to bypass Pointer Capture
+        const handleMouseMove = (moveEvent) => {
+            const element = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+            if (!element) return;
+
+            const cell = element.closest('td[data-record-id]');
+            if (cell) {
+                const targetRecordId = cell.getAttribute('data-record-id');
+                const targetIndex = currentFiltered.findIndex(r => String(r.id) === String(targetRecordId));
+                if (targetIndex !== -1) {
+                    const hoverInfo = {
+                        recordId: targetRecordId,
+                        index: targetIndex
+                    };
+                    dragHoveredCellRef.current = hoverInfo;
+                    setDragHoveredCell(hoverInfo);
+                }
+            }
+        };
+
+        const handleMouseUp = () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('selectstart', preventDefaultSelection);
+            document.removeEventListener('dragstart', preventDefaultSelection);
+            document.body.classList.remove('excel-dragging');
+
+            const start = dragStartCellRef.current;
+            const hovered = dragHoveredCellRef.current;
+            
+            if (start && hovered) {
+                applyDragFill(start, hovered);
+            }
+
+            dragStartCellRef.current = null;
+            dragHoveredCellRef.current = null;
+            setDragStartCell(null);
+            setDragHoveredCell(null);
+        };
+
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+    };
+
+    const applyDragFill = (start, hovered) => {
+        if (isReadOnly) return;
+
+        const currentFiltered = filteredRecordsRef.current;
+        const currentExcelData = excelDataRef.current;
+        const currentEdited = editedRecordsRef.current;
+        const currentCompanySettings = companySettingsRef.current;
+
+        const startIndex = Math.min(start.index, hovered.index);
+        const endIndex = Math.max(start.index, hovered.index);
+
+        const targetIds = new Set(currentFiltered.slice(startIndex, endIndex + 1).map(r => r.id));
+        if (targetIds.size === 0) return;
+
+        const nextEdited = new Set(currentEdited);
+        const { field, subkey, value: valueToCopy } = start;
+
+        const updatedData = currentExcelData.map((r) => {
+            if (!targetIds.has(r.id)) return r;
+
+            nextEdited.add(r.id);
+
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = valueToCopy;
+                } else {
+                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                }
+            }
+
+            const base = parseFloat(updated.base_salary) || 0;
+            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+            const isFixed30 = currentCompanySettings?.use_fixed_30_days ?? false;
+            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+
+            const absentDays = parseFloat(updated.days_absent) || 0;
+            const absentDeduction = Math.round(dailySalary * absentDays);
+
+            const daysLate = parseFloat(updated.days_late) || 0;
+            const allowLatePenalty = currentCompanySettings?.allow_late_penalty ?? false;
+            const lateThreshold = parseFloat(currentCompanySettings?.late_days_threshold) || 1;
+            const lateAmount = parseFloat(currentCompanySettings?.late_days_amount) || 1;
+            const latePercent = parseFloat(currentCompanySettings?.late_penalty_percentage) || 100;
+            
+            let lateDeduction = 0;
+            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+                const penaltyDays = Math.floor(daysLate / lateThreshold);
+                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+            }
+
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+
+            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            
+            const gross = base + totalAllowances + totalOvertime + totalBonuses;
+            updated.gross_salary = gross.toFixed(2);
+
+            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
+            updated.total_deductions = totalDeductions.toFixed(2);
+            updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.total_income = gross - attDeductions;
+
+            return updated;
+        });
+
+        setEditedRecords(nextEdited);
+        setExcelData(updatedData);
+
+        const currentHistory = historyRef.current;
+        const currentHistoryIndex = historyIndexRef.current;
+
+        setHistory((prevHistory) => {
+            const truncated = currentHistory.slice(0, currentHistoryIndex + 1);
+            activeCellRef.current = null;
+            setHistoryIndex(truncated.length);
+            return [...truncated, {
+                data: updatedData,
+                edited: nextEdited
+            }];
+        });
+
+        showToast(`Filled value down to target records.`, 'success');
+    };
+
+    const isCellInDragRange = (recordId, field, subkey = null) => {
+        if (!dragStartCell || !dragHoveredCell) return null;
+        if (dragStartCell.field !== field || dragStartCell.subkey !== subkey) return null;
+
+        const currentFiltered = filteredRecordsRef.current;
+        const currentRecordIndex = currentFiltered.findIndex(r => String(r.id) === String(recordId));
+        if (currentRecordIndex === -1) return null;
+
+        const startIdx = Math.min(dragStartCell.index, dragHoveredCell.index);
+        const endIdx = Math.max(dragStartCell.index, dragHoveredCell.index);
+
+        const inRange = currentRecordIndex >= startIdx && currentRecordIndex <= endIdx;
+        if (!inRange) return null;
+
+        return {
+            inRange: true,
+            isTop: currentRecordIndex === startIdx,
+            isBottom: currentRecordIndex === endIdx
+        };
+    };
+
+    useEffect(() => {
+        const handleGlobalKeyDown = (e) => {
+            if (editingCell) {
+                if (e.key === 'Escape') {
+                    setEditingCell(null);
+                }
+                return;
+            }
+
+            if (!selectedCell) return;
+
+            const { recordId, field, subkey } = selectedCell;
+            const currentFiltered = filteredRecordsRef.current;
+            const currentRecordIndex = currentFiltered.findIndex(r => r.id === recordId);
+            const currentColIndex = columns.findIndex(c => c.field === field && c.subkey === subkey);
+
+            if (currentRecordIndex === -1 || currentColIndex === -1) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextRow = currentFiltered[currentRecordIndex + 1];
+                if (nextRow) {
+                    setSelectedCell({ recordId: nextRow.id, field, subkey });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prevRow = currentFiltered[currentRecordIndex - 1];
+                if (prevRow) {
+                    setSelectedCell({ recordId: prevRow.id, field, subkey });
+                }
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const nextCol = columns[currentColIndex + 1];
+                if (nextCol && !nextCol.isStatic) {
+                    setSelectedCell({ recordId, field: nextCol.field, subkey: nextCol.subkey });
+                }
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const prevCol = columns[currentColIndex - 1];
+                if (prevCol && !prevCol.isStatic) {
+                    setSelectedCell({ recordId, field: prevCol.field, subkey: prevCol.subkey });
+                }
+            } else if (e.key === 'Enter' || e.key === 'F2') {
+                e.preventDefault();
+                setEditingCell({ recordId, field, subkey });
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                setEditingCell({ recordId, field, subkey });
+                handleCellChange(recordId, field, e.key, subkey);
+            }
+        };
+
+        window.addEventListener('keydown', handleGlobalKeyDown);
+        return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    }, [selectedCell, editingCell, columns]);
+
+
+
     const handleSaveChanges = async () => {
         // Check for validation errors
         const hasValidationErrors = excelData.some(r => getRowValidationError(r) !== null);
@@ -936,6 +1330,69 @@ const PayrollRunRecordsPage = () => {
                         color: #c5221f !important;
                         border-radius: 0 !important;
                     }
+                    .fill-handle {
+                        position: absolute;
+                        bottom: -3px;
+                        right: -3px;
+                        width: 7px;
+                        height: 7px;
+                        background-color: #1a73e8;
+                        border: 1px solid #ffffff;
+                        cursor: crosshair;
+                        z-index: 12;
+                        display: none;
+                    }
+                    .fill-handle::before {
+                        content: '';
+                        position: absolute;
+                        top: -8px;
+                        left: -8px;
+                        right: -8px;
+                        bottom: -8px;
+                        background: transparent;
+                        cursor: crosshair;
+                    }
+                    body.excel-dragging,
+                    body.excel-dragging * {
+                        cursor: crosshair !important;
+                        user-select: none !important;
+                    }
+                    .excel-cell-selected {
+                        outline: 2px solid #1a73e8 !important;
+                        outline-offset: -1px;
+                        z-index: 10 !important;
+                    }
+                    .excel-cell-selected .fill-handle {
+                        display: block !important;
+                    }
+                    .excel-table td.drag-fill-target {
+                        background-color: rgba(26, 115, 232, 0.08) !important;
+                        border-left: 2px dashed #1a73e8 !important;
+                        border-right: 2px dashed #1a73e8 !important;
+                        z-index: 8 !important;
+                    }
+                    .excel-table td.drag-fill-target-top {
+                        border-top: 2px dashed #1a73e8 !important;
+                    }
+                    .excel-table td.drag-fill-target-bottom {
+                        border-bottom: 2px dashed #1a73e8 !important;
+                    }
+                    .drag-fill-tooltip {
+                        position: absolute;
+                        bottom: -22px;
+                        right: -30px;
+                        background: #ffffff;
+                        border: 1px solid #70757a;
+                        border-radius: 3px;
+                        padding: 1px 5px;
+                        font-size: 11px;
+                        font-family: sans-serif;
+                        color: #202124;
+                        box-shadow: 0 1px 3px rgba(60,64,67,0.3);
+                        z-index: 100;
+                        pointer-events: none;
+                        white-space: nowrap;
+                    }
                     @media (max-width: 767.98px) {
                         .responsive-actions-container {
                             width: 100% !important;
@@ -1013,17 +1470,30 @@ const PayrollRunRecordsPage = () => {
                             disabled={isCalculating}
                             className="responsive-search"
                         />
+
                         {editedRecords.size > 0 && !isReadOnly && (
-                            <AppButton
-                                variant="primary"
-                                size="sm"
-                                onClick={handleSaveChanges}
-                                icon="solar:diskette-broken"
-                                loading={saving}
-                                className="responsive-action-btn"
-                            >
-                                Save Changes ({editedRecords.size})
-                            </AppButton>
+                            <>
+                                <AppButton
+                                    variant="soft-warning"
+                                    size="sm"
+                                    onClick={reviewChangesModal.show}
+                                    icon="solar:eye-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Review Changes ({pendingChanges.length})
+                                </AppButton>
+                                <AppButton
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={handleSaveChanges}
+                                    icon="solar:diskette-broken"
+                                    loading={saving}
+                                    className="responsive-action-btn"
+                                >
+                                    Save Changes ({editedRecords.size})
+                                </AppButton>
+                            </>
                         )}
                         {can.export !== false && (
                             <AppButton
@@ -1041,8 +1511,11 @@ const PayrollRunRecordsPage = () => {
                 </div>
 
                 <PendingChangesPanel 
+                    show={reviewChangesModal.open}
+                    onHide={reviewChangesModal.hide}
                     pendingChanges={pendingChanges}
                     onRevert={handleRevertCell}
+                    onRevertAll={handleRevertAll}
                 />
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
@@ -1141,24 +1614,80 @@ const PayrollRunRecordsPage = () => {
                                                                 : getDaysStatusTooltip(r))
                                                             : '';
 
+                                                        const isSelected = selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey;
+                                                        const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
+                                                        const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
+                                                        
+                                                        const cellClass = `
+                                                            ${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
+                                                            ${stickyTdClass}
+                                                            position-relative
+                                                            ${isSelected ? 'excel-cell-selected' : ''}
+                                                            ${dragRange?.inRange ? 'drag-fill-target' : ''}
+                                                            ${dragRange?.isTop ? 'drag-fill-target-top' : ''}
+                                                            ${dragRange?.isBottom ? 'drag-fill-target-bottom' : ''}
+                                                        `.replace(/\s+/g, ' ').trim();
+
+                                                        const colorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
+
                                                         return (
                                                             <td 
                                                                 key={col.key}
-                                                                className={`${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'} ${stickyTdClass}`}
+                                                                className={cellClass}
                                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                                                 title={cellTitle}
+                                                                data-record-id={r.id}
                                                             >
-                                                                <input
-                                                                    type={col.inputType}
-                                                                    className={inputClass}
-                                                                    value={formattedVal}
-                                                                    disabled={isReadOnly}
-                                                                    onBlur={() => {
-                                                                        activeCellRef.current = null;
-                                                                    }}
-                                                                    onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
-                                                                    title={cellTitle}
-                                                                />
+                                                                {isEditing ? (
+                                                                    <input
+                                                                        type={col.inputType}
+                                                                        className={inputClass}
+                                                                        value={formattedVal}
+                                                                        disabled={isReadOnly}
+                                                                        autoFocus
+                                                                        onBlur={() => {
+                                                                            setEditingCell(null);
+                                                                            activeCellRef.current = null;
+                                                                        }}
+                                                                        onKeyDown={(e) => {
+                                                                            if (e.key === 'Enter') {
+                                                                                setEditingCell(null);
+                                                                                const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
+                                                                                if (nextRow) {
+                                                                                    setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
+                                                                                }
+                                                                            }
+                                                                        }}
+                                                                        onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                        title={cellTitle}
+                                                                    />
+                                                                ) : (
+                                                                    <div 
+                                                                        className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
+                                                                        style={{ 
+                                                                            minHeight: '32px',
+                                                                            cursor: 'cell',
+                                                                            userSelect: 'none',
+                                                                            justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
+                                                                        }}
+                                                                        onClick={() => setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onDoubleClick={() => setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                    >
+                                                                        {formattedVal}
+                                                                    </div>
+                                                                )}
+                                                                {!isReadOnly && isSelected && !isEditing && (
+                                                                    <div 
+                                                                        className="fill-handle" 
+                                                                        onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
+                                                                        title="Drag down to fill values"
+                                                                    />
+                                                                )}
+                                                                {dragRange?.isBottom && dragStartCell && (
+                                                                    <div className="drag-fill-tooltip">
+                                                                        {dragStartCell.value}
+                                                                    </div>
+                                                                )}
                                                             </td>
                                                         );
                                                     })}
@@ -1309,6 +1838,8 @@ const PayrollRunRecordsPage = () => {
                         </p>
                     </div>
                 </AppModal>
+
+
             </>
         </PageAccessGuard>
     );
