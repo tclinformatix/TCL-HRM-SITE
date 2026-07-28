@@ -241,6 +241,7 @@ const TableView = ({
   footerCells = null,
   underlineColumn = '', // ← NEW: specify column key to underline on row hover
   can = null, // ← NEW: pass can object for standard permission checking
+  wrapperStyle = null,
 }) => {
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
@@ -257,6 +258,9 @@ const TableView = ({
     backgroundColor: 'var(--bs-light-bg-subtle)',
     paddingTop: '0.75rem',
     paddingBottom: '0.75rem',
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
   }
 
   const renderBody = () => {
@@ -382,7 +386,7 @@ width: 1
   }
 
   return (
-    <div className="table-responsive">
+    <div className="table-responsive" style={wrapperStyle}>
       <table
         className={['table align-middle text-nowrap table-hover mb-0', striped ? 'table-striped' : '', bordered ? 'table-bordered' : '']
           .filter(Boolean)
@@ -429,9 +433,7 @@ width: 40
         {footerCells && footerCells.length > 0 && data.length > 0 && (
           <tfoot>
             <tr style={{
-              borderTop: '2px solid var(--bs-border-color)',
-              backgroundColor: 'var(--bs-light-bg-subtle)',
-              verticalAlign: 'middle' 
+              verticalAlign: 'middle',
             }}>
               {footerCells.map((cell, i) => (
                 <td
@@ -443,6 +445,11 @@ width: 40
                     whiteSpace: 'nowrap',
                     paddingTop: '0.6rem',
                     paddingBottom: '0.6rem',
+                    borderTop: '2px solid var(--bs-border-color)',
+                    backgroundColor: 'var(--bs-light-bg-subtle)',
+                    position: 'sticky',
+                    bottom: 0,
+                    zIndex: 1,
                   }}>
                   {cell.content ?? null}
                 </td>

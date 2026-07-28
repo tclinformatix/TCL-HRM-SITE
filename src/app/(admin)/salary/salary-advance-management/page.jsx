@@ -138,6 +138,7 @@ const SalaryAdvanceManagementPage = () => {
     }, [fields, handleHookFilterChange, patchUrl]);
 
     // 5.5 Statistics Fetching
+    const [showStats, setShowStats] = useState(false);
     const [statistics, setStatistics] = useState(null);
     const [statsLoading, setStatsLoading] = useState(false);
 
@@ -163,14 +164,10 @@ const SalaryAdvanceManagementPage = () => {
     }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
 
     useEffect(() => {
-        fetchStatistics();
-    }, [fetchStatistics]);
-
-    useEffect(() => {
-        if (activeFilters.pay_period_id) {
-            setShowStats(true);
+        if (showStats) {
+            fetchStatistics();
         }
-    }, [activeFilters.pay_period_id]);
+    }, [fetchStatistics, showStats]);
 
     // 4. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -183,7 +180,9 @@ const SalaryAdvanceManagementPage = () => {
         recordLabel: (row) => row?.employee_name ? `${row.employee_name} (${row.employee_id})` : `#${row.id}`,
         onDeleteSuccess: () => {
             fetchSalaryAdvances();
-            fetchStatistics();
+            if (showStats) {
+                fetchStatistics();
+            }
         }
     });
 
@@ -215,7 +214,6 @@ const SalaryAdvanceManagementPage = () => {
     // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
-    const [showStats, setShowStats] = useState(false);
 
     // Modal controllers
     const createModal = useModal();
@@ -232,7 +230,9 @@ const SalaryAdvanceManagementPage = () => {
                 router.push(`/salary/salary-advance-management/${res.id}?company_id=${company}`);
             } else {
                 fetchSalaryAdvances();
-                fetchStatistics();
+                if (showStats) {
+                    fetchStatistics();
+                }
             }
         } catch (err) {
             showToast(err.message || 'Failed to create salary advance.', 'danger');
@@ -309,7 +309,10 @@ const SalaryAdvanceManagementPage = () => {
                                 </div>
                                 {statistics?.pay_period && (
                                     <div className="mt-3">
-                                        <PayPeriodStatistics statistics={statistics.pay_period} loading={statsLoading} />
+                                        <PayPeriodStatistics 
+                                            statistics={statistics.pay_period} 
+                                            loading={statsLoading} 
+                                        />
                                     </div>
                                 )}
                             </div>

@@ -59,16 +59,16 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
     const totalStatusAmount = statusBreakdown.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
     const isEmpty = totalStatusAmount === 0;
 
-    const chartSeries = isEmpty 
-        ? [1] 
+    const chartSeries = isEmpty
+        ? [1]
         : statusBreakdown.map(item => parseFloat(item.amount) || 0);
 
-    const chartColors = isEmpty 
-        ? ['#f3f4f6'] 
+    const chartColors = isEmpty
+        ? ['#f3f4f6']
         : statusBreakdown.map(item => getStatusConfig(item.status).hex);
 
-    const chartLabels = isEmpty 
-        ? ['No Data'] 
+    const chartLabels = isEmpty
+        ? ['No Data']
         : statusBreakdown.map(item => item.label);
 
     const chartOptions = {
@@ -151,7 +151,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                         <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
                             {formatCurrency(totalTaken)}
                         </h4>
-                        <p className="text-muted mb-0 fs-12">Total Taken ({totalRequests} reqs)</p>
+                        <p className="text-muted mb-0 fs-12">Total Taken</p>
                     </CardBody>
                 </Card>
             </Col>
@@ -217,11 +217,11 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                     {/* Donut Chart */}
                     <Col md={5} className="d-flex justify-content-center mb-3 mb-md-0">
                         <div style={{ width: '100%', maxWidth: '240px', height: '240px' }}>
-                            <ReactApexChart 
-                                options={chartOptions} 
-                                series={chartSeries} 
-                                type="donut" 
-                                height={240} 
+                            <ReactApexChart
+                                options={chartOptions}
+                                series={chartSeries}
+                                type="donut"
+                                height={240}
                             />
                         </div>
                     </Col>
@@ -236,12 +236,12 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                                         const amountVal = parseFloat(item.amount) || 0;
                                         const percent = totalStatusAmount > 0 ? (amountVal / totalStatusAmount) * 100 : 0;
                                         const isActive = activeStatus === item.status;
-                                        
+
                                         return (
-                                            <tr 
-                                                key={item.status} 
+                                            <tr
+                                                key={item.status}
                                                 className="border-bottom border-light-subtle transition-all pipeline-row-animate"
-                                                style={{ 
+                                                style={{
                                                     cursor: 'pointer',
                                                     backgroundColor: isActive ? 'rgba(79, 70, 229, 0.08)' : 'transparent'
                                                 }}
@@ -262,12 +262,12 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                                                 </td>
                                                 <td className="py-2" style={{ width: '30%' }}>
                                                     <div className="progress rounded-pill bg-light" style={{ height: '6px' }}>
-                                                        <div 
-                                                            className={`progress-bar bg-${color} rounded-pill`} 
-                                                            role="progressbar" 
+                                                        <div
+                                                            className={`progress-bar bg-${color} rounded-pill`}
+                                                            role="progressbar"
                                                             style={{ width: `${percent}%` }}
-                                                            aria-valuenow={percent} 
-                                                            aria-valuemin="0" 
+                                                            aria-valuenow={percent}
+                                                            aria-valuemin="0"
                                                             aria-valuemax="100"
                                                         ></div>
                                                     </div>

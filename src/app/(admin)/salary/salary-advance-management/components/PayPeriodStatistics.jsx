@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { Card, CardBody, CardHeader, Row, Col } from 'react-bootstrap';
+import TableSearch from '@/components/table/TableSearch';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import TableView from '@/components/table/TableView';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 const PayPeriodStatistics = ({ statistics, loading }) => {
     if (loading) {
@@ -20,7 +22,47 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
 
     if (!statistics) return null;
 
-    const { pay_period, is_processed, entries = [], total = 0 } = statistics;
+    const { pay_period, is_processed, entries = [], total = 0, total_remaining = 0 } = statistics;
+
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const filteredEntries = useMemo(() => {
+        if (!searchTerm.trim()) return entries;
+        const term = searchTerm.toLowerCase();
+        return entries.filter((entry) => {
+            const empName = entry?.employee?.employee_full_name?.toLowerCase() || '';
+            const empId = entry?.employee?.employee_id?.toLowerCase() || '';
+            const dept = entry?.employee?.department?.toLowerCase() || '';
+            const desig = entry?.employee?.designation?.toLowerCase() || '';
+            return empName.includes(term) || empId.includes(term) || dept.includes(term) || desig.includes(term);
+        });
+    }, [entries, searchTerm]);
+
+    const footerCells = useMemo(() => {
+        return [
+            {
+                content: <span className="fw-semibold text-dark fs-12.5">Total</span>,
+                colSpan: 3,
+                align: 'start'
+            },
+            {
+                content: (
+                    <span className="fw-bold text-dark font-monospace fs-12.5">
+                        {formatCurrency(total)}
+                    </span>
+                ),
+                align: 'end'
+            },
+            {
+                content: (
+                    <span className="fw-bold text-dark font-monospace fs-12.5">
+                        {formatCurrency(total_remaining)}
+                    </span>
+                ),
+                align: 'end'
+            }
+        ];
+    }, [total, total_remaining]);
 
     // Define table columns dynamically based on processing state
     const tableColumns = [
@@ -85,52 +127,48 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
                         <IconifyIcon icon="solar:calculator-bold-duotone" className="fs-18 text-success" />
                     </div>
                     <div>
-                        <h6 className="mb-0 fw-bold text-dark fs-13">
-                            Repayment Analytics for {pay_period?.name || 'Selected Period'}
-                        </h6>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <h6 className="mb-0 fw-bold text-dark fs-13">
+                                Repayment Analytics for {pay_period?.name || 'Selected Period'}
+                            </h6>
+                            <StatusBadge value={is_processed ? 'processed' : 'unprocessed'} />
+                        </div>
                         <small className="text-muted fs-11">
                             {pay_period?.start_date} to {pay_period?.end_date}
                         </small>
                     </div>
                 </div>
-                <span className={`badge bg-${is_processed ? 'success' : 'warning'} bg-opacity-10 text-${is_processed ? 'success' : 'warning'} fw-semibold fs-11 px-2.5 py-1 rounded-pill`}>
-                    {is_processed ? 'Processed' : 'Unprocessed'}
-                </span>
+                <div className="d-flex align-items-center gap-2">
+                    <TableSearch
+                        value={searchTerm}
+                        onChange={setSearchTerm}
+                        placeholder="Search employee..."
+                    />
+                </div>
             </CardHeader>
             <CardBody className="p-3">
-                <Row className="g-3">
-                    {/* Left Column: Summary Card */}
-                    <Col lg={3} md={4} sm={12}>
-                        <div className="bg-light bg-opacity-40 rounded-3 p-4 h-100 d-flex flex-column justify-content-center align-items-center text-center border border-light-subtle shadow-sm" style={{ borderRadius: '8px' }}>
-                            <div className="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '52px', height: '52px' }}>
-                                <IconifyIcon icon="solar:hand-money-bold-duotone" className="fs-26 text-success" />
-                            </div>
-                            <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider">Expected Recovery</span>
-                            <h3 className="mb-2 text-success fw-bold font-monospace fs-20">
-                                {formatCurrency(total)}
-                            </h3>
-                            <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-10 mt-1 fs-11 px-3 py-1.5 fw-semibold rounded-pill">
-                                {entries.length} Active Advances
-                            </span>
-                        </div>
-                    </Col>
-                    
-                    {/* Right Column: Table List */}
-                    <Col lg={9} md={8} sm={12}>
-                        <div className="border rounded bg-white overflow-hidden h-100">
-                            <TableView
-                                data={entries}
-                                columns={tableColumns}
-                                actions={[]}
-                                loading={false}
-                                emptyText="No advances scheduled for recovery in this period."
-                                showSerial={true}
-                                striped={false}
-                                bordered={true}
-                            />
-                        </div>
-                    </Col>
-                </Row>
+                {searchTerm && (
+                    <div className="mb-2">
+                        <span className="text-muted fs-12 fw-medium">
+                            Showing {filteredEntries.length} of {entries.length} active advances
+                        </span>
+                    </div>
+                )}
+
+                <div className="border rounded bg-white overflow-hidden">
+                    <TableView
+                        data={filteredEntries}
+                        columns={tableColumns}
+                        actions={[]}
+                        loading={false}
+                        emptyText="No matching advances scheduled for recovery."
+                        showSerial={true}
+                        striped={false}
+                        bordered={true}
+                        footerCells={footerCells}
+                        wrapperStyle={{ maxHeight: '350px', overflowY: 'auto' }}
+                    />
+                </div>
             </CardBody>
         </Card>
     );
