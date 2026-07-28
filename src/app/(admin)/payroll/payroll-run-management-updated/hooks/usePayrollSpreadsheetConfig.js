@@ -3,6 +3,12 @@ import { formatCurrency } from '@/utils/numberFormatter';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { Form } from 'react-bootstrap';
 
+const formatCellNumber = (amount) => {
+    if (amount === undefined || amount === null || amount === '') return '0.00';
+    const num = parseFloat(amount);
+    return isNaN(num) ? '0.00' : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
 /**
  * Custom hook to generate column configurations for the payroll spreadsheet.
  * Decouples column rendering, sticky attributes, styling, and categories from records page view.
@@ -92,7 +98,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             // Writable Gross Salary (Base Salary) cell (rowSpan: 2)
             {
                 key: 'base_salary',
-                header: 'Gross Salary',
+                header: 'Gross Salary (৳)',
                 category: 'base_salary',
                 isStatic: false,
                 field: 'base_salary',
@@ -321,7 +327,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         // Total Benefits (rowSpan: 1)
         columns.push({
             key: 'total_benefits',
-            header: 'Total Benefits',
+            header: 'Total Benefits (৳)',
             category: 'allowance',
             isStatic: true,
             alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
@@ -332,20 +338,20 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                               Object.values(r.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
                               Object.values(r.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
                               Object.values(r.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                return formatCurrency(total);
+                return formatCellNumber(total);
             }
         });
 
         // Gross Pay (rowSpan: 2)
         columns.push({
             key: 'gross_salary',
-            header: 'Gross Pay',
+            header: 'Gross Pay (৳)',
             category: 'gross_pay',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
             rowSpan: 2,
-            renderCell: (r) => formatCurrency(r.gross_salary)
+            renderCell: (r) => formatCellNumber(r.gross_salary)
         });
 
         // Dynamic Attendance Deductions (Read-only static cells, rowSpan: 1)
@@ -358,20 +364,20 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 alignClass: 'excel-num-cell-calc static-cell',
                 minWidth: 120,
                 rowSpan: 1,
-                renderCell: (r) => formatCurrency(r.attendance_deductions?.[k])
+                renderCell: (r) => formatCellNumber(r.attendance_deductions?.[k])
             });
         });
 
         // Total Income (rowSpan: 2)
         columns.push({
             key: 'total_income',
-            header: 'Total Income',
+            header: 'Total Income (৳)',
             category: 'total_income',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
             rowSpan: 2,
-            renderCell: (r) => formatCurrency(r.total_income)
+            renderCell: (r) => formatCellNumber(r.total_income)
         });
 
         // Dynamic Regular Deductions (Writable, rowSpan: 1)
@@ -451,7 +457,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     alignClass: 'excel-num-cell-calc static-cell',
                     minWidth: 110,
                     rowSpan: 1,
-                    renderCell: (r) => formatCurrency(r.outstanding_deductions?.[k])
+                    renderCell: (r) => formatCellNumber(r.outstanding_deductions?.[k])
                 });
             });
         }
@@ -459,7 +465,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         // Adjust Column (rowSpan: 1)
         columns.push({
             key: 'other_deductions_adjust',
-            header: 'Adjust',
+            header: 'Adjust (৳)',
             category: 'other_deductions',
             isStatic: true,
             alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
@@ -467,32 +473,32 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             rowSpan: 1,
             renderCell: (r) => {
                 const total = Object.values(r.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                return formatCurrency(total);
+                return formatCellNumber(total);
             }
         });
 
         // Total Deductions (rowSpan: 2)
         columns.push({
             key: 'total_deductions',
-            header: 'Total Deductions',
+            header: 'Total Deductions (৳)',
             category: 'total_deductions',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
             rowSpan: 2,
-            renderCell: (r) => formatCurrency(r.total_deductions)
+            renderCell: (r) => formatCellNumber(r.total_deductions)
         });
 
         // Net Wages (rowSpan: 2)
         columns.push({
             key: 'net_salary',
-            header: 'Net Wages',
+            header: 'Net Wages (৳)',
             category: 'net_wages',
             isStatic: true,
             minWidth: 120,
             alignClass: 'excel-num-cell-calc fw-bold text-success static-cell',
             rowSpan: 2,
-            renderCell: (r) => formatCurrency(r.net_salary)
+            renderCell: (r) => formatCellNumber(r.net_salary)
         });
 
         // Dynamic Outstanding This Month (Writable, rowSpan: 1)
@@ -516,7 +522,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
         // Total Outstanding Current Month (rowSpan: 1)
         columns.push({
             key: 'total_outstanding_current_month',
-            header: 'Total Outstanding',
+            header: 'Total Outstanding (৳)',
             category: 'outstanding_this_month',
             isStatic: true,
             alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
@@ -524,14 +530,14 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             rowSpan: 1,
             renderCell: (r) => {
                 const total = Object.values(r.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
-                return formatCurrency(total);
+                return formatCellNumber(total);
             }
         });
 
         // Outstanding Items (rowSpan: 2)
         columns.push({
             key: 'outstanding_items_col',
-            header: 'Outstanding Items',
+            header: 'Outstanding Items (৳)',
             category: 'outstanding_items',
             isStatic: true,
             minWidth: 120,
@@ -546,7 +552,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     return (
                         <div className="d-flex align-items-center justify-content-end gap-2 w-100 pe-2">
                             <span className="fw-semibold text-danger font-monospace" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
-                                {formatCurrency(totalOutstanding)}
+                                {formatCellNumber(totalOutstanding)}
                             </span>
                             <button
                                 type="button"

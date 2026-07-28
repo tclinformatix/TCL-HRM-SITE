@@ -563,10 +563,10 @@ const PayrollRunRecordsPage = () => {
                     info: 'General Information',
                     attendance: 'Attendance',
                     leave: 'Leave',
-                    allowance: 'Allowances & Benefits',
-                    attendance_deductions: 'Attendance Deductions',
-                    other_deductions: 'Other Deductions',
-                    outstanding_this_month: 'Outstanding This Month'
+                    allowance: 'Allowances & Benefits (৳)',
+                    attendance_deductions: 'Attendance Deductions (৳)',
+                    other_deductions: 'Other Deductions (৳)',
+                    outstanding_this_month: 'Outstanding This Month (৳)'
                 };
                 
                 groups.push({
@@ -1301,6 +1301,9 @@ const PayrollRunRecordsPage = () => {
                         border-spacing: 0;
                         width: 100%;
                         background-color: #fff;
+                        -webkit-font-smoothing: antialiased;
+                        -moz-osx-font-smoothing: grayscale;
+                        text-rendering: optimizeLegibility;
                     }
                     .excel-table th {
                         position: sticky;
@@ -1510,11 +1513,22 @@ const PayrollRunRecordsPage = () => {
 
                     .excel-num-cell {
                         text-align: right;
-                        font-family: monospace;
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        font-weight: 500;
+                        letter-spacing: -0.01em;
                     }
                     .excel-num-cell-calc {
                         text-align: right;
-                        font-family: monospace;
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        font-weight: 550; /* slightly bolder for calculated fields */
+                        letter-spacing: -0.01em;
+                    }
+                    .excel-table .font-monospace {
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        letter-spacing: -0.01em;
                     }
                     .excel-center-cell {
                         text-align: center;
@@ -1551,7 +1565,10 @@ const PayrollRunRecordsPage = () => {
                     }
                     .excel-input-num {
                         text-align: right;
-                        font-family: monospace;
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        font-weight: 500;
+                        letter-spacing: -0.01em;
                     }
                     .excel-input-center {
                         text-align: center;
