@@ -18,6 +18,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { BreakdownModal } from '../../modals/BreakdownModal';
+import LineItemsModal from '../../modals/LineItemsModal';
 import PendingChangesPanel from '../../components/PendingChangesPanel';
 import * as XLSX from 'xlsx';
 import BaseURL from '@/components/utils/BaseURL';
@@ -2226,193 +2227,18 @@ const PayrollRunRecordsPage = () => {
                 </Modal>
 
                 {/* Line Items Modal */}
-                <Modal
+                <LineItemsModal
                     show={showLineItemsModal}
                     onHide={() => {
                         setShowLineItemsModal(false);
                         setSelectedRecordLineItems(null);
                         setSelectedEmployeeName('');
                     }}
-                    size="xl"
-                    centered
-                >
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:list-broken" className="me-2" />
-                            Payroll Line Items - {selectedEmployeeName}
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedRecordLineItems && selectedRecordLineItems.length > 0 ? (
-                            <div className="table-responsive">
-                                <table className="table table-sm table-hover">
-                                    <thead className="table-light">
-                                        <tr>
-                                            <th style={{ width: '150px' }}>Type</th>
-                                            <th>Description</th>
-                                            <th style={{ width: '120px', textAlign: 'right' }}>Amount</th>
-                                            <th style={{ width: '200px' }}>Details</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {selectedRecordLineItems.map((item, index) => (
-                                            <tr key={item.id || index}>
-                                                <td>
-                                                    <Badge
-                                                        bg={
-                                                            item.line_item_type === 'DEDUCTION' ? 'danger' :
-                                                                item.line_item_type === 'EXEMPTION AMOUNT' ? 'info' :
-                                                                    item.line_item_type === 'PROGRESSIVE TAX' ? 'warning' :
-                                                                        item.line_item_type === 'MONTHLY PAYABLE TAX' ? 'primary' :
-                                                                            item.line_item_type.includes('TAX') ? 'warning' :
-                                                                                'secondary'
-                                                        }
-                                                        className="text-wrap"
-                                                        style={{ fontSize: '0.7rem' }}
-                                                    >
-                                                        {item.line_item_type}
-                                                    </Badge>
-                                                </td>
-                                                <td>
-                                                    <div style={{ fontSize: '13px', lineHeight: '1.4' }}>
-                                                        {item.line_item_type === 'PROGRESSIVE TAX' && item.description.includes('Total breakdown') ? (
-                                                            <div>
-                                                                <div className="mb-2">
-                                                                    <strong>Progressive Tax Calculation</strong>
-                                                                </div>
-                                                                {(() => {
-                                                                    const breakdown = parseProgressiveTaxBreakdown(item.description);
-                                                                    if (breakdown && Array.isArray(breakdown)) {
-                                                                        return (
-                                                                            <div className="table-responsive">
-                                                                                <table className="table table-sm table-bordered">
-                                                                                    <thead className="table-light">
-                                                                                        <tr style={{ fontSize: '11px' }}>
-                                                                                            <th>Tax Bracket</th>
-                                                                                            <th>Rate</th>
-                                                                                            <th>Taxable Amount</th>
-                                                                                            <th>Tax Amount</th>
-                                                                                        </tr>
-                                                                                    </thead>
-                                                                                    <tbody>
-                                                                                        {breakdown.map((bracket, idx) => (
-                                                                                            <tr key={idx} style={{ fontSize: '11px' }}>
-                                                                                                <td>
-                                                                                                    <div>{bracket.bracket_name}</div>
-                                                                                                    <small className="text-muted">
-                                                                                                        {formatCurrency(bracket.min_amount)} - {formatCurrency(bracket.max_amount)}
-                                                                                                    </small>
-                                                                                                </td>
-                                                                                                <td className="text-center">
-                                                                                                    {(parseFloat(bracket.tax_rate)).toFixed(1)}%
-                                                                                                </td>
-                                                                                                <td className="text-end">
-                                                                                                    {formatCurrency(bracket.taxable_amount)}
-                                                                                                </td>
-                                                                                                <td className="text-end">
-                                                                                                    <span className={parseFloat(bracket.tax_amount) > 0 ? 'text-danger fw-medium' : 'text-muted'}>
-                                                                                                        {formatCurrency(bracket.tax_amount)}
-                                                                                                    </span>
-                                                                                                </td>
-                                                                                            </tr>
-                                                                                        ))}
-                                                                                    </tbody>
-                                                                                    <tfoot className="table-light">
-                                                                                        <tr style={{ fontSize: '11px' }}>
-                                                                                            <td colSpan="3" className="fw-bold">Total Tax:</td>
-                                                                                            <td className="text-end fw-bold text-danger">
-                                                                                                {formatCurrency(breakdown.reduce((sum, b) => sum + parseFloat(b.tax_amount || 0), 0))}
-                                                                                            </td>
-                                                                                        </tr>
-                                                                                    </tfoot>
-                                                                                </table>
-                                                                            </div>
-                                                                        );
-                                                                    } else {
-                                                                        return <div>{item.description}</div>;
-                                                                    }
-                                                                })()}
-                                                            </div>
-                                                        ) : (
-                                                            <div>{item.description}</div>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                                <td style={{ textAlign: 'right' }}>
-                                                    <div className={`fw-medium ${parseFloat(item.amount) > 0 ?
-                                                        (item.line_item_type === 'DEDUCTION' || item.line_item_type.includes('TAX') ? 'text-danger' : 'text-success')
-                                                        : 'text-muted'
-                                                        }`}>
-                                                        {formatCurrency(item.amount)}
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div style={{ fontSize: '12px', lineHeight: '1.3' }}>
-                                                        {item.explanation && (
-                                                            <div className="mb-2">
-                                                                <div className="text-muted small fw-medium mb-1">
-                                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
-                                                                    Explanation:
-                                                                </div>
-                                                                <div className="bg-info bg-opacity-10 p-2 rounded small text-dark">
-                                                                    {item.explanation}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                        {item.formula && (
-                                                            <div className="mb-1">
-                                                                <div className="text-muted small fw-medium mb-1">
-                                                                    <IconifyIcon icon="solar:calculator-broken" className="me-1" />
-                                                                    Formula:
-                                                                </div>
-                                                                <div className="bg-warning bg-opacity-10 p-2 rounded small text-dark font-monospace">
-                                                                    {item.formula}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                        {!item.explanation && !item.formula && (
-                                                            <div className="text-muted small">-</div>
-                                                        )}
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                        ) : (
-                            <div className="text-center py-4">
-                                <IconifyIcon icon="solar:file-broken" className="fs-48 text-muted mb-3" />
-                                <h6 className="text-muted">No Line Items Found</h6>
-                                <p className="text-muted mb-0">This employee has no detailed line items for this payroll period.</p>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <div className="d-flex justify-content-between align-items-center w-100">
-                            <div className="text-muted">
-                                <small>
-                                    Employee: <strong>{selectedEmployeeName}</strong>
-                                    {selectedRecordLineItems && (
-                                        <span className="ms-3">
-                                            Total Items: <strong>{selectedRecordLineItems.length}</strong>
-                                        </span>
-                                    )}
-                                </small>
-                            </div>
-                            <AppButton
-                                variant="secondary"
-                                onClick={() => {
-                                    setShowLineItemsModal(false);
-                                    setSelectedRecordLineItems(null);
-                                    setSelectedEmployeeName('');
-                                }}
-                            >
-                                Close
-                            </AppButton>
-                        </div>
-                    </Modal.Footer>
-                </Modal>
+                    employeeName={selectedEmployeeName}
+                    lineItems={selectedRecordLineItems}
+                    formatCurrency={formatCurrency}
+                    parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
+                />
 
                 {/* Disbursement Confirmation Modal */}
                 <AppModal
