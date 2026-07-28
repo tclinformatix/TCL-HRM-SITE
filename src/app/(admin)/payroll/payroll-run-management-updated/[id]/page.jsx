@@ -516,7 +516,7 @@ const PayrollRunDetailsPage = () => {
             await payrollRunApi.calculate(requestId, payload);
             showToast(`${isRecalculate ? 'Recalculation' : 'Calculation'} initiated successfully.`, 'success');
             calculateModal.hide();
-            await loadDetails();
+            router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`);
         } catch (err) {
             showToast(err.message || 'Failed to run calculation.', 'danger');
         } finally {

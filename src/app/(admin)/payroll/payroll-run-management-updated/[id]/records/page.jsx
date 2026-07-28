@@ -859,12 +859,15 @@ const PayrollRunRecordsPage = () => {
                     .sticky-th-1, .sticky-td-1 {
                         position: sticky;
                         left: 0;
+                        width: 120px !important;
+                        min-width: 120px !important;
+                        max-width: 120px !important;
                         background-color: #f8f9fa !important;
                         z-index: 5;
                     }
                     .sticky-th-2, .sticky-td-2 {
                         position: sticky;
-                        left: 80px;
+                        left: 120px !important;
                         background-color: #f8f9fa !important;
                         z-index: 5;
                         border-right: 2px solid #dee2e6;
