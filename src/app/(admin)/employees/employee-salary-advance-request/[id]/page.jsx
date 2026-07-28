@@ -148,10 +148,9 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                         {/* Signatories layers card */}
                         <Col xl={12}>
                             <SignatoryCard
-                                signatory_details={record.signatory_details?.data || {}}
+                                signatory_details={record.signatory_details || {}}
                                 signatory_history={record.signatory_history || {}}
                                 objectId={record.id}
-                                taskId={record.signatory_details?.task_content_type_id}
                                 modelName="salaryadvance"
                                 status={record.status}
                                 uiPermissions={can}

@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { Card, CardBody, CardHeader, Badge, Form, Button, Collapse } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Form, Button, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { signatoryApprovalApi } from '@/utils/erpSignatoryApi'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -31,16 +31,22 @@ const SignatoryCard = ({
   status, 
   uiPermissions = {}, 
   onActionSuccess,
-  isHrm = false
+  isHrm = false,
+  taskType: propTaskType
 }) => {
-  const [activeTaskId, setActiveTaskId] = useState(taskId || null)
+  const isWrapped = signatory_details && signatory_details.success === true && signatory_details.data;
+  const actualDetails = isWrapped ? signatory_details.data : signatory_details;
+  const taskType = isWrapped ? signatory_details.task_type : propTaskType;
+  const resolvedTaskId = taskId || (isWrapped ? signatory_details.task_content_type_id : null);
+
+  const [activeTaskId, setActiveTaskId] = useState(resolvedTaskId || null)
   const [historyModalOpen, setHistoryModalOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [isHeaderHovered, setIsHeaderHovered] = useState(false)
 
   useEffect(() => {
-    if (taskId) {
-      setActiveTaskId(taskId)
+    if (resolvedTaskId) {
+      setActiveTaskId(resolvedTaskId)
       return
     }
 
@@ -55,7 +61,7 @@ const SignatoryCard = ({
         })
         .catch((err) => console.error('Failed to fetch contentType id:', err))
     }
-  }, [taskId, modelName])
+  }, [resolvedTaskId, modelName])
 
   const [activeModal, setActiveModal] = useState(null)
   const [selectedPk, setSelectedPk] = useState(null)
@@ -91,11 +97,11 @@ const SignatoryCard = ({
       reject: () => signatoryApprovalApi.reject(selectedPk, c, isHrm),
       overrideApprove: () => {
         if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideApprove(activeTaskId, objectId, c, isHrm)
+        return signatoryApprovalApi.overrideApprove(activeTaskId, objectId, c, isHrm, taskType)
       },
       overrideReject: () => {
         if (!activeTaskId) throw new Error('Task ID is not defined')
-        return signatoryApprovalApi.overrideReject(activeTaskId, objectId, c, isHrm)
+        return signatoryApprovalApi.overrideReject(activeTaskId, objectId, c, isHrm, taskType)
       },
     }
 
@@ -112,13 +118,13 @@ const SignatoryCard = ({
     } finally {
       setActionLoading(false)
     }
-  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm])
+  }, [comment, activeModal, selectedPk, objectId, activeTaskId, onActionSuccess, isHrm, taskType])
 
   const isFinalized = status === 'POSTED' || status === 'Approved' || status === 'APPROVED'
-  const layers = Object.entries(signatory_details || {}).sort(([a], [b]) => Number(a) - Number(b))
+  const layers = Object.entries(actualDetails || {}).sort(([a], [b]) => Number(a) - Number(b))
 
   // Guard: If there are no signatories defined, we don't render the card at all
-  if (layers.length === 0 || !signatory_details || !signatory_details['1']) {
+  if (layers.length === 0 || !actualDetails || !actualDetails['1']) {
     return null
   }
   const totalLayers = layers.length
@@ -128,7 +134,6 @@ const SignatoryCard = ({
   const activeSignCfg = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find((a) => a.key === activeModal) : null
 
   const historyResults = signatory_history?.results || []
-  const hasHistory = historyResults.length > 0
 
   return (
     <>
@@ -187,7 +192,7 @@ const SignatoryCard = ({
               {layers.length === 0 ? (
                 <span className="text-muted small">No signatories assigned.</span>
               ) : (
-                layers.map(([seq, employees], index) => (
+                layers.map(([seq, employees]) => (
                   <LayerCard
                     key={seq}
                     seq={seq}

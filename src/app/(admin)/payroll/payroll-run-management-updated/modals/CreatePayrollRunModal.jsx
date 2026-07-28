@@ -10,6 +10,7 @@ import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import TableView from '@/components/table/TableView';
 import { useVerificationTableConfig } from '../hooks/useVerificationTableConfig';
 import { payrollRunApi } from '../utils/payrollRunApi';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 const CreatePayrollRunModal = ({
     show,
@@ -270,10 +271,10 @@ const CreatePayrollRunModal = ({
                 </Col>
             </Row>
 
-            {/* Verification Results section */}
+            {/* Payroll Employees section */}
             {(verifyLoading || verificationResult) && (
                 <div className="mt-4 border-top pt-3">
-                    <h5 className="fw-bold mb-3 text-dark">Verification Results</h5>
+                    <h5 className="fw-bold mb-3 text-dark">Payroll Employees</h5>
                     
                     {verifyLoading && (
                         <div className="text-center py-4">
@@ -284,26 +285,6 @@ const CreatePayrollRunModal = ({
                     
                     {verificationResult && (
                         <div>
-                            {/* Summary indicators */}
-                            <Row className="g-2 mb-3">
-                                <Col sm={6}>
-                                    <div className="p-3 rounded bg-success bg-opacity-10 border border-success border-opacity-25 text-center">
-                                        <div className="fs-24 fw-bold text-success font-monospace">
-                                            {verificationResult.successful_employees?.length || 0}
-                                        </div>
-                                        <div className="fs-12 text-success fw-medium">Successful Employees</div>
-                                    </div>
-                                </Col>
-                                <Col sm={6}>
-                                    <div className="p-3 rounded bg-danger bg-opacity-10 border border-danger border-opacity-25 text-center">
-                                        <div className="fs-24 fw-bold text-danger font-monospace">
-                                            {verificationResult.unsuccessful_employees?.length || 0}
-                                        </div>
-                                        <div className="fs-12 text-danger fw-medium">Unsuccessful Employees</div>
-                                    </div>
-                                </Col>
-                            </Row>
-                            
                             {/* Scoped CSS override to wrap text and prevent horizontal scrollbars */}
                             <style>{`
                                 .verification-table-container {
@@ -317,35 +298,43 @@ const CreatePayrollRunModal = ({
                                     word-break: break-word !important;
                                 }
                             `}</style>
-
+ 
                             {/* Tabs to view employee details */}
-                            <Tabs defaultActiveKey="successful" className="mb-3 border-bottom-0 custom-verification-tabs">
-                                <Tab eventKey="successful" title={`Successful (${verificationResult.successful_employees?.length || 0})`}>
+                            <Tabs defaultActiveKey="included" className="mb-3 border-bottom-0 custom-verification-tabs">
+                                <Tab eventKey="included" title={`Included (${verificationResult.included_employees?.length || 0})`}>
                                     <div className="border rounded bg-light bg-opacity-25 p-2 verification-table-container" style={{ maxHeight: '200px' }}>
-                                        {verificationResult.successful_employees?.length > 0 ? (
+                                        {verificationResult.included_employees?.length > 0 ? (
                                             <TableView
-                                                data={verificationResult.successful_employees}
+                                                data={verificationResult.included_employees}
                                                 columns={verificationColumns}
                                                 showSerial={false}
                                                 bordered={false}
                                             />
                                         ) : (
-                                            <div className="text-center py-3 text-muted fs-12">No successful employees.</div>
+                                            <div className="text-center py-3 text-muted fs-12">No included employees.</div>
                                         )}
                                     </div>
                                 </Tab>
-                                <Tab eventKey="unsuccessful" title={`Unsuccessful (${verificationResult.unsuccessful_employees?.length || 0})`}>
+                                <Tab eventKey="excluded" title={`Excluded (${verificationResult.excluded_employees?.length || 0})`}>
+                                    {verificationResult.excluded_reason && (
+                                        <div className="alert alert-danger py-2 px-3 fs-12 mb-2 d-flex align-items-center gap-2">
+                                            <IconifyIcon icon="solar:info-circle-broken" className="text-danger fs-16 flex-shrink-0" />
+                                            <div>
+                                                <strong>Exclusion Reason:</strong> {verificationResult.excluded_reason}
+                                            </div>
+                                        </div>
+                                    )}
                                     <div className="border rounded bg-light bg-opacity-25 p-2 verification-table-container" style={{ maxHeight: '200px' }}>
-                                        {verificationResult.unsuccessful_employees?.length > 0 ? (
+                                        {verificationResult.excluded_employees?.length > 0 ? (
                                             <TableView
-                                                data={verificationResult.unsuccessful_employees}
+                                                data={verificationResult.excluded_employees}
                                                 columns={verificationColumns}
                                                 showSerial={false}
                                                 bordered={false}
                                                 rowClassName={() => 'table-danger-subtle'}
                                             />
                                         ) : (
-                                            <div className="text-center py-3 text-muted fs-12">No unsuccessful employees.</div>
+                                            <div className="text-center py-3 text-muted fs-12">No excluded employees.</div>
                                         )}
                                     </div>
                                 </Tab>

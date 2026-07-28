@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Form, Row, Col } from 'react-bootstrap';
+import { Form, Row, Col, Spinner } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
 
 export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting }) => {
@@ -45,10 +46,11 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             payrollRunApi.fetchEmployeesDueLoan()
                 .then(data => {
                     const list = Object.entries(data || {}).map(([key, info]) => ({
-                        id: info.emloyee_id || info.employee_id,
-                        name: info.employee_full_name,
-                        designation: info.employee_designation_name,
-                        department: info.employee_department_name,
+                        id: String(info.emloyee_id || info.employee_id || ''),
+                        name: info.employee_full_name || '',
+                        subtitle: `${info.employee_designation_name || ''}${
+                            info.employee_department_name ? ` (${info.employee_department_name})` : ''
+                        }`,
                     }));
                     setLoanEmployees(list);
                 })
@@ -82,6 +84,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             onSubmit={handleFormSubmit}
             submitLabel="Run Calculation"
             submitting={submitting}
+            size="lg"
         >
             <Row className="g-3">
                 <Col md={6}>
@@ -194,47 +197,51 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 </Col>
                 {config.skip_loan_for_employee && (
                     <Col md={12} className="mt-2">
-                        <Form.Label className="fs-12 fw-semibold text-muted mb-1">
-                            Select Employees to Skip Loan Deductions
-                        </Form.Label>
                         {loadingLoanEmployees ? (
-                            <div className="text-center py-2 fs-12 text-muted">
-                                Loading employees with due loans...
-                            </div>
-                        ) : loanEmployees.length > 0 ? (
-                            <div className="border rounded overflow-auto p-2 bg-light bg-opacity-25" style={{ maxHeight: '180px' }}>
-                                {loanEmployees.map((emp) => {
-                                    const isChecked = config.skip_loans_for_employees?.includes(emp.id) ?? false;
-                                    return (
-                                        <div key={emp.id} className="d-flex align-items-center py-1 px-2 border-bottom border-light fs-13">
-                                            <Form.Check
-                                                type="checkbox"
-                                                id={`skip-loan-${emp.id}`}
-                                                label={
-                                                    <span className="ms-1">
-                                                        <strong className="font-monospace text-dark">{emp.id}</strong> - {emp.name} <span className="text-muted fs-11">({emp.designation})</span>
-                                                    </span>
-                                                }
-                                                checked={isChecked}
-                                                disabled={submitting}
-                                                onChange={(e) => {
-                                                    const updatedList = e.target.checked
-                                                        ? [...(config.skip_loans_for_employees || []), emp.id]
-                                                        : (config.skip_loans_for_employees || []).filter(id => id !== emp.id);
-                                                    setConfig(prev => ({
-                                                        ...prev,
-                                                        skip_loans_for_employees: updatedList
-                                                    }));
-                                                }}
-                                            />
-                                        </div>
-                                    );
-                                })}
+                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <small className="text-muted">Loading employees with due loans...</small>
                             </div>
                         ) : (
-                            <div className="text-center py-2 fs-12 text-muted border rounded bg-light bg-opacity-10">
-                                No employees found with due/active loans.
-                            </div>
+                            <SearchableCheckboxList
+                                label="Select Employees to Skip Loan Deductions"
+                                items={loanEmployees}
+                                selectedIds={config.skip_loans_for_employees?.map(String) || []}
+                                onToggle={(id) => {
+                                    setConfig((prev) => {
+                                        const idStr = String(id);
+                                        const current = prev.skip_loans_for_employees || [];
+                                        const exists = current.map(String).includes(idStr);
+                                        return {
+                                            ...prev,
+                                            skip_loans_for_employees: exists
+                                                ? current.filter((val) => String(val) !== idStr)
+                                                : [...current, idStr]
+                                        };
+                                    });
+                                }}
+                                onSelectAll={(ids, select) => {
+                                    setConfig((prev) => {
+                                        const current = prev.skip_loans_for_employees || [];
+                                        if (select) {
+                                            return {
+                                                ...prev,
+                                                skip_loans_for_employees: Array.from(new Set([...current.map(String), ...ids.map(String)]))
+                                            };
+                                        } else {
+                                            return {
+                                                ...prev,
+                                                skip_loans_for_employees: current.filter((val) => !ids.map(String).includes(String(val)))
+                                            };
+                                        }
+                                    });
+                                }}
+                                placeholder="Search employees..."
+                                maxHeight="280px"
+                                disabled={submitting}
+                                showIdBadge={true}
+                                emptyText="No employees found with due/active loans."
+                            />
                         )}
                     </Col>
                 )}

@@ -213,7 +213,7 @@ const PayrollRunDetailsPage = () => {
                 icon="solar:database-broken"
                 disabled={isCalculating || actionLoading}
             >
-                Fetch All
+                Payroll Record
             </AppButton>
 
             {details?.can_calculate && (
@@ -365,7 +365,8 @@ const PayrollRunDetailsPage = () => {
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <>
-                <style dangerouslySetInnerHTML={{ __html: `
+                <style dangerouslySetInnerHTML={{
+                    __html: `
                     .financial-summary-card {
                         transition: transform 0.3s ease, box-shadow 0.3s ease;
                     }
