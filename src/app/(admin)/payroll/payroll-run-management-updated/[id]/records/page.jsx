@@ -18,6 +18,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { BreakdownModal } from '../../modals/BreakdownModal';
+import PendingChangesPanel from '../../components/PendingChangesPanel';
 import * as XLSX from 'xlsx';
 
 const PayrollRunRecordsPage = () => {
@@ -1039,71 +1040,10 @@ const PayrollRunRecordsPage = () => {
                     </div>
                 </div>
 
-                {pendingChanges.length > 0 && (
-                    <Card className="border border-warning bg-warning bg-opacity-10 mb-3 animate__animated animate__fadeIn">
-                        <CardBody className="py-2.5 px-3">
-                            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                <div className="d-flex align-items-center gap-2">
-                                    <IconifyIcon icon="solar:info-circle-broken" className="text-warning-emphasis fs-18" />
-                                    <span className="fs-13 text-warning-emphasis fw-medium">
-                                        You have <strong>{pendingChanges.length}</strong> pending change{pendingChanges.length === 1 ? '' : 's'} across the spreadsheet.
-                                    </span>
-                                </div>
-                                <div className="d-flex align-items-center gap-3">
-                                    <button 
-                                        type="button" 
-                                        className="btn btn-link p-0 fs-12 text-warning-emphasis fw-bold text-decoration-underline"
-                                        onClick={() => setShowChangesPanel(!showChangesPanel)}
-                                    >
-                                        {showChangesPanel ? 'Hide Details' : 'Review Changes'}
-                                    </button>
-                                </div>
-                            </div>
-
-                            {showChangesPanel && (
-                                <div className="mt-2.5 pt-2 border-top border-warning border-opacity-25">
-                                    <div className="changes-scroll-area custom-scrollable-container" style={{ maxHeight: '180px', overflowY: 'auto' }}>
-                                        <table className="table table-sm table-borderless mb-0 fs-12 text-dark">
-                                            <thead>
-                                                <tr className="text-muted fw-semibold border-bottom" style={{ fontSize: '11px' }}>
-                                                    <th>Employee</th>
-                                                    <th>Field</th>
-                                                    <th>Original</th>
-                                                    <th>Current</th>
-                                                    <th className="text-end">Action</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {pendingChanges.map((chg, i) => (
-                                                    <tr key={i} className="align-middle border-bottom border-light">
-                                                        <td>
-                                                            <strong className="font-monospace">{chg.employeeIdDisplay}</strong> - {chg.employeeName}
-                                                        </td>
-                                                        <td>
-                                                            <span className="badge bg-secondary-subtle text-secondary px-2 py-0.5">{chg.fieldName}</span>
-                                                        </td>
-                                                        <td className="text-muted font-monospace">{chg.oldVal}</td>
-                                                        <td className="fw-semibold font-monospace text-primary">{chg.newVal}</td>
-                                                        <td className="text-end">
-                                                            <button 
-                                                                type="button"
-                                                                className="btn btn-link p-0 text-danger fs-11 fw-bold text-decoration-none"
-                                                                onClick={() => handleRevertCell(chg.recordId, chg.field, chg.subkey)}
-                                                            >
-                                                                <IconifyIcon icon="solar:undo-left-round-broken" className="me-1 fs-12" />
-                                                                Reset
-                                                            </button>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                            )}
-                        </CardBody>
-                    </Card>
-                )}
+                <PendingChangesPanel 
+                    pendingChanges={pendingChanges}
+                    onRevert={handleRevertCell}
+                />
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
                     <CardBody className="p-0">
