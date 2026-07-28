@@ -6,21 +6,22 @@ import { toast } from 'react-hot-toast'
  * @param {string} message - The message to display.
  * @param {string} type - 'success', 'error', 'info', 'warning', 'danger'.
  */
-export const showToast = (message, type = 'info') => {
+export const showToast = (message, type = 'info', options = {}) => {
   switch (type) {
     case 'success':
-      toast.success(message)
+      toast.success(message, options)
       break
     case 'error':
     case 'danger':
-      toast.error(message)
+      toast.error(message, options)
       break
     case 'warning':
       toast.error(message, {
         icon: '⚠️',
+        ...options,
       })
       break
     default:
-      toast(message)
+      toast(message, options)
   }
 }

@@ -345,6 +345,44 @@ const PayrollRunRecordsPage = () => {
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
 
+        const dayFields = ['days_present', 'days_absent', 'days_late', 'days_half_day', 'days_on_leave', 'weekly_holidays', 'special_holidays'];
+        if (dayFields.includes(field)) {
+            const parsedValue = value === '' ? 0 : parseFloat(value);
+            const record = excelData.find(r => r.id === recordId);
+            if (record) {
+                const totalDays = parseFloat(record.total_days_in_the_month) || 0;
+                
+                const tempRecord = { ...record };
+                if (subkey) {
+                    tempRecord[field] = {
+                        ...(tempRecord[field] || {}),
+                        [subkey]: value === '' ? '' : parsedValue
+                    };
+                } else {
+                    tempRecord[field] = value === '' ? '' : parsedValue;
+                }
+
+                const workingDays = (parseFloat(tempRecord.days_present) || 0) + 
+                                    (parseFloat(tempRecord.days_half_day) || 0) + 
+                                    (parseFloat(tempRecord.days_late) || 0);
+                const absentDays = parseFloat(tempRecord.days_absent) || 0;
+                const totalLeave = Object.values(tempRecord.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+                const totalHolidays = (parseFloat(tempRecord.weekly_holidays) || 0) + 
+                                      (parseFloat(tempRecord.special_holidays) || 0);
+                const newSum = workingDays + absentDays + totalLeave + totalHolidays;
+
+                if (!isNaN(parsedValue)) {
+                    if (parsedValue < 0) {
+                        showToast('Value cannot be negative', 'danger', { id: `val-err-${recordId}` });
+                    } else if (parsedValue > totalDays) {
+                        showToast(`Value cannot exceed total days in the month (${totalDays})`, 'danger', { id: `val-err-${recordId}` });
+                    } else if (newSum > totalDays) {
+                        showToast(`Total sum of days (${newSum}) exceeds total days in the month (${totalDays})`, 'warning', { id: `val-err-${recordId}` });
+                    }
+                }
+            }
+        }
+
         setEditedRecords((prev) => {
             const next = new Set(prev);
             next.add(recordId);
