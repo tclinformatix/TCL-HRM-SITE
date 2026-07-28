@@ -1,15 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { Card, CardBody, CardHeader, Row, Col } from 'react-bootstrap';
+import { Card, CardBody, CardHeader } from 'react-bootstrap';
 import TableSearch from '@/components/table/TableSearch';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import TableView from '@/components/table/TableView';
 import StatusBadge from '@/components/ui/StatusBadge';
+import { useRepaymentAnalyticsTableConfig } from '../hooks/useRepaymentAnalyticsTableConfig';
 
-const PayPeriodStatistics = ({ statistics, loading }) => {
+const PayPeriodStatistics = ({ statistics, loading, onView }) => {
     if (loading) {
         return (
-            <Card className="border shadow-none mb-4 bg-white" style={{ borderRadius: '8px' }}>
+            <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
                 <CardBody className="d-flex justify-content-center align-items-center py-4">
                     <div className="spinner-border text-primary spinner-border-sm" role="status">
                         <span className="visually-hidden">Loading...</span>
@@ -41,13 +42,13 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
     const footerCells = useMemo(() => {
         return [
             {
-                content: <span className="fw-semibold text-dark fs-12.5">Total</span>,
+                content: <span className="fw-semibold fs-12.5">Total</span>,
                 colSpan: 3,
                 align: 'start'
             },
             {
                 content: (
-                    <span className="fw-bold text-dark font-monospace fs-12.5">
+                    <span className="fw-bold font-monospace fs-12.5">
                         {formatCurrency(total)}
                     </span>
                 ),
@@ -55,7 +56,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
             },
             {
                 content: (
-                    <span className="fw-bold text-dark font-monospace fs-12.5">
+                    <span className="fw-bold font-monospace fs-12.5">
                         {formatCurrency(total_remaining)}
                     </span>
                 ),
@@ -64,60 +65,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
         ];
     }, [total, total_remaining]);
 
-    // Define table columns dynamically based on processing state
-    const tableColumns = [
-        {
-            key: 'employee',
-            label: 'Employee',
-            render: (emp) => (
-                <div>
-                    <span className="fw-semibold text-dark fs-12.5 d-block">
-                        {emp?.employee_full_name}
-                    </span>
-                    <small className="text-muted font-monospace fs-10">
-                        {emp?.employee_id}
-                    </small>
-                </div>
-            )
-        },
-        {
-            key: 'department_designation',
-            label: 'Department / Designation',
-            render: (_, record) => {
-                const emp = record.employee;
-                return (
-                    <div>
-                        <span className="fw-medium text-dark-emphasis fs-12 d-block">
-                            {emp?.department || '—'}
-                        </span>
-                        <small className="text-muted fs-10">
-                            {emp?.designation || '—'}
-                        </small>
-                    </div>
-                );
-            }
-        },
-        {
-            key: is_processed ? 'amount_recovered' : 'expected_amount',
-            label: is_processed ? 'Amount Recovered' : 'Expected Deduction',
-            align: 'end',
-            render: (val) => (
-                <span className="fw-bold font-monospace fs-12.5">
-                    {formatCurrency(val)}
-                </span>
-            )
-        },
-        {
-            key: is_processed ? 'balance_after' : 'remaining_after',
-            label: is_processed ? 'Balance After' : 'Remaining Balance',
-            align: 'end',
-            render: (val) => (
-                <span className="text-muted fw-medium font-monospace fs-12.5">
-                    {formatCurrency(val)}
-                </span>
-            )
-        }
-    ];
+    const { columns: tableColumns } = useRepaymentAnalyticsTableConfig({ is_processed, onView });
 
     return (
         <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
@@ -167,6 +115,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
                         bordered={true}
                         footerCells={footerCells}
                         wrapperStyle={{ maxHeight: '350px', overflowY: 'auto' }}
+                        onRowClick={onView}
                     />
                 </div>
             </CardBody>

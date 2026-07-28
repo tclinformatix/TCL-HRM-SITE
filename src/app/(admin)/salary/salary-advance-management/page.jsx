@@ -247,7 +247,11 @@ const SalaryAdvanceManagementPage = () => {
         }
     };
 
-
+    const handleViewRepaymentAdvance = useCallback((record) => {
+        if (record && record.advance_id) {
+            router.push(`/salary/salary-advance-management/${record.advance_id}?company_id=${company}`);
+        }
+    }, [router, company]);
 
     // 9. Table configuration hook mapping
     const { columns, actions } = useSalaryAdvanceTableConfig({
@@ -312,6 +316,7 @@ const SalaryAdvanceManagementPage = () => {
                                         <PayPeriodStatistics 
                                             statistics={statistics.pay_period} 
                                             loading={statsLoading} 
+                                            onView={handleViewRepaymentAdvance}
                                         />
                                     </div>
                                 )}
