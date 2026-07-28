@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { Row, Col, Table, Form } from 'react-bootstrap';
+import { Row, Col, Table, Form, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -27,7 +27,7 @@ import TableSearch from '@/components/table/TableSearch';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
-const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
+const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting }) => {
     const [config, setConfig] = useState({
         include_overtime: true,
         include_bonuses: true,
@@ -103,6 +103,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
             title="Configure Payroll Calculation"
             onSubmit={handleFormSubmit}
             submitLabel="Run Calculation"
+            submitting={submitting}
         >
             <Row className="g-3">
                 <Col md={6}>
@@ -112,6 +113,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="include_overtime"
                             checked={config.include_overtime}
                             onChange={(e) => handleChange('include_overtime', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="include_overtime" className="mb-0 fw-medium">Include Overtime</Form.Label>
                     </Form.Group>
@@ -123,6 +125,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="include_bonuses"
                             checked={config.include_bonuses}
                             onChange={(e) => handleChange('include_bonuses', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="include_bonuses" className="mb-0 fw-medium">Include Bonuses</Form.Label>
                     </Form.Group>
@@ -134,6 +137,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="include_loans"
                             checked={config.include_loans}
                             onChange={(e) => handleChange('include_loans', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="include_loans" className="mb-0 fw-medium">Include Loans</Form.Label>
                     </Form.Group>
@@ -145,6 +149,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="include_advances"
                             checked={config.include_advances}
                             onChange={(e) => handleChange('include_advances', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="include_advances" className="mb-0 fw-medium">Include Advances</Form.Label>
                     </Form.Group>
@@ -156,6 +161,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="allowance_taxable"
                             checked={config.allowance_taxable}
                             onChange={(e) => handleChange('allowance_taxable', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="allowance_taxable" className="mb-0 fw-medium">Allowance Taxable</Form.Label>
                     </Form.Group>
@@ -167,6 +173,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="overtime_taxable"
                             checked={config.overtime_taxable}
                             onChange={(e) => handleChange('overtime_taxable', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="overtime_taxable" className="mb-0 fw-medium">Overtime Taxable</Form.Label>
                     </Form.Group>
@@ -178,6 +185,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="bonus_taxable"
                             checked={config.bonus_taxable}
                             onChange={(e) => handleChange('bonus_taxable', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="bonus_taxable" className="mb-0 fw-medium">Bonus Taxable</Form.Label>
                     </Form.Group>
@@ -189,6 +197,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="override_rebate_requirement"
                             checked={config.override_rebate_requirement}
                             onChange={(e) => handleChange('override_rebate_requirement', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="override_rebate_requirement" className="mb-0 fw-medium">Override Rebate Req.</Form.Label>
                     </Form.Group>
@@ -200,6 +209,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                             id="skip_loan_for_employee"
                             checked={config.skip_loan_for_employee}
                             onChange={(e) => handleChange('skip_loan_for_employee', e.target.checked)}
+                            disabled={submitting}
                         />
                         <Form.Label htmlFor="skip_loan_for_employee" className="mb-0 fw-medium">Skip Loan for Employee</Form.Label>
                     </Form.Group>
@@ -228,6 +238,7 @@ const CalculateModal = ({ show, onHide, onSubmit, initialData }) => {
                                                     </span>
                                                 }
                                                 checked={isChecked}
+                                                disabled={submitting}
                                                 onChange={(e) => {
                                                     const updatedList = e.target.checked
                                                         ? [...(config.skip_loans_for_employees || []), emp.id]
@@ -405,6 +416,8 @@ const PayrollRunDetailsPage = () => {
     const markPaidModal = useModal();
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
+    const isCalculating = details?.status?.toUpperCase() === 'PROCESSING';
+
     const skipLoansList = details?.skip_loan_for_employees || details?.skip_loans_for_employees || [];
 
     const rebateColumns = useMemo(() => [
@@ -452,22 +465,36 @@ const PayrollRunDetailsPage = () => {
         );
     }, [skipLoansList, loanSearch]);
 
-    const loadDetails = useCallback(async () => {
+    const loadDetails = useCallback(async (silent = false) => {
         if (!requestId) return;
-        setPageLoading(true);
+        if (!silent) setPageLoading(true);
         try {
             const data = await payrollRunApi.getDetail(requestId);
             setDetails(data);
         } catch (err) {
-            showToast(err.message || 'Failed to load payroll run details.', 'danger');
+            if (!silent) {
+                showToast(err.message || 'Failed to load payroll run details.', 'danger');
+            }
         } finally {
-            setPageLoading(false);
+            if (!silent) setPageLoading(false);
         }
     }, [requestId]);
 
     useEffect(() => {
         loadDetails();
     }, [loadDetails]);
+
+    useEffect(() => {
+        let intervalId;
+        if (details?.status?.toUpperCase() === 'PROCESSING') {
+            intervalId = setInterval(() => {
+                loadDetails(true);
+            }, 3000);
+        }
+        return () => {
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [details?.status, loadDetails]);
 
     const fallbackUrl = `/payroll/payroll-run-management-updated?company_id=${companyId}`;
 
@@ -559,6 +586,7 @@ const PayrollRunDetailsPage = () => {
                 size="sm"
                 onClick={() => router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`)}
                 icon="solar:database-broken"
+                disabled={isCalculating || actionLoading}
             >
                 Fetch All
             </AppButton>
@@ -572,7 +600,7 @@ const PayrollRunDetailsPage = () => {
                         calculateModal.show();
                     }}
                     icon="solar:play-broken"
-                    disabled={actionLoading}
+                    disabled={isCalculating || actionLoading}
                 >
                     Calculate
                 </AppButton>
@@ -587,7 +615,7 @@ const PayrollRunDetailsPage = () => {
                         calculateModal.show();
                     }}
                     icon="solar:refresh-broken"
-                    disabled={actionLoading}
+                    disabled={isCalculating || actionLoading}
                 >
                     Recalculate
                 </AppButton>
@@ -600,7 +628,7 @@ const PayrollRunDetailsPage = () => {
                     onClick={handleFinalize}
                     icon="solar:check-circle-broken"
                     loading={finalizeLoading}
-                    disabled={actionLoading}
+                    disabled={isCalculating || actionLoading}
                 >
                     Finalize
                 </AppButton>
@@ -613,7 +641,7 @@ const PayrollRunDetailsPage = () => {
                     onClick={handleMarkPaid}
                     icon="solar:dollar-minimalistic-broken"
                     loading={markPaidLoading || loadingEmployees}
-                    disabled={actionLoading || loadingEmployees}
+                    disabled={isCalculating || actionLoading || loadingEmployees}
                 >
                     Mark as Paid
                 </AppButton>
@@ -625,10 +653,10 @@ const PayrollRunDetailsPage = () => {
         return <LoadingComponent />;
     }
 
-    const netPay = parseFloat(details?.total_net_pay) || 0;
-    const deductions = parseFloat(details?.total_deductions) || 0;
-    const grossPay = parseFloat(details?.total_gross_pay) || 0;
-    const hasChartData = grossPay > 0 || netPay > 0 || deductions > 0;
+    const netPay = isCalculating ? 0 : (parseFloat(details?.total_net_pay) || 0);
+    const deductions = isCalculating ? 0 : (parseFloat(details?.total_deductions) || 0);
+    const grossPay = isCalculating ? 0 : (parseFloat(details?.total_gross_pay) || 0);
+    const hasChartData = !isCalculating && (grossPay > 0 || netPay > 0 || deductions > 0);
 
     const chartSeries = hasChartData ? [netPay, deductions] : [1];
     const chartColors = hasChartData ? ['#3b82f6', '#f43f5e'] : ['#e2e8f0'];
@@ -740,6 +768,15 @@ const PayrollRunDetailsPage = () => {
                 `}} />
 
                 <PageTitle title="Payroll Run Details" />
+
+                {isCalculating && (
+                    <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
+                        <Spinner animation="border" size="sm" variant="warning" className="flex-shrink-0" />
+                        <div className="fs-13 text-warning-emphasis">
+                            <strong>Calculation in Progress:</strong> The payroll is currently being calculated. Action buttons are disabled and financial values are cleared.
+                        </div>
+                    </div>
+                )}
 
                 <DetailsPageHeader
                     record={{
@@ -941,20 +978,23 @@ const PayrollRunDetailsPage = () => {
                                         value={rebateSearch}
                                         onChange={setRebateSearch}
                                         width="100%"
+                                        disabled={isCalculating}
                                     />
                                 </div>
                             )}
                             <div className="w-100 overflow-auto" style={{ maxHeight: '300px' }}>
                                 <TableView
-                                    data={filteredRebateEmployees}
+                                    data={isCalculating ? [] : filteredRebateEmployees}
                                     columns={rebateColumns}
                                     showSerial={true}
                                     striped={true}
                                     bordered={true}
                                     emptyText={
-                                        details?.apply_rebate_for_employees?.length > 0
-                                            ? 'No matching employees found.'
-                                            : 'No employees selected for rebate.'
+                                        isCalculating
+                                            ? 'Payroll is currently being calculated.'
+                                            : details?.apply_rebate_for_employees?.length > 0
+                                                ? 'No matching employees found.'
+                                                : 'No employees selected for rebate.'
                                     }
                                 />
                             </div>
@@ -970,20 +1010,23 @@ const PayrollRunDetailsPage = () => {
                                         value={loanSearch}
                                         onChange={setLoanSearch}
                                         width="100%"
+                                        disabled={isCalculating}
                                     />
                                 </div>
                             )}
                             <div className="w-100 overflow-auto" style={{ maxHeight: '300px' }}>
                                 <TableView
-                                    data={filteredSkipLoanEmployees}
+                                    data={isCalculating ? [] : filteredSkipLoanEmployees}
                                     columns={loanColumns}
                                     showSerial={true}
                                     striped={true}
                                     bordered={true}
                                     emptyText={
-                                        skipLoansList.length > 0
-                                            ? 'No matching employees found.'
-                                            : 'No employees skipped for loans.'
+                                        isCalculating
+                                            ? 'Payroll is currently being calculated.'
+                                            : skipLoansList.length > 0
+                                                ? 'No matching employees found.'
+                                                : 'No employees skipped for loans.'
                                     }
                                 />
                             </div>
@@ -996,6 +1039,7 @@ const PayrollRunDetailsPage = () => {
                     onHide={calculateModal.hide}
                     onSubmit={handleRunCalculation}
                     initialData={details}
+                    submitting={actionLoading}
                 />
 
                 <MarkPaidModal

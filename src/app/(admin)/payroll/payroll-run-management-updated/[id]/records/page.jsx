@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { Form, Card, CardBody, Table } from 'react-bootstrap';
+import { Form, Card, CardBody, Table, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -251,6 +251,25 @@ const PayrollRunRecordsPage = () => {
     }, [loadData]);
 
     useEffect(() => {
+        let intervalId;
+        if (runDetails?.status?.toUpperCase() === 'PROCESSING') {
+            intervalId = setInterval(() => {
+                payrollRunApi.getDetail(requestId)
+                    .then(detailsData => {
+                        setRunDetails(detailsData);
+                        if (detailsData?.status?.toUpperCase() !== 'PROCESSING') {
+                            loadData();
+                        }
+                    })
+                    .catch(err => console.error('Failed to poll payroll run details:', err));
+            }, 3000);
+        }
+        return () => {
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [runDetails?.status, requestId, loadData]);
+
+    useEffect(() => {
         const handleBeforeUnload = (e) => {
             if (editedRecords.size > 0) {
                 const message = 'You have unsaved changes. Are you sure you want to leave?';
@@ -274,7 +293,12 @@ const PayrollRunRecordsPage = () => {
         return Promise.resolve();
     };
 
+    const isCalculating = useMemo(() => {
+        return runDetails?.status?.toUpperCase() === 'PROCESSING';
+    }, [runDetails]);
+
     const isReadOnly = useMemo(() => {
+        if (isCalculating) return true;
         // Respect explicit can_update flag from details API if present
         if (runDetails && typeof runDetails.can_update === 'boolean') {
             return !runDetails.can_update || !can.update;
@@ -288,7 +312,7 @@ const PayrollRunRecordsPage = () => {
                runDetails?.status === 'Finalized' || 
                runDetails?.is_paid || 
                !can.update;
-    }, [runDetails, can.update]);
+    }, [runDetails, can.update, isCalculating]);
 
     const getRowValidationError = (r) => {
         const totalDays = parseFloat(r.total_days_in_the_month) || 0;
@@ -472,13 +496,15 @@ const PayrollRunRecordsPage = () => {
         let totalDeductions = 0;
         let totalNetWages = 0;
 
-        filteredRecords.forEach((r) => {
-            totalBaseSalary += parseFloat(r.base_salary) || 0;
-            totalGrossPay += parseFloat(r.gross_salary) || 0;
-            totalIncome += parseFloat(r.total_income) || 0;
-            totalDeductions += parseFloat(r.total_deductions) || 0;
-            totalNetWages += parseFloat(r.net_salary) || 0;
-        });
+        if (!isCalculating) {
+            filteredRecords.forEach((r) => {
+                totalBaseSalary += parseFloat(r.base_salary) || 0;
+                totalGrossPay += parseFloat(r.gross_salary) || 0;
+                totalIncome += parseFloat(r.total_income) || 0;
+                totalDeductions += parseFloat(r.total_deductions) || 0;
+                totalNetWages += parseFloat(r.net_salary) || 0;
+            });
+        }
 
         return {
             totalBaseSalary,
@@ -487,7 +513,7 @@ const PayrollRunRecordsPage = () => {
             totalDeductions,
             totalNetWages
         };
-    }, [filteredRecords]);
+    }, [filteredRecords, isCalculating]);
 
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
@@ -738,6 +764,15 @@ const PayrollRunRecordsPage = () => {
             <>
                 <PageTitle title="Payroll Spreadsheet View" />
 
+                {isCalculating && (
+                    <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
+                        <Spinner animation="border" size="sm" variant="warning" className="flex-shrink-0" />
+                        <div className="fs-13 text-warning-emphasis">
+                            <strong>Calculation in Progress:</strong> The payroll is currently being calculated. Spreadsheet inputs are disabled and data is cleared.
+                        </div>
+                    </div>
+                )}
+
                 {/* Scoped Excel Style Grid styling */}
                 <style>{`
                     @keyframes rowFlash {
@@ -750,6 +785,7 @@ const PayrollRunRecordsPage = () => {
                     }
                     .excel-container {
                         overflow: auto;
+                        min-height: 300px;
                         max-height: 60vh;
                         border: 1px solid #dee2e6;
                         border-radius: 6px;
@@ -926,6 +962,7 @@ const PayrollRunRecordsPage = () => {
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             style={{ width: '260px' }}
+                            disabled={isCalculating}
                         />
                         {editedRecords.size > 0 && !isReadOnly && (
                             <AppButton
@@ -944,6 +981,7 @@ const PayrollRunRecordsPage = () => {
                                 size="sm"
                                 onClick={handleExportExcel}
                                 icon="solar:file-check-broken"
+                                disabled={isCalculating}
                             >
                                 Export to Excel
                             </AppButton>
@@ -998,7 +1036,7 @@ const PayrollRunRecordsPage = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredRecords.length > 0 ? (
+                                    {(!isCalculating && filteredRecords.length > 0) ? (
                                         filteredRecords.map((r) => {
                                             const isEdited = editedRecords.has(r.id);
                                             const rowError = getRowValidationError(r);
@@ -1069,9 +1107,21 @@ const PayrollRunRecordsPage = () => {
                                             );
                                         })
                                     ) : (
-                                        <tr>
-                                            <td colSpan={columns.length} className="text-center py-5 text-muted">
-                                                No records found.
+                                        <tr style={{ height: '250px' }}>
+                                            <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                                {isCalculating ? (
+                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <Spinner animation="border" size="md" variant="warning" className="mb-2" />
+                                                        <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
+                                                        <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
+                                                        <span className="fw-semibold">No records found</span>
+                                                        <span className="text-muted fs-12">There are no records matching your query.</span>
+                                                    </div>
+                                                )}
                                             </td>
                                         </tr>
                                     )}
@@ -1157,6 +1207,7 @@ const PayrollRunRecordsPage = () => {
                             className="d-flex align-items-center gap-1"
                             onClick={breakdownModal.show}
                             icon="solar:eye-broken"
+                            disabled={isCalculating}
                         >
                             View Breakdown
                         </AppButton>
@@ -1167,7 +1218,7 @@ const PayrollRunRecordsPage = () => {
                 <BreakdownModal
                     show={breakdownModal.open}
                     onHide={breakdownModal.hide}
-                    records={filteredRecords}
+                    records={isCalculating ? [] : filteredRecords}
                     dynamicKeys={dynamicKeys}
                 />
 
