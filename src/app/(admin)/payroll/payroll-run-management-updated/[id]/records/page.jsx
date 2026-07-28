@@ -223,6 +223,10 @@ const PayrollRunRecordsPage = () => {
         const base = parseFloat(updated.base_salary) || 0;
         const absentDays = parseFloat(updated.days_absent) || 0;
         const daysLate = parseFloat(updated.days_late) || 0;
+        const daysPresent = parseFloat(updated.days_present) || 0;
+        const daysHalfDay = parseFloat(updated.days_half_day) || 0;
+
+        updated.total_working_days = daysPresent + daysHalfDay + daysLate;
 
         let absentDeduction = 0;
         let lateDeduction = 0;
@@ -289,19 +293,21 @@ const PayrollRunRecordsPage = () => {
                 payrollRunApi.getDetail(requestId)
             ]);
             setRecords(recordsData || []);
-            const copiedData = JSON.parse(JSON.stringify(recordsData || []));
+            
+            // Fetch company payroll settings
+            const company = detailsData?.company || companyId;
+            let settingsData = null;
+            if (company) {
+                const response = await payrollRunApi.getCompanySettings(company);
+                settingsData = response?.payroll_setting?.results?.[0] || null;
+                setCompanySettings(settingsData);
+            }
+
+            const copiedData = JSON.parse(JSON.stringify(recordsData || [])).map(r => recalculateRecord(r, settingsData));
             setExcelData(copiedData);
             setHistory([{ data: copiedData, edited: new Set() }]);
             setHistoryIndex(0);
             setRunDetails(detailsData);
-            
-            // Fetch company payroll settings
-            const company = detailsData?.company || companyId;
-            if (company) {
-                const response = await payrollRunApi.getCompanySettings(company);
-                const settingsData = response?.payroll_setting?.results?.[0] || null;
-                setCompanySettings(settingsData);
-            }
 
             // Fetch disbursement status if approved
             if (detailsData?.status?.toUpperCase() === 'APPROVED') {
@@ -1332,34 +1338,46 @@ const PayrollRunRecordsPage = () => {
                         white-space: nowrap;
                         z-index: 10;
                     }
-                    /* Top section accent borders for logical category grouping */
-                    .excel-table th.hdr-frozen_info {
-                        border-top: 3px solid #6c757d !important;
-                    }
+                    /* Top section accent borders and pastel tints for logical category grouping */
+                    .excel-table th.hdr-frozen_info,
                     .excel-table th.hdr-info {
-                        border-top: 3px solid #6c757d !important;
+                        border-top: 3px solid #64748b !important;
+                        background-color: #f8fafc !important;
+                        color: #475569 !important;
                     }
                     .excel-table th.hdr-attendance {
                         border-top: 3px solid #3b82f6 !important;
+                        background-color: #f0f7ff !important; /* Soft Blue */
+                        color: #1d4ed8 !important;
                     }
                     .excel-table th.hdr-leave {
                         border-top: 3px solid #06b6d4 !important;
+                        background-color: #ecfeff !important; /* Soft Teal */
+                        color: #0891b2 !important;
                     }
                     .excel-table th.hdr-allowance,
                     .excel-table th.hdr-gross_pay,
                     .excel-table th.hdr-base_salary {
                         border-top: 3px solid #10b981 !important;
+                        background-color: #f0fdf4 !important; /* Soft Green */
+                        color: #047857 !important;
                     }
                     .excel-table th.hdr-attendance_deductions, 
                     .excel-table th.hdr-other_deductions, 
                     .excel-table th.hdr-total_deductions {
                         border-top: 3px solid #ef4444 !important;
+                        background-color: #fef2f2 !important; /* Soft Red */
+                        color: #b91c1c !important;
                     }
                     .excel-table th.hdr-total_income {
                         border-top: 3px solid #6366f1 !important;
+                        background-color: #eef2ff !important; /* Soft Indigo */
+                        color: #4338ca !important;
                     }
                     .excel-table th.hdr-net_wages {
                         border-top: 3px solid #8b5cf6 !important;
+                        background-color: #f5f3ff !important; /* Soft Purple */
+                        color: #6d28d9 !important;
                     }
                     .excel-table th.hdr-outstanding_this_month, 
                     .excel-table th.hdr-outstanding_items, 
@@ -1368,6 +1386,12 @@ const PayrollRunRecordsPage = () => {
                     .excel-table th.hdr-remarks,
                     .excel-table th.hdr-summary {
                         border-top: 3px solid #f59e0b !important;
+                        background-color: #fffbeb !important; /* Soft Amber */
+                        color: #b45309 !important;
+                    }
+                    /* Remove top category border from sub-headers in Row 2 */
+                    .excel-table thead tr:nth-child(2) th {
+                        border-top: 1px solid #dee2e6 !important;
                     }
 
                     .excel-table td {
@@ -1382,11 +1406,11 @@ const PayrollRunRecordsPage = () => {
                     /* Static non-editable cell styling with gray shading */
                     .excel-table td.static-cell {
                         padding: 6px 10px !important;
-                        background-color: #f8f9fa !important;
-                        color: #55585d;
+                        background-color: #f1f5f9 !important;
+                        color: #475569;
                     }
                     .excel-table tr:hover td {
-                        background-color: #f8f9fa !important;
+                        background-color: #f8f9fa;
                     }
                     /* Sticky first columns */
                     .sticky-td-1 {
@@ -1535,18 +1559,18 @@ const PayrollRunRecordsPage = () => {
                     }
                     /* Soft background for static columns (read-only designations, leaves, etc.) to show they are read-only */
                     .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
-                        background-color: #f8f9fa !important;
+                        background-color: #f1f5f9 !important; /* Distinct Soft Slate Gray */
                     }
                     /* Slightly deeper cool neutral background for calculated summary columns (Total Benefits, Gross Pay, Total Income, Deductions, Net Wages, etc.) */
                     .excel-table td.excel-num-cell-calc {
-                        background-color: #f1f3f5 !important;
+                        background-color: #e2e8f0 !important; /* Deeper Gray for Calculations */
                     }
                     /* Maintain proper row hover backgrounds even over static/calculated cells */
                     .excel-table tr:hover td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
-                        background-color: #f1f3f5 !important;
+                        background-color: #e2e8f0 !important;
                     }
                     .excel-table tr:hover td.excel-num-cell-calc {
-                        background-color: #e9ecef !important;
+                        background-color: #cbd5e1 !important;
                     }
                     
                     /* White, bordered inputs for maximum clarity on writability */
@@ -1957,7 +1981,13 @@ const PayrollRunRecordsPage = () => {
                                                             ${dragRange?.isBottom ? 'drag-fill-target-bottom' : ''}
                                                         `.replace(/\s+/g, ' ').trim();
 
-                                                        const colorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
+                                                        const numericVal = parseFloat(value);
+                                                        const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
+                                                        
+                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
+                                                        const colorClass = isZero 
+                                                            ? 'text-muted opacity-45 fw-normal' 
+                                                            : baseColorClass;
 
                                                         return (
                                                             <td 

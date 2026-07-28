@@ -202,7 +202,12 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 90,
                 alignClass: 'excel-center-cell static-cell text-muted',
                 rowSpan: 1,
-                renderCell: (r) => (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0)
+                renderCell: (r) => {
+                    const total = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : total;
+                }
             },
             {
                 key: 'overtime_hours',
@@ -212,7 +217,13 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 110,
                 alignClass: 'excel-center-cell static-cell text-muted',
                 rowSpan: 1,
-                renderCell: (r) => r.overtime_hours && formatOvertimeHours ? formatOvertimeHours(r.overtime_hours) : '0 hours'
+                renderCell: (r) => {
+                    const hrs = parseFloat(r.overtime_hours) || 0;
+                    if (hrs === 0) {
+                        return <span className="text-muted opacity-40">0 hours</span>;
+                    }
+                    return formatOvertimeHours ? formatOvertimeHours(r.overtime_hours) : `${hrs} hours`;
+                }
             }
         ];
 
