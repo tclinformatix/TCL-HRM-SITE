@@ -1580,7 +1580,7 @@ const PayrollRunRecordsPage = () => {
                     .excel-cell-selected {
                         outline: 2px solid #1a73e8 !important;
                         outline-offset: -1px;
-                        z-index: 10 !important;
+                        z-index: 5 !important;
                     }
                     .excel-cell-selected .fill-handle {
                         display: block !important;
@@ -1589,7 +1589,7 @@ const PayrollRunRecordsPage = () => {
                         background-color: rgba(26, 115, 232, 0.04) !important;
                         border-left: 2px solid #1a73e8 !important;
                         border-right: 2px solid #1a73e8 !important;
-                        z-index: 8 !important;
+                        z-index: 4 !important;
                     }
                     .excel-table td.drag-fill-target-top {
                         border-top: 2px solid #1a73e8 !important;
