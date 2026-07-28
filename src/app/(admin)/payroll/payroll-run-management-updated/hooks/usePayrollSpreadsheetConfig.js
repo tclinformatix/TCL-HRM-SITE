@@ -103,7 +103,22 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys) => {
                 isStatic: true,
                 minWidth: 90,
                 alignClass: 'excel-center-cell fw-medium text-muted static-cell',
-                renderCell: (r) => r.total_days_in_the_month
+                renderCell: (r, { hasRowWarning, rowError }) => (
+                    <div className="d-flex align-items-center justify-content-center" title={rowError || ''}>
+                        {hasRowWarning && (
+                            <IconifyIcon 
+                                icon="solar:danger-triangle-bold-duotone" 
+                                className="text-danger me-1 align-middle" 
+                                width="14" 
+                                height="14" 
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        <span className={hasRowWarning ? 'text-danger fw-bold' : ''}>
+                            {r.total_days_in_the_month}
+                        </span>
+                    </div>
+                )
             },
             {
                 key: 'days_worked',

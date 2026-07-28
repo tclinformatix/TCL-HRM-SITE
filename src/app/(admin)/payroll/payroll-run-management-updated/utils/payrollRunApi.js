@@ -126,12 +126,19 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    markPaid: async (id) => {
+    markPaid: async (id, data) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/mark-paid/`;
         const response = await fetch(url, {
             method: 'POST',
             headers: getHeaders(),
+            body: JSON.stringify(data || {}),
         });
+        return handleApiError(response);
+    },
+
+    fetchPayrollEmployees: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/payroll-employees/?payroll_run_id=${id}`;
+        const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
 
@@ -152,7 +159,13 @@ export const payrollRunApi = {
     },
 
     getCompanySettings: async (companyId) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-settings/company-payroll-settings/?company_id=${companyId}`;
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/utils/?company_id=${companyId}&payroll_setting=true`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    fetchEmployeesDueLoan: async () => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

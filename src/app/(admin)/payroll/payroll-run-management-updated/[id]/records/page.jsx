@@ -16,18 +16,55 @@ import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
+import { useBreakdownTableConfig } from '../../hooks/useBreakdownTableConfig';
+import TableView from '@/components/table/TableView';
 import * as XLSX from 'xlsx';
 
-// Breakdown modal displaying total sums for allowances and deductions
+// Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
+const BreakdownDetailTable = ({ employees, isDeduction }) => {
+    const { columns } = useBreakdownTableConfig(isDeduction);
+    return (
+        <TableView
+            data={employees}
+            columns={columns}
+            showSerial={true}
+            striped={true}
+            bordered={true}
+        />
+    );
+};
+
+// Breakdown modal displaying total sums for allowances and deductions with collapsible employee details
 const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
+    const [expandedKey, setExpandedKey] = useState(null);
+
     const summary = useMemo(() => {
         const data = [];
         
         const addCategory = (title, keys, recordField) => {
             keys.forEach(k => {
-                const sum = records.reduce((acc, r) => acc + (parseFloat(r[recordField]?.[k]) || 0), 0);
+                const employees = [];
+                let sum = 0;
+                records.forEach(r => {
+                    const val = parseFloat(r[recordField]?.[k]) || 0;
+                    if (val > 0) {
+                        sum += val;
+                        employees.push({
+                            id: r.employee_id_display || r.employee || '—',
+                            name: r.employee_name || '—',
+                            amount: val
+                        });
+                    }
+                });
                 if (sum > 0) {
-                    data.push({ name: `${title}: ${k}`, amount: sum });
+                    data.push({
+                        key: `${title}-${k}`,
+                        label: `${title}: ${k}`,
+                        category: title,
+                        name: k,
+                        total: sum,
+                        employees: employees.sort((a, b) => b.amount - a.amount)
+                    });
                 }
             });
         };
@@ -44,6 +81,13 @@ const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
         return data;
     }, [records, dynamicKeys]);
 
+    // Reset expanded state when modal visibility changes
+    useEffect(() => {
+        if (!show) {
+            setExpandedKey(null);
+        }
+    }, [show]);
+
     return (
         <AppModal
             show={show}
@@ -52,29 +96,98 @@ const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
             showFooter={true}
             showSubmit={false}
             cancelLabel="Close"
+            size="lg"
         >
-            <Table size="sm" hover bordered className="mb-0 fs-12 bg-white">
-                <thead>
-                    <tr className="bg-light">
-                        <th>Component Description</th>
-                        <th className="text-end" style={{ width: '120px' }}>Total Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {summary.length > 0 ? (
-                        summary.map((item, idx) => (
-                            <tr key={idx}>
-                                <td className="fw-medium text-dark">{item.name}</td>
-                                <td className="text-end font-monospace fw-semibold">{formatCurrency(item.amount)}</td>
-                            </tr>
-                        ))
-                    ) : (
-                        <tr>
-                            <td colSpan={2} className="text-center text-muted py-3">No component breakdown available.</td>
-                        </tr>
-                    )}
-                </tbody>
-            </Table>
+            <style dangerouslySetInnerHTML={{ __html: `
+                .breakdown-row {
+                    cursor: pointer;
+                    transition: background-color 0.2s ease;
+                }
+                .breakdown-row:hover {
+                    background-color: rgba(0, 0, 0, 0.015) !important;
+                }
+            `}} />
+            <div className="d-flex flex-column gap-3">
+                {summary.length > 0 ? (
+                    summary.map((item, idx) => {
+                        const isExpanded = expandedKey === item.key;
+                        const isDeduction = item.category.toLowerCase().includes('deduction');
+                        
+                        // Professional neutral colors: primary (blue) for credit components, secondary (slate) for deductions
+                        const badgeBg = isDeduction ? 'rgba(108, 117, 125, 0.08)' : 'rgba(13, 110, 253, 0.08)';
+                        const badgeText = isDeduction ? '#6c757d' : '#0d6efd';
+                        const badgeBorder = isDeduction ? 'rgba(108, 117, 125, 0.15)' : 'rgba(13, 110, 253, 0.15)';
+                        
+                        return (
+                            <div 
+                                key={item.key} 
+                                className="border rounded-3 bg-white"
+                                style={{ transition: 'all 0.2s ease', boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.03)' : 'none' }}
+                            >
+                                {/* Header Row */}
+                                <div 
+                                    className="d-flex align-items-center justify-content-between p-3 breakdown-row select-none"
+                                    onClick={() => setExpandedKey(isExpanded ? null : item.key)}
+                                    style={{ borderBottom: isExpanded ? '1px solid #f1f5f9' : 'none' }}
+                                >
+                                    <div className="d-flex align-items-center gap-3">
+                                        {/* Category Badge */}
+                                        <span 
+                                            className="badge px-2 py-1 fs-11 fw-semibold"
+                                            style={{ 
+                                                backgroundColor: badgeBg, 
+                                                color: badgeText, 
+                                                border: `1px solid ${badgeBorder}`,
+                                                borderRadius: '4px' 
+                                            }}
+                                        >
+                                            {item.category}
+                                        </span>
+                                        {/* Component Name */}
+                                        <span className="fw-semibold text-dark fs-13">
+                                            {item.name}
+                                        </span>
+                                        {/* Employee Count Pill */}
+                                        <span className="text-muted fs-11">
+                                            ({item.employees.length} {item.employees.length === 1 ? 'employee' : 'employees'})
+                                        </span>
+                                    </div>
+                                    
+                                    <div className="d-flex align-items-center gap-3">
+                                        {/* Total Amount */}
+                                        <span className="fw-bold font-monospace fs-14 text-dark-emphasis">
+                                            {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
+                                        </span>
+                                        <IconifyIcon 
+                                            icon={isExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"} 
+                                            className="text-muted fs-16" 
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Expanded Child Section */}
+                                {isExpanded && (
+                                    <div className="bg-light bg-opacity-25 p-3">
+                                        <div className="text-muted fw-semibold mb-2 fs-10 select-none" style={{ letterSpacing: '0.05em' }}>
+                                            CONTRIBUTING EMPLOYEES
+                                        </div>
+                                        <div className="overflow-auto border rounded bg-white" style={{ maxHeight: '280px' }}>
+                                            <BreakdownDetailTable 
+                                                employees={item.employees}
+                                                isDeduction={isDeduction}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })
+                ) : (
+                    <div className="text-center text-muted py-4 border rounded-3 bg-white">
+                        No component breakdown available.
+                    </div>
+                )}
+            </div>
         </AppModal>
     );
 };
@@ -118,8 +231,10 @@ const PayrollRunRecordsPage = () => {
             setRunDetails(detailsData);
             
             // Fetch company payroll settings
-            if (detailsData?.company) {
-                const settingsData = await payrollRunApi.getCompanySettings(detailsData.company);
+            const company = detailsData?.company || companyId;
+            if (company) {
+                const response = await payrollRunApi.getCompanySettings(company);
+                const settingsData = response?.payroll_setting?.results?.[0] || null;
                 setCompanySettings(settingsData);
             }
             
@@ -160,6 +275,12 @@ const PayrollRunRecordsPage = () => {
     };
 
     const isReadOnly = useMemo(() => {
+        // Respect explicit can_update flag from details API if present
+        if (runDetails && typeof runDetails.can_update === 'boolean') {
+            return !runDetails.can_update || !can.update;
+        }
+
+        // Fallback status checks
         return runDetails?.status === 'POSTED' || 
                runDetails?.status === 'APPROVED' || 
                runDetails?.status === 'Approved' || 
@@ -194,6 +315,33 @@ const PayrollRunRecordsPage = () => {
             return `Total days mismatch (Sum: ${sum}, Expected: ${totalDays})`;
         }
         return null;
+    };
+
+    const getDaysStatusTooltip = (r) => {
+        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+        
+        const present = parseFloat(r.days_present) || 0;
+        const halfDay = parseFloat(r.days_half_day) || 0;
+        const late = parseFloat(r.days_late) || 0;
+        const absent = parseFloat(r.days_absent) || 0;
+        
+        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) + 
+                              (parseFloat(r.special_holidays) || 0);
+
+        const sum = present + halfDay + late + absent + totalLeave + totalHolidays;
+        
+        if (sum === 0) {
+            return `Expected total days: ${totalDays}`;
+        }
+        
+        const diff = sum - totalDays;
+        if (diff > 0) {
+            return `Crossed by ${diff} day${diff === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
+        } else if (diff < 0) {
+            return `Deficit of ${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
+        }
+        return `Sum: ${sum} / Expected: ${totalDays} (Perfect Match)`;
     };
 
     const isInputInvalid = (r, field) => {
@@ -256,6 +404,65 @@ const PayrollRunRecordsPage = () => {
 
     // Resolve column layout dynamically from the spreadsheet hook configuration
     const columns = usePayrollSpreadsheetConfig(dynamicKeys);
+
+    // Build two-row category header groups
+    const categoryHeaders = useMemo(() => {
+        if (!columns || columns.length === 0) return [];
+        
+        const groups = [];
+        
+        // The first two sticky columns will span 2 rows vertically, so they are marked as rowSpan: 2
+        groups.push({
+            category: 'info',
+            colSpan: 1,
+            rowSpan: 2,
+            label: 'Employee ID'
+        });
+        groups.push({
+            category: 'info',
+            colSpan: 1,
+            rowSpan: 2,
+            label: 'Employee Name'
+        });
+        
+        if (columns.length > 2) {
+            let currentGroup = {
+                category: columns[2].category,
+                colSpan: 1,
+                rowSpan: 1
+            };
+            
+            for (let i = 3; i < columns.length; i++) {
+                if (columns[i].category === currentGroup.category) {
+                    currentGroup.colSpan++;
+                } else {
+                    groups.push(currentGroup);
+                    currentGroup = {
+                        category: columns[i].category,
+                        colSpan: 1,
+                        rowSpan: 1
+                    };
+                }
+            }
+            groups.push(currentGroup);
+        }
+        
+        const categoryLabels = {
+            info: 'Employee Details',
+            attendance: 'Attendance Metrics',
+            allowance: 'Allowances & Earnings',
+            deduction: 'Deductions & Recoveries',
+            summary: 'Payment & Financial Summary'
+        };
+        
+        return groups.map(g => {
+            if (g.label) return g;
+            return {
+                ...g,
+                label: categoryLabels[g.category] || g.category
+            };
+        });
+    }, [columns]);
 
     // Calculate sum of columns for the bottom summary bar
     const summaryTotals = useMemo(() => {
@@ -369,14 +576,8 @@ const PayrollRunRecordsPage = () => {
     };
 
     const handleSaveChanges = async () => {
-        // 1. Check sum equation errors
+        // Check for validation errors
         const hasValidationErrors = excelData.some(r => getRowValidationError(r) !== null);
-        if (hasValidationErrors) {
-            showToast('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
-            return;
-        }
-
-        // 2. Check individual cell bounds errors
         const hasCellErrors = excelData.some(r => 
             isInputInvalid(r, 'days_present') ||
             isInputInvalid(r, 'days_absent') ||
@@ -386,8 +587,49 @@ const PayrollRunRecordsPage = () => {
             isInputInvalid(r, 'weekly_holidays') ||
             isInputInvalid(r, 'special_holidays')
         );
-        if (hasCellErrors) {
-            showToast('Please fix cell validation errors (e.g. values cannot be negative or exceed total calendar days) before saving.', 'danger');
+
+        if (hasValidationErrors || hasCellErrors) {
+            // Find the first row with error
+            const firstErrorRow = excelData.find(r => 
+                getRowValidationError(r) !== null || 
+                isInputInvalid(r, 'days_present') ||
+                isInputInvalid(r, 'days_absent') ||
+                isInputInvalid(r, 'days_late') ||
+                isInputInvalid(r, 'days_half_day') ||
+                isInputInvalid(r, 'days_on_leave') ||
+                isInputInvalid(r, 'weekly_holidays') ||
+                isInputInvalid(r, 'special_holidays')
+            );
+            
+            if (firstErrorRow) {
+                // Scroll to the row
+                const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
+                if (rowElement) {
+                    rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    rowElement.classList.add('row-flash-highlight');
+                    setTimeout(() => {
+                        rowElement.classList.remove('row-flash-highlight');
+                    }, 2000);
+                    
+                    // Focus on the first error input inside the row
+                    setTimeout(() => {
+                        const errorInput = rowElement.querySelector('.excel-input-error') || 
+                                           rowElement.querySelector('.excel-input');
+                        if (errorInput) {
+                            errorInput.focus();
+                            if (typeof errorInput.select === 'function') {
+                                errorInput.select();
+                            }
+                        }
+                    }, 300);
+                }
+            }
+
+            if (hasValidationErrors) {
+                showToast('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
+            } else {
+                showToast('Please fix cell validation errors (e.g. values cannot be negative or exceed total calendar days) before saving.', 'danger');
+            }
             return;
         }
 
@@ -498,6 +740,14 @@ const PayrollRunRecordsPage = () => {
 
                 {/* Scoped Excel Style Grid styling */}
                 <style>{`
+                    @keyframes rowFlash {
+                        0% { background-color: rgba(220, 53, 69, 0.2) !important; }
+                        50% { background-color: rgba(220, 53, 69, 0.35) !important; }
+                        100% { background-color: transparent; }
+                    }
+                    .row-flash-highlight td {
+                        animation: rowFlash 1.5s ease-in-out;
+                    }
                     .excel-container {
                         overflow: auto;
                         max-height: 60vh;
@@ -570,28 +820,34 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f8f9fa !important;
                     }
                     /* Sticky first columns */
-                    .excel-table th:nth-child(-n+2), .excel-table td:nth-child(-n+2) {
+                    .sticky-th-1, .sticky-td-1 {
                         position: sticky;
+                        left: 0;
                         background-color: #f8f9fa !important;
                         z-index: 5;
+                    }
+                    .sticky-th-2, .sticky-td-2 {
+                        position: sticky;
+                        left: 80px;
+                        background-color: #f8f9fa !important;
+                        z-index: 5;
+                        border-right: 2px solid #dee2e6;
                         box-shadow: 2px 0 5px rgba(0,0,0,0.05);
                     }
-                    .excel-table th:nth-child(1), .excel-table td:nth-child(1) {
-                        left: 0;
+                    /* Stacking order of headers to prevent Row 2 cells from overlapping Row 1 sticky columns */
+                    .excel-table thead tr:nth-child(1) th {
+                        z-index: 12;
                     }
-                    .excel-table th:nth-child(2), .excel-table td:nth-child(2) {
-                        left: 80px;
-                        border-right: 2px solid #dee2e6;
+                    .excel-table thead tr:nth-child(2) th {
+                        z-index: 10;
                     }
-                    .excel-table th:nth-child(1) {
+                    .excel-table thead tr:nth-child(1) th.sticky-th-1,
+                    .excel-table thead tr:nth-child(1) th.sticky-th-2 {
                         z-index: 15;
                         background-color: #f1f3f5 !important;
                     }
-                    .excel-table th:nth-child(2) {
-                        z-index: 15;
-                        background-color: #f1f3f5 !important;
-                    }
-                    .excel-table tr:hover td:nth-child(-n+2) {
+                    .excel-table tr:hover td.sticky-td-1,
+                    .excel-table tr:hover td.sticky-td-2 {
                         background-color: #f1f3f5 !important;
                     }
 
@@ -700,8 +956,37 @@ const PayrollRunRecordsPage = () => {
                         <div className="excel-container">
                             <table className="excel-table table-hover">
                                 <thead>
+                                    {/* Row 1: Merged Category Headers */}
                                     <tr>
-                                        {columns.map(col => (
+                                        {categoryHeaders.map((grp, idx) => {
+                                            const isSticky = grp.rowSpan === 2;
+                                            const stickyClass = isSticky 
+                                                ? (idx === 0 ? 'sticky-th-1' : 'sticky-th-2') 
+                                                : '';
+                                            return (
+                                                <th 
+                                                    key={`cat-${idx}`}
+                                                    colSpan={grp.colSpan}
+                                                    rowSpan={grp.rowSpan}
+                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold`}
+                                                    style={{ 
+                                                        borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
+                                                        borderRight: '1px solid #dee2e6',
+                                                        fontSize: '11px',
+                                                        textTransform: 'uppercase',
+                                                        letterSpacing: '0.05em',
+                                                        padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
+                                                        verticalAlign: 'middle'
+                                                    }}
+                                                >
+                                                    {grp.label}
+                                                </th>
+                                            );
+                                        })}
+                                    </tr>
+                                    {/* Row 2: Sub-column Header Names */}
+                                    <tr>
+                                        {columns.slice(2).map(col => (
                                             <th 
                                                 key={col.key} 
                                                 className={`hdr-${col.category}`}
@@ -720,13 +1005,17 @@ const PayrollRunRecordsPage = () => {
                                             const hasRowWarning = rowError !== null;
 
                                             return (
-                                                <tr key={r.id} title={rowError || ''}>
-                                                    {columns.map(col => {
+                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''}>
+                                                    {columns.map((col, colIdx) => {
+                                                        const stickyTdClass = colIdx === 0 
+                                                            ? 'sticky-td-1' 
+                                                            : (colIdx === 1 ? 'sticky-td-2' : '');
+                                                        
                                                         if (col.isStatic) {
                                                             return (
                                                                 <td 
                                                                     key={col.key}
-                                                                    className={col.alignClass}
+                                                                    className={`${col.alignClass || ''} ${stickyTdClass}`}
                                                                     style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                                                 >
                                                                     {col.renderCell 
@@ -738,6 +1027,7 @@ const PayrollRunRecordsPage = () => {
                                                         }
 
                                                         // Editable cell bounds validation
+                                                        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
                                                         const isInvalid = isInputInvalid(r, col.field);
                                                         const isFieldInvalid = col.isDayField && isInvalid;
                                                         
@@ -750,12 +1040,19 @@ const PayrollRunRecordsPage = () => {
                                                             : (value || '');
                                                         
                                                         const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
+                                                        
+                                                        const cellTitle = col.isDayField 
+                                                            ? (isInvalid 
+                                                                ? `Invalid: Input cannot exceed total days (${totalDays})`
+                                                                : getDaysStatusTooltip(r))
+                                                            : '';
 
                                                         return (
                                                             <td 
                                                                 key={col.key}
-                                                                className={col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
+                                                                className={`${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'} ${stickyTdClass}`}
                                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                title={cellTitle}
                                                             >
                                                                 <input
                                                                     type={col.inputType}
@@ -763,6 +1060,7 @@ const PayrollRunRecordsPage = () => {
                                                                     value={formattedVal}
                                                                     disabled={isReadOnly}
                                                                     onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                    title={cellTitle}
                                                                 />
                                                             </td>
                                                         );
