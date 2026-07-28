@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { Form, Card, CardBody, Table, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -45,6 +45,10 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [history, setHistory] = useState([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const [showChangesPanel, setShowChangesPanel] = useState(false);
+    const activeCellRef = useRef(null);
 
     const loadData = useCallback(async () => {
         if (!requestId) return;
@@ -55,7 +59,10 @@ const PayrollRunRecordsPage = () => {
                 payrollRunApi.getDetail(requestId)
             ]);
             setRecords(recordsData || []);
-            setExcelData(JSON.parse(JSON.stringify(recordsData || [])));
+            const copiedData = JSON.parse(JSON.stringify(recordsData || []));
+            setExcelData(copiedData);
+            setHistory([{ data: copiedData, edited: new Set() }]);
+            setHistoryIndex(0);
             setRunDetails(detailsData);
             
             // Fetch company payroll settings
@@ -67,6 +74,7 @@ const PayrollRunRecordsPage = () => {
             }
             
             setEditedRecords(new Set());
+            activeCellRef.current = null;
         } catch (err) {
             showToast(err.message || 'Failed to load payroll records.', 'danger');
         } finally {
@@ -384,87 +392,204 @@ const PayrollRunRecordsPage = () => {
             }
         }
 
-        setEditedRecords((prev) => {
-            const next = new Set(prev);
-            next.add(recordId);
-            return next;
+        const nextEdited = new Set(editedRecords);
+        nextEdited.add(recordId);
+        setEditedRecords(nextEdited);
+
+        const updatedData = excelData.map((r) => {
+            if (r.id !== recordId) return r;
+            
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: value === '' ? '' : (parseFloat(value) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = value;
+                } else {
+                    updated[field] = value === '' ? '' : (parseFloat(value) || 0);
+                }
+            }
+
+            // Calculate dynamically computed values
+            const base = parseFloat(updated.base_salary) || 0;
+            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+            
+            const isFixed30 = companySettings?.use_fixed_30_days ?? false;
+            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+
+            // 1. Absent Deductions
+            const absentDays = parseFloat(updated.days_absent) || 0;
+            const absentDeduction = Math.round(dailySalary * absentDays);
+            
+            // 2. Late Penalty Deductions
+            const daysLate = parseFloat(updated.days_late) || 0;
+            const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
+            const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
+            const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
+            const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
+            
+            let lateDeduction = 0;
+            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+                const penaltyDays = Math.floor(daysLate / lateThreshold);
+                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+            }
+
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+
+            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            
+            const gross = base + totalAllowances + totalOvertime + totalBonuses;
+            updated.gross_salary = gross.toFixed(2);
+
+            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
+            updated.total_deductions = totalDeductions.toFixed(2);
+            updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.total_income = gross - attDeductions;
+
+            return updated;
         });
 
-        setExcelData((prev) => 
-            prev.map((r) => {
-                if (r.id !== recordId) return r;
-                
-                const updated = { ...r };
-                if (subkey) {
-                    updated[field] = {
-                        ...(updated[field] || {}),
-                        [subkey]: value === '' ? '' : (parseFloat(value) || 0)
-                    };
-                } else {
-                    if (field === 'remarks') {
-                        updated[field] = value;
-                    } else {
-                        updated[field] = value === '' ? '' : (parseFloat(value) || 0);
-                    }
-                }
+        setExcelData(updatedData);
 
-                // Calculate dynamically computed values
-                const base = parseFloat(updated.base_salary) || 0;
-                const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
-                
-                // Attendance balance validation and dynamic deductions
-                const isFixed30 = companySettings?.use_fixed_30_days ?? false;
-                const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+        // Update history
+        const isSameCell = activeCellRef.current && 
+                           activeCellRef.current.recordId === recordId && 
+                           activeCellRef.current.field === field && 
+                           activeCellRef.current.subkey === subkey;
 
-                // 1. Absent Deductions
-                const absentDays = parseFloat(updated.days_absent) || 0;
-                const absentDeduction = Math.round(dailySalary * absentDays);
-                
-                // 2. Late Penalty Deductions
-                const daysLate = parseFloat(updated.days_late) || 0;
-                const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
-                const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
-                const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
-                const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
-                
-                let lateDeduction = 0;
-                if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
-                    const penaltyDays = Math.floor(daysLate / lateThreshold);
-                    lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
-                }
-
-                // Update dynamic attendance deductions in the record
-                updated.attendance_deductions = {
-                    ...(updated.attendance_deductions || {}),
-                    'Absent Deduction': absentDeduction,
-                    'Late Deduction': lateDeduction
+        setHistory((prevHistory) => {
+            const truncated = prevHistory.slice(0, historyIndex + 1);
+            if (isSameCell && truncated.length > 1) {
+                const updatedStack = [...truncated];
+                updatedStack[updatedStack.length - 1] = {
+                    data: updatedData,
+                    edited: nextEdited
                 };
+                return updatedStack;
+            } else {
+                activeCellRef.current = { recordId, field, subkey };
+                setHistoryIndex(truncated.length);
+                return [...truncated, {
+                    data: updatedData,
+                    edited: nextEdited
+                }];
+            }
+        });
+    };
 
-                // Recalculate totals dynamically
-                const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+    const handleUndo = useCallback(() => {
+        if (historyIndex > 0) {
+            const prevIndex = historyIndex - 1;
+            setHistoryIndex(prevIndex);
+            setExcelData(JSON.parse(JSON.stringify(history[prevIndex].data)));
+            setEditedRecords(new Set(history[prevIndex].edited));
+            activeCellRef.current = null;
+        }
+    }, [history, historyIndex]);
+
+    const handleRedo = useCallback(() => {
+        if (historyIndex < history.length - 1) {
+            const nextIndex = historyIndex + 1;
+            setHistoryIndex(nextIndex);
+            setExcelData(JSON.parse(JSON.stringify(history[nextIndex].data)));
+            setEditedRecords(new Set(history[nextIndex].edited));
+            activeCellRef.current = null;
+        }
+    }, [history, historyIndex]);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
+                if (e.key?.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    handleUndo();
+                } else if (e.key?.toLowerCase() === 'y') {
+                    e.preventDefault();
+                    handleRedo();
+                }
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [handleUndo, handleRedo]);
+
+    const pendingChanges = useMemo(() => {
+        const changes = [];
+        if (!records || !excelData || records.length === 0 || excelData.length === 0) return changes;
+        
+        excelData.forEach(current => {
+            const original = records.find(r => r.id === current.id);
+            if (!original) return;
+            
+            const checkDiff = (field, displayName, subkey = null) => {
+                const originalVal = subkey ? original[field]?.[subkey] : original[field];
+                const currentVal = subkey ? current[field]?.[subkey] : current[field];
                 
-                const gross = base + totalAllowances + totalOvertime + totalBonuses;
-                updated.gross_salary = gross.toFixed(2);
+                const oNum = parseFloat(originalVal) || 0;
+                const cNum = parseFloat(currentVal) || 0;
+                
+                if (oNum !== cNum) {
+                    changes.push({
+                        recordId: current.id,
+                        employeeName: current.employee_name,
+                        employeeIdDisplay: current.employee_id_display,
+                        field,
+                        subkey,
+                        fieldName: displayName,
+                        oldVal: oNum,
+                        newVal: cNum
+                    });
+                }
+            };
+            
+            checkDiff('days_present', 'Present');
+            checkDiff('days_absent', 'Absent');
+            checkDiff('days_late', 'Late');
+            checkDiff('days_half_day', 'Half Day');
+            checkDiff('days_on_leave', 'On Leave');
+            checkDiff('weekly_holidays', 'Weekly Holidays');
+            checkDiff('special_holidays', 'Special Holidays');
 
-                const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const originalRemarks = original.remarks || '';
+            const currentRemarks = current.remarks || '';
+            if (originalRemarks !== currentRemarks) {
+                changes.push({
+                    recordId: current.id,
+                    employeeName: current.employee_name,
+                    employeeIdDisplay: current.employee_id_display,
+                    field: 'remarks',
+                    subkey: null,
+                    fieldName: 'Remarks',
+                    oldVal: originalRemarks,
+                    newVal: currentRemarks
+                });
+            }
+        });
+        return changes;
+    }, [records, excelData]);
 
-                const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
-                updated.total_deductions = totalDeductions.toFixed(2);
-                updated.net_salary = (gross - totalDeductions).toFixed(2);
-
-                // Recalculate dynamic total_income: Gross - absent/late deductions (attendance deductions)
-                updated.total_income = gross - attDeductions;
-
-                return updated;
-            })
-        );
+    const handleRevertCell = (recordId, field, subkey = null) => {
+        const originalRecord = records.find(r => r.id === recordId);
+        if (!originalRecord) return;
+        
+        const originalVal = subkey ? originalRecord[field]?.[subkey] : originalRecord[field];
+        handleCellChange(recordId, field, originalVal === undefined || originalVal === null ? '' : originalVal, subkey);
     };
 
     const handleSaveChanges = async () => {
@@ -829,6 +954,21 @@ const PayrollRunRecordsPage = () => {
                             width: 260px !important;
                         }
                     }
+                    .custom-scrollable-container::-webkit-scrollbar {
+                        width: 6px;
+                        height: 6px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-track {
+                        background: rgba(0, 0, 0, 0.02);
+                        border-radius: 4px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-thumb {
+                        background: #cbd5e1;
+                        border-radius: 4px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
+                        background: #94a3b8;
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -843,6 +983,28 @@ const PayrollRunRecordsPage = () => {
                     </div>
                     
                     <div className="d-flex align-items-center gap-2 responsive-actions-container">
+                        {!isReadOnly && (
+                            <div className="d-flex align-items-center gap-1 me-1">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                    onClick={handleUndo}
+                                    disabled={historyIndex <= 0}
+                                    title="Undo (Ctrl+Z)"
+                                >
+                                    <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                    onClick={handleRedo}
+                                    disabled={historyIndex >= history.length - 1}
+                                    title="Redo (Ctrl+Y)"
+                                >
+                                    <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
+                                </button>
+                            </div>
+                        )}
                         <TableSearch
                             placeholder="Search employee, ID..."
                             value={searchQuery}
@@ -876,6 +1038,72 @@ const PayrollRunRecordsPage = () => {
                         )}
                     </div>
                 </div>
+
+                {pendingChanges.length > 0 && (
+                    <Card className="border border-warning bg-warning bg-opacity-10 mb-3 animate__animated animate__fadeIn">
+                        <CardBody className="py-2.5 px-3">
+                            <div className="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div className="d-flex align-items-center gap-2">
+                                    <IconifyIcon icon="solar:info-circle-broken" className="text-warning-emphasis fs-18" />
+                                    <span className="fs-13 text-warning-emphasis fw-medium">
+                                        You have <strong>{pendingChanges.length}</strong> pending change{pendingChanges.length === 1 ? '' : 's'} across the spreadsheet.
+                                    </span>
+                                </div>
+                                <div className="d-flex align-items-center gap-3">
+                                    <button 
+                                        type="button" 
+                                        className="btn btn-link p-0 fs-12 text-warning-emphasis fw-bold text-decoration-underline"
+                                        onClick={() => setShowChangesPanel(!showChangesPanel)}
+                                    >
+                                        {showChangesPanel ? 'Hide Details' : 'Review Changes'}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {showChangesPanel && (
+                                <div className="mt-2.5 pt-2 border-top border-warning border-opacity-25">
+                                    <div className="changes-scroll-area custom-scrollable-container" style={{ maxHeight: '180px', overflowY: 'auto' }}>
+                                        <table className="table table-sm table-borderless mb-0 fs-12 text-dark">
+                                            <thead>
+                                                <tr className="text-muted fw-semibold border-bottom" style={{ fontSize: '11px' }}>
+                                                    <th>Employee</th>
+                                                    <th>Field</th>
+                                                    <th>Original</th>
+                                                    <th>Current</th>
+                                                    <th className="text-end">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {pendingChanges.map((chg, i) => (
+                                                    <tr key={i} className="align-middle border-bottom border-light">
+                                                        <td>
+                                                            <strong className="font-monospace">{chg.employeeIdDisplay}</strong> - {chg.employeeName}
+                                                        </td>
+                                                        <td>
+                                                            <span className="badge bg-secondary-subtle text-secondary px-2 py-0.5">{chg.fieldName}</span>
+                                                        </td>
+                                                        <td className="text-muted font-monospace">{chg.oldVal}</td>
+                                                        <td className="fw-semibold font-monospace text-primary">{chg.newVal}</td>
+                                                        <td className="text-end">
+                                                            <button 
+                                                                type="button"
+                                                                className="btn btn-link p-0 text-danger fs-11 fw-bold text-decoration-none"
+                                                                onClick={() => handleRevertCell(chg.recordId, chg.field, chg.subkey)}
+                                                            >
+                                                                <IconifyIcon icon="solar:undo-left-round-broken" className="me-1 fs-12" />
+                                                                Reset
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+                        </CardBody>
+                    </Card>
+                )}
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
                     <CardBody className="p-0">
@@ -985,6 +1213,9 @@ const PayrollRunRecordsPage = () => {
                                                                     className={inputClass}
                                                                     value={formattedVal}
                                                                     disabled={isReadOnly}
+                                                                    onBlur={() => {
+                                                                        activeCellRef.current = null;
+                                                                    }}
                                                                     onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
                                                                     title={cellTitle}
                                                                 />
