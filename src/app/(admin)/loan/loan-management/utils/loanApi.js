@@ -51,12 +51,13 @@ export const loanApi = {
         return handleApiError(response);
     },
 
-    get: async ({ companyId, status, employeeId, loan_type_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
+    get: async ({ companyId, status, employeeId, loan_type_id, pay_period_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
         const queryParams = new URLSearchParams();
         if (companyId) queryParams.append('company_id', companyId);
         if (status) queryParams.append('status', status);
         if (employeeId) queryParams.append('employee_id', employeeId);
         if (loan_type_id) queryParams.append('loan_type_id', loan_type_id);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
         const resolvedStartDate = start_date || startDate;
         const resolvedEndDate = end_date || endDate;
         if (resolvedStartDate) queryParams.append('start_date', resolvedStartDate);
@@ -120,6 +121,28 @@ export const loanApi = {
             ? `${API_BASE_URL}/api/service_payroll/loan/${id}/history/`
             : `${API_BASE_URL}/api/service_payroll/loan/model-history/`;
         const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    getCompanyStatistics: async ({ companyId, pay_period_id, start_date, end_date } = {}) => {
+        const queryParams = new URLSearchParams();
+        if (companyId) queryParams.append('company_id', companyId);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        if (start_date) queryParams.append('start_date', start_date);
+        if (end_date) queryParams.append('end_date', end_date);
+
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/company-statistics/?${queryParams.toString()}`,
+            { headers: getHeaders() }
+        );
+        return handleApiError(response);
+    },
+
+    getEmployeeStatistics: async (employeeId) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/employee-statistics/?employee_id=${employeeId}`,
+            { headers: getHeaders() }
+        );
         return handleApiError(response);
     },
 };
