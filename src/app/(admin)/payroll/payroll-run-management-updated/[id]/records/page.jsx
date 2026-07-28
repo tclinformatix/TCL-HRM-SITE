@@ -732,9 +732,14 @@ const PayrollRunRecordsPage = () => {
         e.preventDefault();
         e.stopPropagation();
 
+        console.log('[DEBUG DRAG] MouseDown on fill handle:', { recordId, field, subkey, currentValue });
+
         const currentFiltered = filteredRecordsRef.current;
         const sourceIndex = currentFiltered.findIndex(r => String(r.id) === String(recordId));
-        if (sourceIndex === -1) return;
+        if (sourceIndex === -1) {
+            console.error('[DEBUG DRAG] sourceIndex is -1. Search failed for recordId:', recordId);
+            return;
+        }
 
         const startCell = {
             recordId,
@@ -764,12 +769,16 @@ const PayrollRunRecordsPage = () => {
         // Coordinate-based mousemove tracking to bypass Pointer Capture
         const handleMouseMove = (moveEvent) => {
             const element = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
-            if (!element) return;
+            if (!element) {
+                console.log('[DEBUG DRAG] No element at coordinates:', moveEvent.clientX, moveEvent.clientY);
+                return;
+            }
 
             const cell = element.closest('td[data-record-id]');
             if (cell) {
                 const targetRecordId = cell.getAttribute('data-record-id');
                 const targetIndex = currentFiltered.findIndex(r => String(r.id) === String(targetRecordId));
+                console.log('[DEBUG DRAG] MouseMove over cell:', { targetRecordId, targetIndex });
                 if (targetIndex !== -1) {
                     const hoverInfo = {
                         recordId: targetRecordId,
@@ -778,10 +787,13 @@ const PayrollRunRecordsPage = () => {
                     dragHoveredCellRef.current = hoverInfo;
                     setDragHoveredCell(hoverInfo);
                 }
+            } else {
+                console.log('[DEBUG DRAG] Element under pointer has no closest cell td:', element);
             }
         };
 
         const handleMouseUp = () => {
+            console.log('[DEBUG DRAG] MouseUp triggered');
             document.removeEventListener('mousemove', handleMouseMove);
             document.removeEventListener('mouseup', handleMouseUp);
             document.removeEventListener('selectstart', preventDefaultSelection);
@@ -791,6 +803,8 @@ const PayrollRunRecordsPage = () => {
             const start = dragStartCellRef.current;
             const hovered = dragHoveredCellRef.current;
             
+            console.log('[DEBUG DRAG] Applying fill from start to hovered:', { start, hovered });
+
             if (start && hovered) {
                 applyDragFill(start, hovered);
             }
@@ -816,14 +830,14 @@ const PayrollRunRecordsPage = () => {
         const startIndex = Math.min(start.index, hovered.index);
         const endIndex = Math.max(start.index, hovered.index);
 
-        const targetIds = new Set(currentFiltered.slice(startIndex, endIndex + 1).map(r => r.id));
+        const targetIds = new Set(currentFiltered.slice(startIndex, endIndex + 1).map(r => String(r.id)));
         if (targetIds.size === 0) return;
 
         const nextEdited = new Set(currentEdited);
         const { field, subkey, value: valueToCopy } = start;
 
         const updatedData = currentExcelData.map((r) => {
-            if (!targetIds.has(r.id)) return r;
+            if (!targetIds.has(String(r.id))) return r;
 
             nextEdited.add(r.id);
 
@@ -910,10 +924,14 @@ const PayrollRunRecordsPage = () => {
 
     const isCellInDragRange = (recordId, field, subkey = null) => {
         if (!dragStartCell || !dragHoveredCell) return null;
-        if (dragStartCell.field !== field || dragStartCell.subkey !== subkey) return null;
+        
+        const startSubkey = dragStartCell.subkey || null;
+        const targetSubkey = subkey || null;
+        if (dragStartCell.field !== field || startSubkey !== targetSubkey) return null;
 
-        const currentFiltered = filteredRecordsRef.current;
-        const currentRecordIndex = currentFiltered.findIndex(r => String(r.id) === String(recordId));
+
+
+        const currentRecordIndex = filteredRecords.findIndex(r => String(r.id) === String(recordId));
         if (currentRecordIndex === -1) return null;
 
         const startIdx = Math.min(dragStartCell.index, dragHoveredCell.index);
@@ -1366,16 +1384,31 @@ const PayrollRunRecordsPage = () => {
                         display: block !important;
                     }
                     .excel-table td.drag-fill-target {
-                        background-color: rgba(26, 115, 232, 0.08) !important;
-                        border-left: 2px dashed #1a73e8 !important;
-                        border-right: 2px dashed #1a73e8 !important;
+                        background-color: rgba(26, 115, 232, 0.04) !important;
+                        border-left: 2px solid #1a73e8 !important;
+                        border-right: 2px solid #1a73e8 !important;
                         z-index: 8 !important;
                     }
                     .excel-table td.drag-fill-target-top {
-                        border-top: 2px dashed #1a73e8 !important;
+                        border-top: 2px solid #1a73e8 !important;
                     }
                     .excel-table td.drag-fill-target-bottom {
-                        border-bottom: 2px dashed #1a73e8 !important;
+                        border-bottom: 2px solid #1a73e8 !important;
+                    }
+                    /* Prevent child input borders from covering the parent's solid drag outline */
+                    .excel-table td.drag-fill-target input {
+                        border-left-color: transparent !important;
+                        border-right-color: transparent !important;
+                        background-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target-top input {
+                        border-top-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target-bottom input {
+                        border-bottom-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target input:focus {
+                        box-shadow: none !important;
                     }
                     .drag-fill-tooltip {
                         position: absolute;
@@ -1614,8 +1647,8 @@ const PayrollRunRecordsPage = () => {
                                                                 : getDaysStatusTooltip(r))
                                                             : '';
 
-                                                        const isSelected = selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey;
                                                         const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
+                                                        const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
                                                         const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
                                                         
                                                         const cellClass = `
@@ -1676,7 +1709,7 @@ const PayrollRunRecordsPage = () => {
                                                                         {formattedVal}
                                                                     </div>
                                                                 )}
-                                                                {!isReadOnly && isSelected && !isEditing && (
+                                                                {!isReadOnly && isSelected && (
                                                                     <div 
                                                                         className="fill-handle" 
                                                                         onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
