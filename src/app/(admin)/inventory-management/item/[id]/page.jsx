@@ -26,6 +26,7 @@ import ItemBatchesTab from '../components/ItemBatchesTab'
 import CardTabs from '@/components/ui/CardTabs'
 import ItemStockPanel from './components/ItemStockPanel'
 import { EMPTY_PAGINATION } from '@/utils/pagination'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const ItemDetailsPage = () => {
   const params = useParams()
@@ -603,11 +604,9 @@ const ItemDetailsPage = () => {
         title={
           <div className="d-flex align-items-center gap-2">
             <span>{details?.name}</span>
-            <Badge bg={details?.is_active ? 'success' : 'danger'} className="fw-semibold">
-              {details?.is_active ? 'Active' : 'Inactive'}
-            </Badge>
           </div>
         }
+        customStatus={details?.is_active ? 'Active' : 'Inactive'}
         subTitle={details?.sku ? `SKU: ${details.sku}` : ''}
         onBack={handleBack}
         isEditing={isEditing}
@@ -1058,9 +1057,7 @@ const ItemDetailsPage = () => {
           fontMonospace
         />
         <DetailsField label="Status" xl={3} lg={4} sm={6}>
-          <Badge bg={details?.is_active ? 'success' : 'danger'} className="fw-semibold">
-            {details?.is_active ? 'Active' : 'Inactive'}
-          </Badge>
+          <StatusBadge value={details?.is_active ? 'Active' : 'Inactive'} />
         </DetailsField>
         <DetailsField label="Type Flags" xl={12}>
           <div className="d-flex flex-wrap gap-2">
