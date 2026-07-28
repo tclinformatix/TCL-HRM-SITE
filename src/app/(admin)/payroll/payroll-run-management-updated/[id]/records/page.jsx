@@ -15,6 +15,7 @@ import BackButton from '@/components/ui/BackButton';
 import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import * as XLSX from 'xlsx';
@@ -809,6 +810,25 @@ const PayrollRunRecordsPage = () => {
                         color: #c5221f !important;
                         border-radius: 0 !important;
                     }
+                    @media (max-width: 767.98px) {
+                        .responsive-actions-container {
+                            width: 100% !important;
+                            flex-direction: column !important;
+                            align-items: stretch !important;
+                        }
+                        .responsive-action-btn {
+                            width: 100% !important;
+                        }
+                        .responsive-search {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                        }
+                    }
+                    @media (min-width: 768px) {
+                        .responsive-search {
+                            width: 260px !important;
+                        }
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -822,15 +842,13 @@ const PayrollRunRecordsPage = () => {
                         </div>
                     </div>
                     
-                    <div className="d-flex align-items-center gap-2">
-                        <Form.Control
-                            type="text"
-                            size="sm"
+                    <div className="d-flex align-items-center gap-2 responsive-actions-container">
+                        <TableSearch
                             placeholder="Search employee, ID..."
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            style={{ width: '260px' }}
+                            onChange={(val) => setSearchQuery(val)}
                             disabled={isCalculating}
+                            className="responsive-search"
                         />
                         {editedRecords.size > 0 && !isReadOnly && (
                             <AppButton
@@ -839,6 +857,7 @@ const PayrollRunRecordsPage = () => {
                                 onClick={handleSaveChanges}
                                 icon="solar:diskette-broken"
                                 loading={saving}
+                                className="responsive-action-btn"
                             >
                                 Save Changes ({editedRecords.size})
                             </AppButton>
@@ -850,6 +869,7 @@ const PayrollRunRecordsPage = () => {
                                 onClick={handleExportExcel}
                                 icon="solar:file-check-broken"
                                 disabled={isCalculating}
+                                className="responsive-action-btn"
                             >
                                 Export to Excel
                             </AppButton>
