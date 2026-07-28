@@ -540,6 +540,7 @@ const PayrollRunRecordsPage = () => {
                 }
                 
                 const categoryLabels = {
+                    frozen_info: 'Employee Details',
                     info: 'General Information',
                     attendance: 'Attendance',
                     leave: 'Leave',
@@ -555,7 +556,7 @@ const PayrollRunRecordsPage = () => {
                     rowSpan: 1,
                     label: categoryLabels[col.category] || col.category,
                     isSticky: col.isSticky,
-                    stickyClass: ''
+                    stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
                 });
                 
                 i = j;
@@ -1362,6 +1363,8 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f8f9fa !important;
                         z-index: 10 !important;
                         border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
                     }
                     .sticky-td-2 {
                         position: sticky !important;
@@ -1371,26 +1374,66 @@ const PayrollRunRecordsPage = () => {
                         max-width: 100px !important;
                         background-color: #f8f9fa !important;
                         z-index: 10 !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .sticky-td-3 {
+                        position: sticky !important;
+                        left: 150px !important;
+                        width: 220px !important;
+                        min-width: 220px !important;
+                        max-width: 220px !important;
+                        background-color: #f8f9fa !important;
+                        z-index: 10 !important;
                         border-right: 2px solid #dee2e6 !important;
                         box-shadow: 2px 0 5px rgba(0,0,0,0.04);
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
                     }
                     /* Frozen Headers - Vertical Scrolling (Row 1 and Row 2) */
+                    .excel-table thead tr:nth-child(1) {
+                        height: 28px !important;
+                    }
+                    .excel-table thead tr:nth-child(1) th.row1-colspan-header {
+                        height: 28px !important;
+                        padding: 0 4px !important;
+                        line-height: 27px !important;
+                        vertical-align: middle !important;
+                        box-sizing: border-box !important;
+                    }
                     .excel-table thead tr:nth-child(1) th {
                         position: sticky !important;
                         top: 0 !important;
                         z-index: 100 !important;
-                        height: 29px !important;
-                        box-sizing: border-box;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
                     }
                     .excel-table thead tr:nth-child(2) th {
                         position: sticky !important;
-                        top: 29px !important;
+                        top: 28px !important;
                         z-index: 100 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    /* Sticky category group header in Row 1 (Employee Details) */
+                    .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
+                        position: sticky !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        z-index: 125 !important;
+                        background-color: #f8f9fa !important;
+                        width: 370px !important;
+                        min-width: 370px !important;
+                        max-width: 370px !important;
+                        border-right: 2px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
                     }
                     /* Intersection of Frozen Headers & Frozen Columns (Top-Left Corner) */
                     .excel-table thead tr:nth-child(2) th.sticky-th-1 {
                         position: sticky !important;
-                        top: 29px !important;
+                        top: 28px !important;
                         left: 0 !important;
                         z-index: 120 !important;
                         background-color: #f1f3f5 !important;
@@ -1398,20 +1441,38 @@ const PayrollRunRecordsPage = () => {
                         min-width: 50px !important;
                         max-width: 50px !important;
                         border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
                     }
                     .excel-table thead tr:nth-child(2) th.sticky-th-2 {
                         position: sticky !important;
-                        top: 29px !important;
+                        top: 28px !important;
                         left: 50px !important;
                         z-index: 120 !important;
                         background-color: #f1f3f5 !important;
                         width: 100px !important;
                         min-width: 100px !important;
                         max-width: 100px !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        position: sticky !important;
+                        top: 28px !important;
+                        left: 150px !important;
+                        z-index: 120 !important;
+                        background-color: #f1f3f5 !important;
+                        width: 220px !important;
+                        min-width: 220px !important;
+                        max-width: 220px !important;
                         border-right: 2px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
                     }
                     .excel-table tr:hover td.sticky-td-1,
-                    .excel-table tr:hover td.sticky-td-2 {
+                    .excel-table tr:hover td.sticky-td-2,
+                    .excel-table tr:hover td.sticky-td-3 {
                         background-color: #f1f3f5 !important;
                     }
 
@@ -1720,7 +1781,7 @@ const PayrollRunRecordsPage = () => {
                                                     key={`cat-${idx}`}
                                                     colSpan={grp.colSpan}
                                                     rowSpan={grp.rowSpan}
-                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold`}
+                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
                                                     style={{ 
                                                         borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
                                                         borderRight: '1px solid #dee2e6',
@@ -1741,7 +1802,7 @@ const PayrollRunRecordsPage = () => {
                                         {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
                                             const stickyClass = idx === 0 
                                                 ? 'sticky-th-1' 
-                                                : (idx === 1 ? 'sticky-th-2' : '');
+                                                : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
                                             return (
                                                 <th 
                                                     key={col.key} 
@@ -1766,7 +1827,7 @@ const PayrollRunRecordsPage = () => {
                                                     {columns.map((col, colIdx) => {
                                                         const stickyTdClass = colIdx === 0 
                                                             ? 'sticky-td-1' 
-                                                            : (colIdx === 1 ? 'sticky-td-2' : '');
+                                                            : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
                                                         
                                                         if (col.isStatic) {
                                                             return (

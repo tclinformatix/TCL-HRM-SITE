@@ -14,7 +14,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             {
                 key: 'serial',
                 header: 'S/N',
-                category: 'info',
+                category: 'frozen_info',
                 isStatic: true,
                 minWidth: 50,
                 isSticky: true,
@@ -26,7 +26,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             {
                 key: 'employee_id',
                 header: 'Employee ID',
-                category: 'info',
+                category: 'frozen_info',
                 isStatic: true,
                 minWidth: 100,
                 isSticky: true,
@@ -52,9 +52,11 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             {
                 key: 'employee_name',
                 header: 'Name',
-                category: 'info',
+                category: 'frozen_info',
                 isStatic: true,
-                minWidth: 150,
+                minWidth: 220,
+                isSticky: true,
+                leftOffset: 150,
                 alignClass: 'static-cell fw-semibold text-dark',
                 rowSpan: 1,
                 renderCell: (r) => r.employee_name
