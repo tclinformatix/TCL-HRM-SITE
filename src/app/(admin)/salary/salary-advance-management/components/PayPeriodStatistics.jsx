@@ -102,7 +102,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
             label: is_processed ? 'Amount Recovered' : 'Expected Deduction',
             align: 'end',
             render: (val) => (
-                <span className="fw-bold text-dark font-monospace fs-12.5">
+                <span className="fw-bold font-monospace fs-12.5">
                     {formatCurrency(val)}
                 </span>
             )
@@ -120,7 +120,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
     ];
 
     return (
-        <Card className="border shadow-none mb-4 bg-white" style={{ borderRadius: '8px' }}>
+        <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
             <CardHeader className="bg-light py-2.5 d-flex align-items-center justify-content-between border-bottom-0">
                 <div className="d-flex align-items-center gap-2">
                     <div className="bg-success bg-opacity-10 text-success rounded-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
@@ -128,7 +128,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
                     </div>
                     <div>
                         <div className="d-flex align-items-center gap-2 flex-wrap">
-                            <h6 className="mb-0 fw-bold text-dark fs-13">
+                            <h6 className="mb-0 fw-bold fs-13">
                                 Repayment Analytics for {pay_period?.name || 'Selected Period'}
                             </h6>
                             <StatusBadge value={is_processed ? 'processed' : 'unprocessed'} />
@@ -155,7 +155,7 @@ const PayPeriodStatistics = ({ statistics, loading }) => {
                     </div>
                 )}
 
-                <div className="border rounded bg-white overflow-hidden">
+                <div className="border rounded overflow-hidden">
                     <TableView
                         data={filteredEntries}
                         columns={tableColumns}
