@@ -147,7 +147,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_present',
                 inputType: 'number',
-                inputClass: 'excel-input-center text-success',
+                inputClass: 'excel-input-center text-dark',
                 isDayField: true,
                 minWidth: 80,
                 rowSpan: 1
@@ -171,7 +171,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_late',
                 inputType: 'number',
-                inputClass: 'excel-input-center text-warning',
+                inputClass: 'excel-input-center text-dark',
                 isDayField: true,
                 minWidth: 80,
                 rowSpan: 1
@@ -183,7 +183,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 isStatic: false,
                 field: 'days_absent',
                 inputType: 'number',
-                inputClass: 'excel-input-center text-danger',
+                inputClass: 'excel-input-center text-dark',
                 isDayField: true,
                 minWidth: 80,
                 rowSpan: 1
@@ -218,7 +218,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     header: k,
                     category: 'leave',
                     isStatic: true,
-                    alignClass: 'excel-center-cell static-cell text-info',
+                    alignClass: 'excel-center-cell static-cell text-muted',
                     minWidth: 90,
                     rowSpan: 1,
                     renderCell: (r) => r.leave?.[k] ?? 0
@@ -232,7 +232,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             header: 'Total Leave',
             category: 'leave',
             isStatic: true,
-            alignClass: 'excel-center-cell fw-bold text-info static-cell',
+            alignClass: 'excel-center-cell fw-bold text-dark static-cell',
             minWidth: 100,
             rowSpan: 1,
             renderCell: (r) => Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0)
@@ -310,7 +310,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             header: 'Total Benefits',
             category: 'allowance',
             isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-bold text-success static-cell',
+            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
             minWidth: 120,
             rowSpan: 1,
             renderCell: (r) => {
@@ -344,7 +344,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 field: 'attendance_deductions',
                 subkey: k,
                 inputType: 'number',
-                inputClass: 'excel-input-num text-danger',
+                inputClass: 'excel-input-num text-dark',
                 minWidth: 120,
                 rowSpan: 1
             });
@@ -357,7 +357,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             category: 'total_income',
             isStatic: true,
             minWidth: 120,
-            alignClass: 'excel-num-cell-calc fw-bold text-primary static-cell',
+            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
             rowSpan: 2,
             renderCell: (r) => formatCurrency(r.total_income)
         });
@@ -373,7 +373,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     field: 'regular_deductions',
                     subkey: k,
                     inputType: 'number',
-                    inputClass: 'excel-input-num text-danger',
+                    inputClass: 'excel-input-num text-dark',
                     minWidth: 110,
                     rowSpan: 1
                 });
@@ -390,7 +390,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 field: 'tax_deductions',
                 subkey: k,
                 inputType: 'number',
-                inputClass: 'excel-input-num text-danger',
+                inputClass: 'excel-input-num text-dark',
                 minWidth: 110,
                 rowSpan: 1
             });
@@ -406,7 +406,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 field: 'loan_deductions',
                 subkey: k,
                 inputType: 'number',
-                inputClass: 'excel-input-num text-danger',
+                inputClass: 'excel-input-num text-dark',
                 minWidth: 110,
                 rowSpan: 1
             });
@@ -422,7 +422,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 field: 'advance_deductions',
                 subkey: k,
                 inputType: 'number',
-                inputClass: 'excel-input-num text-danger',
+                inputClass: 'excel-input-num text-dark',
                 minWidth: 110,
                 rowSpan: 1
             });
@@ -450,7 +450,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             header: 'Adjust',
             category: 'other_deductions',
             isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
+            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
             minWidth: 110,
             rowSpan: 1,
             renderCell: (r) => {
@@ -507,7 +507,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             header: 'Total Outstanding',
             category: 'outstanding_this_month',
             isStatic: true,
-            alignClass: 'excel-num-cell-calc fw-bold text-warning static-cell',
+            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
             minWidth: 120,
             rowSpan: 1,
             renderCell: (r) => {

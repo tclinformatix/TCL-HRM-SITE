@@ -1295,44 +1295,56 @@ const PayrollRunRecordsPage = () => {
                         z-index: 10;
                     }
                     /* Colorful headers */
-                    .excel-table th.hdr-info, .excel-table th.hdr-base_salary {
+                    .excel-table th {
+                        position: sticky;
+                        top: 0;
                         background-color: #f8f9fa !important;
-                        color: #495057;
-                        border-bottom: 2px solid #adb5bd !important;
+                        color: #343a40 !important;
+                        font-weight: 600;
+                        text-align: center;
+                        border-top: 1px solid #dee2e6 !important;
+                        border-bottom: 2px solid #dee2e6 !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        padding: 10px 12px;
+                        white-space: nowrap;
+                        z-index: 10;
+                    }
+                    /* Top section accent borders for logical category grouping */
+                    .excel-table th.hdr-frozen_info {
+                        border-top: 3px solid #6c757d !important;
+                    }
+                    .excel-table th.hdr-info {
+                        border-top: 3px solid #6c757d !important;
                     }
                     .excel-table th.hdr-attendance {
-                        background-color: #e8f0fe !important;
-                        color: #1a73e8 !important;
-                        border-bottom: 2px solid #1a73e8 !important;
+                        border-top: 3px solid #3b82f6 !important;
                     }
                     .excel-table th.hdr-leave {
-                        background-color: #e2f7f9 !important;
-                        color: #087f8c !important;
-                        border-bottom: 2px solid #087f8c !important;
+                        border-top: 3px solid #06b6d4 !important;
                     }
-                    .excel-table th.hdr-allowance, .excel-table th.hdr-gross_pay {
-                        background-color: #e6f4ea !important;
-                        color: #137333 !important;
-                        border-bottom: 2px solid #137333 !important;
+                    .excel-table th.hdr-allowance,
+                    .excel-table th.hdr-gross_pay,
+                    .excel-table th.hdr-base_salary {
+                        border-top: 3px solid #10b981 !important;
                     }
                     .excel-table th.hdr-attendance_deductions, 
                     .excel-table th.hdr-other_deductions, 
                     .excel-table th.hdr-total_deductions {
-                        background-color: #fce8e6 !important;
-                        color: #c5221f !important;
-                        border-bottom: 2px solid #c5221f !important;
+                        border-top: 3px solid #ef4444 !important;
                     }
-                    .excel-table th.hdr-total_income, 
-                    .excel-table th.hdr-net_wages, 
+                    .excel-table th.hdr-total_income {
+                        border-top: 3px solid #6366f1 !important;
+                    }
+                    .excel-table th.hdr-net_wages {
+                        border-top: 3px solid #8b5cf6 !important;
+                    }
                     .excel-table th.hdr-outstanding_this_month, 
                     .excel-table th.hdr-outstanding_items, 
                     .excel-table th.hdr-line_items, 
                     .excel-table th.hdr-disbursed, 
                     .excel-table th.hdr-remarks,
                     .excel-table th.hdr-summary {
-                        background-color: #fef7e0 !important;
-                        color: #b06000 !important;
-                        border-bottom: 2px solid #b06000 !important;
+                        border-top: 3px solid #f59e0b !important;
                     }
 
                     .excel-table td {
