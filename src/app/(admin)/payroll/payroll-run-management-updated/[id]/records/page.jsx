@@ -1353,37 +1353,62 @@ const PayrollRunRecordsPage = () => {
                         background-color: #f8f9fa !important;
                     }
                     /* Sticky first columns */
-                    .sticky-th-1, .sticky-td-1 {
-                        position: sticky;
-                        left: 0;
+                    .sticky-td-1 {
+                        position: sticky !important;
+                        left: 0 !important;
                         width: 50px !important;
                         min-width: 50px !important;
                         max-width: 50px !important;
                         background-color: #f8f9fa !important;
-                        z-index: 5;
+                        z-index: 10 !important;
+                        border-right: 1px solid #dee2e6 !important;
                     }
-                    .sticky-th-2, .sticky-td-2 {
-                        position: sticky;
+                    .sticky-td-2 {
+                        position: sticky !important;
                         left: 50px !important;
                         width: 100px !important;
                         min-width: 100px !important;
                         max-width: 100px !important;
                         background-color: #f8f9fa !important;
-                        z-index: 5;
-                        border-right: 2px solid #dee2e6;
-                        box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+                        z-index: 10 !important;
+                        border-right: 2px solid #dee2e6 !important;
+                        box-shadow: 2px 0 5px rgba(0,0,0,0.04);
                     }
-                    /* Stacking order of headers to prevent Row 2 cells from overlapping Row 1 sticky columns */
+                    /* Frozen Headers - Vertical Scrolling (Row 1 and Row 2) */
                     .excel-table thead tr:nth-child(1) th {
-                        z-index: 12;
+                        position: sticky !important;
+                        top: 0 !important;
+                        z-index: 100 !important;
+                        height: 29px !important;
+                        box-sizing: border-box;
                     }
                     .excel-table thead tr:nth-child(2) th {
-                        z-index: 10;
+                        position: sticky !important;
+                        top: 29px !important;
+                        z-index: 100 !important;
                     }
-                    .excel-table thead tr:nth-child(1) th.sticky-th-1,
-                    .excel-table thead tr:nth-child(1) th.sticky-th-2 {
-                        z-index: 15;
+                    /* Intersection of Frozen Headers & Frozen Columns (Top-Left Corner) */
+                    .excel-table thead tr:nth-child(2) th.sticky-th-1 {
+                        position: sticky !important;
+                        top: 29px !important;
+                        left: 0 !important;
+                        z-index: 120 !important;
                         background-color: #f1f3f5 !important;
+                        width: 50px !important;
+                        min-width: 50px !important;
+                        max-width: 50px !important;
+                        border-right: 1px solid #dee2e6 !important;
+                    }
+                    .excel-table thead tr:nth-child(2) th.sticky-th-2 {
+                        position: sticky !important;
+                        top: 29px !important;
+                        left: 50px !important;
+                        z-index: 120 !important;
+                        background-color: #f1f3f5 !important;
+                        width: 100px !important;
+                        min-width: 100px !important;
+                        max-width: 100px !important;
+                        border-right: 2px solid #dee2e6 !important;
                     }
                     .excel-table tr:hover td.sticky-td-1,
                     .excel-table tr:hover td.sticky-td-2 {
