@@ -43,7 +43,8 @@ const BackButton = React.forwardRef(({
 
     const currentPath = typeof window !== 'undefined' ? window.location.pathname : ''
     const previousUrl = typeof getPreviousUrl === 'function' ? getPreviousUrl() : null
-    const isLoop = previousUrl && previousUrl.split('?')[0] === currentPath
+    const previousPathname = previousUrl ? previousUrl.split('?')[0] : ''
+    const isLoop = previousPathname === currentPath || (previousPathname && previousPathname.startsWith(currentPath + '/'))
 
     try {
       if (isLoop) {

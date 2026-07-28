@@ -15,7 +15,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys) => {
                 header: 'Employee ID',
                 category: 'info',
                 isStatic: true,
-                minWidth: 90,
+                minWidth: 120,
                 isSticky: true,
                 leftOffset: 0,
                 alignClass: 'static-cell font-monospace fw-medium',
@@ -42,7 +42,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys) => {
                 isStatic: true,
                 minWidth: 160,
                 isSticky: true,
-                leftOffset: 90,
+                leftOffset: 120,
                 alignClass: 'static-cell fw-semibold text-dark',
                 renderCell: (r) => r.employee_name
             },

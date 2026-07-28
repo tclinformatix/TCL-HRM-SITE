@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { Form, Card, CardBody, Table } from 'react-bootstrap';
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
+import { Form, Card, CardBody, Table, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -15,182 +15,11 @@ import BackButton from '@/components/ui/BackButton';
 import AppModal from '@/components/ui/AppModal';
 import { useModal } from '@/hooks/useModalView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
-import { useBreakdownTableConfig } from '../../hooks/useBreakdownTableConfig';
-import TableView from '@/components/table/TableView';
+import { BreakdownModal } from '../../modals/BreakdownModal';
+import PendingChangesPanel from '../../components/PendingChangesPanel';
 import * as XLSX from 'xlsx';
-
-// Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
-const BreakdownDetailTable = ({ employees, isDeduction }) => {
-    const { columns } = useBreakdownTableConfig(isDeduction);
-    return (
-        <TableView
-            data={employees}
-            columns={columns}
-            showSerial={true}
-            striped={true}
-            bordered={true}
-        />
-    );
-};
-
-// Breakdown modal displaying total sums for allowances and deductions with collapsible employee details
-const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
-    const [expandedKey, setExpandedKey] = useState(null);
-
-    const summary = useMemo(() => {
-        const data = [];
-        
-        const addCategory = (title, keys, recordField) => {
-            keys.forEach(k => {
-                const employees = [];
-                let sum = 0;
-                records.forEach(r => {
-                    const val = parseFloat(r[recordField]?.[k]) || 0;
-                    if (val > 0) {
-                        sum += val;
-                        employees.push({
-                            id: r.employee_id_display || r.employee || '—',
-                            name: r.employee_name || '—',
-                            amount: val
-                        });
-                    }
-                });
-                if (sum > 0) {
-                    data.push({
-                        key: `${title}-${k}`,
-                        label: `${title}: ${k}`,
-                        category: title,
-                        name: k,
-                        total: sum,
-                        employees: employees.sort((a, b) => b.amount - a.amount)
-                    });
-                }
-            });
-        };
-
-        addCategory('Allowance', dynamicKeys.allowances, 'allowances');
-        addCategory('Overtime', dynamicKeys.overtime, 'overtime');
-        addCategory('Bonus', dynamicKeys.bonuses, 'bonuses');
-        addCategory('Att. Deduction', dynamicKeys.attendanceDeductions, 'attendance_deductions');
-        addCategory('Loan Deduction', dynamicKeys.loanDeductions, 'loan_deductions');
-        addCategory('Advance Deduction', dynamicKeys.advanceDeductions, 'advance_deductions');
-        addCategory('Tax Deduction', dynamicKeys.taxDeductions, 'tax_deductions');
-        addCategory('Outstanding Deduction', dynamicKeys.outstandingDeductions, 'outstanding_deductions_for_current_month');
-
-        return data;
-    }, [records, dynamicKeys]);
-
-    // Reset expanded state when modal visibility changes
-    useEffect(() => {
-        if (!show) {
-            setExpandedKey(null);
-        }
-    }, [show]);
-
-    return (
-        <AppModal
-            show={show}
-            onHide={onHide}
-            title="Payroll Component Breakdown"
-            showFooter={true}
-            showSubmit={false}
-            cancelLabel="Close"
-            size="lg"
-        >
-            <style dangerouslySetInnerHTML={{ __html: `
-                .breakdown-row {
-                    cursor: pointer;
-                    transition: background-color 0.2s ease;
-                }
-                .breakdown-row:hover {
-                    background-color: rgba(0, 0, 0, 0.015) !important;
-                }
-            `}} />
-            <div className="d-flex flex-column gap-3">
-                {summary.length > 0 ? (
-                    summary.map((item, idx) => {
-                        const isExpanded = expandedKey === item.key;
-                        const isDeduction = item.category.toLowerCase().includes('deduction');
-                        
-                        // Professional neutral colors: primary (blue) for credit components, secondary (slate) for deductions
-                        const badgeBg = isDeduction ? 'rgba(108, 117, 125, 0.08)' : 'rgba(13, 110, 253, 0.08)';
-                        const badgeText = isDeduction ? '#6c757d' : '#0d6efd';
-                        const badgeBorder = isDeduction ? 'rgba(108, 117, 125, 0.15)' : 'rgba(13, 110, 253, 0.15)';
-                        
-                        return (
-                            <div 
-                                key={item.key} 
-                                className="border rounded-3 bg-white"
-                                style={{ transition: 'all 0.2s ease', boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.03)' : 'none' }}
-                            >
-                                {/* Header Row */}
-                                <div 
-                                    className="d-flex align-items-center justify-content-between p-3 breakdown-row select-none"
-                                    onClick={() => setExpandedKey(isExpanded ? null : item.key)}
-                                    style={{ borderBottom: isExpanded ? '1px solid #f1f5f9' : 'none' }}
-                                >
-                                    <div className="d-flex align-items-center gap-3">
-                                        {/* Category Badge */}
-                                        <span 
-                                            className="badge px-2 py-1 fs-11 fw-semibold"
-                                            style={{ 
-                                                backgroundColor: badgeBg, 
-                                                color: badgeText, 
-                                                border: `1px solid ${badgeBorder}`,
-                                                borderRadius: '4px' 
-                                            }}
-                                        >
-                                            {item.category}
-                                        </span>
-                                        {/* Component Name */}
-                                        <span className="fw-semibold text-dark fs-13">
-                                            {item.name}
-                                        </span>
-                                        {/* Employee Count Pill */}
-                                        <span className="text-muted fs-11">
-                                            ({item.employees.length} {item.employees.length === 1 ? 'employee' : 'employees'})
-                                        </span>
-                                    </div>
-                                    
-                                    <div className="d-flex align-items-center gap-3">
-                                        {/* Total Amount */}
-                                        <span className="fw-bold font-monospace fs-14 text-dark-emphasis">
-                                            {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
-                                        </span>
-                                        <IconifyIcon 
-                                            icon={isExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"} 
-                                            className="text-muted fs-16" 
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Expanded Child Section */}
-                                {isExpanded && (
-                                    <div className="bg-light bg-opacity-25 p-3">
-                                        <div className="text-muted fw-semibold mb-2 fs-10 select-none" style={{ letterSpacing: '0.05em' }}>
-                                            CONTRIBUTING EMPLOYEES
-                                        </div>
-                                        <div className="overflow-auto border rounded bg-white" style={{ maxHeight: '280px' }}>
-                                            <BreakdownDetailTable 
-                                                employees={item.employees}
-                                                isDeduction={isDeduction}
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })
-                ) : (
-                    <div className="text-center text-muted py-4 border rounded-3 bg-white">
-                        No component breakdown available.
-                    </div>
-                )}
-            </div>
-        </AppModal>
-    );
-};
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -208,6 +37,7 @@ const PayrollRunRecordsPage = () => {
 
     const breakdownModal = useModal();
     const discardModal = useModal();
+    const reviewChangesModal = useModal();
 
     const [records, setRecords] = useState([]);
     const [excelData, setExcelData] = useState([]);
@@ -217,6 +47,34 @@ const PayrollRunRecordsPage = () => {
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
+    const [history, setHistory] = useState([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const [showChangesPanel, setShowChangesPanel] = useState(false);
+    const activeCellRef = useRef(null);
+    const [selectedCell, setSelectedCell] = useState(null);
+    const [editingCell, setEditingCell] = useState(null);
+    const [dragStartCell, setDragStartCell] = useState(null);
+    const [dragHoveredCell, setDragHoveredCell] = useState(null);
+
+    const excelDataRef = useRef(excelData);
+    const editedRecordsRef = useRef(editedRecords);
+    const filteredRecordsRef = useRef([]);
+    const historyRef = useRef(history);
+    const historyIndexRef = useRef(historyIndex);
+    const recordsRef = useRef(records);
+    const companySettingsRef = useRef(companySettings);
+    const dragStartCellRef = useRef(null);
+    const dragHoveredCellRef = useRef(null);
+
+    useEffect(() => {
+        excelDataRef.current = excelData;
+        editedRecordsRef.current = editedRecords;
+        filteredRecordsRef.current = filteredRecords;
+        historyRef.current = history;
+        historyIndexRef.current = historyIndex;
+        recordsRef.current = records;
+        companySettingsRef.current = companySettings;
+    });
 
     const loadData = useCallback(async () => {
         if (!requestId) return;
@@ -227,7 +85,10 @@ const PayrollRunRecordsPage = () => {
                 payrollRunApi.getDetail(requestId)
             ]);
             setRecords(recordsData || []);
-            setExcelData(JSON.parse(JSON.stringify(recordsData || [])));
+            const copiedData = JSON.parse(JSON.stringify(recordsData || []));
+            setExcelData(copiedData);
+            setHistory([{ data: copiedData, edited: new Set() }]);
+            setHistoryIndex(0);
             setRunDetails(detailsData);
             
             // Fetch company payroll settings
@@ -239,6 +100,7 @@ const PayrollRunRecordsPage = () => {
             }
             
             setEditedRecords(new Set());
+            activeCellRef.current = null;
         } catch (err) {
             showToast(err.message || 'Failed to load payroll records.', 'danger');
         } finally {
@@ -249,6 +111,25 @@ const PayrollRunRecordsPage = () => {
     useEffect(() => {
         loadData();
     }, [loadData]);
+
+    useEffect(() => {
+        let intervalId;
+        if (runDetails?.status?.toUpperCase() === 'PROCESSING') {
+            intervalId = setInterval(() => {
+                payrollRunApi.getDetail(requestId)
+                    .then(detailsData => {
+                        setRunDetails(detailsData);
+                        if (detailsData?.status?.toUpperCase() !== 'PROCESSING') {
+                            loadData();
+                        }
+                    })
+                    .catch(err => console.error('Failed to poll payroll run details:', err));
+            }, 3000);
+        }
+        return () => {
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [runDetails?.status, requestId, loadData]);
 
     useEffect(() => {
         const handleBeforeUnload = (e) => {
@@ -274,7 +155,12 @@ const PayrollRunRecordsPage = () => {
         return Promise.resolve();
     };
 
+    const isCalculating = useMemo(() => {
+        return runDetails?.status?.toUpperCase() === 'PROCESSING';
+    }, [runDetails]);
+
     const isReadOnly = useMemo(() => {
+        if (isCalculating) return true;
         // Respect explicit can_update flag from details API if present
         if (runDetails && typeof runDetails.can_update === 'boolean') {
             return !runDetails.can_update || !can.update;
@@ -288,7 +174,7 @@ const PayrollRunRecordsPage = () => {
                runDetails?.status === 'Finalized' || 
                runDetails?.is_paid || 
                !can.update;
-    }, [runDetails, can.update]);
+    }, [runDetails, can.update, isCalculating]);
 
     const getRowValidationError = (r) => {
         const totalDays = parseFloat(r.total_days_in_the_month) || 0;
@@ -472,13 +358,15 @@ const PayrollRunRecordsPage = () => {
         let totalDeductions = 0;
         let totalNetWages = 0;
 
-        filteredRecords.forEach((r) => {
-            totalBaseSalary += parseFloat(r.base_salary) || 0;
-            totalGrossPay += parseFloat(r.gross_salary) || 0;
-            totalIncome += parseFloat(r.total_income) || 0;
-            totalDeductions += parseFloat(r.total_deductions) || 0;
-            totalNetWages += parseFloat(r.net_salary) || 0;
-        });
+        if (!isCalculating) {
+            filteredRecords.forEach((r) => {
+                totalBaseSalary += parseFloat(r.base_salary) || 0;
+                totalGrossPay += parseFloat(r.gross_salary) || 0;
+                totalIncome += parseFloat(r.total_income) || 0;
+                totalDeductions += parseFloat(r.total_deductions) || 0;
+                totalNetWages += parseFloat(r.net_salary) || 0;
+            });
+        }
 
         return {
             totalBaseSalary,
@@ -487,93 +375,638 @@ const PayrollRunRecordsPage = () => {
             totalDeductions,
             totalNetWages
         };
-    }, [filteredRecords]);
+    }, [filteredRecords, isCalculating]);
 
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
 
-        setEditedRecords((prev) => {
-            const next = new Set(prev);
-            next.add(recordId);
-            return next;
-        });
-
-        setExcelData((prev) => 
-            prev.map((r) => {
-                if (r.id !== recordId) return r;
+        const dayFields = ['days_present', 'days_absent', 'days_late', 'days_half_day', 'days_on_leave', 'weekly_holidays', 'special_holidays'];
+        if (dayFields.includes(field)) {
+            const parsedValue = value === '' ? 0 : parseFloat(value);
+            const record = excelData.find(r => r.id === recordId);
+            if (record) {
+                const totalDays = parseFloat(record.total_days_in_the_month) || 0;
                 
-                const updated = { ...r };
+                const tempRecord = { ...record };
                 if (subkey) {
-                    updated[field] = {
-                        ...(updated[field] || {}),
-                        [subkey]: value === '' ? '' : (parseFloat(value) || 0)
+                    tempRecord[field] = {
+                        ...(tempRecord[field] || {}),
+                        [subkey]: value === '' ? '' : parsedValue
                     };
                 } else {
-                    if (field === 'remarks') {
-                        updated[field] = value;
-                    } else {
-                        updated[field] = value === '' ? '' : (parseFloat(value) || 0);
+                    tempRecord[field] = value === '' ? '' : parsedValue;
+                }
+
+                const workingDays = (parseFloat(tempRecord.days_present) || 0) + 
+                                    (parseFloat(tempRecord.days_half_day) || 0) + 
+                                    (parseFloat(tempRecord.days_late) || 0);
+                const absentDays = parseFloat(tempRecord.days_absent) || 0;
+                const totalLeave = Object.values(tempRecord.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+                const totalHolidays = (parseFloat(tempRecord.weekly_holidays) || 0) + 
+                                      (parseFloat(tempRecord.special_holidays) || 0);
+                const newSum = workingDays + absentDays + totalLeave + totalHolidays;
+
+                if (!isNaN(parsedValue)) {
+                    if (parsedValue < 0) {
+                        showToast('Value cannot be negative', 'danger', { id: `val-err-${recordId}` });
+                    } else if (parsedValue > totalDays) {
+                        showToast(`Value cannot exceed total days in the month (${totalDays})`, 'danger', { id: `val-err-${recordId}` });
+                    } else if (newSum > totalDays) {
+                        showToast(`Total sum of days (${newSum}) exceeds total days in the month (${totalDays})`, 'warning', { id: `val-err-${recordId}` });
                     }
                 }
+            }
+        }
 
-                // Calculate dynamically computed values
-                const base = parseFloat(updated.base_salary) || 0;
-                const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
-                
-                // Attendance balance validation and dynamic deductions
-                const isFixed30 = companySettings?.use_fixed_30_days ?? false;
-                const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+        const nextEdited = new Set(editedRecords);
+        nextEdited.add(recordId);
+        setEditedRecords(nextEdited);
 
-                // 1. Absent Deductions
-                const absentDays = parseFloat(updated.days_absent) || 0;
-                const absentDeduction = Math.round(dailySalary * absentDays);
-                
-                // 2. Late Penalty Deductions
-                const daysLate = parseFloat(updated.days_late) || 0;
-                const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
-                const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
-                const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
-                const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
-                
-                let lateDeduction = 0;
-                if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
-                    const penaltyDays = Math.floor(daysLate / lateThreshold);
-                    lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
-                }
-
-                // Update dynamic attendance deductions in the record
-                updated.attendance_deductions = {
-                    ...(updated.attendance_deductions || {}),
-                    'Absent Deduction': absentDeduction,
-                    'Late Deduction': lateDeduction
+        const updatedData = excelData.map((r) => {
+            if (r.id !== recordId) return r;
+            
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: value === '' ? '' : (parseFloat(value) || 0)
                 };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = value;
+                } else {
+                    updated[field] = value === '' ? '' : (parseFloat(value) || 0);
+                }
+            }
 
-                // Recalculate totals dynamically
-                const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                
-                const gross = base + totalAllowances + totalOvertime + totalBonuses;
-                updated.gross_salary = gross.toFixed(2);
+            // Calculate dynamically computed values
+            const base = parseFloat(updated.base_salary) || 0;
+            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+            
+            const isFixed30 = companySettings?.use_fixed_30_days ?? false;
+            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
 
-                const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-                const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            // 1. Absent Deductions
+            const absentDays = parseFloat(updated.days_absent) || 0;
+            const absentDeduction = Math.round(dailySalary * absentDays);
+            
+            // 2. Late Penalty Deductions
+            const daysLate = parseFloat(updated.days_late) || 0;
+            const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
+            const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
+            const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
+            const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
+            
+            let lateDeduction = 0;
+            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+                const penaltyDays = Math.floor(daysLate / lateThreshold);
+                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+            }
 
-                const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
-                updated.total_deductions = totalDeductions.toFixed(2);
-                updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
 
-                // Recalculate dynamic total_income: Gross - absent/late deductions (attendance deductions)
-                updated.total_income = gross - attDeductions;
+            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            
+            const gross = base + totalAllowances + totalOvertime + totalBonuses;
+            updated.gross_salary = gross.toFixed(2);
 
-                return updated;
-            })
-        );
+            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
+            updated.total_deductions = totalDeductions.toFixed(2);
+            updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.total_income = gross - attDeductions;
+
+            return updated;
+        });
+
+        setExcelData(updatedData);
+
+        // Update history
+        const isSameCell = activeCellRef.current && 
+                           activeCellRef.current.recordId === recordId && 
+                           activeCellRef.current.field === field && 
+                           activeCellRef.current.subkey === subkey;
+
+        setHistory((prevHistory) => {
+            const truncated = prevHistory.slice(0, historyIndex + 1);
+            if (isSameCell && truncated.length > 1) {
+                const updatedStack = [...truncated];
+                updatedStack[updatedStack.length - 1] = {
+                    data: updatedData,
+                    edited: nextEdited
+                };
+                return updatedStack;
+            } else {
+                activeCellRef.current = { recordId, field, subkey };
+                setHistoryIndex(truncated.length);
+                return [...truncated, {
+                    data: updatedData,
+                    edited: nextEdited
+                }];
+            }
+        });
     };
+
+    const handleUndo = useCallback(() => {
+        if (historyIndex > 0) {
+            const prevIndex = historyIndex - 1;
+            setHistoryIndex(prevIndex);
+            setExcelData(JSON.parse(JSON.stringify(history[prevIndex].data)));
+            setEditedRecords(new Set(history[prevIndex].edited));
+            activeCellRef.current = null;
+        }
+    }, [history, historyIndex]);
+
+    const handleRedo = useCallback(() => {
+        if (historyIndex < history.length - 1) {
+            const nextIndex = historyIndex + 1;
+            setHistoryIndex(nextIndex);
+            setExcelData(JSON.parse(JSON.stringify(history[nextIndex].data)));
+            setEditedRecords(new Set(history[nextIndex].edited));
+            activeCellRef.current = null;
+        }
+    }, [history, historyIndex]);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
+                if (e.key?.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    handleUndo();
+                } else if (e.key?.toLowerCase() === 'y') {
+                    e.preventDefault();
+                    handleRedo();
+                }
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [handleUndo, handleRedo]);
+
+    const pendingChanges = useMemo(() => {
+        const changes = [];
+        if (!records || !excelData || records.length === 0 || excelData.length === 0) return changes;
+        
+        excelData.forEach(current => {
+            const original = records.find(r => r.id === current.id);
+            if (!original) return;
+            
+            const checkDiff = (field, displayName, subkey = null) => {
+                const originalVal = subkey ? original[field]?.[subkey] : original[field];
+                const currentVal = subkey ? current[field]?.[subkey] : current[field];
+                
+                const oNum = parseFloat(originalVal) || 0;
+                const cNum = parseFloat(currentVal) || 0;
+                
+                if (oNum !== cNum) {
+                    changes.push({
+                        recordId: current.id,
+                        employeeName: current.employee_name,
+                        employeeIdDisplay: current.employee_id_display,
+                        field,
+                        subkey,
+                        fieldName: displayName,
+                        oldVal: oNum,
+                        newVal: cNum
+                    });
+                }
+            };
+            
+            checkDiff('days_present', 'Present');
+            checkDiff('days_absent', 'Absent');
+            checkDiff('days_late', 'Late');
+            checkDiff('days_half_day', 'Half Day');
+            checkDiff('days_on_leave', 'On Leave');
+            checkDiff('weekly_holidays', 'Weekly Holidays');
+            checkDiff('special_holidays', 'Special Holidays');
+
+            const originalRemarks = original.remarks || '';
+            const currentRemarks = current.remarks || '';
+            if (originalRemarks !== currentRemarks) {
+                changes.push({
+                    recordId: current.id,
+                    employeeName: current.employee_name,
+                    employeeIdDisplay: current.employee_id_display,
+                    field: 'remarks',
+                    subkey: null,
+                    fieldName: 'Remarks',
+                    oldVal: originalRemarks,
+                    newVal: currentRemarks
+                });
+            }
+        });
+        return changes;
+    }, [records, excelData]);
+
+    const handleRevertCell = (recordId, field, subkey = null) => {
+        const originalRecord = records.find(r => r.id === recordId);
+        if (!originalRecord) return;
+        
+        const originalVal = subkey ? originalRecord[field]?.[subkey] : originalRecord[field];
+        handleCellChange(recordId, field, originalVal === undefined || originalVal === null ? '' : originalVal, subkey);
+    };
+
+    const handleRevertAll = () => {
+        if (isReadOnly) return;
+        
+        const copiedData = JSON.parse(JSON.stringify(records || []));
+        setExcelData(copiedData);
+        setEditedRecords(new Set());
+        setHistory([{ data: copiedData, edited: new Set() }]);
+        setHistoryIndex(0);
+        activeCellRef.current = null;
+        
+        showToast('All unsaved modifications have been reverted.', 'success');
+    };
+
+    const handleFillDown = (recordId, field, subkey = null) => {
+        if (isReadOnly) return;
+
+        const sourceIndex = filteredRecords.findIndex(r => r.id === recordId);
+        if (sourceIndex === -1) return;
+
+        const sourceRecord = filteredRecords[sourceIndex];
+        const valueToCopy = subkey ? sourceRecord[field]?.[subkey] : sourceRecord[field];
+
+        const targetIds = new Set(filteredRecords.slice(sourceIndex + 1).map(r => r.id));
+        if (targetIds.size === 0) return;
+
+        const nextEdited = new Set(editedRecords);
+
+        const updatedData = excelData.map((r) => {
+            if (!targetIds.has(r.id)) return r;
+
+            nextEdited.add(r.id);
+
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = valueToCopy;
+                } else {
+                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                }
+            }
+
+            const base = parseFloat(updated.base_salary) || 0;
+            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+            const isFixed30 = companySettings?.use_fixed_30_days ?? false;
+            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+
+            const absentDays = parseFloat(updated.days_absent) || 0;
+            const absentDeduction = Math.round(dailySalary * absentDays);
+
+            const daysLate = parseFloat(updated.days_late) || 0;
+            const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
+            const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
+            const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
+            const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
+            
+            let lateDeduction = 0;
+            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+                const penaltyDays = Math.floor(daysLate / lateThreshold);
+                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+            }
+
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+
+            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            
+            const gross = base + totalAllowances + totalOvertime + totalBonuses;
+            updated.gross_salary = gross.toFixed(2);
+
+            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
+            updated.total_deductions = totalDeductions.toFixed(2);
+            updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.total_income = gross - attDeductions;
+
+            return updated;
+        });
+
+        setEditedRecords(nextEdited);
+        setExcelData(updatedData);
+
+        setHistory((prevHistory) => {
+            const truncated = prevHistory.slice(0, historyIndex + 1);
+            activeCellRef.current = null;
+            setHistoryIndex(truncated.length);
+            return [...truncated, {
+                data: updatedData,
+                edited: nextEdited
+            }];
+        });
+
+        showToast(`Filled value down to target records.`, 'success');
+    };
+
+    const handleFillHandleMouseDown = (e, recordId, field, subkey, currentValue) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const currentFiltered = filteredRecordsRef.current;
+        const sourceIndex = currentFiltered.findIndex(r => String(r.id) === String(recordId));
+        if (sourceIndex === -1) return;
+
+        const columnCells = Array.from(document.querySelectorAll('td')).filter(td => {
+            return td.getAttribute('data-field') === field && 
+                   String(td.getAttribute('data-subkey') || '') === String(subkey || '');
+        });
+
+        const startCell = {
+            recordId,
+            field,
+            subkey,
+            value: currentValue,
+            index: sourceIndex
+        };
+
+        dragStartCellRef.current = startCell;
+        dragHoveredCellRef.current = { recordId, index: sourceIndex };
+
+        // Create floating tooltip
+        const tooltip = document.createElement('div');
+        tooltip.className = 'drag-fill-tooltip-floating';
+        tooltip.innerText = currentValue === undefined || currentValue === null ? '' : currentValue;
+        tooltip.style.display = 'none';
+        document.body.appendChild(tooltip);
+
+        // Block text selection and native drag events
+        const preventDefaultSelection = (event) => {
+            event.preventDefault();
+        };
+        document.addEventListener('selectstart', preventDefaultSelection);
+        document.addEventListener('dragstart', preventDefaultSelection);
+        document.body.classList.add('excel-dragging');
+
+        // Coordinate-based mousemove tracking to bypass Pointer Capture
+        const handleMouseMove = (moveEvent) => {
+            const element = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+            if (!element) return;
+
+            const cell = element.closest('td[data-record-id]');
+            if (cell) {
+                const targetRecordId = cell.getAttribute('data-record-id');
+                const targetIndex = columnCells.findIndex(c => String(c.getAttribute('data-record-id')) === String(targetRecordId));
+                if (targetIndex !== -1) {
+                    dragHoveredCellRef.current = {
+                        recordId: targetRecordId,
+                        index: targetIndex
+                    };
+
+                    const startIdx = Math.min(sourceIndex, targetIndex);
+                    const endIdx = Math.max(sourceIndex, targetIndex);
+
+                    columnCells.forEach((c, idx) => {
+                        if (idx >= startIdx && idx <= endIdx) {
+                            c.classList.add('drag-fill-target');
+                            if (idx === startIdx) {
+                                c.classList.add('drag-fill-target-top');
+                            } else {
+                                c.classList.remove('drag-fill-target-top');
+                            }
+                            if (idx === endIdx) {
+                                c.classList.add('drag-fill-target-bottom');
+                            } else {
+                                c.classList.remove('drag-fill-target-bottom');
+                            }
+                        } else {
+                            c.classList.remove('drag-fill-target', 'drag-fill-target-top', 'drag-fill-target-bottom');
+                        }
+                    });
+
+                    // Position tooltip
+                    const bottomCell = columnCells[endIdx];
+                    if (bottomCell) {
+                        const rect = bottomCell.getBoundingClientRect();
+                        tooltip.style.left = `${rect.right + window.scrollX}px`;
+                        tooltip.style.top = `${rect.bottom + window.scrollY}px`;
+                        tooltip.style.display = 'block';
+                    }
+                }
+            }
+        };
+
+        const handleMouseUp = () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('selectstart', preventDefaultSelection);
+            document.removeEventListener('dragstart', preventDefaultSelection);
+            document.body.classList.remove('excel-dragging');
+
+            if (tooltip.parentNode) {
+                tooltip.parentNode.removeChild(tooltip);
+            }
+
+            columnCells.forEach(c => {
+                c.classList.remove('drag-fill-target', 'drag-fill-target-top', 'drag-fill-target-bottom');
+            });
+
+            const start = dragStartCellRef.current;
+            const hovered = dragHoveredCellRef.current;
+            
+            if (start && hovered) {
+                applyDragFill(start, hovered);
+            }
+
+            dragStartCellRef.current = null;
+            dragHoveredCellRef.current = null;
+        };
+
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+    };
+
+    const applyDragFill = (start, hovered) => {
+        if (isReadOnly) return;
+
+        const currentFiltered = filteredRecordsRef.current;
+        const currentExcelData = excelDataRef.current;
+        const currentEdited = editedRecordsRef.current;
+        const currentCompanySettings = companySettingsRef.current;
+
+        const startIndex = Math.min(start.index, hovered.index);
+        const endIndex = Math.max(start.index, hovered.index);
+
+        const targetIds = new Set(currentFiltered.slice(startIndex, endIndex + 1).map(r => String(r.id)));
+        if (targetIds.size === 0) return;
+
+        const nextEdited = new Set(currentEdited);
+        const { field, subkey, value: valueToCopy } = start;
+
+        const updatedData = currentExcelData.map((r) => {
+            if (!targetIds.has(String(r.id))) return r;
+
+            nextEdited.add(r.id);
+
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = valueToCopy;
+                } else {
+                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                }
+            }
+
+            const base = parseFloat(updated.base_salary) || 0;
+            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+            const isFixed30 = currentCompanySettings?.use_fixed_30_days ?? false;
+            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+
+            const absentDays = parseFloat(updated.days_absent) || 0;
+            const absentDeduction = Math.round(dailySalary * absentDays);
+
+            const daysLate = parseFloat(updated.days_late) || 0;
+            const allowLatePenalty = currentCompanySettings?.allow_late_penalty ?? false;
+            const lateThreshold = parseFloat(currentCompanySettings?.late_days_threshold) || 1;
+            const lateAmount = parseFloat(currentCompanySettings?.late_days_amount) || 1;
+            const latePercent = parseFloat(currentCompanySettings?.late_penalty_percentage) || 100;
+            
+            let lateDeduction = 0;
+            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+                const penaltyDays = Math.floor(daysLate / lateThreshold);
+                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+            }
+
+            updated.attendance_deductions = {
+                ...(updated.attendance_deductions || {}),
+                'Absent Deduction': absentDeduction,
+                'Late Deduction': lateDeduction
+            };
+
+            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            
+            const gross = base + totalAllowances + totalOvertime + totalBonuses;
+            updated.gross_salary = gross.toFixed(2);
+
+            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
+            updated.total_deductions = totalDeductions.toFixed(2);
+            updated.net_salary = (gross - totalDeductions).toFixed(2);
+            updated.total_income = gross - attDeductions;
+
+            return updated;
+        });
+
+        setEditedRecords(nextEdited);
+        setExcelData(updatedData);
+
+        const currentHistory = historyRef.current;
+        const currentHistoryIndex = historyIndexRef.current;
+
+        setHistory((prevHistory) => {
+            const truncated = currentHistory.slice(0, currentHistoryIndex + 1);
+            activeCellRef.current = null;
+            setHistoryIndex(truncated.length);
+            return [...truncated, {
+                data: updatedData,
+                edited: nextEdited
+            }];
+        });
+
+        showToast(`Filled value down to target records.`, 'success');
+    };
+
+    const isCellInDragRange = () => null;
+
+    useEffect(() => {
+        const handleGlobalKeyDown = (e) => {
+            if (editingCell) {
+                if (e.key === 'Escape') {
+                    setEditingCell(null);
+                }
+                return;
+            }
+
+            if (!selectedCell) return;
+
+            const { recordId, field, subkey } = selectedCell;
+            const currentFiltered = filteredRecordsRef.current;
+            const currentRecordIndex = currentFiltered.findIndex(r => r.id === recordId);
+            const currentColIndex = columns.findIndex(c => c.field === field && c.subkey === subkey);
+
+            if (currentRecordIndex === -1 || currentColIndex === -1) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextRow = currentFiltered[currentRecordIndex + 1];
+                if (nextRow) {
+                    setSelectedCell({ recordId: nextRow.id, field, subkey });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prevRow = currentFiltered[currentRecordIndex - 1];
+                if (prevRow) {
+                    setSelectedCell({ recordId: prevRow.id, field, subkey });
+                }
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const nextCol = columns[currentColIndex + 1];
+                if (nextCol && !nextCol.isStatic) {
+                    setSelectedCell({ recordId, field: nextCol.field, subkey: nextCol.subkey });
+                }
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const prevCol = columns[currentColIndex - 1];
+                if (prevCol && !prevCol.isStatic) {
+                    setSelectedCell({ recordId, field: prevCol.field, subkey: prevCol.subkey });
+                }
+            } else if (e.key === 'Enter' || e.key === 'F2') {
+                e.preventDefault();
+                setEditingCell({ recordId, field, subkey });
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                setEditingCell({ recordId, field, subkey });
+                handleCellChange(recordId, field, e.key, subkey);
+            }
+        };
+
+        window.addEventListener('keydown', handleGlobalKeyDown);
+        return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    }, [selectedCell, editingCell, columns]);
+
+
 
     const handleSaveChanges = async () => {
         // Check for validation errors
@@ -738,6 +1171,15 @@ const PayrollRunRecordsPage = () => {
             <>
                 <PageTitle title="Payroll Spreadsheet View" />
 
+                {isCalculating && (
+                    <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
+                        <Spinner animation="border" size="sm" variant="warning" className="flex-shrink-0" />
+                        <div className="fs-13 text-warning-emphasis">
+                            <strong>Calculation in Progress:</strong> The payroll is currently being calculated. Spreadsheet inputs are disabled and data is cleared.
+                        </div>
+                    </div>
+                )}
+
                 {/* Scoped Excel Style Grid styling */}
                 <style>{`
                     @keyframes rowFlash {
@@ -750,6 +1192,7 @@ const PayrollRunRecordsPage = () => {
                     }
                     .excel-container {
                         overflow: auto;
+                        min-height: 300px;
                         max-height: 60vh;
                         border: 1px solid #dee2e6;
                         border-radius: 6px;
@@ -823,12 +1266,15 @@ const PayrollRunRecordsPage = () => {
                     .sticky-th-1, .sticky-td-1 {
                         position: sticky;
                         left: 0;
+                        width: 120px !important;
+                        min-width: 120px !important;
+                        max-width: 120px !important;
                         background-color: #f8f9fa !important;
                         z-index: 5;
                     }
                     .sticky-th-2, .sticky-td-2 {
                         position: sticky;
-                        left: 80px;
+                        left: 120px !important;
                         background-color: #f8f9fa !important;
                         z-index: 5;
                         border-right: 2px solid #dee2e6;
@@ -905,6 +1351,117 @@ const PayrollRunRecordsPage = () => {
                         color: #c5221f !important;
                         border-radius: 0 !important;
                     }
+                    .fill-handle {
+                        position: absolute;
+                        bottom: -3px;
+                        right: -3px;
+                        width: 7px;
+                        height: 7px;
+                        background-color: #1a73e8;
+                        border: 1px solid #ffffff;
+                        cursor: crosshair;
+                        z-index: 12;
+                        display: none;
+                    }
+                    .fill-handle::before {
+                        content: '';
+                        position: absolute;
+                        top: -8px;
+                        left: -8px;
+                        right: -8px;
+                        bottom: -8px;
+                        background: transparent;
+                        cursor: crosshair;
+                    }
+                    body.excel-dragging,
+                    body.excel-dragging * {
+                        cursor: crosshair !important;
+                        user-select: none !important;
+                    }
+                    .excel-cell-selected {
+                        outline: 2px solid #1a73e8 !important;
+                        outline-offset: -1px;
+                        z-index: 10 !important;
+                    }
+                    .excel-cell-selected .fill-handle {
+                        display: block !important;
+                    }
+                    .excel-table td.drag-fill-target {
+                        background-color: rgba(26, 115, 232, 0.04) !important;
+                        border-left: 2px solid #1a73e8 !important;
+                        border-right: 2px solid #1a73e8 !important;
+                        z-index: 8 !important;
+                    }
+                    .excel-table td.drag-fill-target-top {
+                        border-top: 2px solid #1a73e8 !important;
+                    }
+                    .excel-table td.drag-fill-target-bottom {
+                        border-bottom: 2px solid #1a73e8 !important;
+                    }
+                    /* Prevent child input borders from covering the parent's solid drag outline */
+                    .excel-table td.drag-fill-target input {
+                        border-left-color: transparent !important;
+                        border-right-color: transparent !important;
+                        background-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target-top input {
+                        border-top-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target-bottom input {
+                        border-bottom-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target input:focus {
+                        box-shadow: none !important;
+                    }
+                    .drag-fill-tooltip-floating {
+                        position: absolute;
+                        background: #ffffff;
+                        border: 1px solid #70757a;
+                        border-radius: 3px;
+                        padding: 1px 5px;
+                        font-size: 11px;
+                        font-family: sans-serif;
+                        color: #202124;
+                        box-shadow: 0 1px 3px rgba(60,64,67,0.3);
+                        z-index: 10000;
+                        pointer-events: none;
+                        white-space: nowrap;
+                        transform: translate(-50%, 5px);
+                    }
+                    @media (max-width: 767.98px) {
+                        .responsive-actions-container {
+                            width: 100% !important;
+                            flex-direction: column !important;
+                            align-items: stretch !important;
+                        }
+                        .responsive-action-btn {
+                            width: 100% !important;
+                        }
+                        .responsive-search {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                        }
+                    }
+                    @media (min-width: 768px) {
+                        .responsive-search {
+                            width: 260px !important;
+                        }
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar {
+                        width: 6px;
+                        height: 6px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-track {
+                        background: rgba(0, 0, 0, 0.02);
+                        border-radius: 4px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-thumb {
+                        background: #cbd5e1;
+                        border-radius: 4px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
+                        background: #94a3b8;
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -918,25 +1475,60 @@ const PayrollRunRecordsPage = () => {
                         </div>
                     </div>
                     
-                    <div className="d-flex align-items-center gap-2">
-                        <Form.Control
-                            type="text"
-                            size="sm"
+                    <div className="d-flex align-items-center gap-2 responsive-actions-container">
+                        {!isReadOnly && (
+                            <div className="d-flex align-items-center gap-1 me-1">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                    onClick={handleUndo}
+                                    disabled={historyIndex <= 0}
+                                    title="Undo (Ctrl+Z)"
+                                >
+                                    <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                    onClick={handleRedo}
+                                    disabled={historyIndex >= history.length - 1}
+                                    title="Redo (Ctrl+Y)"
+                                >
+                                    <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
+                                </button>
+                            </div>
+                        )}
+                        <TableSearch
                             placeholder="Search employee, ID..."
                             value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            style={{ width: '260px' }}
+                            onChange={(val) => setSearchQuery(val)}
+                            disabled={isCalculating}
+                            className="responsive-search"
                         />
+
                         {editedRecords.size > 0 && !isReadOnly && (
-                            <AppButton
-                                variant="primary"
-                                size="sm"
-                                onClick={handleSaveChanges}
-                                icon="solar:diskette-broken"
-                                loading={saving}
-                            >
-                                Save Changes ({editedRecords.size})
-                            </AppButton>
+                            <>
+                                <AppButton
+                                    variant="soft-warning"
+                                    size="sm"
+                                    onClick={reviewChangesModal.show}
+                                    icon="solar:eye-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Review Changes ({pendingChanges.length})
+                                </AppButton>
+                                <AppButton
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={handleSaveChanges}
+                                    icon="solar:diskette-broken"
+                                    loading={saving}
+                                    className="responsive-action-btn"
+                                >
+                                    Save Changes ({editedRecords.size})
+                                </AppButton>
+                            </>
                         )}
                         {can.export !== false && (
                             <AppButton
@@ -944,12 +1536,22 @@ const PayrollRunRecordsPage = () => {
                                 size="sm"
                                 onClick={handleExportExcel}
                                 icon="solar:file-check-broken"
+                                disabled={isCalculating}
+                                className="responsive-action-btn"
                             >
                                 Export to Excel
                             </AppButton>
                         )}
                     </div>
                 </div>
+
+                <PendingChangesPanel 
+                    show={reviewChangesModal.open}
+                    onHide={reviewChangesModal.hide}
+                    pendingChanges={pendingChanges}
+                    onRevert={handleRevertCell}
+                    onRevertAll={handleRevertAll}
+                />
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
                     <CardBody className="p-0">
@@ -998,7 +1600,7 @@ const PayrollRunRecordsPage = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {filteredRecords.length > 0 ? (
+                                    {(!isCalculating && filteredRecords.length > 0) ? (
                                         filteredRecords.map((r) => {
                                             const isEdited = editedRecords.has(r.id);
                                             const rowError = getRowValidationError(r);
@@ -1017,6 +1619,9 @@ const PayrollRunRecordsPage = () => {
                                                                     key={col.key}
                                                                     className={`${col.alignClass || ''} ${stickyTdClass}`}
                                                                     style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                    data-record-id={r.id}
+                                                                    data-field={col.field}
+                                                                    data-subkey={col.subkey || ''}
                                                                 >
                                                                     {col.renderCell 
                                                                         ? col.renderCell(r, { hasRowWarning, rowError }) 
@@ -1047,21 +1652,77 @@ const PayrollRunRecordsPage = () => {
                                                                 : getDaysStatusTooltip(r))
                                                             : '';
 
+                                                        const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
+                                                        const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
+                                                        const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
+                                                        
+                                                        const cellClass = `
+                                                            ${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
+                                                            ${stickyTdClass}
+                                                            position-relative
+                                                            ${isSelected ? 'excel-cell-selected' : ''}
+                                                            ${dragRange?.inRange ? 'drag-fill-target' : ''}
+                                                            ${dragRange?.isTop ? 'drag-fill-target-top' : ''}
+                                                            ${dragRange?.isBottom ? 'drag-fill-target-bottom' : ''}
+                                                        `.replace(/\s+/g, ' ').trim();
+
+                                                        const colorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
+
                                                         return (
                                                             <td 
                                                                 key={col.key}
-                                                                className={`${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'} ${stickyTdClass}`}
+                                                                className={cellClass}
                                                                 style={col.minWidth ? { minWidth: col.minWidth } : undefined}
                                                                 title={cellTitle}
+                                                                data-record-id={r.id}
+                                                                data-field={col.field}
+                                                                data-subkey={col.subkey || ''}
                                                             >
-                                                                <input
-                                                                    type={col.inputType}
-                                                                    className={inputClass}
-                                                                    value={formattedVal}
-                                                                    disabled={isReadOnly}
-                                                                    onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
-                                                                    title={cellTitle}
-                                                                />
+                                                                {isEditing ? (
+                                                                    <input
+                                                                        type={col.inputType}
+                                                                        className={inputClass}
+                                                                        value={formattedVal}
+                                                                        disabled={isReadOnly}
+                                                                        autoFocus
+                                                                        onBlur={() => {
+                                                                            setEditingCell(null);
+                                                                            activeCellRef.current = null;
+                                                                        }}
+                                                                        onKeyDown={(e) => {
+                                                                            if (e.key === 'Enter') {
+                                                                                setEditingCell(null);
+                                                                                const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
+                                                                                if (nextRow) {
+                                                                                    setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
+                                                                                }
+                                                                            }
+                                                                        }}
+                                                                        onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                        title={cellTitle}
+                                                                    />
+                                                                ) : (
+                                                                    <div 
+                                                                        className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
+                                                                        style={{ 
+                                                                            minHeight: '32px',
+                                                                            cursor: 'cell',
+                                                                            userSelect: 'none',
+                                                                            justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
+                                                                        }}
+                                                                        onClick={() => setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onDoubleClick={() => setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                    >
+                                                                        {formattedVal}
+                                                                    </div>
+                                                                )}
+                                                                {!isReadOnly && isSelected && (
+                                                                    <div 
+                                                                        className="fill-handle" 
+                                                                        onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
+                                                                        title="Drag down to fill values"
+                                                                    />
+                                                                )}
                                                             </td>
                                                         );
                                                     })}
@@ -1069,9 +1730,21 @@ const PayrollRunRecordsPage = () => {
                                             );
                                         })
                                     ) : (
-                                        <tr>
-                                            <td colSpan={columns.length} className="text-center py-5 text-muted">
-                                                No records found.
+                                        <tr style={{ height: '250px' }}>
+                                            <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                                {isCalculating ? (
+                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <Spinner animation="border" size="md" variant="warning" className="mb-2" />
+                                                        <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
+                                                        <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
+                                                        <span className="fw-semibold">No records found</span>
+                                                        <span className="text-muted fs-12">There are no records matching your query.</span>
+                                                    </div>
+                                                )}
                                             </td>
                                         </tr>
                                     )}
@@ -1157,6 +1830,7 @@ const PayrollRunRecordsPage = () => {
                             className="d-flex align-items-center gap-1"
                             onClick={breakdownModal.show}
                             icon="solar:eye-broken"
+                            disabled={isCalculating}
                         >
                             View Breakdown
                         </AppButton>
@@ -1167,7 +1841,7 @@ const PayrollRunRecordsPage = () => {
                 <BreakdownModal
                     show={breakdownModal.open}
                     onHide={breakdownModal.hide}
-                    records={filteredRecords}
+                    records={isCalculating ? [] : filteredRecords}
                     dynamicKeys={dynamicKeys}
                 />
 
@@ -1199,6 +1873,8 @@ const PayrollRunRecordsPage = () => {
                         </p>
                     </div>
                 </AppModal>
+
+
             </>
         </PageAccessGuard>
     );

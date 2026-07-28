@@ -129,22 +129,31 @@ export const signatoryApprovalApi = {
      * Override-approve an entire task, bypassing remaining layers
      * @param {number} taskContentTypeId
      * @param {string} taskObjectId - UUID of the target record
+     * @param {string} comments
+     * @param {boolean} isHrm
+     * @param {string} taskType
      */
-    overrideApprove: async (taskContentTypeId, taskObjectId, comments="", isHrm=false) => {
+    overrideApprove: async (taskContentTypeId, taskObjectId, comments="", isHrm=false, taskType="") => {
         const base = isHrm ? BaseURL : API_BASE_URL;
         const url = isHrm 
             ? `${base}/api/signatory/override-approve/`
             : `${base}/api/system-manager/signatory-layer-approval/override-approve/`;
+        
+        const payload = {
+            task_content_type_id: String(taskContentTypeId),
+            task_object_id: String(taskObjectId),
+            comments
+        };
+        if (isHrm && taskType) {
+            payload.task_type = taskType;
+        }
+
         const response = await fetch(
             url,
             {
                 method: 'POST',
                 headers: getHeaders(),
-                body: JSON.stringify({
-                    task_content_type_id: String(taskContentTypeId),
-                    task_object_id: String(taskObjectId),
-                    comments
-                }),
+                body: JSON.stringify(payload),
             }
         );
         return handleApiError(response);
@@ -154,22 +163,31 @@ export const signatoryApprovalApi = {
      * Override-reject an entire task, bypassing remaining layers
      * @param {number} taskContentTypeId
      * @param {string} taskObjectId - UUID of the target record
+     * @param {string} comments
+     * @param {boolean} isHrm
+     * @param {string} taskType
      */
-    overrideReject: async (taskContentTypeId, taskObjectId, comments="", isHrm=false) => {
+    overrideReject: async (taskContentTypeId, taskObjectId, comments="", isHrm=false, taskType="") => {
         const base = isHrm ? BaseURL : API_BASE_URL;
         const url = isHrm 
             ? `${base}/api/signatory/override-reject/`
             : `${base}/api/system-manager/signatory-layer-approval/override-reject/`;
+        
+        const payload = {
+            task_content_type_id: String(taskContentTypeId),
+            task_object_id: String(taskObjectId),
+            comments
+        };
+        if (isHrm && taskType) {
+            payload.task_type = taskType;
+        }
+
         const response = await fetch(
             url,
             {
                 method: 'POST',
                 headers: getHeaders(),
-                body: JSON.stringify({
-                    task_content_type_id: String(taskContentTypeId),
-                    task_object_id: String(taskObjectId),
-                    comments
-                }),
+                body: JSON.stringify(payload),
             }
         );
         return handleApiError(response);
