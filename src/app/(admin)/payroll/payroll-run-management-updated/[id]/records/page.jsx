@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Form, Card, CardBody, Table, Spinner } from 'react-bootstrap';
+import { Form, Card, CardBody, Table, Spinner, Modal, Badge } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -20,6 +20,8 @@ import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetCo
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import PendingChangesPanel from '../../components/PendingChangesPanel';
 import * as XLSX from 'xlsx';
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -38,6 +40,21 @@ const PayrollRunRecordsPage = () => {
     const breakdownModal = useModal();
     const discardModal = useModal();
     const reviewChangesModal = useModal();
+
+    // Outstanding Items and Line Items Modals State
+    const [showOutstandingModal, setShowOutstandingModal] = useState(false);
+    const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
+    const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
+    
+    const [showLineItemsModal, setShowLineItemsModal] = useState(false);
+    const [selectedRecordLineItems, setSelectedRecordLineItems] = useState(null);
+    const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
+
+    // Disbursement State
+    const [employeeDisbursementStatus, setEmployeeDisbursementStatus] = useState({});
+    const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
+    const [isDisbursing, setIsDisbursing] = useState(false);
+    const [showDisbursementModal, setShowDisbursementModal] = useState(false);
 
     const [records, setRecords] = useState([]);
     const [excelData, setExcelData] = useState([]);
@@ -76,6 +93,181 @@ const PayrollRunRecordsPage = () => {
         companySettingsRef.current = companySettings;
     });
 
+    const fetchEmployeeDisbursementStatus = useCallback(async () => {
+        if (!requestId) return;
+        try {
+            const token = secureTokenManager.getToken('access_token');
+            const response = await fetch(`${BaseURL}/api/service_payroll/payroll-runs/${requestId}/mark-paid/`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                const statusMap = {};
+                if (data && Array.isArray(data)) {
+                    data.forEach(item => {
+                        statusMap[item.employee_id_display || item.employee] = item.is_paid;
+                    });
+                }
+                setEmployeeDisbursementStatus(statusMap);
+            }
+        } catch (error) {
+            console.error('Error fetching disbursement status:', error);
+        }
+    }, [requestId]);
+
+    const formatOvertimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
+    const parseProgressiveTaxBreakdown = (description) => {
+        try {
+            const jsonMatch = description.match(/\[.*\]/);
+            if (!jsonMatch) return null;
+            const cleanedJson = jsonMatch[0]
+                .replace(/Decimal\('([^']+)'\)/g, '$1')
+                .replace(/'/g, '"');
+            return JSON.parse(cleanedJson);
+        } catch (error) {
+            return null;
+        }
+    };
+
+    const handleShowOutstandingItems = (record) => {
+        setSelectedOutstandingItems(record.outstanding_items || []);
+        setSelectedEmployeeForOutstanding(record.employee_name);
+        setShowOutstandingModal(true);
+    };
+
+    const handleShowLineItems = (record) => {
+        setSelectedRecordLineItems(record.line_items || []);
+        setSelectedEmployeeName(record.employee_name);
+        setShowLineItemsModal(true);
+    };
+
+    const handleDisbursementCheckbox = (employeeId) => {
+        if (employeeDisbursementStatus[employeeId] === true) {
+            return;
+        }
+        setSelectedEmployeesForDisbursement(prev => {
+            const isSelected = prev.some(id => id?.toString() === employeeId.toString());
+            if (isSelected) {
+                return prev.filter(id => id?.toString() !== employeeId.toString());
+            } else {
+                return [...prev, employeeId];
+            }
+        });
+    };
+
+    const handleSelectAllUnpaidForDisbursement = () => {
+        const unpaidEmployees = excelData
+            .map(r => r.employee_id_display || r.employee)
+            .filter(empId => empId && employeeDisbursementStatus[empId] !== true);
+        setSelectedEmployeesForDisbursement(unpaidEmployees);
+        showToast(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
+    };
+
+    const handleDeselectAllForDisbursement = () => {
+        setSelectedEmployeesForDisbursement([]);
+    };
+
+    const handleDisbursementSave = async () => {
+        if (selectedEmployeesForDisbursement.length === 0) {
+            showToast('Please select at least one employee to disburse', 'warning');
+            return;
+        }
+        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+            employeeId => employeeDisbursementStatus[employeeId] !== true
+        );
+        if (eligibleEmployees.length === 0) {
+            showToast('All selected employees are already paid', 'warning');
+            return;
+        }
+        setShowDisbursementModal(true);
+    };
+
+    const confirmDisbursement = async () => {
+        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+            employeeId => employeeDisbursementStatus[employeeId] !== true
+        );
+        if (eligibleEmployees.length === 0) return;
+        setShowDisbursementModal(false);
+        setIsDisbursing(true);
+        try {
+            await payrollRunApi.markPaid(requestId, { employee_ids: eligibleEmployees });
+            showToast('Disbursement processed successfully', 'success');
+            await fetchEmployeeDisbursementStatus();
+            setSelectedEmployeesForDisbursement([]);
+        } catch (err) {
+            showToast(err.message || 'Failed to process disbursement', 'danger');
+        } finally {
+            setIsDisbursing(false);
+        }
+    };
+
+    const recalculateRecord = (updated, settings) => {
+        const base = parseFloat(updated.base_salary) || 0;
+        const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
+        
+        const isFixed30 = settings?.use_fixed_30_days ?? false;
+        const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
+
+        // 1. Absent Deductions
+        const absentDays = parseFloat(updated.days_absent) || 0;
+        const absentDeduction = Math.round(dailySalary * absentDays);
+        
+        // 2. Late Penalty Deductions
+        const daysLate = parseFloat(updated.days_late) || 0;
+        const allowLatePenalty = settings?.allow_late_penalty ?? false;
+        const lateThreshold = parseFloat(settings?.late_days_threshold) || 1;
+        const lateAmount = parseFloat(settings?.late_days_amount) || 1;
+        const latePercent = parseFloat(settings?.late_penalty_percentage) || 100;
+        
+        let lateDeduction = 0;
+        if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
+            const penaltyDays = Math.floor(daysLate / lateThreshold);
+            lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
+        }
+
+        updated.attendance_deductions = {
+            ...(updated.attendance_deductions || {}),
+            'Absent Deduction': absentDeduction,
+            'Late Deduction': lateDeduction
+        };
+
+        const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalRemainingTax = Object.values(updated.remaining_amount_after_company_tax_policy || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        
+        const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
+        updated.gross_salary = gross.toFixed(2);
+
+        const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const actualOutDeductions = Object.values(updated.outstanding_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+        const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + actualOutDeductions;
+        updated.total_deductions = totalDeductions.toFixed(2);
+        updated.net_salary = (gross - totalDeductions).toFixed(2);
+        updated.total_income = gross - attDeductions;
+
+        return updated;
+    };
+
     const loadData = useCallback(async () => {
         if (!requestId) return;
         setPageLoading(true);
@@ -98,6 +290,11 @@ const PayrollRunRecordsPage = () => {
                 const settingsData = response?.payroll_setting?.results?.[0] || null;
                 setCompanySettings(settingsData);
             }
+
+            // Fetch disbursement status if approved
+            if (detailsData?.status?.toUpperCase() === 'APPROVED') {
+                await fetchEmployeeDisbursementStatus();
+            }
             
             setEditedRecords(new Set());
             activeCellRef.current = null;
@@ -106,7 +303,7 @@ const PayrollRunRecordsPage = () => {
         } finally {
             setPageLoading(false);
         }
-    }, [requestId]);
+    }, [requestId, companyId, fetchEmployeeDisbursementStatus]);
 
     useEffect(() => {
         loadData();
@@ -254,6 +451,10 @@ const PayrollRunRecordsPage = () => {
         );
     }, [excelData, searchQuery]);
 
+    const isApproved = useMemo(() => {
+        return runDetails?.status?.toUpperCase() === 'APPROVED';
+    }, [runDetails]);
+
     // Extract unique dynamic keys from original records to build the columns
     const dynamicKeys = useMemo(() => {
         const allowanceKeys = new Set();
@@ -264,6 +465,10 @@ const PayrollRunRecordsPage = () => {
         const loanKeys = new Set();
         const advanceKeys = new Set();
         const outstandingKeys = new Set();
+        const leaveKeys = new Set();
+        const remainingTaxKeys = new Set();
+        const regularDeductionKeys = new Set();
+        const outstandingDeductionKeys = new Set();
 
         records.forEach(r => {
             Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
@@ -274,6 +479,10 @@ const PayrollRunRecordsPage = () => {
             Object.keys(r.loan_deductions || {}).forEach(k => loanKeys.add(k));
             Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
             Object.keys(r.outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
+            Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
+            Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
+            Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
+            Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
         });
 
         return {
@@ -284,70 +493,75 @@ const PayrollRunRecordsPage = () => {
             taxDeductions: Array.from(taxKeys),
             loanDeductions: Array.from(loanKeys),
             advanceDeductions: Array.from(advanceKeys),
-            outstandingDeductions: Array.from(outstandingKeys)
+            outstandingDeductionsCurrentMonth: Array.from(outstandingKeys),
+            leave: Array.from(leaveKeys),
+            remainingTax: Array.from(remainingTaxKeys),
+            regularDeductions: Array.from(regularDeductionKeys),
+            outstandingDeductions: Array.from(outstandingDeductionKeys)
         };
     }, [records]);
 
     // Resolve column layout dynamically from the spreadsheet hook configuration
-    const columns = usePayrollSpreadsheetConfig(dynamicKeys);
+    const columns = usePayrollSpreadsheetConfig(dynamicKeys, {
+        isApproved,
+        formatOvertimeHours,
+        handleShowOutstandingItems,
+        handleShowLineItems,
+        employeeDisbursementStatus,
+        selectedEmployeesForDisbursement,
+        handleDisbursementCheckbox,
+        isDisbursing
+    });
 
     // Build two-row category header groups
     const categoryHeaders = useMemo(() => {
         if (!columns || columns.length === 0) return [];
         
         const groups = [];
-        
-        // The first two sticky columns will span 2 rows vertically, so they are marked as rowSpan: 2
-        groups.push({
-            category: 'info',
-            colSpan: 1,
-            rowSpan: 2,
-            label: 'Employee ID'
-        });
-        groups.push({
-            category: 'info',
-            colSpan: 1,
-            rowSpan: 2,
-            label: 'Employee Name'
-        });
-        
-        if (columns.length > 2) {
-            let currentGroup = {
-                category: columns[2].category,
-                colSpan: 1,
-                rowSpan: 1
-            };
-            
-            for (let i = 3; i < columns.length; i++) {
-                if (columns[i].category === currentGroup.category) {
-                    currentGroup.colSpan++;
-                } else {
-                    groups.push(currentGroup);
-                    currentGroup = {
-                        category: columns[i].category,
-                        colSpan: 1,
-                        rowSpan: 1
-                    };
+        let i = 0;
+        while (i < columns.length) {
+            const col = columns[i];
+            if (col.rowSpan === 2) {
+                groups.push({
+                    category: col.category,
+                    colSpan: 1,
+                    rowSpan: 2,
+                    label: col.header,
+                    isSticky: col.isSticky,
+                    stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : '')
+                });
+                i++;
+            } else {
+                let colSpan = 1;
+                let j = i + 1;
+                while (j < columns.length && columns[j].category === col.category && columns[j].rowSpan !== 2) {
+                    colSpan++;
+                    j++;
                 }
+                
+                const categoryLabels = {
+                    info: 'General Information',
+                    attendance: 'Attendance',
+                    leave: 'Leave',
+                    allowance: 'Allowances & Benefits',
+                    attendance_deductions: 'Attendance Deductions',
+                    other_deductions: 'Other Deductions',
+                    outstanding_this_month: 'Outstanding This Month'
+                };
+                
+                groups.push({
+                    category: col.category,
+                    colSpan,
+                    rowSpan: 1,
+                    label: categoryLabels[col.category] || col.category,
+                    isSticky: col.isSticky,
+                    stickyClass: ''
+                });
+                
+                i = j;
             }
-            groups.push(currentGroup);
         }
-        
-        const categoryLabels = {
-            info: 'Employee Details',
-            attendance: 'Attendance Metrics',
-            allowance: 'Allowances & Earnings',
-            deduction: 'Deductions & Recoveries',
-            summary: 'Payment & Financial Summary'
-        };
-        
-        return groups.map(g => {
-            if (g.label) return g;
-            return {
-                ...g,
-                label: categoryLabels[g.category] || g.category
-            };
-        });
+        return groups;
     }, [columns]);
 
     // Calculate sum of columns for the bottom summary bar
@@ -440,55 +654,7 @@ const PayrollRunRecordsPage = () => {
             }
 
             // Calculate dynamically computed values
-            const base = parseFloat(updated.base_salary) || 0;
-            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
-            
-            const isFixed30 = companySettings?.use_fixed_30_days ?? false;
-            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
-
-            // 1. Absent Deductions
-            const absentDays = parseFloat(updated.days_absent) || 0;
-            const absentDeduction = Math.round(dailySalary * absentDays);
-            
-            // 2. Late Penalty Deductions
-            const daysLate = parseFloat(updated.days_late) || 0;
-            const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
-            const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
-            const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
-            const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
-            
-            let lateDeduction = 0;
-            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
-                const penaltyDays = Math.floor(daysLate / lateThreshold);
-                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
-            }
-
-            updated.attendance_deductions = {
-                ...(updated.attendance_deductions || {}),
-                'Absent Deduction': absentDeduction,
-                'Late Deduction': lateDeduction
-            };
-
-            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            
-            const gross = base + totalAllowances + totalOvertime + totalBonuses;
-            updated.gross_salary = gross.toFixed(2);
-
-            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-
-            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
-            updated.total_deductions = totalDeductions.toFixed(2);
-            updated.net_salary = (gross - totalDeductions).toFixed(2);
-            updated.total_income = gross - attDeductions;
-
-            return updated;
+            return recalculateRecord(updated, companySettings);
         });
 
         setExcelData(updatedData);
@@ -664,52 +830,7 @@ const PayrollRunRecordsPage = () => {
                 }
             }
 
-            const base = parseFloat(updated.base_salary) || 0;
-            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
-            const isFixed30 = companySettings?.use_fixed_30_days ?? false;
-            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
-
-            const absentDays = parseFloat(updated.days_absent) || 0;
-            const absentDeduction = Math.round(dailySalary * absentDays);
-
-            const daysLate = parseFloat(updated.days_late) || 0;
-            const allowLatePenalty = companySettings?.allow_late_penalty ?? false;
-            const lateThreshold = parseFloat(companySettings?.late_days_threshold) || 1;
-            const lateAmount = parseFloat(companySettings?.late_days_amount) || 1;
-            const latePercent = parseFloat(companySettings?.late_penalty_percentage) || 100;
-            
-            let lateDeduction = 0;
-            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
-                const penaltyDays = Math.floor(daysLate / lateThreshold);
-                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
-            }
-
-            updated.attendance_deductions = {
-                ...(updated.attendance_deductions || {}),
-                'Absent Deduction': absentDeduction,
-                'Late Deduction': lateDeduction
-            };
-
-            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            
-            const gross = base + totalAllowances + totalOvertime + totalBonuses;
-            updated.gross_salary = gross.toFixed(2);
-
-            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-
-            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
-            updated.total_deductions = totalDeductions.toFixed(2);
-            updated.net_salary = (gross - totalDeductions).toFixed(2);
-            updated.total_income = gross - attDeductions;
-
-            return updated;
+            return recalculateRecord(updated, companySettings);
         });
 
         setEditedRecords(nextEdited);
@@ -881,52 +1002,7 @@ const PayrollRunRecordsPage = () => {
                 }
             }
 
-            const base = parseFloat(updated.base_salary) || 0;
-            const totalDays = parseFloat(updated.total_days_in_the_month) || 30;
-            const isFixed30 = currentCompanySettings?.use_fixed_30_days ?? false;
-            const dailySalary = totalDays > 0 ? (isFixed30 ? (base / 30) : (base / totalDays)) : 0;
-
-            const absentDays = parseFloat(updated.days_absent) || 0;
-            const absentDeduction = Math.round(dailySalary * absentDays);
-
-            const daysLate = parseFloat(updated.days_late) || 0;
-            const allowLatePenalty = currentCompanySettings?.allow_late_penalty ?? false;
-            const lateThreshold = parseFloat(currentCompanySettings?.late_days_threshold) || 1;
-            const lateAmount = parseFloat(currentCompanySettings?.late_days_amount) || 1;
-            const latePercent = parseFloat(currentCompanySettings?.late_penalty_percentage) || 100;
-            
-            let lateDeduction = 0;
-            if (allowLatePenalty && daysLate > 0 && lateThreshold > 0) {
-                const penaltyDays = Math.floor(daysLate / lateThreshold);
-                lateDeduction = Math.round(dailySalary * lateAmount * (latePercent / 100) * penaltyDays);
-            }
-
-            updated.attendance_deductions = {
-                ...(updated.attendance_deductions || {}),
-                'Absent Deduction': absentDeduction,
-                'Late Deduction': lateDeduction
-            };
-
-            const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            
-            const gross = base + totalAllowances + totalOvertime + totalBonuses;
-            updated.gross_salary = gross.toFixed(2);
-
-            const attDeductions = Object.values(updated.attendance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-            const outDeductions = Object.values(updated.outstanding_deductions_for_current_month || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
-
-            const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + outDeductions;
-            updated.total_deductions = totalDeductions.toFixed(2);
-            updated.net_salary = (gross - totalDeductions).toFixed(2);
-            updated.total_income = gross - attDeductions;
-
-            return updated;
+            return recalculateRecord(updated, currentCompanySettings);
         });
 
         setEditedRecords(nextEdited);
@@ -1218,7 +1294,7 @@ const PayrollRunRecordsPage = () => {
                         z-index: 10;
                     }
                     /* Colorful headers */
-                    .excel-table th.hdr-info {
+                    .excel-table th.hdr-info, .excel-table th.hdr-base_salary {
                         background-color: #f8f9fa !important;
                         color: #495057;
                         border-bottom: 2px solid #adb5bd !important;
@@ -1228,16 +1304,30 @@ const PayrollRunRecordsPage = () => {
                         color: #1a73e8 !important;
                         border-bottom: 2px solid #1a73e8 !important;
                     }
-                    .excel-table th.hdr-allowance {
+                    .excel-table th.hdr-leave {
+                        background-color: #e2f7f9 !important;
+                        color: #087f8c !important;
+                        border-bottom: 2px solid #087f8c !important;
+                    }
+                    .excel-table th.hdr-allowance, .excel-table th.hdr-gross_pay {
                         background-color: #e6f4ea !important;
                         color: #137333 !important;
                         border-bottom: 2px solid #137333 !important;
                     }
-                    .excel-table th.hdr-deduction {
+                    .excel-table th.hdr-attendance_deductions, 
+                    .excel-table th.hdr-other_deductions, 
+                    .excel-table th.hdr-total_deductions {
                         background-color: #fce8e6 !important;
                         color: #c5221f !important;
                         border-bottom: 2px solid #c5221f !important;
                     }
+                    .excel-table th.hdr-total_income, 
+                    .excel-table th.hdr-net_wages, 
+                    .excel-table th.hdr-outstanding_this_month, 
+                    .excel-table th.hdr-outstanding_items, 
+                    .excel-table th.hdr-line_items, 
+                    .excel-table th.hdr-disbursed, 
+                    .excel-table th.hdr-remarks,
                     .excel-table th.hdr-summary {
                         background-color: #fef7e0 !important;
                         color: #b06000 !important;
@@ -1266,15 +1356,18 @@ const PayrollRunRecordsPage = () => {
                     .sticky-th-1, .sticky-td-1 {
                         position: sticky;
                         left: 0;
-                        width: 120px !important;
-                        min-width: 120px !important;
-                        max-width: 120px !important;
+                        width: 50px !important;
+                        min-width: 50px !important;
+                        max-width: 50px !important;
                         background-color: #f8f9fa !important;
                         z-index: 5;
                     }
                     .sticky-th-2, .sticky-td-2 {
                         position: sticky;
-                        left: 120px !important;
+                        left: 50px !important;
+                        width: 100px !important;
+                        min-width: 100px !important;
+                        max-width: 100px !important;
                         background-color: #f8f9fa !important;
                         z-index: 5;
                         border-right: 2px solid #dee2e6;
@@ -1542,6 +1635,41 @@ const PayrollRunRecordsPage = () => {
                                 Export to Excel
                             </AppButton>
                         )}
+                        {isApproved && (
+                            <>
+                                <AppButton
+                                    variant="outline-primary"
+                                    size="sm"
+                                    onClick={handleSelectAllUnpaidForDisbursement}
+                                    disabled={isDisbursing}
+                                    className="responsive-action-btn"
+                                >
+                                    Select All Unpaid
+                                </AppButton>
+                                {selectedEmployeesForDisbursement.length > 0 && (
+                                    <>
+                                        <AppButton
+                                            variant="outline-warning"
+                                            size="sm"
+                                            onClick={handleDeselectAllForDisbursement}
+                                            disabled={isDisbursing}
+                                            className="responsive-action-btn"
+                                        >
+                                            Deselect All ({selectedEmployeesForDisbursement.length})
+                                        </AppButton>
+                                        <AppButton
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={handleDisbursementSave}
+                                            loading={isDisbursing}
+                                            className="responsive-action-btn"
+                                        >
+                                            Disburse Selected
+                                        </AppButton>
+                                    </>
+                                )}
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -1561,10 +1689,7 @@ const PayrollRunRecordsPage = () => {
                                     {/* Row 1: Merged Category Headers */}
                                     <tr>
                                         {categoryHeaders.map((grp, idx) => {
-                                            const isSticky = grp.rowSpan === 2;
-                                            const stickyClass = isSticky 
-                                                ? (idx === 0 ? 'sticky-th-1' : 'sticky-th-2') 
-                                                : '';
+                                            const stickyClass = grp.stickyClass || '';
                                             return (
                                                 <th 
                                                     key={`cat-${idx}`}
@@ -1588,20 +1713,25 @@ const PayrollRunRecordsPage = () => {
                                     </tr>
                                     {/* Row 2: Sub-column Header Names */}
                                     <tr>
-                                        {columns.slice(2).map(col => (
-                                            <th 
-                                                key={col.key} 
-                                                className={`hdr-${col.category}`}
-                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
-                                            >
-                                                {col.header}
-                                            </th>
-                                        ))}
+                                        {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
+                                            const stickyClass = idx === 0 
+                                                ? 'sticky-th-1' 
+                                                : (idx === 1 ? 'sticky-th-2' : '');
+                                            return (
+                                                <th 
+                                                    key={col.key} 
+                                                    className={`hdr-${col.category} ${stickyClass}`}
+                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                >
+                                                    {col.header}
+                                                </th>
+                                            );
+                                        })}
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {(!isCalculating && filteredRecords.length > 0) ? (
-                                        filteredRecords.map((r) => {
+                                        filteredRecords.map((r, index) => {
                                             const isEdited = editedRecords.has(r.id);
                                             const rowError = getRowValidationError(r);
                                             const hasRowWarning = rowError !== null;
@@ -1624,7 +1754,18 @@ const PayrollRunRecordsPage = () => {
                                                                     data-subkey={col.subkey || ''}
                                                                 >
                                                                     {col.renderCell 
-                                                                        ? col.renderCell(r, { hasRowWarning, rowError }) 
+                                                                        ? col.renderCell(r, { 
+                                                                            hasRowWarning, 
+                                                                            rowError, 
+                                                                            index,
+                                                                            formatOvertimeHours,
+                                                                            handleShowOutstandingItems,
+                                                                            handleShowLineItems,
+                                                                            employeeDisbursementStatus,
+                                                                            selectedEmployeesForDisbursement,
+                                                                            handleDisbursementCheckbox,
+                                                                            isDisbursing
+                                                                        }) 
                                                                         : col.valueGetter(r)
                                                                     }
                                                                 </td>
@@ -1874,6 +2015,300 @@ const PayrollRunRecordsPage = () => {
                     </div>
                 </AppModal>
 
+                {/* Outstanding Items Modal */}
+                <Modal
+                    show={showOutstandingModal}
+                    onHide={() => {
+                        setShowOutstandingModal(false);
+                        setSelectedOutstandingItems([]);
+                        setSelectedEmployeeForOutstanding('');
+                    }}
+                    size="lg"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:clipboard-list-broken" className="me-2" />
+                            Outstanding Items - {selectedEmployeeForOutstanding}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedOutstandingItems && selectedOutstandingItems.length > 0 ? (
+                            <div className="table-responsive">
+                                <Table striped size="sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Employee</th>
+                                            <th>Location</th>
+                                            <th>Payroll Period</th>
+                                            <th style={{ textAlign: 'right' }}>Total Outstanding</th>
+                                            <th>Outstanding Items</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {selectedOutstandingItems.map((item, index) => (
+                                            <tr key={index}>
+                                                <td>{item.employee_name}</td>
+                                                <td>{item.employee_working_location}</td>
+                                                <td>{item.payroll_run}</td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    <div className="fw-bold text-danger">
+                                                        {formatCurrency(item.total_outstanding)}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {item.outstanding && typeof item.outstanding === 'object' ? (
+                                                        <div>
+                                                            {Object.entries(item.outstanding).map(([key, value]) => (
+                                                                <div key={key} className="small">
+                                                                    <strong>{key}:</strong> {formatCurrency(value)}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-muted">No details available</span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </Table>
+                            </div>
+                        ) : (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:clipboard-broken" className="fs-48 text-muted mb-3" />
+                                <h6 className="text-muted">No Outstanding Items</h6>
+                                <p className="text-muted mb-0">This employee has no outstanding deductions.</p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <AppButton
+                            variant="secondary"
+                            onClick={() => {
+                                setShowOutstandingModal(false);
+                                setSelectedOutstandingItems([]);
+                                setSelectedEmployeeForOutstanding('');
+                            }}
+                        >
+                            Close
+                        </AppButton>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Line Items Modal */}
+                <Modal
+                    show={showLineItemsModal}
+                    onHide={() => {
+                        setShowLineItemsModal(false);
+                        setSelectedRecordLineItems(null);
+                        setSelectedEmployeeName('');
+                    }}
+                    size="xl"
+                    centered
+                >
+                    <Modal.Header closeButton>
+                        <Modal.Title>
+                            <IconifyIcon icon="solar:list-broken" className="me-2" />
+                            Payroll Line Items - {selectedEmployeeName}
+                        </Modal.Title>
+                    </Modal.Header>
+                    <Modal.Body>
+                        {selectedRecordLineItems && selectedRecordLineItems.length > 0 ? (
+                            <div className="table-responsive">
+                                <table className="table table-sm table-hover">
+                                    <thead className="table-light">
+                                        <tr>
+                                            <th style={{ width: '150px' }}>Type</th>
+                                            <th>Description</th>
+                                            <th style={{ width: '120px', textAlign: 'right' }}>Amount</th>
+                                            <th style={{ width: '200px' }}>Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {selectedRecordLineItems.map((item, index) => (
+                                            <tr key={item.id || index}>
+                                                <td>
+                                                    <Badge
+                                                        bg={
+                                                            item.line_item_type === 'DEDUCTION' ? 'danger' :
+                                                                item.line_item_type === 'EXEMPTION AMOUNT' ? 'info' :
+                                                                    item.line_item_type === 'PROGRESSIVE TAX' ? 'warning' :
+                                                                        item.line_item_type === 'MONTHLY PAYABLE TAX' ? 'primary' :
+                                                                            item.line_item_type.includes('TAX') ? 'warning' :
+                                                                                'secondary'
+                                                        }
+                                                        className="text-wrap"
+                                                        style={{ fontSize: '0.7rem' }}
+                                                    >
+                                                        {item.line_item_type}
+                                                    </Badge>
+                                                </td>
+                                                <td>
+                                                    <div style={{ fontSize: '13px', lineHeight: '1.4' }}>
+                                                        {item.line_item_type === 'PROGRESSIVE TAX' && item.description.includes('Total breakdown') ? (
+                                                            <div>
+                                                                <div className="mb-2">
+                                                                    <strong>Progressive Tax Calculation</strong>
+                                                                </div>
+                                                                {(() => {
+                                                                    const breakdown = parseProgressiveTaxBreakdown(item.description);
+                                                                    if (breakdown && Array.isArray(breakdown)) {
+                                                                        return (
+                                                                            <div className="table-responsive">
+                                                                                <table className="table table-sm table-bordered">
+                                                                                    <thead className="table-light">
+                                                                                        <tr style={{ fontSize: '11px' }}>
+                                                                                            <th>Tax Bracket</th>
+                                                                                            <th>Rate</th>
+                                                                                            <th>Taxable Amount</th>
+                                                                                            <th>Tax Amount</th>
+                                                                                        </tr>
+                                                                                    </thead>
+                                                                                    <tbody>
+                                                                                        {breakdown.map((bracket, idx) => (
+                                                                                            <tr key={idx} style={{ fontSize: '11px' }}>
+                                                                                                <td>
+                                                                                                    <div>{bracket.bracket_name}</div>
+                                                                                                    <small className="text-muted">
+                                                                                                        {formatCurrency(bracket.min_amount)} - {formatCurrency(bracket.max_amount)}
+                                                                                                    </small>
+                                                                                                </td>
+                                                                                                <td className="text-center">
+                                                                                                    {(parseFloat(bracket.tax_rate)).toFixed(1)}%
+                                                                                                </td>
+                                                                                                <td className="text-end">
+                                                                                                    {formatCurrency(bracket.taxable_amount)}
+                                                                                                </td>
+                                                                                                <td className="text-end">
+                                                                                                    <span className={parseFloat(bracket.tax_amount) > 0 ? 'text-danger fw-medium' : 'text-muted'}>
+                                                                                                        {formatCurrency(bracket.tax_amount)}
+                                                                                                    </span>
+                                                                                                </td>
+                                                                                            </tr>
+                                                                                        ))}
+                                                                                    </tbody>
+                                                                                    <tfoot className="table-light">
+                                                                                        <tr style={{ fontSize: '11px' }}>
+                                                                                            <td colSpan="3" className="fw-bold">Total Tax:</td>
+                                                                                            <td className="text-end fw-bold text-danger">
+                                                                                                {formatCurrency(breakdown.reduce((sum, b) => sum + parseFloat(b.tax_amount || 0), 0))}
+                                                                                            </td>
+                                                                                        </tr>
+                                                                                    </tfoot>
+                                                                                </table>
+                                                                            </div>
+                                                                        );
+                                                                    } else {
+                                                                        return <div>{item.description}</div>;
+                                                                    }
+                                                                })()}
+                                                            </div>
+                                                        ) : (
+                                                            <div>{item.description}</div>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td style={{ textAlign: 'right' }}>
+                                                    <div className={`fw-medium ${parseFloat(item.amount) > 0 ?
+                                                        (item.line_item_type === 'DEDUCTION' || item.line_item_type.includes('TAX') ? 'text-danger' : 'text-success')
+                                                        : 'text-muted'
+                                                        }`}>
+                                                        {formatCurrency(item.amount)}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div style={{ fontSize: '12px', lineHeight: '1.3' }}>
+                                                        {item.explanation && (
+                                                            <div className="mb-2">
+                                                                <div className="text-muted small fw-medium mb-1">
+                                                                    <IconifyIcon icon="solar:info-circle-broken" className="me-1" />
+                                                                    Explanation:
+                                                                </div>
+                                                                <div className="bg-info bg-opacity-10 p-2 rounded small text-dark">
+                                                                    {item.explanation}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {item.formula && (
+                                                            <div className="mb-1">
+                                                                <div className="text-muted small fw-medium mb-1">
+                                                                    <IconifyIcon icon="solar:calculator-broken" className="me-1" />
+                                                                    Formula:
+                                                                </div>
+                                                                <div className="bg-warning bg-opacity-10 p-2 rounded small text-dark font-monospace">
+                                                                    {item.formula}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {!item.explanation && !item.formula && (
+                                                            <div className="text-muted small">-</div>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ) : (
+                            <div className="text-center py-4">
+                                <IconifyIcon icon="solar:file-broken" className="fs-48 text-muted mb-3" />
+                                <h6 className="text-muted">No Line Items Found</h6>
+                                <p className="text-muted mb-0">This employee has no detailed line items for this payroll period.</p>
+                            </div>
+                        )}
+                    </Modal.Body>
+                    <Modal.Footer>
+                        <div className="d-flex justify-content-between align-items-center w-100">
+                            <div className="text-muted">
+                                <small>
+                                    Employee: <strong>{selectedEmployeeName}</strong>
+                                    {selectedRecordLineItems && (
+                                        <span className="ms-3">
+                                            Total Items: <strong>{selectedRecordLineItems.length}</strong>
+                                        </span>
+                                    )}
+                                </small>
+                            </div>
+                            <AppButton
+                                variant="secondary"
+                                onClick={() => {
+                                    setShowLineItemsModal(false);
+                                    setSelectedRecordLineItems(null);
+                                    setSelectedEmployeeName('');
+                                }}
+                            >
+                                Close
+                            </AppButton>
+                        </div>
+                    </Modal.Footer>
+                </Modal>
+
+                {/* Disbursement Confirmation Modal */}
+                <AppModal
+                    show={showDisbursementModal}
+                    onHide={() => setShowDisbursementModal(false)}
+                    title="Confirm Disbursement"
+                    showFooter={true}
+                    submitLabel="Confirm & Disburse"
+                    submitVariant="success"
+                    onSubmit={confirmDisbursement}
+                    cancelLabel="Cancel"
+                    cancelVariant="outline-secondary"
+                    centered={true}
+                    size="md"
+                >
+                    <div className="text-center py-3">
+                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(25, 135, 84, 0.1)', color: '#198754' }}>
+                            <IconifyIcon icon="solar:dollar-minimalistic-broken" width="32" height="32" />
+                        </div>
+                        <h5 className="fw-bold text-dark mb-2">Process Disbursement?</h5>
+                        <p className="text-muted fs-13 mb-0 px-2">
+                            You are about to mark <strong>{selectedEmployeesForDisbursement.length}</strong> employee(s) as paid. This action will disburse their net wages and cannot be undone. Are you sure you want to proceed?
+                        </p>
+                    </div>
+                </AppModal>
 
             </>
         </PageAccessGuard>
