@@ -100,6 +100,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
         },
         plotOptions: {
             pie: {
+                expandOnClick: !isEmpty,
                 donut: {
                     size: '75%',
                     labels: {
@@ -135,6 +136,20 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
             enabled: !isEmpty,
             y: {
                 formatter: (val) => formatCurrency(val)
+            }
+        },
+        states: {
+            hover: {
+                filter: {
+                    type: isEmpty ? 'none' : 'lighten',
+                    value: 0.15
+                }
+            },
+            active: {
+                filter: {
+                    type: isEmpty ? 'none' : 'darken',
+                    value: 0.35
+                }
             }
         }
     };
