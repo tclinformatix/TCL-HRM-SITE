@@ -124,6 +124,17 @@ export const loanApi = {
         return handleApiError(response);
     },
 
+    submit: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/loan/${id}/submit/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
     getCompanyStatistics: async ({ companyId, pay_period_id, start_date, end_date } = {}) => {
         const queryParams = new URLSearchParams();
         if (companyId) queryParams.append('company_id', companyId);

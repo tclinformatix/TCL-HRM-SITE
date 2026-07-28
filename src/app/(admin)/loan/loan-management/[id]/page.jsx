@@ -54,6 +54,7 @@ const LoanDetailsPage = () => {
     'update',
     'delete',
     'audit-view',
+    'submit',
   ]);
 
   const [details, setDetails] = useState(null);
@@ -261,6 +262,7 @@ const LoanDetailsPage = () => {
           setIsEditing={editModal.show}
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
+          onWorkflowSuccess={loadRequest}
           historyFetchData={() => loanApi.getHistory(requestId)}
           historyModelName={`Loan #${details?.id}`}
           canUpdate={can.update && details?.can_edit}
@@ -394,19 +396,6 @@ const LoanDetailsPage = () => {
             </Col>
           )}
         </Row>
-
-        <div className="mt-4">
-          <SignatoryCard
-            signatory_details={details?.signatory_details?.data || {}}
-            signatory_history={details?.signatory_history || {}}
-            objectId={details?.id}
-            taskId={details?.signatory_details?.task_content_type_id}
-            modelName="loan"
-            status={details?.status}
-            onActionSuccess={loadRequest}
-            isHrm={true}
-          />
-        </div>
 
         {/* Employee Loan Statistics Tabs */}
         <Col md={12} className="mt-3">
@@ -547,6 +536,19 @@ const LoanDetailsPage = () => {
             </CardBody>
           </Card>
         </Col>
+
+        <div className="mt-4">
+          <SignatoryCard
+            signatory_details={details?.signatory_details?.data || {}}
+            signatory_history={details?.signatory_history || {}}
+            objectId={details?.id}
+            taskId={details?.signatory_details?.task_content_type_id}
+            modelName="loan"
+            status={details?.status}
+            onActionSuccess={loadRequest}
+            isHrm={true}
+          />
+        </div>
 
         {/* Modal wrappers */}
         <EditLoanModal

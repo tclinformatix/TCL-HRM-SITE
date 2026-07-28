@@ -58,6 +58,7 @@ const SalaryAdvanceDetailsPage = () => {
     'update',
     'delete',
     'audit-view',
+    'submit',
   ]);
 
   const [details, setDetails] = useState(null);
@@ -291,6 +292,7 @@ const SalaryAdvanceDetailsPage = () => {
           setIsEditing={editModal.show}
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
+          onWorkflowSuccess={loadRequest}
           historyFetchData={() => salaryAdvanceApi.getHistory(requestId)}
           historyModelName={`Salary Advance #${details?.id}`}
           canUpdate={can.update && details?.can_edit}
