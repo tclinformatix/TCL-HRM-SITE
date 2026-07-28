@@ -1539,23 +1539,42 @@ const PayrollRunRecordsPage = () => {
                         text-align: right;
                         font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
                         font-variant-numeric: tabular-nums !important;
-                        font-weight: 500;
+                        font-weight: 600;
                         letter-spacing: -0.01em;
                     }
                     .excel-num-cell-calc {
                         text-align: right;
                         font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
                         font-variant-numeric: tabular-nums !important;
-                        font-weight: 550; /* slightly bolder for calculated fields */
+                        font-weight: 700; /* Bolder for calculations */
                         letter-spacing: -0.01em;
                     }
                     .excel-table .font-monospace {
                         font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
                         font-variant-numeric: tabular-nums !important;
                         letter-spacing: -0.01em;
+                        font-weight: 600;
                     }
                     .excel-center-cell {
                         text-align: center;
+                        font-weight: 600;
+                    }
+                    /* High-contrast premium text colors for the grid */
+                    .excel-table .text-success {
+                        color: #16a34a !important; /* Premium Forest Green */
+                    }
+                    .excel-table .text-danger {
+                        color: #dc2626 !important; /* Premium Crimson Red */
+                    }
+                    .excel-table .text-warning {
+                        color: #ea580c !important; /* Premium Amber Orange */
+                    }
+                    .excel-table .text-muted {
+                        color: #4b5563 !important; /* Premium Slate Gray */
+                    }
+                    .excel-table .grid-cell-zero {
+                        color: #94a3b8 !important; /* Slate-400 for clean zeros */
+                        font-weight: 400 !important;
                     }
                     /* Soft background for static columns (read-only designations, leaves, etc.) to show they are read-only */
                     .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
@@ -1986,8 +2005,8 @@ const PayrollRunRecordsPage = () => {
                                                         
                                                         const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
                                                         const colorClass = isZero 
-                                                            ? 'text-muted opacity-45 fw-normal' 
-                                                            : baseColorClass;
+                                                            ? 'grid-cell-zero' 
+                                                            : `${baseColorClass} fw-semibold`;
 
                                                         return (
                                                             <td 
