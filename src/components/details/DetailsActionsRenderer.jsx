@@ -118,7 +118,7 @@ export default function DetailsActionsRenderer({
 
   // Permission Checkers
   const resolvedCanSubmit = (can?.submit || false) && resolvedEnableWorkflow
-  const resolvedCanResubmit = (can?.resubmit || can?.submit || false) && resolvedEnableWorkflow
+  const resolvedCanResubmit = (can?.resubmit || false) && resolvedEnableWorkflow
   // Reopen is opt-in: only shown when the backend explicitly returns record.can_reopen
   // (see resolvedCanReopenDetail below) AND the api exposes a reopen method.
   const resolvedCanReopen = (can?.update || can?.submit || false) && resolvedEnableWorkflow
@@ -148,7 +148,7 @@ export default function DetailsActionsRenderer({
 
   // Detail/Record State Checks
   const resolvedCanSubmitDetail = record ? (record.can_submit ?? (resolvedStatus ? resolvedStatus === 'DRAFT' : true)) : false
-  const resolvedCanResubmitDetail = record ? (record.can_resubmit ?? (resolvedStatus ? resolvedStatus === 'REJECTED' : false)) : false
+  const resolvedCanResubmitDetail = record ? !!record.can_resubmit : false
   // Require explicit backend opt-in — no status fallback, so other modules are unaffected.
   const resolvedCanReopenDetail = record?.can_reopen ?? false
   const resolvedCanReverseDetail = record ? (record.can_reverse ?? (record.is_reversed === false && resolvedStatus === 'APPROVED')) : false
