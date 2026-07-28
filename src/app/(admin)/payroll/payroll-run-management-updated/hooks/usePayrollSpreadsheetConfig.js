@@ -550,14 +550,31 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                             </span>
                             <button
                                 type="button"
-                                className="btn btn-xs d-flex align-items-center gap-1 py-0.5 px-1.5 text-danger border border-danger-subtle bg-danger-subtle bg-opacity-10"
-                                style={{ fontSize: '10px', borderRadius: '4px', whiteSpace: 'nowrap' }}
+                                className="btn btn-xs d-inline-flex align-items-center gap-1 py-1 px-2 border-0 text-danger"
+                                style={{ 
+                                    fontSize: '10px', 
+                                    borderRadius: '12px', 
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: '500',
+                                    transition: 'all 0.2s ease',
+                                    backgroundColor: 'rgba(220, 53, 69, 0.08)',
+                                    color: '#dc3545',
+                                    cursor: 'pointer'
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.backgroundColor = 'rgba(220, 53, 69, 0.15)';
+                                    e.currentTarget.style.transform = 'translateY(-0.5px)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = 'rgba(220, 53, 69, 0.08)';
+                                    e.currentTarget.style.transform = 'none';
+                                }}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     if (handleShowOutstandingItems) handleShowOutstandingItems(r);
                                 }}
                             >
-                                <IconifyIcon icon="solar:clipboard-list-broken" width="11" height="11" />
+                                <IconifyIcon icon="solar:clipboard-list-broken" width="12" height="12" />
                                 <span>{r.outstanding_items.length} item{r.outstanding_items.length > 1 ? 's' : ''}</span>
                             </button>
                         </div>
@@ -582,15 +599,31 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => (
                 <button
                     type="button"
-                    className="btn btn-xs d-flex align-items-center gap-1 py-1 px-2 text-info border border-info-subtle bg-info-subtle bg-opacity-10"
-                    style={{ fontSize: '10px', borderRadius: '4px' }}
+                    className="btn btn-xs d-inline-flex align-items-center gap-1 py-1 px-2 border-0 text-primary"
+                    style={{ 
+                        fontSize: '11px', 
+                        borderRadius: '12px', 
+                        fontWeight: '500',
+                        transition: 'all 0.2s ease',
+                        backgroundColor: 'rgba(26, 115, 232, 0.08)',
+                        color: '#1a73e8',
+                        cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = 'rgba(26, 115, 232, 0.15)';
+                        e.currentTarget.style.transform = 'translateY(-0.5px)';
+                    }}
+                    onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'rgba(26, 115, 232, 0.08)';
+                        e.currentTarget.style.transform = 'none';
+                    }}
                     onClick={(e) => {
                         e.stopPropagation();
                         if (handleShowLineItems) handleShowLineItems(r);
                     }}
                 >
-                    <IconifyIcon icon="solar:list-broken" width="11" height="11" />
-                    <span>Details</span>
+                    <IconifyIcon icon="solar:eye-broken" width="12" height="12" className="align-middle" />
+                    <span>View</span>
                 </button>
             )
         });
