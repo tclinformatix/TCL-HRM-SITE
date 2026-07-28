@@ -1515,6 +1515,21 @@ const PayrollRunRecordsPage = () => {
                     .excel-center-cell {
                         text-align: center;
                     }
+                    /* Soft background for static columns (read-only designations, leaves, etc.) to show they are read-only */
+                    .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: #f8f9fa !important;
+                    }
+                    /* Slightly deeper cool neutral background for calculated summary columns (Total Benefits, Gross Pay, Total Income, Deductions, Net Wages, etc.) */
+                    .excel-table td.excel-num-cell-calc {
+                        background-color: #f1f3f5 !important;
+                    }
+                    /* Maintain proper row hover backgrounds even over static/calculated cells */
+                    .excel-table tr:hover td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: #f1f3f5 !important;
+                    }
+                    .excel-table tr:hover td.excel-num-cell-calc {
+                        background-color: #e9ecef !important;
+                    }
                     
                     /* White, bordered inputs for maximum clarity on writability */
                     .excel-input {

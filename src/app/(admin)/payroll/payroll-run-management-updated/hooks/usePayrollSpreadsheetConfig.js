@@ -218,10 +218,17 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     header: k,
                     category: 'leave',
                     isStatic: true,
-                    alignClass: 'excel-center-cell static-cell text-info',
+                    alignClass: 'excel-center-cell static-cell',
                     minWidth: 90,
                     rowSpan: 1,
-                    renderCell: (r) => r.leave?.[k] ?? 0
+                    renderCell: (r) => {
+                        const val = r.leave?.[k] ?? 0;
+                        return val === 0 ? (
+                            <span className="text-muted opacity-50 font-monospace">0</span>
+                        ) : (
+                            <span className="fw-semibold text-primary font-monospace">{val}</span>
+                        );
+                    }
                 });
             });
         }
@@ -232,10 +239,17 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             header: 'Total Leave',
             category: 'leave',
             isStatic: true,
-            alignClass: 'excel-center-cell fw-bold text-info static-cell',
+            alignClass: 'excel-center-cell fw-bold static-cell',
             minWidth: 100,
             rowSpan: 1,
-            renderCell: (r) => Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0)
+            renderCell: (r) => {
+                const total = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+                return total === 0 ? (
+                    <span className="text-muted opacity-50 font-monospace">0</span>
+                ) : (
+                    <span className="fw-bold text-primary font-monospace">{total}</span>
+                );
+            }
         });
 
         // Dynamic Allowances (Editable)
