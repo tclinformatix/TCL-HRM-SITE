@@ -59,16 +59,16 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
     const totalStatusAmount = statusBreakdown.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
     const isEmpty = totalStatusAmount === 0;
 
-    const chartSeries = isEmpty 
-        ? [1] 
+    const chartSeries = isEmpty
+        ? [1]
         : statusBreakdown.map(item => parseFloat(item.amount) || 0);
 
-    const chartColors = isEmpty 
-        ? ['#f3f4f6'] 
+    const chartColors = isEmpty
+        ? ['var(--bs-border-color)']
         : statusBreakdown.map(item => getStatusConfig(item.status).hex);
 
-    const chartLabels = isEmpty 
-        ? ['No Data'] 
+    const chartLabels = isEmpty
+        ? ['No Data']
         : statusBreakdown.map(item => item.label);
 
     const chartOptions = {
@@ -100,6 +100,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
         },
         plotOptions: {
             pie: {
+                expandOnClick: !isEmpty,
                 donut: {
                     size: '75%',
                     labels: {
@@ -115,7 +116,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                             show: true,
                             fontSize: '16px',
                             fontFamily: 'Outfit, Inter, sans-serif',
-                            color: '#1e293b',
+                            color: 'var(--bs-body-color)',
                             fontWeight: 700,
                             offsetY: 6,
                             formatter: (val) => isEmpty ? formatCurrency(0) : formatCurrency(parseFloat(val) || 0)
@@ -136,6 +137,20 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
             y: {
                 formatter: (val) => formatCurrency(val)
             }
+        },
+        states: {
+            hover: {
+                filter: {
+                    type: isEmpty ? 'none' : 'lighten',
+                    value: 0.15
+                }
+            },
+            active: {
+                filter: {
+                    type: isEmpty ? 'none' : 'darken',
+                    value: 0.35
+                }
+            }
         }
     };
 
@@ -143,27 +158,27 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
         <Row className="g-3 h-100">
             {/* 1. Total Taken */}
             <Col xs={6} className="d-flex">
-                <Card className="border shadow-none w-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
+                <Card className="border shadow-none w-100 stat-card-custom" style={{ borderRadius: '8px' }}>
                     <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                         <div className="bg-primary bg-opacity-10 text-primary rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                             <IconifyIcon icon="solar:bill-list-broken" className="fs-20" />
                         </div>
-                        <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
+                        <h4 className="mb-1 fw-bold font-monospace fs-16">
                             {formatCurrency(totalTaken)}
                         </h4>
-                        <p className="text-muted mb-0 fs-12">Total Taken ({totalRequests} reqs)</p>
+                        <p className="text-muted mb-0 fs-12">Total Taken</p>
                     </CardBody>
                 </Card>
             </Col>
 
             {/* 2. Total Recovered */}
             <Col xs={6} className="d-flex">
-                <Card className="border shadow-none w-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
+                <Card className="border shadow-none w-100 stat-card-custom" style={{ borderRadius: '8px' }}>
                     <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                         <div className="bg-success bg-opacity-10 text-success rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                             <IconifyIcon icon="solar:check-circle-broken" className="fs-20" />
                         </div>
-                        <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
+                        <h4 className="mb-1 fw-bold font-monospace fs-16">
                             {formatCurrency(totalRecovered)}
                         </h4>
                         <p className="text-muted mb-0 fs-12">Total Recovered</p>
@@ -173,12 +188,12 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
 
             {/* 3. Total Outstanding */}
             <Col xs={6} className="d-flex">
-                <Card className="border shadow-none w-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
+                <Card className="border shadow-none w-100 stat-card-custom" style={{ borderRadius: '8px' }}>
                     <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                         <div className="bg-danger bg-opacity-10 text-danger rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                             <IconifyIcon icon="solar:wallet-money-broken" className="fs-20" />
                         </div>
-                        <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
+                        <h4 className="mb-1 fw-bold font-monospace fs-16">
                             {formatCurrency(totalOutstanding)}
                         </h4>
                         <p className="text-muted mb-0 fs-12">Total Outstanding</p>
@@ -188,12 +203,12 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
 
             {/* 4. Recovery Rate */}
             <Col xs={6} className="d-flex">
-                <Card className="border shadow-none w-100 bg-white stat-card-custom" style={{ borderRadius: '8px' }}>
+                <Card className="border shadow-none w-100 stat-card-custom" style={{ borderRadius: '8px' }}>
                     <CardBody className="text-center p-3 d-flex flex-column justify-content-center align-items-center">
                         <div className="bg-info bg-opacity-10 text-info rounded-circle p-2 d-flex align-items-center justify-content-center mb-2 icon-container-animate" style={{ width: '40px', height: '40px' }}>
                             <IconifyIcon icon="solar:chart-broken" className="fs-20" />
                         </div>
-                        <h4 className="mb-1 text-dark fw-bold font-monospace fs-16">
+                        <h4 className="mb-1 fw-bold font-monospace fs-16">
                             {recoveredPercent.toFixed(1)}%
                         </h4>
                         <p className="text-muted mb-0 fs-12">Recovery Rate</p>
@@ -204,24 +219,24 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
     );
 
     const pipelineCard = statusBreakdown.length > 0 && (
-        <Card className="border shadow-none bg-white mb-0 h-100" style={{ borderRadius: '8px' }}>
+        <Card className="border shadow-none mb-0 h-100" style={{ borderRadius: '8px' }}>
             <CardBody className="p-3">
                 <div className="d-flex align-items-center mb-3">
                     <div className="bg-secondary bg-opacity-10 text-secondary rounded-2 d-flex align-items-center justify-content-center me-2" style={{ width: '28px', height: '28px' }}>
                         <IconifyIcon icon="solar:chart-square-broken" className="fs-16" />
                     </div>
-                    <span className="fw-bold text-dark fs-13" style={{ letterSpacing: '0.03em' }}>STATUS PIPELINE BREAKDOWN</span>
+                    <span className="fw-bold fs-13" style={{ letterSpacing: '0.03em' }}>STATUS PIPELINE BREAKDOWN</span>
                 </div>
 
                 <Row className="align-items-center">
                     {/* Donut Chart */}
                     <Col md={5} className="d-flex justify-content-center mb-3 mb-md-0">
                         <div style={{ width: '100%', maxWidth: '240px', height: '240px' }}>
-                            <ReactApexChart 
-                                options={chartOptions} 
-                                series={chartSeries} 
-                                type="donut" 
-                                height={240} 
+                            <ReactApexChart
+                                options={chartOptions}
+                                series={chartSeries}
+                                type="donut"
+                                height={240}
                             />
                         </div>
                     </Col>
@@ -236,12 +251,12 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                                         const amountVal = parseFloat(item.amount) || 0;
                                         const percent = totalStatusAmount > 0 ? (amountVal / totalStatusAmount) * 100 : 0;
                                         const isActive = activeStatus === item.status;
-                                        
+
                                         return (
-                                            <tr 
-                                                key={item.status} 
+                                            <tr
+                                                key={item.status}
                                                 className="border-bottom border-light-subtle transition-all pipeline-row-animate"
-                                                style={{ 
+                                                style={{
                                                     cursor: 'pointer',
                                                     backgroundColor: isActive ? 'rgba(79, 70, 229, 0.08)' : 'transparent'
                                                 }}
@@ -254,7 +269,7 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                                                 <td className="py-2.5 ps-2" style={{ width: '45%' }}>
                                                     <div className="d-flex align-items-center gap-2">
                                                         <span className={`rounded-circle bg-${color}`} style={{ width: '8px', height: '8px', display: 'inline-block' }}></span>
-                                                        <span className={`fs-12.5 ${isActive ? 'fw-bold text-primary' : 'fw-semibold text-dark'}`}>{item.label}</span>
+                                                         <span className={`fs-12.5 ${isActive ? 'fw-bold text-primary' : 'fw-semibold'}`}>{item.label}</span>
                                                         <span className="badge bg-light text-muted fw-normal rounded-pill px-2 py-0.5 border">
                                                             {item.count}
                                                         </span>
@@ -262,17 +277,17 @@ const SalaryAdvanceStatistics = ({ statistics, loading, onStatusClick, activeSta
                                                 </td>
                                                 <td className="py-2" style={{ width: '30%' }}>
                                                     <div className="progress rounded-pill bg-light" style={{ height: '6px' }}>
-                                                        <div 
-                                                            className={`progress-bar bg-${color} rounded-pill`} 
-                                                            role="progressbar" 
+                                                        <div
+                                                            className={`progress-bar bg-${color} rounded-pill`}
+                                                            role="progressbar"
                                                             style={{ width: `${percent}%` }}
-                                                            aria-valuenow={percent} 
-                                                            aria-valuemin="0" 
+                                                            aria-valuenow={percent}
+                                                            aria-valuemin="0"
                                                             aria-valuemax="100"
                                                         ></div>
                                                     </div>
                                                 </td>
-                                                <td className={`py-2 pe-2 text-end font-monospace ${isActive ? 'fw-bold text-primary' : 'fw-bold text-dark'}`} style={{ width: '25%' }}>
+                                                <td className={`py-2 pe-2 text-end font-monospace ${isActive ? 'fw-bold text-primary' : 'fw-bold'}`} style={{ width: '25%' }}>
                                                     {formatCurrency(amountVal)}
                                                 </td>
                                             </tr>

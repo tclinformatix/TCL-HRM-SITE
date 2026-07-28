@@ -34,8 +34,9 @@ const SalaryAdvanceFilters = ({
 
     return (
         <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
+            {/* First Line of Filters: Company & Custom Dropdowns */}
             <Row className="align-items-end g-2">
-                <Col xs={12} xl={2} lg={2} md={4}>
+                <Col xs={12} xl lg md={4}>
                     <CompanyFilter
                         options={companyOptions}
                         value={company}
@@ -46,7 +47,7 @@ const SalaryAdvanceFilters = ({
                 </Col>
 
                 {dropdownFields.map((field) => (
-                    <Col xs={12} xl={2} lg={2} md={4} key={field.queryParamKey}>
+                    <Col xs={12} xl lg md={4} key={field.queryParamKey}>
                         <UniversalSearchableDropdown
                             label={field.label}
                             options={field.options}
@@ -63,7 +64,10 @@ const SalaryAdvanceFilters = ({
                         />
                     </Col>
                 ))}
+            </Row>
 
+            {/* Second Line of Filters: Date Range */}
+            <Row className="align-items-end g-2 mt-2">
                 <Col xs={12} xl={2} lg={2} md={4}>
                     <Form.Group>
                         <Form.Label>Start Date</Form.Label>

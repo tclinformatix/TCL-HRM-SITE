@@ -58,6 +58,7 @@ const SalaryAdvanceDetailsPage = () => {
     'update',
     'delete',
     'audit-view',
+    'submit',
   ]);
 
   const [details, setDetails] = useState(null);
@@ -291,6 +292,7 @@ const SalaryAdvanceDetailsPage = () => {
           setIsEditing={editModal.show}
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
+          onWorkflowSuccess={loadRequest}
           historyFetchData={() => salaryAdvanceApi.getHistory(requestId)}
           historyModelName={`Salary Advance #${details?.id}`}
           canUpdate={can.update && details?.can_edit}
@@ -434,7 +436,7 @@ const SalaryAdvanceDetailsPage = () => {
 
           {/* Employee Advance Statistics Tabs */}
           <Col md={12} className="mt-3">
-            <Card className="border shadow-none bg-white" style={{ borderRadius: '8px' }}>
+            <Card className="border shadow-none" style={{ borderRadius: '8px' }}>
               <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
               <CardBody className="p-3">
                 {activeTab === 'current' ? (
@@ -444,7 +446,7 @@ const SalaryAdvanceDetailsPage = () => {
                       <Col md={4}>
                         <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
                           <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Advance Amount</span>
-                          <h4 className="mb-0 text-dark fw-bold font-monospace fs-18">{formatCurrency(taken)}</h4>
+                          <h4 className="mb-0 fw-bold font-monospace fs-18">{formatCurrency(taken)}</h4>
                         </div>
                       </Col>
                       <Col md={4}>
@@ -464,7 +466,7 @@ const SalaryAdvanceDetailsPage = () => {
                     {/* Chart and recoveries table */}
                     <Row className="g-3">
                       <Col lg={4} md={12}>
-                        <div className="border rounded bg-white p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
+                        <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
                           {taken > 0 ? (
                             <ReactApexChart
                               options={chartOptions}
@@ -481,10 +483,10 @@ const SalaryAdvanceDetailsPage = () => {
                         </div>
                       </Col>
                       <Col lg={8} md={12}>
-                        <div className="border rounded bg-white overflow-hidden p-3 h-100">
+                        <div className="border rounded overflow-hidden p-3 h-100">
                           <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
                             <IconifyIcon icon="solar:bill-list-broken" className="fs-18 text-primary" />
-                            <h5 className="mb-0 text-dark fw-bold fs-14">Current Advance Recoveries</h5>
+                            <h5 className="mb-0 fw-bold fs-14">Current Advance Recoveries</h5>
                           </div>
                           <TableView
                             data={(currentAdvance?.recoveries || []).map((rec) => ({
@@ -512,7 +514,7 @@ const SalaryAdvanceDetailsPage = () => {
                       <Col md={4}>
                         <div className="bg-light bg-opacity-45 rounded-3 p-3 border border-light-subtle shadow-sm">
                           <span className="text-muted mb-1 fs-11 fw-semibold text-uppercase tracking-wider d-block">Lifetime Taken</span>
-                          <h4 className="mb-0 text-dark fw-bold font-monospace fs-18">{formatCurrency(lifetimeTaken)}</h4>
+                          <h4 className="mb-0 fw-bold font-monospace fs-18">{formatCurrency(lifetimeTaken)}</h4>
                         </div>
                       </Col>
                       <Col md={4}>
@@ -532,7 +534,7 @@ const SalaryAdvanceDetailsPage = () => {
                     {/* Chart and recoveries table */}
                     <Row className="g-3">
                       <Col lg={4} md={12}>
-                        <div className="border rounded bg-white p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
+                        <div className="border rounded p-3 d-flex align-items-center justify-content-center h-100 min-h-250">
                           {lifetimeTaken > 0 ? (
                             <ReactApexChart
                               options={pastChartOptions}
@@ -549,10 +551,10 @@ const SalaryAdvanceDetailsPage = () => {
                         </div>
                       </Col>
                       <Col lg={8} md={12}>
-                        <div className="border rounded bg-white overflow-hidden p-3 h-100">
+                        <div className="border rounded overflow-hidden p-3 h-100">
                           <div className="d-flex align-items-center gap-2 mb-3 border-bottom pb-2">
                             <IconifyIcon icon="solar:history-broken" className="fs-18 text-primary" />
-                            <h5 className="mb-0 text-dark fw-bold fs-14">All Past Recoveries</h5>
+                            <h5 className="mb-0 fw-bold fs-14">All Past Recoveries</h5>
                           </div>
                           <TableView
                             data={pastRecoveries}

@@ -63,6 +63,7 @@ const STATUS_VARIANTS = {
   modification_requested: 'warning',
   partial: 'warning',
   partially_matched: 'warning',
+  unprocessed: 'warning',
 
   // Good / done / approved
   submitted: 'success',
@@ -70,6 +71,7 @@ const STATUS_VARIANTS = {
   recovered: 'success',
   active: 'success',
   frozen: 'success',
+  processed: 'success',
   accepted: 'success',
   verified: 'success',
   signed: 'success',
@@ -175,6 +177,8 @@ const CUSTOM_LABELS = {
   partially_matched: 'Partially Matched',
   exception: 'Exception',
   ignored: 'Ignored',
+  processed: 'Processed',
+  unprocessed: 'Unprocessed',
 }
 
 const prettify = (v) => {

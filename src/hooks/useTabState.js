@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, startTransition } from 'react';
-import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { useCallback, useState, useEffect } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 /**
  * A custom hook to manage active tab state synchronized with the URL query parameters.
@@ -10,28 +10,21 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
  * @param {string} [paramName='tab'] - The URL query parameter key (e.g., '?tab=details').
  * @param {string} [defaultTab=''] - The default tab to fall back to if the query param is not present.
  * @returns {[string, (tabName: string) => void]} A tuple containing the active tab name and a function to update the tab.
- *
- * @example
- *   const [activeTab, setActiveTab] = useTabState('tab', 'details');
- *
- *   return (
- *     <div>
- *       <button onClick={() => setActiveTab('details')} className={activeTab === 'details' ? 'active' : ''}>
- *         Details
- *       </button>
- *       <button onClick={() => setActiveTab('history')} className={activeTab === 'history' ? 'active' : ''}>
- *         History
- *       </button>
- *     </div>
- *   );
  */
 export default function useTabState(paramName = 'tab', defaultTab = '', options = {}) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // Get current active tab or fall back to defaultTab
-  const activeTab = searchParams.get(paramName) || defaultTab;
+  // Local state initialized from searchParams or defaultTab
+  const [activeTab, setActiveTabState] = useState(() => {
+    return searchParams.get(paramName) || defaultTab;
+  });
+
+  // Keep state synchronized if searchParams changes (e.g. browser back/forward buttons)
+  const urlTab = searchParams.get(paramName) || defaultTab;
+  useEffect(() => {
+    setActiveTabState(urlTab);
+  }, [urlTab]);
 
   const getPreservedParams = useCallback(() => {
     if (options.preserveParams) {
@@ -47,20 +40,32 @@ export default function useTabState(paramName = 'tab', defaultTab = '', options 
 
   const setTab = useCallback(
     (tabName) => {
-      const currentParams = new URLSearchParams();
+      // Update local state immediately for instant UI feedback
+      setActiveTabState(tabName);
+
+      const currentParams = new URLSearchParams(window.location.search);
       const toPreserve = getPreservedParams();
 
+      // Extract current values for preserved params
+      const preservedValues = {};
       toPreserve.forEach((param) => {
-        const val = searchParams.get(param);
+        const val = currentParams.get(param);
         if (val) {
-          currentParams.set(param, val);
+          preservedValues[param] = val;
         }
       });
-      
+
+      // Clear parameters and restore only the preserved ones
+      for (const key of Array.from(currentParams.keys())) {
+        currentParams.delete(key);
+      }
+      Object.entries(preservedValues).forEach(([k, v]) => {
+        currentParams.set(k, v);
+      });
+
       if (tabName && tabName !== defaultTab) {
         currentParams.set(paramName, tabName);
       } else {
-        // Remove parameter if it matches the default tab to keep the URL clean
         currentParams.delete(paramName);
       }
 
@@ -68,12 +73,10 @@ export default function useTabState(paramName = 'tab', defaultTab = '', options 
       const queryString = currentParams.toString();
       const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
-      // Use router.push wrapped in startTransition to prevent Suspense fallback
-      startTransition(() => {
-        router.push(nextUrl, { scroll: false });
-      });
+      // Update the browser URL without triggering route change scroll behavior or page reload
+      window.history.replaceState(null, '', nextUrl);
     },
-    [router, pathname, searchParams, paramName, defaultTab, getPreservedParams]
+    [pathname, paramName, defaultTab, getPreservedParams]
   );
 
   return [activeTab, setTab];
