@@ -45,12 +45,13 @@ const STATUS_VARIANTS = {
   inspected: 'primary',
   counted: 'primary',
   received: 'primary',
-  paid: 'primary',
+  paid: 'success',
 
   // Awaiting action
   
   pending: 'warning',
   pending_approval: 'warning',
+  processing: 'warning',
   capa_pending: 'warning',
   projected: 'warning',
   conditional: 'warning',
@@ -62,6 +63,7 @@ const STATUS_VARIANTS = {
   modification_requested: 'warning',
   partial: 'warning',
   partially_matched: 'warning',
+  unprocessed: 'warning',
 
   // Good / done / approved
   submitted: 'success',
@@ -69,11 +71,13 @@ const STATUS_VARIANTS = {
   recovered: 'success',
   active: 'success',
   frozen: 'success',
+  processed: 'success',
   accepted: 'success',
   verified: 'success',
   signed: 'success',
   done: 'success',
   completed: 'success',
+  finalized: 'success',
   pass: 'success',
   implemented: 'success',
   achieved: 'success',
@@ -94,6 +98,7 @@ const STATUS_VARIANTS = {
 
   // Info / Light Progress
   fixed: 'info',
+  calculated: 'info',
   resolved: 'info',
   presented: 'info',
   deposited: 'info',
@@ -172,6 +177,8 @@ const CUSTOM_LABELS = {
   partially_matched: 'Partially Matched',
   exception: 'Exception',
   ignored: 'Ignored',
+  processed: 'Processed',
+  unprocessed: 'Unprocessed',
 }
 
 const prettify = (v) => {

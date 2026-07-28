@@ -29,7 +29,10 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
               <Nav.Link
                 eventKey={tab.eventKey}
                 active={isActive}
-                onClick={() => onSelect?.(tab.eventKey)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelect?.(tab.eventKey);
+                }}
                 className={`custom-tab-link d-inline-flex align-items-center gap-2 px-3 py-2 fs-13 fw-semibold ${
                   isActive ? 'active-tab' : 'inactive-tab'
                 }`}

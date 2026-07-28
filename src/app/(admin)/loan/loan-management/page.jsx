@@ -1,13 +1,15 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { Col, Row } from 'react-bootstrap';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Col, Row, Collapse } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { useRouter } from 'next/navigation';
 import PageTitle from '@/components/ui/PageTitle';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { showToast } from '@/utils/toast';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
 
 // Global Hooks
 import { useModal } from '@/hooks/useModalView';
@@ -19,6 +21,8 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 
 // Module Components
 import LoanFilters from './components/LoanFilters';
+import LoanStatistics from './components/LoanStatistics';
+import PayPeriodStatistics from './components/PayPeriodStatistics';
 import { loanApi } from './utils/loanApi';
 import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 
@@ -63,6 +67,15 @@ const LoanManagementPage = () => {
             valueKey: 'id',
             labelKey: (type) => `${type.loan_name} (${type.loan_code})`,
         },
+        pay_period: {
+            dependsOn: 'company',
+            apiKey: 'pay_period',
+            queryParamKey: 'pay_period_id',
+            responseKey: 'payperiods',
+            label: 'Pay Period',
+            valueKey: 'id',
+            labelKey: 'period_name',
+        },
         start_date: {
             queryParamKey: 'start_date',
             label: 'Start Date',
@@ -81,7 +94,6 @@ const LoanManagementPage = () => {
         handleCompanyChange,
     } = useCompanyFilter(() => loanApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
 
-    // 4. Cascading Dropdowns & URL Sync
     const {
         appliedFilters,
         fields,
@@ -102,11 +114,42 @@ const LoanManagementPage = () => {
             employee: dropdownFields.employee,
             status: dropdownFields.status,
             loan_type: dropdownFields.loan_type,
+            pay_period: dropdownFields.pay_period,
             start_date: dropdownFields.start_date,
             end_date: dropdownFields.end_date,
         },
         { defaultPageSize: 10 }
     );
+
+    // 4.5. Statistics State & Fetching
+    const [showStats, setShowStats] = useState(false);
+    const [statsLoading, setStatsLoading] = useState(false);
+    const [statistics, setStatistics] = useState(null);
+
+    const fetchStatistics = useCallback(async () => {
+        if (!company) return;
+        setStatsLoading(true);
+        try {
+            const data = await loanApi.getCompanyStatistics({
+                companyId: company,
+                start_date: activeFilters.start_date || undefined,
+                end_date: activeFilters.end_date || undefined,
+                pay_period_id: activeFilters.pay_period_id || undefined,
+            });
+            setStatistics(data);
+        } catch (err) {
+            console.error('Failed to fetch loan statistics:', err);
+        } finally {
+            setStatsLoading(false);
+        }
+    }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
+
+    // Fetch statistics when unhidden or company/filters change
+    useEffect(() => {
+        if (showStats) {
+            fetchStatistics();
+        }
+    }, [showStats, fetchStatistics]);
 
     // 5. Global Record History Actions & Page-Level Delete
     const recordActions = useRecordActions({
@@ -119,6 +162,9 @@ const LoanManagementPage = () => {
         recordLabel: (row) => row?.employee_details?.employee_full_name ? `${row.employee_details.employee_full_name} (${row.employee_details.employee_id})` : `#${row.id}`,
         onDeleteSuccess: () => {
             fetchLoans();
+            if (showStats) {
+                fetchStatistics();
+            }
         }
     });
 
@@ -138,6 +184,7 @@ const LoanManagementPage = () => {
             status: activeFilters.status || undefined,
             employeeId: activeFilters.employee_id || undefined,
             loan_type_id: activeFilters.loan_type_id || undefined,
+            pay_period_id: activeFilters.pay_period_id || undefined,
             start_date: activeFilters.start_date || undefined,
             end_date: activeFilters.end_date || undefined,
             search: activeFilters.search || undefined,
@@ -178,6 +225,9 @@ const LoanManagementPage = () => {
                 router.push(`/loan/loan-management/${res.id}?company_id=${company}`);
             } else {
                 fetchLoans();
+                if (showStats) {
+                    fetchStatistics();
+                }
             }
         } catch (err) {
             showToast(err.message || 'Failed to create loan request.', 'danger');
@@ -191,6 +241,13 @@ const LoanManagementPage = () => {
             setSubmitting(false);
         }
     };
+
+    const handleViewRepaymentLoan = useCallback((record) => {
+        const id = record?.loan_id || record?.id;
+        if (id) {
+            router.push(`/loan/loan-management/${id}?company_id=${company}`);
+        }
+    }, [router, company]);
 
     // 9. Table configuration hook mapping
     const { columns, actions } = useLoanTableConfig({
@@ -227,6 +284,40 @@ const LoanManagementPage = () => {
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                         />
+
+                        <div className="d-flex justify-content-end mt-2">
+                            <AppButton
+                                variant="link"
+                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
+                                onClick={() => setShowStats(!showStats)}
+                                aria-expanded={showStats}
+                            >
+                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+                                {showStats ? 'Hide Analytics' : 'Show Analytics'}
+                            </AppButton>
+                        </div>
+
+                        <Collapse in={showStats}>
+                            <div className="mb-3">
+                                <div className="mt-3">
+                                    <LoanStatistics 
+                                        statistics={statistics} 
+                                        loading={statsLoading} 
+                                        onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
+                                        activeStatus={activeFilters.status}
+                                    />
+                                </div>
+                                {statistics?.pay_period && (
+                                    <div className="mt-3">
+                                        <PayPeriodStatistics 
+                                            statistics={statistics.pay_period} 
+                                            loading={statsLoading} 
+                                            onView={handleViewRepaymentLoan}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        </Collapse>
 
                         <SmartTableSection
                             data={loans}

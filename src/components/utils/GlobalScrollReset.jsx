@@ -49,7 +49,7 @@ function GlobalScrollResetInner() {
     return () => {
       cancelAnimationFrame(rafId);
     };
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   return null;
 }
