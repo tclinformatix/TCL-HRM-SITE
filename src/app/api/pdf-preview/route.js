@@ -1,13 +1,21 @@
-import { getDownloadFilename, getExportUrl, sanitizeFilename } from './pdfPreviewUtils'
+import { getDownloadFilename, isAllowedPath, resolveExportUrl, sanitizeFilename } from './pdfPreviewUtils'
 
 export async function POST(request) {
   const formData = await request.formData()
   const source = String(formData.get('source') || '')
   const id = String(formData.get('id') || '')
+  const path = String(formData.get('path') || '')
+  const query = String(formData.get('query') || '')
   const token = String(formData.get('token') || '')
-  const exportUrl = getExportUrl(source, id)
 
-  if (!exportUrl || !id || !token) {
+  if (path && !isAllowedPath(path)) {
+    return new Response('PDF preview path is not permitted.', { status: 400 })
+  }
+
+  const payloadData = path ? { path, query, token } : { source, id, token }
+  const exportUrl = resolveExportUrl(payloadData)
+
+  if (!exportUrl || !token) {
     return new Response('Invalid PDF preview request.', { status: 400 })
   }
 
@@ -21,12 +29,14 @@ export async function POST(request) {
     return new Response(message || 'Failed to load PDF preview.', { status: upstream.status })
   }
 
+  // The backend names the file {company_short}-{report}-{datetime}; carry that
+  // through so the viewer's Download button saves exactly that name.
   const filename = sanitizeFilename(getDownloadFilename(upstream))
   await upstream.body?.cancel()
 
   const ticket = crypto.randomUUID()
   const cookieName = `pdf_preview_${ticket.replace(/-/g, '')}`
-  const payload = Buffer.from(JSON.stringify({ source, id, token })).toString('base64url')
+  const payload = Buffer.from(JSON.stringify(payloadData)).toString('base64url')
   const previewPath = `/api/pdf-preview/${ticket}/${encodeURIComponent(filename)}`
   const isSecure = new URL(request.url).protocol === 'https:'
   const cookie = [

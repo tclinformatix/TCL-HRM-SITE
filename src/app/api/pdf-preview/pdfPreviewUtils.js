@@ -1,21 +1,46 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 
+/**
+ * Two kinds of preview request are supported:
+ *
+ *  1. `{ source, id }`  — a named document export (purchase order, requisition, voucher).
+ *  2. `{ path, query }` — a filter-driven report. `path` must start with one of
+ *     ALLOWED_PATH_PREFIXES, so the proxy can only ever be pointed at a known
+ *     ERP report endpoint and never at an arbitrary host or internal route.
+ */
+
+const SOURCE_PATHS = {
+  'purchase-order': (id) => `/api/procurement/reports/purchase-order-export/pdf/?purchase_order_id=${id}`,
+  requisition: (id) => `/api/requisition-management/requisitions-export/pdf/?requisition_id=${id}`,
+  voucher: (id) => `/api/accounting/journal-entry/${id}/export-journal-entry/`,
+}
+
+export const ALLOWED_PATH_PREFIXES = ['/api/inventory-management/reports/']
+
+export const isAllowedPath = (path) => {
+  if (typeof path !== 'string' || !path.startsWith('/')) return false
+  // Reject traversal, protocol-relative and absolute URLs before prefix matching.
+  if (path.startsWith('//') || path.includes('..') || path.includes('\\')) return false
+  return ALLOWED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))
+}
+
 export const getExportUrl = (source, id) => {
-  const encodedId = encodeURIComponent(id)
+  const builder = SOURCE_PATHS[source]
+  if (!builder || !id) return null
+  return `${ERP_BASE_URL}${builder(encodeURIComponent(id))}`
+}
 
-  if (source === 'purchase-order') {
-    return `${ERP_BASE_URL}/api/procurement/reports/purchase-order-export/pdf/?purchase_order_id=${encodedId}`
-  }
+export const getPathExportUrl = (path, query) => {
+  if (!isAllowedPath(path)) return null
+  const search = String(query || '').replace(/^\?/, '')
+  return `${ERP_BASE_URL}${path}${search ? `?${search}` : ''}`
+}
 
-  if (source === 'requisition') {
-    return `${ERP_BASE_URL}/api/requisition-management/requisitions-export/pdf/?requisition_id=${encodedId}`
-  }
-
-  if (source === 'voucher') {
-    return `${ERP_BASE_URL}/api/accounting/journal-entry/${encodedId}/export-journal-entry/`
-  }
-
-  return null
+/** Single entry point used by both preview routes. */
+export const resolveExportUrl = (payload = {}) => {
+  const { source, id, path, query } = payload
+  if (path) return getPathExportUrl(path, query)
+  return getExportUrl(source, id)
 }
 
 export const getDownloadFilename = (response) => {

@@ -45,7 +45,15 @@ const RankedBarChart = ({
           style: { colors: ['#ffffff'], fontSize: '11px', fontFamily: CHART_FONT_FAMILY, fontWeight: 600 },
         },
         xaxis: { categories: rows.map((d) => d.label || 'Uncategorized'), labels: { style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY }, formatter: (val) => labelFormatter(val) } },
-        yaxis: { labels: { style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY, fontWeight: 500 } } },
+        // `axisBorder` is spelled out because ApexCharts reads
+        // `yaxis[0].axisBorder.width.toString()` unconditionally for horizontal
+        // bars. It is normally supplied by the defaults, but an in-place
+        // updateOptions() replaces this object wholesale — leaving `width`
+        // undefined and throwing "Cannot read properties of undefined".
+        yaxis: {
+          axisBorder: { show: false, color: '#e0e0e0', width: 1, offsetX: 0, offsetY: 0 },
+          labels: { style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY, fontWeight: 500 } },
+        },
         grid: { borderColor: gridColor, strokeDashArray: 5 },
         tooltip: { y: { formatter: (val) => valueFormatter(val) } },
       },

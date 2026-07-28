@@ -6,8 +6,14 @@ const getSafeNumber = (value) => {
 export const formatNumber = (value, options = {}) => {
   const { locale = 'en-US', minimumFractionDigits = 3, maximumFractionDigits = 3 } = options
 
+  // The minimum defaults to 3, so passing only `{ maximumFractionDigits: 0 }` —
+  // the natural way to ask for a whole number — leaves min > max, and Intl
+  // throws "maximumFractionDigits value is out of range", taking the page with
+  // it. Honour the caller's explicit maximum instead of blowing up.
+  const safeMinimum = Math.min(minimumFractionDigits, maximumFractionDigits)
+
   return new Intl.NumberFormat(locale, {
-    minimumFractionDigits,
+    minimumFractionDigits: safeMinimum,
     maximumFractionDigits,
   }).format(getSafeNumber(value))
 }
