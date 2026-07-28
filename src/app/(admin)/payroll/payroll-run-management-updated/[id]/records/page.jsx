@@ -373,6 +373,13 @@ const PayrollRunRecordsPage = () => {
                !can.update;
     }, [runDetails, can.update, isCalculating]);
 
+    useEffect(() => {
+        if (isReadOnly) {
+            setSelectedCell(null);
+            setEditingCell(null);
+        }
+    }, [isReadOnly]);
+
     const getRowValidationError = (r) => {
         const totalDays = parseFloat(r.total_days_in_the_month) || 0;
         
@@ -1029,6 +1036,7 @@ const PayrollRunRecordsPage = () => {
 
     useEffect(() => {
         const handleGlobalKeyDown = (e) => {
+            if (isReadOnly) return;
             if (editingCell) {
                 if (e.key === 'Escape') {
                     setEditingCell(null);
@@ -1945,12 +1953,12 @@ const PayrollRunRecordsPage = () => {
                                                                         className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
                                                                         style={{ 
                                                                             minHeight: '32px',
-                                                                            cursor: 'cell',
+                                                                            cursor: isReadOnly ? 'default' : 'cell',
                                                                             userSelect: 'none',
                                                                             justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
                                                                         }}
-                                                                        onClick={() => setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                        onDoubleClick={() => setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onClick={() => !isReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onDoubleClick={() => !isReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
                                                                     >
                                                                         {formattedVal}
                                                                     </div>
