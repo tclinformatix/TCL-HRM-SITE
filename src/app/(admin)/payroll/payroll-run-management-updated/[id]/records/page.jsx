@@ -19,7 +19,10 @@ import TableSearch from '@/components/table/TableSearch';
 import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
 import { BreakdownModal } from '../../modals/BreakdownModal';
 import LineItemsModal from '../../modals/LineItemsModal';
+import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
+import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
 import PendingChangesPanel from '../../components/PendingChangesPanel';
+import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import * as XLSX from 'xlsx';
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
@@ -2025,88 +2028,13 @@ const PayrollRunRecordsPage = () => {
                     </CardBody>
                 </Card>
 
-                {/* Summary panel matching your mockup layout exactly */}
-                <div className="mt-4 p-3 bg-white border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp">
-                    <div className="d-flex align-items-stretch gap-3 flex-wrap">
-                        {/* Metric 1 */}
-                        <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #7b1fa2' }}>
-                            <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(123, 31, 162, 0.08)', color: '#7b1fa2' }}>
-                                <IconifyIcon icon="solar:wallet-broken" width="20" height="20" />
-                            </div>
-                            <div>
-                                <div className="text-muted fs-11 fw-medium mb-0">Total Gross Salary</div>
-                                <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#7b1fa2' }}>
-                                    {formatCurrency(summaryTotals.totalBaseSalary)}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Metric 2 */}
-                        <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #3f51b5' }}>
-                            <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(63, 81, 181, 0.08)', color: '#3f51b5' }}>
-                                <IconifyIcon icon="solar:card-2-broken" width="20" height="20" />
-                            </div>
-                            <div>
-                                <div className="text-muted fs-11 fw-medium mb-0">Total Gross Pay</div>
-                                <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#3f51b5' }}>
-                                    {formatCurrency(summaryTotals.totalGrossPay)}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Metric 3 */}
-                        <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #00bcd4' }}>
-                            <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(0, 188, 212, 0.08)', color: '#00bcd4' }}>
-                                <IconifyIcon icon="solar:round-transfer-horizontal-broken" width="20" height="20" />
-                            </div>
-                            <div>
-                                <div className="text-muted fs-11 fw-medium mb-0">Total Income</div>
-                                <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#00bcd4' }}>
-                                    {formatCurrency(summaryTotals.totalIncome)}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Metric 4 */}
-                        <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #e91e63' }}>
-                            <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(233, 30, 99, 0.08)', color: '#e91e63' }}>
-                                <IconifyIcon icon="solar:minus-square-broken" width="20" height="20" />
-                            </div>
-                            <div>
-                                <div className="text-muted fs-11 fw-medium mb-0">Total Deduction</div>
-                                <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#e91e63' }}>
-                                    {formatCurrency(summaryTotals.totalDeductions)}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Metric 5 */}
-                        <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #4caf50' }}>
-                            <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(76, 175, 80, 0.08)', color: '#4caf50' }}>
-                                <IconifyIcon icon="solar:dollar-minimalistic-broken" width="20" height="20" />
-                            </div>
-                            <div>
-                                <div className="text-muted fs-11 fw-medium mb-0">Total Net Wages</div>
-                                <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#4caf50' }}>
-                                    {formatCurrency(summaryTotals.totalNetWages)}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="mt-2 mt-md-0">
-                        <AppButton
-                            variant="soft-secondary"
-                            size="sm"
-                            className="d-flex align-items-center gap-1"
-                            onClick={breakdownModal.show}
-                            icon="solar:eye-broken"
-                            disabled={isCalculating}
-                        >
-                            View Breakdown
-                        </AppButton>
-                    </div>
-                </div>
+                {/* Summary panel */}
+                <PayrollSummaryMetrics
+                    summaryTotals={summaryTotals}
+                    formatCurrency={formatCurrency}
+                    onViewBreakdown={breakdownModal.show}
+                    isCalculating={isCalculating}
+                />
 
                 {/* Breakdown dialog portal */}
                 <BreakdownModal
@@ -2146,85 +2074,17 @@ const PayrollRunRecordsPage = () => {
                 </AppModal>
 
                 {/* Outstanding Items Modal */}
-                <Modal
+                <OutstandingItemsModal
                     show={showOutstandingModal}
                     onHide={() => {
                         setShowOutstandingModal(false);
                         setSelectedOutstandingItems([]);
                         setSelectedEmployeeForOutstanding('');
                     }}
-                    size="lg"
-                    centered
-                >
-                    <Modal.Header closeButton>
-                        <Modal.Title>
-                            <IconifyIcon icon="solar:clipboard-list-broken" className="me-2" />
-                            Outstanding Items - {selectedEmployeeForOutstanding}
-                        </Modal.Title>
-                    </Modal.Header>
-                    <Modal.Body>
-                        {selectedOutstandingItems && selectedOutstandingItems.length > 0 ? (
-                            <div className="table-responsive">
-                                <Table striped size="sm">
-                                    <thead>
-                                        <tr>
-                                            <th>Employee</th>
-                                            <th>Location</th>
-                                            <th>Payroll Period</th>
-                                            <th style={{ textAlign: 'right' }}>Total Outstanding</th>
-                                            <th>Outstanding Items</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {selectedOutstandingItems.map((item, index) => (
-                                            <tr key={index}>
-                                                <td>{item.employee_name}</td>
-                                                <td>{item.employee_working_location}</td>
-                                                <td>{item.payroll_run}</td>
-                                                <td style={{ textAlign: 'right' }}>
-                                                    <div className="fw-bold text-danger">
-                                                        {formatCurrency(item.total_outstanding)}
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    {item.outstanding && typeof item.outstanding === 'object' ? (
-                                                        <div>
-                                                            {Object.entries(item.outstanding).map(([key, value]) => (
-                                                                <div key={key} className="small">
-                                                                    <strong>{key}:</strong> {formatCurrency(value)}
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    ) : (
-                                                        <span className="text-muted">No details available</span>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </Table>
-                            </div>
-                        ) : (
-                            <div className="text-center py-4">
-                                <IconifyIcon icon="solar:clipboard-broken" className="fs-48 text-muted mb-3" />
-                                <h6 className="text-muted">No Outstanding Items</h6>
-                                <p className="text-muted mb-0">This employee has no outstanding deductions.</p>
-                            </div>
-                        )}
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <AppButton
-                            variant="secondary"
-                            onClick={() => {
-                                setShowOutstandingModal(false);
-                                setSelectedOutstandingItems([]);
-                                setSelectedEmployeeForOutstanding('');
-                            }}
-                        >
-                            Close
-                        </AppButton>
-                    </Modal.Footer>
-                </Modal>
+                    employeeName={selectedEmployeeForOutstanding}
+                    outstandingItems={selectedOutstandingItems}
+                    formatCurrency={formatCurrency}
+                />
 
                 {/* Line Items Modal */}
                 <LineItemsModal
@@ -2241,29 +2101,12 @@ const PayrollRunRecordsPage = () => {
                 />
 
                 {/* Disbursement Confirmation Modal */}
-                <AppModal
+                <DisbursementConfirmModal
                     show={showDisbursementModal}
                     onHide={() => setShowDisbursementModal(false)}
-                    title="Confirm Disbursement"
-                    showFooter={true}
-                    submitLabel="Confirm & Disburse"
-                    submitVariant="success"
+                    employeeCount={selectedEmployeesForDisbursement.length}
                     onSubmit={confirmDisbursement}
-                    cancelLabel="Cancel"
-                    cancelVariant="outline-secondary"
-                    centered={true}
-                    size="md"
-                >
-                    <div className="text-center py-3">
-                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(25, 135, 84, 0.1)', color: '#198754' }}>
-                            <IconifyIcon icon="solar:dollar-minimalistic-broken" width="32" height="32" />
-                        </div>
-                        <h5 className="fw-bold text-dark mb-2">Process Disbursement?</h5>
-                        <p className="text-muted fs-13 mb-0 px-2">
-                            You are about to mark <strong>{selectedEmployeesForDisbursement.length}</strong> employee(s) as paid. This action will disburse their net wages and cannot be undone. Are you sure you want to proceed?
-                        </p>
-                    </div>
-                </AppModal>
+                />
 
             </>
         </PageAccessGuard>
