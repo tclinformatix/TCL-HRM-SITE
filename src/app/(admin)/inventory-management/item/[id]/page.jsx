@@ -250,7 +250,7 @@ const ItemDetailsPage = () => {
         sale_uom: data.sale_uom || '',
         is_stock_item: !!data.is_stock_item,
         is_consumable: !!data.is_consumable,
-        is_service: !!data.is_service,
+        is_service: !data.is_stock_item && !!data.is_service,
         is_producible: !!data.is_producible,
         is_tool: !!data.is_tool,
         min_stock_level: data.min_stock_level || '0.000',
@@ -360,6 +360,14 @@ const ItemDetailsPage = () => {
     setFormData((prev) => ({ ...prev, [key]: value }))
   }
 
+  const handleItemTypeChange = (type) => {
+    setFormData((prev) => ({
+      ...prev,
+      is_stock_item: type === 'stock',
+      is_service: type === 'service',
+    }))
+  }
+
   const handleCancelEdit = () => {
     if (details) {
       setFormData({
@@ -372,7 +380,7 @@ const ItemDetailsPage = () => {
         sale_uom: details.sale_uom || '',
         is_stock_item: !!details.is_stock_item,
         is_consumable: !!details.is_consumable,
-        is_service: !!details.is_service,
+        is_service: !details.is_stock_item && !!details.is_service,
         is_producible: !!details.is_producible,
         is_tool: !!details.is_tool,
         min_stock_level: details.min_stock_level || '0.000',
@@ -726,56 +734,51 @@ const ItemDetailsPage = () => {
                 </h6>
               </Col>
 
-              <Col md={12} className="d-flex flex-wrap gap-4 py-2">
-                <Form.Group>
+              <Col md={12} className="d-flex flex-wrap align-items-start gap-5 py-2">
+                <div className="d-flex flex-column gap-2" role="radiogroup" aria-label="Item type">
                   <Form.Check
-                    type="checkbox"
+                    type="radio"
+                    name="edit-item-type"
                     id="edit-is-stock-item"
-                    label="Is Stock Item"
+                    label="Stock Item"
                     checked={formData.is_stock_item}
-                    onChange={(e) => handleFormChange('is_stock_item', e.target.checked)}
+                    readOnly
+                    onClick={() => handleItemTypeChange(formData.is_stock_item ? null : 'stock')}
                   />
-                </Form.Group>
+                  <Form.Check
+                    type="radio"
+                    name="edit-item-type"
+                    id="edit-is-service"
+                    label="Service"
+                    checked={formData.is_service}
+                    readOnly
+                    onClick={() => handleItemTypeChange(formData.is_service ? null : 'service')}
+                  />
+                </div>
 
-                <Form.Group>
+                <div className="d-flex flex-column gap-2">
                   <Form.Check
                     type="checkbox"
                     id="edit-is-consumable"
-                    label="Is Consumable"
+                    label="Consumable"
                     checked={formData.is_consumable}
                     onChange={(e) => handleFormChange('is_consumable', e.target.checked)}
                   />
-                </Form.Group>
-
-                <Form.Group>
-                  <Form.Check
-                    type="checkbox"
-                    id="edit-is-service"
-                    label="Is Service"
-                    checked={formData.is_active ? formData.is_service : false}
-                    onChange={(e) => handleFormChange('is_service', e.target.checked)}
-                  />
-                </Form.Group>
-
-                <Form.Group>
                   <Form.Check
                     type="checkbox"
                     id="edit-is-producible"
-                    label="Is Producible"
+                    label="Producible"
                     checked={formData.is_producible}
                     onChange={(e) => handleFormChange('is_producible', e.target.checked)}
                   />
-                </Form.Group>
-
-                <Form.Group>
                   <Form.Check
                     type="checkbox"
                     id="edit-is-tool"
-                    label="Is Tool"
+                    label="Tool"
                     checked={formData.is_tool}
                     onChange={(e) => handleFormChange('is_tool', e.target.checked)}
                   />
-                </Form.Group>
+                </div>
               </Col>
 
               {/* Tracking */}
@@ -783,7 +786,7 @@ const ItemDetailsPage = () => {
                 <h6 className="text-primary border-bottom pb-1">Tracking</h6>
               </Col>
 
-              <Col md={12} className="d-flex flex-wrap gap-4 py-2">
+              <Col md={12} className="d-flex flex-column gap-2 py-2">
                 <Form.Group>
                   <Form.Check
                     type="checkbox"
