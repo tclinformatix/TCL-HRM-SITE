@@ -4,6 +4,20 @@ import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
 
+// Loss reasons read red, stock gains green, and the neutral ones (count variance,
+// revaluation, other) stay grey — so a list of adjustments shows at a glance where
+// inventory value is being destroyed versus merely reclassified.
+const LOSS_REASONS = new Set([
+  'THEFT', 'DAMAGE', 'EXPIRY', 'SPOILAGE', 'SHRINKAGE', 'OBSOLESCENCE',
+])
+const GAIN_REASONS = new Set(['FOUND_STOCK'])
+
+const reasonVariant = (code) => {
+  if (LOSS_REASONS.has(code)) return 'danger'
+  if (GAIN_REASONS.has(code)) return 'success'
+  return 'secondary'
+}
+
 export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete }) => {
   const formatAmount = useCallback((value) => {
     return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
@@ -29,6 +43,18 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
       render: (value) => (
         <div className="text-wrap text-dark" style={{ whiteSpace: 'normal', minWidth: '180px' }}>
           {value || '—'}
+        </div>
+      ),
+    },
+    {
+      key: 'reason_code',
+      label: 'Reason',
+      width: 170,
+      render: (value, record) => (
+        <div className="text-wrap" style={{ whiteSpace: 'normal', minWidth: '150px' }}>
+          <Badge bg={reasonVariant(value)} className="fw-semibold">
+            {record?.reason_code_display || value || '—'}
+          </Badge>
         </div>
       ),
     },
@@ -104,3 +130,5 @@ export const useStockAdjustmentTableConfig = ({ can, onView, onHistory, onDelete
 
   return { columns, actions, searchPlaceholder: 'search by adjustment no, status...' }
 }
+
+export { LOSS_REASONS, GAIN_REASONS, reasonVariant }

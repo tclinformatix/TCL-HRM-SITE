@@ -1422,6 +1422,12 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'adjustment-reason-accounts',
+        label: 'Adjustment Reason Accounts',
+        url: '/inventory-management/adjustment-reason-accounts',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'opening-stock',
         label: 'Opening Stock',
         url: '/inventory-management/opening-stock',
