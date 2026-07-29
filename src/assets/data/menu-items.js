@@ -1428,8 +1428,6 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
-<<<<<<< HEAD
-=======
         key: 'adjustment-reason-accounts',
         label: 'Adjustment Reason Accounts',
         url: '/inventory-management/adjustment-reason-accounts',
@@ -1448,7 +1446,6 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
->>>>>>> c3c8f3466790ed247a3bfa2979e105843b73eaf7
         key: 'warehouse-stock-balance',
         label: 'Warehouse Stock Balance',
         url: '/inventory-management/stock-management',
