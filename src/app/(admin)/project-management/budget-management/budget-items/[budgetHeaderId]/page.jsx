@@ -124,27 +124,6 @@ const BudgetItemsPage = () => {
         fetchData();
     }, [fetchData]);
 
-    const handleWorkflowAction = useCallback(async (action) => {
-        if (!budgetHeaderId) return;
-        setSubmitting(true);
-        try {
-            let msg = '';
-            if (action === 'submit') {
-                await boqBudgetingApi.submitForApproval(budgetHeaderId);
-                msg = 'Budget submitted successfully.';
-            } else if (action === 'resubmit') {
-                await boqBudgetingApi.resubmit(budgetHeaderId);
-                msg = 'Budget resubmitted successfully.';
-            }
-            showToast(msg, 'success');
-            fetchData();
-        } catch (err) {
-            showToast(err.message || `Failed to ${action} budget.`, 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    }, [budgetHeaderId, fetchData]);
-
     const handleFormChange = useCallback((key, value) => {
         setFormData((prev) => ({ ...prev, [key]: value }));
     }, []);
@@ -216,8 +195,7 @@ const BudgetItemsPage = () => {
                             can={canBudgetManagement}
                             api={{
                                 ...boqBudgetingApi,
-                                submitApproval: () => handleWorkflowAction('submit'),
-                                resubmit: () => handleWorkflowAction('resubmit'),
+                                submitApproval: boqBudgetingApi.submitForApproval,
                             }}
                             modelName="Budget"
                             fallbackUrl={fallbackUrl}

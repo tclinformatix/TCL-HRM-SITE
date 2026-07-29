@@ -73,7 +73,18 @@ const AppProvidersWrapper = ({ children }) => {
               }
 
               if (successMsg && typeof successMsg === 'string' && successMsg.trim() !== '') {
-                showToast(successMsg, 'success');
+                const timeoutId = setTimeout(() => {
+                  showToast(successMsg, 'success', { __isFromInterceptor: true });
+                  if (window.__pendingInterceptorToasts) {
+                    window.__pendingInterceptorToasts = window.__pendingInterceptorToasts.filter((t) => t.id !== timeoutId);
+                  }
+                }, 150);
+
+                window.__pendingInterceptorToasts = window.__pendingInterceptorToasts || [];
+                window.__pendingInterceptorToasts.push({
+                  id: timeoutId,
+                  cancel: () => clearTimeout(timeoutId),
+                });
               }
             }
           }

@@ -27,6 +27,15 @@ export const showToast = (message, type = 'info', options = {}) => {
   const now = Date.now()
 
   if (type === 'success') {
+    // If this is a component-triggered success toast (not from the global fetch interceptor),
+    // cancel all pending success toasts scheduled by the global fetch interceptor.
+    if (!options?.__isFromInterceptor) {
+      if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
+        window.__pendingInterceptorToasts.forEach((t) => t.cancel())
+        window.__pendingInterceptorToasts = []
+      }
+    }
+
     const msgLower = String(message).toLowerCase().trim()
     const isGeneric = GENERIC_SUCCESS_MESSAGES.has(msgLower)
 
