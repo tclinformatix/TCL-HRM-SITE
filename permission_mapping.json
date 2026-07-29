@@ -1,0 +1,4755 @@
+{
+    "accounting-configuration": {
+        "audit-view": [
+            "app/(admin)/accounting/accounting-configuration/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/accounting-configuration/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/accounting-configuration/page.jsx",
+            "app/(admin)/requisition-management/requisition-details/[id]/modals/EditRequisitionModal.jsx",
+            "app/(admin)/requisition-management/requisition-list/modals/CreateRequisitionModal.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/accounting-configuration/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/accounting-configuration/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/accounting-configuration/hooks/useSetupStatus.js",
+            "app/(admin)/accounting/accounting-configuration/page.jsx"
+        ]
+    },
+    "accounting-reports": {
+        "export": [
+            "app/(admin)/accounting/accounting-reports/page.jsx",
+            "app/(admin)/accounting/payables-reports/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/accounting-reports/general-ledger/[accountId]/page.jsx",
+            "app/(admin)/accounting/accounting-reports/page.jsx",
+            "app/(admin)/accounting/payables-reports/page.jsx"
+        ]
+    },
+    "add-employee": {
+        "create": [
+            "app/(admin)/employees/add-employee/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/add-employee/page.jsx"
+        ]
+    },
+    "all-asset-requests": {
+        "assign": [
+            "app/(admin)/asset-management/all-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/all-asset-requests/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/asset-management/all-asset-requests/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/all-asset-requests/page.jsx"
+        ],
+        "remove": [
+            "app/(admin)/asset-management/all-asset-requests/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/all-asset-requests/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/all-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/all-asset-requests/page.jsx"
+        ]
+    },
+    "analytics": {
+        "view": [
+            "app/(admin)/dashboards/analytics/page.jsx"
+        ]
+    },
+    "approved-requisitions": {
+        "audit-view": [
+            "app/(admin)/requisition-management/approved-requisitions/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/requisition-management/approved-requisitions/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/requisition-management/approved-requisitions/page.jsx"
+        ]
+    },
+    "asset": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx",
+            "app/(admin)/asset-management/asset/page.jsx"
+        ]
+    },
+    "asset-assignment": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-assignment/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-assignment/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-assignment/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-assignment/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-assignment/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-assignment/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-assignment/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-assignment/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-assignment/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-assignment/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-assignment/page.jsx"
+        ]
+    },
+    "asset-category": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx"
+        ]
+    },
+    "asset-field-requirement": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-category/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx"
+        ]
+    },
+    "asset-fuel-log": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-fuel-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-fuel-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-fuel-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-fuel-log/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-fuel-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-fuel-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-fuel-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-fuel-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-fuel-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-fuel-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-fuel-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-fuel-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ]
+    },
+    "asset-maintenance-plan": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-maintenance-plan/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-maintenance-plan/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-maintenance-plan/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-maintenance-plan/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-maintenance-plan/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-maintenance-plan/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-maintenance-plan/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-maintenance-plan/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-maintenance-plan/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-maintenance-plan/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-maintenance-plan/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-maintenance-plan/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ]
+    },
+    "asset-meter-reading": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-meter-reading/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-meter-reading/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-meter-reading/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-meter-reading/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-meter-reading/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-meter-reading/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-meter-reading/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-meter-reading/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-meter-reading/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-meter-reading/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-meter-reading/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-meter-reading/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ]
+    },
+    "asset-return-request": {
+        "audit-view": [
+            "app/(admin)/asset-management/all-asset-return-requests/[pk]/page.jsx",
+            "app/(admin)/asset-management/all-asset-return-requests/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/all-asset-return-requests/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/all-asset-return-requests/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/all-asset-return-requests/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/all-asset-return-requests/[pk]/page.jsx",
+            "app/(admin)/asset-management/all-asset-return-requests/page.jsx"
+        ]
+    },
+    "asset-sub-category": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-sub-category/page.jsx"
+        ]
+    },
+    "asset-subcategory-signatory": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-subcategory-signatory/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-subcategory-signatory/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-subcategory-signatory/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-subcategory-signatory/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-subcategory-signatory/page.jsx"
+        ]
+    },
+    "asset-work-log": {
+        "audit-view": [
+            "app/(admin)/asset-management/asset-work-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-work-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/asset-management/asset-work-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-work-log/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/asset-work-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-work-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/asset-work-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-work-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/asset-work-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-work-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/asset-work-log/[id]/page.jsx",
+            "app/(admin)/asset-management/asset-work-log/page.jsx",
+            "app/(admin)/asset-management/asset/[id]/page.jsx"
+        ]
+    },
+    "attendance-regularization-request": {
+        "approve": [
+            "app/(admin)/attendance/attendance-regularization-request/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/attendance/attendance-regularization-request/page.jsx"
+        ],
+        "pending_request": [
+            "app/(admin)/attendance/attendance-regularization-request/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/attendance/attendance-regularization-request/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/attendance-regularization-request/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/attendance-regularization-request/page.jsx"
+        ]
+    },
+    "attendance-settings": {
+        "create": [
+            "app/(admin)/attendance/attendance-settings/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/attendance/attendance-settings/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/attendance-settings/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/attendance-settings/page.jsx"
+        ]
+    },
+    "auto-created-appraisals": {
+        "approve": [
+            "app/(admin)/salary-appraisal/auto-created-appraisals/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary-appraisal/auto-created-appraisals/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/salary-appraisal/auto-created-appraisals/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary-appraisal/auto-created-appraisals/page.jsx"
+        ]
+    },
+    "bank-accounts": {
+        "audit-view": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ]
+    },
+    "bank-management": {
+        "audit-view": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/bank-management/page.jsx"
+        ]
+    },
+    "bank-reconciliation": {
+        "view": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ]
+    },
+    "bank-statements": {
+        "create": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ]
+    },
+    "batch": {
+        "audit-view": [
+            "app/(admin)/inventory-management/batch/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/batch/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/batch/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/batch/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/batch/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/batch/page.jsx",
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemBatchesTab.jsx"
+        ]
+    },
+    "billing-ipc": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "post": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ipc/IpcTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ipc/[id]/page.jsx"
+        ]
+    },
+    "billing-ra": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "post": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/ra/RaTab.jsx",
+            "app/(admin)/planning-forecasting/construction/ra/[id]/page.jsx"
+        ]
+    },
+    "billing-revrec": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "post": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/revrec/RevRecTab.jsx",
+            "app/(admin)/planning-forecasting/construction/revrec/[id]/page.jsx"
+        ]
+    },
+    "bin-location": {
+        "audit-view": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/components/WarehouseBinLocationsSection.jsx"
+        ]
+    },
+    "bonus-records": {
+        "analysis": [
+            "app/(admin)/salary/bonus-records/page.jsx"
+        ],
+        "approve": [
+            "app/(admin)/salary/bonus-records/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/salary/bonus-records/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/bonus-records/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/bonus-records/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/bonus-records/page.jsx"
+        ]
+    },
+    "bonus-types": {
+        "analysis": [
+            "app/(admin)/salary/bonus-types/page.jsx"
+        ],
+        "approve": [
+            "app/(admin)/salary/bonus-types/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/salary/bonus-types/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/bonus-types/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/bonus-types/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/bonus-types/page.jsx"
+        ]
+    },
+    "boq-items": {
+        "audit-view": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/boq-items/page.jsx",
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/components/WorksSection.jsx"
+        ]
+    },
+    "boq-management": {
+        "audit-view": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/page.jsx",
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/components/WorksSection.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/boq-management/boq-items/[boqHeaderId]/page.jsx",
+            "app/(admin)/project-management/boq-management/page.jsx"
+        ]
+    },
+    "budget-items": {
+        "approve": [
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "override": [
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "resubmit": [
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/budget-items/page.jsx"
+        ]
+    },
+    "budget-management": {
+        "analysis": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx"
+        ],
+        "resubmit": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/budget-management/budget-items/[budgetHeaderId]/page.jsx",
+            "app/(admin)/project-management/budget-management/page.jsx"
+        ]
+    },
+    "cash-management": {
+        "audit-view": [
+            "app/(admin)/accounting/cash-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/cash-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/cash-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/cash-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/cash-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/cash-management/page.jsx"
+        ]
+    },
+    "chart-of-accounts": {
+        "audit-view": [
+            "app/(admin)/accounting/chart-of-accounts/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/chart-of-accounts/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/chart-of-accounts/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/chart-of-accounts/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/chart-of-accounts/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/chart-of-accounts/page.jsx"
+        ]
+    },
+    "cheque-book": {
+        "audit-view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ]
+    },
+    "cheque-management": {
+        "audit-view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ]
+    },
+    "company": {
+        "create": [
+            "app/(admin)/business-company/company/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/company/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/company/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/company/page.jsx"
+        ]
+    },
+    "company-department": {
+        "assign": [
+            "app/(admin)/business-company/company-department/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/business-company/company-department/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/company-department/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/company-department/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/company-department/page.jsx"
+        ]
+    },
+    "company-department-type": {
+        "create": [
+            "app/(admin)/business-company/company-department-type/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/company-department-type/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/company-department-type/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/company-department-type/page.jsx"
+        ]
+    },
+    "company-group": {
+        "create": [
+            "app/(admin)/business-company/company-group/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/company-group/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/company-group/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/company-group/page.jsx"
+        ]
+    },
+    "company-location": {
+        "create": [
+            "app/(admin)/business-company/company-location/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/company-location/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/company-location/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/company-location/page.jsx"
+        ]
+    },
+    "company-relationship": {
+        "create": [
+            "app/(admin)/business-company/company-relationship/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/company-relationship/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/company-relationship/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/company-relationship/page.jsx"
+        ]
+    },
+    "company-salary-appraisal-settings": {
+        "create": [
+            "app/(admin)/salary-appraisal/company-salary-appraisal-settings/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary-appraisal/company-salary-appraisal-settings/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary-appraisal/company-salary-appraisal-settings/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary-appraisal/company-salary-appraisal-settings/page.jsx"
+        ]
+    },
+    "company-termination": {
+        "create": [
+            "app/(admin)/employees/company-termination/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/company-termination/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/company-termination/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/company-termination/page.jsx"
+        ]
+    },
+    "comparative-statement": {
+        "audit-view": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx",
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx",
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx",
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx"
+        ],
+        "resubmit": [
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx",
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx",
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/comparative-statement/[id]/page.jsx",
+            "app/(admin)/procurement-management/comparative-statement/page.jsx"
+        ]
+    },
+    "construction-and-wip": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/page.jsx"
+        ]
+    },
+    "construction-billing": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/BillingTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/BillingTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/BillingTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/BillingTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/BillingTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/billing/BillingTab.jsx"
+        ]
+    },
+    "construction-contract": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/contracts/ContractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/contracts/ContractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/contracts/ContractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/contracts/ContractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/contracts/ContractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/contracts/ContractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/contracts/[id]/page.jsx"
+        ]
+    },
+    "construction-measurement": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ],
+        "verify": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/measurements/MeasurementsTab.jsx"
+        ]
+    },
+    "construction-site": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/SiteTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/site/SiteTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/site/SiteTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/site/SiteTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/site/SiteTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/SiteTab.jsx"
+        ]
+    },
+    "construction-subcontracts": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/SubcontractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/modals/ViewMaterialModal.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/SubcontractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/modals/ViewMaterialModal.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/SubcontractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/modals/ViewMaterialModal.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/SubcontractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/modals/ViewMaterialModal.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/SubcontractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/modals/ViewMaterialModal.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/SubcontractsTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/modals/ViewMaterialModal.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ]
+    },
+    "construction-vouchers": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/vo/VariationOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/vo/VariationOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/vo/VariationOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/vo/VariationOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/vo/VariationOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/vo/VariationOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/vo/[id]/page.jsx"
+        ]
+    },
+    "daily-site-requisitions": {
+        "audit-view": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ]
+    },
+    "debit-note": {
+        "audit-view": [
+            "app/(admin)/inventory-management/debit-note/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/debit-note/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/debit-note/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/debit-note/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/debit-note/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/debit-note/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ]
+    },
+    "deposit-slip": {
+        "audit-view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ]
+    },
+    "designation": {
+        "assign": [
+            "app/(admin)/business-company/designation/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/business-company/designation/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/designation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/designation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/designation/page.jsx"
+        ]
+    },
+    "electronic-banking": {
+        "audit-view": [
+            "app/(admin)/accounting/electronic-banking/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/electronic-banking/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/electronic-banking/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/electronic-banking/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/electronic-banking/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/electronic-banking/page.jsx"
+        ]
+    },
+    "employee-allowances": {
+        "create": [
+            "app/(admin)/employees/employee-allowances/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-allowances/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-allowances/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-allowances/page.jsx"
+        ]
+    },
+    "employee-deductions": {
+        "create": [
+            "app/(admin)/employees/employee-deductions/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-deductions/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-deductions/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-deductions/page.jsx"
+        ]
+    },
+    "employee-encashment": {
+        "create": [
+            "app/(admin)/leave-management/employee-encashment/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/employee-encashment/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/employee-encashment/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/employee-encashment/page.jsx"
+        ]
+    },
+    "employee-hierarchy": {
+        "analysis": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-hierarchy/page.jsx"
+        ]
+    },
+    "employee-id-settings": {
+        "analysis": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ],
+        "generate": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ],
+        "preview": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/employee-id-settings/page.jsx"
+        ]
+    },
+    "employee-investment": {
+        "create": [
+            "app/(admin)/employees/employee-investment/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-investment/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-investment/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-investment/page.jsx"
+        ]
+    },
+    "employee-leave": {
+        "create": [
+            "app/(admin)/leave-management/employee-leave/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/employee-leave/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/employee-leave/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/employee-leave/page.jsx"
+        ]
+    },
+    "employee-list": {
+        "analysis": [
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "create_hrm_user": [
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/[employeeId]/page.jsx",
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "excel_export": [
+            "app/(admin)/employees/[employeeId]/page.jsx",
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/employees/[employeeId]/page.jsx",
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/[employeeId]/edit/page.jsx",
+            "app/(admin)/employees/[employeeId]/page.jsx",
+            "app/(admin)/employees/employee-list/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/[employeeId]/edit/page.jsx",
+            "app/(admin)/employees/[employeeId]/page.jsx",
+            "app/(admin)/employees/employee-list/page.jsx"
+        ]
+    },
+    "employee-loan-request": {
+        "approve": [
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/employees/employee-loan-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-loan-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-loan-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-loan-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-loan-request/page.jsx"
+        ]
+    },
+    "employee-permissions": {
+        "create": [
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ],
+        "location-permission": [
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/permissions/employee-permissions/page.jsx"
+        ]
+    },
+    "employee-resignation": {
+        "create": [
+            "app/(admin)/employees/employee-resignation/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-resignation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-resignation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-resignation/page.jsx"
+        ]
+    },
+    "employee-role-assign": {
+        "create": [
+            "app/(admin)/permissions/employee-role-assign/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/permissions/employee-role-assign/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/permissions/employee-role-assign/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/permissions/employee-role-assign/page.jsx"
+        ]
+    },
+    "employee-salary-advance-request": {
+        "audit-view": [
+            "app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-salary-advance-request/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-salary-advance-request/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-salary-advance-request/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-salary-advance-request/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-salary-advance-request/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-salary-advance-request/[id]/page.jsx",
+            "app/(admin)/employees/employee-salary-advance-request/page.jsx"
+        ]
+    },
+    "employee-salary-increment-request": {
+        "create": [
+            "app/(admin)/salary-appraisal/employee-salary-increment-request/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary-appraisal/employee-salary-increment-request/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary-appraisal/employee-salary-increment-request/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary-appraisal/employee-salary-increment-request/page.jsx"
+        ]
+    },
+    "employee-salary-management": {
+        "create": [
+            "app/(admin)/employees/employee-salary-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-salary-management/page.jsx"
+        ]
+    },
+    "employee-salary-structures": {
+        "create": [
+            "app/(admin)/employees/employee-salary-structures/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-salary-structures/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-salary-structures/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-salary-structures/page.jsx"
+        ]
+    },
+    "employee-specific-holidays": {
+        "create": [
+            "app/(admin)/attendance/employee-specific-holidays/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/attendance/employee-specific-holidays/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/employee-specific-holidays/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/employee-specific-holidays/page.jsx"
+        ]
+    },
+    "employee-working-location-transfer": {
+        "create": [
+            "app/(admin)/employees/employee-working-location-transfer/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-working-location-transfer/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-working-location-transfer/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-working-location-transfer/page.jsx"
+        ]
+    },
+    "employee-working-location-transfer-approval": {
+        "approve": [
+            "app/(admin)/employees/employee-working-location-transfer-approval/page.jsx"
+        ],
+        "override": [
+            "app/(admin)/employees/employee-working-location-transfer-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/employees/employee-working-location-transfer-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-working-location-transfer-approval/page.jsx"
+        ]
+    },
+    "employee-working-location-transfer-signatory": {
+        "create": [
+            "app/(admin)/employees/employee-working-location-transfer-signatory/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/employee-working-location-transfer-signatory/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/employee-working-location-transfer-signatory/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/employee-working-location-transfer-signatory/page.jsx"
+        ]
+    },
+    "encashment-approval": {
+        "approve": [
+            "app/(admin)/leave-management/encashment-approval/page.jsx"
+        ],
+        "override": [
+            "app/(admin)/leave-management/encashment-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/leave-management/encashment-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/encashment-approval/page.jsx"
+        ]
+    },
+    "encashment-signatory-layers": {
+        "create": [
+            "app/(admin)/leave-management/encashment-signatory-layers/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/encashment-signatory-layers/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/encashment-signatory-layers/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/encashment-signatory-layers/page.jsx"
+        ]
+    },
+    "erp-signatory-engine": {
+        "audit-view": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-engine/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-engine/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-engine/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-engine/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-engine/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-engine/page.jsx"
+        ]
+    },
+    "erp-signatory-layers": {
+        "audit-view": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-layers/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-layers/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-layers/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-layers/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-layers/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/erp-signatory/erp-signatory-engine/[id]/page.jsx",
+            "app/(admin)/erp-signatory/erp-signatory-layers/page.jsx"
+        ]
+    },
+    "generate-documents": {
+        "export": [
+            "app/(admin)/core-hr/generate-documents/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/core-hr/generate-documents/page.jsx"
+        ]
+    },
+    "holiday": {
+        "create": [
+            "app/(admin)/attendance/holiday/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/attendance/holiday/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/holiday/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/holiday/page.jsx"
+        ]
+    },
+    "hr-dashboard": {
+        "excel_export": [
+            "app/(admin)/dashboards/hr-dashboard/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/dashboards/hr-dashboard/page.jsx"
+        ]
+    },
+    "hr-encashment": {
+        "create": [
+            "app/(admin)/leave-management/hr-encashment/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/hr-encashment/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/hr-encashment/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/hr-encashment/page.jsx"
+        ]
+    },
+    "hr-leave-requests": {
+        "approve": [
+            "app/(admin)/leave-management/hr-leave-requests/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/leave-management/hr-leave-requests/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/hr-leave-requests/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/leave-management/hr-leave-requests/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/hr-leave-requests/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/hr-leave-requests/page.jsx"
+        ]
+    },
+    "hr-salary-appraisal": {
+        "approve": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "excel_export": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "view_salary_appraisals": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ],
+        "view_salary_requests": [
+            "app/(admin)/salary-appraisal/hr-salary-appraisal/page.jsx"
+        ]
+    },
+    "industry": {
+        "create": [
+            "app/(admin)/business-company/industry/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/business-company/industry/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/business-company/industry/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/business-company/industry/page.jsx"
+        ]
+    },
+    "inventory-gl-reconciliation": {
+        "approve": [
+            "app/(admin)/inventory-management/gl-reconciliation/[id]/page.jsx",
+            "app/(admin)/inventory-management/gl-reconciliation/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/gl-reconciliation/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/gl-reconciliation/[id]/page.jsx",
+            "app/(admin)/inventory-management/gl-reconciliation/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/inventory-management/gl-reconciliation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/gl-reconciliation/[id]/page.jsx",
+            "app/(admin)/inventory-management/gl-reconciliation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/gl-reconciliation/[id]/page.jsx",
+            "app/(admin)/inventory-management/gl-reconciliation/page.jsx"
+        ]
+    },
+    "inventory-reports": {
+        "export": [
+            "app/(admin)/inventory-management/inventory-reports/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/inventory-reports/page.jsx"
+        ]
+    },
+    "inventory-stock-ledger": {
+        "view": [
+            "app/(admin)/inventory-management/stock-management/page.jsx"
+        ]
+    },
+    "investment-approval": {
+        "approve": [
+            "app/(admin)/investment/investment-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/investment/investment-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/investment/investment-approval/page.jsx"
+        ]
+    },
+    "investment-signatory": {
+        "create": [
+            "app/(admin)/investment/investment-signatory/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/investment/investment-signatory/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/investment/investment-signatory/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/investment/investment-signatory/page.jsx"
+        ]
+    },
+    "item": {
+        "audit-view": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/item-sub-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ]
+    },
+    "item-category": {
+        "audit-view": [
+            "app/(admin)/inventory-management/item-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/item-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/item-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/item-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/item-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/item-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-category/page.jsx"
+        ]
+    },
+    "item-sub-category": {
+        "audit-view": [
+            "app/(admin)/inventory-management/item-sub-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-sub-category/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/item-sub-category/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/item-sub-category/page.jsx",
+            "app/(admin)/inventory-management/item/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/item-sub-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-sub-category/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/item-sub-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-sub-category/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/item-sub-category/[id]/page.jsx",
+            "app/(admin)/inventory-management/item-sub-category/page.jsx"
+        ]
+    },
+    "leave-approval": {
+        "approve": [
+            "app/(admin)/leave-management/leave-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/leave-management/leave-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/leave-approval/page.jsx"
+        ]
+    },
+    "leave-balance": {
+        "bulk_upload": [
+            "app/(admin)/leave-management/leave-balance/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/leave-management/leave-balance/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/leave-balance/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/leave-balance/page.jsx"
+        ]
+    },
+    "leave-policy": {
+        "create": [
+            "app/(admin)/leave-management/leave-policy/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/leave-policy/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/leave-policy/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/leave-policy/page.jsx"
+        ]
+    },
+    "leave-reports": {
+        "export": [
+            "app/(admin)/leave-management/leave-reports/page.jsx"
+        ],
+        "generate": [
+            "app/(admin)/leave-management/leave-reports/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/leave-reports/page.jsx"
+        ]
+    },
+    "loan-analytics": {
+        "analysis": [
+            "app/(admin)/loan/loan-analytics/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/loan/loan-analytics/page.jsx"
+        ]
+    },
+    "loan-calculator": {
+        "calculate": [
+            "app/(admin)/loan/loan-calculator/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/loan/loan-calculator/page.jsx"
+        ]
+    },
+    "loan-management": {
+        "approve": [
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/loan/loan-management/[id]/page.jsx",
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/loan/loan-management/[id]/page.jsx",
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/loan/loan-management/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/loan/loan-management/[id]/page.jsx",
+            "app/(admin)/loan/loan-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/loan/loan-management/[id]/page.jsx",
+            "app/(admin)/loan/loan-management/page.jsx"
+        ]
+    },
+    "loan-repayments": {
+        "create": [
+            "app/(admin)/loan/loan-repayments/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/loan/loan-repayments/page.jsx"
+        ]
+    },
+    "loan-reports": {
+        "export": [
+            "app/(admin)/loan/loan-reports/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/loan/loan-reports/page.jsx"
+        ]
+    },
+    "loan-types": {
+        "analysis": [
+            "app/(admin)/loan/loan-types/page.jsx"
+        ],
+        "approve": [
+            "app/(admin)/loan/loan-types/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/loan/loan-types/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/loan/loan-types/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/loan/loan-types/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/loan/loan-types/page.jsx"
+        ]
+    },
+    "manage-meterials-received": {
+        "audit-view": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/manage-meterials-received/[id]/page.jsx",
+            "app/(admin)/inventory-management/manage-meterials-received/page.jsx"
+        ]
+    },
+    "manual-attendance": {
+        "create": [
+            "app/(admin)/attendance/manual-attendance/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/manual-attendance/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/manual-attendance/page.jsx"
+        ]
+    },
+    "material-issue": {
+        "audit-view": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/material-issue/[id]/page.jsx",
+            "app/(admin)/inventory-management/material-issue/page.jsx"
+        ]
+    },
+    "mess-fooding-collection": {
+        "bulk_upload": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "finalize": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/mess-fooding/mess-fooding-collection/page.jsx"
+        ]
+    },
+    "mess-fooding-config": {
+        "create": [
+            "app/(admin)/mess-fooding/mess-fooding-config/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/mess-fooding/mess-fooding-config/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/mess-fooding/mess-fooding-config/[pk]/page.jsx",
+            "app/(admin)/mess-fooding/mess-fooding-config/page.jsx",
+            "app/(admin)/mess-fooding/mess-fooding-header/[pk]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/mess-fooding/mess-fooding-config/[pk]/page.jsx",
+            "app/(admin)/mess-fooding/mess-fooding-config/page.jsx",
+            "app/(admin)/mess-fooding/mess-fooding-header/[pk]/page.jsx"
+        ]
+    },
+    "mess-fooding-disbursement": {
+        "create": [
+            "app/(admin)/mess-fooding/mess-fooding-disbursement/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/mess-fooding/mess-fooding-disbursement/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/mess-fooding/mess-fooding-disbursement/[pk]/page.jsx",
+            "app/(admin)/mess-fooding/mess-fooding-disbursement/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/mess-fooding/mess-fooding-disbursement/[pk]/page.jsx",
+            "app/(admin)/mess-fooding/mess-fooding-disbursement/page.jsx"
+        ]
+    },
+    "mess-fooding-header": {
+        "create": [
+            "app/(admin)/mess-fooding/mess-fooding-header/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/mess-fooding/mess-fooding-header/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/mess-fooding/mess-fooding-header/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/mess-fooding/mess-fooding-header/page.jsx"
+        ]
+    },
+    "my-asset-requests": {
+        "audit-view": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-requests/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-requests/page.jsx"
+        ],
+        "resubmit": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-requests/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-requests/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-requests/page.jsx"
+        ]
+    },
+    "my-asset-return-requests": {
+        "audit-view": [
+            "app/(admin)/asset-management/my-asset-return-requests/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/asset-management/my-asset-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-return-requests/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/asset-management/my-asset-return-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-return-requests/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/asset-management/my-asset-return-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-return-requests/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/asset-management/my-asset-return-requests/[id]/page.jsx",
+            "app/(admin)/asset-management/my-asset-return-requests/page.jsx"
+        ]
+    },
+    "my-attendance-report": {
+        "export": [
+            "app/(admin)/dashboards/my-attendance-report/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/dashboards/my-attendance-report/page.jsx"
+        ]
+    },
+    "opening-stock": {
+        "audit-view": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/opening-stock/[id]/page.jsx",
+            "app/(admin)/inventory-management/opening-stock/page.jsx"
+        ]
+    },
+    "overtime-records": {
+        "approve": [
+            "app/(admin)/attendance/overtime-records/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/attendance/overtime-records/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/attendance/overtime-records/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/overtime-records/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/overtime-records/page.jsx"
+        ]
+    },
+    "overtime-types": {
+        "create": [
+            "app/(admin)/attendance/overtime-types/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/attendance/overtime-types/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/overtime-types/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/overtime-types/page.jsx"
+        ]
+    },
+    "pay-period": {
+        "create": [
+            "app/(admin)/payroll/pay-period/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/pay-period/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/pay-period/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/pay-period/page.jsx"
+        ]
+    },
+    "payment-management": {
+        "approve": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "cancel": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "post": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "release": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/payment-management/[paymentId]/page.jsx",
+            "app/(admin)/accounting/payment-management/page.jsx"
+        ]
+    },
+    "payment-method-management": {
+        "assign": [
+            "app/(admin)/payroll/payment-method-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/payroll/payment-method-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/payment-method-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/payment-method-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/payment-method-management/page.jsx"
+        ]
+    },
+    "payroll-approval": {
+        "approve": [
+            "app/(admin)/payroll/payroll-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/payroll/payroll-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/payroll-approval/page.jsx"
+        ]
+    },
+    "payroll-record-management": {
+        "analysis": [
+            "app/(admin)/payroll/payroll-record-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/payroll/payroll-record-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/payroll-record-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/payroll-record-management/page.jsx"
+        ]
+    },
+    "payroll-run-management": {
+        "approve": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx"
+        ],
+        "calculate": [
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "excel_export": [
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/records/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "export-system-generated": [
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "finalize": [
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "generate": [
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "mark-as-pay": [
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/records/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/[id]/records/page.jsx",
+            "app/(admin)/payroll/payroll-run-management-updated/page.jsx",
+            "app/(admin)/payroll/payroll-run-management/page.jsx"
+        ]
+    },
+    "payroll-settings": {
+        "audit-view": [
+            "app/(admin)/payroll/payroll-settings/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/payroll/payroll-settings/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/payroll/payroll-settings/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/payroll-settings/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/payroll-settings/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/payroll-settings/page.jsx"
+        ]
+    },
+    "payroll-signatory": {
+        "create": [
+            "app/(admin)/payroll/payroll-signatory/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/payroll-signatory/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/payroll-signatory/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/payroll-signatory/page.jsx"
+        ]
+    },
+    "pdc-register": {
+        "audit-view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ]
+    },
+    "pf-dashboard": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/cockpit/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/cockpit/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/cockpit/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/cockpit/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/cockpit/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/analytics/page.jsx",
+            "app/(admin)/planning-forecasting/cockpit/page.jsx"
+        ]
+    },
+    "physical-count": {
+        "audit-view": [
+            "app/(admin)/inventory-management/physical-count/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/physical-count/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/physical-count/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/physical-count/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/physical-count/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ]
+    },
+    "planning-calendar": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/calendars/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/calendars/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/calendars/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/calendars/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/calendars/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/calendars/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/calendars/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/calendars/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/calendars/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/calendars/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/calendars/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/calendars/page.jsx"
+        ]
+    },
+    "planning-portfolio": {
+        "view": [
+            "app/(admin)/planning-forecasting/structure/page.jsx"
+        ]
+    },
+    "planning-program": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/page.jsx"
+        ]
+    },
+    "planning-wip": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/WipTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/WipTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/WipTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/WipTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/WipTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/WipTab.jsx"
+        ]
+    },
+    "portfolio-business-units": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/structure/_features/business-units/BusinessUnitsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/structure/_features/business-units/BusinessUnitsTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/structure/_features/business-units/BusinessUnitsTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/structure/_features/business-units/BusinessUnitsTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/structure/_features/business-units/BusinessUnitsTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/structure/_features/business-units/BusinessUnitsTab.jsx"
+        ]
+    },
+    "portfolio-categories": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/structure/_features/categories/CategoriesTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/structure/_features/categories/CategoriesTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/structure/_features/categories/CategoriesTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/structure/_features/categories/CategoriesTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/structure/_features/categories/CategoriesTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/structure/_features/categories/CategoriesTab.jsx"
+        ]
+    },
+    "portfolio-goals": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/structure/_features/goals/GoalsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/structure/_features/goals/GoalsTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/structure/_features/goals/GoalsTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/structure/_features/goals/GoalsTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/structure/_features/goals/GoalsTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/structure/_features/goals/GoalsTab.jsx"
+        ]
+    },
+    "portfolio-hierarchy": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/structure/_features/hierarchy/HierarchyTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/structure/_features/hierarchy/HierarchyTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/structure/_features/hierarchy/HierarchyTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/structure/_features/hierarchy/HierarchyTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/structure/_features/hierarchy/HierarchyTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/structure/_features/hierarchy/HierarchyTab.jsx"
+        ]
+    },
+    "portfolio-templates": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/structure/_features/templates/TemplatesTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/structure/_features/templates/TemplatesTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/structure/_features/templates/TemplatesTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/structure/_features/templates/TemplatesTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/structure/_features/templates/TemplatesTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/structure/_features/templates/TemplatesTab.jsx"
+        ]
+    },
+    "print-templates": {
+        "create": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/cheque-management/page.jsx"
+        ]
+    },
+    "procurement-accounting-config": {
+        "view": [
+            "app/(admin)/procurement-management/procurement-accounting-config/page.jsx"
+        ]
+    },
+    "project": {
+        "audit-view": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ]
+    },
+    "project-ai-insights": {
+        "run": [
+            "app/(admin)/planning-forecasting/_features/ai/AiInsightsTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/AiInsightsHubView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/budget/BudgetInsightsView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/risk/RiskInsightsView.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/ai/AiInsightsTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/AiInsightsHubView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/budget/BudgetInsightsView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/risk/RiskInsightsView.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/ai/AiInsightsTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/AiInsightsHubView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/budget/BudgetInsightsView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/ai-insights/risk/RiskInsightsView.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ai-insights/budget/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ai-insights/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ai-insights/risk/page.jsx"
+        ]
+    },
+    "project-baseline": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "freeze": [
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/BaselineTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/baselines/[id]/page.jsx"
+        ]
+    },
+    "project-budget": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "freeze": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "revise": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "sync-actuals": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/budget/BudgetTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/budget-versions/[id]/page.jsx"
+        ]
+    },
+    "project-change-request": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/components/ChangeRequestsPanel.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/change-request/[id]/page.jsx"
+        ]
+    },
+    "project-construction": {
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/construction/ConstructionTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/construction/ConstructionTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/construction/ConstructionTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/construction/ConstructionTab.jsx"
+        ]
+    },
+    "project-forecast": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "reschedule": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "simulate": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/forecast/ForecastTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/forecast/ForecastTab.jsx"
+        ]
+    },
+    "project-overview": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/OverviewTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/OverviewTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/OverviewTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/OverviewTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/OverviewTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/OverviewTab.jsx"
+        ]
+    },
+    "project-planning-profile": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/PlanningProfileCard.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/PlanningProfileCard.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/PlanningProfileCard.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/PlanningProfileCard.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/PlanningProfileCard.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/PlanningProfileCard.jsx"
+        ]
+    },
+    "project-quality": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx"
+        ],
+        "close": [
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/quality/QualityTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/ncrs/[id]/page.jsx"
+        ]
+    },
+    "project-risk": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/lessons/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/lessons/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/lessons/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/lessons/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/lessons/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/risk/RiskTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/lessons/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/risks/[id]/responses/[responseId]/page.jsx"
+        ]
+    },
+    "project-schedule": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "baseline": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "revise": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/wbs/ScheduleTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/schedules/ScheduleTab.jsx"
+        ]
+    },
+    "project-scope": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/ScopeTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/ScopeTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/ScopeTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/ScopeTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/ScopeTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/scope/ScopeTab.jsx"
+        ]
+    },
+    "project-signatory": {
+        "audit-view": [
+            "app/(admin)/project-management/project-signatory/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/project-signatory/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/project-signatory/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/project-signatory/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/project-signatory/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/project-signatory/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ]
+    },
+    "project-stakeholder": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/escalations/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/meetings/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/escalations/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/meetings/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/escalations/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/meetings/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/escalations/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/meetings/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/escalations/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/meetings/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/_features/stakeholder/StakeholdersTab.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/decisions/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/escalations/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/projects/[code]/meetings/[id]/page.jsx"
+        ]
+    },
+    "project-strategic-alignment": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/StrategicAlignmentCard.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/StrategicAlignmentCard.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/StrategicAlignmentCard.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/StrategicAlignmentCard.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/StrategicAlignmentCard.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/projects/[code]/_features/overview/components/StrategicAlignmentCard.jsx"
+        ]
+    },
+    "project-types": {
+        "audit-view": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project-types/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/project-types/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/project-types/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project-types/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project-types/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/project-types/[id]/page.jsx",
+            "app/(admin)/project-management/project-types/page.jsx",
+            "app/(admin)/project-management/project/page.jsx"
+        ]
+    },
+    "project-works": {
+        "audit-view": [
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/project-works/page.jsx",
+            "app/(admin)/project-management/project/[projectId]/page.jsx"
+        ]
+    },
+    "purchase-order": {
+        "audit-view": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ],
+        "cancel": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx"
+        ],
+        "excel_export": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx"
+        ],
+        "resubmit": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/purchase-order/page.jsx"
+        ]
+    },
+    "qc-inspection": {
+        "audit-view": [
+            "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/qc-inspection/[id]/page.jsx",
+            "app/(admin)/inventory-management/qc-inspection/page.jsx"
+        ]
+    },
+    "raised-requisitions-for-purchase": {
+        "audit-view": [
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/page.jsx",
+            "app/(admin)/requisition-management/approved-requisitions/page.jsx",
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx",
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/page.jsx"
+        ]
+    },
+    "receipt-management": {
+        "allocate": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "approve": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "cancel": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "create": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "post": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "reject": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "reverse": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "submit": [
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ],
+        "view": [
+            "app/(admin)/accounting/receipt-management/[receiptId]/page.jsx",
+            "app/(admin)/accounting/receipt-management/page.jsx",
+            "app/(admin)/accounting/receipt-management/utils/usePageSetup.js"
+        ]
+    },
+    "reconcile-entry": {
+        "create": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ]
+    },
+    "reconciliations": {
+        "create": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/bank-reconciliation/page.jsx"
+        ]
+    },
+    "record-attendance": {
+        "excel_export": [
+            "app/(admin)/attendance/record-attendance/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/attendance/record-attendance/page.jsx"
+        ],
+        "lock_unlock_attendance": [
+            "app/(admin)/attendance/record-attendance/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/record-attendance/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/record-attendance/page.jsx"
+        ]
+    },
+    "request-for-quotation": {
+        "audit-view": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "cancel": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/purchase-order/[id]/page.jsx",
+            "app/(admin)/procurement-management/raised-requisitions-for-purchase/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx"
+        ],
+        "publish": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/request-for-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/request-for-quotation/page.jsx"
+        ]
+    },
+    "requisition": {
+        "approve": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "excel_export": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx"
+        ]
+    },
+    "requisition-list": {
+        "approve": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/requisition-management/requisition-details/[id]/page.jsx",
+            "app/(admin)/requisition-management/requisition-list/page.jsx"
+        ]
+    },
+    "resource-allocation": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/resources/components/AllocationTab.jsx"
+        ]
+    },
+    "resource-optimiser": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/resources/components/OptimiserTab.jsx"
+        ]
+    },
+    "resource-planning": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/resources/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/resources/components/ResourcesTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/resources/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/resources/components/ResourcesTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/resources/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/resources/components/ResourcesTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/resources/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/resources/components/ResourcesTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/resources/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/resources/components/ResourcesTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/resources/[id]/page.jsx",
+            "app/(admin)/planning-forecasting/resources/components/ResourcesTab.jsx"
+        ]
+    },
+    "resource-skill": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/resources/components/SkillsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/resources/components/SkillsTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/resources/components/SkillsTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/resources/components/SkillsTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/resources/components/SkillsTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/resources/components/SkillsTab.jsx"
+        ]
+    },
+    "resource-team": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/resources/components/TeamsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/resources/components/TeamsTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/resources/components/TeamsTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/resources/components/TeamsTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/resources/components/TeamsTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/resources/components/TeamsTab.jsx"
+        ]
+    },
+    "role-management": {
+        "create": [
+            "app/(admin)/permissions/role-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/permissions/role-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/permissions/role-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/permissions/role-management/page.jsx"
+        ]
+    },
+    "role-permissions": {
+        "create": [
+            "app/(admin)/permissions/role-permissions/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/permissions/role-permissions/page.jsx"
+        ],
+        "location-permission": [
+            "app/(admin)/permissions/role-permissions/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/permissions/role-permissions/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/permissions/role-permissions/page.jsx"
+        ]
+    },
+    "salary-advance-management": {
+        "approve": [
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/salary/salary-advance-management/[id]/page.jsx",
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/salary-advance-management/[id]/page.jsx",
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/salary/salary-advance-management/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/salary-advance-management/[id]/page.jsx",
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/salary-advance-management/[id]/page.jsx",
+            "app/(admin)/salary/salary-advance-management/page.jsx"
+        ]
+    },
+    "salary-allowance-deduction": {
+        "create": [
+            "app/(admin)/salary/salary-allowance-deduction/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/salary-allowance-deduction/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/salary-allowance-deduction/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/salary-allowance-deduction/page.jsx"
+        ]
+    },
+    "salary-allowance-type": {
+        "create": [
+            "app/(admin)/salary/salary-allowance-type/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/salary-allowance-type/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/salary-allowance-type/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/salary-allowance-type/page.jsx"
+        ]
+    },
+    "salary-deduction-type": {
+        "create": [
+            "app/(admin)/salary/salary-deduction-type/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/salary-deduction-type/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/salary-deduction-type/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/salary-deduction-type/page.jsx"
+        ]
+    },
+    "salary-grades": {
+        "create": [
+            "app/(admin)/salary/salary-grades/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/salary-grades/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/salary-grades/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/salary-grades/page.jsx"
+        ]
+    },
+    "salary-increment-approval": {
+        "approve": [
+            "app/(admin)/salary-appraisal/salary-increment-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/salary-appraisal/salary-increment-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary-appraisal/salary-increment-approval/page.jsx"
+        ]
+    },
+    "salary-increment-signatory-layer": {
+        "create": [
+            "app/(admin)/salary-appraisal/salary-increment-signatory-layer/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary-appraisal/salary-increment-signatory-layer/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary-appraisal/salary-increment-signatory-layer/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary-appraisal/salary-increment-signatory-layer/page.jsx"
+        ]
+    },
+    "salary-structures": {
+        "analysis": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "approve": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "assign": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "generate": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "import": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "preview": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/salary/salary-structures/page.jsx"
+        ]
+    },
+    "serial": {
+        "audit-view": [
+            "app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx",
+            "app/(admin)/inventory-management/serial/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx",
+            "app/(admin)/inventory-management/serial/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx",
+            "app/(admin)/inventory-management/serial/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx",
+            "app/(admin)/inventory-management/serial/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx",
+            "app/(admin)/inventory-management/serial/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemSerialsTab.jsx",
+            "app/(admin)/inventory-management/serial/page.jsx"
+        ]
+    },
+    "signatory-layers": {
+        "create": [
+            "app/(admin)/leave-management/signatory-layers/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/leave-management/signatory-layers/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/leave-management/signatory-layers/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/leave-management/signatory-layers/page.jsx"
+        ]
+    },
+    "site-daily-progress": {
+        "approve": [
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/dpr/DprTab.jsx",
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/site/dpr/DprTab.jsx",
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/site/dpr/DprTab.jsx",
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/site/dpr/DprTab.jsx",
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/site/dpr/DprTab.jsx",
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/dpr/DprTab.jsx",
+            "app/(admin)/planning-forecasting/construction/daily-progress/[id]/page.jsx"
+        ]
+    },
+    "site-equipment": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/equipment/EquipmentTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/site/equipment/EquipmentTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/site/equipment/EquipmentTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/site/equipment/EquipmentTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/site/equipment/EquipmentTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/equipment/EquipmentTab.jsx"
+        ]
+    },
+    "site-norm": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/norms/NormsTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/site/norms/NormsTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/site/norms/NormsTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/site/norms/NormsTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/site/norms/NormsTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/norms/NormsTab.jsx"
+        ]
+    },
+    "site-reconciliation": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/reconciliation/ReconciliationTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/site/reconciliation/ReconciliationTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/site/reconciliation/ReconciliationTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/site/reconciliation/ReconciliationTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/site/reconciliation/ReconciliationTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/site/reconciliation/ReconciliationTab.jsx"
+        ]
+    },
+    "stock-adjustment": {
+        "audit-view": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/stock-adjustment/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-adjustment/page.jsx"
+        ]
+    },
+    "stock-analytics": {
+        "view": [
+            "app/(admin)/inventory-management/stock-management/page.jsx"
+        ]
+    },
+    "stock-transfer": {
+        "audit-view": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/stock-transfer/[id]/page.jsx",
+            "app/(admin)/inventory-management/stock-transfer/page.jsx"
+        ]
+    },
+    "subcontract-material": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/MaterialTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/MaterialTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/MaterialTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/MaterialTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/MaterialTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/material/MaterialTab.jsx"
+        ]
+    },
+    "subcontract-packages": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/PackagesTab.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/PackagesTab.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/PackagesTab.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/PackagesTab.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/PackagesTab.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/packages/PackagesTab.jsx",
+            "app/(admin)/planning-forecasting/construction/packages/[id]/page.jsx"
+        ]
+    },
+    "subcontract-work-orders": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/WorkOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/modals/ViewWorkOrderModal.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/WorkOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/modals/ViewWorkOrderModal.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/WorkOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/modals/ViewWorkOrderModal.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/WorkOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/modals/ViewWorkOrderModal.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/WorkOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/modals/ViewWorkOrderModal.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/WorkOrdersTab.jsx",
+            "app/(admin)/planning-forecasting/construction/_features/subcontracts/work_orders/modals/ViewWorkOrderModal.jsx"
+        ]
+    },
+    "supplier": {
+        "audit-view": [
+            "app/(admin)/vendor-management/vendors/utils/usePageSetup.js"
+        ],
+        "audit-view-model": [
+            "app/(admin)/vendor-management/vendors/utils/usePageSetup.js"
+        ],
+        "create": [
+            "app/(admin)/vendor-management/vendors/utils/usePageSetup.js"
+        ],
+        "delete": [
+            "app/(admin)/vendor-management/vendors/utils/usePageSetup.js"
+        ],
+        "update": [
+            "app/(admin)/vendor-management/vendors/utils/usePageSetup.js"
+        ],
+        "view": [
+            "app/(admin)/vendor-management/vendors/page.jsx",
+            "app/(admin)/vendor-management/vendors/utils/usePageSetup.js"
+        ]
+    },
+    "supplier-quotation": {
+        "audit-view": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/supplier-quotation/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/supplier-quotation/page.jsx"
+        ],
+        "cancel": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/supplier-quotation/[id]/page.jsx",
+            "app/(admin)/procurement-management/supplier-quotation/page.jsx"
+        ]
+    },
+    "tax-brackets": {
+        "create": [
+            "app/(admin)/payroll/tax-brackets/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/payroll/tax-brackets/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/payroll/tax-brackets/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/tax-brackets/page.jsx"
+        ]
+    },
+    "tax-management": {
+        "excel_export": [
+            "app/(admin)/payroll/tax-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/payroll/tax-management/page.jsx"
+        ]
+    },
+    "termination-approval": {
+        "approve": [
+            "app/(admin)/employees/termination-approval/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/employees/termination-approval/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/employees/termination-approval/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/employees/termination-approval/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/termination-approval/page.jsx"
+        ]
+    },
+    "termination-signatory": {
+        "create": [
+            "app/(admin)/employees/termination-signatory/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/employees/termination-signatory/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/employees/termination-signatory/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/employees/termination-signatory/page.jsx"
+        ]
+    },
+    "terms-and-conditions": {
+        "audit-view": [
+            "app/(admin)/procurement-management/terms-and-conditions/[id]/page.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/terms-and-conditions/[id]/page.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/purchase-order/components/PurchaseOrderTermsCard.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/[id]/page.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/procurement-management/terms-and-conditions/[id]/page.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/terms-and-conditions/[id]/page.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/terms-and-conditions/[id]/page.jsx",
+            "app/(admin)/procurement-management/terms-and-conditions/page.jsx"
+        ]
+    },
+    "top-sheet": {
+        "audit-view": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/requisition-management/requisition-summarizer/page.jsx"
+        ]
+    },
+    "unit-of-measurement": {
+        "audit-view": [
+            "app/(admin)/inventory-management/item/components/ItemUomsTab.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/[id]/page.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/item/components/ItemUomsTab.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/item/components/ItemUomsTab.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/item/components/ItemUomsTab.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/[id]/page.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/item/components/ItemUomsTab.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/[id]/page.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemUomsTab.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/[id]/page.jsx",
+            "app/(admin)/inventory-management/unit-of-measurement/page.jsx"
+        ]
+    },
+    "uom-conversion": {
+        "audit-view": [
+            "app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx",
+            "app/(admin)/inventory-management/uom-conversion/[id]/page.jsx",
+            "app/(admin)/inventory-management/uom-conversion/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx",
+            "app/(admin)/inventory-management/uom-conversion/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx",
+            "app/(admin)/inventory-management/uom-conversion/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx",
+            "app/(admin)/inventory-management/uom-conversion/[id]/page.jsx",
+            "app/(admin)/inventory-management/uom-conversion/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx",
+            "app/(admin)/inventory-management/uom-conversion/[id]/page.jsx",
+            "app/(admin)/inventory-management/uom-conversion/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/item/[id]/page.jsx",
+            "app/(admin)/inventory-management/item/components/ItemUomConversionsTab.jsx",
+            "app/(admin)/inventory-management/uom-conversion/[id]/page.jsx",
+            "app/(admin)/inventory-management/uom-conversion/page.jsx"
+        ]
+    },
+    "vendor-bill": {
+        "audit-view": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "audit-view-model": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "create": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "reject": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "reverse": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "submit": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "update": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ],
+        "view": [
+            "app/(admin)/procurement-management/vendor-bill/utils/usePageSetup.js"
+        ]
+    },
+    "vendor-type": {
+        "view": [
+            "app/(admin)/vendor-management/vendor-types/page.jsx"
+        ]
+    },
+    "voucher-management": {
+        "approve": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "bulk_upload": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "export": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "override": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "reject": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "resubmit": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/voucher-details/[entryId]/page.jsx",
+            "app/(admin)/accounting/voucher-management/page.jsx"
+        ]
+    },
+    "voucher-type-management": {
+        "audit-view": [
+            "app/(admin)/accounting/voucher-type-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/accounting/voucher-type-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/accounting/voucher-type-management/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/accounting/voucher-type-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/accounting/voucher-type-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/accounting/voucher-type-management/page.jsx"
+        ]
+    },
+    "warehouse-management": {
+        "audit-view": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/page.jsx",
+            "app/(admin)/inventory-management/warehouse-management/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/inventory-management/warehouse-management/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/inventory-management/warehouse-management/page.jsx",
+            "app/(admin)/requisition-management/requisition-details/[id]/modals/EditRequisitionModal.jsx",
+            "app/(admin)/requisition-management/requisition-list/modals/CreateRequisitionModal.jsx"
+        ],
+        "delete": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/page.jsx",
+            "app/(admin)/inventory-management/warehouse-management/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/page.jsx",
+            "app/(admin)/inventory-management/warehouse-management/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/inventory-management/warehouse-management/[id]/page.jsx",
+            "app/(admin)/inventory-management/warehouse-management/page.jsx"
+        ]
+    },
+    "warehouse-stock-balance": {
+        "view": [
+            "app/(admin)/inventory-management/stock-management/page.jsx"
+        ]
+    },
+    "wip-ledger": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/ledger/LedgerTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/ledger/LedgerTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/ledger/LedgerTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/ledger/LedgerTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/ledger/LedgerTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/ledger/LedgerTab.jsx"
+        ]
+    },
+    "wip-relief": {
+        "approve": [
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/relief/ReliefTab.jsx",
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/relief/ReliefTab.jsx",
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/relief/ReliefTab.jsx",
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/relief/ReliefTab.jsx",
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "reverse": [
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "submit": [
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/relief/ReliefTab.jsx",
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/relief/ReliefTab.jsx",
+            "app/(admin)/planning-forecasting/construction/wip-relief/[id]/page.jsx"
+        ]
+    },
+    "wip-report": {
+        "audit-view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/report/ReportTab.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/report/ReportTab.jsx"
+        ],
+        "create": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/report/ReportTab.jsx"
+        ],
+        "delete": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/report/ReportTab.jsx"
+        ],
+        "update": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/report/ReportTab.jsx"
+        ],
+        "view": [
+            "app/(admin)/planning-forecasting/construction/_features/wip/report/ReportTab.jsx"
+        ]
+    },
+    "work-breakdown": {
+        "audit-view": [
+            "app/(admin)/project-management/work-breakdown/[id]/page.jsx",
+            "app/(admin)/project-management/work-breakdown/page.jsx",
+            "app/(admin)/project-management/work-type/[id]/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/work-breakdown/page.jsx",
+            "app/(admin)/project-management/work-type/[id]/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/work-breakdown/page.jsx",
+            "app/(admin)/project-management/work-type/[id]/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/work-breakdown/[id]/page.jsx",
+            "app/(admin)/project-management/work-breakdown/page.jsx",
+            "app/(admin)/project-management/work-type/[id]/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/work-breakdown/[id]/page.jsx",
+            "app/(admin)/project-management/work-breakdown/page.jsx",
+            "app/(admin)/project-management/work-type/[id]/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/work-breakdown/[id]/page.jsx",
+            "app/(admin)/project-management/work-breakdown/page.jsx",
+            "app/(admin)/project-management/work-type/[id]/page.jsx"
+        ]
+    },
+    "work-type": {
+        "audit-view": [
+            "app/(admin)/project-management/work-type/[id]/page.jsx",
+            "app/(admin)/project-management/work-type/page.jsx"
+        ],
+        "audit-view-model": [
+            "app/(admin)/project-management/work-type/page.jsx"
+        ],
+        "create": [
+            "app/(admin)/project-management/work-type/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/project-management/work-type/[id]/page.jsx",
+            "app/(admin)/project-management/work-type/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/project-management/work-type/[id]/page.jsx",
+            "app/(admin)/project-management/work-type/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/project-management/work-type/[id]/page.jsx",
+            "app/(admin)/project-management/work-type/page.jsx"
+        ]
+    },
+    "workshifts": {
+        "create": [
+            "app/(admin)/attendance/workshifts/page.jsx"
+        ],
+        "delete": [
+            "app/(admin)/attendance/workshifts/page.jsx"
+        ],
+        "update": [
+            "app/(admin)/attendance/workshifts/page.jsx"
+        ],
+        "view": [
+            "app/(admin)/attendance/workshifts/page.jsx"
+        ]
+    }
+}
