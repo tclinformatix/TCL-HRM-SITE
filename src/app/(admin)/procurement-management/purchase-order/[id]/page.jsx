@@ -13,12 +13,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import { useModal } from '@/hooks/useModalView'
 import PurchaseOrderLineItemsSection from '../components/PurchaseOrderLineItemsSection'
 import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHistoryModal'
-import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
-import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
-import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
-import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
-import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
-import StockTransferMovementPanel from '@/components/views/StockTransferMovementPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
 import PurchaseOrderTermsModal from '../components/PurchaseOrderTermsModal'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
@@ -30,6 +24,7 @@ import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import { formatNumber } from '@/utils/numberFormatter'
 import Link from 'next/link'
+import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -736,53 +731,6 @@ const PurchaseOrderDetailsPage = () => {
                 formatCurrency={formatCurrency}
                 fetchDetails={fetchDetails}
               />
-            )}
-
-            {/* Fulfillment — only meaningful once the PO is live with a vendor */}
-            {!editMode && !isEditable && items.length > 0 && (
-              <Col xs={12}>
-                <PurchaseOrderFulfillmentCard items={items} />
-              </Col>
-            )}
-
-            {/* Budget variance & price intelligence */}
-            {!editMode && (
-              <Col xs={12}>
-                <PurchaseOrderInsightsSection record={record} items={items} />
-              </Col>
-            )}
-
-            {/* Procurement → Accounting trail (GRNs / Bills / vouchers / payment progress) */}
-            {!editMode && (
-              <Col xs={12}>
-                <PurchaseOrderAccountingPanel poId={id} companyId={activeCompanyId} />
-              </Col>
-            )}
-
-            {/* Consumption trail — what was issued out of the stock this PO delivered */}
-            {!editMode && (
-              <Col xs={12}>
-                <MaterialIssueConsumptionPanel
-                  fetchFn={purchaseOrderApi.getMaterialIssues}
-                  recordId={id}
-                  companyId={activeCompanyId}
-                  title="Material Issues (Consumption)"
-                  emptyText="No material received against this PO has been issued yet."
-                />
-              </Col>
-            )}
-
-            {/* Movement trail — what was transferred out of the stock this PO delivered */}
-            {!editMode && (
-              <Col xs={12}>
-                <StockTransferMovementPanel
-                  fetchFn={purchaseOrderApi.getStockTransfers}
-                  recordId={id}
-                  companyId={activeCompanyId}
-                  title="Stock Transfers (Movement)"
-                  emptyText="No material received against this PO has been transferred to another warehouse yet."
-                />
-              </Col>
             )}
 
             {/* Terms & Conditions — last content card, above the signatories */}
