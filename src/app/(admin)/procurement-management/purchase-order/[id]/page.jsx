@@ -41,6 +41,7 @@ const PurchaseOrderDetailsPage = () => {
     'audit-view',
     'audit-view-model',
     'submit',
+    'resubmit',
     'cancel',
     'export',
     'excel_export',
@@ -300,15 +301,6 @@ const PurchaseOrderDetailsPage = () => {
   // Only render the actions that make sense for the current status. The header lays
   // buttons out in a single nowrap row, so keeping the list short is what stops it
   // from overflowing — and it is what gates exports to submitted POs.
-  const headerActions = useMemo(() => {
-    const status = record?.status
-    if (status === 'DRAFT') return ['submit', 'edit', 'delete', 'history']
-    if (status === 'PENDING_APPROVAL') return ['cancel', 'export', 'history']
-    if (status === 'REJECTED') return ['resubmit', 'edit', 'export', 'history']
-    return ['export', 'history']
-  }, [record?.status])
-
-
 
   if (permissionsLoading || loading) {
     return (
@@ -341,7 +333,6 @@ const PurchaseOrderDetailsPage = () => {
             </div>
           }
           subTitle={record?.supplier_name ? `Supplier: ${record.supplier_name}` : ''}
-          actions={headerActions}
           exportPdfInNewTab
           onBack={() => {
             router.push(`/procurement-management/purchase-order?company_id=${companyId}`)

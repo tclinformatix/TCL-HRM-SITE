@@ -346,9 +346,64 @@ const PayrollRunRecordsPage = () => {
         };
     }, [runDetails?.status, requestId, loadData]);
 
+    const pendingChanges = useMemo(() => {
+        const changes = [];
+        if (!records || !excelData || records.length === 0 || excelData.length === 0) return changes;
+        
+        excelData.forEach(current => {
+            const original = records.find(r => r.id === current.id);
+            if (!original) return;
+            
+            const checkDiff = (field, displayName, subkey = null) => {
+                const originalVal = subkey ? original[field]?.[subkey] : original[field];
+                const currentVal = subkey ? current[field]?.[subkey] : current[field];
+                
+                const oNum = parseFloat(originalVal) || 0;
+                const cNum = parseFloat(currentVal) || 0;
+                
+                if (oNum !== cNum) {
+                    changes.push({
+                        recordId: current.id,
+                        employeeName: current.employee_name,
+                        employeeIdDisplay: current.employee_id_display,
+                        field,
+                        subkey,
+                        fieldName: displayName,
+                        oldVal: oNum,
+                        newVal: cNum
+                    });
+                }
+            };
+            
+            checkDiff('days_present', 'Present');
+            checkDiff('days_absent', 'Absent');
+            checkDiff('days_late', 'Late');
+            checkDiff('days_half_day', 'Half Day');
+            checkDiff('days_on_leave', 'On Leave');
+            checkDiff('weekly_holidays', 'Weekly Holidays');
+            checkDiff('special_holidays', 'Special Holidays');
+
+            const originalRemarks = original.remarks || '';
+            const currentRemarks = current.remarks || '';
+            if (originalRemarks !== currentRemarks) {
+                changes.push({
+                    recordId: current.id,
+                    employeeName: current.employee_name,
+                    employeeIdDisplay: current.employee_id_display,
+                    field: 'remarks',
+                    subkey: null,
+                    fieldName: 'Remarks',
+                    oldVal: originalRemarks,
+                    newVal: currentRemarks
+                });
+            }
+        });
+        return changes;
+    }, [records, excelData]);
+
     useEffect(() => {
         const handleBeforeUnload = (e) => {
-            if (editedRecords.size > 0) {
+            if (pendingChanges.length > 0) {
                 const message = 'You have unsaved changes. Are you sure you want to leave?';
                 e.preventDefault();
                 e.returnValue = message;
@@ -359,10 +414,10 @@ const PayrollRunRecordsPage = () => {
         return () => {
             window.removeEventListener('beforeunload', handleBeforeUnload);
         };
-    }, [editedRecords]);
+    }, [pendingChanges]);
 
     const handleBackClick = () => {
-        if (editedRecords.size > 0) {
+        if (pendingChanges.length > 0) {
             discardModal.show();
         } else {
             router.push(fallbackUrl);
@@ -747,61 +802,6 @@ const PayrollRunRecordsPage = () => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [handleUndo, handleRedo]);
 
-    const pendingChanges = useMemo(() => {
-        const changes = [];
-        if (!records || !excelData || records.length === 0 || excelData.length === 0) return changes;
-        
-        excelData.forEach(current => {
-            const original = records.find(r => r.id === current.id);
-            if (!original) return;
-            
-            const checkDiff = (field, displayName, subkey = null) => {
-                const originalVal = subkey ? original[field]?.[subkey] : original[field];
-                const currentVal = subkey ? current[field]?.[subkey] : current[field];
-                
-                const oNum = parseFloat(originalVal) || 0;
-                const cNum = parseFloat(currentVal) || 0;
-                
-                if (oNum !== cNum) {
-                    changes.push({
-                        recordId: current.id,
-                        employeeName: current.employee_name,
-                        employeeIdDisplay: current.employee_id_display,
-                        field,
-                        subkey,
-                        fieldName: displayName,
-                        oldVal: oNum,
-                        newVal: cNum
-                    });
-                }
-            };
-            
-            checkDiff('days_present', 'Present');
-            checkDiff('days_absent', 'Absent');
-            checkDiff('days_late', 'Late');
-            checkDiff('days_half_day', 'Half Day');
-            checkDiff('days_on_leave', 'On Leave');
-            checkDiff('weekly_holidays', 'Weekly Holidays');
-            checkDiff('special_holidays', 'Special Holidays');
-
-            const originalRemarks = original.remarks || '';
-            const currentRemarks = current.remarks || '';
-            if (originalRemarks !== currentRemarks) {
-                changes.push({
-                    recordId: current.id,
-                    employeeName: current.employee_name,
-                    employeeIdDisplay: current.employee_id_display,
-                    field: 'remarks',
-                    subkey: null,
-                    fieldName: 'Remarks',
-                    oldVal: originalRemarks,
-                    newVal: currentRemarks
-                });
-            }
-        });
-        return changes;
-    }, [records, excelData]);
-
     const handleRevertCell = (recordId, field, subkey = null) => {
         const originalRecord = records.find(r => r.id === recordId);
         if (!originalRecord) return;
@@ -1169,7 +1169,8 @@ const PayrollRunRecordsPage = () => {
             return;
         }
 
-        const changedRows = excelData.filter(r => editedRecords.has(r.id));
+        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
+        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
         if (changedRows.length === 0) return;
         
         setSaving(true);
@@ -1186,7 +1187,7 @@ const PayrollRunRecordsPage = () => {
     };
 
     const handleExportExcel = () => {
-        if (editedRecords.size > 0) {
+        if (pendingChanges.length > 0) {
             showToast('You have unsaved changes. Please save them before exporting.', 'warning');
             return;
         }
@@ -1792,7 +1793,7 @@ const PayrollRunRecordsPage = () => {
                             className="responsive-search"
                         />
 
-                        {editedRecords.size > 0 && !isReadOnly && (
+                        {pendingChanges.length > 0 && !isReadOnly && (
                             <>
                                 <AppButton
                                     variant="soft-warning"
@@ -1812,7 +1813,7 @@ const PayrollRunRecordsPage = () => {
                                     loading={saving}
                                     className="responsive-action-btn"
                                 >
-                                    Save Changes ({editedRecords.size})
+                                    Save Changes
                                 </AppButton>
                             </>
                         )}
@@ -1925,7 +1926,6 @@ const PayrollRunRecordsPage = () => {
                                 <tbody>
                                     {(!isCalculating && filteredRecords.length > 0) ? (
                                         filteredRecords.map((r, index) => {
-                                            const isEdited = editedRecords.has(r.id);
                                             const rowError = getRowValidationError(r);
                                             const hasRowWarning = rowError !== null;
 
@@ -1978,6 +1978,11 @@ const PayrollRunRecordsPage = () => {
                                                                 : formatInputValue(value))
                                                             : (value || '');
                                                         
+                                                        const isEdited = pendingChanges.some(c => 
+                                                            c.recordId === r.id && 
+                                                            c.field === col.field && 
+                                                            c.subkey === col.subkey
+                                                        );
                                                         const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
                                                         
                                                         const cellTitle = col.isDayField 
