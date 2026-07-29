@@ -134,7 +134,7 @@ const PayrollRunDetailsPage = () => {
             const payload = {
                 ...config,
                 employee_ids: details?.employee_ids || [],
-                apply_rebate_for_employees: details?.apply_rebate_for_employees || [],
+                apply_rebate_for_employees: config.apply_rebate_for_employees || [],
                 skip_loan_for_employees: config.skip_loans_for_employees || [],
                 skip_loans_for_employees: config.skip_loans_for_employees || [],
             };

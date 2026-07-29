@@ -16,15 +16,22 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         overtime_taxable: false,
         bonus_taxable: false,
         override_rebate_requirement: true,
+        apply_rebate_for_employees: [],
         skip_loan_for_employee: false,
         skip_loans_for_employees: [],
     });
 
     const [loanEmployees, setLoanEmployees] = useState([]);
     const [loadingLoanEmployees, setLoadingLoanEmployees] = useState(false);
+    const [rebateEmployees, setRebateEmployees] = useState([]);
+    const [loadingRebateEmployees, setLoadingRebateEmployees] = useState(false);
 
     useEffect(() => {
         if (show && initialData) {
+            const initialRebateIds = Array.isArray(initialData.apply_rebate_for_employees)
+                ? initialData.apply_rebate_for_employees.map(emp => String(emp.employee_id || emp.id || emp))
+                : [];
+
             setConfig({
                 include_overtime: initialData.include_overtime ?? true,
                 include_bonuses: initialData.include_bonuses ?? true,
@@ -34,6 +41,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 overtime_taxable: initialData.overtime_taxable ?? false,
                 bonus_taxable: initialData.bonus_taxable ?? false,
                 override_rebate_requirement: initialData.override_rebate_requirement ?? true,
+                apply_rebate_for_employees: initialRebateIds,
                 skip_loan_for_employee: initialData.skip_loan_for_employee ?? false,
                 skip_loans_for_employees: initialData.skip_loans_for_employees || initialData.skip_loan_for_employee_list || initialData.skip_loans_for_employees || [],
             });
@@ -48,9 +56,8 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                     const list = Object.entries(data || {}).map(([key, info]) => ({
                         id: String(info.emloyee_id || info.employee_id || ''),
                         name: info.employee_full_name || '',
-                        subtitle: `${info.employee_designation_name || ''}${
-                            info.employee_department_name ? ` (${info.employee_department_name})` : ''
-                        }`,
+                        subtitle: `${info.employee_designation_name || ''}${info.employee_department_name ? ` (${info.employee_department_name})` : ''
+                            }`,
                     }));
                     setLoanEmployees(list);
                 })
@@ -66,6 +73,43 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
             setConfig(prev => ({ ...prev, skip_loans_for_employees: [] }));
         }
     }, [config.skip_loan_for_employee]);
+
+    useEffect(() => {
+        if (show && config.override_rebate_requirement && initialData) {
+            setLoadingRebateEmployees(true);
+            const company_id = initialData.company_id || initialData.company;
+            const pay_period_id = initialData.pay_period_id || initialData.pay_period;
+            const rawLocations = initialData.location_ids || initialData.locations || initialData.location;
+            let location_ids = [];
+            if (Array.isArray(rawLocations)) {
+                location_ids = rawLocations.map(loc => typeof loc === 'object' && loc !== null ? loc.id : loc);
+            } else if (rawLocations) {
+                location_ids = [rawLocations];
+            }
+
+            payrollRunApi.verify({ company_id, location_ids, pay_period_id })
+                .then(res => {
+                    const list = (res?.included_employees || []).map(emp => ({
+                        id: String(emp.employee_id || emp.id || ''),
+                        name: emp.employee_full_name || emp.name || '',
+                        subtitle: `${emp.designation || ''}${emp.department ? ` (${emp.department})` : ''}`,
+                    }));
+                    setRebateEmployees(list);
+                })
+                .catch(err => {
+                    console.error('Failed to load verify/rebate employees', err);
+                })
+                .finally(() => {
+                    setLoadingRebateEmployees(false);
+                });
+        }
+    }, [show, config.override_rebate_requirement, initialData]);
+
+    useEffect(() => {
+        if (!config.override_rebate_requirement) {
+            setConfig(prev => ({ ...prev, apply_rebate_for_employees: [] }));
+        }
+    }, [config.override_rebate_requirement]);
 
     const handleChange = (field, checked) => {
         setConfig((prev) => ({ ...prev, [field]: checked }));
@@ -180,9 +224,59 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                             onChange={(e) => handleChange('override_rebate_requirement', e.target.checked)}
                             disabled={submitting}
                         />
-                        <Form.Label htmlFor="override_rebate_requirement" className="mb-0 fw-medium">Override Rebate Req.</Form.Label>
+                        <Form.Label htmlFor="override_rebate_requirement" className="mb-0 fw-medium">Override Rebate</Form.Label>
                     </Form.Group>
                 </Col>
+                {config.override_rebate_requirement && (
+                    <Col md={12} className="mt-2">
+                        {loadingRebateEmployees ? (
+                            <div className="d-flex align-items-center gap-2 py-3 border rounded bg-light bg-opacity-25 px-3">
+                                <Spinner animation="border" size="sm" variant="primary" />
+                                <small className="text-muted">Loading employees for rebate...</small>
+                            </div>
+                        ) : (
+                            <SearchableCheckboxList
+                                label="Select Employees to Apply Rebate"
+                                items={rebateEmployees}
+                                selectedIds={config.apply_rebate_for_employees?.map(String) || []}
+                                onToggle={(id) => {
+                                    setConfig((prev) => {
+                                        const idStr = String(id);
+                                        const current = prev.apply_rebate_for_employees || [];
+                                        const exists = current.map(String).includes(idStr);
+                                        return {
+                                            ...prev,
+                                            apply_rebate_for_employees: exists
+                                                ? current.filter((val) => String(val) !== idStr)
+                                                : [...current, idStr]
+                                        };
+                                    });
+                                }}
+                                onSelectAll={(ids, select) => {
+                                    setConfig((prev) => {
+                                        const current = prev.apply_rebate_for_employees || [];
+                                        if (select) {
+                                            return {
+                                                ...prev,
+                                                apply_rebate_for_employees: Array.from(new Set([...current.map(String), ...ids.map(String)]))
+                                            };
+                                        } else {
+                                            return {
+                                                ...prev,
+                                                apply_rebate_for_employees: current.filter((val) => !ids.map(String).includes(String(val)))
+                                            };
+                                        }
+                                    });
+                                }}
+                                placeholder="Search employees..."
+                                maxHeight="280px"
+                                disabled={submitting}
+                                showIdBadge={true}
+                                emptyText="No employees found for verification."
+                            />
+                        )}
+                    </Col>
+                )}
                 <Col md={12}>
                     <Form.Group className="d-flex align-items-center gap-2">
                         <Form.Check
