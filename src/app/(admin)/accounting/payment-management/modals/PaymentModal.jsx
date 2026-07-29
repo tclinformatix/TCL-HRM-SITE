@@ -170,7 +170,7 @@ cheque_number: ''
             </Col>
             <Col md={4}>
               <RequiredLabel>Payment Date</RequiredLabel>
-              <Form.Control type="date" value={form.payment_date} onChange={set('payment_date')} />
+              <Form.Control type="date" style={{ height: 42 }} value={form.payment_date} onChange={set('payment_date')} />
             </Col>
 
             <Col md={6}>
@@ -226,11 +226,11 @@ cheque_project: e.target.value
                     </Col>
                     <Col md={6}>
                       <Form.Label>Cheque Date</Form.Label>
-                      <Form.Control type="date" value={form.cheque_date || form.payment_date} onChange={set('cheque_date')} />
+                      <Form.Control type="date" style={{ height: 42 }} value={form.cheque_date || form.payment_date} onChange={set('cheque_date')} />
                     </Col>
                     <Col md={6}>
                       <Form.Label>Cheque Number</Form.Label>
-                      <Form.Control value={form.cheque_number} onChange={set('cheque_number')} placeholder="Auto from next leaf if blank" />
+                      <Form.Control style={{ height: 42 }} value={form.cheque_number} onChange={set('cheque_number')} placeholder="Auto from next leaf if blank" />
                     </Col>
                   </Row>
                 </div>

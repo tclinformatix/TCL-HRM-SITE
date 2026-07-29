@@ -43,3 +43,8 @@ yarn-error.log*
 next-env.d.ts
 
 todo.txt
+
+# permissions scan outputs
+/permission_mapping.json
+/permission_mapping.md
+/scripts/scan-permissions.py

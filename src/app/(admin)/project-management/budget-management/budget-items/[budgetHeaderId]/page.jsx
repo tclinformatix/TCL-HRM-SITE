@@ -28,28 +28,14 @@ const BudgetItemsPage = () => {
     const { loading: permLoading, can } = useModulePermissions('budget-items', [
         'view', 'create', 'update', 'delete',
         'audit-view', 'audit-view-model',
-        'approve', 'reject', 'override',
-        'submit', 'resubmit', 'analysis', 'export',
     ]);
 
     const { loading: budgetMgmtPermLoading, can: canBudgetManagement } = useModulePermissions('budget-management', [
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'submit', 'resubmit', 'analysis', 'export',
     ]);
 
-    const uiPermissions = useMemo(() => ({
-        canCreate: can?.create,
-        canUpdate: can?.update,
-        canDelete: can?.delete,
-        canAuditView: can?.auditView,
-        canAuditViewModel: can?.auditViewModel,
-        canApprove: can?.approve,
-        canReject: can?.reject,
-        canOverride: can?.override,
-        canSubmit: can?.submit,
-        canResubmit: can?.resubmit,
-        canAnalysis: can?.analysis,
-        canExport: can?.export,
-    }), [can]);
+
 
     // ── Data ──────────────────────────────────────────────────────────────────
     const [data, setData] = useState(null);
@@ -196,21 +182,13 @@ const BudgetItemsPage = () => {
         }
     }, [budgetHeaderId, formData, fetchData]);
 
-    const handleBack = () => {
-        const fromParam = searchParams.get('from');
-        const boqHeaderIdParam = searchParams.get('boq_header_id');
-        if (fromParam === 'boq-items') {
-            if (boqHeaderIdParam) {
-                router.push(`/project-management/boq-management/boq-items/${boqHeaderIdParam}?company_id=${resolvedCompanyId}`);
-            } else {
-                router.push(`/project-management/boq-management/boq-items?company=${resolvedCompanyId}`);
-            }
-        } else {
-            router.push(`/project-management/budget-management?company_id=${resolvedCompanyId}`);
-        }
-    };
-
-
+    const fromParam = searchParams.get('from');
+    const boqHeaderIdParam = searchParams.get('boq_header_id');
+    const fallbackUrl = fromParam === 'boq-items'
+        ? (boqHeaderIdParam
+            ? `/project-management/boq-management/boq-items/${boqHeaderIdParam}?company_id=${resolvedCompanyId}`
+            : `/project-management/boq-management/boq-items?company=${resolvedCompanyId}`)
+        : `/project-management/budget-management?company_id=${resolvedCompanyId}`;
 
     // ── Guard ─────────────────────────────────────────────────────────────────
     if (permLoading || budgetMgmtPermLoading) {
@@ -234,18 +212,15 @@ const BudgetItemsPage = () => {
                                 ...data,
                                 name: data?.title,
                                 code: data?.boq_header_code,
-                            }}
-                            can={{
-                                ...canBudgetManagement,
-                                submit: can?.submit,
-                            }}
+                             }}
+                            can={canBudgetManagement}
                             api={{
                                 ...boqBudgetingApi,
                                 submitApproval: () => handleWorkflowAction('submit'),
                                 resubmit: () => handleWorkflowAction('resubmit'),
                             }}
                             modelName="Budget"
-                            onBack={handleBack}
+                            fallbackUrl={fallbackUrl}
                             enableWorkflow={true}
                             onWorkflowSuccess={fetchData}
                             showDelete={canBudgetManagement?.delete}
@@ -271,8 +246,8 @@ const BudgetItemsPage = () => {
                                     estimatedCost={boqHeaderLineEstimatedCost}
                                     grandTotal={grandTotal}
                                     remainingAmount={remainingAmount}
-                                    canExport={uiPermissions.canExport}
-                                    canAnalysis={uiPermissions.canAnalysis}
+                                    canExport={canBudgetManagement?.export}
+                                    canAnalysis={canBudgetManagement?.analysis}
                                 />
 
                                 <BudgetSummarySection
@@ -287,7 +262,7 @@ const BudgetItemsPage = () => {
                                     latestVersionId={data.boq_budget_latest_version_pk}
                                     headerStatus={data.status_display}
                                     companyId={resolvedCompanyId}
-                                    uiPermissions={uiPermissions}
+                                    can={can}
                                     onRefresh={fetchData}
                                     remainingAmount={remainingAmount}
                                     onGrandTotalChange={setGrandTotal}
@@ -302,7 +277,7 @@ const BudgetItemsPage = () => {
                                                 objectId={data.boq_budget_latest_version_pk}
                                                 modelName={'boqbudgetversion'}
                                                 status={data.status_display}
-                                                uiPermissions={uiPermissions}
+                                                uiPermissions={{ canAuditView: canBudgetManagement?.auditView }}
                                                 onActionSuccess={fetchData}
                                             />
                                         </Col>

@@ -59,6 +59,7 @@ export const useVendorTypeTableConfig = ({ can, onAttributes, onEdit, onDelete }
         key: 'name',
         label: 'Name',
         width: 200,
+        underlineOnHover: true,
         render: (value, record) => (
           <div>
             <div className="fw-semibold text-dark">{value}</div>

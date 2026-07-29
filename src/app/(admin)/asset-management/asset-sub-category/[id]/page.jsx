@@ -134,14 +134,19 @@ const AssetSubCategoryDetailsPage = (props) => {
   const assetsSearchTimerRef = useRef(null)
   const activeAssetsSearch = useRef('')
   const hasFetchedAssets = useRef(false)
+  const assetsCompanyId =
+    parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null
 
   const fetchAssets = useCallback(
     async (page, size, search) => {
-      const companyId = subCategory?.company
-      if (!companyId || !subCategoryId) return
+      if (!assetsCompanyId || !subCategoryId) return
       setAssetsTableLoading(true)
       try {
-        const data = await assetSubCategoryApi.getAssetsBySubCategory(companyId, subCategoryId, { pageSize: size, page: page, filters: { search } })
+        const data = await assetSubCategoryApi.getAssetsBySubCategory(assetsCompanyId, subCategoryId, {
+          pageSize: size,
+          page,
+          filters: { search },
+        })
         const resolvedPage = data.current_page ?? 1
         setAssetsRows(data.results || [])
         setAssetsPagination({
@@ -157,16 +162,15 @@ const AssetSubCategoryDetailsPage = (props) => {
         setAssetsTableLoading(false)
       }
     },
-    [subCategoryId, parentCompanyId, subCategory, defaultCompanyId],
+    [assetsCompanyId, subCategoryId],
   )
 
   useEffect(() => {
-    const companyId = parentCompanyId || subCategory?.company_id || subCategory?.company?.id || subCategory?.company || defaultCompanyId || null
-    if (subCategory && companyId && !hasFetchedAssets.current) {
+    if (subCategory && assetsCompanyId && !hasFetchedAssets.current) {
       hasFetchedAssets.current = true
       fetchAssets(1, assetsPageSize, '')
     }
-  }, [subCategory, parentCompanyId, defaultCompanyId, assetsPageSize, fetchAssets])
+  }, [subCategory, assetsCompanyId, assetsPageSize, fetchAssets])
 
   useEffect(() => {
     clearTimeout(assetsSearchTimerRef.current)

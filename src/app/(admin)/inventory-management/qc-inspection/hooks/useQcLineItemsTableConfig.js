@@ -106,48 +106,57 @@ export const useQcLineItemsTableConfig = ({
             const maxVal = Number(record.quantity ?? record.received_quantity ?? 0)
             return (
               <div className="d-flex flex-column gap-1" style={{ minWidth: '100px' }}>
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  max={maxVal}
-                  size="sm"
-                  className="font-monospace text-end px-1"
-                  style={{ height: '24px', fontSize: '11px' }}
-                  value={record.inspected_quantity}
-                  onChange={(e) => handleCellChange(record.line_id, 'inspected_quantity', e.target.value)}
-                  disabled={submitting}
-                  placeholder="Insp"
-                  required
-                />
+                <div>
+                  <Form.Label className="text-muted mb-0 d-block" style={{ fontSize: '10px' }}>Inspected</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    min="0"
+                    max={maxVal}
+                    size="sm"
+                    className="font-monospace text-end px-1"
+                    style={{ height: '24px', fontSize: '11px' }}
+                    value={record.inspected_quantity}
+                    onChange={(e) => handleCellChange(record.line_id, 'inspected_quantity', e.target.value)}
+                    disabled={submitting}
+                    placeholder="Insp"
+                    required
+                  />
+                </div>
                 <div className="d-flex gap-1">
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    max={Number(record.inspected_quantity || 0)}
-                    size="sm"
-                    className="font-monospace text-end px-1 w-50"
-                    style={{ height: '24px', fontSize: '11px' }}
-                    value={record.accepted_quantity}
-                    onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
-                    disabled={submitting}
-                    placeholder="Accepted"
-                    required
-                  />
-                  <Form.Control
-                    type="number"
-                    step="0.001"
-                    min="0"
-                    size="sm"
-                    className="font-monospace text-end px-1 w-50"
-                    style={{ height: '24px', fontSize: '11px' }}
-                    value={record.rejected_quantity}
-                    onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
-                    disabled={submitting}
-                    placeholder="Rejected"
-                    required
-                  />
+                  <div className="w-50">
+                    <Form.Label className="text-muted mb-0 d-block" style={{ fontSize: '10px' }}>Accepted</Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      max={Number(record.inspected_quantity || 0)}
+                      size="sm"
+                      className="font-monospace text-end px-1 w-100"
+                      style={{ height: '24px', fontSize: '11px' }}
+                      value={record.accepted_quantity}
+                      onChange={(e) => handleCellChange(record.line_id, 'accepted_quantity', e.target.value)}
+                      disabled={submitting}
+                      placeholder="Accepted"
+                      required
+                    />
+                  </div>
+                  <div className="w-50">
+                    <Form.Label className="text-muted mb-0 d-block" style={{ fontSize: '10px' }}>Rejected</Form.Label>
+                    <Form.Control
+                      type="number"
+                      step="0.001"
+                      min="0"
+                      size="sm"
+                      className="font-monospace text-end px-1 w-100"
+                      style={{ height: '24px', fontSize: '11px' }}
+                      value={record.rejected_quantity}
+                      onChange={(e) => handleCellChange(record.line_id, 'rejected_quantity', e.target.value)}
+                      disabled={submitting}
+                      placeholder="Rejected"
+                      required
+                    />
+                  </div>
                 </div>
               </div>
             )
@@ -171,26 +180,32 @@ export const useQcLineItemsTableConfig = ({
           if (isEditing) {
             return (
               <div className="d-flex flex-column gap-1" style={{ minWidth: '110px' }}>
-                <UniversalSearchableDropdown
-                  options={dispositionOptions}
-                  value={record.disposition}
-                  onChange={(e) => handleCellChange(record.line_id, 'disposition', e.target.value)}
-                  placeholder="Select"
-                  showIcon={false}
-                  disabled={submitting}
-                  compact
-                />
-                <Form.Control
-                  type="number"
-                  step="0.001"
-                  size="sm"
-                  className="font-monospace text-end px-1"
-                  style={{ height: '24px', fontSize: '11px' }}
-                  value={record.price_adjustment}
-                  onChange={(e) => handleCellChange(record.line_id, 'price_adjustment', e.target.value)}
-                  disabled={submitting}
-                  placeholder="Price Adj"
-                />
+                <div>
+                  <Form.Label className="text-muted mb-0 d-block text-start" style={{ fontSize: '10px' }}>Disposition</Form.Label>
+                  <UniversalSearchableDropdown
+                    options={dispositionOptions}
+                    value={record.disposition}
+                    onChange={(e) => handleCellChange(record.line_id, 'disposition', e.target.value)}
+                    placeholder="Select"
+                    showIcon={false}
+                    disabled={submitting}
+                    compact
+                  />
+                </div>
+                <div>
+                  <Form.Label className="text-muted mb-0 d-block text-start" style={{ fontSize: '10px' }}>Price Adj.</Form.Label>
+                  <Form.Control
+                    type="number"
+                    step="0.001"
+                    size="sm"
+                    className="font-monospace text-end px-1"
+                    style={{ height: '24px', fontSize: '11px' }}
+                    value={record.price_adjustment}
+                    onChange={(e) => handleCellChange(record.line_id, 'price_adjustment', e.target.value)}
+                    disabled={submitting}
+                    placeholder="Price Adj"
+                  />
+                </div>
               </div>
             )
           }
@@ -226,28 +241,34 @@ export const useQcLineItemsTableConfig = ({
           if (isEditing) {
             return (
               <div className="d-flex flex-column gap-1" style={{ minWidth: '100px' }}>
-                <Form.Control
-                  as="textarea"
-                  rows={1}
-                  size="sm"
-                  className="px-1 py-0.5"
-                  style={{ fontSize: '11px' }}
-                  value={record.defect_reason || ''}
-                  onChange={(e) => handleCellChange(record.line_id, 'defect_reason', e.target.value)}
-                  disabled={submitting}
-                  placeholder="Reason"
-                />
-                <Form.Control
-                  as="textarea"
-                  rows={1}
-                  size="sm"
-                  className="px-1 py-0.5"
-                  style={{ fontSize: '11px' }}
-                  value={record.remarks || ''}
-                  onChange={(e) => handleCellChange(record.line_id, 'remarks', e.target.value)}
-                  disabled={submitting}
-                  placeholder="Remarks"
-                />
+                <div>
+                  <Form.Label className="text-muted mb-0 d-block" style={{ fontSize: '10px' }}>Defect Reason</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={1}
+                    size="sm"
+                    className="px-1 py-0.5"
+                    style={{ fontSize: '11px' }}
+                    value={record.defect_reason || ''}
+                    onChange={(e) => handleCellChange(record.line_id, 'defect_reason', e.target.value)}
+                    disabled={submitting}
+                    placeholder="Reason"
+                  />
+                </div>
+                <div>
+                  <Form.Label className="text-muted mb-0 d-block" style={{ fontSize: '10px' }}>Remarks</Form.Label>
+                  <Form.Control
+                    as="textarea"
+                    rows={1}
+                    size="sm"
+                    className="px-1 py-0.5"
+                    style={{ fontSize: '11px' }}
+                    value={record.remarks || ''}
+                    onChange={(e) => handleCellChange(record.line_id, 'remarks', e.target.value)}
+                    disabled={submitting}
+                    placeholder="Remarks"
+                  />
+                </div>
               </div>
             )
           }

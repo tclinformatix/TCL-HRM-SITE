@@ -787,7 +787,7 @@ const UniversalSearchableDropdown = ({
                 )}
               </span>
             ))
-          ) : selected ? (
+          ) : !isMulti && selected ? (
             <span
               className={`text-truncate text-${textAlign} d-block w-100`}
               title={getDisplayText(selected, false)}

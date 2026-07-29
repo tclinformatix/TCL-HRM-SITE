@@ -18,16 +18,16 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
  * @param {string} [href]     deep-link target
  * @param {function} [onClick]
  */
-const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick, className = '' }) => {
+const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick, className = '', compact = false }) => {
   const [hover, setHover] = useState(false)
   const clickable = !!(href || onClick)
 
   const cardStyle = {
     transition: 'all 0.22s cubic-bezier(0.4, 0, 0.2, 1)',
-    borderRadius: '12px',
+    borderRadius: '10px',
     backgroundColor: `rgba(var(--bs-${variant}-rgb), 0.025)`,
     border: `1px solid rgba(var(--bs-${variant}-rgb), 0.15)`,
-    borderLeft: `4px solid var(--bs-${variant})`,
+    borderLeft: `3px solid var(--bs-${variant})`,
     cursor: clickable ? 'pointer' : 'default',
     transform: hover && clickable ? 'translateY(-3px)' : 'none',
     boxShadow: hover && clickable
@@ -35,9 +35,10 @@ const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick,
       : '0 2px 4px rgba(0, 0, 0, 0.02)',
   }
 
+  const iconSize = compact ? '28px' : '32px'
   const iconStyle = {
-    width: '34px',
-    height: '34px',
+    width: iconSize,
+    height: iconSize,
     borderRadius: '8px',
     backgroundColor: `rgba(var(--bs-${variant}-rgb), 0.12)`,
     display: 'flex',
@@ -50,28 +51,32 @@ const StatTile = ({ label, value, sub, icon, variant = 'primary', href, onClick,
 
   const inner = (
     <Card
-      className={`h-100 ${className}`}
+      className={`h-100 mb-0 ${className}`}
       style={cardStyle}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <CardBody className="p-3 d-flex flex-column justify-content-between">
-        <div className="d-flex align-items-center justify-content-between mb-2">
-          <span className="text-muted text-uppercase fw-semibold" style={{ fontSize: '0.68rem', letterSpacing: '0.06em' }}>
+      <CardBody className={`${compact ? 'p-2 px-3' : 'p-3'} d-flex flex-column justify-content-center`}>
+        <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+          <span className="text-muted text-uppercase fw-semibold text-truncate" style={{ fontSize: '0.64rem', letterSpacing: '0.05em' }}>
             {label}
           </span>
           {icon && (
             <div style={iconStyle}>
-              <IconifyIcon icon={icon} className={`text-${variant}`} style={{ width: '17px', height: '17px' }} />
+              <IconifyIcon icon={icon} className={`text-${variant}`} style={{ width: '16px', height: '16px' }} />
             </div>
           )}
         </div>
-        <div className="d-flex align-items-baseline gap-2">
-          <span className={`fw-bold text-${variant}-emphasis`} style={{ fontSize: '1.4rem', lineHeight: 1.15, letterSpacing: '-0.02em' }}>
+        <div className="d-flex align-items-baseline">
+          <span
+            className={`fw-bold text-${variant}-emphasis text-truncate`}
+            style={{ fontSize: compact ? 'clamp(1rem, 2.4vw, 1.2rem)' : 'clamp(1.1rem, 2.6vw, 1.4rem)', lineHeight: 1.15, letterSpacing: '-0.02em' }}
+            title={value != null ? String(value) : undefined}
+          >
             {value ?? '—'}
           </span>
         </div>
-        {sub && <div className="text-muted mt-1" style={{ fontSize: '0.72rem' }}>{sub}</div>}
+        {sub && <div className="text-muted mt-1 text-truncate" style={{ fontSize: '0.7rem' }}>{sub}</div>}
       </CardBody>
     </Card>
   )

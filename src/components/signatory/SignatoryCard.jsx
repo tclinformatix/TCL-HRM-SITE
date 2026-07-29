@@ -19,6 +19,8 @@ const SIGNATORY_KEYS = new Set(SIGNATORY_ACTIONS.map((a) => a.key))
 
 import LayerCard, { normalizeEmployeeGroup } from '@/components/signatory/LayerCard'
 import SignatoryHistoryModal from '@/components/signatory/SignatoryHistoryModal'
+import { getStatus } from '@/components/signatory/EmployeeRow'
+import { Badge } from 'react-bootstrap'
 
 // ─── Main Panel ───────────────────────────────────────────────────────────────
 
@@ -133,6 +135,10 @@ const SignatoryCard = ({
     : layers.filter(([, emps]) => normalizeEmployeeGroup(emps).some((e) => e.status === 'Approved' || e.status === 'Rejected')).length
   const activeSignCfg = activeModal && SIGNATORY_KEYS.has(activeModal) ? SIGNATORY_ACTIONS.find((a) => a.key === activeModal) : null
 
+  const lastLayerEmployees = normalizeEmployeeGroup(layers[layers.length - 1]?.[1])
+  const lastLayerStatus = lastLayerEmployees[0]?.layer_final_status || lastLayerEmployees[0]?.status || 'Pending'
+  const { bg: lastLayerBg, text: lastLayerText, icon: lastLayerIcon } = getStatus(lastLayerStatus)
+
   const historyResults = signatory_history?.results || []
 
   return (
@@ -149,7 +155,7 @@ const SignatoryCard = ({
           onMouseEnter={() => setIsHeaderHovered(true)}
           onMouseLeave={() => setIsHeaderHovered(false)}
         >
-          <div className="d-flex align-items-center justify-content-between">
+          <div className="d-flex align-items-center justify-content-between gap-2">
             <div className="d-flex align-items-center gap-2">
               <span className="fw-medium d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-16 text-primary" />
@@ -171,9 +177,14 @@ const SignatoryCard = ({
             </div>
             <div className="d-flex align-items-center gap-2">
               {totalLayers > 0 && (
-                <span className="text-muted small">
-                  {resolvedLayers}/{totalLayers} layers
-                </span>
+                <>
+                  <Badge bg={lastLayerBg} text={lastLayerText} className="d-flex align-items-center gap-1 me-1" style={{ fontSize: 10 }}>
+                    <IconifyIcon icon={lastLayerIcon} /> {lastLayerStatus}
+                  </Badge>
+                  <span className="text-muted small">
+                    {resolvedLayers}/{totalLayers} layers
+                  </span>
+                </>
               )}
               <IconifyIcon 
                 icon="solar:alt-arrow-down-broken" 

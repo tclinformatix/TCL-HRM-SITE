@@ -27,6 +27,9 @@ const CreateBoqItemModal = ({
     submitting = false,
     onRefreshUtils,
     selectedWorkBreakdown = null,
+    showSaveAndNew = false,
+    resetToken = 0,
+    submittingAction = null,
 }) => {
     const EMPTY = {
         project_code: '',
@@ -42,6 +45,7 @@ const CreateBoqItemModal = ({
     };
 
     const [formData, setFormData] = useState(EMPTY);
+    const [pendingAddNew, setPendingAddNew] = useState(false);
 
     // ── Inline WT create state ─────────────────────────────────────────────────
     const [showWtCreate, setShowWtCreate] = useState(false);
@@ -103,6 +107,26 @@ const CreateBoqItemModal = ({
             }
         }
     }, [show, preselectedProjectCode, preselectedBoqHeaderPk, selectedWorkBreakdown, resolvedProjectCode, resolvedWorkTypeId]);
+
+    // Reset form fields after "Save and Add Another"
+    useEffect(() => {
+        if (!show || !resetToken) return;
+        setFormData(f => ({
+            project_code: f.project_code,
+            boq_header: f.boq_header,
+            work_type: resolvedWorkTypeId || '',
+            work_breakdown: selectedWorkBreakdown?.id ? String(selectedWorkBreakdown.id) : '',
+            item_name: '',
+            description: '',
+            unit: '',
+            quantity: '',
+            rate: '',
+            reference_to_client_BOQ: '',
+        }));
+        setShowWtCreate(false);
+        setWtCreateName('');
+        setWtCreateError('');
+    }, [resetToken, show, resolvedWorkTypeId, selectedWorkBreakdown]);
 
     const set = (key, val) => setFormData(f => ({ ...f, [key]: val }));
 
@@ -308,7 +332,7 @@ const CreateBoqItemModal = ({
             rate: ceilTo3Decimals(formData.rate),
             estimated_cost: estimatedCost,
             reference_to_client_BOQ: formData.reference_to_client_BOQ.trim() || undefined,
-        });
+        }, { addNew: pendingAddNew });
     };
 
     return (
@@ -319,9 +343,7 @@ const CreateBoqItemModal = ({
                 title="Add BOQ Item"
                 size="lg"
                 onSubmit={handleSubmit}
-                submitLabel="Add Item"
-                submitting={submitting}
-                submitDisabled={submitting || showWtCreate}
+                showFooter={false}
             >
                 <Row className="g-3">
                     {/* Project */}
@@ -342,7 +364,7 @@ const CreateBoqItemModal = ({
                             }
                             required
                             showIcon={false}
-                            disabled={!!selectedWorkBreakdown || mainFormDisabled || projectField?.disabled}
+                            disabled={!!selectedWorkBreakdown || !!preselectedProjectCode || mainFormDisabled || projectField?.disabled}
                             isInvalid={!!validationErrors.project_code}
                             valueKey="value"
                             labelKey="label"
@@ -373,7 +395,7 @@ const CreateBoqItemModal = ({
                                 <span>BOQ Header <span className="text-danger">*</span></span>
                             }
                             required
-                            disabled={!formData.project_code || mainFormDisabled || boqHeaderField?.disabled}
+                            disabled={!formData.project_code || !!preselectedBoqHeaderPk || mainFormDisabled || boqHeaderField?.disabled}
                             showIcon={false}
                             isInvalid={!!validationErrors.boq_header}
                             valueKey="value"
@@ -714,6 +736,54 @@ const CreateBoqItemModal = ({
                         </Form.Group>
                     </Col>
                 </Row>
+
+                <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <AppButton
+                        variant="secondary"
+                        onClick={onHide}
+                        disabled={submitting || showWtCreate}
+                    >
+                        Cancel
+                    </AppButton>
+                    <AppButton
+                        variant="primary"
+                        type="submit"
+                        onClick={() => setPendingAddNew(false)}
+                        disabled={submitting || showWtCreate}
+                    >
+                        {submitting && submittingAction === 'save' ? (
+                            <>
+                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                Saving…
+                            </>
+                        ) : (
+                            <>
+                                <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                Add Item
+                            </>
+                        )}
+                    </AppButton>
+                    {showSaveAndNew && (
+                        <AppButton
+                            variant="outline-primary"
+                            type="submit"
+                            onClick={() => setPendingAddNew(true)}
+                            disabled={submitting || showWtCreate}
+                        >
+                            {submitting && submittingAction === 'saveAndNew' ? (
+                                <>
+                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                    Saving…
+                                </>
+                            ) : (
+                                <>
+                                    <IconifyIcon icon="solar:diskette-broken" className="me-1" />
+                                    Save and Add Another
+                                </>
+                            )}
+                        </AppButton>
+                    )}
+                </div>
             </AppModal>
 
             {wbSelectionModalOpen && (
