@@ -522,19 +522,8 @@ const PayrollRunDetailsPage = () => {
                         </DetailsCard>
                     </Col>
 
-                    {/* Right Column: Signatories & Financial Summary */}
+                    {/* Right Column: Financial Summary */}
                     <Col lg={4} md={12} className="d-flex flex-column gap-3">
-                        <SignatoryCard
-                            signatory_details={details?.signatory_details || {}}
-                            signatory_history={details?.signatory_history || {}}
-                            objectId={details?.id}
-                            modelName="Payroll Run"
-                            status={details?.status}
-                            uiPermissions={can}
-                            onActionSuccess={loadDetails}
-                            isHrm={true}
-                        />
-
                         <DetailsCard title="Financial Summary" className="financial-summary-card">
                             <Col xs={12} className="d-flex justify-content-center align-items-center mb-3">
                                 <div style={{ minHeight: '220px', width: '100%', maxWidth: '240px' }} className="d-flex justify-content-center align-items-center">
@@ -657,6 +646,21 @@ const PayrollRunDetailsPage = () => {
                                 />
                             </div>
                         </DetailsCard>
+                    </Col>
+                </Row>
+
+                <Row className="g-3 mt-1">
+                    <Col xs={12}>
+                        <SignatoryCard
+                            signatory_details={details?.signatory_details || {}}
+                            signatory_history={details?.signatory_history || {}}
+                            objectId={details?.id}
+                            modelName="Payroll Run"
+                            status={details?.status}
+                            uiPermissions={can}
+                            onActionSuccess={loadDetails}
+                            isHrm={true}
+                        />
                     </Col>
                 </Row>
 

@@ -7,7 +7,8 @@
     "build": "tsc && next build",
     "start": "next start",
     "lint": "next lint",
-    "format": "prettier --write 'src/**/*.{ts,tsx,js,jsx}'"
+    "format": "prettier --write 'src/**/*.{ts,tsx,js,jsx}'",
+    "permissions:scan": "python scripts/scan-permissions.py"
   },
   "dependencies": {
     "@emoji-mart/data": "^1.2.1",
