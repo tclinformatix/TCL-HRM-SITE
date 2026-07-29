@@ -2,8 +2,16 @@
 // _reboot.scss
 //
 
+html, body {
+    scrollbar-gutter: stable !important;
+}
+
 body {
     overflow-x: hidden;
+}
+
+body.modal-open {
+    padding-right: 0 !important;
 }
 
 .row>* {

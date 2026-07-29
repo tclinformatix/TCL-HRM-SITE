@@ -123,9 +123,36 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                         border-right: 1px solid #e2e8f0 !important;
                     }
                 }
-                .text-monospace, .font-monospace {
+                .modal-content .text-monospace, .modal-content .font-monospace {
                     font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace !important;
                     letter-spacing: -0.02em;
+                }
+                .breakdown-card {
+                    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                    animation-delay: calc(var(--card-index) * 0.05s);
+                    opacity: 0;
+                }
+                @keyframes fadeInUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(12px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+                .arrow-icon {
+                    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+                }
+                .arrow-icon.expanded {
+                    transform: rotate(180deg) !important;
+                }
+                @keyframes growBar {
+                    from { width: 0; }
+                }
+                .progress-bar-custom {
+                    animation: growBar 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
                 }
             `}} />
             <div className="d-flex flex-column gap-3">
@@ -194,8 +221,12 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                         return (
                             <div 
                                 key={item.key} 
-                                className="border rounded-3 bg-white"
-                                style={{ transition: 'all 0.2s ease', boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.02)' : 'none' }}
+                                className="border rounded-3 bg-white breakdown-card"
+                                style={{ 
+                                    transition: 'all 0.2s ease', 
+                                    boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.02)' : 'none',
+                                    '--card-index': idx
+                                }}
                             >
                                 {/* Header Row */}
                                 <div 
@@ -230,7 +261,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                         <div className="d-none d-md-flex align-items-center gap-2" style={{ width: '140px' }}>
                                             <div className="progress w-100" style={{ height: '6px', backgroundColor: '#e2e8f0', borderRadius: '3px' }}>
                                                 <div 
-                                                    className="progress-bar"
+                                                    className="progress-bar progress-bar-custom"
                                                     style={{ 
                                                         width: `${sharePercentage}%`,
                                                         backgroundColor: isDeduction ? '#f43f5e' : '#10b981',
@@ -248,8 +279,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                             {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
                                         </span>
                                         <IconifyIcon 
-                                            icon={isExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"} 
-                                            className="text-muted fs-16" 
+                                            icon="solar:alt-arrow-down-linear" 
+                                            className={`text-muted fs-16 arrow-icon ${isExpanded ? 'expanded' : ''}`} 
                                         />
                                     </div>
                                 </div>

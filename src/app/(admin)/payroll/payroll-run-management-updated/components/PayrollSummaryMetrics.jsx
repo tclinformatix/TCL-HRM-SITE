@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 
 export const PayrollSummaryMetrics = ({
@@ -14,6 +13,43 @@ export const PayrollSummaryMetrics = ({
 
     return (
         <div className="mt-4 p-3 bg-white border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp">
+            <style dangerouslySetInnerHTML={{ __html: `
+                .btn-view-breakdown {
+                    background-color: #f5f3ff !important;
+                    border: 1px solid #ddd6fe !important;
+                    color: #7c3aed !important;
+                    font-weight: 600 !important;
+                    font-size: 12.5px !important;
+                    padding: 8px 16px !important;
+                    border-radius: 8px !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 8px !important;
+                    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+                    box-shadow: 0 1px 2px rgba(124, 58, 237, 0.05) !important;
+                    cursor: pointer !important;
+                    line-height: 1.5 !important;
+                }
+                .btn-view-breakdown:hover:not(:disabled) {
+                    background-color: #ede9fe !important;
+                    border-color: #c084fc !important;
+                    color: #6d28d9 !important;
+                    transform: translateY(-1px) !important;
+                    box-shadow: 0 4px 6px -1px rgba(124, 58, 237, 0.1), 0 2px 4px -2px rgba(124, 58, 237, 0.1) !important;
+                }
+                .btn-view-breakdown:active:not(:disabled) {
+                    transform: translateY(0px) !important;
+                    background-color: #ddd6fe !important;
+                }
+                .btn-view-breakdown:disabled {
+                    background-color: #f1f5f9 !important;
+                    border-color: #e2e8f0 !important;
+                    color: #94a3b8 !important;
+                    cursor: not-allowed !important;
+                    box-shadow: none !important;
+                }
+            `}} />
+            
             <div className="d-flex align-items-stretch gap-3 flex-wrap">
                 {/* Metric 1 */}
                 <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #7b1fa2' }}>
@@ -82,16 +118,14 @@ export const PayrollSummaryMetrics = ({
             </div>
 
             <div className="mt-2 mt-md-0">
-                <AppButton
-                    variant="soft-secondary"
-                    size="sm"
-                    className="d-flex align-items-center gap-1"
+                <button
+                    className="btn-view-breakdown"
                     onClick={onViewBreakdown}
-                    icon="solar:eye-broken"
                     disabled={isCalculating}
                 >
-                    View Breakdown
-                </AppButton>
+                    <IconifyIcon icon="solar:eye-broken" width="18" height="18" />
+                    <span>View Breakdown</span>
+                </button>
             </div>
         </div>
     );
