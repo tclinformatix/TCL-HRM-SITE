@@ -219,7 +219,7 @@ const PayrollRunRecordsPage = () => {
         }
     };
 
-    const recalculateRecord = (updated, settings) => {
+    const recalculateRecord = (updated, settings, triggerField = null, triggerSubkey = null) => {
         const base = parseFloat(updated.base_salary) || 0;
         const absentDays = parseFloat(updated.days_absent) || 0;
         const daysLate = parseFloat(updated.days_late) || 0;
@@ -228,30 +228,60 @@ const PayrollRunRecordsPage = () => {
 
         updated.total_working_days = daysPresent + daysHalfDay + daysLate;
 
-        let absentDeduction = 0;
-        let lateDeduction = 0;
+        let absentDeduction = parseFloat(updated.attendance_deductions?.['Absent Deduction']) ?? 0;
+        if (isNaN(absentDeduction)) absentDeduction = 0;
 
-        if (settings) {
-            const isFixed30 = settings.use_fixed_30_days ?? false;
-            const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
-            
-            const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
-                ? Math.round(base / totalWorkingDaysInCurrentMonth)
-                : 0;
+        let lateDeduction = parseFloat(updated.attendance_deductions?.['Late Deduction']) ?? 0;
+        if (isNaN(lateDeduction)) lateDeduction = 0;
 
-            absentDeduction = absentDays > 0 ? Math.round(salaryPerDayThisMonth * absentDays) : 0;
+        const hasAbsentDeduction = updated.attendance_deductions?.['Absent Deduction'] !== undefined && updated.attendance_deductions?.['Absent Deduction'] !== null;
+        const hasLateDeduction = updated.attendance_deductions?.['Late Deduction'] !== undefined && updated.attendance_deductions?.['Late Deduction'] !== null;
 
-            if (daysLate > 0 && settings.allow_late_penalty) {
-                const lateDaysThreshold = parseFloat(settings.late_days_threshold) || 1;
-                const lateDaysAmount = parseFloat(settings.late_days_amount) || 1;
-                const latePenaltyPercentage = parseFloat(settings.late_penalty_percentage) || 100;
+        const shouldCalcAbsent = !hasAbsentDeduction || triggerField === 'base_salary' || triggerField === 'days_absent';
+        const shouldCalcLate = !hasLateDeduction || triggerField === 'base_salary' || triggerField === 'days_late';
 
-                const penaltyDays = Math.floor(daysLate / lateDaysThreshold);
+        if (shouldCalcAbsent) {
+            if (settings) {
+                const isFixed30 = settings.use_fixed_30_days ?? false;
+                const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
+                
+                const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
+                    ? Math.round(base / totalWorkingDaysInCurrentMonth)
+                    : 0;
 
-                if (penaltyDays > 0) {
-                    const penaltyPerDay = salaryPerDayThisMonth * lateDaysAmount * (latePenaltyPercentage / 100);
-                    lateDeduction = Math.round(penaltyPerDay * penaltyDays);
+                absentDeduction = absentDays > 0 ? Math.round(salaryPerDayThisMonth * absentDays) : 0;
+            } else {
+                absentDeduction = 0;
+            }
+        }
+
+        if (shouldCalcLate) {
+            if (settings) {
+                const isFixed30 = settings.use_fixed_30_days ?? false;
+                const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
+                
+                const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
+                    ? Math.round(base / totalWorkingDaysInCurrentMonth)
+                    : 0;
+
+                if (daysLate > 0 && settings.allow_late_penalty) {
+                    const lateDaysThreshold = parseFloat(settings.late_days_threshold) || 1;
+                    const lateDaysAmount = parseFloat(settings.late_days_amount) || 1;
+                    const latePenaltyPercentage = parseFloat(settings.late_penalty_percentage) || 100;
+
+                    const penaltyDays = Math.floor(daysLate / lateDaysThreshold);
+
+                    if (penaltyDays > 0) {
+                        const penaltyPerDay = salaryPerDayThisMonth * lateDaysAmount * (latePenaltyPercentage / 100);
+                        lateDeduction = Math.round(penaltyPerDay * penaltyDays);
+                    } else {
+                        lateDeduction = 0;
+                    }
+                } else {
+                    lateDeduction = 0;
                 }
+            } else {
+                lateDeduction = 0;
             }
         }
 
@@ -735,7 +765,7 @@ const PayrollRunRecordsPage = () => {
             }
 
             // Calculate dynamically computed values
-            return recalculateRecord(updated, companySettings);
+            return recalculateRecord(updated, companySettings, field, subkey);
         });
 
         setExcelData(updatedData);
@@ -856,7 +886,7 @@ const PayrollRunRecordsPage = () => {
                 }
             }
 
-            return recalculateRecord(updated, companySettings);
+            return recalculateRecord(updated, companySettings, field, subkey);
         });
 
         setEditedRecords(nextEdited);
@@ -1028,7 +1058,7 @@ const PayrollRunRecordsPage = () => {
                 }
             }
 
-            return recalculateRecord(updated, currentCompanySettings);
+            return recalculateRecord(updated, currentCompanySettings, field, subkey);
         });
 
         setEditedRecords(nextEdited);

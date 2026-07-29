@@ -365,17 +365,19 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => formatCellNumber(r.gross_salary)
         });
 
-        // Dynamic Attendance Deductions (Read-only static cells, rowSpan: 1)
+        // Dynamic Attendance Deductions (Editable, rowSpan: 1)
         dynamicKeys.attendanceDeductions.forEach(k => {
             columns.push({
                 key: `att_deduction_${k}`,
                 header: k,
                 category: 'attendance_deductions',
-                isStatic: true,
-                alignClass: 'excel-num-cell-calc static-cell',
+                isStatic: false,
+                field: 'attendance_deductions',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num',
                 minWidth: 120,
-                rowSpan: 1,
-                renderCell: (r) => formatCellNumber(r.attendance_deductions?.[k])
+                rowSpan: 1
             });
         });
 
