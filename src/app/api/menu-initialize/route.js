@@ -1,172 +1,80 @@
 // app/api/menu-initialize/route.js
-import { MENU_ITEMS } from '@/assets/data/menu-items';
-import { NextResponse } from 'next/server';
-import BaseURL from '@/components/utils/BaseURL';
-
-// Define public menu items that everyone can access (no permission check needed)
-const PUBLIC_MENU_ITEMS = [
-    'analytics', // Dashboard analytics is public
-    'settings'   // Settings page is also public
-];
-
-// Cache on server-side
-let serverCache = {
-    isInitialized: false,
-    lastInitTime: null,
-    result: null
-};
-
-const API_BASE_URL = BaseURL;
-
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+import { MENU_ITEMS } from '@/assets/data/menu-items'
+import { NextResponse } from 'next/server'
 
 /**
- * Check if a menu item is public (accessible to everyone)
+ * Menu feature inspection.
+ *
+ * This route used to POST the whole menu tree to HRM's
+ * `feature/bulk-create/` on every boot. That endpoint was `AllowAny` with no
+ * signature check, so any unauthenticated caller could rewrite or re-parent the
+ * feature tree — and doing it as a runtime side effect meant a menu edit
+ * silently mutated authorization data with nobody reviewing it.
+ *
+ * `feature/bulk-create/` now requires an HMAC service signature, and feature
+ * ingestion is an explicit step:
+ *
+ *   npm run export:menu
+ *   python manage.py sync_menu_features --file=menu-features.json           # dry run
+ *   python manage.py sync_menu_features --file=menu-features.json --apply
+ *
+ * The route is kept because `MenuAPIInitializer` (mounted in the root layout)
+ * calls it and expects a success envelope. It no longer writes anything; GET
+ * returns the tree the export script would produce, which is useful for
+ * diffing what the frontend believes against what HRM has.
  */
-const isPublicMenuItem = (menuKey) => {
-    return PUBLIC_MENU_ITEMS.includes(menuKey);
-};
 
-/**
- * Extract menu structure excluding public items from permission checks
- */
-const extractMenuKeys = (menuItems, result = {}) => {
-    menuItems.forEach((item) => {
-        if (item.isTitle) return;
+// Menu keys everyone can reach without a grant; not permission features.
+const PUBLIC_MENU_ITEMS = ['analytics', 'settings']
 
-        if (item.children && item.children.length > 0) {
-            // Filter out public items from children that need permission checks
-            const childrenNeedingPermissions = item.children
-                .filter(child => !child.isTitle && !isPublicMenuItem(child.key))
-                .map(child => ({
-                    key: child.key,
-                    label: child.label,
-                    // Include children of children in the same object, don't make them top-level
-                    ...(child.children && child.children.length > 0 ? {
-                        children: child.children
-                            .filter(grandchild => !grandchild.isTitle && !isPublicMenuItem(grandchild.key))
-                            .map(grandchild => ({
-                                key: grandchild.key,
-                                label: grandchild.label
-                            }))
-                    } : {})
-                }));
+const isPublic = (key) => PUBLIC_MENU_ITEMS.includes(key)
 
-            // Only add parent if it has children that need permission checks
-            if (childrenNeedingPermissions.length > 0) {
-                result[item.key] = {
-                    label: item.label,
-                    children: childrenNeedingPermissions
-                };
-            }
-        }
-    });
+const toNode = (item) => {
+  const children = (item.children ?? [])
+    .filter((child) => !child.isTitle && !isPublic(child.key))
+    .map(toNode)
 
-    return result;
-};
-
-const postMenuToExternalAPI = async (menuDictionary) => {
-    try {
-        const response = await fetch(`${API_BASE_URL}/api/service_permission/feature/bulk-create/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-            },
-            body: JSON.stringify(menuDictionary)
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        const result = await response.json();
-        return { success: true, data: result };
-
-    } catch (error) {
-        // console.error('External API call failed:', error);
-        return { success: false, error: error.message };
-    }
-};
-
-export async function POST(request) {
-    try {
-        // Check cache first
-        const now = Date.now();
-        if (serverCache.isInitialized &&
-            serverCache.lastInitTime &&
-            (now - serverCache.lastInitTime) < CACHE_DURATION) {
-
-            // console.log('🔄 Using cached server menu API result');
-            return NextResponse.json(serverCache.result);
-        }
-
-        // Extract menu structure (excluding public items)
-        const menuDictionary = extractMenuKeys(MENU_ITEMS);
-
-        // Only proceed with API call if there are items that need permission checks
-        if (Object.keys(menuDictionary).length === 0) {
-            // All items are public, no need to call external API
-            const result = {
-                success: true,
-                data: { message: 'All menu items are public, no permission checks needed' },
-                message: 'Menu dictionary processed successfully (all public items)'
-            };
-
-            serverCache = {
-                isInitialized: true,
-                lastInitTime: now,
-                result: result
-            };
-
-            // console.log('✅ All menu items are public, no API call needed');
-            return NextResponse.json(result);
-        }
-
-        // Call external API for items that need permission checks
-        const result = await postMenuToExternalAPI(menuDictionary);
-
-        if (result.success) {
-            // Cache the successful result
-            serverCache = {
-                isInitialized: true,
-                lastInitTime: now,
-                result: {
-                    success: true,
-                    data: result.data,
-                    message: 'Menu dictionary posted successfully (excluding public items)',
-                    publicItems: PUBLIC_MENU_ITEMS,
-                    permissionItemsCount: Object.keys(menuDictionary).length
-                }
-            };
-
-            // console.log('✅ Menu dictionary posted successfully from server (excluding public items)');
-            return NextResponse.json(serverCache.result);
-        } else {
-            throw new Error(result.error || 'Failed to post menu dictionary');
-        }
-
-    } catch (error) {
-        // console.error('❌ Server-side menu API error:', error);
-
-        return NextResponse.json({
-            success: false,
-            error: error.message,
-            message: 'Failed to initialize menu API'
-        }, { status: 500 });
-    }
+  return {
+    key: item.key,
+    label: item.label,
+    ...(children.length ? { children } : {}),
+  }
 }
 
-export async function GET(request) {
-    // Return cache status for debugging
-    return NextResponse.json({
-        cacheStatus: {
-            ...serverCache,
-            cacheAge: serverCache.lastInitTime ? Date.now() - serverCache.lastInitTime : null,
-            isExpired: serverCache.lastInitTime ?
-                (Date.now() - serverCache.lastInitTime) > CACHE_DURATION : true,
-            publicItems: PUBLIC_MENU_ITEMS,
-            publicItemsCount: PUBLIC_MENU_ITEMS.length
-        }
-    });
+const extractMenuTree = (menuItems) => {
+  const result = {}
+  menuItems.forEach((item) => {
+    if (item.isTitle || isPublic(item.key)) return
+
+    const children = (item.children ?? [])
+      .filter((child) => !child.isTitle && !isPublic(child.key))
+      .map(toNode)
+
+    result[item.key] = {
+      label: item.label,
+      ...(children.length ? { children } : {}),
+    }
+  })
+  return result
+}
+
+export async function POST() {
+  // Deliberately a no-op. Kept so the existing initializer resolves cleanly
+  // rather than surfacing a failure the user cannot act on.
+  return NextResponse.json({
+    success: true,
+    message:
+      'Menu features are synced out-of-band via `npm run export:menu` + `manage.py sync_menu_features`.',
+    synced: false,
+  })
+}
+
+export async function GET() {
+  const tree = extractMenuTree(MENU_ITEMS)
+  return NextResponse.json({
+    success: true,
+    publicItems: PUBLIC_MENU_ITEMS,
+    topLevelCount: Object.keys(tree).length,
+    features: tree,
+  })
 }

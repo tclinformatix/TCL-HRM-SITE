@@ -17,6 +17,7 @@ const StockAdjustmentFilters = ({
   onCompanyChange = () => { },
   warehouseOptions = [],
   statusOptions = [],
+  reasonOptions = [],
   canCreate = false,
   onCreateClick = () => { },
   canAuditViewModel = false,
@@ -36,6 +37,7 @@ const StockAdjustmentFilters = ({
   const filterFieldMeta = [
     { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
     { key: 'status', label: 'Status', options: statusOptions },
+    { key: 'reason_code', label: 'Reason', options: reasonOptions },
     { key: 'is_reversed', label: 'Reversed', options: reversedOptions },
     { key: 'date_from', label: 'Date From', options: [] },
     { key: 'date_to', label: 'Date To', options: [] },
@@ -49,7 +51,7 @@ const StockAdjustmentFilters = ({
         label,
         value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
       }))
-  }, [filters, warehouseOptions, statusOptions])
+  }, [filters, warehouseOptions, statusOptions, reasonOptions])
 
   const handleRemoveFilter = (key) => onFilterChange(key, '')
 
@@ -115,6 +117,20 @@ const StockAdjustmentFilters = ({
       </Row>
 
       <Row className="g-2 align-items-stretch mt-1">
+        {/* Reason */}
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={reasonOptions}
+            value={filters.reason_code || ''}
+            label="Reason"
+            onChange={(e) => onFilterChange('reason_code', e.target.value)}
+            placeholder="Select Reason"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
         {/* Date From */}
         <Col xs={12} sm={6} md={3} className="d-flex">
           <div className="w-100 d-flex flex-column h-100 justify-content-end">

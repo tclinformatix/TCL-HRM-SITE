@@ -85,7 +85,15 @@ const ItemPriceHistoryModal = ({ show, onHide, item, currentPoId, currentUnitPri
         categories: suppliers.map((s) => s.supplier_name),
         labels: { ...theme.axis.labels, formatter: (val) => formatAmount(val) },
       },
-      yaxis: { labels: { style: { colors: theme.labelColor, fontFamily: theme.fontFamily, fontSize: '12px' } } },
+      // `axisBorder` is spelled out because ApexCharts reads
+      // `yaxis[0].axisBorder.width.toString()` unconditionally for horizontal
+      // bars. It normally comes from the defaults, but an in-place
+      // updateOptions() replaces this object wholesale — leaving `width`
+      // undefined and throwing "Cannot read properties of undefined".
+      yaxis: {
+        axisBorder: { show: false, color: '#e0e0e0', width: 1, offsetX: 0, offsetY: 0 },
+        labels: { style: { colors: theme.labelColor, fontFamily: theme.fontFamily, fontSize: '12px' } },
+      },
       tooltip: {
         theme: isDark ? 'dark' : 'light',
         y: { formatter: (val) => formatAmount(val) },
