@@ -203,22 +203,30 @@ const PayrollRunDetailsPage = () => {
         }
     };
 
-    const handleSubmitMarkPaid = async (selectedIds) => {
+    const handleSubmitMarkPaid = (selectedIds) => {
         if (selectedIds.length === 0) {
             showToast('Please select at least one employee to disburse.', 'warning');
             return;
         }
-        setMarkPaidLoading(true);
-        try {
-            await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
-            showToast('Payroll run marked as paid successfully.', 'success');
-            markPaidModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to mark payroll run as paid.', 'danger');
-        } finally {
-            setMarkPaidLoading(false);
-        }
+
+        triggerConfirm({
+            actionName: 'Disburse Payroll',
+            variant: 'success',
+            message: `You are about to disburse payments for ${selectedIds.length} employee(s). This action will process their net wages and cannot be undone. Are you sure you want to proceed?`,
+            onConfirm: async () => {
+                setMarkPaidLoading(true);
+                try {
+                    await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
+                    showToast('Payroll run disbursed successfully.', 'success');
+                    markPaidModal.hide();
+                    await loadDetails();
+                } catch (err) {
+                    showToast(err.message || 'Failed to disburse payroll run.', 'danger');
+                } finally {
+                    setMarkPaidLoading(false);
+                }
+            }
+        });
     };
 
     const extraActions = (

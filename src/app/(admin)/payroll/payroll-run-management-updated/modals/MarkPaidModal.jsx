@@ -60,10 +60,10 @@ export const MarkPaidModal = ({ show, onHide, onSubmit, employees, submitting })
         <AppModal
             show={show}
             onHide={onHide}
-            title="Mark Payroll as Paid"
+            title="Disburse Payroll"
             onSubmit={handleFormSubmit}
-            submitLabel="Mark as Paid"
-            submitVariant="info"
+            submitLabel="Disburse All"
+            submitVariant="success"
             submitting={submitting}
         >
             <p className="text-muted fs-13 mb-3">
