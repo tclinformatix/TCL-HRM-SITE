@@ -643,7 +643,7 @@ const PayrollRunRecordsPage = () => {
         const allowanceKeys = new Set();
         const overtimeKeys = new Set();
         const bonusKeys = new Set();
-        const attendanceDeductionKeys = new Set();
+        const attendanceDeductionKeys = new Set(['Absent Deduction', 'Late Deduction']);
         const taxKeys = new Set();
         const loanKeys = new Set();
         const advanceKeys = new Set();
