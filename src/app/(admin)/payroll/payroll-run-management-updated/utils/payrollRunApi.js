@@ -68,6 +68,16 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    update: async (id, data) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/update/`;
+        const response = await fetch(url, {
+            method: 'PUT',
+            headers: getHeaders(),
+            body: JSON.stringify(data),
+        });
+        return handleApiError(response);
+    },
+
     verify: async ({ company_id, location_ids, pay_period_id }) => {
         const queryParams = new URLSearchParams();
         if (company_id) queryParams.append('company_id', company_id);

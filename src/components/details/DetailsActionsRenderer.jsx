@@ -132,12 +132,12 @@ export default function DetailsActionsRenderer({
 
   const resolvedCanUpdate = canUpdate !== undefined
     ? canUpdate
-    : (can?.update || false) && isDraftOrNoStatus
+    : (can?.update || false) && (record?.can_edit ?? record?.can_update ?? isDraftOrNoStatus)
 
   const resolvedCanDelete = showDelete && (
     canDelete !== undefined
       ? canDelete
-      : (can?.delete || false) && isDraftOrNoStatus
+      : (can?.delete || false) && (record?.can_delete ?? isDraftOrNoStatus)
   )
   const resolvedCanHistory = showHistory && !!apiHistory && (
     canHistory !== undefined
@@ -502,39 +502,13 @@ export default function DetailsActionsRenderer({
 
       case 'exportPdf':
       case 'export_pdf':
-        if (!hasExportPdfApi || !resolvedCanExport || isEditing) return null
-        return (
-          <AppButton
-            key="action-export-pdf"
-            variant="soft-primary"
-            size={size}
-            onClick={handleExportPdf}
-            loading={exportingPdf}
-            icon="solar:download-minimalistic-broken"
-          >
-            <span>Export PDF</span>
-          </AppButton>
-        )
-
       case 'exportExcel':
       case 'export_excel':
-        if (!hasExportExcelApi || !resolvedCanExcelExport || isEditing) return null
-        return (
-          <AppButton
-            key="action-export-excel"
-            variant="soft-primary"
-            size={size}
-            onClick={handleExportExcel}
-            loading={exportingExcel}
-            icon="solar:download-minimalistic-broken"
-          >
-            <span>Export Excel</span>
-          </AppButton>
-        )
+        return null
 
       case 'export': {
-        const canExportPdf = hasExportPdfApi && resolvedCanExport
-        const canExportExcel = hasExportExcelApi && resolvedCanExcelExport
+        const canExportPdf = (actionsList.includes('export') || actionsList.includes('exportPdf') || actionsList.includes('export_pdf')) && hasExportPdfApi && resolvedCanExport
+        const canExportExcel = (actionsList.includes('export') || actionsList.includes('exportExcel') || actionsList.includes('export_excel')) && hasExportExcelApi && resolvedCanExcelExport
         if ((!canExportPdf && !canExportExcel) || isEditing) return null
 
         return (
@@ -647,7 +621,23 @@ export default function DetailsActionsRenderer({
   }
 
   const actionsList = Array.isArray(actions) ? actions : []
-  const filteredActions = actionsList.filter((act) => act !== 'history')
+
+  // Consolidate export actions (exportPdf, exportExcel, export) into a single 'export' dropdown action
+  const consolidatedActions = []
+  let addedExport = false
+
+  for (const act of actionsList) {
+    if (['export', 'exportPdf', 'export_pdf', 'exportExcel', 'export_excel'].includes(act)) {
+      if (!addedExport) {
+        consolidatedActions.push('export')
+        addedExport = true
+      }
+    } else {
+      consolidatedActions.push(act)
+    }
+  }
+
+  const filteredActions = consolidatedActions.filter((act) => act !== 'history')
   const hasHistory = actionsList.includes('history') || resolvedCanHistory
 
   return (
