@@ -669,15 +669,22 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                     } else if (empId) {
                         const isChecked = selectedEmployeesForDisbursement?.some(id => id?.toString() === empId.toString()) || false;
                         return (
-                            <Form.Check
+                            <input
                                 type="checkbox"
+                                className="form-check-input"
                                 checked={isChecked}
                                 onChange={(e) => {
                                     e.stopPropagation();
                                     if (handleDisbursementCheckbox) handleDisbursementCheckbox(empId);
                                 }}
                                 disabled={isDisbursing}
-                                style={{ cursor: isDisbursing ? 'not-allowed' : 'pointer' }}
+                                style={{
+                                    cursor: isDisbursing ? 'not-allowed' : 'pointer',
+                                    width: '20px',
+                                    height: '20px',
+                                    margin: '0 auto',
+                                    display: 'block'
+                                }}
                             />
                         );
                     } else {
