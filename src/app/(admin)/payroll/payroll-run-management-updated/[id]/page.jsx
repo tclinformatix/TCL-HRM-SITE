@@ -417,8 +417,6 @@ const PayrollRunDetailsPage = () => {
                     onDeleteSuccess={handleDeleteSuccess}
                     historyFetchData={() => payrollRunApi.getHistory(requestId)}
                     historyModelName={`Payroll Run #${details?.id}`}
-                    canUpdate={false}
-                    canDelete={can.delete && details?.can_delete}
                     extraActions={extraActions}
                     subTitle={details ? `Company: ${details.company_name} | Pay Period: ${details.pay_period_name}` : ''}
                 />
@@ -520,6 +518,32 @@ const PayrollRunDetailsPage = () => {
                                 xl={3} lg={4} md={6} sm={12}
                             />
                         </DetailsCard>
+
+                        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+                            <DetailsCard title="Creator Information">
+                                <DetailsField
+                                    label="Name"
+                                    value={details.created_by_info.employee_full_name}
+                                    xl={3} lg={4} md={6} sm={12}
+                                />
+                                <DetailsField
+                                    label="Employee ID"
+                                    value={details.created_by_info.employee_id}
+                                    fontMonospace
+                                    xl={3} lg={4} md={6} sm={12}
+                                />
+                                <DetailsField
+                                    label="Designation"
+                                    value={details.created_by_info.employee_designation}
+                                    xl={3} lg={4} md={6} sm={12}
+                                />
+                                <DetailsField
+                                    label="Department"
+                                    value={details.created_by_info.employee_department}
+                                    xl={3} lg={4} md={6} sm={12}
+                                />
+                            </DetailsCard>
+                        )}
                     </Col>
 
                     {/* Right Column: Financial Summary */}

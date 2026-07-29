@@ -381,7 +381,7 @@ const CreatePayrollSettingsModal = ({
                             <>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label>Penalty Amount / Rate</Form.Label>
+                                        <Form.Label>No. of days&apos; Salary to be deducted</Form.Label>
                                         <Form.Control
                                             type="number"
                                             step="0.01"
@@ -419,7 +419,8 @@ const CreatePayrollSettingsModal = ({
                     </Row>
                 </Tab>
             </Tabs>
-            <style dangerouslySetInnerHTML={{__html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .tab-content {
                     padding: 0 !important;
                     margin: 0 !important;
