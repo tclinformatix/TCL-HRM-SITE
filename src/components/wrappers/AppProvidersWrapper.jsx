@@ -14,10 +14,90 @@ import { BrandingProvider } from '@/context/BrandingContext';
 import { AppNotificationProvider } from '@/context/AppNotificationContext';
 import { NavigationHistoryProvider } from '@/context/NavigationHistoryContext';
 import GlobalScrollReset from '@/components/utils/GlobalScrollReset';
+import { showToast } from '@/utils/toast';
 
 
 const AppProvidersWrapper = ({ children }) => {
 
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const originalFetch = window.fetch;
+
+      const shouldExclude = (url) => {
+        if (!url) return true;
+        const lowerUrl = url.toLowerCase();
+        return (
+          lowerUrl.includes('/auth/') ||
+          lowerUrl.includes('/permission-check/') ||
+          lowerUrl.includes('/menu-initialize') ||
+          lowerUrl.includes('/notification/') ||
+          lowerUrl.includes('/get-task-status') ||
+          lowerUrl.includes('/fetch-') ||
+          lowerUrl.includes('/get-')
+        );
+      };
+
+      window.fetch = async (input, init) => {
+        const response = await originalFetch(input, init);
+
+        if (response.ok) {
+          const method = init?.method || (typeof input === 'object' && input?.method) || 'GET';
+          const normalizedMethod = String(method).toUpperCase();
+
+          if (normalizedMethod !== 'GET') {
+            const url = typeof input === 'string' ? input : input?.url;
+
+            if (!shouldExclude(url)) {
+              let successMsg = '';
+              const contentType = response.headers.get('content-type');
+
+              if (contentType && contentType.includes('application/json') && response.status !== 204) {
+                try {
+                  const clonedResponse = response.clone();
+                  const data = await clonedResponse.json();
+                  successMsg = data?.message || data?.detail || data?.success_message || data?.msg;
+                } catch (e) {
+                  // Ignore JSON parse errors
+                }
+              }
+
+              // Fallback to generic message based on method if no message in body
+              if (!successMsg || typeof successMsg !== 'string' || successMsg.trim() === '') {
+                if (normalizedMethod === 'DELETE') {
+                  successMsg = 'Deleted successfully';
+                } else if (normalizedMethod === 'PUT' || normalizedMethod === 'PATCH') {
+                  successMsg = 'Updated successfully';
+                } else if (normalizedMethod === 'POST') {
+                  successMsg = 'Action completed successfully';
+                }
+              }
+
+              if (successMsg && typeof successMsg === 'string' && successMsg.trim() !== '') {
+                const timeoutId = setTimeout(() => {
+                  showToast(successMsg, 'success', { __isFromInterceptor: true });
+                  if (window.__pendingInterceptorToasts) {
+                    window.__pendingInterceptorToasts = window.__pendingInterceptorToasts.filter((t) => t.id !== timeoutId);
+                  }
+                }, 150);
+
+                window.__pendingInterceptorToasts = window.__pendingInterceptorToasts || [];
+                window.__pendingInterceptorToasts.push({
+                  id: timeoutId,
+                  cancel: () => clearTimeout(timeoutId),
+                });
+              }
+            }
+          }
+        }
+
+        return response;
+      };
+
+      return () => {
+        window.fetch = originalFetch;
+      };
+    }
+  }, []);
 
   useEffect(() => {
     if (document) {

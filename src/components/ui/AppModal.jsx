@@ -59,6 +59,7 @@ const AppModal = ({
       centered={centered}
       backdrop={submitting ? 'static' : backdrop}
       className={className}
+      scrollbarPadding={false}
     >
       <Modal.Header closeButton={!submitting}>
         <Modal.Title className="fs-16 fw-semibold text-primary">

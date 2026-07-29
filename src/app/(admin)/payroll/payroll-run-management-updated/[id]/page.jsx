@@ -203,22 +203,34 @@ const PayrollRunDetailsPage = () => {
         }
     };
 
-    const handleSubmitMarkPaid = async (selectedIds) => {
+    const handleSubmitMarkPaid = (selectedIds) => {
         if (selectedIds.length === 0) {
             showToast('Please select at least one employee to disburse.', 'warning');
             return;
         }
-        setMarkPaidLoading(true);
-        try {
-            await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
-            showToast('Payroll run marked as paid successfully.', 'success');
-            markPaidModal.hide();
-            await loadDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to mark payroll run as paid.', 'danger');
-        } finally {
-            setMarkPaidLoading(false);
-        }
+
+        // Hide parent modal
+        markPaidModal.hide();
+
+        triggerConfirm({
+            actionName: 'Disburse Payroll',
+            variant: 'success',
+            message: `You are about to disburse payments for ${selectedIds.length} employee(s). This action will process their net wages and cannot be undone. Are you sure you want to proceed?`,
+            onConfirm: async () => {
+                setMarkPaidLoading(true);
+                try {
+                    await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
+                    showToast('Payroll run disbursed successfully.', 'success');
+                    await loadDetails();
+                } catch (err) {
+                    showToast(err.message || 'Failed to disburse payroll run.', 'danger');
+                    // Reshow parent modal on failure so user does not lose selection
+                    markPaidModal.show();
+                } finally {
+                    setMarkPaidLoading(false);
+                }
+            }
+        });
     };
 
     const extraActions = (
@@ -646,6 +658,7 @@ const PayrollRunDetailsPage = () => {
                                     showSerial={true}
                                     striped={true}
                                     bordered={true}
+                                    onRowClick={(row) => router.push(`/employees/${row.employee_id}`)}
                                     emptyText={
                                         isCalculating
                                             ? 'Payroll is currently being calculated.'
@@ -678,6 +691,7 @@ const PayrollRunDetailsPage = () => {
                                     showSerial={true}
                                     striped={true}
                                     bordered={true}
+                                    onRowClick={(row) => router.push(`/employees/${row.employee_id}`)}
                                     emptyText={
                                         isCalculating
                                             ? 'Payroll is currently being calculated.'
@@ -730,7 +744,15 @@ const PayrollRunDetailsPage = () => {
                     submitting={editLoading}
                 />
 
-                <ActionConfirmModal {...confirmModalProps} />
+                 <ActionConfirmModal 
+                    {...confirmModalProps} 
+                    onHide={() => {
+                        confirmModalProps.onHide();
+                        if (confirmModalProps.actionName === 'Disburse Payroll') {
+                            markPaidModal.show();
+                        }
+                    }}
+                />
             </>
         </PageAccessGuard>
     );

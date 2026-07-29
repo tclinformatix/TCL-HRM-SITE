@@ -6,6 +6,7 @@ import TableView from '@/components/table/TableView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { useBreakdownTableConfig } from '../hooks/useBreakdownTableConfig';
+import { Collapse } from 'react-bootstrap';
 
 // Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
 const BreakdownDetailTable = ({ employees, isDeduction, componentTotal }) => {
@@ -94,14 +95,10 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
         };
     }, [summary]);
 
-    // Set the first item as expanded by default on show
+    // Collapse all items by default on modal show/hide
     useEffect(() => {
-        if (show && summary.length > 0) {
-            setExpandedKey(summary[0].key);
-        } else if (!show) {
-            setExpandedKey(null);
-        }
-    }, [show, summary]);
+        setExpandedKey(null);
+    }, [show]);
 
     return (
         <AppModal
@@ -126,9 +123,36 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                         border-right: 1px solid #e2e8f0 !important;
                     }
                 }
-                .text-monospace, .font-monospace {
+                .modal-content .text-monospace, .modal-content .font-monospace {
                     font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace !important;
                     letter-spacing: -0.02em;
+                }
+                .breakdown-card {
+                    animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+                    animation-delay: calc(var(--card-index) * 0.05s);
+                    opacity: 0;
+                }
+                @keyframes fadeInUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(12px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+                .arrow-icon {
+                    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+                }
+                .arrow-icon.expanded {
+                    transform: rotate(180deg) !important;
+                }
+                @keyframes growBar {
+                    from { width: 0; }
+                }
+                .progress-bar-custom {
+                    animation: growBar 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
                 }
             `}} />
             <div className="d-flex flex-column gap-3">
@@ -186,17 +210,28 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                             ? (overallStats.totalDeductions > 0 ? ((item.total / overallStats.totalDeductions) * 100) : 0)
                             : (overallStats.totalCredits > 0 ? ((item.total / overallStats.totalCredits) * 100) : 0);
 
+                        const count = item.employees.length;
+                        const totalEmployees = records.length;
+                        const percentageOfTotal = totalEmployees > 0 ? ((count / totalEmployees) * 100).toFixed(1) : 0;
+                        const amounts = item.employees.map(emp => emp.amount);
+                        const avg = count > 0 ? item.total / count : 0;
+                        const max = count > 0 ? Math.max(...amounts) : 0;
+                        const min = count > 0 ? Math.min(...amounts) : 0;
+
                         return (
                             <div 
                                 key={item.key} 
-                                className="border rounded-3 bg-white"
-                                style={{ transition: 'all 0.2s ease', boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.02)' : 'none' }}
+                                className="border rounded-3 bg-white breakdown-card"
+                                style={{ 
+                                    transition: 'all 0.2s ease', 
+                                    boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.02)' : 'none',
+                                    '--card-index': idx
+                                }}
                             >
                                 {/* Header Row */}
                                 <div 
                                     className="d-flex align-items-center justify-content-between p-3 breakdown-row select-none"
                                     onClick={() => setExpandedKey(isExpanded ? null : item.key)}
-                                    style={{ borderBottom: isExpanded ? '1px solid #f1f5f9' : 'none' }}
                                 >
                                     <div className="d-flex align-items-center gap-3">
                                         {/* Category Badge */}
@@ -226,7 +261,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                         <div className="d-none d-md-flex align-items-center gap-2" style={{ width: '140px' }}>
                                             <div className="progress w-100" style={{ height: '6px', backgroundColor: '#e2e8f0', borderRadius: '3px' }}>
                                                 <div 
-                                                    className="progress-bar"
+                                                    className="progress-bar progress-bar-custom"
                                                     style={{ 
                                                         width: `${sharePercentage}%`,
                                                         backgroundColor: isDeduction ? '#f43f5e' : '#10b981',
@@ -244,24 +279,16 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                             {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
                                         </span>
                                         <IconifyIcon 
-                                            icon={isExpanded ? "solar:alt-arrow-up-linear" : "solar:alt-arrow-down-linear"} 
-                                            className="text-muted fs-16" 
+                                            icon="solar:alt-arrow-down-linear" 
+                                            className={`text-muted fs-16 arrow-icon ${isExpanded ? 'expanded' : ''}`} 
                                         />
                                     </div>
                                 </div>
 
                                 {/* Expanded Child Section */}
-                                {isExpanded && (() => {
-                                    const count = item.employees.length;
-                                    const totalEmployees = records.length;
-                                    const percentageOfTotal = totalEmployees > 0 ? ((count / totalEmployees) * 100).toFixed(1) : 0;
-                                    const amounts = item.employees.map(emp => emp.amount);
-                                    const avg = count > 0 ? item.total / count : 0;
-                                    const max = count > 0 ? Math.max(...amounts) : 0;
-                                    const min = count > 0 ? Math.min(...amounts) : 0;
-
-                                    return (
-                                        <div className="bg-light bg-opacity-25 p-3">
+                                <Collapse in={isExpanded}>
+                                    <div>
+                                        <div className="bg-light bg-opacity-25 p-3" style={{ borderTop: '1px solid #f1f5f9' }}>
                                             {/* Key Metrics Strip */}
                                             <div className="bg-white border border-light-subtle rounded-3 p-3 mb-3 shadow-sm select-none">
                                                 <div className="row text-center text-sm-start g-2">
@@ -312,8 +339,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                                 />
                                             </div>
                                         </div>
-                                    );
-                                })()}
+                                    </div>
+                                </Collapse>
                             </div>
                         );
                     })
