@@ -16,6 +16,7 @@ import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHi
 import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
 import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
+import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
 import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import StockTransferMovementPanel from '@/components/views/StockTransferMovementPanel'
@@ -46,6 +47,7 @@ const PurchaseOrderDetailsPage = () => {
     'audit-view',
     'audit-view-model',
     'submit',
+    'resubmit',
     'cancel',
     'export',
     'excel_export',

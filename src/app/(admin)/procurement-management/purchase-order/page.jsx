@@ -33,6 +33,7 @@ const PurchaseOrdersPage = () => {
 
   const can = useMemo(
     () => ({
+      view: poPermissions.view,
       create: poPermissions.create,
       update: poPermissions.update,
       auditView: poPermissions.auditView,
