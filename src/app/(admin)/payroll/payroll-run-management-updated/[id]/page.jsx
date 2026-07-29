@@ -26,6 +26,7 @@ import TableView from '@/components/table/TableView';
 import TableSearch from '@/components/table/TableSearch';
 import { CalculateModal } from '../modals/CalculateModal';
 import { MarkPaidModal } from '../modals/MarkPaidModal';
+import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
 import { useDetailsTableConfig } from '../hooks/useDetailsTableConfig';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
@@ -63,6 +64,8 @@ const PayrollRunDetailsPage = () => {
 
     const calculateModal = useModal();
     const markPaidModal = useModal();
+    const editModal = useModal();
+    const [editLoading, setEditLoading] = useState(false);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
     const isCalculating = details?.status?.toUpperCase() === 'PROCESSING';
@@ -126,6 +129,20 @@ const PayrollRunDetailsPage = () => {
     const handleDeleteSuccess = () => {
         showToast('Payroll run deleted successfully.', 'success');
         router.push(fallbackUrl);
+    };
+
+    const handleEditSubmit = async (data) => {
+        setEditLoading(true);
+        try {
+            await payrollRunApi.update(requestId, data);
+            showToast('Payroll run updated successfully.', 'success');
+            editModal.hide();
+            await loadDetails();
+        } catch (err) {
+            showToast(err.message || 'Failed to update payroll run.', 'danger');
+        } finally {
+            setEditLoading(false);
+        }
     };
 
     const handleRunCalculation = async (config) => {
@@ -268,7 +285,7 @@ const PayrollRunDetailsPage = () => {
                     loading={markPaidLoading || loadingEmployees}
                     disabled={isCalculating || actionLoading || loadingEmployees}
                 >
-                    Mark as Paid
+                    Disburse All
                 </AppButton>
             )}
         </div>
@@ -419,6 +436,7 @@ const PayrollRunDetailsPage = () => {
                     historyModelName={`Payroll Run #${details?.id}`}
                     extraActions={extraActions}
                     subTitle={details ? `Company: ${details.company_name} | Pay Period: ${details.pay_period_name}` : ''}
+                    setIsEditing={editModal.show}
                 />
 
                 <Row className="g-3">
@@ -702,6 +720,14 @@ const PayrollRunDetailsPage = () => {
                     onSubmit={handleSubmitMarkPaid}
                     employees={employeesList}
                     submitting={markPaidLoading}
+                />
+
+                <EditPayrollRunModal
+                    show={editModal.open}
+                    onHide={editModal.hide}
+                    onSubmit={handleEditSubmit}
+                    initialData={details}
+                    submitting={editLoading}
                 />
 
                 <ActionConfirmModal {...confirmModalProps} />

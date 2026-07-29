@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Col, Row } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
@@ -22,6 +23,7 @@ import { usePayrollRunTableConfig } from './hooks/usePayrollRunTableConfig';
 
 const PayrollRunManagementPage = () => {
     const FEATURE_NAME = 'payroll-run-management';
+    const router = useRouter();
 
     // 1. RBAC Permissions
     const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
@@ -139,10 +141,14 @@ const PayrollRunManagementPage = () => {
     const handleCreate = async (data) => {
         setSubmitting(true);
         try {
-            await payrollRunApi.create(data);
+            const res = await payrollRunApi.create(data);
             showToast('Payroll run created successfully.', 'success');
             createModal.hide();
-            fetchList(company, pageNo, pageSize, activeFilters);
+            if (res && res.id) {
+                router.push(`/payroll/payroll-run-management-updated/${res.id}?company_id=${company}`);
+            } else {
+                fetchList(company, pageNo, pageSize, activeFilters);
+            }
         } catch (err) {
             showToast(err.message || 'Failed to create payroll run.', 'danger');
         } finally {
