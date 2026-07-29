@@ -1,0 +1,286 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Badge, Card, CardBody, CardHeader, Spinner } from 'react-bootstrap'
+
+import AppButton from '@/components/ui/AppButton'
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
+import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import { showToast } from '@/utils/toast'
+
+import { directoryApi } from '../utils/permissionApi'
+
+/**
+ * Company / location data scope, shared by the role and user detail pages.
+ *
+ * The staged add-and-remove diff here is the one pattern the old module got
+ * right; it is now the standard everywhere in this module rather than the
+ * exception.
+ *
+ * @param {Object} props
+ * @param {Function} props.loadScope   - () => current scope payload
+ * @param {Function} props.assignScope - (payload) => Promise
+ * @param {Function} props.removeScope - (payload) => Promise
+ * @param {Object}   props.subjectKey  - e.g. { role_id: 3 } or { user_id: 12 }
+ * @param {Array}    [props.protectedCompanyIds] - cannot be removed (own working company)
+ * @param {Array}    [props.protectedLocationIds]
+ */
+const ScopeEditor = ({
+  loadScope,
+  assignScope,
+  removeScope,
+  subjectKey,
+  canEdit = true,
+  protectedCompanyIds = [],
+  protectedLocationIds = [],
+}) => {
+  const [companies, setCompanies] = useState([])
+  const [locations, setLocations] = useState([])
+  const [originalCompanyIds, setOriginalCompanyIds] = useState([])
+  const [originalLocationIds, setOriginalLocationIds] = useState([])
+  const [selectedCompanyIds, setSelectedCompanyIds] = useState([])
+  const [selectedLocationIds, setSelectedLocationIds] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [companyData, locationData, scopeData] = await Promise.all([
+        directoryApi.getCompanies(),
+        directoryApi.getLocations(),
+        loadScope(),
+      ])
+
+      setCompanies(Array.isArray(companyData) ? companyData : (companyData?.results ?? []))
+      setLocations(Array.isArray(locationData) ? locationData : (locationData?.results ?? []))
+
+      const rows = Array.isArray(scopeData) ? scopeData : (scopeData?.results ?? [])
+      const currentCompanies = rows.flatMap((row) => (row.companies || []).map(String))
+      const currentLocations = rows.flatMap((row) => (row.locations || []).map(String))
+
+      setOriginalCompanyIds(currentCompanies)
+      setOriginalLocationIds(currentLocations)
+      setSelectedCompanyIds(currentCompanies)
+      setSelectedLocationIds(currentLocations)
+    } catch (err) {
+      showToast(err.message || 'Failed to load data scope.', 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [loadScope])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const companyItems = useMemo(
+    () =>
+      companies.map((company) => ({
+        id: String(company.id),
+        name: company.name,
+        showIdBadge: false,
+        badgeText: protectedCompanyIds.map(String).includes(String(company.id))
+          ? 'Working company'
+          : undefined,
+        badgeVariant: 'muted',
+      })),
+    [companies, protectedCompanyIds],
+  )
+
+  const locationItems = useMemo(
+    () =>
+      locations.map((location) => ({
+        id: String(location.id),
+        name: location.name,
+        subtitle: location.company_name || '',
+        badgeText: protectedLocationIds.map(String).includes(String(location.id))
+          ? 'Working location'
+          : undefined,
+        badgeVariant: 'muted',
+      })),
+    [locations, protectedLocationIds],
+  )
+
+  const diff = useMemo(() => {
+    const protectedC = protectedCompanyIds.map(String)
+    const protectedL = protectedLocationIds.map(String)
+    return {
+      companiesToAdd: selectedCompanyIds.filter((id) => !originalCompanyIds.includes(id)),
+      // A user must keep access to their own working company/location, so those
+      // are never included in a removal even if unticked.
+      companiesToRemove: originalCompanyIds.filter(
+        (id) => !selectedCompanyIds.includes(id) && !protectedC.includes(id),
+      ),
+      locationsToAdd: selectedLocationIds.filter((id) => !originalLocationIds.includes(id)),
+      locationsToRemove: originalLocationIds.filter(
+        (id) => !selectedLocationIds.includes(id) && !protectedL.includes(id),
+      ),
+    }
+  }, [
+    selectedCompanyIds,
+    selectedLocationIds,
+    originalCompanyIds,
+    originalLocationIds,
+    protectedCompanyIds,
+    protectedLocationIds,
+  ])
+
+  const changeCount =
+    diff.companiesToAdd.length +
+    diff.companiesToRemove.length +
+    diff.locationsToAdd.length +
+    diff.locationsToRemove.length
+
+  const apply = async () => {
+    setSubmitting(true)
+    try {
+      if (diff.companiesToAdd.length || diff.locationsToAdd.length) {
+        await assignScope({
+          ...subjectKey,
+          company_ids: diff.companiesToAdd,
+          location_ids: diff.locationsToAdd,
+        })
+      }
+      if (diff.companiesToRemove.length || diff.locationsToRemove.length) {
+        await removeScope({
+          ...subjectKey,
+          company_ids: diff.companiesToRemove,
+          location_ids: diff.locationsToRemove,
+        })
+      }
+      showToast('Data scope updated.', 'success')
+      setConfirmOpen(false)
+      await load()
+    } catch (err) {
+      showToast(err.message || 'Failed to update data scope.', 'danger')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const toggle = (setter) => (id) =>
+    setter((prev) =>
+      prev.includes(String(id)) ? prev.filter((x) => x !== String(id)) : [...prev, String(id)],
+    )
+
+  const selectAll = (setter) => (ids, select) =>
+    setter((prev) => {
+      const set = new Set(prev)
+      ids.forEach((id) => (select ? set.add(id) : set.delete(id)))
+      return Array.from(set)
+    })
+
+  if (loading) {
+    return (
+      <div className="text-center py-5">
+        <Spinner animation="border" size="sm" className="me-2" />
+        <span className="text-muted fs-13">Loading data scope…</span>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <Card className="border-0 shadow-sm">
+        <CardHeader className="py-2 bg-transparent border-bottom">
+          <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <span className="fw-semibold text-dark fs-14 d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:map-point-broken" className="fs-18 text-primary" />
+              Data Scope
+              {changeCount > 0 && (
+                <Badge bg="warning" className="bg-opacity-10 text-warning fs-12 fw-semibold">
+                  {changeCount} unsaved
+                </Badge>
+              )}
+            </span>
+            {changeCount > 0 && canEdit && (
+              <div className="d-flex gap-2">
+                <AppButton
+                  variant="soft-secondary"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedCompanyIds(originalCompanyIds)
+                    setSelectedLocationIds(originalLocationIds)
+                  }}>
+                  Discard
+                </AppButton>
+                <AppButton
+                  variant="primary"
+                  size="sm"
+                  icon="solar:diskette-broken"
+                  onClick={() => setConfirmOpen(true)}>
+                  Apply ({changeCount})
+                </AppButton>
+              </div>
+            )}
+          </div>
+        </CardHeader>
+        <CardBody>
+          <p className="text-muted fs-12 mb-3">
+            Which companies and locations the records are visible for. This is separate from what
+            actions can be performed — that is the Permissions tab.
+          </p>
+
+          <SearchableCheckboxList
+            label="Companies"
+            items={companyItems}
+            selectedIds={selectedCompanyIds}
+            onToggle={toggle(setSelectedCompanyIds)}
+            onSelectAll={selectAll(setSelectedCompanyIds)}
+            placeholder="Search companies…"
+            emptyText="No companies found."
+            disabled={!canEdit}
+            showIdBadge={false}
+            maxHeight="220px"
+          />
+
+          <SearchableCheckboxList
+            label="Locations"
+            items={locationItems}
+            selectedIds={selectedLocationIds}
+            onToggle={toggle(setSelectedLocationIds)}
+            onSelectAll={selectAll(setSelectedLocationIds)}
+            placeholder="Search locations…"
+            emptyText="No locations found."
+            disabled={!canEdit}
+            showIdBadge={false}
+            maxHeight="260px"
+          />
+        </CardBody>
+      </Card>
+
+      <ActionConfirmModal
+        show={confirmOpen}
+        onHide={() => setConfirmOpen(false)}
+        onConfirm={apply}
+        actionName="Apply"
+        variant="primary"
+        submitting={submitting}
+        message="Update data scope?">
+        <div className="mt-3 fs-13">
+          {(diff.companiesToAdd.length > 0 || diff.locationsToAdd.length > 0) && (
+            <div className="mb-2 text-success">
+              <span className="fw-semibold text-uppercase fs-12">New access to grant: </span>
+              {diff.companiesToAdd.length} compan
+              {diff.companiesToAdd.length === 1 ? 'y' : 'ies'}, {diff.locationsToAdd.length} location
+              {diff.locationsToAdd.length === 1 ? '' : 's'}
+            </div>
+          )}
+          {(diff.companiesToRemove.length > 0 || diff.locationsToRemove.length > 0) && (
+            <div className="text-danger">
+              <span className="fw-semibold text-uppercase fs-12">Access to revoke: </span>
+              {diff.companiesToRemove.length} compan
+              {diff.companiesToRemove.length === 1 ? 'y' : 'ies'}, {diff.locationsToRemove.length} location
+              {diff.locationsToRemove.length === 1 ? '' : 's'}
+            </div>
+          )}
+        </div>
+      </ActionConfirmModal>
+    </>
+  )
+}
+
+export default ScopeEditor

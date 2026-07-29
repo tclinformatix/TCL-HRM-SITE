@@ -1,0 +1,252 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { Card, CardBody, Col, Row, Table } from 'react-bootstrap'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import AppButton from '@/components/ui/AppButton'
+import { formatNumber } from '@/utils/numberFormatter'
+import ReportSectionChart from './ReportSectionChart'
+
+const CARD_COLORS = {
+  primary: '#4E79A7',
+  success: '#59A14F',
+  danger: '#E15759',
+  warning: '#F28E2B',
+  info: '#76B7B2',
+  muted: '#6c757d',
+}
+
+const PAGE_SIZE = 25
+
+const formatCell = (value, fmt) => {
+  if (value === null || value === undefined || value === '') return '—'
+  // Both bounds must be given: formatNumber defaults minimumFractionDigits to 3,
+  // and Intl throws when the minimum exceeds the maximum.
+  if (fmt === 'int') return formatNumber(value, { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+  if (fmt === 'number' || fmt === 'money') {
+    return formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+  }
+  if (fmt === 'percent') return `${formatNumber(value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+  if (fmt === 'date') {
+    const parsed = new Date(value)
+    return Number.isNaN(parsed.getTime()) ? String(value)
+      : parsed.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  }
+  return String(value)
+}
+
+const alignClass = (align) => (align === 'right' ? 'text-end' : align === 'center' ? 'text-center' : 'text-start')
+
+/** Sums a 'sum' sentinel the same way the PDF does, so the screen agrees with it. */
+const resolveTotals = (totals = {}, rows = []) => {
+  const resolved = {}
+  Object.entries(totals).forEach(([key, spec]) => {
+    resolved[key] = spec === 'sum'
+      ? rows.reduce((sum, row) => sum + (Number(row[key]) || 0), 0)
+      : spec
+  })
+  return resolved
+}
+
+const SectionTable = ({ section, serial = false, paginate = false }) => {
+  const [page, setPage] = useState(1)
+  const rows = section.rows || []
+  const columns = section.columns || []
+  const totals = useMemo(() => resolveTotals(section.totals, rows), [section.totals, rows])
+  // The PDF/Excel renderers derive the share column themselves; do the same here
+  // rather than shipping a redundant field in the preview payload.
+  const shareTotal = useMemo(() => (
+    section.share_column
+      ? rows.reduce((sum, row) => sum + (Number(row[section.share_column]) || 0), 0)
+      : 0
+  ), [section.share_column, rows])
+  const shareOf = (row) => (
+    shareTotal ? ((Number(row[section.share_column]) || 0) / shareTotal) * 100 : 0
+  )
+
+  const pageCount = paginate ? Math.max(1, Math.ceil(rows.length / PAGE_SIZE)) : 1
+  const current = Math.min(page, pageCount)
+  const visible = paginate ? rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE) : rows
+  const offset = paginate ? (current - 1) * PAGE_SIZE : 0
+
+  if (!rows.length) {
+    return <div className="text-center text-muted py-4">No records match the selected filters.</div>
+  }
+
+  return (
+    <>
+      <div className="table-responsive">
+        <Table className="table-sm align-middle mb-0 report-preview-table" hover>
+          <thead>
+            <tr className="text-white" style={{ background: '#4E79A7' }}>
+              {serial && <th className="text-center text-white" style={{ width: 56 }}>S/L</th>}
+              {columns.map((col) => (
+                <th key={col.key} className={`text-white ${alignClass(col.align)}`}>{col.label}</th>
+              ))}
+              {section.share_column && <th className="text-white text-end">Share</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((row, index) => (
+              <tr key={index}>
+                {serial && <td className="text-center text-muted">{offset + index + 1}</td>}
+                {columns.map((col) => (
+                  <td key={col.key} className={alignClass(col.align)}>
+                    {col.fmt === 'number' || col.fmt === 'money' || col.fmt === 'int' || col.fmt === 'percent' ? (
+                      <span className="font-monospace">{formatCell(row[col.key], col.fmt)}</span>
+                    ) : (
+                      formatCell(row[col.key], col.fmt)
+                    )}
+                  </td>
+                ))}
+                {section.share_column && (
+                  <td className="text-end font-monospace">{formatCell(shareOf(row), 'percent')}</td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+          {Object.keys(totals).length > 0 && (
+            <tfoot>
+              <tr className="fw-bold" style={{ background: '#D9E2F3' }}>
+                {serial && <td />}
+                {columns.map((col, index) => (
+                  <td key={col.key} className={alignClass(col.align)}>
+                    {index === 0 && !serial ? 'Total'
+                      : col.key in totals ? <span className="font-monospace">{formatCell(totals[col.key], col.fmt)}</span>
+                        : ''}
+                  </td>
+                ))}
+                {section.share_column && <td />}
+              </tr>
+            </tfoot>
+          )}
+        </Table>
+      </div>
+      {paginate && pageCount > 1 && (
+        <div className="d-flex align-items-center justify-content-between px-2 py-2 border-top">
+          <span className="text-muted fs-13">
+            Showing {offset + 1}–{offset + visible.length} of{' '}
+            {formatNumber(rows.length, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+          </span>
+          <div className="d-flex gap-1">
+            <AppButton variant="light" size="sm" disabled={current === 1} onClick={() => setPage(current - 1)}>
+              <IconifyIcon icon="solar:alt-arrow-left-broken" />
+            </AppButton>
+            <span className="px-2 align-self-center fs-13">{current} / {pageCount}</span>
+            <AppButton variant="light" size="sm" disabled={current === pageCount} onClick={() => setPage(current + 1)}>
+              <IconifyIcon icon="solar:alt-arrow-right-broken" />
+            </AppButton>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+/**
+ * ReportPreview — renders the very same section spec the PDF and Excel exports
+ * are built from, so what a user checks on screen is what they download.
+ */
+const ReportPreview = ({ preview }) => {
+  if (!preview) return null
+  const sections = preview.sections || []
+
+  // Keyed by identity rather than by position: two different reports can both
+  // have, say, a breakdown at index 2, and reusing one component across them
+  // hands ApexCharts a chart of a different shape to update in place.
+  const sectionKey = (section, index) =>
+    `${preview.file_name || ''}-${index}-${section.kind}-${section.header || ''}`
+
+  return (
+    <div className="d-flex flex-column gap-3">
+      {sections.map((section, index) => {
+        if (section.kind === 'cards') {
+          return (
+            <Row key={sectionKey(section, index)} className="g-2">
+              {(section.items || []).map((item, i) => (
+                <Col key={i} xs={12} sm={6} lg={12 / Math.min(section.items.length, 4)}>
+                  <div className="rounded-3 p-3 text-white h-100"
+                    style={{ background: CARD_COLORS[item.color] || item.color || CARD_COLORS.primary }}>
+                    <div className="fs-12 opacity-75">{item.label}</div>
+                    <div className="fs-20 fw-bold font-monospace">{item.value}</div>
+                  </div>
+                </Col>
+              ))}
+            </Row>
+          )
+        }
+
+        if (section.kind === 'info') {
+          const entries = Object.entries(section.data || {})
+          return (
+            <Card key={sectionKey(section, index)} className="border shadow-none">
+              <CardBody className="p-3">
+                <div className="fw-bold text-dark mb-2">{section.header}</div>
+                <Row className="g-2">
+                  {entries.map(([key, value]) => (
+                    <Col key={key} xs={12} md={6} lg={4}>
+                      <div className="d-flex gap-2">
+                        <span className="text-muted text-capitalize" style={{ minWidth: 130 }}>
+                          {key.replace(/_/g, ' ')}
+                        </span>
+                        <span className="fw-semibold text-dark">{value ?? '—'}</span>
+                      </div>
+                    </Col>
+                  ))}
+                </Row>
+              </CardBody>
+            </Card>
+          )
+        }
+
+        if (section.kind === 'breakdown') {
+          const hasChart = Boolean(section.chart) && (section.rows || []).length > 0
+          return (
+            <Card key={sectionKey(section, index)} className="border shadow-none">
+              <CardBody className="p-3">
+                <div className="fw-bold text-dark mb-2">{section.header}</div>
+                <Row className="g-3 align-items-center">
+                  {hasChart && (
+                    <Col xs={12} lg={5}>
+                      <ReportSectionChart section={section} height={280} />
+                    </Col>
+                  )}
+                  <Col xs={12} lg={hasChart ? 7 : 12}>
+                    <SectionTable section={section} />
+                  </Col>
+                </Row>
+              </CardBody>
+            </Card>
+          )
+        }
+
+        if (section.kind === 'table') {
+          return (
+            <Card key={sectionKey(section, index)} className="border shadow-none">
+              <CardBody className="p-0">
+                <div className="fw-bold text-dark p-3 pb-2">{section.header}</div>
+                <SectionTable section={section} serial={section.serial !== false} paginate />
+              </CardBody>
+            </Card>
+          )
+        }
+
+        if (section.kind === 'note') {
+          return (
+            <div key={sectionKey(section, index)} className="alert alert-light border d-flex gap-2 mb-0">
+              <IconifyIcon icon="solar:info-circle-broken" className="fs-18 text-primary flex-shrink-0 mt-1" />
+              <div>
+                {section.header && <div className="fw-semibold text-dark">{section.header}</div>}
+                <div className="text-muted fs-13">{section.text}</div>
+              </div>
+            </div>
+          )
+        }
+
+        return null
+      })}
+    </div>
+  )
+}
+
+export default ReportPreview

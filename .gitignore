@@ -10,6 +10,10 @@
 .vscode/
 .claude/
 .codegraph/
+# Pre-rewrite page backups. Was `._legacy/`, which only matches a directory
+# literally named `._legacy` and so never matched anything. Originals live in
+# git history, so these copies are never worth committing.
+_legacy/
 
 # testing
 /coverage
@@ -25,6 +29,10 @@
 # misc
 .DS_Store
 *.pem
+# Menu export consumed by HRM's `sync_menu_features --file=`. Generated output —
+# regenerate with `npm run export:menu`. A committed copy goes stale silently,
+# and HRM reads the live /api/menu-initialize route anyway.
+menu-features.json
 
 # debug
 npm-debug.log*

@@ -30,6 +30,56 @@ const ACTION_CONFIG = {
     icon: 'solar:trash-bin-minimalistic-bold',
     label: 'Deleted',
   },
+  // Access-control verbs. Without these, a permission grant fell through to the
+  // grey default and read as an unlabelled generic change.
+  GRANT: {
+    variant: 'success',
+    subtleBg: 'bg-success-subtle',
+    textColor: 'text-success',
+    borderColor: 'border-success-subtle',
+    icon: 'solar:shield-check-bold',
+    label: 'Granted',
+  },
+  REVOKE: {
+    variant: 'warning',
+    subtleBg: 'bg-warning-subtle',
+    textColor: 'text-warning',
+    borderColor: 'border-warning-subtle',
+    icon: 'solar:shield-cross-bold',
+    label: 'Revoked',
+  },
+  DENY: {
+    variant: 'danger',
+    subtleBg: 'bg-danger-subtle',
+    textColor: 'text-danger',
+    borderColor: 'border-danger-subtle',
+    icon: 'solar:forbidden-circle-bold',
+    label: 'Denied',
+  },
+  ASSIGN: {
+    variant: 'primary',
+    subtleBg: 'bg-primary-subtle',
+    textColor: 'text-primary',
+    borderColor: 'border-primary-subtle',
+    icon: 'solar:user-plus-bold',
+    label: 'Assigned',
+  },
+  UNASSIGN: {
+    variant: 'secondary',
+    subtleBg: 'bg-secondary-subtle',
+    textColor: 'text-secondary',
+    borderColor: 'border-secondary-subtle',
+    icon: 'solar:user-minus-bold',
+    label: 'Unassigned',
+  },
+  SYNC: {
+    variant: 'info',
+    subtleBg: 'bg-info-subtle',
+    textColor: 'text-info',
+    borderColor: 'border-info-subtle',
+    icon: 'solar:refresh-circle-bold',
+    label: 'Synced',
+  },
 }
 
 const getActionConfig = (action) =>

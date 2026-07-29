@@ -30,8 +30,10 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   const {
     warehouses,
     statuses,
+    reasons,
   } = useModuleUtils(stockAdjustmentApi.getUtils, {
     statuses: { default: {}, key: 'stock_adjustment_status', deps: [selectedCompany] },
+    reasons: { default: {}, key: 'stock_adjustment_reason', deps: [selectedCompany] },
     warehouses: { default: [], deps: [selectedCompany] },
   }, { skipMount: true })
 
@@ -57,7 +59,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
   } = useModuleFilters({
     selectedCompany,
     setSelectedCompany: onCompanyChange,
-    filterKeys: ['status', 'warehouse', 'date_from', 'date_to', 'is_reversed'],
+    filterKeys: ['status', 'warehouse', 'reason_code', 'date_from', 'date_to', 'is_reversed'],
   })
 
   // Creation modal
@@ -88,6 +90,7 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
 
   // Mapping options for dropdown components
   const statusOptions = useOpt(statuses)
+  const reasonOptions = useOpt(reasons)
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
 
@@ -111,9 +114,10 @@ const StockAdjustmentTab = ({ companyId, companyOptions = [], onCompanyChange, u
           onCompanyChange={handleCompanyChange}
           warehouseOptions={warehouseOptions}
           statusOptions={statusOptions}
-          canCreate={can.create}
+          reasonOptions={reasonOptions}
+          canCreate={can.canCreate}
           onCreateClick={() => setShowCreateModal(true)}
-          canAuditViewModel={can.auditViewModel}
+          canAuditViewModel={can.canAuditViewModel}
           onOpenHistory={recordActions.modelHistoryModal.show}
         />
 

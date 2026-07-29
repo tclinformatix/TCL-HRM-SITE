@@ -1,4 +1,4 @@
-import { getExportUrl, sanitizeFilename } from '../../pdfPreviewUtils'
+import { isAllowedPath, resolveExportUrl, sanitizeFilename } from '../../pdfPreviewUtils'
 
 export async function GET(request, { params }) {
   const ticket = String(params?.ticket || '')
@@ -17,7 +17,13 @@ export async function GET(request, { params }) {
     return new Response('PDF preview link is invalid.', { status: 400 })
   }
 
-  const exportUrl = getExportUrl(payload.source, payload.id)
+  // Re-validate the path on replay — the cookie is HttpOnly but the whitelist is
+  // what actually keeps this proxy pointed at known report endpoints.
+  if (payload.path && !isAllowedPath(payload.path)) {
+    return new Response('PDF preview path is not permitted.', { status: 400 })
+  }
+
+  const exportUrl = resolveExportUrl(payload)
   if (!exportUrl || !payload.token) {
     return new Response('PDF preview request is invalid.', { status: 400 })
   }
