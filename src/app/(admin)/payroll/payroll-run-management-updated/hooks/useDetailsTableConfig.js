@@ -5,6 +5,7 @@ export const useDetailsTableConfig = () => {
         {
             key: 'employee_id',
             label: 'Employee ID',
+            underlineOnHover: true,
             render: (val) => <span className="fw-medium font-monospace text-dark">{val}</span>
         },
         {
@@ -18,6 +19,7 @@ export const useDetailsTableConfig = () => {
         {
             key: 'employee_id',
             label: 'Employee ID',
+            underlineOnHover: true,
             render: (val) => <span className="fw-medium font-monospace text-dark">{val}</span>
         },
         {

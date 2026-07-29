@@ -646,6 +646,7 @@ const PayrollRunDetailsPage = () => {
                                     showSerial={true}
                                     striped={true}
                                     bordered={true}
+                                    onRowClick={(row) => router.push(`/employees/${row.employee_id}`)}
                                     emptyText={
                                         isCalculating
                                             ? 'Payroll is currently being calculated.'
@@ -678,6 +679,7 @@ const PayrollRunDetailsPage = () => {
                                     showSerial={true}
                                     striped={true}
                                     bordered={true}
+                                    onRowClick={(row) => router.push(`/employees/${row.employee_id}`)}
                                     emptyText={
                                         isCalculating
                                             ? 'Payroll is currently being calculated.'
