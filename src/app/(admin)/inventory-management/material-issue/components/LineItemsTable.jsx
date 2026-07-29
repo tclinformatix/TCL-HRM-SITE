@@ -99,34 +99,51 @@ const LineItemsTable = ({
     fetchLinesData(page, pageSize, searchText)
   }
 
-  // Fetch base utils: items and uoms
+  const isFreeForm = !sourceGrnId && !requisitionId
+
+  // Fetch base utils: uoms always; item metadata for the ATP cap while editing a line.
   useEffect(() => {
     if (!companyId || !editingLineId) return
     ;(async () => {
       try {
         const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
-        
-        let fetchedItems = utils?.items || []
+        setUoms(utils?.uom || utils?.uoms || [])
+
+        let fetchedItems = []
         if (requisitionId && utils?.requisition_lines?.length > 0) {
           fetchedItems = utils.requisition_lines.map((line) => ({
             id: line.item_id,
             item_name: line.item_name,
             item_sku: line.item_sku,
-            available_to_promise: utils.items?.find((it) => it.id === line.item_id)?.available_to_promise 
-                                  || line.remaining_quantity_on_requisition_date 
-                                  || 0,
+            available_to_promise: line.pending_issue_quantity
+                                  ?? line.remaining_quantity_on_requisition_date
+                                  ?? 0,
             base_uom_symbol: line.unit_symbol || line.unit_name,
             is_serial_tracked: line.is_serial_tracked || false,
-            serial_required: line.serial_required || false
           }))
+        } else if (isFreeForm && editingData?.item_id && warehouseId) {
+          // Free-form: the edited item is locked, so fetch just that item's live availability
+          // (net of reservations) in the warehouse to cap the quantity — scalable single-row query.
+          const res = await materialIssueApi.lookups.items(
+            { company_id: companyId, warehouse: warehouseId, id: editingData.item_id, stock: true },
+          )
+          fetchedItems = (res?.results || []).map((r) => ({
+            id: r.id,
+            item_name: r.name,
+            item_sku: r.sku,
+            available_to_promise: r.available_to_promise,
+            base_uom_symbol: r.base_uom_symbol,
+            is_serial_tracked: r.is_serial_tracked || false,
+          }))
+        } else {
+          fetchedItems = utils?.items || []
         }
         setItems(fetchedItems)
-        setUoms(utils?.uom || utils?.uoms || [])
       } catch (err) {
         console.error('Failed to fetch items/uoms utils', err)
       }
     })()
-  }, [companyId, projectCode, requisitionId, editingLineId])
+  }, [companyId, projectCode, requisitionId, sourceGrnId, warehouseId, editingLineId, editingData?.item_id, isFreeForm])
 
   // Fetch bins when warehouse changes
   useEffect(() => {

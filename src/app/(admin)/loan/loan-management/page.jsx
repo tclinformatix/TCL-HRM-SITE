@@ -1,1370 +1,359 @@
 'use client';
 
-import PageTitle from '@/components/ui/PageTitle';
-import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import { Card, CardBody, CardHeader, CardTitle, Col, Row, Form, Alert, Badge, Table, Spinner, ProgressBar } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton';
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import BaseURL from '@/components/utils/BaseURL';
-import { usePagePermissions } from '@/hooks/usePermissions';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Col, Row, Collapse } from 'react-bootstrap';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import { useRouter } from 'next/navigation';
+import PageTitle from '@/components/ui/PageTitle';
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard';
+import SmartTableSection from '@/components/table/SmartTableSection';
+import { showToast } from '@/utils/toast';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import AppButton from '@/components/ui/AppButton';
 
-// Import API functions
-import {
-    fetchAllLoansAPI,
-    fetchSingleLoanAPI,
-    createLoanAPI,
-    updateLoanAPI,
-    deleteLoanAPI,
-    downloadBulkTemplateAPI,
-    uploadBulkLoansAPI,
-    exportLoansPDFAPI,
-    exportLoansExcelAPI,
-    exportLoanPeriodsAPI,
-    fetchSingleLoanExportApi,
-    fetchUtilsAPI,
-    fetchLoanPeriodicBreakdownAPI
-} from './api';
+// Global Hooks
+import { useModal } from '@/hooks/useModalView';
+import useFetchList from '@/hooks/useFetchList';
+import useCompanyFilter from '@/hooks/useCompanyFilter';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions';
 
-// Import Components
-import SearchableEmployeeDropdown from './components/SearchableEmployeeDropdown';
-import CreateLoanModal from './components/CreateLoanModal';
-import EditLoanModal from './components/EditLoanModal';
-import DetailModal from './components/DetailModal';
-import DeleteModal from './components/DeleteModal';
-import ExportModal from './components/ExportModal';
-import PeriodicExportModal from './components/PeriodicExportModal';
-import BulkUploadModal from './components/BulkUploadModal';
-import LoanBreakdownModal from './components/LoanBreakdownModal';
+// Module Components
+import LoanFilters from './components/LoanFilters';
+import LoanStatistics from './components/LoanStatistics';
+import PayPeriodStatistics from './components/PayPeriodStatistics';
+import { loanApi } from './utils/loanApi';
+import { useLoanTableConfig } from './hooks/useLoanTableConfig';
+
+// Extracted Modals
+import CreateLoanModal from './modals/CreateLoanModal';
 
 const LoanManagementPage = () => {
-    const API_BASE_URL = BaseURL;
+    const FEATURE_NAME = 'loan-management';
+    const router = useRouter();
 
-    // ==================== PERMISSIONS ====================
+    // 1. RBAC Permissions
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
+
+    // 2. Cascading Dropdown Schema
+    const dropdownFields = useMemo(() => ({
+        employee: {
+            dependsOn: 'company',
+            apiKey: 'employee',
+            queryParamKey: 'employee_id',
+            responseKey: 'employees',
+            searchParam: 'employee_search',
+            pageParam: 'employees_page',
+            label: 'Employee',
+            valueKey: 'employee_id',
+            labelKey: (emp) => [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ') + ' (' + emp.employee_id + ')',
+        },
+        status: {
+            apiKey: 'static',
+            responseKey: 'status',
+            queryParamKey: 'status',
+            label: 'Status',
+            valueKey: 'id',
+            labelKey: 'name',
+        },
+        loan_type: {
+            dependsOn: 'company',
+            apiKey: 'loan_type',
+            queryParamKey: 'loan_type_id',
+            responseKey: 'loan_types',
+            label: 'Loan Type',
+            valueKey: 'id',
+            labelKey: (type) => `${type.loan_name} (${type.loan_code})`,
+        },
+        pay_period: {
+            dependsOn: 'company',
+            apiKey: 'pay_period',
+            queryParamKey: 'pay_period_id',
+            responseKey: 'payperiods',
+            label: 'Pay Period',
+            valueKey: 'id',
+            labelKey: 'period_name',
+        },
+        start_date: {
+            queryParamKey: 'start_date',
+            label: 'Start Date',
+        },
+        end_date: {
+            queryParamKey: 'end_date',
+            label: 'End Date',
+        }
+    }), []);
+
+    // 3. Global Company Context
     const {
-        permissions,
-        loading: permissionsLoading,
-        hasPermission,
-        hasAnyPermission,
-        isSuperUser
-    } = usePagePermissions('loan-management', [
-        'view', 'create', 'update', 'delete', 'export', 'excel_export', 'bulk_upload'
-    ]);
+        companies,
+        companyId: company,
+        loading: initLoading,
+        handleCompanyChange,
+    } = useCompanyFilter(() => loanApi.getUtils({ static: 'true' }).then((r) => r.companies || []));
 
-    const uiPermissions = useMemo(() => ({
-        canView: hasPermission('view'),
-        canCreate: hasPermission('create'),
-        canUpdate: hasPermission('update'),
-        canDelete: hasPermission('delete'),
-        canExport: hasPermission('export'),
-        canExportExcel: hasPermission('excel_export'),
-        canBulkUpload: hasPermission('bulk_upload'),
-        canManage: hasAnyPermission(['create', 'update', 'delete']),
-        isReadOnly: hasPermission('view') && !hasAnyPermission(['create', 'update', 'delete']),
-        isSuperUser: isSuperUser
-    }), [hasPermission, hasAnyPermission, isSuperUser]);
+    const {
+        appliedFilters,
+        fields,
+        handleFilterChange,
+        handleClearFilters,
+        searchText,
+        setSearchText,
+        pageNo,
+        pageSize,
+        activeFilters,
+        activeFilterCount,
+        handlePageChange,
+        handlePageSizeChange,
+    } = useDependencyDropdowns(
+        loanApi.getUtils,
+        {
+            company: { value: company, queryParamKey: 'company_id' },
+            employee: dropdownFields.employee,
+            status: dropdownFields.status,
+            loan_type: dropdownFields.loan_type,
+            pay_period: dropdownFields.pay_period,
+            start_date: dropdownFields.start_date,
+            end_date: dropdownFields.end_date,
+        },
+        { defaultPageSize: 10 }
+    );
 
-    // ==================== STATE MANAGEMENT ====================
-    const [loading, setLoading] = useState(true);
-    const [tableLoading, setTableLoading] = useState(false);
-    const [loans, setLoans] = useState([]);
-    const [employees, setEmployees] = useState([]);
-    const [companies, setCompanies] = useState([]);
-    const [loanTypes, setLoanTypes] = useState([]);
-    const [locations, setLocations] = useState([]);
-    // const [statistics, setStatistics] = useState({});
-    const [selectedLoan, setSelectedLoan] = useState(null);
+    // 4.5. Statistics State & Fetching
+    const [showStats, setShowStats] = useState(false);
+    const [statsLoading, setStatsLoading] = useState(false);
+    const [statistics, setStatistics] = useState(null);
+
+    const fetchStatistics = useCallback(async () => {
+        if (!company) return;
+        setStatsLoading(true);
+        try {
+            const data = await loanApi.getCompanyStatistics({
+                companyId: company,
+                start_date: activeFilters.start_date || undefined,
+                end_date: activeFilters.end_date || undefined,
+                pay_period_id: activeFilters.pay_period_id || undefined,
+            });
+            setStatistics(data);
+        } catch (err) {
+            console.error('Failed to fetch loan statistics:', err);
+        } finally {
+            setStatsLoading(false);
+        }
+    }, [company, activeFilters.start_date, activeFilters.end_date, activeFilters.pay_period_id]);
+
+    // Fetch statistics when unhidden or company/filters change
+    useEffect(() => {
+        if (showStats) {
+            fetchStatistics();
+        }
+    }, [showStats, fetchStatistics]);
+
+    // 5. Global Record History Actions & Page-Level Delete
+    const recordActions = useRecordActions({
+        modelName: 'Loan',
+        basePath: '/loan/loan-management',
+        selectedCompany: company,
+        deleteApiFn: loanApi.delete,
+        historyApiFn: loanApi.getHistory,
+        modelHistoryApiFn: loanApi.getHistory,
+        recordLabel: (row) => row?.employee_details?.employee_full_name ? `${row.employee_details.employee_full_name} (${row.employee_details.employee_id})` : `#${row.id}`,
+        onDeleteSuccess: () => {
+            fetchLoans();
+            if (showStats) {
+                fetchStatistics();
+            }
+        }
+    });
+
+    // 6. Paginated List Fetching
+    const {
+        dataList: loans,
+        pagination,
+        loading: tableLoading,
+        apiError,
+        setApiError,
+        fetchList: fetchLoans,
+    } = useFetchList(loanApi.get, {
+        companyId: company,
+        page: pageNo,
+        pageSize: pageSize,
+        filters: {
+            status: activeFilters.status || undefined,
+            employeeId: activeFilters.employee_id || undefined,
+            loan_type_id: activeFilters.loan_type_id || undefined,
+            pay_period_id: activeFilters.pay_period_id || undefined,
+            start_date: activeFilters.start_date || undefined,
+            end_date: activeFilters.end_date || undefined,
+            search: activeFilters.search || undefined,
+        },
+        passAsObject: true,
+        autoFetch: !initLoading,
+        errorMessage: 'Failed to fetch loan records.',
+    });
+
+    // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
-
-    // Filter states
-    const [filters, setFilters] = useState({
-        status: '',
-        employeeId: '',
-        startDate: '',
-        endDate: '',
-        companyId: '',
-        loanTypeId: '',
-        search: ''
-    });
-
-    // Modal states
-    const [showCreateModal, setShowCreateModal] = useState(false);
-    const [showEditModal, setShowEditModal] = useState(false);
-    const [showDetailModal, setShowDetailModal] = useState(false);
-    const [showDeleteModal, setShowDeleteModal] = useState(false);
-    const [showExportModal, setShowExportModal] = useState(false);
-    const [showPeriodicExportModal, setShowPeriodicExportModal] = useState(false);
-    const [showBulkUploadModal, setShowBulkUploadModal] = useState(false);
-    const [showBreakdownModal, setShowBreakdownModal] = useState(false);
-    const [breakdownData, setBreakdownData] = useState(null);
-    const [breakdownLoading, setBreakdownLoading] = useState(false);
-
-    // Form states
-    const [formData, setFormData] = useState({
-        employee: '',
-        loan_type: '',
-        loan_amount: '',
-        loan_date: new Date().toISOString().split('T')[0],
-        total_installments: 1,
-        interest_rate: 0,
-        repayment_start_date: '',
-        remarks: ''
-    });
-
     const [formErrors, setFormErrors] = useState({});
 
-    // Export states
-    const [exportFilters, setExportFilters] = useState({
-        company_id: '',
-        employee_id: '',
-        status: '',
-        start_date: '',
-        end_date: '',
-        location_id: '',
-        loan_type_id: ''
-    });
-    const [exportLoading, setExportLoading] = useState(false);
+    // Modal controllers
+    const createModal = useModal();
 
-    // Periodic export states
-    const [periodicExportFilters, setPeriodicExportFilters] = useState({
-        company: '',
-        status: '',
-        employee_id: '',
-        location_id: '',
-        pay_period_id: ''
-    });
-    const [periodicExportLoading, setPeriodicExportLoading] = useState(false);
-    const [periodicExportError, setPeriodicExportError] = useState('');
-    const [periodicPayPeriods, setPeriodicPayPeriods] = useState([]);
-    const [downloadingPDF, setDownloadingPDF] = useState(false);
-
-    // Bulk upload states
-    const [uploadLoading, setUploadLoading] = useState(false);
-    const [uploadResult, setUploadResult] = useState(null);
-
-    // Alert state
-    const [alert, setAlert] = useState({ show: false, message: '', type: '' });
-
-    // Pagination
-    const [currentPage, setCurrentPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(1);
-    const [totalCount, setTotalCount] = useState(0);
-
-    // Search
-    const [searchTerm, setSearchTerm] = useState('');
-
-    const today = new Date().toISOString().split('T')[0];
-
-    // ==================== HELPER FUNCTIONS ====================
-    const showAlert = useCallback((message, type) => {
-        setAlert({ show: true, message, type });
-        setTimeout(() => setAlert({ show: false, message: '', type: '' }), 4000);
-    }, []);
-
-    const formatCurrency = (amount) => {
-        if (!amount) return '৳0.00';
-        return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    };
-
-    const formatDate = (dateString) => {
-        if (!dateString) return 'N/A';
-        const date = new Date(dateString);
-        const day = String(date.getDate()).padStart(2, '0');
-        const month = String(date.getMonth() + 1).padStart(2, '0');
-        const year = date.getFullYear();
-        return `${day}/${month}/${year}`;
-    };
-
-    const getStatusColor = (status) => {
-        const statusColors = {
-            'PENDING': 'warning',
-            'APPROVED': 'info',
-            'REJECTED': 'danger',
-            'ACTIVE': 'primary',
-            'COMPLETED': 'success'
-        };
-        return statusColors[status] || 'secondary';
-    };
-
-    const calculateInstallmentAmount = () => {
-        if (formData.loan_amount && formData.total_installments) {
-            return parseFloat(formData.loan_amount) / parseInt(formData.total_installments);
-        }
-        return 0;
-    };
-
-    const resetForm = () => {
-        setFormData({
-            employee: '',
-            loan_type: '',
-            loan_amount: '',
-            loan_date: new Date().toISOString().split('T')[0],
-            interest_rate: 0,
-            total_installments: 1,
-            repayment_start_date: '', // ✅ Must be filled
-            remarks: ''
-        });
+    // 8. CRUD Form and Action Handlers
+    const handleCreate = async (formData) => {
+        setSubmitting(true);
         setFormErrors({});
-    };
-
-    const clearFilters = () => {
-        setFilters({ status: '', employeeId: '', startDate: '', endDate: '', companyId: '', loanTypeId: '', search: '' });
-        setSearchTerm('');
-        setCurrentPage(1);
-    };
-
-    const getFilteredLocations = (companyId = null) => {
-        const targetCompanyId = companyId || exportFilters.company_id;
-        if (!targetCompanyId) return [];
-        return locations.filter(loc => String(loc.company) === String(targetCompanyId));
-    };
-
-    // ==================== API FUNCTIONS ====================
-    const fetchLoans = useCallback(async (page = 1) => {
-        if (!filters.companyId) {
-            setLoans([]);
-            setTableLoading(false);
-            return;
-        }
         try {
-            setTableLoading(true);
-            const filterParams = {
-                status: filters.status,
-                employee_id: filters.employeeId,
-                start_date: filters.startDate,
-                end_date: filters.endDate,
-                company_id: filters.companyId,
-                loan_type_id: filters.loanTypeId,
-                search: filters.search,
-                page: page,
+            // Reformat variables for backend api schema if needed.
+            // Payload needs: employee, loan_type, loan_amount, loan_date, total_installments, interest_rate, remarks.
+            const payload = {
+                employee: formData.employee,
+                loan_type: Number(formData.loan_type),
+                loan_amount: String(formData.loan_amount),
+                loan_date: formData.loan_date,
+                total_installments: Number(formData.total_installments),
+                interest_rate: Number(formData.interest_rate),
+                remarks: formData.remarks,
+                repayment_start_date: formData.repayment_start_date || null
             };
-
-            const response = await fetchAllLoansAPI(filterParams);
-            if (response.ok) {
-                const data = await response.json();
-                setLoans(data.results);        // CHANGED: was setLoans(data)
-                setTotalPages(data.total_pages);
-                setTotalCount(data.count);
-                setCurrentPage(data.current_page);
+            const res = await loanApi.create(payload);
+            showToast('Loan request created successfully.', 'success');
+            createModal.hide();
+            if (res && res.id) {
+                router.push(`/loan/loan-management/${res.id}?company_id=${company}`);
             } else {
-                throw new Error('Failed to fetch loans');
-            }
-        } catch (error) {
-            showAlert('Failed to fetch loans', 'danger');
-        } finally {
-            setTableLoading(false);
-        }
-    }, [filters.status, filters.employeeId, filters.startDate, filters.endDate, filters.companyId, filters.loanTypeId, filters.search, showAlert]);
-
-    const fetchStaticData = useCallback(async () => {
-        try {
-            setLoading(true);
-            const response = await fetchUtilsAPI();
-            if (response.ok) {
-                const data = await response.json();
-                setEmployees(data.employees || []);
-                setCompanies(data.companies || []);
-                setLocations(data.locations || []);
-                setLoanTypes(data.loan_types || []);
-                setPeriodicPayPeriods(data.pay_periods || []);
-                const firstCompany = data.companies?.[0];
-                if (firstCompany) {
-                    setFilters(prev => ({ ...prev, companyId: String(firstCompany.id) }));
-                }
-            }
-        } catch (error) {
-            console.error('Error fetching static data:', error);
-            showAlert('Failed to load initial data', 'danger');
-        } finally {
-            setLoading(false);
-        }
-    }, [showAlert]);
-
-    const fetchLoanDetail = async (loanId) => {
-        try {
-            const response = await fetchSingleLoanAPI(loanId);
-            if (response.ok) {
-                const data = await response.json();
-                setSelectedLoan(data);
-                return data;
-            }
-        } catch (error) {
-            console.error('Error fetching loan detail:', error);
-            showAlert('Failed to fetch loan details', 'danger');
-        }
-    };
-
-    const handleDownloadIndividualPDF = async (loan) => {
-        try {
-            setDownloadingPDF(true);
-
-            const response = await fetchSingleLoanExportApi(loan.id);
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `Loan_${loan.employee_id}_${loan.employee_name}.pdf`;
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-
-                showAlert('PDF downloaded successfully', 'success');
-            } else {
-                const error = await response.json();
-                showAlert(`Failed to download PDF: ${error.error || 'Unknown error'}`, 'danger');
-            }
-        } catch (error) {
-            console.error('Error downloading PDF:', error);
-            showAlert('Failed to download PDF', 'danger');
-        } finally {
-            setDownloadingPDF(false);
-        }
-    };
-
-    // const fetchInitialData = useCallback(async () => {
-    //     try {
-    //         setLoading(true);
-    //         await Promise.all([
-    //             fetchLoans(),
-    //             fetchEmployees(),
-    //             fetchCompanies(),
-    //             fetchLoanTypes(),
-    //             fetchLocations(),
-    //             fetchStatistics()
-    //         ]);
-    //     } catch (error) {
-    //         console.error('Error fetching initial data:', error);
-    //         showAlert('Failed to load initial data', 'danger');
-    //     } finally {
-    //         setLoading(false);
-    //     }
-    // }, [fetchLoans, fetchEmployees, fetchCompanies, fetchLoanTypes, fetchLocations, fetchStatistics, showAlert]);
-
-    // ==================== CRUD OPERATIONS ====================
-
-
-    const createLoan = async () => {
-        if (!uiPermissions.canCreate) {
-            showAlert('You do not have permission to create loans', 'warning');
-            return;
-        }
-
-        // ✅ ADD CLIENT-SIDE VALIDATION
-        if (!formData.repayment_start_date) {
-            setFormErrors({ repayment_start_date: 'Repayment start date is required' });
-            return;
-        }
-
-        // ✅ Validate repayment_start_date is after loan_date
-        if (formData.loan_date && formData.repayment_start_date) {
-            if (new Date(formData.repayment_start_date) < new Date(formData.loan_date)) {
-                setFormErrors({ repayment_start_date: 'Repayment start date cannot be before loan date' });
-                return;
-            }
-        }
-
-        try {
-            setSubmitting(true);
-            setFormErrors({});
-            const response = await createLoanAPI(formData);
-
-            if (response.ok) {
-                showAlert('Loan created successfully', 'success');
-                setShowCreateModal(false);
-                resetForm();
                 fetchLoans();
-            } else {
-                const error = await response.json();
-                if (response.status === 400) {
-                    if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
-                        setFormErrors(error);
-                    } else {
-                        const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
-                        showAlert(errorMessage, 'danger');
-                    }
-                } else {
-                    showAlert(error.error || 'Failed to create loan', 'danger');
+                if (showStats) {
+                    fetchStatistics();
                 }
             }
-        } catch (error) {
-            console.error('Error creating loan:', error);
-            showAlert('Failed to create loan', 'danger');
+        } catch (err) {
+            showToast(err.message || 'Failed to create loan request.', 'danger');
+            try {
+                const parsed = JSON.parse(err.message);
+                if (parsed && typeof parsed === 'object') {
+                    setFormErrors(parsed);
+                }
+            } catch (e) { }
         } finally {
             setSubmitting(false);
         }
     };
 
-    const updateLoan = async () => {
-        if (!uiPermissions.canUpdate) {
-            showAlert('You do not have permission to update loans', 'warning');
-            return;
+    const handleViewRepaymentLoan = useCallback((record) => {
+        const id = record?.loan_id || record?.id;
+        if (id) {
+            router.push(`/loan/loan-management/${id}?company_id=${company}`);
         }
+    }, [router, company]);
 
-        try {
-            setSubmitting(true);
-            setFormErrors({});
-            const response = await updateLoanAPI(selectedLoan.id, formData);
+    // 9. Table configuration hook mapping
+    const { columns, actions } = useLoanTableConfig({
+        onView: recordActions.handleView,
+        onDelete: recordActions.deleteConfirmModal.show,
+        onHistory: recordActions.recordHistoryModal.show,
+    });
 
-            if (response.ok) {
-                showAlert('Loan updated successfully', 'success');
-                setShowEditModal(false);
-                resetForm();
-                fetchLoans();
-                // fetchStatistics();
-            } else {
-                const error = await response.json();
-                if (response.status === 400) {
-                    if (typeof error === 'object' && !error.detail && !error.error && !error.message) {
-                        setFormErrors(error);
-                    } else {
-                        const errorMessage = error.detail || error.error || error.message || 'Validation error occurred';
-                        showAlert(errorMessage, 'danger');
-                    }
-                } else {
-                    showAlert(error.error || 'Failed to update loan', 'danger');
-                }
-            }
-        } catch (error) {
-            console.error('Error updating loan:', error);
-            showAlert('Failed to update loan', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const deleteLoan = async () => {
-        if (!uiPermissions.canDelete) {
-            showAlert('You do not have permission to delete loans', 'warning');
-            return;
-        }
-
-        try {
-            setSubmitting(true);
-            const response = await deleteLoanAPI(selectedLoan.id);
-
-            if (response.ok || response.status === 204) {
-                showAlert('Loan deleted successfully', 'success');
-                setShowDeleteModal(false);
-                fetchLoans();
-                // fetchStatistics(); // Removed since fetchStatistics doesn't exist
-            } else {
-                const error = await response.json();
-                showAlert(error.error || 'Failed to delete loan', 'danger');
-            }
-        } catch (error) {
-            console.error('Error deleting loan:', error);
-            showAlert('Failed to delete loan', 'danger');
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    // ==================== EXPORT OPERATIONS ====================
-    const downloadBulkTemplate = async () => {
-        try {
-            const response = await downloadBulkTemplateAPI();
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const downloadUrl = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = downloadUrl;
-
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename = 'Loan_Bulk_Upload_Template.xlsx';
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-                    if (filenameMatch) filename = filenameMatch[1];
-                }
-
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(downloadUrl);
-
-                showAlert('Template downloaded successfully', 'success');
-            } else {
-                const error = await response.json();
-                showAlert(error.error || 'Failed to download template', 'danger');
-            }
-        } catch (error) {
-            console.error('Error downloading template:', error);
-            showAlert('Failed to download template', 'danger');
-        }
-    };
-
-    const uploadBulkLoans = async (file) => {
-        try {
-            setUploadLoading(true);
-            const response = await uploadBulkLoansAPI(file);
-
-            if (response.ok) {
-                const data = await response.json();
-                setUploadResult(data);
-                showAlert(data.message || 'Bulk upload completed', 'success');
-                fetchLoans();
-                // fetchStatistics();
-            } else {
-                const error = await response.json();
-                throw new Error(error.error || 'Failed to upload bulk loans');
-            }
-        } catch (error) {
-            console.error('Error uploading bulk loans:', error);
-            showAlert(error.message, 'danger');
-            throw error;
-        } finally {
-            setUploadLoading(false);
-        }
-    };
-
-    const exportLoansPDF = async () => {
-        if (!exportFilters.company_id) {
-            showAlert('Please select a company', 'warning');
-            return;
-        }
-
-        try {
-            setExportLoading(true);
-            const response = await exportLoansPDFAPI(exportFilters);
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const downloadUrl = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = downloadUrl;
-
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename = `Loans_Report_${new Date().getTime()}.pdf`;
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-                    if (filenameMatch) filename = filenameMatch[1];
-                }
-
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(downloadUrl);
-
-                showAlert('PDF exported successfully', 'success');
-                setShowExportModal(false);
-            } else {
-                const error = await response.json();
-                showAlert(error.error || 'Failed to export PDF', 'danger');
-            }
-        } catch (error) {
-            console.error('Error exporting PDF:', error);
-            showAlert('Failed to export PDF', 'danger');
-        } finally {
-            setExportLoading(false);
-        }
-    };
-
-    const exportLoansExcel = async () => {
-        if (!exportFilters.company_id) {
-            showAlert('Please select a company', 'warning');
-            return;
-        }
-
-        try {
-            setExportLoading(true);
-            const response = await exportLoansExcelAPI(exportFilters);
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const downloadUrl = window.URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = downloadUrl;
-
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename = `Loans_Report_${new Date().getTime()}.xlsx`;
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="(.+)"/);
-                    if (filenameMatch) filename = filenameMatch[1];
-                }
-
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                window.URL.revokeObjectURL(downloadUrl);
-
-                showAlert('Excel exported successfully', 'success');
-                setShowExportModal(false);
-            } else {
-                const error = await response.json();
-                showAlert(error.error || 'Failed to export Excel', 'danger');
-            }
-        } catch (error) {
-            console.error('Error exporting Excel:', error);
-            showAlert('Failed to export Excel', 'danger');
-        } finally {
-            setExportLoading(false);
-        }
-    };
-
-    const handlePeriodicExportPDF = async () => {
-        if (!periodicExportFilters.company) {
-            setPeriodicExportError('Please select a company');
-            return;
-        }
-
-        try {
-            setPeriodicExportLoading(true);
-            setPeriodicExportError('');
-
-            const filters = {
-                company_id: periodicExportFilters.company,
-                export_type: 'PDF',
-                employee_id: periodicExportFilters.employee_id,
-                status: periodicExportFilters.status,
-                location_id: periodicExportFilters.location_id,
-                pay_period_id: periodicExportFilters.pay_period_id
-            };
-
-            const response = await exportLoanPeriodsAPI(filters);
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename = 'Loan_Period_Details.pdf';
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/"/g, '');
-                    }
-                }
-                a.download = filename;
-
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-                showAlert('PDF exported successfully', 'success');
-                setShowPeriodicExportModal(false);
-            } else {
-                const errorData = await response.json();
-                setPeriodicExportError(errorData.error || 'Failed to export PDF');
-            }
-        } catch (error) {
-            setPeriodicExportError('Error exporting PDF. Please try again.');
-        } finally {
-            setPeriodicExportLoading(false);
-        }
-    };
-
-    const handlePeriodicExportExcel = async () => {
-        if (!periodicExportFilters.company) {
-            setPeriodicExportError('Please select a company');
-            return;
-        }
-
-        try {
-            setPeriodicExportLoading(true);
-            setPeriodicExportError('');
-
-            const filters = {
-                company_id: periodicExportFilters.company,
-                export_type: 'EXCEL',
-                employee_id: periodicExportFilters.employee_id,
-                status: periodicExportFilters.status,
-                location_id: periodicExportFilters.location_id,
-                pay_period_id: periodicExportFilters.pay_period_id
-            };
-
-            const response = await exportLoanPeriodsAPI(filters);
-
-            if (response.ok) {
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-
-                const contentDisposition = response.headers.get('Content-Disposition');
-                let filename = 'Loan_Period_Details.xlsx';
-                if (contentDisposition) {
-                    const filenameMatch = contentDisposition.match(/filename="?(.+)"?/i);
-                    if (filenameMatch && filenameMatch[1]) {
-                        filename = filenameMatch[1].replace(/"/g, '');
-                    }
-                }
-                a.download = filename;
-
-                document.body.appendChild(a);
-                a.click();
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-                showAlert('Excel file exported successfully', 'success');
-                setShowPeriodicExportModal(false);
-            } else {
-                const errorData = await response.json();
-                setPeriodicExportError(errorData.error || 'Failed to export Excel');
-            }
-        } catch (error) {
-            setPeriodicExportError('Error exporting Excel file. Please try again.');
-        } finally {
-            setPeriodicExportLoading(false);
-        }
-    };
-
-    const handlePeriodicExportModalClose = () => {
-        setShowPeriodicExportModal(false);
-        setPeriodicExportError('');
-        setPeriodicExportFilters({
-            company: '',
-            status: '',
-            employee_id: '',
-            location_id: '',
-            pay_period_id: ''
-        });
-    };
-
-    // ==================== EVENT HANDLERS ====================
-    const handleFilterChange = (e) => {
-        const { name, value } = e.target;
-
-        if (name === "companyId") {
-            setFilters(prev => ({
-                ...prev,
-                companyId: value,
-                employeeId: ""
-            }));
-        } else {
-            setFilters(prev => ({
-                ...prev,
-                [name]: value
-            }));
-        }
-    };
-
-    const handleFormChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    const handleEdit = async (loan) => {
-        const loanDetail = await fetchLoanDetail(loan.id);
-        if (loanDetail) {
-            setFormData({
-                employee: loanDetail.employee?.employee_id,
-                loan_type: loanDetail.loan_type?.id,
-                loan_amount: loanDetail.loan_amount,
-                loan_date: loanDetail.loan_date,
-                interest_rate: loanDetail.loan_type?.interest_rate || 0,
-                total_installments: loanDetail.total_installments,
-                repayment_start_date: loanDetail.repayment_start_date || '',
-                remarks: loanDetail.remarks || ''
-            });
-            setShowEditModal(true);
-        }
-    };
-
-    const handleLoanBreakdown = async (loan) => {
-        try {
-            setBreakdownLoading(true);
-            setBreakdownData(null);
-            setShowBreakdownModal(true);
-
-            const response = await fetchLoanPeriodicBreakdownAPI(loan.id);
-            const data = await response.json();
-            setBreakdownData(data);
-        } catch (error) {
-            console.error('Error fetching loan breakdown:', error);
-            showAlert('Failed to fetch loan breakdown', 'danger');
-            setShowBreakdownModal(false);
-        } finally {
-            setBreakdownLoading(false);
-        }
-    };
-
-    // ==================== FILTERED DATA & PAGINATION ====================
-    const filteredLoans = useMemo(() => loans, [loans]);
-
-    // ==================== EFFECTS ====================
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            fetchStaticData();
-        } else if (!permissionsLoading && !uiPermissions.canView) {
-            setLoading(false);
-        }
-    }, [permissionsLoading, uiPermissions.canView, fetchStaticData]);
-
-    useEffect(() => {
-        if (!permissionsLoading && uiPermissions.canView) {
-            setCurrentPage(1);
-            fetchLoans(1);
-        }
-    }, [filters.status, filters.companyId, filters.startDate, filters.endDate, filters.loanTypeId, filters.employeeId, filters.search, permissionsLoading, uiPermissions.canView, fetchLoans]);
-
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setFilters(prev => ({ ...prev, search: searchTerm }));
-        }, 500);
-        return () => clearTimeout(timer);
-    }, [searchTerm]);
-
-    // ==================== LOADING STATES ====================
-    if (permissionsLoading) {
-        return (
-            <>
-                <PageTitle title="Loan Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <div className="d-flex justify-content-center align-items-center">
-                                    <Spinner animation="border" variant="primary" />
-                                    <span className="ms-2">Checking permissions...</span>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    if (loading) {
-        return (
-            <>
-                <PageTitle title="Loan Management" />
-                <Row>
-                    <Col xl={12}>
-                        <Card>
-                            <CardBody className="text-center py-5">
-                                <Spinner animation="border" variant="primary" />
-                                <p className="mt-2">Loading loan data...</p>
-                            </CardBody>
-                        </Card>
-                    </Col>
-                </Row>
-            </>
-        );
-    }
-
-    // ==================== RENDER ====================
     return (
-        <PageAccessGuard featureName="loan-management" requiredAction="view">
-            <>
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <ModuleStateGuard
+                apiError={apiError}
+                setApiError={setApiError}
+                initLoading={permissionsLoading || initLoading}
+                subName="Payroll Services"
+                title="Loan Management"
+            >
                 <PageTitle title="Loan Management" />
 
-                {/* Alert */}
-                {alert.show && (
-                    <Row>
-                        <Col xl={12}>
-                            <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                                {alert.message}
-                            </Alert>
-                        </Col>
-                    </Row>
-                )}
-
-                {/* Main Content */}
+                {/* Filters & Table Container */}
                 <Row>
                     <Col xl={12}>
-                        <Card>
-                            <CardHeader>
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <CardTitle as={'h4'} className="mb-0">
-                                        Employee Loans
-                                    </CardTitle>
-                                    <div className="d-flex gap-2">
-                                        {uiPermissions.canExport && (
-                                            <AppButton
-                                                variant="info"
-                                                onClick={() => setShowPeriodicExportModal(true)}
-                                            >
-                                                <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                                Export Periodic Breakdown
-                                            </AppButton>
-                                        )}
-                                        {uiPermissions.canExport && (
-                                            <AppButton
-                                                variant="outline-primary"
-                                                onClick={() => {
-                                                    setExportFilters(prev => ({
-                                                        ...prev,
-                                                        company_id: filters.companyId || ''
-                                                    }));
-                                                    setShowExportModal(true);
-                                                }}
-                                            >
-                                                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                                                Export Report
-                                            </AppButton>
-                                        )}
-                                        {uiPermissions.canBulkUpload && (
-                                            <AppButton
-                                                variant="outline-success"
-                                                onClick={() => setShowBulkUploadModal(true)}
-                                            >
-                                                <IconifyIcon icon="solar:upload-square-broken" className="me-1" />
-                                                Bulk Upload
-                                            </AppButton>
-                                        )}
-                                        {uiPermissions.canCreate && (
-                                            <AppButton
-                                                variant="primary"
-                                                onClick={() => setShowCreateModal(true)}
-                                            >
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Create Loan
-                                            </AppButton>
-                                        )}
-                                    </div>
+                        <LoanFilters
+                            companyOptions={companies}
+                            company={company}
+                            onCompanyChange={handleCompanyChange}
+                            fields={fields}
+                            onFilterChange={handleFilterChange}
+                            onResetFilters={handleClearFilters}
+                            activeFilterCount={activeFilterCount}
+                            appliedFilters={appliedFilters}
+                            canCreate={can.create}
+                            canAuditViewModel={can.auditViewModel}
+                            onCreateClick={createModal.show}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
+                        />
+
+                        <div className="d-flex justify-content-end mt-2">
+                            <AppButton
+                                variant="link"
+                                className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
+                                onClick={() => setShowStats(!showStats)}
+                                aria-expanded={showStats}
+                            >
+                                <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+                                {showStats ? 'Hide Analytics' : 'Show Analytics'}
+                            </AppButton>
+                        </div>
+
+                        <Collapse in={showStats}>
+                            <div className="mb-3">
+                                <div className="mt-3">
+                                    <LoanStatistics 
+                                        statistics={statistics} 
+                                        loading={statsLoading} 
+                                        onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
+                                        activeStatus={activeFilters.status}
+                                    />
                                 </div>
-
-                                {/* Filters — Row 1 */}
-                                <Row className="g-3 mt-3">
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Company</Form.Label>
-                                            <Form.Select
-                                                name="companyId"
-                                                value={filters.companyId}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Companies</option>
-                                                {companies.map((company) => (
-                                                    <option key={company.id} value={company.id}>
-                                                        {company.name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Employee</Form.Label>
-                                            <SearchableEmployeeDropdown
-                                                employees={employees}
-                                                value={filters.employeeId}
-                                                onChange={(e) => setFilters(prev => ({ ...prev, employeeId: e.target.value }))}
-                                                placeholder="All Employees"
-                                                name="employeeId"
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Loan Type</Form.Label>
-                                            <Form.Select
-                                                name="loanTypeId"
-                                                value={filters.loanTypeId}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Types</option>
-                                                {loanTypes.map((type) => (
-                                                    <option key={type.id} value={type.id}>
-                                                        {type.loan_name}
-                                                    </option>
-                                                ))}
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Status</Form.Label>
-                                            <Form.Select
-                                                name="status"
-                                                value={filters.status}
-                                                onChange={handleFilterChange}
-                                            >
-                                                <option value="">All Status</option>
-                                                <option value="PENDING">Pending</option>
-                                                <option value="APPROVED">Approved</option>
-                                                <option value="REJECTED">Rejected</option>
-                                                <option value="ACTIVE">Active</option>
-                                                <option value="COMPLETED">Completed</option>
-                                            </Form.Select>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-
-                                {/* Filters — Row 2 */}
-                                <Row className="g-3 mt-2">
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>Start Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                name="startDate"
-                                                value={filters.startDate}
-                                                onChange={handleFilterChange}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={3}>
-                                        <Form.Group>
-                                            <Form.Label>End Date</Form.Label>
-                                            <Form.Control
-                                                type="date"
-                                                name="endDate"
-                                                value={filters.endDate}
-                                                onChange={handleFilterChange}
-                                                min={filters.startDate || undefined}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={5}>
-                                        <Form.Group>
-                                            <Form.Label>Search</Form.Label>
-                                            <Form.Control
-                                                type="text"
-                                                placeholder="Search by employee ID, name, loan type..."
-                                                value={searchTerm}
-                                                onChange={(e) => setSearchTerm(e.target.value)}
-                                            />
-                                        </Form.Group>
-                                    </Col>
-                                    <Col md={1}>
-                                        <Form.Group>
-                                            <Form.Label>&nbsp;</Form.Label>
-                                            <div className="d-grid">
-                                                <AppButton
-                                                    variant="outline-secondary"
-                                                    onClick={clearFilters}
-                                                    title="Clear filters"
-                                                    disabled={!filters.status && !filters.employeeId && !filters.startDate && !filters.endDate && !filters.loanTypeId && !searchTerm.trim()}
-                                                >
-                                                    <IconifyIcon icon="solar:refresh-broken" />
-                                                </AppButton>
-                                            </div>
-                                        </Form.Group>
-                                    </Col>
-                                </Row>
-                            </CardHeader>
-
-                            <CardBody>
-                                {!filters.companyId ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:buildings-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">Select a Company</h5>
-                                        <p className="text-muted">Please select a company from the filter above to view loans.</p>
+                                {statistics?.pay_period && (
+                                    <div className="mt-3">
+                                        <PayPeriodStatistics 
+                                            statistics={statistics.pay_period} 
+                                            loading={statsLoading} 
+                                            onView={handleViewRepaymentLoan}
+                                        />
                                     </div>
-
-                                ) : tableLoading ? (
-                                    <div className="text-center py-4">
-                                        <Spinner animation="border" variant="primary" size="sm" />
-                                        <p className="mt-2 text-muted">Loading loans...</p>
-                                    </div>
-                                ) : filteredLoans.length === 0 ? (
-                                    <div className="text-center py-5">
-                                        <IconifyIcon icon="solar:wallet-money-broken" className="fs-48 text-muted mb-3" />
-                                        <h5 className="text-muted">No Loans Found</h5>
-                                        <p className="text-muted">
-                                            {filteredLoans.length === 0
-                                                ? 'No loans have been created yet.'
-                                                : 'No loans match your current filters.'}
-                                        </p>
-                                        {uiPermissions.canCreate && (
-                                            <AppButton variant="primary" onClick={() => setShowCreateModal(true)}>
-                                                <IconifyIcon icon="solar:add-circle-broken" className="me-1" />
-                                                Create Loan
-                                            </AppButton>
-                                        )}
-                                    </div>
-                                ) : (
-                                    <>
-                                        <div className="table-responsive">
-                                            <Table striped hover>
-                                                <thead>
-                                                    <tr>
-                                                        <th>Employee</th>
-                                                        <th>Loan Type</th>
-                                                        <th>Loan Amount</th>
-                                                        <th>Interest Rate</th>
-                                                        <th>Loan Date</th>
-                                                        <th>Installments</th>
-                                                        <th>Repayment Status</th>
-                                                        <th>Status</th>
-                                                        <th>Actions</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    {filteredLoans.map((loan) => (
-                                                        <tr key={loan.id}>
-                                                            <td>
-                                                                <div>
-                                                                    <div className="fw-medium">
-                                                                        {loan.employee_name || 'N/A'}
-                                                                    </div>
-                                                                    <small className="text-muted">ID: {loan.employee}</small>
-                                                                </div>
-                                                            </td>
-                                                            <td>{loan.loan_type_name || 'N/A'}</td>
-                                                            <td className="fw-bold text-primary">{formatCurrency(loan.loan_amount)}</td>
-                                                            <td>{loan.interest_rate}%</td>
-                                                            <td>{formatDate(loan.loan_date)}</td>
-                                                            <td>
-                                                                <div>
-                                                                    <div className="fw-medium">{loan.total_installments}</div>
-                                                                    <small className="text-muted">
-                                                                        {formatCurrency(loan.installment_amount)} per month
-                                                                    </small>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <div>
-                                                                    <div>Paid: {formatCurrency(loan.total_paid)}</div>
-                                                                    <div className="text-warning">Remaining: {formatCurrency(loan.remaining_balance)}</div>
-                                                                    <div className="mt-1">
-                                                                        <ProgressBar
-                                                                            now={loan.loan_amount > 0 ? ((loan.total_paid / loan.loan_amount) * 100) : 0}
-                                                                            style={{ height: '6px' }}
-                                                                        />
-                                                                    </div>
-                                                                </div>
-                                                            </td>
-                                                            <td>
-                                                                <Badge bg={getStatusColor(loan.status)}>
-                                                                    {loan.status}
-                                                                </Badge>
-                                                            </td>
-                                                            <td>
-                                                                <div className="d-flex gap-1">
-                                                                    <AppButton
-                                                                        variant="light"
-                                                                        title="View Details"
-                                                                        size="sm"
-                                                                        onClick={async () => {
-                                                                            await fetchLoanDetail(loan.id);
-                                                                            setShowDetailModal(true);
-                                                                        }}
-                                                                    >
-                                                                        <IconifyIcon icon="solar:eye-broken" />
-                                                                    </AppButton>
-                                                                    {uiPermissions.canView && (
-                                                                        <AppButton
-                                                                            variant="soft-info"
-                                                                            title="Periodic Breakdown"
-                                                                            size="sm"
-                                                                            onClick={() => handleLoanBreakdown(loan)}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:chart-broken" />
-                                                                        </AppButton>
-                                                                    )}
-                                                                    {loan.status === 'PENDING' && uiPermissions.canUpdate && (
-                                                                        <AppButton
-                                                                            variant="soft-primary"
-                                                                            title="Edit"
-                                                                            size="sm"
-                                                                            onClick={() => handleEdit(loan)}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:pen-2-broken" />
-                                                                        </AppButton>
-                                                                    )}
-
-                                                                    {loan.status === 'PENDING' && uiPermissions.canDelete && (
-                                                                        <AppButton
-                                                                            variant="soft-danger"
-                                                                            title="Delete"
-                                                                            size="sm"
-                                                                            onClick={async () => {
-                                                                                await fetchLoanDetail(loan.id);
-                                                                                setShowDeleteModal(true);
-                                                                            }}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:trash-bin-trash-broken" />
-                                                                        </AppButton>
-                                                                    )}
-                                                                    {uiPermissions.canExport && (
-                                                                        <AppButton
-                                                                            variant="soft-primary"
-                                                                            onClick={() => handleDownloadIndividualPDF(loan)}
-                                                                            disabled={downloadingPDF}
-                                                                            size="sm"
-                                                                            title="Download PDF"
-                                                                        >
-                                                                            <IconifyIcon icon="solar:download-minimalistic-broken" />
-                                                                        </AppButton>
-                                                                    )}
-                                                                </div>
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                                </tbody>
-                                            </Table>
-                                        </div>
-
-                                        {/* Pagination */}
-                                        {totalPages > 1 && (
-                                            <div className="d-flex justify-content-between align-items-center mt-3">
-                                                <small className="text-muted">
-                                                    Showing page {currentPage} of {totalPages} ({totalCount} total loans)
-                                                </small>
-                                                <nav>
-                                                    <ul className="pagination mb-0">
-                                                        <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <button
-                                                                className="page-link"
-                                                                onClick={() => fetchLoans(currentPage - 1)}
-                                                                disabled={currentPage === 1}
-                                                            >
-                                                                Previous
-                                                            </button>
-                                                        </li>
-                                                        {[...Array(totalPages)].map((_, index) => (
-                                                            <li key={index} className={`page-item ${currentPage === index + 1 ? 'active' : ''}`}>
-                                                                <button
-                                                                    className="page-link"
-                                                                    onClick={() => fetchLoans(index + 1)}
-                                                                >
-                                                                    {index + 1}
-                                                                </button>
-                                                            </li>
-                                                        ))}
-                                                        <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <button
-                                                                className="page-link"
-                                                                onClick={() => fetchLoans(currentPage + 1)}
-                                                                disabled={currentPage === totalPages}
-                                                            >
-                                                                Next
-                                                            </button>
-                                                        </li>
-                                                    </ul>
-                                                </nav>
-                                            </div>
-                                        )}
-                                    </>
                                 )}
-                            </CardBody>
-                        </Card>
+                            </div>
+                        </Collapse>
+
+                        <SmartTableSection
+                            data={loans}
+                            columns={columns}
+                            actions={actions}
+                            can={can}
+                            pagination={pagination}
+                            tableLoading={tableLoading}
+                            searchText={searchText}
+                            onSearchChange={setSearchText}
+                            searchPlaceholder="Search by employee name, loan type name, loan type code, employee id"
+                            pageSize={pageSize}
+                            onPageSizeChange={handlePageSizeChange}
+                            onPageChange={handlePageChange}
+                            company={company}
+                            onRowClick={recordActions.handleView}
+                            title="Loan Requests"
+                            titleIcon="solar:hand-stars-broken"
+                            className="mt-3"
+                        />
                     </Col>
                 </Row>
 
-                {/* Modals */}
+                {/* Modals orchestration */}
                 <CreateLoanModal
-                    show={showCreateModal}
-                    onHide={() => {
-                        setShowCreateModal(false);
-                        resetForm();
-                    }}
-                    employees={employees}
-                    loanTypes={loanTypes}
-                    formData={formData}
-                    setFormData={setFormData}
+                    show={createModal.open}
+                    onHide={createModal.hide}
+                    onSubmit={handleCreate}
+                    companies={companies}
+                    preselectedCompany={company}
+                    submitting={submitting}
                     formErrors={formErrors}
-                    submitting={submitting}
-                    onSubmit={createLoan}
-                    handleFormChange={handleFormChange}
-                    formatCurrency={formatCurrency}
-                    calculateInstallmentAmount={calculateInstallmentAmount}
-                    today={today}
                 />
 
-                <EditLoanModal
-                    show={showEditModal}
-                    onHide={() => {
-                        setShowEditModal(false);
-                        resetForm();
-                    }}
-                    employees={employees}
-                    loanTypes={loanTypes}
-                    formData={formData}
-                    setFormData={setFormData}
-                    formErrors={formErrors}
-                    submitting={submitting}
-                    onSubmit={updateLoan}
-                    handleFormChange={handleFormChange}
-                    formatCurrency={formatCurrency}
-                    calculateInstallmentAmount={calculateInstallmentAmount}
-                    today={today}
-                />
-
-                <DetailModal
-                    show={showDetailModal}
-                    onHide={() => setShowDetailModal(false)}
-                    selectedLoan={selectedLoan}
-                    companies={companies}
-                    loanTypes={loanTypes}
-                    formatCurrency={formatCurrency}
-                    formatDate={formatDate}
-                    getStatusColor={getStatusColor}
-                />
-
-                <DeleteModal
-                    show={showDeleteModal}
-                    onHide={() => setShowDeleteModal(false)}
-                    selectedLoan={selectedLoan}
-                    submitting={submitting}
-                    onConfirm={deleteLoan}
-                    formatCurrency={formatCurrency}
-                    formatDate={formatDate}
-                    getStatusColor={getStatusColor}
-                />
-
-                <ExportModal
-                    show={showExportModal}
-                    onHide={() => setShowExportModal(false)}
-                    companies={companies}
-                    employees={employees}
-                    loanTypes={loanTypes}
-                    locations={locations}
-                    exportFilters={exportFilters}
-                    setExportFilters={setExportFilters}
-                    exportLoading={exportLoading}
-                    onExportPDF={exportLoansPDF}
-                    onExportExcel={exportLoansExcel}
-                    canExportExcel={uiPermissions.canExportExcel}
-                    getFilteredLocations={getFilteredLocations}
-                    today={today}
-                />
-
-                <PeriodicExportModal
-                    show={showPeriodicExportModal}
-                    onHide={handlePeriodicExportModalClose}
-                    companies={companies}
-                    employees={employees}
-                    locations={locations}
-                    payPeriods={periodicPayPeriods}
-                    periodicExportFilters={periodicExportFilters}
-                    setPeriodicExportFilters={setPeriodicExportFilters}
-                    periodicExportLoading={periodicExportLoading}
-                    periodicExportError={periodicExportError}
-                    setPeriodicExportError={setPeriodicExportError}
-                    onExportPDF={handlePeriodicExportPDF}
-                    onExportExcel={handlePeriodicExportExcel}
-                    canExportExcel={uiPermissions.canExportExcel}
-                    getFilteredLocations={getFilteredLocations}
-                />
-
-                <BulkUploadModal
-                    show={showBulkUploadModal}
-                    onHide={() => {
-                        setShowBulkUploadModal(false);
-                        setUploadResult(null);
-                    }}
-                    onDownloadTemplate={downloadBulkTemplate}
-                    onUploadFile={uploadBulkLoans}
-                    uploadLoading={uploadLoading}
-                    uploadResult={uploadResult}
-                    setUploadResult={setUploadResult}
-                />
-                <LoanBreakdownModal
-                    show={showBreakdownModal}
-                    onHide={() => {
-                        setShowBreakdownModal(false);
-                        setBreakdownData(null);
-                    }}
-                    breakdownData={breakdownData}
-                    loading={breakdownLoading}
-                    formatCurrency={formatCurrency}
-                    formatDate={formatDate}
-                />
-            </>
+                <ModuleActionModals recordActions={recordActions} />
+            </ModuleStateGuard>
         </PageAccessGuard>
     );
 };

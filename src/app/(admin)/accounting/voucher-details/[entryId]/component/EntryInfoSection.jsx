@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Alert, Badge, Form, Row } from 'react-bootstrap'
+import { Badge, Form, Row } from 'react-bootstrap'
 import formatDate from '@/utils/formatDate'
 import DetailsCard, { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi } from '../../../voucher-management/utils/voucherApi'
 import { useCompanyFormData } from '../../../voucher-management/utils/useCompanyFormData'
-import { STATUS_COLORS } from '../../../voucher-management/utils/helper'
 import StatusBadge from '@/components/ui/StatusBadge'
 
 const EDIT_FIELDS = [
@@ -46,7 +45,6 @@ const SourceDocLink = ({ doc }) => {
 
 const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, formId, onSaved, showAlert }) => {
   const [formData, setFormData] = useState({})
-  const [saveError, setSaveError] = useState('')
 
   const {
     periods,
@@ -60,12 +58,10 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
 
   useEffect(() => {
     if (!isEditing) {
-      setSaveError('')
       return
     }
 
     setFormData(Object.fromEntries(EDIT_FIELDS.map((key) => [key, entry[key] ?? ''])))
-    setSaveError('')
     loadCompanyData(entry.company)
     if (entry.coa_entity_type) {
       handleCoaConfigChange(entry.coa_entity_type)
@@ -110,7 +106,6 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
 
   const handleSave = async (event) => {
     event.preventDefault()
-    setSaveError('')
     onSubmittingChange?.(true)
 
     try {
@@ -135,7 +130,7 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
       setIsEditing(false)
       await onSaved()
     } catch (error) {
-      setSaveError(error.message || 'Failed to save entry')
+      showAlert(error.message || 'Failed to save entry', 'danger')
     } finally {
       onSubmittingChange?.(false)
     }
@@ -161,13 +156,6 @@ const EntryInfoSection = ({ entry, isEditing, setIsEditing, onSubmittingChange, 
       isEditing={isEditing}
       editContent={
         <>
-          {saveError && (
-            <Alert variant="danger" className="py-2 mb-3 d-flex align-items-center gap-2">
-              <IconifyIcon icon="solar:danger-circle-broken" className="fs-16 flex-shrink-0" />
-              {saveError}
-            </Alert>
-          )}
-
           <Form id={formId} onSubmit={handleSave}>
             <Row className="g-3">
               <DetailsFormField label="Voucher Type" required>

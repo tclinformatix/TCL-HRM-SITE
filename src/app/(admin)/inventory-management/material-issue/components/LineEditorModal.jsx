@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
@@ -33,7 +33,26 @@ const LineEditorModal = ({
   const [serialNumbersText, setSerialNumbersText] = useState('')
   const [remarks, setRemarks] = useState('')
 
-  // Fetch base options (items and uoms)
+  // Free-form issue = no requisition & no GRN scope. Its item picker searches the whole
+  // in-stock catalogue server-side (scalable); the other two modes offer a bounded list.
+  const isFreeForm = !sourceGrnId && !requisitionId
+  // Cache of the raw rows the async picker streams in, keyed by item id — the dropdown's
+  // onChange only hands back {value,label}, so we recover ATP/uom/serial from here on select.
+  const itemRowsRef = useRef(new Map())
+  const [pickedItem, setPickedItem] = useState(null)
+
+  // Server-side, warehouse-scoped, in-stock item search for the free-form picker.
+  const fetchItems = useCallback(async (search, page) => {
+    const res = await materialIssueApi.lookups.items(
+      { company_id: companyId, warehouse: warehouseId, stock: true },
+      search,
+      page,
+    )
+    ;(res?.results || []).forEach((row) => itemRowsRef.current.set(String(row.id), row))
+    return res
+  }, [companyId, warehouseId])
+
+  // Fetch base options (uoms always; the bounded item lists for GRN/requisition modes).
   useEffect(() => {
     if (!show || !companyId) return
     ;(async () => {
@@ -41,7 +60,7 @@ const LineEditorModal = ({
         const utils = await materialIssueApi.getUtils(companyId, projectCode || '', requisitionId || '')
         setUoms(utils?.uom || utils?.uoms || [])
 
-        let fetchedItems = utils?.items || []
+        let fetchedItems = []
         if (sourceGrnId) {
           // GRN-sourced issue: the item picker must offer ONLY the GRN's own received
           // lines (item + remaining-issuable). Options are keyed by grn_line_id so the same
@@ -60,20 +79,28 @@ const LineEditorModal = ({
               base_uom_symbol: line.base_uom_symbol,
               bin_id: line.bin_id,
               batch_id: line.batch_id,
+              label: `${line.item_name} (${line.item_sku}) - Avail: ${Number(line.remaining_issuable || 0).toFixed(3)}`,
             }))
         } else if (requisitionId && utils?.requisition_lines?.length > 0) {
-          // Map requisition_lines to the shape expected by the dropdown and page
-          fetchedItems = utils.requisition_lines.map((line) => ({
-            id: line.item_id,
-            item_name: line.item_name,
-            item_sku: line.item_sku,
-            available_to_promise: utils.items?.find((it) => it.id === line.item_id)?.available_to_promise
-                                  || line.remaining_quantity_on_requisition_date
-                                  || 0,
-            base_uom_symbol: line.unit_symbol || line.unit_name,
-            is_serial_tracked: line.is_serial_tracked || false,
-            serial_required: line.serial_required || false
-          }))
+          // From-requisition: only BUDGETED lines come back from the backend. Options are keyed
+          // by requisition_line_id so the same item on two lines stays distinct and the added
+          // line can be stamped/validated against its budget line server-side.
+          fetchedItems = utils.requisition_lines.map((line) => {
+            const cat = line.item_category || ''
+            const sub = line.item_sub_category || ''
+            const hierarchy = [cat, sub, line.item_name].filter(Boolean).join(' -> ')
+            return {
+              id: line.id,                        // option value = requisition line
+              requisition_line_id: line.id,
+              item_id: line.item_id,
+              item_name: line.item_name,
+              item_sku: line.item_sku,
+              available_to_promise: line.pending_issue_quantity ?? 0,
+              base_uom_symbol: line.unit_symbol || line.unit_name,
+              is_serial_tracked: line.is_serial_tracked || false,
+              label: `${hierarchy} (${line.item_sku})`,
+            }
+          })
         }
         setItems(fetchedItems)
       } catch (err) {
@@ -142,13 +169,17 @@ const LineEditorModal = ({
         setSerialNumbersText('')
         setRemarks('')
       }
+      setPickedItem(null)
+      itemRowsRef.current = new Map()
     }
   }, [show, lineItem])
 
-  // Find selected item metadata
+  // Find selected item metadata. Free-form reads the cached async row (the dropdown only
+  // returns {value,label}); GRN/requisition read their bounded local list.
   const selectedItemData = useMemo(() => {
+    if (isFreeForm) return pickedItem
     return items.find((item) => String(item.id) === String(itemId))
-  }, [items, itemId])
+  }, [isFreeForm, pickedItem, items, itemId])
 
   // Determine ATP presence
   const hasAtpData = useMemo(() => {
@@ -162,14 +193,10 @@ const LineEditorModal = ({
     return Number(selectedItemData.available_to_promise || 0)
   }, [selectedItemData, hasAtpData])
 
-  // Map options
-  const itemOptions = useOpt(items, 'id', (item) => {
-    if (item.available_to_promise !== undefined) {
-      const atp = item.available_to_promise || 0
-      return `${item.item_name} (${item.item_sku}) - Avail: ${atp}`
-    }
-    return `${item.item_name} (${item.item_sku})`
-  })
+  // Map options (GRN/requisition modes — free-form uses the async fetchOptions picker below).
+  const itemOptions = useOpt(items, 'id', (item) =>
+    item.label || `${item.item_name} (${item.item_sku})`,
+  )
   const binOptions = useOpt(bins, 'id', (b) => b.code ? `${b.code} - ${b.name}` : b.name)
   const batchOptions = useOpt(batches, 'id', 'batch_number')
   const uomOptions = useOpt(uoms, 'id', 'symbol')
@@ -209,10 +236,14 @@ const LineEditorModal = ({
       return
     }
 
+    // GRN- and requisition-sourced pickers key their option value by the source line
+    // (grn_line_id / requisition_line_id), so the real item id comes from the selected row.
+    const realItemId = (sourceGrnId || requisitionId)
+      ? (selectedItemData?.item_id || itemId)
+      : itemId
+
     const payload = {
-      // GRN-sourced: the dropdown value is the grn_line_id, so send the real item_id from
-      // the selected row plus grn_line_id for the backend provenance/quantity guard.
-      item_id: sourceGrnId ? (selectedItemData?.item_id || itemId) : itemId,
+      item_id: realItemId,
       quantity: qty,
       entered_quantity: qty,
       entered_uom_id: enteredUomId ? (isNaN(Number(enteredUomId)) ? enteredUomId : Number(enteredUomId)) : undefined,
@@ -222,6 +253,8 @@ const LineEditorModal = ({
       remarks: remarks.trim() || undefined,
     }
     if (sourceGrnId) payload.grn_line_id = itemId
+    // Stamp the budget line so the backend validates & links it (from-requisition = budgeted only).
+    if (requisitionId) payload.requisition_line_id = selectedItemData?.requisition_line_id || itemId
 
     onSubmit(payload)
   }
@@ -237,16 +270,41 @@ const LineEditorModal = ({
         <Modal.Body className="py-3">
           <Row className="gy-3">
             <Col xs={12}>
-              <UniversalSearchableDropdown
-                label="Item"
-                required
-                options={itemOptions}
-                value={itemId}
-                onChange={(e) => setItemId(e.target.value)}
-                placeholder="Select Item"
-                showIcon={false}
-                disabled={!!lineItem} // Lock item on edit
-              />
+              {isFreeForm ? (
+                <UniversalSearchableDropdown
+                  label="Item"
+                  required
+                  valueKey="id"
+                  labelKey="label"
+                  fetchOptions={fetchItems}
+                  value={itemId}
+                  initialLabel={pickedItem?.label}
+                  onChange={(e) => {
+                    const val = e.target.value
+                    setItemId(val)
+                    setPickedItem(val ? itemRowsRef.current.get(String(val)) || null : null)
+                  }}
+                  placeholder="Search item by category, sub-category, name or SKU"
+                  showIcon={false}
+                  disabled={!!lineItem || !warehouseId}
+                />
+              ) : (
+                <UniversalSearchableDropdown
+                  label="Item"
+                  required
+                  options={itemOptions}
+                  value={itemId}
+                  onChange={(e) => setItemId(e.target.value)}
+                  placeholder="Select Item"
+                  showIcon={false}
+                  disabled={!!lineItem} // Lock item on edit
+                />
+              )}
+              {isFreeForm && !warehouseId && (
+                <Form.Text className="text-muted fs-11">
+                  Select a warehouse on the issue first to search in-stock items.
+                </Form.Text>
+              )}
             </Col>
 
             {selectedItemData && hasAtpData && (

@@ -162,12 +162,12 @@ export const MENU_ITEMS = [
         url: '/employees/employee-loan-request',
         parentKey: 'employees',
       },
-      {
-        key: 'employee-salary-advance-request',
-        label: 'Employee Advance Requests',
-        url: '/employees/employee-salary-advance-request',
-        parentKey: 'employees',
-      },
+      // {
+      //   key: 'employee-salary-advance-request',
+      //   label: 'Employee Advance Requests',
+      //   url: '/employees/employee-salary-advance-request',
+      //   parentKey: 'employees',
+      // },
       {
         key: 'employee-salary-management',
         label: 'Employee Salary Management',
@@ -210,6 +210,12 @@ export const MENU_ITEMS = [
         url: '/employees/employee-working-location-transfer-signatory',
         parentKey: 'employees',
       },
+      {
+        key: 'employee-salary-advance',
+        label: "Employee Salary Advance",
+        url: "/employees/employee-salary-advance-request",
+        parentKey: "employees",
+      }
     ],
   },
   {
@@ -394,12 +400,12 @@ export const MENU_ITEMS = [
         url: '/payroll/pay-period',
         parentKey: 'payroll',
       },
-      {
-        key: 'payroll-signatory',
-        label: 'Payroll Signatory',
-        url: '/payroll/payroll-signatory',
-        parentKey: 'payroll',
-      },
+      // {
+      //   key: 'payroll-signatory',
+      //   label: 'Payroll Signatory',
+      //   url: '/payroll/payroll-signatory',
+      //   parentKey: 'payroll',
+      // },
       {
         key: 'payroll-run-management',
         label: 'Payroll Run',
@@ -407,11 +413,17 @@ export const MENU_ITEMS = [
         parentKey: 'payroll',
       },
       {
-        key: 'payroll-approval',
-        label: 'Payroll Approval',
-        url: '/payroll/payroll-approval',
+        key: 'payroll-run-management',
+        label: 'Payroll Run Updated',
+        url: '/payroll/payroll-run-management-updated',
         parentKey: 'payroll',
       },
+      // {
+      //   key: 'payroll-approval',
+      //   label: 'Payroll Approval',
+      //   url: '/payroll/payroll-approval',
+      //   parentKey: 'payroll',
+      // },
       {
         key: 'payroll-record-management',
         label: 'Payroll Record',
@@ -531,37 +543,37 @@ export const MENU_ITEMS = [
       },
     ],
   },
-  {
-    key: 'salary-advance',
-    label: 'Salary Advance',
-    icon: 'ri:hand-coin-line',
-    children: [
-      {
-        key: 'salary-advance-settings',
-        label: 'Settings',
-        url: '/salary-advance/salary-advance-settings',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-signatory',
-        label: 'Signatory Layers',
-        url: '/salary-advance/salary-advance-signatory',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-approval',
-        label: 'Approval',
-        url: '/salary-advance/salary-advance-approval',
-        parentKey: 'salary-advance',
-      },
-      {
-        key: 'salary-advance-management',
-        label: 'Advance Management',
-        url: '/salary-advance/salary-advance-management',
-        parentKey: 'salary-advance',
-      },
-    ],
-  },
+  // {
+  //   key: 'salary-advance',
+  //   label: 'Salary Advance',
+  //   icon: 'ri:hand-coin-line',
+  //   children: [
+  //     // {
+  //     //   key: 'salary-advance-settings',
+  //     //   label: 'Settings',
+  //     //   url: '/salary-advance/salary-advance-settings',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     // {
+  //     //   key: 'salary-advance-signatory',
+  //     //   label: 'Signatory Layers',
+  //     //   url: '/salary-advance/salary-advance-signatory',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     // {
+  //     //   key: 'salary-advance-approval',
+  //     //   label: 'Approval',
+  //     //   url: '/salary-advance/salary-advance-approval',
+  //     //   parentKey: 'salary-advance',
+  //     // },
+  //     {
+  //       key: 'salary-advance-management',
+  //       label: 'Advance Management',
+  //       url: '/salary-advance/salary-advance-management',
+  //       parentKey: 'salary-advance',
+  //     },
+  //   ],
+  // },
   {
     key: 'investment',
     label: 'Investment',
@@ -586,12 +598,7 @@ export const MENU_ITEMS = [
     label: 'Loan',
     icon: 'ri:shake-hands-line',
     children: [
-      {
-        key: 'loan-settings',
-        label: 'Settings',
-        url: '/loan/loan-settings',
-        parentKey: 'loan',
-      },
+
       {
         key: 'loan-analytics',
         label: 'Loan Analytics',
@@ -602,18 +609,6 @@ export const MENU_ITEMS = [
         key: 'loan-calculator',
         label: 'Loan Calculator',
         url: '/loan/loan-calculator',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-signatory',
-        label: 'Loan Signatory',
-        url: '/loan/loan-signatory',
-        parentKey: 'loan',
-      },
-      {
-        key: 'loan-approval',
-        label: 'Approval',
-        url: '/loan/loan-approval',
         parentKey: 'loan',
       },
       {
@@ -1308,15 +1303,15 @@ export const MENU_ITEMS = [
     icon: 'solar:shop-2-broken',
     children: [
       {
-        key: 'vendors',
-        label: 'Vendors',
-        url: '/vendor-management/vendors',
-        parentKey: 'vendor-management',
-      },
-      {
         key: 'vendor-types',
         label: 'Vendor Types',
         url: '/vendor-management/vendor-types',
+        parentKey: 'vendor-management',
+      },
+      {
+        key: 'vendors',
+        label: 'Vendors',
+        url: '/vendor-management/vendors',
         parentKey: 'vendor-management',
       },
     ],
@@ -1377,12 +1372,6 @@ export const MENU_ITEMS = [
         parentKey: 'inventory-management',
       },
       {
-        key: 'bin-location',
-        label: 'Bin Location',
-        url: '/inventory-management/bin-location',
-        parentKey: 'inventory-management',
-      },
-      {
         key: 'manage-meterials-received',
         label: 'Manage Materials Received',
         url: '/inventory-management/manage-meterials-received',
@@ -1402,6 +1391,24 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'opening-stock',
+        label: 'Opening Stock',
+        url: '/inventory-management/opening-stock',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'stock-management',
+        label: 'Stock Management',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'stock-adjustment',
+        label: 'Stock Adjustment',
+        url: '/inventory-management/stock-adjustment',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'material-issue',
         label: 'Material Issue',
         url: '/inventory-management/material-issue',
@@ -1413,31 +1420,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-transfer',
         parentKey: 'inventory-management',
       },
-
-      {
-        key: 'stock-adjustment',
-        label: 'Stock Adjustment',
-        url: '/inventory-management/stock-adjustment',
-        parentKey: 'inventory-management',
-      },
       {
         key: 'physical-count',
         label: 'Physical Count',
         url: '/inventory-management/physical-count',
         parentKey: 'inventory-management',
         hideInMenu: true,
-      },
-      {
-        key: 'opening-stock',
-        label: 'Opening Stock',
-        url: '/inventory-management/opening-stock',
-        parentKey: 'inventory-management',
-      },
-      {
-        key: 'stock-management',
-        label: 'Stock Management',
-        url: '/inventory-management/stock-management',
-        parentKey: 'inventory-management',
       },
       {
         key: 'warehouse-stock-balance',
@@ -1459,6 +1447,12 @@ export const MENU_ITEMS = [
         url: '/inventory-management/stock-management',
         parentKey: 'inventory-management',
         hideInMenu: true,
+      },
+      {
+        key: 'inventory-reports',
+        label: 'Inventory Reports',
+        url: '/inventory-management/inventory-reports',
+        parentKey: 'inventory-management',
       },
 
     ],

@@ -23,6 +23,8 @@ const CreateCategoryModal = ({
     inventory_account: '',
     cogs_account: '',
     adjustment_account: '',
+    wip_account: '',
+    direct_cost_account: '',
     is_active: true,
     category_priority: 10,
   })
@@ -36,6 +38,8 @@ const CreateCategoryModal = ({
         inventory_account: '',
         cogs_account: '',
         adjustment_account: '',
+        wip_account: '',
+        direct_cost_account: '',
         is_active: initialFilters?.is_active === 'false' ? false : true,
         category_priority: 10,
       })
@@ -57,6 +61,8 @@ const CreateCategoryModal = ({
       inventory_account: formData.inventory_account ? formData.inventory_account : null,
       cogs_account: formData.cogs_account ? formData.cogs_account : null,
       adjustment_account: formData.adjustment_account ? formData.adjustment_account : null,
+      wip_account: formData.wip_account ? formData.wip_account : null,
+      direct_cost_account: formData.direct_cost_account ? formData.direct_cost_account : null,
       is_active: formData.is_active,
       category_priority: Number(formData.category_priority) || 0,
     })
@@ -137,6 +143,28 @@ const CreateCategoryModal = ({
                 value={formData.adjustment_account}
                 onChange={(e) => handleChange('adjustment_account', e.target.value)}
                 placeholder="Select adjustment account..."
+                showIcon={false}
+              />
+            </Col>
+
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="WIP Account"
+                options={accountOptions}
+                value={formData.wip_account}
+                onChange={(e) => handleChange('wip_account', e.target.value)}
+                placeholder="Select WIP account..."
+                showIcon={false}
+              />
+            </Col>
+
+            <Col md={4}>
+              <UniversalSearchableDropdown
+                label="Direct Cost Account"
+                options={accountOptions}
+                value={formData.direct_cost_account}
+                onChange={(e) => handleChange('direct_cost_account', e.target.value)}
+                placeholder="Select direct cost account..."
                 showIcon={false}
               />
             </Col>

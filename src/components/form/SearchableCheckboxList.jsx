@@ -39,9 +39,7 @@ const SearchableCheckboxList = ({
 
   useEffect(() => {
     return () => {
-      if (searchTimerRef.current) {
-        clearTimeout(searchTimerRef.current)
-      }
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     }
   }, [])
 
@@ -112,9 +110,8 @@ const SearchableCheckboxList = ({
       <div
         key={item.id}
         onClick={() => !disabled && onToggle(item.id)}
-        className={`d-flex align-items-center justify-content-between p-2 rounded list-item-interactive ${
-          isSelected ? 'item-selected' : ''
-        }`}
+        className={`d-flex align-items-center justify-content-between p-2 rounded list-item-interactive ${isSelected ? 'item-selected' : ''
+          }`}
         style={{
           cursor: disabled ? 'not-allowed' : 'pointer',
           transition: 'all 0.15s ease-in-out',
@@ -189,9 +186,7 @@ const SearchableCheckboxList = ({
             const val = e.target.value
             setSearch(val)
             if (onSearchChange) {
-              if (searchTimerRef.current) {
-                clearTimeout(searchTimerRef.current)
-              }
+              if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
               searchTimerRef.current = setTimeout(() => {
                 onSearchChange(val)
               }, 300)
@@ -205,9 +200,7 @@ const SearchableCheckboxList = ({
             className="search-box-clear"
             onClick={() => {
               setSearch('')
-              if (searchTimerRef.current) {
-                clearTimeout(searchTimerRef.current)
-              }
+              if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
               if (onSearchChange) {
                 onSearchChange('')
               }

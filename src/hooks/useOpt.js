@@ -49,10 +49,14 @@ const useOpt = (source, valueKey, labelKey) =>
               : (item) => item?.[labelKey]
 
     return sourceList
-      .map((item) => ({
-        value: String(getVal(item) ?? ''),
-        label: String(getLabel(item) ?? ''),
-      }))
+      .map((item) => {
+        const base = typeof item === 'object' && item !== null ? item : {};
+        return {
+          ...base,
+          value: String(getVal(item) ?? ''),
+          label: String(getLabel(item) ?? ''),
+        };
+      })
       .filter((opt, index, self) => opt.value !== '' && self.findIndex((o) => o.value === opt.value) === index)
   }, [source, valueKey, labelKey]) // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -38,8 +38,8 @@ const CreateWorkTypeModal = ({
             apiKey: 'project',
             queryParamKey: 'project_code',
             responseKey: 'projects',
-            searchParam: 'projects_search',
-            pageParam: 'projects_page',
+            searchParam: 'project_search',
+            pageParam: 'project_page',
             label: 'Project',
             valueKey: 'project_code',
             labelKey: (p) => {

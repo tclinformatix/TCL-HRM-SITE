@@ -54,13 +54,13 @@ const AppModal = ({
   return (
     <Modal
       show={show}
-      onHide={onHide}
+      onHide={submitting ? undefined : onHide}
       size={size}
       centered={centered}
-      backdrop={backdrop}
+      backdrop={submitting ? 'static' : backdrop}
       className={className}
     >
-      <Modal.Header closeButton>
+      <Modal.Header closeButton={!submitting}>
         <Modal.Title className="fs-16 fw-semibold text-primary">
           {title}
         </Modal.Title>

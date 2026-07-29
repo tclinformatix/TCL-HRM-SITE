@@ -118,7 +118,7 @@ export default function DetailsActionsRenderer({
 
   // Permission Checkers
   const resolvedCanSubmit = (can?.submit || false) && resolvedEnableWorkflow
-  const resolvedCanResubmit = (can?.resubmit || can?.submit || false) && resolvedEnableWorkflow
+  const resolvedCanResubmit = (can?.resubmit || false) && resolvedEnableWorkflow
   // Reopen is opt-in: only shown when the backend explicitly returns record.can_reopen
   // (see resolvedCanReopenDetail below) AND the api exposes a reopen method.
   const resolvedCanReopen = (can?.update || can?.submit || false) && resolvedEnableWorkflow
@@ -139,15 +139,19 @@ export default function DetailsActionsRenderer({
       ? canDelete
       : (can?.delete || false) && isDraftOrNoStatus
   )
-  const resolvedCanHistory = showHistory && (historyFetchData || (canHistory !== undefined ? canHistory : (can?.auditView || false)))
+  const resolvedCanHistory = showHistory && !!apiHistory && (
+    canHistory !== undefined
+      ? canHistory
+      : (can?.auditView || false)
+  )
   const resolvedCanRevise = (can?.submit || false) && !!record?.can_resubmit_after_approved
 
   // Detail/Record State Checks
   const resolvedCanSubmitDetail = record ? (record.can_submit ?? (resolvedStatus ? resolvedStatus === 'DRAFT' : true)) : false
-  const resolvedCanResubmitDetail = record ? (record.can_resubmit ?? (resolvedStatus ? resolvedStatus === 'REJECTED' : false)) : false
+  const resolvedCanResubmitDetail = record ? !!record.can_resubmit : false
   // Require explicit backend opt-in — no status fallback, so other modules are unaffected.
   const resolvedCanReopenDetail = record?.can_reopen ?? false
-  const resolvedCanReverseDetail = record ? (record.can_reverse ?? (record.is_reversed === false && resolvedStatus === 'APPROVED')) : false
+  const resolvedCanReverseDetail = record ? !!record.can_reverse : false
 
   // Fallbacks Dynamic Generation
   const recordName = record?.name || record?.title || record?.po_no || record?.transfer_no || record?.adjustment_no || record?.count_no || record?.received_no || record?.grn_no || record?.inspection_no || record?.issue_no || record?.note_no || record?.debit_note_no || record?.opening_stock_no || record?.reference_no || record?.requisition_no || record?.no || record?.code || ''
@@ -642,10 +646,15 @@ export default function DetailsActionsRenderer({
     }
   }
 
+  const actionsList = Array.isArray(actions) ? actions : []
+  const filteredActions = actionsList.filter((act) => act !== 'history')
+  const hasHistory = actionsList.includes('history') || resolvedCanHistory
+
   return (
     <>
       <div className={`d-flex flex-nowrap align-items-center gap-2 ${className}`}>
-        {actions.map((act) => renderActionButton(act))}
+        {filteredActions.map((act) => renderActionButton(act))}
+        {hasHistory && renderActionButton('history')}
       </div>
 
       {/* Submit Confirmation Modal */}

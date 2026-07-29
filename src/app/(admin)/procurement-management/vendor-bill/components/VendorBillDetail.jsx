@@ -1,38 +1,140 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import Button from '@/components/ui/AppButton';
-import { Row, Col, Card, CardBody, CardHeader, Badge, Table } from 'react-bootstrap'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import SignatoryCard from '@/components/signatory/SignatoryCard'
+import { Badge, Col, Row } from 'react-bootstrap'
+import AppButton from '@/components/ui/AppButton'
 import LoadingComponent from '@/components/ui/LoadingComponent'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
+import SmartTableSection from '@/components/table/SmartTableSection'
+import SignatoryCard from '@/components/signatory/SignatoryCard'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
-import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
-import { useModal } from '@/hooks/useModalView'
 import useActionConfirm from '@/hooks/useActionConfirm'
 import VendorBillActionModal from '../modals/VendorBillActionModal'
 import { vendorBillApi } from '../utils/vendorBillApi'
-import { fmt, STATUS_COLORS, MATCH_COLORS, allowedActions } from '../utils/helper'
+import { fmt, MATCH_COLORS, allowedActions } from '../utils/helper'
 
-// Copy for the confirm dialog of no-input sensitive actions.
 const CONFIRM_COPY = {
   submitApproval: {
- variant: 'primary',
-message: 'Submit this bill for approval? This starts the signatory approval chain and locks the bill from edits.' 
-},
+    variant: 'primary',
+    message: 'Submit this bill for approval? This starts the signatory approval chain and locks the bill from edits.',
+  },
 }
 
-const Field = ({ label, children }) => (
-  <Col md={3} className="mb-3">
-    <div className="text-muted small">{label}</div>
-    <div className="fw-semibold">{children ?? '—'}</div>
-  </Col>
-)
+const lineItemColumns = [
+  {
+    key: 'line_no',
+    label: '#',
+    width: 60,
+    render: (value) => <span className="font-monospace text-muted">{value ?? '—'}</span>,
+  },
+  {
+    key: 'item_name',
+    label: 'Item',
+    width: 220,
+    whiteSpace: 'normal',
+    render: (value, row) => <span className="text-dark fw-medium">{value || row.item || '—'}</span>,
+  },
+  {
+    key: 'grn_no',
+    label: 'GRN',
+    width: 140,
+    render: (value) => <span className="font-monospace text-muted">{value || '—'}</span>,
+  },
+  {
+    key: 'charge_type',
+    label: 'Charge',
+    width: 130,
+    render: (value, row) => row.charge_type_display || value || '—',
+  },
+  {
+    key: 'billed_quantity',
+    label: 'Billed Qty',
+    align: 'end',
+    width: 110,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'invoice_unit_price',
+    label: 'Inv. Price',
+    align: 'end',
+    width: 120,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'vat_amount',
+    label: 'VAT',
+    align: 'end',
+    width: 110,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'ait_amount',
+    label: 'AIT',
+    align: 'end',
+    width: 110,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'line_total',
+    label: 'Line Total',
+    align: 'end',
+    width: 130,
+    render: (value) => <span className="font-monospace fw-semibold">{fmt(value)}</span>,
+  },
+  {
+    key: 'line_match_status',
+    label: 'Match',
+    align: 'center',
+    width: 120,
+    render: (value, row) => (
+      <Badge bg={MATCH_COLORS[value] || 'secondary'}>
+        {row.match_status_display || value || '—'}
+      </Badge>
+    ),
+  },
+]
+
+const taxColumns = [
+  {
+    key: 'tax_type',
+    label: 'Tax',
+    width: 180,
+    render: (value, row) => `${value || '—'}${row.is_withholding ? ' (withheld)' : ''}`,
+  },
+  {
+    key: 'tax_code',
+    label: 'Code',
+    width: 140,
+    render: (value) => <span className="font-monospace">{value || '—'}</span>,
+  },
+  {
+    key: 'rate',
+    label: 'Rate %',
+    align: 'end',
+    width: 110,
+    render: (value) => <span className="font-monospace">{value ?? '—'}</span>,
+  },
+  {
+    key: 'base',
+    label: 'Base',
+    align: 'end',
+    width: 140,
+    render: (value) => <span className="font-monospace">{fmt(value)}</span>,
+  },
+  {
+    key: 'amount',
+    label: 'Amount',
+    align: 'end',
+    width: 140,
+    render: (value) => <span className="font-monospace fw-semibold">{fmt(value)}</span>,
+  },
+]
 
 /**
- * Vendor Bill detail — header, three-way-match panel, line items, tax/amount summary,
- * the posted journal reference, and lifecycle actions.
+ * Vendor Bill details — overview, three-way match, line items, amounts,
+ * tax breakdown, posted journal reference, lifecycle actions, and approvals.
  */
 const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
   const [bill, setBill] = useState(null)
@@ -40,7 +142,6 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
   const [busy, setBusy] = useState(false)
   const [action, setAction] = useState(null)
   const [match, setMatch] = useState(null)
-  const historyModal = useModal()
   const { triggerConfirm, confirmModalProps } = useActionConfirm()
 
   const fetchBill = useCallback(async () => {
@@ -48,22 +149,24 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
       setLoading(true)
       const res = await vendorBillApi.bills.detail(billId)
       setBill(res?.data ?? res)
-    } catch (e) {
-      showAlert(`Failed to load bill: ${e.message}`, 'danger')
+    } catch (error) {
+      showAlert(`Failed to load bill: ${error.message}`, 'danger')
     } finally {
       setLoading(false)
     }
-  }, [billId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [billId, showAlert])
 
-  useEffect(() => { fetchBill() }, [fetchBill])
+  useEffect(() => {
+    fetchBill()
+  }, [fetchBill])
 
   const loadMatch = async () => {
     try {
       setBusy(true)
       const res = await vendorBillApi.bills.match(billId)
       setMatch(res?.data ?? res)
-    } catch (e) {
-      showAlert(e.message, 'danger')
+    } catch (error) {
+      showAlert(error.message, 'danger')
     } finally {
       setBusy(false)
     }
@@ -75,240 +178,268 @@ const VendorBillDetail = ({ billId, uiPermissions, showAlert, onBack }) => {
       await vendorBillApi.bills[key](bill.id, {})
       showAlert('Done', 'success')
       await fetchBill()
-    } catch (e) {
-      showAlert(e.message, 'danger')
+    } catch (error) {
+      showAlert(error.message, 'danger')
     } finally {
       setBusy(false)
     }
   }
 
-  const handleAction = (act) => {
-    if (act.needs) {
-      // reject / reverse need extra input → dedicated modal
+  const handleAction = (lifecycleAction) => {
+    if (lifecycleAction.needs) {
       setAction({
- bill,
-...act 
-})
-    } else {
-      // submit-for-approval → confirm before it fires (previously ran immediately)
-      const copy = CONFIRM_COPY[act.key] || {}
-      triggerConfirm({
-        actionName: act.label,
-        variant: copy.variant || 'primary',
-        message: copy.message || `Are you sure you want to ${act.label.toLowerCase()} this bill?`,
-        onConfirm: () => runSimpleAction(act.key),
+        bill,
+        ...lifecycleAction,
       })
+      return
     }
+
+    const copy = CONFIRM_COPY[lifecycleAction.key] || {}
+    triggerConfirm({
+      actionName: lifecycleAction.label,
+      variant: copy.variant || 'primary',
+      message: copy.message || `Are you sure you want to ${lifecycleAction.label.toLowerCase()} this bill?`,
+      onConfirm: () => runSimpleAction(lifecycleAction.key),
+    })
   }
 
-  if (loading) return <LoadingComponent subName="Procurement" title="Vendor Bill" message="Loading bill…" />
-  if (!bill) return <div className="p-4 text-muted">Vendor Bill not found.</div>
+  if (loading) {
+    return <LoadingComponent subName="Procurement" title="Vendor Bill" message="Loading bill..." />
+  }
 
-  const acts = uiPermissions.canUpdate ? allowedActions(bill) : []
-  const lines = bill.line_items || []
+  if (!bill) {
+    return <div className="p-4 text-muted">Vendor Bill not found.</div>
+  }
+
+  const lifecycleActions = uiPermissions.canUpdate ? allowedActions(bill) : []
+  const lineItems = bill.line_items || []
   const taxSummary = bill.tax_summary
+  const taxLines = taxSummary?.lines || []
   const matchSummary = match?.summary || {}
+  const company = bill.company || 'vendor-bill'
+  const headerRecord = {
+    id: bill.id,
+    bill_no: bill.bill_no,
+    status: bill.status,
+    status_display: bill.status_display,
+  }
+  const headerCan = {
+    auditView: uiPermissions.canAuditView,
+  }
 
   return (
-    <div className="p-3">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div className="d-flex align-items-center gap-2 flex-wrap">
-          <Button variant="soft-secondary" size="sm" onClick={onBack}>
-            <IconifyIcon icon="solar:arrow-left-broken" className="" /> Back
-          </Button>
-          <h5 className="mb-0">{bill.bill_no}</h5>
-          <Badge bg={STATUS_COLORS[bill.status] || 'secondary'}>{bill.status_display || bill.status}</Badge>
-          <Badge bg={MATCH_COLORS[bill.match_status] || 'secondary'}>{bill.match_status_display || bill.match_status}</Badge>
-        </div>
-        <div className="d-flex gap-1 flex-wrap">
-          {uiPermissions.canAuditView && (
-            <Button variant="soft-secondary" size="sm" onClick={historyModal.show}>
-              <IconifyIcon icon="solar:history-broken" className="" /> History
-            </Button>
-          )}
-          <Button variant="soft-info" size="sm" disabled={busy} onClick={loadMatch}>
-            <IconifyIcon icon="solar:checklist-minimalistic-broken" className="" /> Run Match
-          </Button>
-          {acts.map((a) => (
-            <Button key={a.key} variant={a.variant} size="sm" disabled={busy} onClick={() => handleAction(a)}>
-              <IconifyIcon icon={a.icon} className="" />{a.label}
-            </Button>
-          ))}
-        </div>
-      </div>
+    <>
+      <DetailsPageHeader
+        record={headerRecord}
+        can={headerCan}
+        api={vendorBillApi.bills}
+        modelName="Vendor Bill"
+        title={
+          <div className="d-flex align-items-center gap-2">
+            <span className="font-monospace">{bill.bill_no || 'Vendor Bill'}</span>
+            <Badge bg={MATCH_COLORS[bill.match_status] || 'secondary'}>
+              {bill.match_status_display || bill.match_status || '—'}
+            </Badge>
+          </div>
+        }
+        subTitle={bill.supplier_name ? `Supplier: ${bill.supplier_name}` : ''}
+        onBack={onBack}
+        actions={['history']}
+        canHistory={uiPermissions.canAuditView}
+        showDelete={false}
+        historyFetchData={() => vendorBillApi.bills.getHistory(bill.id)}
+        historyModelName={`Vendor Bill: ${bill.bill_no}`}
+        extraActions={
+          <>
+            <AppButton
+              variant="soft-info"
+              size="sm"
+              disabled={busy}
+              loading={busy}
+              onClick={loadMatch}
+              icon="solar:checklist-minimalistic-broken"
+            >
+              <span>Run Match</span>
+            </AppButton>
 
-      {/* Dynamic signatory approval chain — how a Vendor Bill moves PENDING_APPROVAL → POSTED */}
-      <div className="mb-3">
-        <SignatoryCard
-          signatory_details={bill.signatory_details ?? {}}
-          signatory_history={bill.signatory_history ?? {}}
-          objectId={bill.id}
-          modelName="vendorbill"
-          status={bill.status}
-          uiPermissions={uiPermissions}
-          onActionSuccess={fetchBill}
-        />
-      </div>
+            {lifecycleActions.map((lifecycleAction) => (
+              <AppButton
+                key={lifecycleAction.key}
+                variant={lifecycleAction.variant}
+                size="sm"
+                disabled={busy}
+                onClick={() => handleAction(lifecycleAction)}
+                icon={lifecycleAction.icon}
+              >
+                <span>{lifecycleAction.label}</span>
+              </AppButton>
+            ))}
+          </>
+        }
+      />
 
-      <Card className="mb-3">
-        <CardHeader className="py-2 border-bottom"><span className="fw-medium">Bill details</span></CardHeader>
-        <CardBody>
-          <Row>
-            <Field label="Type">{bill.bill_type_display || bill.bill_type}</Field>
-            <Field label="Supplier">{bill.supplier_name}</Field>
-            <Field label="Purchase Order">{bill.po_no}</Field>
-            <Field label="Supplier Invoice No">{bill.supplier_invoice_no}</Field>
-            <Field label="Invoice Date">{bill.supplier_invoice_date}</Field>
-            <Field label="Payment Status">{bill.payment_status_display || bill.payment_status}</Field>
-            <Field label="Posted Journal">
+      <Row className="gy-3">
+        <Col xs={12}>
+          <DetailsCard title="Bill Details">
+            <DetailsField label="Type" value={bill.bill_type_display || bill.bill_type} />
+            <DetailsField label="Supplier" value={bill.supplier_name} />
+            <DetailsField label="Purchase Order">
+              {bill.purchase_order ? (
+                <Link
+                  href={`/procurement-management/purchase-order/${bill.purchase_order}${bill.company ? `?company_id=${bill.company}` : ''}`}
+                  className="text-primary fw-semibold font-monospace fs-13 text-decoration-none"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {bill.po_no || 'View purchase order'}
+                </Link>
+              ) : (
+                <span className="text-dark fs-13 fw-semibold font-monospace">{bill.po_no || '—'}</span>
+              )}
+            </DetailsField>
+            <DetailsField label="Supplier Invoice No" value={bill.supplier_invoice_no} fontMonospace />
+            <DetailsField label="Invoice Date" value={bill.supplier_invoice_date} fontMonospace />
+            <DetailsField label="Payment Status" value={bill.payment_status_display || bill.payment_status} />
+            <DetailsField label="Posted Journal">
               {bill.journal_entry ? (
                 <Link
                   href={`/accounting/voucher-details/${bill.journal_entry}/?comp=${bill.company || ''}`}
-                  className="text-primary fw-semibold font-monospace fs-13"
+                  className="text-primary fw-semibold font-monospace fs-13 text-decoration-none"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   {bill.journal_doc_no || 'View voucher'}
                 </Link>
               ) : (
-                '— (not posted)'
+                <span className="text-dark fs-13 fw-semibold">— (not posted)</span>
               )}
-            </Field>
-            <Field label="Exchange Rate">{bill.exchange_rate}</Field>
-          </Row>
-        </CardBody>
-      </Card>
+            </DetailsField>
+            <DetailsField label="Exchange Rate" value={bill.exchange_rate} fontMonospace />
+          </DetailsCard>
+        </Col>
 
-      {match && (
-        <Card className="mb-3 border-info">
-          <CardHeader className="py-2 border-bottom d-flex align-items-center justify-content-between">
-            <span className="fw-medium">Three-way match result</span>
-            <span className="d-flex align-items-center gap-2">
-              <Badge bg={MATCH_COLORS[match.match_status] || 'secondary'}>{match.match_status || '—'}</Badge>
-              {match.tolerance_percentage != null && (
-                <span className="small text-muted">tolerance {match.tolerance_percentage}%</span>
-              )}
-            </span>
-          </CardHeader>
-          <CardBody>
-            <Row>
-              <Field label="PO Value">{fmt(matchSummary.po_value)}</Field>
-              <Field label="Received Value">{fmt(matchSummary.received_value)}</Field>
-              <Field label="Invoice Value">{fmt(matchSummary.invoice_value)}</Field>
-              <Field label="Price Variance">{fmt(matchSummary.price_variance_amount)}</Field>
-            </Row>
-            <div className="d-flex gap-2 flex-wrap">
-              <Badge bg="success">Matched: {matchSummary.matched_lines ?? 0}</Badge>
-              <Badge bg="warning" className="text-dark">Variance: {matchSummary.variance_lines ?? 0}</Badge>
-              <Badge bg="danger">Exception: {matchSummary.exception_lines ?? 0}</Badge>
-              <Badge bg="light" className="text-dark">Total lines: {matchSummary.total_lines ?? 0}</Badge>
-            </div>
-          </CardBody>
-        </Card>
-      )}
+        {match && (
+          <Col xs={12}>
+            <DetailsCard
+              title="Three-way Match Result"
+              className="border-info"
+              titleTrailing={
+                <div className="d-flex align-items-center gap-2">
+                  <Badge bg={MATCH_COLORS[match.match_status] || 'secondary'}>
+                    {match.match_status || '—'}
+                  </Badge>
+                  {match.tolerance_percentage != null && (
+                    <span className="small text-muted">Tolerance {match.tolerance_percentage}%</span>
+                  )}
+                </div>
+              }
+            >
+              <DetailsField label="PO Value" value={fmt(matchSummary.po_value)} fontMonospace />
+              <DetailsField label="Received Value" value={fmt(matchSummary.received_value)} fontMonospace />
+              <DetailsField label="Invoice Value" value={fmt(matchSummary.invoice_value)} fontMonospace />
+              <DetailsField label="Price Variance" value={fmt(matchSummary.price_variance_amount)} fontMonospace />
 
-      <Card className="mb-3">
-        <CardHeader className="py-2 border-bottom"><span className="fw-medium">Line items</span></CardHeader>
-        <CardBody className="p-0">
-          {lines.length === 0 ? (
-            <div className="p-3 text-muted">No line items.</div>
-          ) : (
-            <div className="table-responsive">
-              <Table className="align-middle mb-0">
-                <thead className="bg-light-subtle">
-                  <tr>
-                    <th>#</th><th>Item</th><th>GRN</th><th>Charge</th>
-                    <th className="text-end">Billed Qty</th><th className="text-end">Inv. Price</th>
-                    <th className="text-end">VAT</th><th className="text-end">AIT</th><th className="text-end">Line Total</th>
-                    <th>Match</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.map((l) => (
-                    <tr key={l.id}>
-                      <td>{l.line_no}</td>
-                      <td>{l.item_name || l.item || '—'}</td>
-                      <td className="small text-muted">{l.grn_no || '—'}</td>
-                      <td>{l.charge_type_display || l.charge_type}</td>
-                      <td className="text-end">{fmt(l.billed_quantity)}</td>
-                      <td className="text-end">{fmt(l.invoice_unit_price)}</td>
-                      <td className="text-end">{fmt(l.vat_amount)}</td>
-                      <td className="text-end">{fmt(l.ait_amount)}</td>
-                      <td className="text-end fw-semibold">{fmt(l.line_total)}</td>
-                      <td><Badge bg={MATCH_COLORS[l.line_match_status] || 'secondary'}>{l.match_status_display || l.line_match_status || '—'}</Badge></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+              <Col xs={12}>
+                <div className="d-flex gap-2 flex-wrap">
+                  <Badge bg="success">Matched: {matchSummary.matched_lines ?? 0}</Badge>
+                  <Badge bg="warning" className="text-dark">
+                    Variance: {matchSummary.variance_lines ?? 0}
+                  </Badge>
+                  <Badge bg="danger">Exception: {matchSummary.exception_lines ?? 0}</Badge>
+                  <Badge bg="light" className="text-dark">
+                    Total lines: {matchSummary.total_lines ?? 0}
+                  </Badge>
+                </div>
+              </Col>
+            </DetailsCard>
+          </Col>
+        )}
 
-      <Card className="mb-3">
-        <CardHeader className="py-2 border-bottom"><span className="fw-medium">Amounts</span></CardHeader>
-        <CardBody>
-          <Row>
-            <Field label="Gross">{fmt(bill.gross_amount)}</Field>
-            <Field label="Discount">{fmt(bill.discount_amount)}</Field>
-            <Field label="VAT">{fmt(bill.vat_amount)}</Field>
-            <Field label="AIT">{fmt(bill.ait_amount)}</Field>
-            <Field label="Other Charges">{fmt(bill.other_charges)}</Field>
-            <Field label="Price Variance">{fmt(bill.price_variance_amount)}</Field>
-            <Field label="Total Payable">{fmt(bill.total_payable)}</Field>
-            <Field label="Settled">{fmt(bill.settled_amount)}</Field>
-          </Row>
-          {taxSummary?.lines?.length > 0 && (
-            <div className="mt-3">
-              <div className="text-muted small mb-1">Tax breakdown</div>
-              <div className="table-responsive">
-                <Table size="sm" className="align-middle mb-0">
-                  <thead className="bg-light-subtle">
-                    <tr>
-                      <th>Tax</th><th>Code</th>
-                      <th className="text-end">Rate %</th><th className="text-end">Base</th><th className="text-end">Amount</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {taxSummary.lines.map((t, i) => (
-                      <tr key={i}>
-                        <td>{t.tax_type}{t.is_withholding ? ' (withheld)' : ''}</td>
-                        <td>{t.tax_code || '—'}</td>
-                        <td className="text-end">{t.rate ?? '—'}</td>
-                        <td className="text-end">{fmt(t.base)}</td>
-                        <td className="text-end">{fmt(t.amount)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr className="fw-semibold">
-                      <td colSpan={4} className="text-end">VAT added / AIT withheld</td>
-                      <td className="text-end">{fmt(taxSummary.total_tax_added)} / {fmt(taxSummary.total_tax_withheld)}</td>
-                    </tr>
-                  </tfoot>
-                </Table>
-              </div>
-            </div>
-          )}
-        </CardBody>
-      </Card>
+        <Col xs={12}>
+          <SmartTableSection
+            data={lineItems}
+            columns={lineItemColumns}
+            actions={[]}
+            company={company}
+            label="Line Items"
+            titleIcon="solar:list-check-broken"
+            recordCount={lineItems.length}
+            showSerial={false}
+            bordered
+            emptyText="No line items."
+          />
+        </Col>
+
+        <Col xs={12}>
+          <DetailsCard title="Amounts">
+            <DetailsField label="Gross" value={fmt(bill.gross_amount)} fontMonospace />
+            <DetailsField label="Discount" value={fmt(bill.discount_amount)} fontMonospace />
+            <DetailsField label="VAT" value={fmt(bill.vat_amount)} fontMonospace />
+            <DetailsField label="AIT" value={fmt(bill.ait_amount)} fontMonospace />
+            <DetailsField label="Other Charges" value={fmt(bill.other_charges)} fontMonospace />
+            <DetailsField label="Price Variance" value={fmt(bill.price_variance_amount)} fontMonospace />
+            <DetailsField label="Total Payable" value={fmt(bill.total_payable)} fontMonospace />
+            <DetailsField label="Settled" value={fmt(bill.settled_amount)} fontMonospace />
+          </DetailsCard>
+        </Col>
+
+        {taxLines.length > 0 && (
+          <Col xs={12}>
+            <SmartTableSection
+              data={taxLines}
+              columns={taxColumns}
+              actions={[]}
+              company={company}
+              label="Tax Breakdown"
+              titleIcon="solar:bill-list-broken"
+              recordCount={taxLines.length}
+              showSerial={false}
+              bordered
+              emptyText="No tax breakdown."
+              footerCells={[
+                {
+                  content: <span className="fw-semibold">VAT Added / AIT Withheld</span>,
+                  colSpan: 4,
+                  align: 'end',
+                },
+                {
+                  content: (
+                    <span className="fw-semibold font-monospace">
+                      {fmt(taxSummary.total_tax_added)} / {fmt(taxSummary.total_tax_withheld)}
+                    </span>
+                  ),
+                  align: 'end',
+                },
+              ]}
+            />
+          </Col>
+        )}
+
+        <Col xs={12}>
+          <SignatoryCard
+            signatory_details={bill.signatory_details ?? {}}
+            signatory_history={bill.signatory_history ?? {}}
+            objectId={bill.id}
+            modelName="vendorbill"
+            status={bill.status}
+            uiPermissions={uiPermissions}
+            onActionSuccess={fetchBill}
+          />
+        </Col>
+      </Row>
 
       <VendorBillActionModal
         action={action}
         onHide={() => setAction(null)}
-        onDone={() => { setAction(null); fetchBill() }}
+        onDone={() => {
+          setAction(null)
+          fetchBill()
+        }}
         showAlert={showAlert}
       />
 
       <ActionConfirmModal {...confirmModalProps} submitting={busy} />
-
-      <RecordHistoryModal
-        show={historyModal.open}
-        onHide={historyModal.hide}
-        fetchData={() => vendorBillApi.bills.getHistory(bill.id)}
-        modelName={`Vendor Bill: ${bill.bill_no}`}
-      />
-    </div>
+    </>
   )
 }
 

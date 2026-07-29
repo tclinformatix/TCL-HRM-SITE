@@ -53,79 +53,77 @@ const PurchaseOrderFulfillmentCard = ({ items = [] }) => {
   const billedPct = pct(totalBilled, totalOrdered)
 
   return (
-    <Card>
-      <CardBody className="p-3">
-        <h6 className="mb-3 d-flex align-items-center gap-2">
-          <IconifyIcon icon="solar:box-broken" className="text-primary fs-18" />
-          Fulfillment Progress
-        </h6>
+    <Card className='border'>
+      <h6 className="mb-3 d-flex align-items-center gap-2 fs-14 border-bottom px-3 py-2">
+        <IconifyIcon icon="solar:clipboard-check-broken" className="text-primary fs-18" />
+        Fulfillment Progress
+      </h6>
 
-        <Row className="g-3 mb-3">
-          <Col md={6}>
-            <div className="d-flex justify-content-between align-items-baseline mb-1">
-              <span className="text-muted fs-12">Received</span>
-              <span className="fw-semibold font-monospace fs-13">
-                {formatNumber(totalReceived)} / {formatNumber(totalOrdered)}{' '}
-                <span className="text-muted">({receivedPct.toFixed(1)}%)</span>
-              </span>
-            </div>
-            <ProgressBar now={receivedPct} variant="success" style={{ height: '6px' }} />
-          </Col>
-          <Col md={6}>
-            <div className="d-flex justify-content-between align-items-baseline mb-1">
-              <span className="text-muted fs-12">Billed</span>
-              <span className="fw-semibold font-monospace fs-13">
-                {formatNumber(totalBilled)} / {formatNumber(totalOrdered)}{' '}
-                <span className="text-muted">({billedPct.toFixed(1)}%)</span>
-              </span>
-            </div>
-            <ProgressBar now={billedPct} variant="info" style={{ height: '6px' }} />
-          </Col>
-        </Row>
+      <Row className="g-3 px-3 mb-3">
+        <Col md={6}>
+          <div className="d-flex justify-content-between align-items-baseline mb-1">
+            <span className="text-muted fs-12">Received</span>
+            <span className="fw-semibold font-monospace fs-13">
+              {formatNumber(totalReceived)} / {formatNumber(totalOrdered)}{' '}
+              <span className="text-muted">({receivedPct.toFixed(1)}%)</span>
+            </span>
+          </div>
+          <ProgressBar now={receivedPct} variant="success" style={{ height: '6px' }} />
+        </Col>
+        <Col md={6}>
+          <div className="d-flex justify-content-between align-items-baseline mb-1">
+            <span className="text-muted fs-12">Billed</span>
+            <span className="fw-semibold font-monospace fs-13">
+              {formatNumber(totalBilled)} / {formatNumber(totalOrdered)}{' '}
+              <span className="text-muted">({billedPct.toFixed(1)}%)</span>
+            </span>
+          </div>
+          <ProgressBar now={billedPct} variant="info" style={{ height: '6px' }} />
+        </Col>
+      </Row>
 
-        <div className="table-responsive">
-          <Table size="sm" hover className="mb-0 fs-13 align-middle">
-            <thead className="bg-light-subtle">
-              <tr className="text-muted">
-                <th>Item</th>
-                <th className="text-end">Ordered</th>
-                <th className="text-end">Received</th>
-                <th className="text-end">Billed</th>
-                <th style={{ width: '20%' }}>Progress</th>
+      <div className="table-responsive px-3 pb-3">
+        <Table size="sm" hover className="mb-0 fs-13 align-middle">
+          <thead className="bg-light-subtle">
+            <tr className="text-muted">
+              <th>Item</th>
+              <th className="text-end">Ordered</th>
+              <th className="text-end">Received</th>
+              <th className="text-end">Billed</th>
+              <th style={{ width: '20%' }}>Progress</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.id}>
+                <td className="fw-medium">
+                  {line.name}
+                  {line.uom && <small className="text-muted ms-1">({line.uom})</small>}
+                </td>
+                <td className="text-end font-monospace">{formatNumber(line.ordered)}</td>
+                <td className="text-end font-monospace">
+                  <span className={line.received > 0 ? 'text-success fw-semibold' : 'text-muted'}>
+                    {formatNumber(line.received)}
+                  </span>
+                </td>
+                <td className="text-end font-monospace">
+                  <span className={line.billed > 0 ? 'text-info fw-semibold' : 'text-muted'}>
+                    {formatNumber(line.billed)}
+                  </span>
+                </td>
+                <td>
+                  <ProgressBar className="mb-1" style={{ height: '4px' }}>
+                    <ProgressBar now={line.receivedPct} variant="success" key="r" />
+                  </ProgressBar>
+                  <ProgressBar style={{ height: '4px' }}>
+                    <ProgressBar now={line.billedPct} variant="info" key="b" />
+                  </ProgressBar>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {lines.map((line) => (
-                <tr key={line.id}>
-                  <td className="fw-medium">
-                    {line.name}
-                    {line.uom && <small className="text-muted ms-1">({line.uom})</small>}
-                  </td>
-                  <td className="text-end font-monospace">{formatNumber(line.ordered)}</td>
-                  <td className="text-end font-monospace">
-                    <span className={line.received > 0 ? 'text-success fw-semibold' : 'text-muted'}>
-                      {formatNumber(line.received)}
-                    </span>
-                  </td>
-                  <td className="text-end font-monospace">
-                    <span className={line.billed > 0 ? 'text-info fw-semibold' : 'text-muted'}>
-                      {formatNumber(line.billed)}
-                    </span>
-                  </td>
-                  <td>
-                    <ProgressBar className="mb-1" style={{ height: '4px' }}>
-                      <ProgressBar now={line.receivedPct} variant="success" key="r" />
-                    </ProgressBar>
-                    <ProgressBar style={{ height: '4px' }}>
-                      <ProgressBar now={line.billedPct} variant="info" key="b" />
-                    </ProgressBar>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </div>
-      </CardBody>
+            ))}
+          </tbody>
+        </Table>
+      </div>
     </Card>
   )
 }

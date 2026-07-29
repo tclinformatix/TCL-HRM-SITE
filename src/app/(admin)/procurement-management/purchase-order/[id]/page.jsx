@@ -16,9 +16,12 @@ import PurchaseOrderStatusHistoryModal from '../components/PurchaseOrderStatusHi
 import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
 import PurchaseOrderFulfillmentCard from '../components/PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from '../components/PurchaseOrderInsightsSection'
+import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
 import PurchaseOrderAccountingPanel from '../components/PurchaseOrderAccountingPanel'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
+import StockTransferMovementPanel from '@/components/views/StockTransferMovementPanel'
 import PurchaseOrderTermsCard from '../components/PurchaseOrderTermsCard'
+import PurchaseOrderTermsModal from '../components/PurchaseOrderTermsModal'
 import { usePurchaseOrderOverviewForm } from '../hooks/usePurchaseOrderOverviewForm'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
@@ -44,6 +47,7 @@ const PurchaseOrderDetailsPage = () => {
     'audit-view',
     'audit-view-model',
     'submit',
+    'resubmit',
     'cancel',
     'export',
     'excel_export',
@@ -67,6 +71,7 @@ const PurchaseOrderDetailsPage = () => {
   const [record, setRecord] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editMode, setEditMode] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(false)
 
   // Updatable states via custom hook
   const {
@@ -122,6 +127,7 @@ const PurchaseOrderDetailsPage = () => {
   // Modals state
   const raiseRfqModal = useModal()
   const statusHistoryModal = useModal()
+  const termsModal = useModal()
 
   // Fetch details
   const fetchDetails = useCallback(async (showPageLoader = true) => {
@@ -301,15 +307,6 @@ const PurchaseOrderDetailsPage = () => {
   // Only render the actions that make sense for the current status. The header lays
   // buttons out in a single nowrap row, so keeping the list short is what stops it
   // from overflowing — and it is what gates exports to submitted POs.
-  const headerActions = useMemo(() => {
-    const status = record?.status
-    if (status === 'DRAFT') return ['submit', 'edit', 'delete', 'history']
-    if (status === 'PENDING_APPROVAL') return ['cancel', 'export', 'history']
-    if (status === 'REJECTED') return ['resubmit', 'edit', 'export', 'history']
-    return ['export', 'history']
-  }, [record?.status])
-
-
 
   if (permissionsLoading || loading) {
     return (
@@ -342,7 +339,6 @@ const PurchaseOrderDetailsPage = () => {
             </div>
           }
           subTitle={record?.supplier_name ? `Supplier: ${record.supplier_name}` : ''}
-          actions={headerActions}
           exportPdfInNewTab
           onBack={() => {
             router.push(`/procurement-management/purchase-order?company_id=${companyId}`)
@@ -405,21 +401,21 @@ const PurchaseOrderDetailsPage = () => {
                       label="PO Number"
                       type="text"
                       value={record.po_no || ''}
-                      disabled                     
+                      disabled
                     />
 
                     <DetailsFormField
                       label="Source Requisition"
                       type="text"
                       value={record.requisition_no || '—'}
-                      disabled                     
+                      disabled
                     />
 
                     <DetailsFormField
                       label="Purchaser"
                       type="text"
                       value={record.purchaser_name || ''}
-                      disabled                     
+                      disabled
                     />
 
                     <DetailsFormField
@@ -663,13 +659,61 @@ const PurchaseOrderDetailsPage = () => {
                     {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
                   </p>
                 </DetailsField>
+
+                <Col xs={12}>
+                  <div className="d-flex flex-column align-items-start gap-2">
+                    <AppButton
+                      variant="link"
+                      size="sm"
+                      className="p-0 text-primary fw-semibold"
+                      onClick={termsModal.show}
+                      icon="solar:eye-broken"
+                    >
+                      <span>Terms &amp; Conditions</span>
+                    </AppButton>
+
+                    <AppButton
+                      variant="link"
+                      size="sm"
+                      className="p-0 text-secondary fw-semibold"
+                      onClick={() => setAnalyticsOpen((prev) => !prev)}
+                      icon={analyticsOpen ? 'solar:alt-arrow-up-broken' : 'solar:alt-arrow-down-broken'}
+                    >
+                      <span>{analyticsOpen ? 'Hide Analytics' : 'Show Analytics'}</span>
+                    </AppButton>
+                  </div>
+
+                  <PurchaseOrderAnalyticsSection
+                    open={analyticsOpen}
+                    record={record}
+                    items={items}
+                    poId={id}
+                    companyId={activeCompanyId}
+                    showFulfillment={!isEditable}
+                    showOperationalPanels={!editMode}
+                  />
+                </Col>
               </DetailsCard>
             </Col>
 
-            {/* Financial Summary — subtotal, tax, and the grand total */}
-            <Col xs={12}>
-              <PurchaseOrderFinancialSummary record={record} />
-            </Col>
+            {/* Terms & Conditions edit form — kept right under the Overview edit form */}
+            {editMode && (
+              <Col xs={12}>
+                <PurchaseOrderTermsCard
+                  record={record}
+                  isEditing={editMode}
+                  submitting={submitting}
+                  companyId={activeCompanyId}
+                  termsOptions={termsOptions}
+                  termsTemplatesList={termsTemplatesList}
+                  editTermsId={editTermsId}
+                  setEditTermsId={setEditTermsId}
+                  editTermsText={editTermsText}
+                  setEditTermsText={setEditTermsText}
+                  onTemplateCreated={loadUtils}
+                />
+              </Col>
+            )}
 
             {/* Line Items Card Component */}
             {lineItemCan.view && (
@@ -716,6 +760,19 @@ const PurchaseOrderDetailsPage = () => {
                   companyId={activeCompanyId}
                   title="Material Issues (Consumption)"
                   emptyText="No material received against this PO has been issued yet."
+                />
+              </Col>
+            )}
+
+            {/* Movement trail — what was transferred out of the stock this PO delivered */}
+            {!editMode && (
+              <Col xs={12}>
+                <StockTransferMovementPanel
+                  fetchFn={purchaseOrderApi.getStockTransfers}
+                  recordId={id}
+                  companyId={activeCompanyId}
+                  title="Stock Transfers (Movement)"
+                  emptyText="No material received against this PO has been transferred to another warehouse yet."
                 />
               </Col>
             )}
@@ -772,6 +829,12 @@ const PurchaseOrderDetailsPage = () => {
           onHide={statusHistoryModal.hide}
           poId={id}
           poNo={record?.po_no}
+        />
+
+        <PurchaseOrderTermsModal
+          show={termsModal.open}
+          onHide={termsModal.hide}
+          record={record}
         />
       </>
     </PageAccessGuard>

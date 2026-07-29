@@ -17,6 +17,7 @@ import { warehouseApi } from './utils/warehouseApi'
 import WarehouseFilters from './components/WarehouseFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useWarehouseTableConfig } from './hooks/useWarehouseTableConfig'
+import WarehouseDashboardSection from './components/dashboard/WarehouseDashboardSection'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -278,6 +279,8 @@ const WarehousePage = () => {
         <PageTitle title="Warehouse Management" />
       <Row>
         <Col xl={12}>
+          <WarehouseDashboardSection company={company} />
+
           <WarehouseFilters
             companyOptions={companyOptions}
             company={company}

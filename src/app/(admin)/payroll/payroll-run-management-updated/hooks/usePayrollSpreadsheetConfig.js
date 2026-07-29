@@ -1,0 +1,704 @@
+import React, { useMemo } from 'react';
+import { formatCurrency } from '@/utils/numberFormatter';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import { Form } from 'react-bootstrap';
+
+const formatCellNumber = (amount) => {
+    if (amount === undefined || amount === null || amount === '') return '0.00';
+    const num = parseFloat(amount);
+    return isNaN(num) ? '0.00' : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+/**
+ * Custom hook to generate column configurations for the payroll spreadsheet.
+ * Decouples column rendering, sticky attributes, styling, and categories from records page view.
+ */
+export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOvertimeHours, handleShowOutstandingItems, handleShowLineItems, employeeDisbursementStatus, selectedEmployeesForDisbursement, handleDisbursementCheckbox, isDisbursing } = {}) => {
+    return useMemo(() => {
+        const columns = [
+            // Sticky Employee Detail columns (rowSpan: 1, under General Information group)
+            {
+                key: 'serial',
+                header: 'S/N',
+                category: 'frozen_info',
+                isStatic: true,
+                minWidth: 50,
+                isSticky: true,
+                leftOffset: 0,
+                alignClass: 'static-cell text-center font-monospace fw-medium',
+                rowSpan: 1,
+                renderCell: (r, { index }) => index + 1
+            },
+            {
+                key: 'employee_id',
+                header: 'Employee ID',
+                category: 'frozen_info',
+                isStatic: true,
+                minWidth: 100,
+                isSticky: true,
+                leftOffset: 50,
+                alignClass: 'static-cell font-monospace fw-medium',
+                rowSpan: 1,
+                renderCell: (r, { hasRowWarning, rowError }) => (
+                    <>
+                        {hasRowWarning && (
+                            <IconifyIcon 
+                                icon="solar:danger-triangle-bold-duotone" 
+                                className="text-danger me-1 align-middle" 
+                                width="15" 
+                                height="15" 
+                                title={rowError} 
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        {r.employee_id_display || r.employee}
+                    </>
+                )
+            },
+            {
+                key: 'employee_name',
+                header: 'Name',
+                category: 'frozen_info',
+                isStatic: true,
+                minWidth: 220,
+                isSticky: true,
+                leftOffset: 150,
+                alignClass: 'static-cell fw-semibold text-dark',
+                rowSpan: 1,
+                renderCell: (r) => r.employee_name
+            },
+            {
+                key: 'employee_designation',
+                header: 'Designation',
+                category: 'info',
+                isStatic: true,
+                minWidth: 120,
+                alignClass: 'static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => r.employee_designation || '—'
+            },
+            {
+                key: 'employee_joining_date',
+                header: 'Joining Date',
+                category: 'info',
+                isStatic: true,
+                minWidth: 110,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    if (!r.employee_joining_date) return '—';
+                    try {
+                        return new Date(r.employee_joining_date).toLocaleDateString();
+                    } catch (e) {
+                        return r.employee_joining_date;
+                    }
+                }
+            },
+            
+            // Writable Gross Salary (Base Salary) cell (rowSpan: 2)
+            {
+                key: 'base_salary',
+                header: 'Gross Salary (৳)',
+                category: 'base_salary',
+                isStatic: false,
+                field: 'base_salary',
+                inputType: 'number',
+                inputClass: 'excel-input-num',
+                minWidth: 120,
+                rowSpan: 2
+            },
+
+            // Read-only static day count cells
+            {
+                key: 'total_days_in_the_month',
+                header: 'Total Days',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell fw-medium text-muted static-cell',
+                rowSpan: 1,
+                renderCell: (r, { hasRowWarning, rowError }) => (
+                    <div className="d-flex align-items-center justify-content-center" title={rowError || ''}>
+                        {hasRowWarning && (
+                            <IconifyIcon 
+                                icon="solar:danger-triangle-bold-duotone" 
+                                className="text-danger me-1 align-middle" 
+                                width="14" 
+                                height="14" 
+                                style={{ cursor: 'help' }}
+                            />
+                        )}
+                        <span className={hasRowWarning ? 'text-danger fw-bold' : ''}>
+                            {r.total_days_in_the_month}
+                        </span>
+                    </div>
+                )
+            },
+            {
+                key: 'days_worked',
+                header: 'Work Days',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell fw-medium text-muted static-cell',
+                rowSpan: 1,
+                renderCell: (r) => r.total_working_days ?? 0
+            },
+
+            // Writable Day Count fields
+            {
+                key: 'days_present',
+                header: 'Present',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_present',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-success',
+                isDayField: true,
+                minWidth: 80,
+                rowSpan: 1
+            },
+            {
+                key: 'days_half_day',
+                header: 'Half Day',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_half_day',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-warning',
+                isDayField: true,
+                minWidth: 85,
+                rowSpan: 1
+            },
+            {
+                key: 'days_late',
+                header: 'Late',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_late',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-warning',
+                isDayField: true,
+                minWidth: 80,
+                rowSpan: 1
+            },
+            {
+                key: 'days_absent',
+                header: 'Absent',
+                category: 'attendance',
+                isStatic: false,
+                field: 'days_absent',
+                inputType: 'number',
+                inputClass: 'excel-input-center text-danger',
+                isDayField: true,
+                minWidth: 80,
+                rowSpan: 1
+            },
+            {
+                key: 'holiday',
+                header: 'Holiday',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 90,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const total = (parseFloat(r.weekly_holidays) || 0) + (parseFloat(r.special_holidays) || 0);
+                    return total === 0 ? (
+                        <span className="text-muted opacity-40">0</span>
+                    ) : total;
+                }
+            },
+            {
+                key: 'overtime_hours',
+                header: 'Overtime Hours',
+                category: 'attendance',
+                isStatic: true,
+                minWidth: 110,
+                alignClass: 'excel-center-cell static-cell text-muted',
+                rowSpan: 1,
+                renderCell: (r) => {
+                    const hrs = parseFloat(r.overtime_hours) || 0;
+                    if (hrs === 0) {
+                        return <span className="text-muted opacity-40">0 hours</span>;
+                    }
+                    return formatOvertimeHours ? formatOvertimeHours(r.overtime_hours) : `${hrs} hours`;
+                }
+            }
+        ];
+
+        // Dynamic Leave (Read-only static cells, rowSpan: 1)
+        if (dynamicKeys.leave && Array.isArray(dynamicKeys.leave)) {
+            dynamicKeys.leave.forEach(k => {
+                columns.push({
+                    key: `leave_${k}`,
+                    header: k,
+                    category: 'leave',
+                    isStatic: true,
+                    alignClass: 'excel-center-cell static-cell',
+                    minWidth: 90,
+                    rowSpan: 1,
+                    renderCell: (r) => {
+                        const val = r.leave?.[k] ?? 0;
+                        return val === 0 ? (
+                            <span className="text-muted opacity-50 font-monospace">0</span>
+                        ) : (
+                            <span className="fw-semibold text-primary font-monospace">{val}</span>
+                        );
+                    }
+                });
+            });
+        }
+
+        // Total Leave (rowSpan: 1)
+        columns.push({
+            key: 'total_leave',
+            header: 'Total Leave',
+            category: 'leave',
+            isStatic: true,
+            alignClass: 'excel-center-cell fw-bold static-cell',
+            minWidth: 100,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const total = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+                return total === 0 ? (
+                    <span className="text-muted opacity-50 font-monospace">0</span>
+                ) : (
+                    <span className="fw-bold text-primary font-monospace">{total}</span>
+                );
+            }
+        });
+
+        // Dynamic Allowances (Editable)
+        dynamicKeys.allowances.forEach(k => {
+            columns.push({
+                key: `allowance_${k}`,
+                header: k,
+                category: 'allowance',
+                isStatic: false,
+                field: 'allowances',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        // Dynamic Overtime (Editable)
+        dynamicKeys.overtime.forEach(k => {
+            columns.push({
+                key: `overtime_${k}`,
+                header: k,
+                category: 'allowance',
+                isStatic: false,
+                field: 'overtime',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        // Dynamic Bonuses (Editable)
+        dynamicKeys.bonuses.forEach(k => {
+            columns.push({
+                key: `bonus_${k}`,
+                header: k,
+                category: 'allowance',
+                isStatic: false,
+                field: 'bonuses',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        // Dynamic Remaining Tax (Editable)
+        if (dynamicKeys.remainingTax && Array.isArray(dynamicKeys.remainingTax)) {
+            dynamicKeys.remainingTax.forEach(k => {
+                columns.push({
+                    key: `remaining_tax_${k}`,
+                    header: k,
+                    category: 'allowance',
+                    isStatic: false,
+                    field: 'remaining_amount_after_company_tax_policy',
+                    subkey: k,
+                    inputType: 'number',
+                    inputClass: 'excel-input-num',
+                    minWidth: 110,
+                    rowSpan: 1
+                });
+            });
+        }
+
+        // Total Benefits (rowSpan: 1)
+        columns.push({
+            key: 'total_benefits',
+            header: 'Total Benefits (৳)',
+            category: 'allowance',
+            isStatic: true,
+            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
+            minWidth: 120,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const total = Object.values(r.allowances || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
+                              Object.values(r.overtime || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
+                              Object.values(r.bonuses || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0) +
+                              Object.values(r.remaining_amount_after_company_tax_policy || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                return formatCellNumber(total);
+            }
+        });
+
+        // Gross Pay (rowSpan: 2)
+        columns.push({
+            key: 'gross_salary',
+            header: 'Gross Pay (৳)',
+            category: 'gross_pay',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
+            rowSpan: 2,
+            renderCell: (r) => formatCellNumber(r.gross_salary)
+        });
+
+        // Dynamic Attendance Deductions (Read-only static cells, rowSpan: 1)
+        dynamicKeys.attendanceDeductions.forEach(k => {
+            columns.push({
+                key: `att_deduction_${k}`,
+                header: k,
+                category: 'attendance_deductions',
+                isStatic: true,
+                alignClass: 'excel-num-cell-calc static-cell',
+                minWidth: 120,
+                rowSpan: 1,
+                renderCell: (r) => formatCellNumber(r.attendance_deductions?.[k])
+            });
+        });
+
+        // Total Income (rowSpan: 2)
+        columns.push({
+            key: 'total_income',
+            header: 'Total Income (৳)',
+            category: 'total_income',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+            rowSpan: 2,
+            renderCell: (r) => formatCellNumber(r.total_income)
+        });
+
+        // Dynamic Regular Deductions (Writable, rowSpan: 1)
+        if (dynamicKeys.regularDeductions && Array.isArray(dynamicKeys.regularDeductions)) {
+            dynamicKeys.regularDeductions.forEach(k => {
+                columns.push({
+                    key: `regular_${k}`,
+                    header: k,
+                    category: 'other_deductions',
+                    isStatic: false,
+                    field: 'regular_deductions',
+                    subkey: k,
+                    inputType: 'number',
+                    inputClass: 'excel-input-num text-dark',
+                    minWidth: 110,
+                    rowSpan: 1
+                });
+            });
+        }
+
+        // Dynamic Tax Deductions (Writable, rowSpan: 1)
+        dynamicKeys.taxDeductions.forEach(k => {
+            columns.push({
+                key: `tax_deduction_${k}`,
+                header: k,
+                category: 'other_deductions',
+                isStatic: false,
+                field: 'tax_deductions',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num text-dark',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        // Dynamic Loan Deductions (Writable, rowSpan: 1)
+        dynamicKeys.loanDeductions.forEach(k => {
+            columns.push({
+                key: `loan_deduction_${k}`,
+                header: k,
+                category: 'other_deductions',
+                isStatic: false,
+                field: 'loan_deductions',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num text-dark',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        // Dynamic Advance Deductions (Writable, rowSpan: 1)
+        dynamicKeys.advanceDeductions.forEach(k => {
+            columns.push({
+                key: `advance_deduction_${k}`,
+                header: k,
+                category: 'other_deductions',
+                isStatic: false,
+                field: 'advance_deductions',
+                subkey: k,
+                inputType: 'number',
+                inputClass: 'excel-input-num text-dark',
+                minWidth: 110,
+                rowSpan: 1
+            });
+        });
+
+        // Dynamic Outstanding Deductions (Read-only static cells, rowSpan: 1)
+        if (dynamicKeys.outstandingDeductions && Array.isArray(dynamicKeys.outstandingDeductions)) {
+            dynamicKeys.outstandingDeductions.forEach(k => {
+                columns.push({
+                    key: `outstanding_deduction_${k}`,
+                    header: k,
+                    category: 'other_deductions',
+                    isStatic: true,
+                    alignClass: 'excel-num-cell-calc static-cell',
+                    minWidth: 110,
+                    rowSpan: 1,
+                    renderCell: (r) => formatCellNumber(r.outstanding_deductions?.[k])
+                });
+            });
+        }
+
+        // Adjust Column (rowSpan: 1)
+        columns.push({
+            key: 'other_deductions_adjust',
+            header: 'Adjust (৳)',
+            category: 'other_deductions',
+            isStatic: true,
+            alignClass: 'excel-num-cell-calc fw-semibold text-dark static-cell',
+            minWidth: 110,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const total = Object.values(r.outstanding_deductions || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                return formatCellNumber(total);
+            }
+        });
+
+        // Total Deductions (rowSpan: 2)
+        columns.push({
+            key: 'total_deductions',
+            header: 'Total Deductions (৳)',
+            category: 'total_deductions',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc fw-bold text-danger static-cell',
+            rowSpan: 2,
+            renderCell: (r) => formatCellNumber(r.total_deductions)
+        });
+
+        // Net Wages (rowSpan: 2)
+        columns.push({
+            key: 'net_salary',
+            header: 'Net Wages (৳)',
+            category: 'net_wages',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc fw-bold text-success static-cell',
+            rowSpan: 2,
+            renderCell: (r) => formatCellNumber(r.net_salary)
+        });
+
+        // Dynamic Outstanding This Month (Writable, rowSpan: 1)
+        if (dynamicKeys.outstandingDeductionsCurrentMonth && Array.isArray(dynamicKeys.outstandingDeductionsCurrentMonth)) {
+            dynamicKeys.outstandingDeductionsCurrentMonth.forEach(k => {
+                columns.push({
+                    key: `outstanding_current_${k}`,
+                    header: k,
+                    category: 'outstanding_this_month',
+                    isStatic: false,
+                    field: 'outstanding_deductions_for_current_month',
+                    subkey: k,
+                    inputType: 'number',
+                    inputClass: 'excel-input-num',
+                    minWidth: 110,
+                    rowSpan: 1
+                });
+            });
+        }
+
+        // Total Outstanding Current Month (rowSpan: 1)
+        columns.push({
+            key: 'total_outstanding_current_month',
+            header: 'Total Outstanding (৳)',
+            category: 'outstanding_this_month',
+            isStatic: true,
+            alignClass: 'excel-num-cell-calc fw-bold text-dark static-cell',
+            minWidth: 120,
+            rowSpan: 1,
+            renderCell: (r) => {
+                const total = Object.values(r.outstanding_deductions_for_current_month || {}).reduce((sum, val) => sum + (parseFloat(val) || 0), 0);
+                return formatCellNumber(total);
+            }
+        });
+
+        // Outstanding Items (rowSpan: 2)
+        columns.push({
+            key: 'outstanding_items_col',
+            header: 'Outstanding Items (৳)',
+            category: 'outstanding_items',
+            isStatic: true,
+            minWidth: 120,
+            alignClass: 'excel-num-cell-calc static-cell',
+            rowSpan: 2,
+            renderCell: (r) => {
+                const totalOutstanding = r.outstanding_items && r.outstanding_items.length > 0
+                    ? r.outstanding_items.reduce((total, item) => total + (parseFloat(item.total_outstanding) || 0), 0)
+                    : 0;
+
+                if (totalOutstanding > 0) {
+                    return (
+                        <div className="d-flex align-items-center justify-content-end gap-2 w-100 pe-2">
+                            <span className="fw-semibold text-danger font-monospace" style={{ fontSize: '11px', whiteSpace: 'nowrap' }}>
+                                {formatCellNumber(totalOutstanding)}
+                            </span>
+                            <button
+                                type="button"
+                                className="btn btn-xs d-inline-flex align-items-center gap-1 py-1 px-2 border-0 text-danger"
+                                style={{ 
+                                    fontSize: '10px', 
+                                    borderRadius: '12px', 
+                                    whiteSpace: 'nowrap',
+                                    fontWeight: '500',
+                                    transition: 'all 0.2s ease',
+                                    backgroundColor: 'rgba(220, 53, 69, 0.08)',
+                                    color: '#dc3545',
+                                    cursor: 'pointer'
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.backgroundColor = 'rgba(220, 53, 69, 0.15)';
+                                    e.currentTarget.style.transform = 'translateY(-0.5px)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = 'rgba(220, 53, 69, 0.08)';
+                                    e.currentTarget.style.transform = 'none';
+                                }}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (handleShowOutstandingItems) handleShowOutstandingItems(r);
+                                }}
+                            >
+                                <IconifyIcon icon="solar:clipboard-list-broken" width="12" height="12" />
+                                <span>{r.outstanding_items.length} item{r.outstanding_items.length > 1 ? 's' : ''}</span>
+                            </button>
+                        </div>
+                    );
+                } else {
+                    return (
+                        <span className="text-muted opacity-50 font-monospace">—</span>
+                    );
+                }
+            }
+        });
+
+        // Line Items (rowSpan: 2)
+        columns.push({
+            key: 'line_items_col',
+            header: 'Line Items',
+            category: 'line_items',
+            isStatic: true,
+            minWidth: 100,
+            alignClass: 'excel-center-cell static-cell',
+            rowSpan: 2,
+            renderCell: (r) => (
+                <button
+                    type="button"
+                    className="btn btn-xs d-inline-flex align-items-center gap-1 py-1 px-2 border-0 text-primary"
+                    style={{ 
+                        fontSize: '11px', 
+                        borderRadius: '12px', 
+                        fontWeight: '500',
+                        transition: 'all 0.2s ease',
+                        backgroundColor: 'rgba(26, 115, 232, 0.08)',
+                        color: '#1a73e8',
+                        cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = 'rgba(26, 115, 232, 0.15)';
+                        e.currentTarget.style.transform = 'translateY(-0.5px)';
+                    }}
+                    onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'rgba(26, 115, 232, 0.08)';
+                        e.currentTarget.style.transform = 'none';
+                    }}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (handleShowLineItems) handleShowLineItems(r);
+                    }}
+                >
+                    <IconifyIcon icon="solar:eye-broken" width="12" height="12" className="align-middle" />
+                    <span>View</span>
+                </button>
+            )
+        });
+
+        // Disbursed (rowSpan: 2, conditional)
+        if (isApproved) {
+            columns.push({
+                key: 'disbursed',
+                header: 'Disbursed',
+                category: 'disbursed',
+                isStatic: true,
+                minWidth: 80,
+                alignClass: 'excel-center-cell static-cell',
+                rowSpan: 2,
+                renderCell: (r) => {
+                    const empId = r.employee_id_display || r.employee;
+                    const isPaid = employeeDisbursementStatus?.[empId] === true;
+
+                    if (isPaid) {
+                        return (
+                            <div className="d-flex flex-column align-items-center justify-content-center text-success">
+                                <IconifyIcon icon="solar:check-circle-bold" width="18" height="18" />
+                                <span className="fw-semibold mt-0.5" style={{ fontSize: '8px' }}>PAID</span>
+                            </div>
+                        );
+                    } else if (empId) {
+                        const isChecked = selectedEmployeesForDisbursement?.some(id => id?.toString() === empId.toString()) || false;
+                        return (
+                            <Form.Check
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                    e.stopPropagation();
+                                    if (handleDisbursementCheckbox) handleDisbursementCheckbox(empId);
+                                }}
+                                disabled={isDisbursing}
+                                style={{ cursor: isDisbursing ? 'not-allowed' : 'pointer' }}
+                            />
+                        );
+                    } else {
+                        return <span className="text-muted small">No ID</span>;
+                    }
+                }
+            });
+        }
+
+        // Remarks (rowSpan: 2)
+        columns.push({
+            key: 'remarks',
+            header: 'Remarks',
+            category: 'summary',
+            isStatic: false,
+            field: 'remarks',
+            inputType: 'text',
+            minWidth: 150,
+            rowSpan: 2
+        });
+
+        return columns;
+    }, [dynamicKeys, isApproved, employeeDisbursementStatus, selectedEmployeesForDisbursement, isDisbursing]);
+};

@@ -73,8 +73,15 @@ src/app/(admin)/[parent_module]/[submodule_route_name]/
 
 The application provides a suite of custom hooks to automate permissions, state management, filter-to-URL synchronization, data fetching, and modal triggers.
 
+> [!TIP]
+> To understand the relationships between these hooks, when to use which, and how to orchestrate them in page lifecycles vs. modal forms, read the [Global Hooks Relationship & Orchestration Guide](../hooks/hooks_relationship_guide.md).
+
 ### `useModulePermissions(featureName, actions?)`
 Maps application permission checks to camelCase boolean flags.
+
+> [!NOTE]
+> For the comprehensive API reference, examples, and best practices, see the [useModulePermissions Guide](../hooks/useModulePermissions.md).
+
 - **Parameters**: 
   - `featureName` (string): The feature key (e.g., `'item-category'`).
   - `actions` (Array<string>, optional): Defaults to `['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model']`.
@@ -88,6 +95,10 @@ Maps application permission checks to camelCase boolean flags.
 
 ### `useModuleFilters(options)`
 Synchronizes page state (search query, selected company, page index, and custom filters) bidirectionally with URL parameters.
+
+> [!NOTE]
+> For the comprehensive API reference, usage patterns, and behaviors, see the [useModuleFilters Guide](../hooks/useModuleFilters.md).
+
 - **Options Object**:
   - `selectedCompany` (string): Current selected company ID state.
   - `setSelectedCompany` (function): State setter.
@@ -107,6 +118,10 @@ Synchronizes page state (search query, selected company, page index, and custom 
 
 ### `useCompanyFilter(fetchFn, options?)`
 Encapsulates the URL-driven "get companies → auto-select first → sync URL" pattern that is repeated across every page.
+
+> [!NOTE]
+> For the comprehensive API reference and integration boilerplate, see the [useCompanyFilter Guide](../hooks/useCompanyFilter.md).
+
 - **Parameters**:
   - `fetchFn` (async function): Async function that resolves to an array of company objects. Called once on mount.
   - `options` (object, optional):
@@ -122,6 +137,10 @@ Encapsulates the URL-driven "get companies → auto-select first → sync URL" p
 
 ### `useFetchList(fetchApiFn, options?)`
 Manages fetching of paginated database tables, handling loading state and errors.
+
+> [!NOTE]
+> For the comprehensive API reference, manual vs. auto-fetch modes, and examples, see the [useFetchList Guide](../hooks/useFetchList.md).
+
 - **Parameters**:
   - `fetchApiFn` (async function): API method signature: `(companyId, limit, page, activeFilters) => Promise`
 - **Options Object**:
@@ -140,7 +159,7 @@ Manages fetching of paginated database tables, handling loading state and errors
 Manages option lookups (dropdown source lists) declaratively with automatic dependency triggering.
 
 > [!NOTE]
-> For detailed guidelines, configuration schema, paginated autocomplete fetching, and design patterns, check the [Module Utilities Architecture](../architecture/ModuleUtilsArchitecture.md) guide.
+> For the comprehensive API reference, examples, and dynamic autocomplete configurations, see the [useModuleUtils Guide](../hooks/useModuleUtils.md). Also check the [Module Utilities Architecture](../architecture/ModuleUtilsArchitecture.md) guide.
 
 - **Parameters**:
   - `fetchUtilsFn` (async function): API method to fetch lookup data.
@@ -157,7 +176,7 @@ Manages option lookups (dropdown source lists) declaratively with automatic depe
 A declarative hook for managing cascading dropdown selections with automatic recursive state cleanup, server-side pagination, searching, and standard URL filter states.
 
 > [!NOTE]
-> For standardizing cascading dropdown dependencies, recursive cleanup, and dynamic field rendering without DRY violations, refer to the [Cascading Dropdown Architecture](../architecture/CascadingDropdownArchitecture.md) guide.
+> For the comprehensive API reference, options mapping, and modal integration configurations, see the [useDependencyDropdowns Guide](../hooks/useDependencyDropdowns.md). Also refer to the [Cascading Dropdown Architecture](../architecture/CascadingDropdownArchitecture.md) guide.
 
 - **Parameters**:
   - `apiFn` (async function): The API method to retrieve options lookups.
@@ -187,7 +206,19 @@ Converts raw lists or dictionaries into standardized `{ value, label }` arrays f
 
 ### `useModal(initialState?)`
 Provides lightweight modal show/hide state management.
+
+> [!NOTE]
+> For the API reference and orchestration best practices, see the [useModal Guide](../hooks/useModalView.md).
+
 - **Returns**: `{ open, show, hide }`
+
+### `useRecordActions(options)`
+Handles common row operations like detail navigation, deletion confirm dialogs, and modification history tracking.
+
+> [!NOTE]
+> For the API signature, confirmation patterns, and mounting of ModuleActionModals, see the [useRecordActions Guide](../hooks/useRecordActions.md).
+
+- **Returns**: `{ selectedRecord, setSelectedRecord, modelName, deleteApiFn, historyApiFn, modelHistoryApiFn, recordLabel, handleView, modelHistoryModal, recordHistoryModal, deleteConfirmModal }`
 
 ---
 

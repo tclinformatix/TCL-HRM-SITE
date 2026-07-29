@@ -62,6 +62,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   const [warehouse, setWarehouse] = useState('')
   const [stockStatus, setStockStatus] = useState('')
   const [hasStock, setHasStock] = useState('true')
+  const [valuationPage, setValuationPage] = useState(1)
+  const [valuationPageSize, setValuationPageSize] = useState(10)
+  const [valuationSearchText, setValuationSearchText] = useState('')
+  const [valuationSearch, setValuationSearch] = useState('')
   const [dateFrom, setDateFrom] = useState(() => {
     const d = new Date()
     d.setFullYear(d.getFullYear() - 1)
@@ -81,6 +85,15 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
   // Options
   const [warehouses, setWarehouses] = useState([])
   const [statuses, setStatuses] = useState({})
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setValuationPage(1)
+      setValuationSearch(valuationSearchText.trim())
+    }, 450)
+
+    return () => clearTimeout(timer)
+  }, [valuationSearchText])
 
   const formatAmount = useCallback((value) => {
     return formatNumber(Number(value || 0), { minimumFractionDigits: 3, maximumFractionDigits: 3 })
@@ -150,6 +163,12 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     }
   }, [company, loadOptions])
 
+  useEffect(() => {
+    setValuationPage(1)
+    setValuationSearchText('')
+    setValuationSearch('')
+  }, [company])
+
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
   const statusOptions = useMemo(() => {
     return Object.entries(statuses || {}).map(([key, value]) => ({
@@ -162,10 +181,11 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     if (!company) return
     setLoading(true)
     try {
-      const res = await stockManagementApi.fetchValuation(company, {
+      const res = await stockManagementApi.fetchValuation(company, valuationPageSize, valuationPage, {
         warehouse,
         stock_status: stockStatus,
         has_stock: hasStock,
+        search: valuationSearch,
       })
       setValuationData(res)
     } catch (err) {
@@ -173,7 +193,7 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     } finally {
       setLoading(false)
     }
-  }, [company, warehouse, stockStatus, hasStock, showAlert])
+  }, [company, warehouse, stockStatus, hasStock, valuationPage, valuationPageSize, valuationSearch, showAlert])
 
   const fetchAging = useCallback(async () => {
     if (!company) return
@@ -235,6 +255,9 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     setWarehouse('')
     setStockStatus('')
     setHasStock('true')
+    setValuationPage(1)
+    setValuationSearchText('')
+    setValuationSearch('')
     const d = new Date()
     d.setFullYear(d.getFullYear() - 1)
     setDateFrom(d.toISOString().split('T')[0])
@@ -644,6 +667,30 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
     }
   }, [abcData, isDark, labelColor, gridColor, formatAmount, formatCompact])
 
+  const valuationItems = useMemo(() => {
+    if (Array.isArray(valuationData?.items)) return valuationData.items
+    if (Array.isArray(valuationData?.items?.results)) return valuationData.items.results
+    if (Array.isArray(valuationData?.results)) return valuationData.results
+    return []
+  }, [valuationData])
+
+  const valuationPagination = useMemo(() => {
+    const itemPage = valuationData?.items && !Array.isArray(valuationData.items)
+      ? valuationData.items
+      : valuationData
+    const meta = itemPage?.pagination || itemPage || {}
+    const currentPage = meta.current_page ?? meta.page ?? valuationPage
+    const totalPage = meta.total_pages ?? meta.num_pages ?? 1
+
+    return {
+      currentPage,
+      totalPage,
+      previousPage: meta.previous ?? (meta.has_previous ? currentPage - 1 : null),
+      nextPage: meta.next ?? (meta.has_next ? currentPage + 1 : null),
+      totalRecords: meta.count ?? meta.total_count ?? valuationItems.length,
+    }
+  }, [valuationData, valuationItems.length, valuationPage])
+
   return (
     <div className="p-3">
       {/* Import Google Font for Ultra Premium Analytics Feel */}
@@ -782,7 +829,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
               options={warehouseOptions}
               value={warehouse}
               label="Warehouse"
-              onChange={(e) => setWarehouse(e.target.value)}
+              onChange={(e) => {
+                setValuationPage(1)
+                setWarehouse(e.target.value)
+              }}
               placeholder="Select Warehouse"
               showIcon={false}
               disabled={!company}
@@ -797,7 +847,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   options={statusOptions}
                   value={stockStatus}
                   label="Stock Status"
-                  onChange={(e) => setStockStatus(e.target.value)}
+                  onChange={(e) => {
+                    setValuationPage(1)
+                    setStockStatus(e.target.value)
+                  }}
                   placeholder="Select Status"
                   showIcon={false}
                   disabled={!company}
@@ -809,7 +862,10 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                   id="has-stock-analytics-switch"
                   label="In Stock Only"
                   checked={hasStock === 'true'}
-                  onChange={(e) => setHasStock(e.target.checked ? 'true' : '')}
+                  onChange={(e) => {
+                    setValuationPage(1)
+                    setHasStock(e.target.checked ? 'true' : '')
+                  }}
                   disabled={!company}
                   className="fs-13 text-muted mb-1"
                 />
@@ -981,10 +1037,20 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
                 {/* Item-level Valuation Table */}
                 <SmartTableSection
                   title="Detailed Item-Level Valuation Breakdown"
-                  data={valuationData.items || []}
+                  data={valuationItems}
                   columns={itemValuationColumns}
                   tableLoading={loading}
                   company={company}
+                  searchPlaceholder="Search by Item name, Item SKU"
+                  searchText={valuationSearchText}
+                  onSearchChange={setValuationSearchText}
+                  pagination={valuationPagination}
+                  pageSize={valuationPageSize}
+                  onPageChange={setValuationPage}
+                  onPageSizeChange={(size) => {
+                    setValuationPageSize(size)
+                    setValuationPage(1)
+                  }}
                   showSerial={true}
                   bordered={true}
                   emptyText="No items match the active filters."

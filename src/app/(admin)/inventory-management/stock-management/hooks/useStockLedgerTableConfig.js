@@ -181,5 +181,5 @@ export const useStockLedgerTableConfig = () => {
     },
   ], [formatAmount])
 
-  return { columns, actions: [], searchPlaceholder: '' }
+  return { columns, actions: [], searchPlaceholder: 'Search by Item name, Item SKU' }
 }

@@ -304,7 +304,7 @@ const MaterialIssueFilters = ({
                   <div className="d-flex flex-column text-start">
                     <span className="fw-semibold text-dark fs-13">Free-form</span>
                     <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
-                      Add items manually from stock balances.
+                      Add Inventory items manually from stock balances.
                     </span>
                   </div>
                 </Dropdown.Item>
@@ -319,7 +319,7 @@ const MaterialIssueFilters = ({
                   <div className="d-flex flex-column text-start">
                     <span className="fw-semibold text-dark fs-13">From Requisition</span>
                     <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
-                      Pre-fill items from an approved requisition.
+                      Pre-fill Budgeted items from an approved requisition.
                     </span>
                   </div>
                 </Dropdown.Item>

@@ -1,0 +1,93 @@
+'use client';
+
+import React from 'react';
+import { Row, Col, Badge } from 'react-bootstrap';
+import FilterContainer from '@/components/ui/FilterContainer';
+import CompanyFilter from '@/components/ui/CompanyFilter';
+import AppButton from '@/components/ui/AppButton';
+import HistoryButton from '@/components/ui/HistoryButton';
+import ModelHistoryButton from '@/components/ui/ModelHistoryButton';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+
+const PayrollSettingsFilters = ({
+    companies = [],
+    company = '',
+    onCompanyChange,
+    settings = null,
+    can = {},
+    onEditSettings,
+    onResetSettings,
+    onRecordHistory,
+    onModelHistory,
+    fetchingSettings = false,
+}) => {
+    return (
+        <FilterContainer>
+            <Row className="align-items-end g-2">
+                <Col xs={12} md={4} lg={3}>
+                    <CompanyFilter
+                        options={companies}
+                        value={company}
+                        onChange={(e) => onCompanyChange(e.target.value)}
+                        valueKey="id"
+                        labelKey={(c) => c.name || c.company_name}
+                    />
+                </Col>
+            </Row>
+
+            <Row className="mt-2">
+                <Col xs={12} className="d-flex justify-content-end gap-2 flex-wrap">
+                    {settings ? (
+                        <>
+                            {can.update && (
+                                <AppButton
+                                    variant="primary"
+                                    icon="ri:edit-line"
+                                    onClick={onEditSettings}
+                                    className="shadow-sm"
+                                    style={{ height: 38 }}
+                                >
+                                    Edit Settings
+                                </AppButton>
+                            )}
+                            {can.delete && (
+                                <AppButton
+                                    variant="danger"
+                                    icon="ri:refresh-line"
+                                    onClick={onResetSettings}
+                                    className="shadow-sm"
+                                    style={{ height: 38 }}
+                                >
+                                    Reset Settings
+                                </AppButton>
+                            )}
+                            {can.auditView && (
+                                <HistoryButton
+                                    onClick={onRecordHistory}
+                                    style={{ height: 38 }}
+                                />
+                            )}
+                            {can.auditViewModel && (
+                                <ModelHistoryButton
+                                    onClick={onModelHistory}
+                                    style={{ height: 38 }}
+                                />
+                            )}
+                        </>
+                    ) : (
+                        !fetchingSettings && (
+                            <div className="d-flex align-items-center">
+                                <Badge bg="warning-subtle" className="text-warning fs-12 px-3 py-2 fw-semibold rounded-pill d-flex align-items-center gap-1 border border-warning-subtle">
+                                    <IconifyIcon icon="solar:info-circle-bold-duotone" className="fs-16" />
+                                    Pending Configuration
+                                </Badge>
+                            </div>
+                        )
+                    )}
+                </Col>
+            </Row>
+        </FilterContainer>
+    );
+};
+
+export default PayrollSettingsFilters;

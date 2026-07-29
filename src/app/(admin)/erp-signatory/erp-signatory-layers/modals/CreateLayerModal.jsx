@@ -30,6 +30,7 @@ const CreateLayerModal = ({
     hasMoreMap,
     loading: loadingEmployees,
     loadingMoreMap,
+    fetchers,
     handleSearch,
     handleLoadMore,
   } = useDependencyDropdowns(signatoryLayerApi.getUtils, {
@@ -171,7 +172,7 @@ const CreateLayerModal = ({
           selectedIds={employee_ids.map(String)}
           onToggle={toggleEmployee}
           onSelectAll={handleSelectAll}
-          onSearchChange={(term) => handleSearch('employee', term)}
+          onSearchChange={fetchers.employee}
           placeholder="Search by name or ID…"
           disabled={submitting}
           maxHeight="240px"
