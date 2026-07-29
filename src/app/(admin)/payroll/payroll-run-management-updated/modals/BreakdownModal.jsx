@@ -6,6 +6,7 @@ import TableView from '@/components/table/TableView';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import { formatCurrency } from '@/utils/numberFormatter';
 import { useBreakdownTableConfig } from '../hooks/useBreakdownTableConfig';
+import { Collapse } from 'react-bootstrap';
 
 // Detail table inside the breakdown modal utilizing TableView and useBreakdownTableConfig
 const BreakdownDetailTable = ({ employees, isDeduction, componentTotal }) => {
@@ -94,14 +95,10 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
         };
     }, [summary]);
 
-    // Set the first item as expanded by default on show
+    // Collapse all items by default on modal show/hide
     useEffect(() => {
-        if (show && summary.length > 0) {
-            setExpandedKey(summary[0].key);
-        } else if (!show) {
-            setExpandedKey(null);
-        }
-    }, [show, summary]);
+        setExpandedKey(null);
+    }, [show]);
 
     return (
         <AppModal
@@ -186,6 +183,14 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                             ? (overallStats.totalDeductions > 0 ? ((item.total / overallStats.totalDeductions) * 100) : 0)
                             : (overallStats.totalCredits > 0 ? ((item.total / overallStats.totalCredits) * 100) : 0);
 
+                        const count = item.employees.length;
+                        const totalEmployees = records.length;
+                        const percentageOfTotal = totalEmployees > 0 ? ((count / totalEmployees) * 100).toFixed(1) : 0;
+                        const amounts = item.employees.map(emp => emp.amount);
+                        const avg = count > 0 ? item.total / count : 0;
+                        const max = count > 0 ? Math.max(...amounts) : 0;
+                        const min = count > 0 ? Math.min(...amounts) : 0;
+
                         return (
                             <div 
                                 key={item.key} 
@@ -196,7 +201,6 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 <div 
                                     className="d-flex align-items-center justify-content-between p-3 breakdown-row select-none"
                                     onClick={() => setExpandedKey(isExpanded ? null : item.key)}
-                                    style={{ borderBottom: isExpanded ? '1px solid #f1f5f9' : 'none' }}
                                 >
                                     <div className="d-flex align-items-center gap-3">
                                         {/* Category Badge */}
@@ -251,17 +255,9 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 </div>
 
                                 {/* Expanded Child Section */}
-                                {isExpanded && (() => {
-                                    const count = item.employees.length;
-                                    const totalEmployees = records.length;
-                                    const percentageOfTotal = totalEmployees > 0 ? ((count / totalEmployees) * 100).toFixed(1) : 0;
-                                    const amounts = item.employees.map(emp => emp.amount);
-                                    const avg = count > 0 ? item.total / count : 0;
-                                    const max = count > 0 ? Math.max(...amounts) : 0;
-                                    const min = count > 0 ? Math.min(...amounts) : 0;
-
-                                    return (
-                                        <div className="bg-light bg-opacity-25 p-3">
+                                <Collapse in={isExpanded}>
+                                    <div>
+                                        <div className="bg-light bg-opacity-25 p-3" style={{ borderTop: '1px solid #f1f5f9' }}>
                                             {/* Key Metrics Strip */}
                                             <div className="bg-white border border-light-subtle rounded-3 p-3 mb-3 shadow-sm select-none">
                                                 <div className="row text-center text-sm-start g-2">
@@ -312,8 +308,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                                 />
                                             </div>
                                         </div>
-                                    );
-                                })()}
+                                    </div>
+                                </Collapse>
                             </div>
                         );
                     })
