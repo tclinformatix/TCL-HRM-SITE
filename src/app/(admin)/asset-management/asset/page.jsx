@@ -79,11 +79,12 @@ const AssetPage = () => {
     locations = [],
     projects = [],
     employees = [],
-    ...rawUtils
+    asset_status = {},
   } = useModuleUtils(
     fetchUtils,
     {
       companies: [],
+      asset_status: {},
       asset_categories: { default: [], deps: [company] },
       asset_sub_categories: { default: [], deps: [company, categoryId] },
       locations: { default: [], deps: [company] },
@@ -102,7 +103,10 @@ const AssetPage = () => {
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusFilterOptions = useMemo(() => toStatusOptionsFromUtils(rawUtils), [rawUtils])
+  const statusFilterOptions = useMemo(
+    () => toStatusOptionsFromUtils({ asset_status }),
+    [asset_status],
+  )
   const filterCategoryOptions = useMemo(() => asset_categories.map((item) => ({ value: String(item.id), label: item.name })), [asset_categories])
 
   const filterSubCategoryOptions = useMemo(() => {

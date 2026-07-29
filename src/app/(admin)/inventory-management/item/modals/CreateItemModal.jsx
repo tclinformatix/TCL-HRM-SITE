@@ -9,9 +9,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { itemApi } from '../utils/itemApi'
 import CreateCategoryModal from '../../item-category/modals/CreateCategoryModal'
 
-const TYPE_FLAG_OPTIONS = [
-  { key: 'is_stock_item', label: 'Stock Item' },
-  { key: 'is_service', label: 'Service' },
+const CHECKBOX_TYPE_FLAG_OPTIONS = [
   { key: 'is_producible', label: 'Producible' },
   { key: 'is_tool', label: 'Tool' },
 ]
@@ -126,7 +124,7 @@ const CreateItemModal = ({
         sale_uom: '',
         is_stock_item: initialFilters?.is_stock_item === 'true',
         is_consumable: false,
-        is_service: initialFilters?.is_service === 'true',
+        is_service: initialFilters?.is_stock_item !== 'true' && initialFilters?.is_service === 'true',
         is_producible: initialFilters?.is_producible === 'true',
         is_tool: initialFilters?.is_tool === 'true',
         min_stock_level: '0.000',
@@ -155,6 +153,14 @@ const CreateItemModal = ({
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleItemTypeChange = (type) => {
+    setFormData((prev) => ({
+      ...prev,
+      is_stock_item: type === 'stock',
+      is_service: type === 'service',
+    }))
   }
 
   const toCategoryOption = (item) => {
@@ -220,7 +226,10 @@ const CreateItemModal = ({
     return subCategoryId
   }
 
-  const hasTypeFlag = TYPE_FLAG_OPTIONS.some(({ key }) => formData[key])
+  const hasTypeFlag =
+    formData.is_stock_item ||
+    formData.is_service ||
+    CHECKBOX_TYPE_FLAG_OPTIONS.some(({ key }) => formData[key])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -259,7 +268,7 @@ const CreateItemModal = ({
   }
 
   return (
-    <Modal show={show} onHide={onHide} centered size="xl" scrollable>
+    <Modal show={show} onHide={onHide} centered size="lg" scrollable>
       <Modal.Header closeButton>
         <Modal.Title>Create Item</Modal.Title>
       </Modal.Header>
@@ -438,22 +447,47 @@ const CreateItemModal = ({
               </h6>
 
               <div className={`rounded-3 p-3 mt-2 border ${hasTypeFlag ? 'bg-light' : 'bg-danger-subtle'}`}>
-                <div className="d-flex flex-wrap gap-4">
-                  {TYPE_FLAG_OPTIONS.map(({ key, label }) => {
-                    const checked = formData[key]
-                    return (
-                      <Form.Check
-                        key={key}
-                        type="checkbox"
-                        id={`create-${key.replaceAll('_', '-')}`}
-                        label={label}
-                        className="mb-0"
-                        checked={checked}
-                        onChange={(e) => handleChange(key, e.target.checked)}
-                        aria-label={label}
-                      />
-                    )
-                  })}
+                <div className="d-flex flex-wrap align-items-start gap-5">
+                  <div className="d-flex flex-column gap-2" role="radiogroup" aria-label="Item type">
+                    <Form.Check
+                      type="radio"
+                      name="create-item-type"
+                      id="create-is-stock-item"
+                      label="Stock Item"
+                      className="mb-0"
+                      checked={formData.is_stock_item}
+                      readOnly
+                      onClick={() => handleItemTypeChange(formData.is_stock_item ? null : 'stock')}
+                    />
+                    <Form.Check
+                      type="radio"
+                      name="create-item-type"
+                      id="create-is-service"
+                      label="Service"
+                      className="mb-0"
+                      checked={formData.is_service}
+                      readOnly
+                      onClick={() => handleItemTypeChange(formData.is_service ? null : 'service')}
+                    />
+                  </div>
+
+                  <div className="d-flex flex-column gap-2">
+                    {CHECKBOX_TYPE_FLAG_OPTIONS.map(({ key, label }) => {
+                      const checked = formData[key]
+                      return (
+                        <Form.Check
+                          key={key}
+                          type="checkbox"
+                          id={`create-${key.replaceAll('_', '-')}`}
+                          label={label}
+                          className="mb-0"
+                          checked={checked}
+                          onChange={(e) => handleChange(key, e.target.checked)}
+                          aria-label={label}
+                        />
+                      )
+                    })}
+                  </div>
                 </div>
 
                 {!hasTypeFlag && (
@@ -469,7 +503,7 @@ const CreateItemModal = ({
             <Col md={12} lg={5} className="mt-4">
               <h6 className="text-primary border-bottom pb-1">Tracking</h6>
 
-              <div className="bg-light border rounded-3 p-3 mt-2 d-flex flex-wrap gap-4">
+              <div className="bg-light border rounded-3 p-3 mt-2 d-flex flex-column gap-2">
                 <Form.Group>
                   <Form.Check
                     type="checkbox"
@@ -565,7 +599,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col lg={4} xl={3}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Weight</Form.Label>
                 <Form.Control
@@ -578,7 +612,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col lg={4} xl={3}>
+            <Col lg={4}>
               <UniversalSearchableDropdown
                 label="Weight UOM"
                 options={uomOptions}
@@ -589,7 +623,7 @@ const CreateItemModal = ({
               />
             </Col>
 
-            <Col lg={4} xl={2}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Length</Form.Label>
                 <Form.Control
@@ -602,7 +636,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col lg={4} xl={2}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Width</Form.Label>
                 <Form.Control
@@ -615,7 +649,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col lg={4} xl={2}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>Height</Form.Label>
                 <Form.Control
@@ -628,7 +662,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col lg={4} xl={3}>
+            <Col lg={4}>
               <Form.Group>
                 <Form.Label>HS Code</Form.Label>
                 <Form.Control
@@ -640,7 +674,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col lg={12} xl={9}>
+            <Col lg={12}>
               <Form.Group>
                 <Form.Label>Image URL</Form.Label>
                 <Form.Control
@@ -652,7 +686,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={12} xl={6}>
+            <Col md={12}>
               <Form.Group>
                 <Form.Label>Description</Form.Label>
                 <Form.Control
@@ -665,7 +699,7 @@ const CreateItemModal = ({
               </Form.Group>
             </Col>
 
-            <Col md={12} xl={6}>
+            <Col md={12}>
               <Form.Group>
                 <Form.Label>Specification</Form.Label>
                 <Form.Control

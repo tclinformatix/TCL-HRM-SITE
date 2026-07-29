@@ -8,6 +8,7 @@ import PurchaseOrderAccountingPanel from './PurchaseOrderAccountingPanel'
 import PurchaseOrderFinancialSummary from './PurchaseOrderFinancialSummary'
 import PurchaseOrderFulfillmentCard from './PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from './PurchaseOrderInsightsSection'
+import StockTransferMovementPanel from '@/components/views/StockTransferMovementPanel'
 
 /**
  * Groups the PO's analytical sub-sections — financial totals, fulfillment progress,
@@ -38,6 +39,13 @@ const PurchaseOrderAnalyticsSection = ({
               companyId={companyId}
               title="Material Issues (Consumption)"
               emptyText="No material received against this PO has been issued yet."
+            />
+            <StockTransferMovementPanel
+              fetchFn={purchaseOrderApi.getStockTransfers}
+              recordId={poId}
+              companyId={companyId}
+              title="Stock Transfers (Movement)"
+              emptyText="No material received against this PO has been transferred to another warehouse yet."
             />
           </>
         )}

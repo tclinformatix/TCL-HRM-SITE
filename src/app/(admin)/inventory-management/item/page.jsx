@@ -39,8 +39,13 @@ const ItemsPage = () => {
 
   // Selected company state
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
+  const categoryId = searchParams.get('category_id') || ''
   const [categoryAccountList, setCategoryAccountList] = useState([])
   const [creatingCategory, setCreatingCategory] = useState(false)
+
+  const fetchUtils = useCallback((companyId, selectedCategoryId) => {
+    return itemApi.getUtils(companyId, selectedCategoryId)
+  }, [])
 
   // Utils fetch for initial mount and options lookup
   const {
@@ -54,11 +59,11 @@ const ItemsPage = () => {
     tax_codes = [],
     valuation_method = {},
   } = useModuleUtils(
-    itemApi.getUtils,
+    fetchUtils,
     {
       companies: [],
       categories: { default: [], deps: [company] },
-      sub_categories: { default: [], deps: [company] },
+      sub_categories: { default: [], deps: [company, categoryId] },
       uoms: { default: [], key: 'uom', deps: [company] },
       warehouses: { default: [], deps: [company] },
       tax_codes: { default: [], deps: [company] },
@@ -114,7 +119,7 @@ const ItemsPage = () => {
     setSearchText,
     patchUrl,
     activeFilters,
-    handleFilterChange,
+    handleFilterChange: baseHandleFilterChange,
     handleClearFilters: handleResetFilter,
     handleCompanyChange,
   } = useModuleFilters({
@@ -122,6 +127,14 @@ const ItemsPage = () => {
     setSelectedCompany: setCompany,
     filterKeys: ['category_id', 'sub_category_id', 'is_active', 'is_stock_item', 'is_service', 'is_producible', 'is_tool'],
   })
+
+  const handleFilterChange = useCallback((key, value) => {
+    if (key === 'category_id') {
+      patchUrl({ category_id: value, page: '1' }, ['sub_category_id'])
+      return
+    }
+    baseHandleFilterChange(key, value)
+  }, [baseHandleFilterChange, patchUrl])
 
   // Selection states
   const [selectedIds, setSelectedIds] = useState([])

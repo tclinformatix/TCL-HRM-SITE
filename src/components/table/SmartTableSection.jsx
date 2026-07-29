@@ -187,7 +187,10 @@ const SmartTableSection = ({
         </div>
 
         {!(subHeaderIsCollapsible && isCollapsed) && (
-          <div className="d-flex align-items-center gap-2">
+          <div
+            className="d-flex align-items-center gap-2"
+            onClick={subHeaderIsCollapsible ? (event) => event.stopPropagation() : undefined}
+          >
             {searchActions}
 
             {onSearchChange && (
