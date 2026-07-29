@@ -611,9 +611,7 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
         submitting={savingEntry}
         onSubmitEdit={handleSubmitEntryEdit}
         onCancelEdit={() => setEditingEntry(false)}
-        showDelete={false}
-        showHistory={false}
-        actions={['submit', 'resubmit', 'reverse', 'exportPdf', 'edit']}
+        onDeleteSuccess={onBack}
         enableWorkflow
         onWorkflowSuccess={loadEntry}
         exportPdfInNewTab
