@@ -209,6 +209,9 @@ const PayrollRunDetailsPage = () => {
             return;
         }
 
+        // Hide parent modal
+        markPaidModal.hide();
+
         triggerConfirm({
             actionName: 'Disburse Payroll',
             variant: 'success',
@@ -218,10 +221,11 @@ const PayrollRunDetailsPage = () => {
                 try {
                     await payrollRunApi.markPaid(requestId, { employee_ids: selectedIds });
                     showToast('Payroll run disbursed successfully.', 'success');
-                    markPaidModal.hide();
                     await loadDetails();
                 } catch (err) {
                     showToast(err.message || 'Failed to disburse payroll run.', 'danger');
+                    // Reshow parent modal on failure so user does not lose selection
+                    markPaidModal.show();
                 } finally {
                     setMarkPaidLoading(false);
                 }
@@ -740,7 +744,15 @@ const PayrollRunDetailsPage = () => {
                     submitting={editLoading}
                 />
 
-                <ActionConfirmModal {...confirmModalProps} />
+                 <ActionConfirmModal 
+                    {...confirmModalProps} 
+                    onHide={() => {
+                        confirmModalProps.onHide();
+                        if (confirmModalProps.actionName === 'Disburse Payroll') {
+                            markPaidModal.show();
+                        }
+                    }}
+                />
             </>
         </PageAccessGuard>
     );
