@@ -7,7 +7,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal';
 import HistoryViewModal from '@/components/modals/HistoryViewModal';
 import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal';
-import BoqItemModal from './BoqItemModal';
+import CreateBoqItemModal from '../../modals/CreateBoqItemModal';
+import EditBoqItemModal from '../../modals/EditBoqItemModal';
 import { useModal } from '@/hooks/useModalView';
 import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { boqLineItemApi, boqBudgetingApi } from '../../utils/boqItemApi';
@@ -70,9 +71,7 @@ const BoqItemsSection = ({
     const canCreateWorkType = hasFeaturePermission('work-type', 'create');
     const canCreateUnit = hasFeaturePermission('unit-of-measurement', 'create');
 
-    // ── Utils ─────────────────────────────────────────────────────────────────
-    const [units, setUnits] = useState([]);
-    const [workTypes, setWorkTypes] = useState([]);
+
 
     // ── Modal state ───────────────────────────────────────────────────────────
     const [selected, setSelected] = useState(null);
@@ -135,21 +134,7 @@ const BoqItemsSection = ({
         }
     }, [companyId, boqHeaderId, router, creatingBudgetRowId]);
 
-    // ── Load utils (callable on demand to refresh after inline creates) ───────
-    // Work types are scoped to the project; work breakdown is fetched inside
-    // BoqItemModal itself, scoped to whichever work type the user selects.
-    const refreshUtils = useCallback(async () => {
-        if (!companyId) return;
-        try {
-            const data = await boqLineItemApi.getUtils({ companyId, projectCode: project?.project_code });
-            setUnits(data.units || []);
-            setWorkTypes(data.work_types || []);
-        } catch (err) {
-            showToast(err.message || 'Failed to load item utils.', 'danger');
-        }
-    }, [companyId, project?.project_code]);
 
-    useEffect(() => { refreshUtils(); }, [refreshUtils]);
 
     // ── Fetch items ───────────────────────────────────────────────────────────
     const fetchItems = useCallback(async (page = 1, search = '') => {
@@ -336,25 +321,32 @@ const BoqItemsSection = ({
             />
 
             {/* ── Modals ───────────────────────────────────────── */}
-            <BoqItemModal
-                show={itemModal.open}
-                mode={modalMode}
-                item={selected}
+            <CreateBoqItemModal
+                show={itemModal.open && modalMode === 'create'}
                 onHide={closeItemModal}
-                onSave={handleSave}
-                submitting={submitting}
-                submittingAction={submittingAction}
-                resetToken={resetToken}
-                error={modalError}
-                units={units}
-                workTypes={workTypes}
+                onSubmit={handleSave}
                 companyId={companyId}
-                project={project}
-                projectWork={projectWork}
-                canCreateWorkBreakdown={canCreateWorkBreakdown}
+                preselectedProjectCode={project?.project_code || ''}
+                preselectedBoqHeaderPk={boqHeaderId}
                 canCreateWorkType={canCreateWorkType}
                 canCreateUnit={canCreateUnit}
-                onRefreshUtils={refreshUtils}
+                submitting={submitting}
+                onRefreshUtils={() => {}}
+                showSaveAndNew={true}
+                resetToken={resetToken}
+                submittingAction={submittingAction}
+            />
+
+            <EditBoqItemModal
+                show={itemModal.open && modalMode === 'edit'}
+                onHide={closeItemModal}
+                onSubmit={handleSave}
+                item={selected}
+                companyId={companyId}
+                canCreateWorkType={canCreateWorkType}
+                canCreateUnit={canCreateUnit}
+                submitting={submitting}
+                onRefreshUtils={() => {}}
             />
 
             <DeleteConfirmModal

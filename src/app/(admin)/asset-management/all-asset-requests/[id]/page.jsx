@@ -19,6 +19,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import DetailsCard, { DetailsField } from '@/components/details/DetailsCard'
 import { toText, formatDate, toStatusLabel } from '@/utils/text'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 const getStatusBadgeVariant = (status) => {
   const s = String(status || '').toUpperCase()
@@ -141,6 +142,8 @@ const AllAssetRequestDetailsPage = () => {
 
         <DetailsPageHeader
           record={request}
+          title={`By: ${request?.requester?.employee_name} (${request?.requester?.employee_id})`}
+          subTitle={`Category: ${request?.sub_category?.category?.name} | Sub-Category: ${request?.sub_category?.name}`}
           can={{
             ...moduleCan,
             auditView: moduleCan.auditView,
@@ -154,11 +157,6 @@ const AllAssetRequestDetailsPage = () => {
           showHistory={true}
           historyFetchData={() => allAssetRequestApi.getHistory(requestId)}
           historyModelName={`Asset Request #${request?.request_code || request?.id || requestId}`}
-          subTitle={
-            <Badge bg={getStatusBadgeVariant(request?.status)} className="mt-1">
-              {request?.status_display || toStatusLabel(request?.status)}
-            </Badge>
-          }
           extraActions={
             canAssign && request?.status === 'APPROVED' && (
               <AppButton
@@ -199,14 +197,10 @@ const AllAssetRequestDetailsPage = () => {
 
               {/* Workflow Status Fields */}
               <DetailsField label="Status">
-                <Badge bg={getStatusBadgeVariant(request?.status)}>
-                  {request?.status_display || toStatusLabel(request?.status)}
-                </Badge>
+                <StatusBadge value={request?.status} status_display={request?.status_display} />
               </DetailsField>
               <DetailsField label="Assignment Status">
-                <Badge bg={request?.asset_assignment ? 'success' : 'secondary'}>
-                  {request?.asset_assignment?.status || 'Pending'}
-                </Badge>
+                <StatusBadge value={request?.asset_assignment?.status || 'Pending'} />
               </DetailsField>
               <DetailsField label="Requested At" value={formatDate(request?.created_at)} />
               {request?.submitted_at && (

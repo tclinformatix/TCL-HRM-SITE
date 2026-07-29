@@ -78,11 +78,12 @@ const AllAssetRequestsPage = () => {
     projects = [],
     employees = [],
     sub_categories = [],
-    ...rawUtils
+    status = {},
   } = useModuleUtils(
     fetchUtils,
     {
       companies: [],
+      status: {},
       categories: { default: [], deps: [company] },
       projects: { default: [], deps: [company] },
       employees: { default: [], deps: [company] },
@@ -98,7 +99,10 @@ const AllAssetRequestsPage = () => {
 
   // Options mapping
   const companyOptions = useOpt(companies, 'id', 'company_name')
-  const statusFilterOptions = useMemo(() => toStatusOptionsFromUtils(rawUtils), [rawUtils])
+  const statusFilterOptions = useMemo(
+    () => toStatusOptionsFromUtils({ status }),
+    [status],
+  )
   const filterCategoryOptions = useOpt(categories, 'id', 'name')
   const filterSubCategoryOptions = useOpt(sub_categories, 'id', 'sub_category_name')
   const filterProjectOptions = useOpt(projects, 'project_code', 'project_name')

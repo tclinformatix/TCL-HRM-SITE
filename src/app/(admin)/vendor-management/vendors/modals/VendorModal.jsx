@@ -7,26 +7,25 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { showToast } from '@/utils/toast'
 import { CapsuleList } from '../components/Capsules'
-import { itemPathLabel } from '../utils/helper'
+import { COUNTRIES_LIST, itemPathLabel } from '../utils/helper'
 import { vendorApi } from '../utils/vendorApi'
 
 const EMPTY = {
   vendor_name: '',
-vendor_code: '',
-contact_no: '',
-email: '',
-representative: '',
+  contact_no: '',
+  email: '',
+  representative: '',
   country: '',
-office_address: '',
-is_a_foreign_supplier: false,
-is_active: true,
+  office_address: '',
+  is_a_foreign_supplier: false,
+  is_active: true,
   bank_name: '',
-branch_name: '',
-account_name: '',
-account_no: '',
-bank_routing_no: '',
+  branch_name: '',
+  account_name: '',
+  account_no: '',
+  bank_routing_no: '',
   tin_no: '',
-bin_no: '',
+  bin_no: '',
 }
 
 const Section = ({ title }) => (
@@ -202,7 +201,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
           value={value}
           isMulti={attr.data_type === 'MULTISELECT'}
           onChange={(e) => setAttrValue(typeId, attr.key, e.target.value)}
-          placeholder="Select..."
+          placeholder="Select an option..."
           showIcon={false}
         />
       )
@@ -213,6 +212,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
         type={type}
         value={value}
         onChange={(e) => setAttrValue(typeId, attr.key, e.target.value)}
+        placeholder={type === 'date' ? undefined : 'E.G. Sample value'}
       />
     )
   }
@@ -237,7 +237,9 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
       ...selectedSubCategories.map((id) => ({ capability_type: 'ITEM_SUBCATEGORY', item_sub_category: id })),
       ...customTags.map((v) => ({ capability_type: 'CUSTOM', custom_label: v })),
     ]
-    return { ...form, type_assignments, capabilities }
+    const vendorFields = { ...form }
+    delete vendorFields.vendor_code
+    return { ...vendorFields, type_assignments, capabilities }
   }
 
   const onSubmit = async (e) => {
@@ -290,33 +292,37 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
           ) : (
             <Row className="g-3">
               <Section title="Basic" />
-              <Col md={5}>
+              <Col md={6}>
                 <Form.Label>Vendor Name <span className="text-danger">*</span></Form.Label>
-                <Form.Control value={form.vendor_name} onChange={(e) => set('vendor_name', e.target.value)} required />
+                <Form.Control value={form.vendor_name} onChange={(e) => set('vendor_name', e.target.value)} placeholder="E.G. ABC Trading Ltd." required />
               </Col>
-              <Col md={3}>
-                <Form.Label>Vendor Code</Form.Label>
-                <Form.Control className="font-monospace" value={form.vendor_code || ''} onChange={(e) => set('vendor_code', e.target.value)} />
-              </Col>
-              <Col md={4}>
-                <Form.Label>Country</Form.Label>
-                <Form.Control value={form.country || ''} onChange={(e) => set('country', e.target.value)} />
+              <Col md={6}>
+                <UniversalSearchableDropdown
+                  label="Country"
+                  options={COUNTRIES_LIST}
+                  value={form.country || ''}
+                  valueKey="name"
+                  labelKey="name"
+                  onChange={(e) => set('country', e.target.value)}
+                  placeholder="Select country..."
+                  showIcon={false}
+                />
               </Col>
               <Col md={4}>
                 <Form.Label>Contact No</Form.Label>
-                <Form.Control value={form.contact_no || ''} onChange={(e) => set('contact_no', e.target.value)} />
+                <Form.Control value={form.contact_no || ''} onChange={(e) => set('contact_no', e.target.value)} placeholder="E.G. +880 1712-345678" />
               </Col>
               <Col md={4}>
                 <Form.Label>Email</Form.Label>
-                <Form.Control type="email" value={form.email || ''} onChange={(e) => set('email', e.target.value)} />
+                <Form.Control type="email" value={form.email || ''} onChange={(e) => set('email', e.target.value)} placeholder="E.G. vendor@example.com" />
               </Col>
               <Col md={4}>
                 <Form.Label>Representative</Form.Label>
-                <Form.Control value={form.representative || ''} onChange={(e) => set('representative', e.target.value)} />
+                <Form.Control value={form.representative || ''} onChange={(e) => set('representative', e.target.value)} placeholder="E.G. Rahim Ahmed" />
               </Col>
               <Col md={12}>
                 <Form.Label>Office Address <span className="text-danger">*</span></Form.Label>
-                <Form.Control as="textarea" rows={2} value={form.office_address} onChange={(e) => set('office_address', e.target.value)} required />
+                <Form.Control as="textarea" rows={2} value={form.office_address} onChange={(e) => set('office_address', e.target.value)} placeholder="E.G. 12 Motijheel C/A, Dhaka" required />
               </Col>
               <Col md={12} className="d-flex gap-4">
                 <Form.Check type="checkbox" label="Foreign vendor" checked={!!form.is_a_foreign_supplier} onChange={(e) => set('is_a_foreign_supplier', e.target.checked)} />
@@ -332,7 +338,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                   isMulti
                   onChange={(e) => setSelectedTypeIds(e.target.value || [])}
                   placeholder="Select vendor types..."
-                  icon="solar:tag-broken"
+                  showIcon={false}
                 />
               </Col>
               {selectedTypeIds.map((typeId) => {
@@ -368,7 +374,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                   value={selectedCategories}
                   isMulti
                   onChange={(e) => setSelectedCategories(e.target.value || [])}
-                  placeholder="Select categories..."
+                  placeholder="Select item categories..."
                   icon="solar:folder-broken"
                 />
               </Col>
@@ -379,7 +385,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                   value={selectedSubCategories}
                   isMulti
                   onChange={(e) => setSelectedSubCategories(e.target.value || [])}
-                  placeholder="Select sub-categories..."
+                  placeholder="Select item sub-categories..."
                   icon="solar:folder-broken"
                 />
               </Col>
@@ -392,7 +398,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                   serverSearch
                   onSearchChange={(term) => searchItems(term, false)}
                   onChange={(e) => setSelectedItems(e.target.value || [])}
-                  placeholder="Type to search items..."
+                  placeholder="Select items..."
                   icon="solar:box-broken"
                 />
               </Col>
@@ -405,7 +411,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                   serverSearch
                   onSearchChange={(term) => searchItems(term, true)}
                   onChange={(e) => setSelectedServices(e.target.value || [])}
-                  placeholder="Type to search services..."
+                  placeholder="Select services..."
                   icon="solar:settings-broken"
                 />
               </Col>
@@ -416,7 +422,7 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
                     value={customDraft}
                     onChange={(e) => setCustomDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomTag() } }}
-                    placeholder="e.g. Site clearing — press Enter to add"
+                    placeholder="E.G. Site clearing — press Enter to add"
                   />
                   <AppButton type="button" variant="soft-primary" icon="solar:add-circle-broken" onClick={addCustomTag}>
                     Add
@@ -441,15 +447,15 @@ const VendorModal = ({ show, onHide, companyId, vendor, onSaved }) => {
               </Col>
 
               <Section title="Bank" />
-              <Col md={4}><Form.Label>Bank Name</Form.Label><Form.Control value={form.bank_name || ''} onChange={(e) => set('bank_name', e.target.value)} /></Col>
-              <Col md={4}><Form.Label>Branch</Form.Label><Form.Control value={form.branch_name || ''} onChange={(e) => set('branch_name', e.target.value)} /></Col>
-              <Col md={4}><Form.Label>Account Name</Form.Label><Form.Control value={form.account_name || ''} onChange={(e) => set('account_name', e.target.value)} /></Col>
-              <Col md={6}><Form.Label>Account No</Form.Label><Form.Control value={form.account_no || ''} onChange={(e) => set('account_no', e.target.value)} /></Col>
-              <Col md={6}><Form.Label>Routing No</Form.Label><Form.Control value={form.bank_routing_no || ''} onChange={(e) => set('bank_routing_no', e.target.value)} /></Col>
+              <Col md={4}><Form.Label>Bank Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.bank_name || ''} onChange={(e) => set('bank_name', e.target.value)} placeholder="E.G. BRAC Bank PLC" /></Col>
+              <Col md={4}><Form.Label>Branch <span className="text-danger">*</span></Form.Label><Form.Control value={form.branch_name || ''} onChange={(e) => set('branch_name', e.target.value)} placeholder="E.G. Gulshan Branch" /></Col>
+              <Col md={4}><Form.Label>Account Name <span className="text-danger">*</span></Form.Label><Form.Control value={form.account_name || ''} onChange={(e) => set('account_name', e.target.value)} placeholder="E.G. ABC Trading Ltd." /></Col>
+              <Col md={6}><Form.Label>Account No <span className="text-danger">*</span></Form.Label><Form.Control value={form.account_no || ''} onChange={(e) => set('account_no', e.target.value)} placeholder="E.G. 1234567890" /></Col>
+              <Col md={6}><Form.Label>Routing No <span className="text-danger">*</span></Form.Label><Form.Control value={form.bank_routing_no || ''} onChange={(e) => set('bank_routing_no', e.target.value)} placeholder="E.G. 060261726" /></Col>
 
               <Section title="Business" />
-              <Col md={6}><Form.Label>TIN No</Form.Label><Form.Control value={form.tin_no || ''} onChange={(e) => set('tin_no', e.target.value)} /></Col>
-              <Col md={6}><Form.Label>BIN No</Form.Label><Form.Control value={form.bin_no || ''} onChange={(e) => set('bin_no', e.target.value)} /></Col>
+              <Col md={6}><Form.Label>TIN No</Form.Label><Form.Control value={form.tin_no || ''} onChange={(e) => set('tin_no', e.target.value)} placeholder="E.G. 123456789012" /></Col>
+              <Col md={6}><Form.Label>BIN No</Form.Label><Form.Control value={form.bin_no || ''} onChange={(e) => set('bin_no', e.target.value)} placeholder="E.G. 000123456-0101" /></Col>
             </Row>
           )}
         </Modal.Body>

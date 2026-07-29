@@ -21,24 +21,12 @@ const VendorTypeModal = ({
         <Row className="g-3">
           <Col md={12}>
             <Form.Label>
-              Code <span className="text-danger">*</span>
-            </Form.Label>
-            <Form.Control
-              className="font-monospace"
-              value={form.code}
-              onChange={(event) => setForm((current) => ({ ...current, code: event.target.value.toUpperCase() }))}
-              placeholder="e.g. FABRICATOR"
-              required
-              disabled={editing}
-            />
-          </Col>
-          <Col md={12}>
-            <Form.Label>
               Name <span className="text-danger">*</span>
             </Form.Label>
             <Form.Control
               value={form.name}
               onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+              placeholder="E.G. Raw Material Supplier"
               required
             />
           </Col>
@@ -49,6 +37,7 @@ const VendorTypeModal = ({
               rows={2}
               value={form.description}
               onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
+              placeholder="E.G. Supplies raw materials"
             />
           </Col>
           <Col md={12}>

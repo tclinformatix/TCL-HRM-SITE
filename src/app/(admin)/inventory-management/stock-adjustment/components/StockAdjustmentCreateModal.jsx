@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
 import AppButton from '@/components/ui/AppButton'
@@ -14,11 +14,13 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
   // Dropdown options
   const [warehouses, setWarehouses] = useState([])
   const [costCenters, setCostCenters] = useState([])
+  const [reasonChoices, setReasonChoices] = useState({})
 
   // Form states
   const [warehouse, setWarehouse] = useState('')
   const [costCenter, setCostCenter] = useState('')
   const [adjustmentDate, setAdjustmentDate] = useState(() => new Date().toISOString().split('T')[0])
+  const [reasonCode, setReasonCode] = useState('')
   const [reason, setReason] = useState('')
   const [remarks, setRemarks] = useState('')
 
@@ -28,6 +30,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
       setWarehouse('')
       setCostCenter('')
       setAdjustmentDate(new Date().toISOString().split('T')[0])
+      setReasonCode('')
       setReason('')
       setRemarks('')
     }
@@ -38,6 +41,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
     if (!show || !companyId) {
       setWarehouses([])
       setCostCenters([])
+      setReasonChoices({})
       return
     }
     ;(async () => {
@@ -45,6 +49,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
         const utils = await stockAdjustmentApi.getUtils(companyId)
         setWarehouses(utils?.warehouses || [])
         setCostCenters(utils?.cost_centers || [])
+        setReasonChoices(utils?.stock_adjustment_reason || {})
       } catch (err) {
         showToast(err.message || 'Failed to load configuration data', 'danger')
       }
@@ -53,6 +58,10 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
 
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  const reasonOptions = useMemo(
+    () => Object.entries(reasonChoices).map(([value, label]) => ({ value, label })),
+    [reasonChoices]
+  )
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -61,8 +70,12 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
       showToast('Warehouse is required.', 'warning')
       return
     }
+    if (!reasonCode) {
+      showToast('Reason category is required.', 'warning')
+      return
+    }
     if (!reason) {
-      showToast('Reason is required.', 'warning')
+      showToast('Reason details are required.', 'warning')
       return
     }
 
@@ -72,6 +85,7 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
         warehouse_id: warehouse,
         cost_center_id: costCenter || undefined,
         adjustment_date: adjustmentDate || undefined,
+        reason_code: reasonCode,
         reason: reason,
         remarks: remarks || undefined,
         lines: [],
@@ -131,13 +145,28 @@ export const StockAdjustmentCreateModal = ({ show, onHide, companyId }) => {
               </Form.Group>
             </Col>
             <Col xs={12}>
+              <UniversalSearchableDropdown
+                options={reasonOptions}
+                value={reasonCode}
+                onChange={(e) => setReasonCode(e.target.value)}
+                label="Reason Category"
+                placeholder="Select Reason Category"
+                showIcon={false}
+                required
+              />
+              <div className="fs-11 text-muted mt-1">
+                Drives the loss/gain account this adjustment posts to. Loss reasons (theft,
+                damage, expiry…) may only write stock off.
+              </div>
+            </Col>
+            <Col xs={12}>
               <Form.Group>
-                <Form.Label className="fs-12 text-muted mb-1">Reason <span className="text-danger">*</span></Form.Label>
+                <Form.Label className="fs-12 text-muted mb-1">Reason Details <span className="text-danger">*</span></Form.Label>
                 <Form.Control
                   type="text"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Enter reason for stock adjustment"
+                  placeholder="What happened? e.g. pilferage detected during night shift"
                   required
                 />
               </Form.Group>

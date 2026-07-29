@@ -50,6 +50,7 @@ const AssetAssignmentPage = () => {
     fetchUtils,
     {
       companies: [],
+      status: {},
       assets: { default: [], deps: [company] },
       employees: { default: [], deps: [company] },
       locations: { default: [], deps: [company] },
@@ -70,7 +71,11 @@ const AssetAssignmentPage = () => {
   const assetOptions = useOpt(assets, 'asset_pk', (item) => `${item.asset_name} (${item.asset_code})`)
   const operatorOptions = useOpt(employees, 'employee_id', (emp) => emp.employee_id ? `${emp.employee_full_name} (${emp.employee_id})` : emp.employee_full_name)
   const locationOptions = useOpt(locations, 'id', 'location_name')
-  const projectOptions = useOpt(projects, 'project_code', 'project_name')
+  const projectOptions = useOpt(
+    projects,
+    'project_code',
+    (project) => `${project.project_name} (${project.project_code})`,
+  )
 
   // 3. Filters setup
   const {
@@ -210,6 +215,7 @@ const AssetAssignmentPage = () => {
               locationOptions={locationOptions}
               location={activeFilters.location_id || ''}
               onLocationChange={(v) => handleFilterChange('location_id', v)}
+              projectOptions={projectOptions}
               project={activeFilters.project_code || ''}
               onProjectChange={(v) => handleFilterChange('project_code', v)}
               assignedFrom={activeFilters.assigned_from || ''}

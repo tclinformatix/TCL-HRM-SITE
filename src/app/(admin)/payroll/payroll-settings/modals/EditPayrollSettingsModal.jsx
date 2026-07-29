@@ -105,7 +105,7 @@ const EditPayrollSettingsModal = ({
                 <CompanyFilter
                     options={companies}
                     value={formData.company}
-                    onChange={() => {}}
+                    onChange={() => { }}
                     disabled
                     valueKey="id"
                     labelKey={(c) => c.name || c.company_name}
@@ -379,7 +379,7 @@ const EditPayrollSettingsModal = ({
                             <>
                                 <Col md={4}>
                                     <Form.Group>
-                                        <Form.Label>Penalty Amount / Rate</Form.Label>
+                                        <Form.Label>No. of days&apos; Salary to be deducted</Form.Label>
                                         <Form.Control
                                             type="number"
                                             step="0.01"
@@ -417,7 +417,8 @@ const EditPayrollSettingsModal = ({
                     </Row>
                 </Tab>
             </Tabs>
-            <style dangerouslySetInnerHTML={{__html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .tab-content {
                     padding: 0 !important;
                     margin: 0 !important;

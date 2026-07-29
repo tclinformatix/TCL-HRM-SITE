@@ -1428,6 +1428,24 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
+        key: 'adjustment-reason-accounts',
+        label: 'Adjustment Reason Accounts',
+        url: '/inventory-management/adjustment-reason-accounts',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'opening-stock',
+        label: 'Opening Stock',
+        url: '/inventory-management/opening-stock',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'stock-management',
+        label: 'Stock Management',
+        url: '/inventory-management/stock-management',
+        parentKey: 'inventory-management',
+      },
+      {
         key: 'warehouse-stock-balance',
         label: 'Warehouse Stock Balance',
         url: '/inventory-management/stock-management',
@@ -1452,6 +1470,12 @@ export const MENU_ITEMS = [
         key: 'inventory-reports',
         label: 'Inventory Reports',
         url: '/inventory-management/inventory-reports',
+        parentKey: 'inventory-management',
+      },
+      {
+        key: 'inventory-gl-reconciliation',
+        label: 'GL Reconciliation',
+        url: '/inventory-management/gl-reconciliation',
         parentKey: 'inventory-management',
       },
 

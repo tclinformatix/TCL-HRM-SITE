@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
@@ -16,11 +16,12 @@ import VendorTypeAttributesModal from '../modals/VendorTypeAttributesModal'
 import VendorTypeModal from '../modals/VendorTypeModal'
 import VendorTypeFilters from './VendorTypeFilters'
 
-const EMPTY_TYPE = { code: '', name: '', description: '', is_active: true }
+const EMPTY_TYPE = { name: '', description: '', is_active: true }
 const EMPTY_ATTR = { key: '', label: '', data_type: 'TEXT', is_required: false, options: '', order: 0 }
 
 const VendorTypeManagement = ({ uiPermissions }) => {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const patchUrl = useUrlFilter()
 
   const [companies, setCompanies] = useState([])
@@ -99,10 +100,9 @@ const VendorTypeManagement = ({ uiPermissions }) => {
   const openEdit = useCallback((record) => {
     setEditingType(record)
     setTypeForm({
-      code: record.code,
-name: record.name,
+      name: record.name,
       description: record.description || '',
-is_active: record.is_active,
+      is_active: record.is_active,
     })
     typeModal.show()
   }, [typeModal])
@@ -207,6 +207,14 @@ is_active: record.is_active,
     patchUrl({ is_active: value })
   }, [patchUrl])
 
+  const handleRowClick = useCallback((record) => {
+    const params = new URLSearchParams({
+      company: companyId,
+      type_code: record.code,
+    })
+    router.push(`/vendor-management/vendors?${params.toString()}`)
+  }, [companyId, router])
+
   if (initLoading) {
     return <LoadingComponent subName="Vendor Management" title="Vendor Types" message="Loading companies…" />
   }
@@ -235,6 +243,8 @@ is_active: record.is_active,
         searchText={searchInput}
         onSearchChange={onSearchChange}
         searchPlaceholder="Search by Code or Name…"
+        onRowClick={handleRowClick}
+        rowClassName="entity-list-row cursor-pointer"
         emptyText="No Vendor Types Found."
         selectCompanyText="Select A Company To Load Vendor Types."
       />

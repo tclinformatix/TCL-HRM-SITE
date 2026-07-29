@@ -183,6 +183,8 @@ const LoanDetailsPage = () => {
     colors: ['#10b981', '#f59e0b'],
     legend: {
       position: 'bottom',
+      // Avoid ApexCharts 3.53's numeric donut-series legend-hover crash.
+      onItemHover: { highlightDataSeries: false },
     },
     dataLabels: {
       enabled: false,

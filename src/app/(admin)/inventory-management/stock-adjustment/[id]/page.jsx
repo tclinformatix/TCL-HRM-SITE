@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Col, Row, Form, Badge, Modal } from 'react-bootstrap'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -17,6 +17,7 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
 import { stockAdjustmentApi } from '../utils/stockAdjustmentApi'
+import { reasonVariant } from '../hooks/useStockAdjustmentTableConfig'
 import LineItemsTable from '../components/LineItemsTable'
 
 const StockAdjustmentDetailsPage = () => {
@@ -39,9 +40,11 @@ const StockAdjustmentDetailsPage = () => {
   // Edit header states
   const [warehouses, setWarehouses] = useState([])
   const [costCenters, setCostCenters] = useState([])
+  const [reasonChoices, setReasonChoices] = useState({})
 
   const [formData, setFormData] = useState({
     adjustment_date: '',
+    reason_code: '',
     reason: '',
     remarks: '',
     warehouse_id: '',
@@ -64,6 +67,7 @@ const StockAdjustmentDetailsPage = () => {
       // Sync form state
       setFormData({
         adjustment_date: data.adjustment_date || '',
+        reason_code: data.reason_code || '',
         reason: data.reason || '',
         remarks: data.remarks || '',
         warehouse_id: data.warehouse || '',
@@ -75,6 +79,7 @@ const StockAdjustmentDetailsPage = () => {
         const utils = await stockAdjustmentApi.getUtils(companyId)
         setWarehouses(utils?.warehouses || [])
         setCostCenters(utils?.cost_centers || [])
+        setReasonChoices(utils?.stock_adjustment_reason || {})
       }
     } catch (err) {
       if (err.status === 404 || err.status === 500) {
@@ -106,6 +111,7 @@ const StockAdjustmentDetailsPage = () => {
     if (details) {
       setFormData({
         adjustment_date: details.adjustment_date || '',
+        reason_code: details.reason_code || '',
         reason: details.reason || '',
         remarks: details.remarks || '',
         warehouse_id: details.warehouse || '',
@@ -122,8 +128,12 @@ const StockAdjustmentDetailsPage = () => {
       showToast('Warehouse is required.', 'warning')
       return
     }
+    if (!formData.reason_code) {
+      showToast('Reason category is required.', 'warning')
+      return
+    }
     if (!formData.reason) {
-      showToast('Reason is required.', 'warning')
+      showToast('Reason details are required.', 'warning')
       return
     }
     if (!formData.adjustment_date) {
@@ -140,6 +150,7 @@ const StockAdjustmentDetailsPage = () => {
     try {
       const payload = {
         adjustment_date: formData.adjustment_date,
+        reason_code: formData.reason_code,
         reason: formData.reason,
         remarks: formData.remarks || undefined,
         warehouse_id: formData.warehouse_id,
@@ -165,6 +176,10 @@ const StockAdjustmentDetailsPage = () => {
 
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
   const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  const reasonOptions = useMemo(
+    () => Object.entries(reasonChoices).map(([value, label]) => ({ value, label })),
+    [reasonChoices]
+  )
 
   const statusLabel = details?.status_display || details?.status
   const isDraft = details?.status === 'DRAFT'
@@ -195,7 +210,7 @@ const StockAdjustmentDetailsPage = () => {
         submitting={submitting}
         onSubmitEdit={handleSubmitEdit}
         onCancelEdit={handleCancelEdit}
-        saveDisabled={!formData.warehouse_id || !formData.reason || !formData.adjustment_date}
+        saveDisabled={!formData.warehouse_id || !formData.reason_code || !formData.reason || !formData.adjustment_date}
         canDelete={can.delete && isDraft}
         onDeleteSuccess={handleDeleteSuccess}
         onWorkflowSuccess={loadDetails}
@@ -243,8 +258,18 @@ const StockAdjustmentDetailsPage = () => {
                       max={new Date().toISOString().split('T')[0]}
                     />
 
+                    <DetailsFormField label="Reason Category" required xl={4} lg={6} sm={12}>
+                      <UniversalSearchableDropdown
+                        options={reasonOptions}
+                        value={formData.reason_code}
+                        onChange={(e) => handleFormChange('reason_code', e.target.value)}
+                        placeholder="Select Reason Category"
+                        showIcon={false}
+                      />
+                    </DetailsFormField>
+
                     <DetailsFormField
-                      label="Reason"
+                      label="Reason Details"
                       required
                       xl={6}
                       lg={6}
@@ -252,7 +277,7 @@ const StockAdjustmentDetailsPage = () => {
                       type="text"
                       value={formData.reason}
                       onChange={(e) => handleFormChange('reason', e.target.value)}
-                      placeholder="Reason for adjustment"
+                      placeholder="What happened? e.g. pilferage detected during night shift"
                     />
 
                     <DetailsFormField
@@ -297,6 +322,11 @@ const StockAdjustmentDetailsPage = () => {
                   <span className="font-monospace text-primary">{details?.warehouse_code || '—'}</span>
                 </a>
               </DetailsField>
+              <DetailsField label="Reason Category">
+                <Badge bg={reasonVariant(details?.reason_code)} className="fw-semibold">
+                  {details?.reason_code_display || details?.reason_code || '—'}
+                </Badge>
+              </DetailsField>
               <DetailsField label="Cost Center" value={details?.cost_center_name || '—'} />
               <DetailsField label="Adjustment Date" value={details?.adjustment_date ? new Date(details.adjustment_date).toLocaleDateString('en-GB') : '—'} fontMonospace />
               <DetailsField label="Adjusted By" value={details?.adjusted_by} />
@@ -322,7 +352,36 @@ const StockAdjustmentDetailsPage = () => {
                   </Link>
                 </DetailsField>
               )}
-              <DetailsField label="Reason" xl={6} lg={6} sm={12}>
+              {/* Where the gain/loss leg will land — visible before approval, not only
+                  after the voucher is posted. */}
+              {details?.resolved_accounts?.length > 0 && (
+                <DetailsField label="Gain / Loss Account" xl={6} lg={6} sm={12}>
+                  <div className="d-flex flex-column gap-1">
+                    {details.resolved_accounts.map((row) => (
+                      <div key={row.item_category} className="fs-13">
+                        <span className="text-muted">{row.item_category}: </span>
+                        {row.account_code ? (
+                          <>
+                            <span className="font-monospace text-dark fw-semibold">
+                              {row.account_code} — {row.account_name}
+                            </span>
+                            <span className="text-muted fs-11 ms-1">
+                              {row.source === 'reason_mapping'
+                                ? '(from reason mapping)'
+                                : '(item category default)'}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-danger fw-semibold">
+                            Not configured — approval will fail
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </DetailsField>
+              )}
+              <DetailsField label="Reason Details" xl={6} lg={6} sm={12}>
                 <span className="text-dark fs-13" style={{ whiteSpace: 'pre-wrap' }}>{details?.reason || '—'}</span>
               </DetailsField>
               <DetailsField label="Remarks" xl={6} lg={6} sm={12}>
