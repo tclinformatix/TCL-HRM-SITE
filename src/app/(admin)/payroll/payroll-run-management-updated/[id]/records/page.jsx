@@ -412,6 +412,79 @@ const PayrollRunRecordsPage = () => {
             checkDiff('days_on_leave', 'On Leave');
             checkDiff('weekly_holidays', 'Weekly Holidays');
             checkDiff('special_holidays', 'Special Holidays');
+            
+            // Check Base Salary
+            checkDiff('base_salary', 'Gross Salary');
+
+            // Allowances
+            const allowanceKeys = new Set([
+                ...Object.keys(original.allowances || {}),
+                ...Object.keys(current.allowances || {})
+            ]);
+            allowanceKeys.forEach(k => checkDiff('allowances', `Allowance: ${k}`, k));
+
+            // Overtime
+            const overtimeKeys = new Set([
+                ...Object.keys(original.overtime || {}),
+                ...Object.keys(current.overtime || {})
+            ]);
+            overtimeKeys.forEach(k => checkDiff('overtime', `Overtime: ${k}`, k));
+
+            // Bonuses
+            const bonusKeys = new Set([
+                ...Object.keys(original.bonuses || {}),
+                ...Object.keys(current.bonuses || {})
+            ]);
+            bonusKeys.forEach(k => checkDiff('bonuses', `Bonus: ${k}`, k));
+
+            // Remaining Tax
+            const remainingTaxKeys = new Set([
+                ...Object.keys(original.remaining_amount_after_company_tax_policy || {}),
+                ...Object.keys(current.remaining_amount_after_company_tax_policy || {})
+            ]);
+            remainingTaxKeys.forEach(k => checkDiff('remaining_amount_after_company_tax_policy', `Tax Rebate: ${k}`, k));
+
+            // Attendance Deductions
+            const attDeductionKeys = new Set([
+                ...Object.keys(original.attendance_deductions || {}),
+                ...Object.keys(current.attendance_deductions || {})
+            ]);
+            attDeductionKeys.forEach(k => checkDiff('attendance_deductions', `Att. Deduction: ${k}`, k));
+
+            // Regular Deductions
+            const regDeductionKeys = new Set([
+                ...Object.keys(original.regular_deductions || {}),
+                ...Object.keys(current.regular_deductions || {})
+            ]);
+            regDeductionKeys.forEach(k => checkDiff('regular_deductions', `Deduction: ${k}`, k));
+
+            // Tax Deductions
+            const taxDeductionKeys = new Set([
+                ...Object.keys(original.tax_deductions || {}),
+                ...Object.keys(current.tax_deductions || {})
+            ]);
+            taxDeductionKeys.forEach(k => checkDiff('tax_deductions', `Tax: ${k}`, k));
+
+            // Loan Deductions
+            const loanDeductionKeys = new Set([
+                ...Object.keys(original.loan_deductions || {}),
+                ...Object.keys(current.loan_deductions || {})
+            ]);
+            loanDeductionKeys.forEach(k => checkDiff('loan_deductions', `Loan: ${k}`, k));
+
+            // Advance Deductions
+            const advDeductionKeys = new Set([
+                ...Object.keys(original.advance_deductions || {}),
+                ...Object.keys(current.advance_deductions || {})
+            ]);
+            advDeductionKeys.forEach(k => checkDiff('advance_deductions', `Advance: ${k}`, k));
+
+            // Outstanding Current Month
+            const outstandingCurrentKeys = new Set([
+                ...Object.keys(original.outstanding_deductions_for_current_month || {}),
+                ...Object.keys(current.outstanding_deductions_for_current_month || {})
+            ]);
+            outstandingCurrentKeys.forEach(k => checkDiff('outstanding_deductions_for_current_month', `Outstanding: ${k}`, k));
 
             const originalRemarks = original.remarks || '';
             const currentRemarks = current.remarks || '';
@@ -2057,7 +2130,7 @@ const PayrollRunRecordsPage = () => {
                                                                     <input
                                                                         type={col.inputType}
                                                                         className={inputClass}
-                                                                        value={formattedVal}
+                                                                        value={value === undefined || value === null || value === '' ? '' : value}
                                                                         disabled={isReadOnly}
                                                                         autoFocus
                                                                         onBlur={() => {
