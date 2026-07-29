@@ -145,6 +145,35 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                             </Col>
                         )}
 
+                        {/* Creator Information */}
+                        {record?.created_by_info && Object.keys(record.created_by_info).length > 0 && (
+                            <Col xl={12}>
+                                <DetailsCard title="Creator Information">
+                                    <DetailsField
+                                        label="Name"
+                                        value={record.created_by_info.employee_full_name}
+                                        xl={3} lg={3} md={6} sm={12}
+                                    />
+                                    <DetailsField
+                                        label="Employee ID"
+                                        value={record.created_by_info.employee_id}
+                                        fontMonospace
+                                        xl={3} lg={3} md={6} sm={12}
+                                    />
+                                    <DetailsField
+                                        label="Designation"
+                                        value={record.created_by_info.employee_designation}
+                                        xl={3} lg={3} md={6} sm={12}
+                                    />
+                                    <DetailsField
+                                        label="Department"
+                                        value={record.created_by_info.employee_department}
+                                        xl={3} lg={3} md={6} sm={12}
+                                    />
+                                </DetailsCard>
+                            </Col>
+                        )}
+
                         {/* Signatories layers card */}
                         <Col xl={12}>
                             <SignatoryCard
