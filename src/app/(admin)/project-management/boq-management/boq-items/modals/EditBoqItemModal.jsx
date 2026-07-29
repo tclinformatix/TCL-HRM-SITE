@@ -293,7 +293,7 @@ const EditBoqItemModal = ({
                         }
                         required
                         showIcon={false}
-                        disabled={mainFormDisabled || projectField?.disabled}
+                        disabled={true}
                         isInvalid={!!validationErrors.project_code}
                         valueKey="value"
                         labelKey="label"
@@ -324,7 +324,7 @@ const EditBoqItemModal = ({
                             <span>BOQ Header <span className="text-danger">*</span></span>
                         }
                         required
-                        disabled={!formData.project_code || mainFormDisabled || boqHeaderField?.disabled}
+                        disabled={true}
                         showIcon={false}
                         isInvalid={!!validationErrors.boq_header}
                         valueKey="value"
