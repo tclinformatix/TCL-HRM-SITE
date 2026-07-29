@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Form, Spinner, Modal, Alert } from 'react-bootstrap'
+import { Row, Col, Form, Spinner, Modal } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
@@ -27,7 +27,7 @@ const EMPTY_LINE = {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, showAlert }) => {
+const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) => {
   // ── Data ───────────────────────────────────────────────────────────────
   const [entry, setEntry] = useState(null)
   const [resubmitable, setResubmitable] = useState(false)
@@ -59,7 +59,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   // ── Bulk Upload States ─────────────────────────────────────────────────
   const [showBulkModal, setShowBulkModal] = useState(false)
   const [bulkFile, setBulkFile] = useState(null)
-  const [bulkError, setBulkError] = useState('')
 
   // ── Helpers ────────────────────────────────────────────────────────────
   const setLoad = (key, val) =>
@@ -106,7 +105,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
     }
 
     setLoad('bulkUpload', true)
-    setBulkError('')
     try {
       const formData = new FormData()
       formData.append('journal_entry_id', entryId)
@@ -120,7 +118,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
       await loadEntry()
       await refreshLines()
     } catch (err) {
-      setBulkError(err.message || 'Failed to upload voucher lines')
       showAlert(err.message || 'Failed to upload voucher lines', 'danger')
     } finally {
       setLoad('bulkUpload', false)
@@ -149,7 +146,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   // ── Line CRUD ──────────────────────────────────────────────────────────
 
   const startEdit = (line) => {
-    if (!uiPermissions.canUpdate) {
+    if (!can.update) {
       showAlert('You do not have permission to edit voucher lines.', 'danger')
       return
     }
@@ -170,7 +167,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleAddLine = async () => {
-    if (!uiPermissions.canCreate) {
+    if (!can.create) {
       showAlert('You do not have permission to add voucher lines.', 'danger')
       return
     }
@@ -197,7 +194,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleSaveLine = async (line) => {
-    if (!uiPermissions.canUpdate) {
+    if (!can.update) {
       showAlert('You do not have permission to edit voucher lines.', 'danger')
       return
     }
@@ -238,7 +235,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   }
 
   const handleDeleteLine = async () => {
-    if (!uiPermissions.canDelete) {
+    if (!can.delete) {
       showAlert('You do not have permission to delete voucher lines.', 'danger')
       return
     }
@@ -302,9 +299,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
   const isDraft = entry?.status === 'DRAFT'
   const isRejected = String(entry?.status || '').toUpperCase() === 'REJECTED'
   const isPosted = ['POSTED', 'APPROVED'].includes(String(entry?.status || '').toUpperCase())
-  const canCreateLines = uiPermissions.canCreate && isDraft
-  const canRenderEditLines = uiPermissions.canUpdate
-  const canRenderDeleteLines = uiPermissions.canDelete
+  const canCreateLines = can.create && isDraft
+  const canRenderEditLines = can.update
+  const canRenderDeleteLines = can.delete
   const canShowLineActions = canCreateLines || canRenderEditLines || canRenderDeleteLines
 
   const lineTableData = useMemo(
@@ -599,15 +596,9 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           ...entry,
           can_submit: isDraft && isBalanced && (entry.can_submit ?? true),
           can_resubmit: (resubmitable || isRejected) && isBalanced,
-          can_reverse: isPosted && uiPermissions.canOverride,
+          can_reverse: isPosted && can.reverse,
         }}
-        can={{
-          update: uiPermissions.canUpdate,
-          submit: uiPermissions.canSubmit,
-          resubmit: uiPermissions.canResubmit,
-          reverse: uiPermissions.canOverride,
-          export: uiPermissions.canExport,
-        }}
+        can={can}
         api={voucherApi}
         modelName="Voucher"
         title={docNo}
@@ -616,7 +607,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
         fallbackUrl="/accounting/voucher-management"
         isEditing={editingEntry}
         setIsEditing={setEditingEntry}
-        canUpdate={uiPermissions.canUpdate && isDraft}
+        canUpdate={can.update && isDraft}
         submitting={savingEntry}
         onSubmitEdit={handleSubmitEntryEdit}
         onCancelEdit={() => setEditingEntry(false)}
@@ -664,7 +655,7 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             emptyText="No voucher lines found."
             footerCells={lineFooterCells}
             searchActions={
-              uiPermissions.canBulkUpload && isDraft ? (
+              can.bulkUpload && isDraft ? (
                 <>
                   <Button
                     variant="soft-secondary"
@@ -700,7 +691,8 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             modelName="journalentry"
             status={entry.status}
             uiPermissions={{
-              ...uiPermissions,
+              ...can,
+              canAuditView: can.auditView,
               canResubmit: resubmitable,
             }}
             onActionSuccess={loadEntry}
@@ -731,7 +723,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
           if (!loading.bulkUpload) {
             setShowBulkModal(false)
             setBulkFile(null)
-            setBulkError('')
           }
         }}
         centered
@@ -743,11 +734,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
             </Modal.Title>
           </Modal.Header>
           <Modal.Body>
-            {bulkError && (
-              <Alert variant="danger" className="py-2">
-                {bulkError}
-              </Alert>
-            )}
             <div className="mb-3">
               <Form.Label>
                 Excel File <span className="text-danger">*</span>
@@ -791,7 +777,6 @@ const JournalDetailsTab = ({ uiPermissions, entryId, compId = null, onBack, show
               onClick={() => {
                 setShowBulkModal(false)
                 setBulkFile(null)
-                setBulkError('')
               }}
               disabled={loading.bulkUpload}
               className="d-inline-flex align-items-center gap-1">

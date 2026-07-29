@@ -7,7 +7,7 @@ import BackButton from '@/components/ui/BackButton'
 import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import { useMemo } from 'react'
 import JournalDetailsTab from './component/JournalDetailsTab'
@@ -18,27 +18,30 @@ const JournalDetailsPage = () => {
   const companyId = searchParams.get('comp') || null
   const router = useRouter()
 
-  const { loading: permissionsLoading, hasPermission, isSuperUser } = usePagePermissions(
+  const { loading: permissionsLoading, can } = useModulePermissions(
     'voucher-management',
-    ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'override', 'export', 'submit', 'resubmit', 'bulk_upload']
+    [
+      'view',
+      'create',
+      'update',
+      'delete',
+      'audit-view',
+      'audit-view-model',
+      'approve',
+      'reject',
+      'override',
+      'export',
+      'submit',
+      'resubmit',
+      'bulk_upload',
+    ]
   )
 
-  const uiPermissions = useMemo(() => ({
-    canView: hasPermission('view'),
-    canCreate: hasPermission('create'),
-    canUpdate: hasPermission('update'),
-    canDelete: hasPermission('delete'),
-    canAuditView: hasPermission('audit-view'),
-    canAuditViewModel: hasPermission('audit-view-model'),
-    canApprove: hasPermission('approve'),
-    canReject: hasPermission('reject'),
-    canOverride: hasPermission('override'),
-    canExport: hasPermission('export'),
-    canSubmit: hasPermission('submit'),
-    canResubmit: hasPermission('resubmit'),
-    canBulkUpload: hasPermission('bulk_upload'),
-    isSuperUser,
-  }), [hasPermission, isSuperUser])
+  const resolvedCan = useMemo(() => ({
+    ...can,
+    reverse: can.override,
+    bulkUpload: can.bulk_upload,
+  }), [can])
 
   const showAlert = useCallback((message, type = 'success') => {
     showToast(message, type)
@@ -75,7 +78,7 @@ const JournalDetailsPage = () => {
       <>
         <PageTitle title="Voucher Details" />
         <JournalDetailsTab
-          uiPermissions={uiPermissions}
+          can={resolvedCan}
           entryId={entryId}
           compId={companyId}
           onBack={handleBack}
