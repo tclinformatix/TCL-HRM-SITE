@@ -132,12 +132,12 @@ export default function DetailsActionsRenderer({
 
   const resolvedCanUpdate = canUpdate !== undefined
     ? canUpdate
-    : (can?.update || false) && isDraftOrNoStatus
+    : (can?.update || false) && (record?.can_edit ?? record?.can_update ?? isDraftOrNoStatus)
 
   const resolvedCanDelete = showDelete && (
     canDelete !== undefined
       ? canDelete
-      : (can?.delete || false) && isDraftOrNoStatus
+      : (can?.delete || false) && (record?.can_delete ?? isDraftOrNoStatus)
   )
   const resolvedCanHistory = showHistory && !!apiHistory && (
     canHistory !== undefined
