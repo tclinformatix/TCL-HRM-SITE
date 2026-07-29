@@ -71,7 +71,7 @@ export const payrollRunApi = {
     update: async (id, data) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/update/`;
         const response = await fetch(url, {
-            method: 'PUT',
+            method: 'PATCH',
             headers: getHeaders(),
             body: JSON.stringify(data),
         });
