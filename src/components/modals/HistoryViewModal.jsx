@@ -213,7 +213,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       <IconifyIcon icon="solar:history-bold" className="text-primary fs-20" />
       <span>Audit Trail History</span>
       {filteredHistoryData?.model_name && (
-        <Badge bg="light" text="dark" className="border font-normal fs-12 ms-1 px-2.5 py-1">
+        <Badge bg="secondary-subtle" text="secondary" className="border font-normal fs-12 ms-1 px-2.5 py-1">
           {filteredHistoryData.model_name}
         </Badge>
       )}
@@ -239,14 +239,38 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       cancelIcon="solar:close-circle-bold"
       onSubmit={handleSubmitRefresh}
     >
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+        .history-card {
+            background-color: var(--bs-card-bg) !important;
+            border: 1px solid var(--bs-border-color) !important;
+        }
+        .history-filter-card {
+            background-color: var(--bs-card-bg) !important;
+            border: 1px solid var(--bs-border-color) !important;
+        }
+        html[data-bs-theme='dark'] .btn-outline-secondary {
+            border-color: #475569 !important;
+            color: #cbd5e1 !important;
+        }
+        html[data-bs-theme='dark'] .btn-outline-secondary:hover {
+            border-color: #64748b !important;
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            color: #f8fafc !important;
+        }
+      `
+        }}
+      />
+
       {/* Metric Summary Header Banner */}
       {filteredHistoryData && !loading && (
-        <div className="card border-0 shadow-sm rounded-3 p-3 mb-3 bg-white">
+        <div className="card shadow-sm rounded-3 p-3 mb-3 history-card">
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-2">
             <div className="d-flex align-items-center gap-3">
               <div>
                 <small className="text-muted d-block fs-11 text-uppercase">Target Entity</small>
-                <span className="text-dark fs-15">
+                <span className="text-body fs-15">
                   {filteredHistoryData.model_name || 'Records'}
                 </span>
               </div>

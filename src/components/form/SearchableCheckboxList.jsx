@@ -606,6 +606,89 @@ const SearchableCheckboxList = ({
           background: #94a3b8;
           border-radius: 4px;
         }
+
+        /* ── Dark Mode Overrides ── */
+        html[data-bs-theme='dark'] .scrollable-list-container {
+          border: 1px solid var(--bs-border-color) !important;
+          background-color: var(--bs-body-bg) !important;
+          scrollbar-color: #475569 var(--bs-body-bg);
+          box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.2) !important;
+        }
+        html[data-bs-theme='dark'] .list-item-interactive {
+          background-color: var(--bs-card-bg) !important;
+          border-color: var(--bs-border-color) !important;
+          color: var(--bs-body-color) !important;
+          box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+        }
+        html[data-bs-theme='dark'] .list-item-interactive:hover {
+          background-color: rgba(255, 255, 255, 0.02) !important;
+          border-color: #475569 !important;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+        }
+        html[data-bs-theme='dark'] .checkbox-outline-custom {
+          border-color: #475569 !important;
+          background-color: var(--bs-body-bg) !important;
+        }
+        html[data-bs-theme='dark'] .list-item-interactive.item-selected {
+          background-color: rgba(var(--bs-primary-rgb), 0.12) !important;
+          border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
+          box-shadow: 0 2px 4px 0 rgba(var(--bs-primary-rgb), 0.1) !important;
+        }
+        html[data-bs-theme='dark'] .list-item-interactive.item-selected:hover {
+          background-color: rgba(var(--bs-primary-rgb), 0.18) !important;
+          border-color: rgba(var(--bs-primary-rgb), 0.4) !important;
+        }
+        html[data-bs-theme='dark'] .item-id-badge {
+          background-color: var(--bs-body-bg) !important;
+          color: #94a3b8 !important;
+          border-color: var(--bs-border-color) !important;
+        }
+        html[data-bs-theme='dark'] .list-item-interactive.item-selected .item-id-badge {
+          background-color: rgba(var(--bs-primary-rgb), 0.2) !important;
+          color: #60a5fa !important;
+          border-color: rgba(var(--bs-primary-rgb), 0.3) !important;
+        }
+        html[data-bs-theme='dark'] .item-id-badge.badge-variant-muted {
+          background-color: var(--bs-body-bg) !important;
+          color: #64748b !important;
+          border-color: var(--bs-border-color) !important;
+        }
+        html[data-bs-theme='dark'] .capability-pill-muted {
+          background-color: var(--bs-body-bg) !important;
+          color: #64748b !important;
+          border-color: var(--bs-border-color) !important;
+        }
+        html[data-bs-theme='dark'] .search-box-input {
+          background-color: var(--bs-body-bg) !important;
+          border-color: var(--bs-border-color) !important;
+          color: var(--bs-body-color) !important;
+        }
+        html[data-bs-theme='dark'] .search-box-input:focus {
+          background-color: var(--bs-body-bg) !important;
+        }
+        html[data-bs-theme='dark'] .search-box-clear:hover {
+          background-color: rgba(255, 255, 255, 0.05) !important;
+          color: var(--bs-body-color) !important;
+        }
+        html[data-bs-theme='dark'] .control-bar-wrapper {
+          border-color: var(--bs-border-color) !important;
+          background-color: var(--bs-body-bg) !important;
+        }
+        html[data-bs-theme='dark'] .control-bar-btn:hover {
+          background-color: rgba(255, 255, 255, 0.05) !important;
+        }
+        html[data-bs-theme='dark'] .control-bar-separator {
+          color: #475569 !important;
+        }
+        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-track {
+          background: var(--bs-body-bg) !important;
+        }
+        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb {
+          background: #475569 !important;
+        }
+        html[data-bs-theme='dark'] .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
+          background: #64748b !important;
+        }
       `}</style>
     </Form.Group>
   )

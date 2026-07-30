@@ -87,6 +87,8 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
 
 
 
+
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -114,80 +116,86 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                 />
 
                 {record && (
-                    <Row className="gy-4 mt-1">
-                        <Col xl={12}>
-                            <DetailsCard title="Advance Request Specifications">
-                                <DetailsField label="Employee ID" value={record.employee_details?.employee_id || record.employee} />
-                                <DetailsField label="Full Name" value={record.employee_details?.employee_full_name || record.employee_full_name} />
-                                <DetailsField label="Company" value={record.employee_details?.company_name} />
-                                <DetailsField label="Advance Amount">
-                                    <span className="fw-bold text-success font-monospace">
-                                        {formatCurrency(record.advance_amount)}
-                                    </span>
-                                </DetailsField>
-                                <DetailsField label="Advance Date" value={formatDate(record.advance_date, '—')} />
-                                <DetailsField label="Recovery Start Period" value={record.recovery_period_name || '—'} />
-                                <DetailsField label="Recovery Installments" value={record.recovery_installments ? `${record.recovery_installments} Month(s)` : '—'} />
-                                <DetailsField label="Installment Amount">
-                                    <span className="fw-medium text-danger font-monospace">
-                                        {formatCurrency(record.installment_amount)}
-                                    </span>
-                                </DetailsField>
-                                <DetailsField label="Reason" value={record.reason} xl={6} lg={6} />
-                                <DetailsField label="Remarks" value={record.remarks} xl={6} lg={6} />
-                            </DetailsCard>
-                        </Col>
-
-                        {/* Advance Breakdown Card */}
-                        {record.advance_breakdown && (
+                    <>
+                        <Row className="gy-4 mt-1">
                             <Col xl={12}>
-                                <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
+                                <DetailsCard title="Advance Request Specifications">
+                                    <DetailsField label="Employee ID" value={record.employee_details?.employee_id || record.employee} />
+                                    <DetailsField label="Full Name" value={record.employee_details?.employee_full_name || record.employee_full_name} />
+                                    <DetailsField label="Company" value={record.employee_details?.company_name} />
+                                    <DetailsField label="Advance Amount">
+                                        <span className="fw-bold text-success font-monospace">
+                                            {formatCurrency(record.advance_amount)}
+                                        </span>
+                                    </DetailsField>
+                                    <DetailsField label="Advance Date" value={formatDate(record.advance_date, '—')} />
+                                    <DetailsField label="Recovery Start Period" value={record.recovery_period_name || '—'} />
+                                    <DetailsField label="Recovery Installments" value={record.recovery_installments ? `${record.recovery_installments} Month(s)` : '—'} />
+                                    <DetailsField label="Installment Amount">
+                                        <span className="fw-medium text-danger font-monospace">
+                                            {formatCurrency(record.installment_amount)}
+                                        </span>
+                                    </DetailsField>
+                                    <DetailsField label="Reason" value={record.reason} xl={6} lg={6} />
+                                    <DetailsField label="Remarks" value={record.remarks} xl={6} lg={6} />
+                                </DetailsCard>
                             </Col>
-                        )}
+                        </Row>
 
                         {/* Creator Information */}
                         {record?.created_by_info && Object.keys(record.created_by_info).length > 0 && (
-                            <Col xl={12}>
-                                <DetailsCard title="Creator Information">
-                                    <DetailsField
-                                        label="Name"
-                                        value={record.created_by_info.employee_full_name}
-                                        xl={3} lg={3} md={6} sm={12}
-                                    />
-                                    <DetailsField
-                                        label="Employee ID"
-                                        value={record.created_by_info.employee_id}
-                                        fontMonospace
-                                        xl={3} lg={3} md={6} sm={12}
-                                    />
-                                    <DetailsField
-                                        label="Designation"
-                                        value={record.created_by_info.employee_designation}
-                                        xl={3} lg={3} md={6} sm={12}
-                                    />
-                                    <DetailsField
-                                        label="Department"
-                                        value={record.created_by_info.employee_department}
-                                        xl={3} lg={3} md={6} sm={12}
-                                    />
-                                </DetailsCard>
-                            </Col>
+                            <Row className="gy-4 mt-1">
+                                <Col xl={12}>
+                                    <DetailsCard title="Creator Information">
+                                        <DetailsField
+                                            label="Name"
+                                            value={record.created_by_info.employee_full_name}
+                                            xl={3} lg={3} md={6} sm={12}
+                                        />
+                                        <DetailsField
+                                            label="Employee ID"
+                                            value={record.created_by_info.employee_id}
+                                            fontMonospace
+                                            xl={3} lg={3} md={6} sm={12}
+                                        />
+                                        <DetailsField
+                                            label="Designation"
+                                            value={record.created_by_info.employee_designation}
+                                            xl={3} lg={3} md={6} sm={12}
+                                        />
+                                        <DetailsField
+                                            label="Department"
+                                            value={record.created_by_info.employee_department}
+                                            xl={3} lg={3} md={6} sm={12}
+                                        />
+                                    </DetailsCard>
+                                </Col>
+                            </Row>
                         )}
 
-                        {/* Signatories layers card */}
-                        <Col xl={12}>
-                            <SignatoryCard
-                                signatory_details={record.signatory_details || {}}
-                                signatory_history={record.signatory_history || {}}
-                                objectId={record.id}
-                                modelName="salaryadvance"
-                                status={record.status}
-                                uiPermissions={can}
-                                onActionSuccess={fetchRecord}
-                                isHrm={true}
-                            />
-                        </Col>
-                    </Row>
+                        <Row className="gy-4 mt-1">
+                            {/* Advance Breakdown Card */}
+                            {record.advance_breakdown && (
+                                <Col xl={12}>
+                                    <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
+                                </Col>
+                            )}
+
+                            {/* Signatories layers card */}
+                            <Col xl={12}>
+                                <SignatoryCard
+                                    signatory_details={record.signatory_details || {}}
+                                    signatory_history={record.signatory_history || {}}
+                                    objectId={record.id}
+                                    modelName="salaryadvance"
+                                    status={record.status}
+                                    uiPermissions={can}
+                                    onActionSuccess={fetchRecord}
+                                    isHrm={true}
+                                />
+                            </Col>
+                        </Row>
+                    </>
                 )}
 
                 {record && editModal.open && (

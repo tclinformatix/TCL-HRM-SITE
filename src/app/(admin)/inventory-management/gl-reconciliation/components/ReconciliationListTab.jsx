@@ -6,6 +6,7 @@ import { Row, Col, Button } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import useFetchList from '@/hooks/useFetchList'
 import useModuleFilters from '@/hooks/useModuleFilters'
@@ -78,16 +79,13 @@ const ReconciliationListTab = ({
       <div className="d-flex flex-column gap-3">
         <FilterContainer activeFilterCount={Object.values(activeFilters || {}).filter(Boolean).length} appliedFilters={[]} onRemoveFilter={() => {}}>
           <Row className="g-2 align-items-end">
-            <Col xs={12} sm={6} md={3}>
-              <UniversalSearchableDropdown
+            <Col xs={12} sm={6} md={3} className="d-flex">
+              <CompanyFilter
                 className="w-100"
                 options={companyOptions}
                 value={companyId}
-                label="Company"
-                required
                 onChange={(e) => handleCompanyChange(e.target.value)}
                 placeholder="Select company…"
-                showIcon={false}
               />
             </Col>
             <Col xs={12} sm={6} md={3}>

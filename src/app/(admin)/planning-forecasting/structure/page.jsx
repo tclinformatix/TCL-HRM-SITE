@@ -9,6 +9,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import CardTabs from '@/components/ui/CardTabs'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import useTabState from '@/hooks/useTabState'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -107,15 +108,12 @@ const StructurePage = () => {
 
         <FilterContainer collapsible={false}>
           <Row className="g-2 align-items-center">
-            <Col xs={12} sm={6} md={4} lg={3}>
-              <UniversalSearchableDropdown
+            <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+              <CompanyFilter
                 options={companyOptions}
                 value={company}
                 onChange={(e) => handleCompanyChange(e.target.value)}
                 placeholder="Select Company"
-                label="Company"
-                showIcon={false}
-                required
                 isClearable={false}
                 compact
               />

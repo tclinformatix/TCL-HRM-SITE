@@ -114,7 +114,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
   const actionLabel = record.action_display || record.action_type || config.label
 
   return (
-    <div className="card border-0 shadow-sm rounded-3 p-3 mb-2 bg-white transition-all hover-shadow">
+    <div className="card shadow-sm rounded-3 p-3 mb-2 history-card transition-all hover-shadow">
       {/* Header Row: Action Badge + Main Summary + Time */}
       <div
         className={`d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2 ${hasCollapsibleContent && onToggle ? 'cursor-pointer user-select-none' : ''}`}
@@ -126,13 +126,12 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
               className="text-muted fs-14 me-1"
             />
           )}
-          <Badge
-            bg={config.variant}
-            className="d-inline-flex align-items-center gap-1 px-2.5 py-1 fs-12 fw-bold text-uppercase rounded-2">
+          <span
+            className={`badge ${config.subtleBg} ${config.textColor} border ${config.borderColor} d-inline-flex align-items-center gap-1 px-2.5 py-1 fs-12 fw-bold text-uppercase rounded-2`}>
             <IconifyIcon icon={config.icon} className="fs-13" />
             {actionLabel}
-          </Badge>
-          <span className="text-dark fs-14 me-auto line-clamp-1">
+          </span>
+          <span className="text-body fs-14 me-auto line-clamp-1">
             {summaryText}
           </span>
         </div>
@@ -140,9 +139,9 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
         <div className="d-flex align-items-center gap-2">
           {hasChanges && (
             <Badge
-              bg="light"
-              text="dark"
-              className="border text-muted font-normal cursor-pointer py-1 px-2 fs-11"
+              bg="secondary-subtle"
+              text="secondary"
+              className="border font-normal cursor-pointer py-1 px-2 fs-11"
               onClick={(e) => {
                 if (onToggle) {
                   e.stopPropagation()
@@ -159,7 +158,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
           )}
 
           {timestamp && (
-            <small className="text-muted d-inline-flex align-items-center gap-1 bg-light px-2 py-1 rounded border fs-12 text-nowrap">
+            <small className="text-muted d-inline-flex align-items-center gap-1 bg-secondary-subtle px-2 py-1 rounded border border-light-subtle fs-12 text-nowrap">
               <IconifyIcon icon="solar:clock-circle-bold" className="text-secondary" />
               {record.time ? formatTime(record.time) : formatTimestamp(record.timestamp)}
             </small>
@@ -170,26 +169,26 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
       {/* Performer & Metadata Pills */}
       <div className="d-flex flex-wrap align-items-center gap-2">
         {record.performed_by && (
-          <span className="badge bg-light text-dark border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
+          <span className="badge bg-secondary-subtle text-secondary border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
             <IconifyIcon icon="solar:user-bold" className="text-primary fs-13 me-1 d-inline-block align-middle" />
             <span className="text-muted me-1 align-middle">Performed by:</span>
-            <strong className="text-dark align-middle">{record.performed_by}</strong>
+            <strong className="text-body align-middle">{record.performed_by}</strong>
           </span>
         )}
 
         {record.user_type && (
-          <span className="badge bg-light text-dark border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
+          <span className="badge bg-secondary-subtle text-secondary border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
             <IconifyIcon icon="solar:shield-user-bold" className="text-info fs-13 me-1 d-inline-block align-middle" />
             <span className="text-muted me-1 align-middle">User Type:</span>
-            <strong className="text-dark align-middle">{record.user_type}</strong>
+            <strong className="text-body align-middle">{record.user_type}</strong>
           </span>
         )}
 
         {ipAddress && (
-          <span className="badge bg-light text-dark border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
+          <span className="badge bg-secondary-subtle text-secondary border fw-normal py-1.5 px-2.5 d-inline-flex align-items-center justify-content-center lh-1 fs-12 rounded-2">
             <IconifyIcon icon="solar:global-bold" className="text-secondary fs-13 me-1 d-inline-block align-middle" />
             <span className="text-muted me-1 align-middle">IP Address:</span>
-            <strong className="font-monospace text-dark align-middle">{ipAddress}</strong>
+            <strong className="font-monospace text-body align-middle">{ipAddress}</strong>
           </span>
         )}
       </div>
@@ -200,7 +199,7 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
           <div>
             <div className="mt-3 pt-2.5 border-top">
               {hasDescription && (
-                <div className="alert alert-light py-2 px-3 mb-2 border fs-13">
+                <div className="alert alert-secondary bg-body-secondary border-0 py-2 px-3 mb-2 fs-13">
                   {record.description}
                 </div>
               )}

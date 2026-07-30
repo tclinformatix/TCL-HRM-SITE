@@ -69,6 +69,8 @@ const LoanDetailsPage = () => {
 
   const editModal = useModal();
 
+
+
   const handleViewLoan = useCallback((recovery) => {
     if (recovery && recovery.loan_id) {
       router.push(`/loan/loan-management/${recovery.loan_id}?company_id=${companyId}`);
@@ -247,6 +249,7 @@ const LoanDetailsPage = () => {
     },
   };
 
+
   return (
     <PageAccessGuard featureName="loan-management" requiredAction="view">
       <>
@@ -336,7 +339,40 @@ const LoanDetailsPage = () => {
               </DetailsField>
             </DetailsCard>
           </Col>
+        </Row>
 
+        {/* Creator Information */}
+        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+          <Row className="g-3 mt-1">
+            <Col md={12}>
+              <DetailsCard title="Creator Information">
+                <DetailsField
+                  label="Name"
+                  value={details.created_by_info.employee_full_name}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Employee ID"
+                  value={details.created_by_info.employee_id}
+                  fontMonospace
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Designation"
+                  value={details.created_by_info.employee_designation}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Department"
+                  value={details.created_by_info.employee_department}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+              </DetailsCard>
+            </Col>
+          </Row>
+        )}
+
+        <Row className="g-3 mt-1">
           {/* Repayment Breakdown */}
           <Col md={12}>
             <DetailsCard title="Repayment & Progress Information">
@@ -398,34 +434,6 @@ const LoanDetailsPage = () => {
             </Col>
           )}
 
-          {/* Creator Information */}
-          {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
-            <Col md={12}>
-              <DetailsCard title="Creator Information">
-                <DetailsField
-                  label="Name"
-                  value={details.created_by_info.employee_full_name}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Employee ID"
-                  value={details.created_by_info.employee_id}
-                  fontMonospace
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Designation"
-                  value={details.created_by_info.employee_designation}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Department"
-                  value={details.created_by_info.employee_department}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-              </DetailsCard>
-            </Col>
-          )}
         </Row>
 
         {/* Employee Loan Statistics Tabs */}

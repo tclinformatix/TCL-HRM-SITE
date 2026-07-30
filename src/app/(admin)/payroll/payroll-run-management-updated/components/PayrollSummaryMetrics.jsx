@@ -12,7 +12,7 @@ export const PayrollSummaryMetrics = ({
     if (!summaryTotals) return null;
 
     return (
-        <div className="mt-4 p-3 bg-white border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp">
+        <div className="mt-4 p-3 border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp" style={{ backgroundColor: 'var(--bs-card-bg)' }}>
             <style dangerouslySetInnerHTML={{ __html: `
                 .btn-view-breakdown {
                     background-color: #f5f3ff !important;
@@ -48,69 +48,215 @@ export const PayrollSummaryMetrics = ({
                     cursor: not-allowed !important;
                     box-shadow: none !important;
                 }
+                [data-bs-theme='dark'] .btn-view-breakdown {
+                    background-color: rgba(124, 58, 237, 0.15) !important;
+                    border-color: rgba(124, 58, 237, 0.3) !important;
+                    color: #a78bfa !important;
+                }
+                [data-bs-theme='dark'] .btn-view-breakdown:hover:not(:disabled) {
+                    background-color: rgba(124, 58, 237, 0.25) !important;
+                    border-color: #a78bfa !important;
+                    color: #c084fc !important;
+                }
+
+                /* Metric Cards Styling */
+                .metric-card {
+                    min-width: 180px;
+                    border-left-width: 3px !important;
+                    background-color: rgba(0, 0, 0, 0.02) !important;
+                    transition: all 0.2s ease;
+                }
+                .metric-icon-wrapper {
+                    width: 36px;
+                    height: 36px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    border-radius: 50%;
+                }
+                
+                /* Light Theme Colors */
+                .metric-gross-salary {
+                    border-left-color: #7b1fa2 !important;
+                }
+                .metric-gross-salary .metric-icon-wrapper {
+                    background-color: rgba(123, 31, 162, 0.08);
+                    color: #7b1fa2;
+                }
+                .metric-gross-salary .metric-value {
+                    color: #7b1fa2;
+                }
+                
+                .metric-gross-pay {
+                    border-left-color: #3f51b5 !important;
+                }
+                .metric-gross-pay .metric-icon-wrapper {
+                    background-color: rgba(63, 81, 181, 0.08);
+                    color: #3f51b5;
+                }
+                .metric-gross-pay .metric-value {
+                    color: #3f51b5;
+                }
+                
+                .metric-total-income {
+                    border-left-color: #00838f !important;
+                }
+                .metric-total-income .metric-icon-wrapper {
+                    background-color: rgba(0, 131, 143, 0.08);
+                    color: #00838f;
+                }
+                .metric-total-income .metric-value {
+                    color: #00838f;
+                }
+                
+                .metric-total-deduction {
+                    border-left-color: #c2185b !important;
+                }
+                .metric-total-deduction .metric-icon-wrapper {
+                    background-color: rgba(194, 24, 91, 0.08);
+                    color: #c2185b;
+                }
+                .metric-total-deduction .metric-value {
+                    color: #c2185b;
+                }
+                
+                .metric-net-wages {
+                    border-left-color: #2e7d32 !important;
+                }
+                .metric-net-wages .metric-icon-wrapper {
+                    background-color: rgba(46, 125, 50, 0.08);
+                    color: #2e7d32;
+                }
+                .metric-net-wages .metric-value {
+                    color: #2e7d32;
+                }
+                
+                /* Dark Theme Overrides */
+                html[data-bs-theme='dark'] .metric-card {
+                    background-color: rgba(255, 255, 255, 0.03) !important;
+                    border-color: #334155 !important;
+                }
+                html[data-bs-theme='dark'] .metric-card .text-muted {
+                    color: #cbd5e1 !important;
+                }
+                
+                html[data-bs-theme='dark'] .metric-gross-salary {
+                    border-left-color: #c084fc !important;
+                }
+                html[data-bs-theme='dark'] .metric-gross-salary .metric-icon-wrapper {
+                    background-color: rgba(192, 132, 252, 0.15);
+                    color: #c084fc;
+                }
+                html[data-bs-theme='dark'] .metric-gross-salary .metric-value {
+                    color: #c084fc;
+                }
+                
+                html[data-bs-theme='dark'] .metric-gross-pay {
+                    border-left-color: #818cf8 !important;
+                }
+                html[data-bs-theme='dark'] .metric-gross-pay .metric-icon-wrapper {
+                    background-color: rgba(129, 140, 248, 0.15);
+                    color: #818cf8;
+                }
+                html[data-bs-theme='dark'] .metric-gross-pay .metric-value {
+                    color: #818cf8;
+                }
+                
+                html[data-bs-theme='dark'] .metric-total-income {
+                    border-left-color: #22d3ee !important;
+                }
+                html[data-bs-theme='dark'] .metric-total-income .metric-icon-wrapper {
+                    background-color: rgba(34, 211, 238, 0.15);
+                    color: #22d3ee;
+                }
+                html[data-bs-theme='dark'] .metric-total-income .metric-value {
+                    color: #22d3ee;
+                }
+                
+                html[data-bs-theme='dark'] .metric-total-deduction {
+                    border-left-color: #f43f5e !important;
+                }
+                html[data-bs-theme='dark'] .metric-total-deduction .metric-icon-wrapper {
+                    background-color: rgba(244, 63, 94, 0.15);
+                    color: #f43f5e;
+                }
+                html[data-bs-theme='dark'] .metric-total-deduction .metric-value {
+                    color: #f43f5e;
+                }
+                
+                html[data-bs-theme='dark'] .metric-net-wages {
+                    border-left-color: #4ade80 !important;
+                }
+                html[data-bs-theme='dark'] .metric-net-wages .metric-icon-wrapper {
+                    background-color: rgba(74, 222, 128, 0.15);
+                    color: #4ade80;
+                }
+                html[data-bs-theme='dark'] .metric-net-wages .metric-value {
+                    color: #4ade80;
+                }
             `}} />
             
             <div className="d-flex align-items-stretch gap-3 flex-wrap">
                 {/* Metric 1 */}
-                <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #7b1fa2' }}>
-                    <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(123, 31, 162, 0.08)', color: '#7b1fa2' }}>
+                <div className="p-2 px-3 rounded border d-flex align-items-center gap-3 metric-card metric-gross-salary">
+                    <div className="metric-icon-wrapper">
                         <IconifyIcon icon="solar:wallet-broken" width="20" height="20" />
                     </div>
                     <div>
                         <div className="text-muted fs-11 fw-medium mb-0">Total Gross Salary</div>
-                        <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#7b1fa2' }}>
+                        <div className="fs-14 fw-bold font-monospace mt-1 metric-value">
                             {formatCurrency(summaryTotals.totalBaseSalary)}
                         </div>
                     </div>
                 </div>
 
                 {/* Metric 2 */}
-                <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #3f51b5' }}>
-                    <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(63, 81, 181, 0.08)', color: '#3f51b5' }}>
+                <div className="p-2 px-3 rounded border d-flex align-items-center gap-3 metric-card metric-gross-pay">
+                    <div className="metric-icon-wrapper">
                         <IconifyIcon icon="solar:card-2-broken" width="20" height="20" />
                     </div>
                     <div>
                         <div className="text-muted fs-11 fw-medium mb-0">Total Gross Pay</div>
-                        <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#3f51b5' }}>
+                        <div className="fs-14 fw-bold font-monospace mt-1 metric-value">
                             {formatCurrency(summaryTotals.totalGrossPay)}
                         </div>
                     </div>
                 </div>
 
                 {/* Metric 3 */}
-                <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #00bcd4' }}>
-                    <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(0, 188, 212, 0.08)', color: '#00bcd4' }}>
+                <div className="p-2 px-3 rounded border d-flex align-items-center gap-3 metric-card metric-total-income">
+                    <div className="metric-icon-wrapper">
                         <IconifyIcon icon="solar:round-transfer-horizontal-broken" width="20" height="20" />
                     </div>
                     <div>
                         <div className="text-muted fs-11 fw-medium mb-0">Total Income</div>
-                        <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#00bcd4' }}>
+                        <div className="fs-14 fw-bold font-monospace mt-1 metric-value">
                             {formatCurrency(summaryTotals.totalIncome)}
                         </div>
                     </div>
                 </div>
 
                 {/* Metric 4 */}
-                <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #e91e63' }}>
-                    <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(233, 30, 99, 0.08)', color: '#e91e63' }}>
+                <div className="p-2 px-3 rounded border d-flex align-items-center gap-3 metric-card metric-total-deduction">
+                    <div className="metric-icon-wrapper">
                         <IconifyIcon icon="solar:minus-square-broken" width="20" height="20" />
                     </div>
                     <div>
                         <div className="text-muted fs-11 fw-medium mb-0">Total Deduction</div>
-                        <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#e91e63' }}>
+                        <div className="fs-14 fw-bold font-monospace mt-1 metric-value">
                             {formatCurrency(summaryTotals.totalDeductions)}
                         </div>
                     </div>
                 </div>
 
                 {/* Metric 5 */}
-                <div className="p-2 px-3 rounded border bg-light bg-opacity-10 d-flex align-items-center gap-3" style={{ minWidth: '180px', borderLeft: '3px solid #4caf50' }}>
-                    <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '36px', height: '36px', backgroundColor: 'rgba(76, 175, 80, 0.08)', color: '#4caf50' }}>
+                <div className="p-2 px-3 rounded border d-flex align-items-center gap-3 metric-card metric-net-wages">
+                    <div className="metric-icon-wrapper">
                         <IconifyIcon icon="solar:dollar-minimalistic-broken" width="20" height="20" />
                     </div>
                     <div>
                         <div className="text-muted fs-11 fw-medium mb-0">Total Net Wages</div>
-                        <div className="fs-14 fw-bold font-monospace mt-1" style={{ color: '#4caf50' }}>
+                        <div className="fs-14 fw-bold font-monospace mt-1 metric-value">
                             {formatCurrency(summaryTotals.totalNetWages)}
                         </div>
                     </div>

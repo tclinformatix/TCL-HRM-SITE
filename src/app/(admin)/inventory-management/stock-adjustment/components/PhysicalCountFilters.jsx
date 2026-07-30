@@ -7,6 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const PhysicalCountFilters = ({
   filters = {},
@@ -50,16 +51,10 @@ const PhysicalCountFilters = ({
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={4} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
+          <CompanyFilter
             options={companyOptions}
             value={company}
-            label="Company"
             onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select Company"
-            showIcon={false}
-            required
-            truncateLength={30}
           />
         </Col>
 

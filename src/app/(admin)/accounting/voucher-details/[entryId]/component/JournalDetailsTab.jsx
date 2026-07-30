@@ -1,9 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Form, Spinner, Modal } from 'react-bootstrap'
+import { Row, Col, Form } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
@@ -13,6 +12,7 @@ import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import BulkUploadModal from '@/components/ui/BulkUploadModal'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -58,7 +58,6 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
 
   // ── Bulk Upload States ─────────────────────────────────────────────────
   const [showBulkModal, setShowBulkModal] = useState(false)
-  const [bulkFile, setBulkFile] = useState(null)
 
   // ── Helpers ────────────────────────────────────────────────────────────
   const setLoad = (key, val) =>
@@ -97,9 +96,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
     }
   }
 
-  const handleBulkUpload = async (e) => {
-    e.preventDefault()
-    if (!bulkFile) {
+  const handleBulkUpload = async (file) => {
+    if (!file) {
       showAlert('Please select a file first', 'warning')
       return
     }
@@ -108,12 +106,11 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
     try {
       const formData = new FormData()
       formData.append('journal_entry_id', entryId)
-      formData.append('file', bulkFile)
+      formData.append('file', file)
 
       await voucherLineApi.bulkUpload(formData)
 
       showAlert('Voucher lines uploaded successfully', 'success')
-      setBulkFile(null)
       setShowBulkModal(false)
       await loadEntry()
       await refreshLines()
@@ -654,20 +651,9 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             footerCells={lineFooterCells}
             searchActions={
               can.bulkUpload && isDraft ? (
-                <>
-                  <Button
-                    variant="soft-secondary"
-                    size="sm"
-                    onClick={handleDownloadTemplate}
-                    disabled={loading.downloadTemplate}
-                    loading={loading.downloadTemplate}
-                    icon="solar:download-broken">
-                    Download Template
-                  </Button>
-                  <Button variant="soft-primary" size="sm" onClick={() => setShowBulkModal(true)} icon="solar:upload-broken">
-                    Bulk Upload
-                  </Button>
-                </>
+                <Button variant="soft-primary" size="sm" onClick={() => setShowBulkModal(true)} icon="solar:upload-broken">
+                  Bulk Upload
+                </Button>
               ) : null
             }
           />
@@ -715,85 +701,16 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
       )}
 
       {/* ── Bulk Upload Modal ────────────────────────────────────── */}
-      <Modal
+      <BulkUploadModal
         show={showBulkModal}
-        onHide={() => {
-          if (!loading.bulkUpload) {
-            setShowBulkModal(false)
-            setBulkFile(null)
-          }
-        }}
-        centered
-        backdrop="static">
-        <Form onSubmit={handleBulkUpload}>
-          <Modal.Header closeButton={!loading.bulkUpload}>
-            <Modal.Title className="d-flex align-items-center gap-2 fs-5">
-              <IconifyIcon icon="solar:upload-broken" /> Bulk Upload Voucher Lines
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="mb-3">
-              <Form.Label>
-                Excel File <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
-                type="file"
-                accept=".xlsx, .xls"
-                onChange={(e) => {
-                  const file = e.target.files[0]
-                  if (!file) {
-                    setBulkFile(null)
-                    return
-                  }
-                  // Basic validation
-                  const maxSize = 10 * 1024 * 1024
-                  if (file.size > maxSize) {
-                    showAlert('File size should not exceed 10MB', 'danger')
-                    e.target.value = ''
-                    setBulkFile(null)
-                    return
-                  }
-                  const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel']
-                  const fileExt = file.name.split('.').pop().toLowerCase()
-                  if (!allowedTypes.includes(file.type) && fileExt !== 'xlsx' && fileExt !== 'xls') {
-                    showAlert('Please select a valid Excel file (.xlsx or .xls)', 'danger')
-                    e.target.value = ''
-                    setBulkFile(null)
-                    return
-                  }
-                  setBulkFile(file)
-                }}
-                required
-                disabled={loading.bulkUpload}
-              />
-              <Form.Text className="text-muted">Only Excel files (.xlsx, .xls) up to 10MB are supported.</Form.Text>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="light"
-              onClick={() => {
-                setShowBulkModal(false)
-                setBulkFile(null)
-              }}
-              disabled={loading.bulkUpload}
-              className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={loading.bulkUpload || !bulkFile} className="d-inline-flex align-items-center gap-1">
-              {loading.bulkUpload ? (
-                <>
-                  <Spinner size="sm" className="" /> Uploading…
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> Upload Template
-                </>
-              )}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+        onHide={() => setShowBulkModal(false)}
+        title="Bulk Upload Voucher Lines"
+        step1Description="Download the Excel template for this voucher, fill in the debit and credit lines, and then upload it here."
+        onDownloadTemplate={handleDownloadTemplate}
+        onUpload={handleBulkUpload}
+        submitting={loading.bulkUpload}
+        downloading={loading.downloadTemplate}
+      />
     </>
   )
 }

@@ -6,6 +6,7 @@ import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const StockLedgerFilters = ({
   filters = {},
@@ -55,17 +56,11 @@ const StockLedgerFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-end">
         {/* Company */}
-        <Col xs={12} sm={6} md={3}>
-          <UniversalSearchableDropdown
-            className="w-100"
+        <Col xs={12} sm={6} md={3} className="d-flex">
+          <CompanyFilter
             options={companyOptions}
             value={company}
-            label="Company"
             onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select Company"
-            showIcon={false}
-            required
-            truncateLength={30}
           />
         </Col>
 

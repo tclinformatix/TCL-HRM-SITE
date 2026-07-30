@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const MessFoodingDisbursementFilters = ({
   companyOptions = [],
@@ -63,13 +64,11 @@ const MessFoodingDisbursementFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount}>
       <Row className="align-items-end g-2">
         <Col md={3}>
-          <UniversalSearchableDropdown
-            label="Company"
+          <CompanyFilter
             options={companyOptions}
             value={company}
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select Company"
-            showIcon={false}
           />
         </Col>
         <Col md={3}>

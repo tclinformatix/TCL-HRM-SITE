@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Form, Card, CardBody, Table, Spinner, Modal, Badge } from 'react-bootstrap';
+import { Card, CardBody, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -24,8 +24,7 @@ import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
 import PendingChangesPanel from '../../components/PendingChangesPanel';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import * as XLSX from 'xlsx';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import BulkUploadModal from '@/components/ui/BulkUploadModal';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -64,6 +63,10 @@ const PayrollRunRecordsPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [editedRecords, setEditedRecords] = useState(new Set());
     const [runDetails, setRunDetails] = useState(null);
+    const [showBulkModal, setShowBulkModal] = useState(false);
+    const [submittingBulk, setSubmittingBulk] = useState(false);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+    const [modalError, setModalError] = useState('');
     const [companySettings, setCompanySettings] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -97,29 +100,7 @@ const PayrollRunRecordsPage = () => {
         companySettingsRef.current = companySettings;
     });
 
-    const fetchEmployeeDisbursementStatus = useCallback(async () => {
-        if (!requestId) return;
-        try {
-            const token = secureTokenManager.getToken('access_token');
-            const response = await fetch(`${BaseURL}/api/service_payroll/payroll-runs/${requestId}/mark-paid/`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            if (response.ok) {
-                const data = await response.json();
-                const statusMap = {};
-                if (data && Array.isArray(data)) {
-                    data.forEach(item => {
-                        statusMap[item.employee_id_display || item.employee] = item.is_paid;
-                    });
-                }
-                setEmployeeDisbursementStatus(statusMap);
-            }
-        } catch (error) {
-            console.error('Error fetching disbursement status:', error);
-        }
-    }, [requestId]);
+    // The mark-paid endpoint is POST-only. Initial status is loaded from individual record's is_paid flag.
 
     const formatOvertimeHours = (decimalHours) => {
         if (!decimalHours || decimalHours === 0) return '0 hours';
@@ -160,7 +141,8 @@ const PayrollRunRecordsPage = () => {
     };
 
     const handleDisbursementCheckbox = (employeeId) => {
-        if (employeeDisbursementStatus[employeeId] === true) {
+        const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+        if (record?.is_paid === true || employeeDisbursementStatus[employeeId] === true) {
             return;
         }
         setSelectedEmployeesForDisbursement(prev => {
@@ -175,8 +157,11 @@ const PayrollRunRecordsPage = () => {
 
     const handleSelectAllUnpaidForDisbursement = () => {
         const unpaidEmployees = excelData
-            .map(r => r.employee_id_display || r.employee)
-            .filter(empId => empId && employeeDisbursementStatus[empId] !== true);
+            .filter(r => {
+                const empId = r.employee_id_display || r.employee;
+                return empId && r.is_paid !== true && employeeDisbursementStatus[empId] !== true;
+            })
+            .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
         showToast(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
     };
@@ -191,7 +176,10 @@ const PayrollRunRecordsPage = () => {
             return;
         }
         const eligibleEmployees = selectedEmployeesForDisbursement.filter(
-            employeeId => employeeDisbursementStatus[employeeId] !== true
+            employeeId => {
+                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+            }
         );
         if (eligibleEmployees.length === 0) {
             showToast('All selected employees are already paid', 'warning');
@@ -202,7 +190,10 @@ const PayrollRunRecordsPage = () => {
 
     const confirmDisbursement = async () => {
         const eligibleEmployees = selectedEmployeesForDisbursement.filter(
-            employeeId => employeeDisbursementStatus[employeeId] !== true
+            employeeId => {
+                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+            }
         );
         if (eligibleEmployees.length === 0) return;
         setShowDisbursementModal(false);
@@ -210,7 +201,29 @@ const PayrollRunRecordsPage = () => {
         try {
             await payrollRunApi.markPaid(requestId, { employee_ids: eligibleEmployees });
             showToast('Disbursement processed successfully', 'success');
-            await fetchEmployeeDisbursementStatus();
+            
+            // Update local records and excelData
+            setRecords(prev => prev.map(r => {
+                const empId = r.employee_id_display || r.employee;
+                if (eligibleEmployees.includes(empId)) {
+                    return { ...r, is_paid: true };
+                }
+                return r;
+            }));
+            setExcelData(prev => prev.map(r => {
+                const empId = r.employee_id_display || r.employee;
+                if (eligibleEmployees.includes(empId)) {
+                    return { ...r, is_paid: true };
+                }
+                return r;
+            }));
+            setEmployeeDisbursementStatus(prev => {
+                const next = { ...prev };
+                eligibleEmployees.forEach(empId => {
+                    next[empId] = true;
+                });
+                return next;
+            });
             setSelectedEmployeesForDisbursement([]);
         } catch (err) {
             showToast(err.message || 'Failed to process disbursement', 'danger');
@@ -341,7 +354,11 @@ const PayrollRunRecordsPage = () => {
 
             // Fetch disbursement status if approved
             if (detailsData?.status?.toUpperCase() === 'APPROVED') {
-                await fetchEmployeeDisbursementStatus();
+                const statusMap = {};
+                copiedData.forEach(item => {
+                    statusMap[item.employee_id_display || item.employee] = item.is_paid;
+                });
+                setEmployeeDisbursementStatus(statusMap);
             }
             
             setEditedRecords(new Set());
@@ -351,7 +368,7 @@ const PayrollRunRecordsPage = () => {
         } finally {
             setPageLoading(false);
         }
-    }, [requestId, companyId, fetchEmployeeDisbursementStatus]);
+    }, [requestId, companyId]);
 
     useEffect(() => {
         loadData();
@@ -778,6 +795,14 @@ const PayrollRunRecordsPage = () => {
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
 
+        const record = excelData.find(r => r.id === recordId);
+        if (record) {
+            const empId = record.employee_id_display || record.employee;
+            if (record.is_paid === true || employeeDisbursementStatus?.[empId] === true) {
+                return;
+            }
+        }
+
         const dayFields = ['days_present', 'days_absent', 'days_late', 'days_half_day', 'days_on_leave', 'weekly_holidays', 'special_holidays'];
         if (dayFields.includes(field)) {
             const parsedValue = value === '' ? 0 : parseFloat(value);
@@ -1115,6 +1140,11 @@ const PayrollRunRecordsPage = () => {
         const updatedData = currentExcelData.map((r) => {
             if (!targetIds.has(String(r.id))) return r;
 
+            const empId = r.employee_id_display || r.employee;
+            if (r.is_paid === true || employeeDisbursementStatus?.[empId] === true) {
+                return r;
+            }
+
             nextEdited.add(r.id);
 
             const updated = { ...r };
@@ -1170,9 +1200,22 @@ const PayrollRunRecordsPage = () => {
             const { recordId, field, subkey } = selectedCell;
             const currentFiltered = filteredRecordsRef.current;
             const currentRecordIndex = currentFiltered.findIndex(r => r.id === recordId);
+            if (currentRecordIndex === -1) return;
+
+            const record = currentFiltered[currentRecordIndex];
+            const empId = record?.employee_id_display || record?.employee;
+            const isRowPaid = record?.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+
+            if (isRowPaid) {
+                if (e.key === 'Enter' || e.key === 'F2' || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
             const currentColIndex = columns.findIndex(c => c.field === field && c.subkey === subkey);
 
-            if (currentRecordIndex === -1 || currentColIndex === -1) return;
+            if (currentColIndex === -1) return;
 
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
@@ -1210,7 +1253,7 @@ const PayrollRunRecordsPage = () => {
 
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, [selectedCell, editingCell, columns]);
+    }, [selectedCell, editingCell, columns, employeeDisbursementStatus]);
 
 
 
@@ -1286,6 +1329,50 @@ const PayrollRunRecordsPage = () => {
             showToast(err.message || 'Failed to save changes.', 'danger');
         } finally {
             setSaving(false);
+        }
+    };
+
+    const handleDownloadTemplate = async () => {
+        setDownloadingTemplate(true);
+        setModalError('');
+        try {
+            const company = runDetails?.company || companyId;
+            const { blob, filename } = await payrollRunApi.downloadTemplate(requestId, company);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename || `payroll_template_${requestId}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showToast('Template downloaded successfully.', 'success');
+        } catch (err) {
+            setModalError(err.message || 'Failed to download template.');
+            showToast(err.message || 'Failed to download template.', 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleBulkUpload = async (file) => {
+        if (!file) return;
+        setSubmittingBulk(true);
+        setModalError('');
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('payroll_run_id', requestId);
+
+            await payrollRunApi.bulkUpdate(formData);
+            showToast('Payroll records updated successfully.', 'success');
+            setShowBulkModal(false);
+            await loadData();
+        } catch (err) {
+            setModalError(err.message || 'Failed to upload and update payroll records.');
+            showToast(err.message || 'Failed to upload and update payroll records.', 'danger');
+        } finally {
+            setSubmittingBulk(false);
         }
     };
 
@@ -1396,6 +1483,13 @@ const PayrollRunRecordsPage = () => {
                     }
                     .row-flash-highlight td {
                         animation: rowFlash 1.5s ease-in-out;
+                    }
+                    .paid-row-disabled td {
+                        background-color: #f8fafc !important;
+                        opacity: 0.9;
+                    }
+                    .paid-row-disabled td.static-cell {
+                        background-color: #f1f5f9 !important;
                     }
                     .excel-container {
                         overflow: auto;
@@ -1852,13 +1946,268 @@ const PayrollRunRecordsPage = () => {
                     .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
                         background: #94a3b8;
                     }
+
+                    /* ── Dark Mode Overrides ───────────────────────── */
+                    html[data-bs-theme='dark'] {
+                        --bs-excel-border: #334155;
+                        --bs-excel-bg: #1e293b;
+                        --bs-excel-th-bg: #0f172a;
+                        --bs-excel-static-bg: #1e293b;
+                        --bs-excel-calc-bg: #0f172a;
+                        --bs-excel-hover-bg: #334155;
+                    }
+                    html[data-bs-theme='dark'] .excel-container {
+                        border: 1px solid var(--bs-excel-border);
+                        background: var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .excel-table {
+                        background-color: var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .excel-table th {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        color: #cbd5e1 !important;
+                        border-top: 1px solid var(--bs-excel-border) !important;
+                        border-bottom: 2px solid var(--bs-excel-border) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th {
+                        border-top: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td {
+                        border-bottom: 1px solid var(--bs-excel-border);
+                        border-right: 1px solid var(--bs-excel-border);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.static-cell {
+                        background-color: var(--bs-excel-static-bg) !important;
+                        color: #94a3b8;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td {
+                        background-color: var(--bs-excel-hover-bg);
+                    }
+                    html[data-bs-theme='dark'] .sticky-td-1,
+                    html[data-bs-theme='dark'] .sticky-td-2,
+                    html[data-bs-theme='dark'] .sticky-td-3 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .sticky-td-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-1,
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-2,
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-1,
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-2,
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-3 {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table .text-muted {
+                        color: #94a3b8 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: var(--bs-excel-static-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.excel-num-cell-calc {
+                        background-color: var(--bs-excel-calc-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.excel-num-cell-calc {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input {
+                        border: 1px solid var(--bs-excel-border); 
+                        background-color: var(--bs-excel-bg);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .excel-input:hover:not(:disabled) {
+                        border-color: #475569;
+                        background-color: #1e293b;
+                    }
+                    html[data-bs-theme='dark'] .excel-input:focus:not(:disabled) {
+                        background-color: var(--bs-excel-bg) !important;
+                        border-color: #3b82f6;
+                        box-shadow: inset 0 0 0 1px #3b82f6, 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input-edited {
+                        background-color: rgba(245, 158, 11, 0.15) !important;
+                        border-color: #f59e0b !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input-error {
+                        background-color: rgba(239, 68, 68, 0.15) !important;
+                        border: 1px solid #ef4444 !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .fill-handle {
+                        border: 1px solid var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .drag-fill-tooltip-floating {
+                        background: var(--bs-excel-bg);
+                        border: 1px solid var(--bs-excel-border);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .paid-row-disabled td {
+                        background-color: #1e293b !important;
+                        opacity: 0.75;
+                    }
+                    html[data-bs-theme='dark'] .paid-row-disabled td.static-cell {
+                        background-color: #0f172a !important;
+                    }
+
+                    /* Category Headers Overrides */
+                    html[data-bs-theme='dark'] .excel-table th.hdr-frozen_info,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-info {
+                        background-color: #1e293b !important;
+                        color: #cbd5e1 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-attendance {
+                        background-color: #172554 !important;
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-leave {
+                        background-color: #083344 !important;
+                        color: #22d3ee !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-allowance,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-gross_pay,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-base_salary {
+                        background-color: #064e3b !important;
+                        color: #34d399 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-attendance_deductions, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-other_deductions, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-total_deductions {
+                        background-color: #450a0a !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-total_income {
+                        background-color: #1e1b4b !important;
+                        color: #818cf8 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-net_wages {
+                        background-color: #2e1065 !important;
+                        color: #a78bfa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_this_month, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_items, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-line_items, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-disbursed, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-remarks,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-summary {
+                        background-color: #451a03 !important;
+                        color: #fbbf24 !important;
+                    }
+
+                    /* Excel Action Buttons styling */
+                    .excel-action-btn {
+                        font-size: 11px;
+                        font-weight: 500;
+                        border-radius: 12px;
+                        padding: 3px 8px;
+                        border: none;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        background-color: rgba(26, 115, 232, 0.08) !important;
+                        color: #1a73e8 !important;
+                    }
+                    .excel-action-btn:hover {
+                        background-color: rgba(26, 115, 232, 0.15) !important;
+                        transform: translateY(-0.5px);
+                    }
+                    html[data-bs-theme='dark'] .excel-action-btn {
+                        background-color: rgba(96, 165, 250, 0.15) !important;
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-action-btn:hover {
+                        background-color: rgba(96, 165, 250, 0.25) !important;
+                    }
+
+                    .excel-outstanding-btn {
+                        font-size: 10px;
+                        font-weight: 500;
+                        border-radius: 12px;
+                        padding: 3px 8px;
+                        border: none;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        background-color: rgba(220, 53, 69, 0.08) !important;
+                        color: #dc3545 !important;
+                    }
+                    .excel-outstanding-btn:hover {
+                        background-color: rgba(220, 53, 69, 0.15) !important;
+                        transform: translateY(-0.5px);
+                    }
+                    html[data-bs-theme='dark'] .excel-outstanding-btn {
+                        background-color: rgba(248, 113, 113, 0.15) !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-outstanding-btn:hover {
+                        background-color: rgba(248, 113, 113, 0.25) !important;
+                    }
+
+                    /* Outline Buttons Overrides (Back, Undo, Redo, etc.) */
+                    .btn-outline-secondary:not(:disabled) {
+                        border-color: #7c3aed !important;
+                        color: #7c3aed !important;
+                        background-color: transparent !important;
+                    }
+                    .btn-outline-secondary:not(:disabled):hover {
+                        background-color: rgba(124, 58, 237, 0.08) !important;
+                        border-color: #6d28d9 !important;
+                        color: #6d28d9 !important;
+                    }
+                    .btn-outline-secondary:disabled,
+                    .btn-outline-secondary.disabled {
+                        opacity: 0.35 !important;
+                        border-color: #cbd5e1 !important;
+                        color: #94a3b8 !important;
+                        background-color: transparent !important;
+                        cursor: not-allowed !important;
+                    }
+                    
+                    html[data-bs-theme='dark'] .btn-outline-secondary:not(:disabled) {
+                        border-color: #7c3aed !important;
+                        color: #a78bfa !important;
+                        background-color: transparent !important;
+                    }
+                    html[data-bs-theme='dark'] .btn-outline-secondary:not(:disabled):hover {
+                        background-color: rgba(124, 58, 237, 0.15) !important;
+                        border-color: #a78bfa !important;
+                        color: #c084fc !important;
+                    }
+                    html[data-bs-theme='dark'] .btn-outline-secondary:disabled,
+                    html[data-bs-theme='dark'] .btn-outline-secondary.disabled {
+                        opacity: 0.25 !important;
+                        border-color: #334155 !important;
+                        color: #64748b !important;
+                        background-color: transparent !important;
+                        cursor: not-allowed !important;
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                     <div className="d-flex align-items-center gap-3">
                         <BackButton fallbackUrl={fallbackUrl} onClick={handleBackClick} />
                         <div>
-                            <h5 className="mb-1 text-dark fw-bold">Payroll Record Sheet</h5>
+                            <h5 className="mb-1 fw-bold">Payroll Record Sheet</h5>
                             <small className="text-muted">
                                 {runDetails?.run_name} | {runDetails?.company_name} | {records.length} Employees
                             </small>
@@ -1920,17 +2269,30 @@ const PayrollRunRecordsPage = () => {
                                 </AppButton>
                             </>
                         )}
-                        {can.export !== false && (
+                        {runDetails?.can_edit ? (
                             <AppButton
-                                variant="success"
+                                variant="primary"
                                 size="sm"
-                                onClick={handleExportExcel}
-                                icon="solar:file-check-broken"
+                                onClick={() => setShowBulkModal(true)}
+                                icon="solar:upload-broken"
                                 disabled={isCalculating}
                                 className="responsive-action-btn"
                             >
-                                Export to Excel
+                                Bulk Upload
                             </AppButton>
+                        ) : (
+                            can.export !== false && (
+                                <AppButton
+                                    variant="success"
+                                    size="sm"
+                                    onClick={handleExportExcel}
+                                    icon="solar:file-check-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Export to Excel
+                                </AppButton>
+                            )
                         )}
                         {isApproved && (
                             <>
@@ -1976,6 +2338,8 @@ const PayrollRunRecordsPage = () => {
                     pendingChanges={pendingChanges}
                     onRevert={handleRevertCell}
                     onRevertAll={handleRevertAll}
+                    onSubmit={handleSaveChanges}
+                    saving={saving}
                 />
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
@@ -2031,9 +2395,12 @@ const PayrollRunRecordsPage = () => {
                                         filteredRecords.map((r, index) => {
                                             const rowError = getRowValidationError(r);
                                             const hasRowWarning = rowError !== null;
+                                            const empId = r.employee_id_display || r.employee;
+                                            const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+                                            const isRowReadOnly = isReadOnly || isRowPaid;
 
                                             return (
-                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''}>
+                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
                                                     {columns.map((col, colIdx) => {
                                                         const stickyTdClass = colIdx === 0 
                                                             ? 'sticky-td-1' 
@@ -2111,7 +2478,7 @@ const PayrollRunRecordsPage = () => {
                                                         const numericVal = parseFloat(value);
                                                         const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
                                                         
-                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
+                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
                                                         const colorClass = isZero 
                                                             ? 'grid-cell-zero' 
                                                             : `${baseColorClass} fw-semibold`;
@@ -2131,7 +2498,7 @@ const PayrollRunRecordsPage = () => {
                                                                         type={col.inputType}
                                                                         className={inputClass}
                                                                         value={value === undefined || value === null || value === '' ? '' : value}
-                                                                        disabled={isReadOnly}
+                                                                        disabled={isRowReadOnly}
                                                                         autoFocus
                                                                         onBlur={() => {
                                                                             setEditingCell(null);
@@ -2154,17 +2521,17 @@ const PayrollRunRecordsPage = () => {
                                                                         className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
                                                                         style={{ 
                                                                             minHeight: '32px',
-                                                                            cursor: isReadOnly ? 'default' : 'cell',
+                                                                            cursor: isRowReadOnly ? 'default' : 'cell',
                                                                             userSelect: 'none',
                                                                             justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
                                                                         }}
-                                                                        onClick={() => !isReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                        onDoubleClick={() => !isReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
                                                                     >
                                                                         {formattedVal}
                                                                     </div>
                                                                 )}
-                                                                {!isReadOnly && isSelected && (
+                                                                {!isRowReadOnly && isSelected && (
                                                                     <div 
                                                                         className="fill-handle" 
                                                                         onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
@@ -2280,6 +2647,19 @@ const PayrollRunRecordsPage = () => {
                     onHide={() => setShowDisbursementModal(false)}
                     employeeCount={selectedEmployeesForDisbursement.length}
                     onSubmit={confirmDisbursement}
+                />
+
+                {/* Bulk Upload Modal */}
+                <BulkUploadModal
+                    show={showBulkModal}
+                    onHide={() => setShowBulkModal(false)}
+                    title="Bulk Upload Payroll Records"
+                    step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
+                    onDownloadTemplate={handleDownloadTemplate}
+                    onUpload={handleBulkUpload}
+                    submitting={submittingBulk}
+                    downloading={downloadingTemplate}
+                    error={modalError}
                 />
 
             </>

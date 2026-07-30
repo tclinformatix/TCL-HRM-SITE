@@ -179,4 +179,85 @@ export const payrollRunApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    fetchCompareRuns: async (companyId) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/utils/?company_id=${companyId}&payroll_run=true`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    exportCompareRuns: async (baseRunId, comparisonRuns, exportFormat, systemGenerated) => {
+        const queryParams = new URLSearchParams({
+            base_payroll_run: baseRunId.toString(),
+            comparison_runs: comparisonRuns.join(','),
+            export_format: exportFormat,
+            system_generated: systemGenerated ? 'true' : 'false'
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
+    },
+
+    exportReport: async (exportType, params) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(key, val.toString());
+            }
+        });
+
+        let endpoint = '';
+        if (exportType === 'basic_export') {
+            endpoint = '/api/service_payroll/payroll-runs/export-payroll/';
+        } else if (exportType === 'main_report') {
+            endpoint = '/api/service_payroll/payroll-runs/export-main-report/';
+        } else if (exportType === 'location_reports') {
+            endpoint = '/api/service_payroll/payroll-runs/export-location-reports/';
+        } else if (exportType === 'tax_report') {
+            endpoint = '/api/service_payroll/payroll-runs/get-tax-report-by-location/';
+        }
+
+        const url = `${API_BASE_URL}${endpoint}?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
+    },
+
+    downloadTemplate: async (payrollRunId, companyId) => {
+        const queryParams = new URLSearchParams({
+            type: 'excel',
+            company: companyId?.toString() || '',
+            payroll_run: payrollRunId?.toString() || ''
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ error: 'Failed to download template' }));
+            throw new Error(error.error || error.detail || error.message || 'Failed to download template');
+        }
+        const blob = await response.blob();
+        
+        // Try to get filename from response headers, fallback to generated name
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = `payroll_template_${payrollRunId}.xlsx`;
+        if (contentDisposition) {
+            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            if (filenameMatch && filenameMatch[1]) {
+                filename = filenameMatch[1].replace(/['"]/g, '');
+            }
+        }
+
+        return { blob, filename };
+    },
+
+    bulkUpdate: async (formData) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/bulk-update/`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+            body: formData,
+        });
+        return handleApiError(response);
+    },
 };
+

@@ -4,6 +4,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const CashFilterSection = ({
   companyId,
@@ -20,13 +21,10 @@ const CashFilterSection = ({
     <FilterContainer activeFilterCount={activeFilterCount}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={3} className="d-flex">
-          <UniversalSearchableDropdown
-            label="Company"
+          <CompanyFilter
             options={companyOptions}
             value={companyId}
             onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select Company"
-            className="h-100 w-100 d-flex flex-column"
           />
         </Col>
       </Row>

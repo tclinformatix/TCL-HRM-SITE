@@ -8,6 +8,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer'
 import { showToast } from '@/utils/toast'
 import { glReconciliationApi } from '../../gl-reconciliation/utils/glReconciliationApi'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import ThreeWayBridge from '../../gl-reconciliation/components/ThreeWayBridge'
 import VarianceWaterfall from '../../gl-reconciliation/components/VarianceWaterfall'
 
@@ -48,16 +49,13 @@ const GLReconciliationReport = ({ companyId, companyOptions, onCompanyChange }) 
     <div className="p-3">
       <FilterContainer activeFilterCount={0} appliedFilters={[]} onRemoveFilter={() => {}}>
         <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={4}>
-            <UniversalSearchableDropdown
+          <Col xs={12} sm={6} md={4} className="d-flex">
+            <CompanyFilter
               className="w-100"
               options={companyOptions}
               value={companyId}
-              label="Company"
-              required
               onChange={(e) => onCompanyChange(e.target.value)}
               placeholder="Select company…"
-              showIcon={false}
             />
           </Col>
           <Col xs={12} sm={6} md={4}>

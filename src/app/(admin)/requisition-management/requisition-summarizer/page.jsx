@@ -11,6 +11,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
@@ -62,7 +63,7 @@ const RequisitionSummarizerPage = () => {
     loading: tsPermLoading,
     hasPermission: hasTsPermission,
     isSuperUser: isTsSuper,
-  } = usePagePermissions('top-sheet', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel-export'])
+  } = usePagePermissions('top-sheet', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export', 'excel_export'])
 
   const {
     loading: dsPermLoading,
@@ -76,7 +77,7 @@ const RequisitionSummarizerPage = () => {
     'audit-view',
     'audit-view-model',
     'export',
-    'excel-export',
+    'excel_export',
   ])
 
   const tsPermissions = useMemo(
@@ -87,7 +88,7 @@ const RequisitionSummarizerPage = () => {
       canDelete: hasTsPermission('delete'),
       canAuditView: hasTsPermission('audit-view'),
       canAuditViewModel: hasTsPermission('audit-view-model'),
-      canExport: hasTsPermission('export') || hasTsPermission('excel-export'),
+      canExport: hasTsPermission('export') || hasTsPermission('excel_export'),
       isSuperUser: isTsSuper,
     }),
     [hasTsPermission, isTsSuper],
@@ -101,7 +102,7 @@ const RequisitionSummarizerPage = () => {
       canDelete: hasDsPermission('delete'),
       canAuditView: hasDsPermission('audit-view'),
       canAuditViewModel: hasDsPermission('audit-view-model'),
-      canExport: hasDsPermission('export') || hasDsPermission('excel-export'),
+      canExport: hasDsPermission('export') || hasDsPermission('excel_export'),
       isSuperUser: isDsSuper,
     }),
     [hasDsPermission, isDsSuper],
@@ -178,14 +179,11 @@ const RequisitionSummarizerPage = () => {
                     <small className="text-muted">Loading...</small>
                   </div>
                 ) : (
-                  <UniversalSearchableDropdown
-                    label="Company"
-                    required
+                  <CompanyFilter
                     options={companyDropdownOptions}
                     value={selectedCompanyId}
                     onChange={(e) => patchUrl({ company: e.target.value })}
                     placeholder="Select company..."
-                    showIcon={false}
                   />
                 )}
               </Col>

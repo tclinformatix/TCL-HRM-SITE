@@ -24,7 +24,7 @@ import MessFoodingCollectionFilters from './components/MessFoodingCollectionFilt
 import MessFoodingCollectionSummary from './components/MessFoodingCollectionSummary'
 import MessFoodingCollectionTableSection from './components/MessFoodingCollectionTableSection'
 import MessFoodingCollectionModal from './modals/MessFoodingCollectionModal'
-import MessFoodingBulkUploadModal from './modals/MessFoodingBulkUploadModal'
+import BulkUploadModal from '@/components/ui/BulkUploadModal'
 import MessFoodingDisbursementSummaryModal from './modals/MessFoodingDisbursementSummaryModal'
 
 function MessFoodingCollectionPage() {
@@ -700,9 +700,11 @@ function MessFoodingCollectionPage() {
           submitting={deleting}
           error={deleteError}
         />
-        <MessFoodingBulkUploadModal
+        <BulkUploadModal
           show={bulkUploadModal.open}
           onHide={bulkUploadModal.hide}
+          title="Bulk Upload Collection"
+          step1Description="Download the Excel template, fill in the employee collection data, and then upload it here."
           onDownloadTemplate={handleDownloadTemplate}
           onUpload={handleBulkUpload}
           submitting={submittingBulk}

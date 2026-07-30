@@ -6,6 +6,7 @@ import AppButton from '@/components/ui/AppButton'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const VENDOR_TYPE_STATUS_OPTIONS = [
   { label: 'Active', value: 'true' },
@@ -39,15 +40,11 @@ const VendorTypeFilters = ({
     >
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
-            label="Company"
+          <CompanyFilter
             options={companyOptions}
             value={company}
             onChange={(event) => onCompanyChange(event.target.value)}
             placeholder="Select Company"
-            showIcon={false}
-            required
             truncateLength={30}
           />
         </Col>

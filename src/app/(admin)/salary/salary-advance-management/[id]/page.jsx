@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -74,6 +74,8 @@ const SalaryAdvanceDetailsPage = () => {
 
   const editModal = useModal();
   const markAsPaidModal = useModal();
+
+
 
   const handleViewAdvance = useCallback((recovery) => {
     if (recovery && recovery.advance_id) {
@@ -277,6 +279,7 @@ const SalaryAdvanceDetailsPage = () => {
     </>
   );
 
+
   return (
     <PageAccessGuard featureName="salary-advance-management" requiredAction="view">
       <>
@@ -367,7 +370,40 @@ const SalaryAdvanceDetailsPage = () => {
               </DetailsField>
             </DetailsCard>
           </Col>
+        </Row>
 
+        {/* Creator Information */}
+        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+          <Row className="g-3 mt-1">
+            <Col md={12}>
+              <DetailsCard title="Creator Information">
+                <DetailsField
+                  label="Name"
+                  value={details.created_by_info.employee_full_name}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Employee ID"
+                  value={details.created_by_info.employee_id}
+                  fontMonospace
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Designation"
+                  value={details.created_by_info.employee_designation}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Department"
+                  value={details.created_by_info.employee_department}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+              </DetailsCard>
+            </Col>
+          </Row>
+        )}
+
+        <Row className="g-3 mt-1">
           {/* Recovery Breakdown */}
           <Col md={12}>
             <DetailsCard title="Recovery Information">
@@ -436,34 +472,7 @@ const SalaryAdvanceDetailsPage = () => {
             </Col>
           )}
 
-          {/* Creator Information */}
-          {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
-            <Col md={12}>
-              <DetailsCard title="Creator Information">
-                <DetailsField
-                  label="Name"
-                  value={details.created_by_info.employee_full_name}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Employee ID"
-                  value={details.created_by_info.employee_id}
-                  fontMonospace
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Designation"
-                  value={details.created_by_info.employee_designation}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Department"
-                  value={details.created_by_info.employee_department}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-              </DetailsCard>
-            </Col>
-          )}
+
 
           {/* Employee Advance Statistics Tabs */}
           <Col md={12} className="mt-3">
@@ -493,7 +502,7 @@ const SalaryAdvanceDetailsPage = () => {
                         </div>
                       </Col>
                     </Row>
-                    
+
                     {/* Chart and recoveries table */}
                     <Row className="g-3">
                       <Col lg={4} md={12}>
@@ -561,7 +570,7 @@ const SalaryAdvanceDetailsPage = () => {
                         </div>
                       </Col>
                     </Row>
-                    
+
                     {/* Chart and recoveries table */}
                     <Row className="g-3">
                       <Col lg={4} md={12}>

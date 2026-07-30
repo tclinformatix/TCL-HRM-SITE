@@ -8,6 +8,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import ReceiptTableSection from './ReceiptTableSection'
 import { receiptApi } from '../utils/receiptApi'
 import { toArray, toOpt } from '../utils/helper'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
  * Receipt Management shell — customer (AR) collections register.
@@ -72,11 +73,14 @@ const ReceiptManagement = ({ uiPermissions, showAlert }) => {
       {/* Shared scope bar */}
       <div className="p-3 border-bottom bg-light-subtle">
         <Row className="g-2 align-items-end">
-          <Col md={4}>
+          <Col md={4} className="d-flex flex-column">
             <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <Form.Select value={companyId} onChange={(e) => onCompany(e.target.value)}>
-              {companyOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </Form.Select>
+            <CompanyFilter
+              options={companyOptions}
+              value={companyId}
+              onChange={(e) => onCompany(e.target.value)}
+              label={null}
+            />
           </Col>
         </Row>
       </div>

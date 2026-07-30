@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 const AssetWorkLogFilters = ({
@@ -53,15 +54,11 @@ const AssetWorkLogFilters = ({
       <Row className="g-2 align-items-stretch">
         {/* Company dropdown */}
         <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
-            label="Company"
-            required
+          <CompanyFilter
             options={companyOptions}
             value={company}
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company..."
-            showIcon={false}
           />
         </Col>
 

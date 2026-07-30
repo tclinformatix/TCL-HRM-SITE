@@ -10,6 +10,7 @@ import useTabState from '@/hooks/useTabState'
 import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import ChequeTableSection from './ChequeTableSection'
 import ChequeBookTableSection from './ChequeBookTableSection'
 import DepositSlipTableSection from './DepositSlipTableSection'
@@ -124,14 +125,11 @@ const ChequeManagement = ({ uiPermissions, showAlert }) => {
         >
           <Row className="g-2 align-items-end">
             <Col md={4}>
-              <UniversalSearchableDropdown
-                label="Company"
-                required
+              <CompanyFilter
                 options={companyOptions}
                 value={companyId}
                 onChange={(e) => onCompany(e.target.value)}
                 placeholder="Select company..."
-                showIcon={false}
               />
             </Col>
             <Col md={4}>

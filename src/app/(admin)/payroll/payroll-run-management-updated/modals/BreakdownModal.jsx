@@ -116,11 +116,14 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                     transition: background-color 0.15s ease;
                 }
                 .breakdown-row:hover {
-                    background-color: #f8fafc !important;
+                    background-color: rgba(0, 0, 0, 0.02) !important;
+                }
+                html[data-bs-theme='dark'] .breakdown-row:hover {
+                    background-color: rgba(255, 255, 255, 0.04) !important;
                 }
                 @media (min-width: 768px) {
                     .border-end-md {
-                        border-right: 1px solid #e2e8f0 !important;
+                        border-right: 1px solid var(--bs-border-color) !important;
                     }
                 }
                 .modal-content .text-monospace, .modal-content .font-monospace {
@@ -128,10 +131,46 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                     letter-spacing: -0.02em;
                 }
                 .breakdown-card {
+                    background-color: var(--bs-card-bg) !important;
+                    border: 1px solid var(--bs-border-color) !important;
                     animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
                     animation-delay: calc(var(--card-index) * 0.05s);
                     opacity: 0;
                 }
+                .dashboard-strip {
+                    background-color: var(--bs-tertiary-bg) !important;
+                    border: 1px solid var(--bs-border-color) !important;
+                }
+                .metrics-strip {
+                    background-color: var(--bs-body-bg) !important;
+                    border: 1px solid var(--bs-border-color) !important;
+                }
+                
+                /* Category badges classes */
+                .category-badge-allowance {
+                    background-color: rgba(13, 110, 253, 0.08) !important;
+                    border: 1px solid rgba(13, 110, 253, 0.15) !important;
+                    color: #0d6efd !important;
+                    border-radius: 4px;
+                }
+                html[data-bs-theme='dark'] .category-badge-allowance {
+                    background-color: rgba(96, 165, 250, 0.15) !important;
+                    border-color: rgba(96, 165, 250, 0.25) !important;
+                    color: #60a5fa !important;
+                }
+
+                .category-badge-deduction {
+                    background-color: rgba(108, 117, 125, 0.08) !important;
+                    border: 1px solid rgba(108, 117, 125, 0.15) !important;
+                    color: #6c757d !important;
+                    border-radius: 4px;
+                }
+                html[data-bs-theme='dark'] .category-badge-deduction {
+                    background-color: rgba(148, 163, 184, 0.15) !important;
+                    border-color: rgba(148, 163, 184, 0.25) !important;
+                    color: #cbd5e1 !important;
+                }
+
                 @keyframes fadeInUp {
                     from {
                         opacity: 0;
@@ -158,12 +197,12 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
             <div className="d-flex flex-column gap-3">
                 {/* Overall Summary Dashboard */}
                 {summary.length > 0 && (
-                    <div className="bg-light bg-opacity-50 p-4 rounded-3 border border-light-subtle">
+                    <div className="dashboard-strip p-4 rounded-3">
                         <div className="row text-center text-md-start align-items-center g-3">
                             <div className="col-md-4 border-end-md px-md-4">
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Total Allowances</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
-                                    <span className="text-success fw-semibold fs-16 text-monospace">+৳</span>
+                                    <span className="text-success fw-semibold fs-16 text-monospace">৳</span>
                                     <span className="text-success fw-bold fs-21 text-monospace">
                                         {parseFloat(overallStats.totalCredits).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                     </span>
@@ -173,7 +212,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                             <div className="col-md-4 border-end-md px-md-4">
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Total Deductions</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
-                                    <span className="text-danger fw-semibold fs-16 text-monospace">-৳</span>
+                                    <span className="text-danger fw-semibold fs-16 text-monospace">৳</span>
                                     <span className="text-danger fw-bold fs-21 text-monospace">
                                         {parseFloat(overallStats.totalDeductions).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                     </span>
@@ -184,7 +223,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Net Component Impact</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
                                     <span className={`${overallStats.netImpact >= 0 ? 'text-success' : 'text-danger'} fw-semibold fs-16 text-monospace`}>
-                                        {overallStats.netImpact >= 0 ? '+' : '-'}৳
+                                        ৳
                                     </span>
                                     <span className={`${overallStats.netImpact >= 0 ? 'text-success' : 'text-danger'} fw-bold fs-21 text-monospace`}>
                                         {parseFloat(Math.abs(overallStats.netImpact)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -201,11 +240,6 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                         const isExpanded = expandedKey === item.key;
                         const isDeduction = item.category.toLowerCase().includes('deduction');
                         
-                        // Professional neutral colors: primary (blue) for credit components, secondary (slate) for deductions
-                        const badgeBg = isDeduction ? 'rgba(108, 117, 125, 0.08)' : 'rgba(13, 110, 253, 0.08)';
-                        const badgeText = isDeduction ? '#6c757d' : '#0d6efd';
-                        const badgeBorder = isDeduction ? 'rgba(108, 117, 125, 0.15)' : 'rgba(13, 110, 253, 0.15)';
-                        
                         const sharePercentage = isDeduction
                             ? (overallStats.totalDeductions > 0 ? ((item.total / overallStats.totalDeductions) * 100) : 0)
                             : (overallStats.totalCredits > 0 ? ((item.total / overallStats.totalCredits) * 100) : 0);
@@ -221,7 +255,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                         return (
                             <div 
                                 key={item.key} 
-                                className="border rounded-3 bg-white breakdown-card"
+                                className="rounded-3 breakdown-card"
                                 style={{ 
                                     transition: 'all 0.2s ease', 
                                     boxShadow: isExpanded ? '0 4px 12px rgba(0, 0, 0, 0.02)' : 'none',
@@ -235,19 +269,11 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 >
                                     <div className="d-flex align-items-center gap-3">
                                         {/* Category Badge */}
-                                        <span 
-                                            className="badge px-2 py-1 fs-11 fw-semibold"
-                                            style={{ 
-                                                backgroundColor: badgeBg, 
-                                                color: badgeText, 
-                                                border: `1px solid ${badgeBorder}`,
-                                                borderRadius: '4px' 
-                                            }}
-                                        >
+                                        <span className={`badge px-2 py-1 fs-11 fw-semibold category-badge-${isDeduction ? 'deduction' : 'allowance'}`}>
                                             {item.category}
                                         </span>
                                         {/* Component Name */}
-                                        <span className="fw-semibold text-dark fs-13">
+                                        <span className="fw-semibold text-body fs-13">
                                             {item.name}
                                         </span>
                                         {/* Employee Count Pill */}
@@ -259,7 +285,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                     <div className="d-flex align-items-center gap-3">
                                         {/* Progress Bar (Share of Credit/Deduction) */}
                                         <div className="d-none d-md-flex align-items-center gap-2" style={{ width: '140px' }}>
-                                            <div className="progress w-100" style={{ height: '6px', backgroundColor: '#e2e8f0', borderRadius: '3px' }}>
+                                            <div className="progress w-100" style={{ height: '6px', backgroundColor: 'var(--bs-border-color)', borderRadius: '3px' }}>
                                                 <div 
                                                     className="progress-bar progress-bar-custom"
                                                     style={{ 
@@ -275,8 +301,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                         </div>
 
                                         {/* Total Amount */}
-                                        <span className="fw-bold text-monospace fs-14 text-dark-emphasis">
-                                            {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
+                                        <span className="fw-bold text-monospace fs-14 text-body">
+                                            {formatCurrency(item.total)}
                                         </span>
                                         <IconifyIcon 
                                             icon="solar:alt-arrow-down-linear" 
@@ -288,14 +314,14 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 {/* Expanded Child Section */}
                                 <Collapse in={isExpanded}>
                                     <div>
-                                        <div className="bg-light bg-opacity-25 p-3" style={{ borderTop: '1px solid #f1f5f9' }}>
+                                        <div className="bg-light bg-opacity-25 p-3" style={{ borderTop: '1px solid var(--bs-border-color)' }}>
                                             {/* Key Metrics Strip */}
-                                            <div className="bg-white border border-light-subtle rounded-3 p-3 mb-3 shadow-sm select-none">
+                                            <div className="metrics-strip rounded-3 p-3 mb-3 shadow-sm select-none">
                                                 <div className="row text-center text-sm-start g-2">
                                                     <div className="col-sm-3 border-end">
                                                         <span className="text-muted fs-10 text-uppercase fw-bold d-block mb-1" style={{ letterSpacing: '0.02em' }}>Total Sum</span>
                                                         <div className="d-flex align-items-baseline justify-content-center justify-content-sm-start gap-0.5">
-                                                            <span className={`${isDeduction ? 'text-danger' : 'text-success'} fw-medium fs-11 text-monospace`}>{isDeduction ? '-' : '+'}৳</span>
+                                                            <span className={`${isDeduction ? 'text-danger' : 'text-success'} fw-medium fs-11 text-monospace`}>৳</span>
                                                             <span className={`${isDeduction ? 'text-danger' : 'text-success'} fw-bold fs-14 text-monospace`}>
                                                                 {parseFloat(item.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                                             </span>
@@ -304,8 +330,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                                     <div className="col-sm-3 border-end">
                                                         <span className="text-muted fs-10 text-uppercase fw-bold d-block mb-1" style={{ letterSpacing: '0.02em' }}>Average</span>
                                                         <div className="d-flex align-items-baseline justify-content-center justify-content-sm-start gap-0.5">
-                                                            <span className="text-dark-emphasis fw-medium fs-11 text-monospace">৳</span>
-                                                            <span className="text-dark fw-bold fs-14 text-monospace">
+                                                            <span className="text-body fw-medium fs-11 text-monospace">৳</span>
+                                                            <span className="text-body fw-bold fs-14 text-monospace">
                                                                 {parseFloat(avg).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                                             </span>
                                                         </div>
@@ -313,8 +339,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                                     <div className="col-sm-3 border-end">
                                                         <span className="text-muted fs-10 text-uppercase fw-bold d-block mb-1" style={{ letterSpacing: '0.02em' }}>Min / Max Range</span>
                                                         <div className="d-flex align-items-baseline justify-content-center justify-content-sm-start gap-0.5">
-                                                            <span className="text-dark-emphasis fw-medium fs-11 text-monospace">৳</span>
-                                                            <span className="text-dark fw-bold fs-13 text-monospace">
+                                                            <span className="text-body fw-medium fs-11 text-monospace">৳</span>
+                                                            <span className="text-body fw-bold fs-13 text-monospace">
                                                                 {parseFloat(min).toLocaleString(undefined, { minimumFractionDigits: 2 })} - {parseFloat(max).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                                             </span>
                                                         </div>
@@ -331,7 +357,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                             <div className="text-muted fw-semibold mb-2 fs-10 select-none" style={{ letterSpacing: '0.05em' }}>
                                                 CONTRIBUTING EMPLOYEES
                                             </div>
-                                            <div className="overflow-auto border rounded bg-white" style={{ maxHeight: '280px' }}>
+                                            <div className="overflow-auto border rounded bg-body" style={{ maxHeight: '280px' }}>
                                                 <BreakdownDetailTable 
                                                     employees={item.employees}
                                                     isDeduction={isDeduction}
@@ -345,7 +371,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                         );
                     })
                 ) : (
-                    <div className="text-center text-muted py-4 border rounded-3 bg-white">
+                    <div className="text-center text-muted py-4 border rounded-3 breakdown-card">
                         No component breakdown available.
                     </div>
                 )}

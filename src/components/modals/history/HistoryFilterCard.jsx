@@ -42,9 +42,9 @@ variant: 'outline-danger'
   ]
 
   return (
-    <Card className="mb-3 border-0 shadow-sm rounded-3">
-      <Card.Header className="py-2.5 bg-white border-bottom-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span className="fw-semibold text-dark d-flex align-items-center gap-2">
+    <Card className="mb-3 shadow-sm rounded-3 history-filter-card">
+      <Card.Header className="py-2.5 bg-transparent border-bottom-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span className="fw-semibold text-body d-flex align-items-center gap-2">
           <IconifyIcon icon="solar:filter-broken" className="fs-18 text-primary" />
           Filter History Audit
         </span>

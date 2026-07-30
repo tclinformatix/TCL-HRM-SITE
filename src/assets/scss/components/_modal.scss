@@ -54,8 +54,12 @@
 
 // Theme-aware backdrops: softer in light mode, deeper in dark mode.
 :root[data-bs-theme='light'] {
-  .modal-backdrop.show {
+  .modal-backdrop,
+  .offcanvas-backdrop {
     background-color: rgba(15, 23, 42, 0.38);
+  }
+  .modal-backdrop.show,
+  .offcanvas-backdrop.show {
     opacity: 1;
   }
 
@@ -66,8 +70,12 @@
 }
 
 :root[data-bs-theme='dark'] {
-  .modal-backdrop.show {
+  .modal-backdrop,
+  .offcanvas-backdrop {
     background-color: rgba(8, 12, 20, 0.72);
+  }
+  .modal-backdrop.show,
+  .offcanvas-backdrop.show {
     opacity: 1;
   }
 

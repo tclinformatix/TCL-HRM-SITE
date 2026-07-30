@@ -7,6 +7,7 @@ import IconifyIcon from "@/components/wrappers/IconifyIcon";
 import FilterContainer from "@/components/ui/FilterContainer";
 import UniversalSearchableDropdown from "@/components/form/UniversalSearchableDropdown";
 import ModelHistoryButton from "@/components/ui/ModelHistoryButton";
+import CompanyFilter from "@/components/ui/CompanyFilter";
 
 const SignatoryLayerFilters = ({
     companies = [],
@@ -42,15 +43,11 @@ const SignatoryLayerFilters = ({
         <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             <Row className="g-2 align-items-stretch">
                 <Col xs={12} sm={6} md={3} className="d-flex">
-                    <UniversalSearchableDropdown
-                        label="Company"
+                    <CompanyFilter
                         options={companies}
                         value={selectedCompanyId}
                         onChange={(e) => onCompanyChange(e.target.value)}
                         placeholder="Select Company"
-                        showIcon={false}
-                        required
-                        className="h-100 w-100 d-flex flex-column"
                     />
                 </Col>
 

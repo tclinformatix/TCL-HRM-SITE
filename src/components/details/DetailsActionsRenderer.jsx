@@ -75,6 +75,8 @@ export default function DetailsActionsRenderer({
 
   size = 'sm',
   className = '',
+  onExportPdf,
+  onExportExcel,
 }) {
   const targetId = id || record?.id
   const resolvedModelName = modelName || 'Record'
@@ -107,8 +109,8 @@ export default function DetailsActionsRenderer({
   const apiReverse = api && api.reverse
   const hasPublishApi = api && typeof api.publish === 'function'
   const hasCancelApi = api && typeof api.cancel === 'function'
-  const hasExportPdfApi = api && (typeof api.exportPdf === 'function' || typeof api.getExport === 'function' || typeof api.export === 'function')
-  const hasExportExcelApi = api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function')
+  const hasExportPdfApi = onExportPdf || (api && (typeof api.exportPdf === 'function' || typeof api.getExport === 'function' || typeof api.export === 'function'))
+  const hasExportExcelApi = onExportExcel || (api && (typeof api.exportExcel === 'function' || typeof api.getExportExcel === 'function' || typeof api.excelExport === 'function'))
   const apiDelete = onDelete || (api && (api.delete || api.deleteRecord || api.deleteCategory || api.deleteTransfer || api.deleteItem || api.deleteIssue))
   const apiHistory = historyFetchData || (api && (api.getHistory || api.getPoHistory || api.getTransferHistory || api.getAdjustmentHistory || api.getHistoryList))
   const apiRevise = api && (api.revise || api.resubmitAfterApproved || api.reviseBudget || api.reviseHeader)
@@ -283,6 +285,10 @@ export default function DetailsActionsRenderer({
   }
 
   const handleExportPdf = async () => {
+    if (onExportPdf) {
+      onExportPdf()
+      return
+    }
     setExportingPdf(true)
     if (exportPdfInNewTab && api?.pdfPreviewSource) {
       try {
@@ -344,6 +350,10 @@ export default function DetailsActionsRenderer({
   }
 
   const handleExportExcel = async () => {
+    if (onExportExcel) {
+      onExportExcel()
+      return
+    }
     setExportingExcel(true)
     try {
       const exportFn = api.exportExcel || api.getExportExcel || api.excelExport
