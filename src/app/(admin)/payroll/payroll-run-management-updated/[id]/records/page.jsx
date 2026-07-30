@@ -97,29 +97,7 @@ const PayrollRunRecordsPage = () => {
         companySettingsRef.current = companySettings;
     });
 
-    const fetchEmployeeDisbursementStatus = useCallback(async () => {
-        if (!requestId) return;
-        try {
-            const token = secureTokenManager.getToken('access_token');
-            const response = await fetch(`${BaseURL}/api/service_payroll/payroll-runs/${requestId}/mark-paid/`, {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            });
-            if (response.ok) {
-                const data = await response.json();
-                const statusMap = {};
-                if (data && Array.isArray(data)) {
-                    data.forEach(item => {
-                        statusMap[item.employee_id_display || item.employee] = item.is_paid;
-                    });
-                }
-                setEmployeeDisbursementStatus(statusMap);
-            }
-        } catch (error) {
-            console.error('Error fetching disbursement status:', error);
-        }
-    }, [requestId]);
+    // The mark-paid endpoint is POST-only. Initial status is loaded from individual record's is_paid flag.
 
     const formatOvertimeHours = (decimalHours) => {
         if (!decimalHours || decimalHours === 0) return '0 hours';
@@ -220,7 +198,29 @@ const PayrollRunRecordsPage = () => {
         try {
             await payrollRunApi.markPaid(requestId, { employee_ids: eligibleEmployees });
             showToast('Disbursement processed successfully', 'success');
-            await fetchEmployeeDisbursementStatus();
+            
+            // Update local records and excelData
+            setRecords(prev => prev.map(r => {
+                const empId = r.employee_id_display || r.employee;
+                if (eligibleEmployees.includes(empId)) {
+                    return { ...r, is_paid: true };
+                }
+                return r;
+            }));
+            setExcelData(prev => prev.map(r => {
+                const empId = r.employee_id_display || r.employee;
+                if (eligibleEmployees.includes(empId)) {
+                    return { ...r, is_paid: true };
+                }
+                return r;
+            }));
+            setEmployeeDisbursementStatus(prev => {
+                const next = { ...prev };
+                eligibleEmployees.forEach(empId => {
+                    next[empId] = true;
+                });
+                return next;
+            });
             setSelectedEmployeesForDisbursement([]);
         } catch (err) {
             showToast(err.message || 'Failed to process disbursement', 'danger');
@@ -351,7 +351,11 @@ const PayrollRunRecordsPage = () => {
 
             // Fetch disbursement status if approved
             if (detailsData?.status?.toUpperCase() === 'APPROVED') {
-                await fetchEmployeeDisbursementStatus();
+                const statusMap = {};
+                copiedData.forEach(item => {
+                    statusMap[item.employee_id_display || item.employee] = item.is_paid;
+                });
+                setEmployeeDisbursementStatus(statusMap);
             }
             
             setEditedRecords(new Set());
@@ -361,7 +365,7 @@ const PayrollRunRecordsPage = () => {
         } finally {
             setPageLoading(false);
         }
-    }, [requestId, companyId, fetchEmployeeDisbursementStatus]);
+    }, [requestId, companyId]);
 
     useEffect(() => {
         loadData();
