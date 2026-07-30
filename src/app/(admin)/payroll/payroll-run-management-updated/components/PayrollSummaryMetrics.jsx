@@ -12,8 +12,25 @@ export const PayrollSummaryMetrics = ({
     if (!summaryTotals) return null;
 
     return (
-        <div className="mt-4 p-3 bg-white border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp">
+        <div className="mt-auto p-3 border rounded d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp sticky-summary-footer">
             <style dangerouslySetInnerHTML={{ __html: `
+                .sticky-summary-footer {
+                    transition: all 0.3s ease !important;
+                    background-color: #fff;
+                    border: 1px solid rgba(0, 0, 0, 0.125);
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+                }
+                @media (min-width: 768px) {
+                    .sticky-summary-footer {
+                        position: sticky !important;
+                        bottom: 1.5rem !important;
+                        z-index: 999 !important;
+                        background-color: rgba(255, 255, 255, 0.95) !important;
+                        backdrop-filter: blur(8px) !important;
+                        box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+                        border: 1px solid rgba(226, 232, 240, 0.8) !important;
+                    }
+                }
                 .btn-view-breakdown {
                     background-color: #f5f3ff !important;
                     border: 1px solid #ddd6fe !important;

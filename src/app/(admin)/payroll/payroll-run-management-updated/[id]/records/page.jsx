@@ -86,7 +86,8 @@ const PayrollRunRecordsPage = () => {
         
         const doDrag = (moveEvent) => {
             const deltaY = moveEvent.clientY - startY;
-            const newHeight = Math.max(300, Math.min(window.innerHeight * 0.85, startHeight + deltaY));
+            const maxSafeHeight = Math.max(300, window.innerHeight - 330);
+            const newHeight = Math.max(300, Math.min(maxSafeHeight, startHeight + deltaY));
             setContainerHeight(newHeight);
         };
         
@@ -98,6 +99,12 @@ const PayrollRunRecordsPage = () => {
         window.addEventListener('pointermove', doDrag);
         window.addEventListener('pointerup', stopDrag);
     }, [containerHeight]);
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            setContainerHeight(Math.max(300, window.innerHeight - 330));
+        }
+    }, []);
 
     const excelDataRef = useRef(excelData);
     const editedRecordsRef = useRef(editedRecords);
@@ -1437,7 +1444,7 @@ const PayrollRunRecordsPage = () => {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <>
+            <div className="d-flex flex-column" style={{ minHeight: 'calc(100vh - 160px)' }}>
                 <PageTitle title="Payroll Spreadsheet View" />
 
                 {isCalculating && (
@@ -2379,7 +2386,7 @@ const PayrollRunRecordsPage = () => {
                     onSubmit={confirmDisbursement}
                 />
 
-            </>
+            </div>
         </PageAccessGuard>
     );
 };
