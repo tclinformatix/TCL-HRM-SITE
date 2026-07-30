@@ -4,6 +4,7 @@ import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const VendorBillFilters = ({
   filters = {},
@@ -63,15 +64,11 @@ options: supplierOptions
     >
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
+          <CompanyFilter
             options={companyOptions}
             value={company}
-            label="Company"
             onChange={(event) => onCompanyChange(event.target.value)}
             placeholder="Select Company"
-            showIcon={false}
-            required
             truncateLength={30}
           />
         </Col>
