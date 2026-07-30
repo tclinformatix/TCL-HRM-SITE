@@ -3,6 +3,7 @@ import { Col, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const AssetCategoryFilters = ({
   companyOptions = [],
@@ -17,15 +18,11 @@ const AssetCategoryFilters = ({
     <FilterContainer activeFilterCount={0}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} md={4} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
-            label="Company"
-            required
+          <CompanyFilter
             options={companyOptions}
             value={company}
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company…"
-            showIcon={false}
           />
         </Col>
       </Row>

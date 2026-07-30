@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 
 function AssetAssignmentFilters({
@@ -70,15 +71,11 @@ function AssetAssignmentFilters({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={6} lg={3} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
-            label="Company"
-            required
+          <CompanyFilter
             options={companyOptions}
             value={company}
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company..."
-            showIcon={false}
             disabled={disabled}
           />
         </Col>
