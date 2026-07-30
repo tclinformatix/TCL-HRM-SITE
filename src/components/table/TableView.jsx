@@ -231,6 +231,7 @@ const TableView = ({
   striped = false,
   bordered = true,
   onRowClick = null,
+  rowLoading = null,
   srStartsFrom = 0,
   showSerial = true,
   rowClassName = null, // (record) => string
@@ -243,6 +244,29 @@ const TableView = ({
   can = null, // ← NEW: pass can object for standard permission checking
   wrapperStyle = null,
 }) => {
+  const [clickedRowId, setClickedRowId] = useState(null)
+
+  const handleRowClick = async (record, idx, e) => {
+    if (clickedRowId !== null) return
+
+    const rowId = record.id ?? idx
+    const result = onRowClick?.(record, e)
+    if (result instanceof Promise) {
+      setClickedRowId(rowId)
+      try {
+        await result
+      } finally {
+        setClickedRowId(null)
+      }
+    }
+  }
+
+  const isRowLoading = (record, idx) => {
+    return (rowLoading === true) || 
+      (typeof rowLoading === 'function' ? rowLoading(record, idx) : rowLoading === (record.id ?? idx)) ||
+      (clickedRowId === (record.id ?? idx))
+  }
+
   const hasActions = actions.length > 0
   const colSpan = columns.length + (hasActions ? 1 : 0) + (showSerial ? 1 : 0)
 
@@ -294,15 +318,18 @@ const TableView = ({
 
     return data.map((record, idx) => {
       const customClass = typeof rowClassName === 'function' ? rowClassName(record) : rowClassName || ''
+      const loadingRow = isRowLoading(record, idx)
       return (
         <tr
           key={record.id ?? idx}
           className={customClass}
           style={{
- verticalAlign: 'middle',
-cursor: onRowClick ? 'pointer' : 'default' 
-}}
-          onClick={(e) => onRowClick?.(record, e)}>
+            verticalAlign: 'middle',
+            cursor: loadingRow ? 'wait' : (onRowClick ? 'pointer' : 'default'),
+            opacity: loadingRow ? 0.7 : 1,
+            pointerEvents: loadingRow ? 'none' : 'auto',
+          }}
+          onClick={onRowClick && !loadingRow ? (e) => handleRowClick(record, idx, e) : undefined}>
           {checkboxCol && (
             <td
               key={checkboxCol.id ?? checkboxCol.key}
@@ -318,7 +345,14 @@ cursor: onRowClick ? 'pointer' : 'default'
 
           {showSerial && (
             <td className="text-muted" style={{ width: 40 }}>
-              {underlineColumn === 'serial' || underlineColumn === '#' ? (
+              {loadingRow ? (
+                <Spinner
+                  animation="border"
+                  variant="primary"
+                  size="sm"
+                  style={{ width: '1rem', height: '1rem' }}
+                />
+              ) : underlineColumn === 'serial' || underlineColumn === '#' ? (
                 <span className="row-hover-underline">{idx + srStartsFrom + 1}</span>
               ) : (
                 idx + srStartsFrom + 1
@@ -326,7 +360,7 @@ cursor: onRowClick ? 'pointer' : 'default'
             </td>
           )}
 
-          {otherColumns.map((col) => {
+          {otherColumns.map((col, colIdx) => {
             const value = col.key != null ? record[col.key] : undefined
             let cellContent
             if (typeof col.render === 'function') {
@@ -354,6 +388,19 @@ cursor: onRowClick ? 'pointer' : 'default'
                 </div>
               )
             }
+            if (colIdx === 0 && !showSerial && loadingRow) {
+              cellContent = (
+                <div className="d-flex align-items-center gap-2">
+                  <Spinner
+                    animation="border"
+                    variant="primary"
+                    size="sm"
+                    style={{ width: '1rem', height: '1rem', flexShrink: 0 }}
+                  />
+                  {cellContent}
+                </div>
+              )
+            }
             return (
               <td
                 key={col.id ?? col.key}
@@ -370,9 +417,9 @@ cursor: onRowClick ? 'pointer' : 'default'
 
           {hasActions && (
             <td style={{
- whiteSpace: 'nowrap',
-width: 1 
-}} onClick={(e) => e.stopPropagation?.()}>
+              whiteSpace: 'nowrap',
+              width: 1
+            }} onClick={(e) => e.stopPropagation?.()}>
               <div className="d-flex gap-1 align-items-center justify-content-end">
                 {actions.map((action) => (
                   <ActionButton key={action.key} action={action} record={record} can={can} />

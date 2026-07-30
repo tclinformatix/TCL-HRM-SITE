@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import EditButton from '@/components/ui/buttons/EditButton';
@@ -26,6 +26,7 @@ import ViewButton from '@/components/ui/buttons/ViewButton';
  * - `loadingIds`: Set of expanding/loading node IDs.
  * - `onToggleExpand`: Callback function (row) => void when clicking the caret button.
  * - `onRowClick`: Callback function (row, event) => void.
+ * - `rowLoading`: loading state or function for rows.
  * - `treeKey`: Key of the column that displays the expand toggle button and folder/file icon. Defaults to 'name'.
  */
 const TreeTableView = ({
@@ -36,8 +37,29 @@ const TreeTableView = ({
     loadingIds = new Set(),
     onToggleExpand,
     onRowClick,
+    rowLoading = null,
     treeKey = 'name',
 }) => {
+    const [clickedRowId, setClickedRowId] = useState(null);
+
+    const handleRowClick = async (row, e) => {
+        if (clickedRowId !== null) return;
+        const result = onRowClick?.(row, e);
+        if (result instanceof Promise) {
+            setClickedRowId(row.id);
+            try {
+                await result;
+            } finally {
+                setClickedRowId(null);
+            }
+        }
+    };
+
+    const isRowLoading = (row) => {
+        return (rowLoading === true) || 
+            (typeof rowLoading === 'function' ? rowLoading(row) : rowLoading === row.id) ||
+            (clickedRowId === row.id);
+    };
     return (
         <div className="table-responsive">
             <table className="table align-middle text-nowrap table-hover mb-0">
@@ -56,6 +78,7 @@ const TreeTableView = ({
                         const hasChildren = !!row.has_children;
                         const isExpanded = expandedIds.has(row.id);
                         const isLoading = loadingIds.has(row.id);
+                        const isRowLd = isRowLoading(row);
                         const level = row.level || 0;
                         const indent = level * 30;
 
@@ -63,8 +86,12 @@ const TreeTableView = ({
                             <tr
                                 key={row.id}
                                 className="account-tree-row"
-                                style={{ cursor: 'pointer' }}
-                                onClick={(e) => onRowClick?.(row, e)}
+                                style={{
+                                    cursor: isRowLd ? 'wait' : (onRowClick ? 'pointer' : 'default'),
+                                    opacity: isRowLd ? 0.7 : 1,
+                                    pointerEvents: isRowLd ? 'none' : 'auto',
+                                }}
+                                onClick={onRowClick && !isRowLd ? (e) => handleRowClick(row, e) : undefined}
                             >
                                 {columns.map((col) => {
                                     const isTreeCol = col.key === treeKey;
@@ -93,12 +120,12 @@ const TreeTableView = ({
                                                                 onToggleExpand?.(row);
                                                             }}
                                                             style={{ width: '20px', border: 'none', background: 'transparent' }}
-                                                            disabled={isLoading}
+                                                            disabled={isLoading || isRowLd}
                                                         >
                                                             <IconifyIcon
                                                                 icon={isExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
                                                                 className="text-muted fs-16"
-                                                                style={{ opacity: isLoading ? 0.5 : 1 }}
+                                                                style={{ opacity: (isLoading || isRowLd) ? 0.5 : 1 }}
                                                             />
                                                         </Button>
                                                     ) : (
@@ -106,7 +133,7 @@ const TreeTableView = ({
                                                     )}
 
                                                     <div className="d-flex align-items-center">
-                                                        {isLoading ? (
+                                                        {isLoading || isRowLd ? (
                                                             <div
                                                                 className="spinner-border spinner-border-sm text-warning me-2"
                                                                 role="status"

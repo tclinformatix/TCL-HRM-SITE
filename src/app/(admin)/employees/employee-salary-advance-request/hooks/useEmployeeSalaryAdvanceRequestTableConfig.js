@@ -14,6 +14,8 @@ export const useEmployeeSalaryAdvanceRequestTableConfig = ({
                 key: 'advance_amount',
                 label: 'Advance Amount',
                 align: 'end',
+                underlineOnHover: true,
+                onClick: onView,
                 render: (val) => (
                     <span className="fw-bold text-primary font-monospace">
                         {formatCurrency(val)}
@@ -87,41 +89,41 @@ export const useEmployeeSalaryAdvanceRequestTableConfig = ({
                                 {approvedCount} / {approvals.length} Approved
                             </small>
                             <ProgressBar
-                                    now={percent}
-                                    style={{ height: '6px' }}
-                                    variant="info"
-                                />
-                            </div>
-                        );
-                    },
+                                now={percent}
+                                style={{ height: '6px' }}
+                                variant="info"
+                            />
+                        </div>
+                    );
                 },
-                {
-                    key: 'reason',
-                    label: 'Reason',
-                    render: (val) => (
-                        <span className="text-wrap d-inline-block text-truncate" style={{ maxWidth: '200px' }} title={val}>
-                            {val || '—'}
-                        </span>
-                    ),
-                },
-            ],
-            []
-        );
-    
-        const actions = useMemo(
-            () => [
-                {
-                    key: 'view',
-                    onClick: onView,
-                },
-                {
-                    key: 'delete',
-                    onClick: onDelete,
-                    visibleWhen: (row) => row.can_delete,
-                },
-            ],
-            [onView, onDelete]
-        );
+            },
+            {
+                key: 'reason',
+                label: 'Reason',
+                render: (val) => (
+                    <span className="text-wrap d-inline-block text-truncate" style={{ maxWidth: '200px' }} title={val}>
+                        {val || '—'}
+                    </span>
+                ),
+            },
+        ],
+        []
+    );
+
+    const actions = useMemo(
+        () => [
+            {
+                key: 'view',
+                onClick: onView,
+            },
+            {
+                key: 'delete',
+                onClick: onDelete,
+                visibleWhen: (row) => row.can_delete,
+            },
+        ],
+        [onView, onDelete]
+    );
 
     return {
         columns,

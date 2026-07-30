@@ -57,6 +57,7 @@ const SmartTableSection = ({
   onPageChange,
   company = '',
   onRowClick = () => { },
+  rowLoading = null,
   rowClassName = 'entity-list-row',
   emptyText = 'No records found.',
   emptyAction = null,
@@ -220,6 +221,7 @@ const SmartTableSection = ({
           emptyText={!company ? selectCompanyText : emptyText}
           emptyAction={emptyAction}
           onRowClick={onRowClick}
+          rowLoading={rowLoading}
           rowClassName={rowClassName}
           srStartsFrom={pagination ? (Number(pagination.currentPage || 1) - 1) * Number(pageSize || 0) : 0}
           showSerial={showSerial}
