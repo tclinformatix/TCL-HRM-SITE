@@ -3,6 +3,7 @@ import { Col, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 
 const BudgetFilters = ({
     companyOptions = [],
@@ -48,12 +49,12 @@ const BudgetFilters = ({
         <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
             {/* ── Filter Fields ────────────────────────── */}
             <Row className="align-items-end g-2">
-                <Col xs={12} md={4}>
-                    <UniversalSearchableDropdown
-                        label="Company" required
-                        options={companyOptions} value={company}
+                <Col xs={12} md={4} className="d-flex">
+                    <CompanyFilter
+                        options={companyOptions}
+                        value={company}
                         onChange={e => onCompanyChange(e.target.value)}
-                        placeholder="Select company…" showIcon={false}
+                        placeholder="Select company…"
                     />
                 </Col>
 
