@@ -87,6 +87,13 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
 
 
 
+    const isCreatorDifferent = useMemo(() => {
+        if (!record?.created_by_info || Object.keys(record.created_by_info).length === 0) return false;
+        const creatorId = record.created_by_info.employee_id;
+        const employeeId = record.employee_details?.employee_id || record.employee;
+        return creatorId && employeeId && String(creatorId).trim().toLowerCase() !== String(employeeId).trim().toLowerCase();
+    }, [record]);
+
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
             <ModuleStateGuard
@@ -138,15 +145,8 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                             </DetailsCard>
                         </Col>
 
-                        {/* Advance Breakdown Card */}
-                        {record.advance_breakdown && (
-                            <Col xl={12}>
-                                <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
-                            </Col>
-                        )}
-
                         {/* Creator Information */}
-                        {record?.created_by_info && Object.keys(record.created_by_info).length > 0 && (
+                        {isCreatorDifferent && (
                             <Col xl={12}>
                                 <DetailsCard title="Creator Information">
                                     <DetailsField
@@ -173,6 +173,15 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                                 </DetailsCard>
                             </Col>
                         )}
+
+                        {/* Advance Breakdown Card */}
+                        {record.advance_breakdown && (
+                            <Col xl={12}>
+                                <AdvanceDeductionBreakdown breakdown={record.advance_breakdown} />
+                            </Col>
+                        )}
+
+
 
                         {/* Signatories layers card */}
                         <Col xl={12}>

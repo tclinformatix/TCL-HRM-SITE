@@ -247,6 +247,13 @@ const LoanDetailsPage = () => {
     },
   };
 
+  const isCreatorDifferent = useMemo(() => {
+    if (!details?.created_by_info || Object.keys(details.created_by_info).length === 0) return false;
+    const creatorId = details.created_by_info.employee_id;
+    const employeeId = details.employee_details?.employee_id || details.employee;
+    return creatorId && employeeId && String(creatorId).trim().toLowerCase() !== String(employeeId).trim().toLowerCase();
+  }, [details]);
+
   return (
     <PageAccessGuard featureName="loan-management" requiredAction="view">
       <>
@@ -337,6 +344,35 @@ const LoanDetailsPage = () => {
             </DetailsCard>
           </Col>
 
+          {/* Creator Information */}
+          {isCreatorDifferent && (
+            <Col md={12}>
+              <DetailsCard title="Creator Information">
+                <DetailsField
+                  label="Name"
+                  value={details.created_by_info.employee_full_name}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Employee ID"
+                  value={details.created_by_info.employee_id}
+                  fontMonospace
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Designation"
+                  value={details.created_by_info.employee_designation}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+                <DetailsField
+                  label="Department"
+                  value={details.created_by_info.employee_department}
+                  xl={3} lg={3} md={6} sm={12}
+                />
+              </DetailsCard>
+            </Col>
+          )}
+
           {/* Repayment Breakdown */}
           <Col md={12}>
             <DetailsCard title="Repayment & Progress Information">
@@ -398,34 +434,6 @@ const LoanDetailsPage = () => {
             </Col>
           )}
 
-          {/* Creator Information */}
-          {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
-            <Col md={12}>
-              <DetailsCard title="Creator Information">
-                <DetailsField
-                  label="Name"
-                  value={details.created_by_info.employee_full_name}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Employee ID"
-                  value={details.created_by_info.employee_id}
-                  fontMonospace
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Designation"
-                  value={details.created_by_info.employee_designation}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-                <DetailsField
-                  label="Department"
-                  value={details.created_by_info.employee_department}
-                  xl={3} lg={3} md={6} sm={12}
-                />
-              </DetailsCard>
-            </Col>
-          )}
         </Row>
 
         {/* Employee Loan Statistics Tabs */}
