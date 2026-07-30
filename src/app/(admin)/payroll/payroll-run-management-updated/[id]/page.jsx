@@ -252,6 +252,7 @@ const PayrollRunDetailsPage = () => {
                     onClick={() => router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`)}
                     icon="solar:database-broken"
                     disabled={isCalculating || actionLoading}
+                    loadOnClick={true}
                 >
                     Payroll Record
                 </AppButton>

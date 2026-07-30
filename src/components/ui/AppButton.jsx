@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Button, Spinner } from 'react-bootstrap'
 import clsx from 'clsx'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -11,8 +11,22 @@ const AppButton = React.forwardRef(({
   icon,
   loading = false,
   disabled,
+  loadOnClick = false,
+  onClick,
   ...props
 }, ref) => {
+  const [clicked, setClicked] = useState(false)
+
+  const isBtnLoading = loading || clicked
+
+  const handleClick = (e) => {
+    if (loadOnClick) {
+      setClicked(true)
+    }
+    if (onClick) {
+      onClick(e)
+    }
+  }
   const processedChildren = React.Children.map(children, child => {
     if (typeof child === 'string') {
       const trimmed = child.trim()
@@ -35,7 +49,7 @@ const AppButton = React.forwardRef(({
     return child
   })
 
-  const renderedIcon = loading ? (
+  const renderedIcon = isBtnLoading ? (
     <span className="d-inline-flex align-items-center">
       <Spinner animation="border" size="sm" as="span" role="status" aria-hidden="true" style={{ width: '1em', height: '1em' }} />
     </span>
@@ -133,7 +147,8 @@ const AppButton = React.forwardRef(({
         size={size}
         style={{...style, height: '32px' }}
         className={clsx('text-nowrap d-inline-flex align-items-center justify-content-center gap-1', className)}
-        disabled={disabled || loading}
+        disabled={disabled || isBtnLoading}
+        onClick={handleClick}
         {...props}
       >
         {renderedIcon}
