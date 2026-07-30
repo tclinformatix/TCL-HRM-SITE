@@ -13,6 +13,7 @@ import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import AppModal from '@/components/ui/AppModal'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -654,20 +655,9 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
             footerCells={lineFooterCells}
             searchActions={
               can.bulkUpload && isDraft ? (
-                <>
-                  <Button
-                    variant="soft-secondary"
-                    size="sm"
-                    onClick={handleDownloadTemplate}
-                    disabled={loading.downloadTemplate}
-                    loading={loading.downloadTemplate}
-                    icon="solar:download-broken">
-                    Download Template
-                  </Button>
-                  <Button variant="soft-primary" size="sm" onClick={() => setShowBulkModal(true)} icon="solar:upload-broken">
-                    Bulk Upload
-                  </Button>
-                </>
+                <Button variant="soft-primary" size="sm" onClick={() => setShowBulkModal(true)} icon="solar:upload-broken">
+                  Bulk Upload
+                </Button>
               ) : null
             }
           />
@@ -715,29 +705,75 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
       )}
 
       {/* ── Bulk Upload Modal ────────────────────────────────────── */}
-      <Modal
+      <AppModal
         show={showBulkModal}
         onHide={() => {
-          if (!loading.bulkUpload) {
-            setShowBulkModal(false)
-            setBulkFile(null)
-          }
+          setShowBulkModal(false)
+          setBulkFile(null)
         }}
-        centered
-        backdrop="static">
-        <Form onSubmit={handleBulkUpload}>
-          <Modal.Header closeButton={!loading.bulkUpload}>
-            <Modal.Title className="d-flex align-items-center gap-2 fs-5">
-              <IconifyIcon icon="solar:upload-broken" /> Bulk Upload Voucher Lines
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="mb-3">
-              <Form.Label>
-                Excel File <span className="text-danger">*</span>
-              </Form.Label>
-              <Form.Control
+        title="Bulk Upload Voucher Lines"
+        onSubmit={handleBulkUpload}
+        submitLabel="Upload & Import"
+        cancelLabel="Cancel"
+        submitting={loading.bulkUpload}
+        submitDisabled={!bulkFile || loading.bulkUpload}
+        submitIcon="solar:cloud-upload-broken"
+        cancelIcon="solar:close-circle-broken"
+        size="md"
+      >
+        {/* Step 1 Card */}
+        <div className="d-flex align-items-start gap-3 p-3 mb-3 border border-light-subtle rounded-3 bg-light-subtle">
+          <div className="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold fs-14" style={{ width: '36px', height: '36px', flexShrink: 0 }}>
+            1
+          </div>
+          <div className="flex-grow-1">
+            <h6 className="fw-semibold text-dark mb-1">Step 1: Download Template</h6>
+            <p className="text-muted fs-13 mb-3">
+              Download the Excel template for this voucher, fill in the debit and credit lines, and then upload it here.
+            </p>
+            <Button
+              type="button"
+              variant="soft-primary"
+              className="d-inline-flex align-items-center gap-2"
+              onClick={handleDownloadTemplate}
+              disabled={loading.downloadTemplate}
+              loading={loading.downloadTemplate}
+            >
+              <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-18" />
+              Download Excel Template
+            </Button>
+          </div>
+        </div>
+
+        {/* Step 2 Card */}
+        <div className="d-flex align-items-start gap-3 p-3 border border-light-subtle rounded-3 bg-light-subtle">
+          <div className="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold fs-14" style={{ width: '36px', height: '36px', flexShrink: 0 }}>
+            2
+          </div>
+          <div className="flex-grow-1">
+            <h6 className="fw-semibold text-dark mb-1">Step 2: Upload Filled Template</h6>
+            <p className="text-muted fs-13 mb-3">
+              Choose the filled Excel file from your computer.
+            </p>
+            <div
+              className={`border border-2 border-dashed rounded-3 p-4 text-center cursor-pointer transition-all ${
+                bulkFile ? 'border-success bg-success bg-opacity-10' : 'border-light-subtle hover-bg-light'
+              }`}
+              onClick={() => document.getElementById('bulk-file-input')?.click()}
+              style={{ transition: 'all 0.2s ease-in-out' }}
+            >
+              <IconifyIcon
+                icon={bulkFile ? "solar:file-check-broken" : "solar:upload-minimalistic-broken"}
+                className={`fs-40 mb-2 ${bulkFile ? 'text-success' : 'text-muted'}`}
+              />
+              <div className="fs-14 fw-medium text-dark mb-1">
+                {bulkFile ? bulkFile.name : "Click to select or drag & drop file"}
+              </div>
+              <div className="fs-12 text-muted">Supports .xlsx, .xls</div>
+              <input
+                id="bulk-file-input"
                 type="file"
+                className="d-none"
                 accept=".xlsx, .xls"
                 onChange={(e) => {
                   const file = e.target.files[0]
@@ -763,37 +799,12 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
                   }
                   setBulkFile(file)
                 }}
-                required
                 disabled={loading.bulkUpload}
               />
-              <Form.Text className="text-muted">Only Excel files (.xlsx, .xls) up to 10MB are supported.</Form.Text>
             </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="light"
-              onClick={() => {
-                setShowBulkModal(false)
-                setBulkFile(null)
-              }}
-              disabled={loading.bulkUpload}
-              className="d-inline-flex align-items-center gap-1">
-              <IconifyIcon icon="solar:close-circle-broken" className="fs-16" /> Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={loading.bulkUpload || !bulkFile} className="d-inline-flex align-items-center gap-1">
-              {loading.bulkUpload ? (
-                <>
-                  <Spinner size="sm" className="" /> Uploading…
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:diskette-broken" className="fs-16" /> Upload Template
-                </>
-              )}
-            </Button>
-          </Modal.Footer>
-        </Form>
-      </Modal>
+          </div>
+        </div>
+      </AppModal>
     </>
   )
 }
