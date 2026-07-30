@@ -22,7 +22,8 @@ export const formatAmount = (value) => formatNumber(value, { minimumFractionDigi
 
 export const formatCurrency = (amount) => {
   if (amount === undefined || amount === null || amount === '') return '৳0.00'
-  return `৳${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  const val = Math.max(0, parseFloat(amount));
+  return `৳${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
 export const ceilTo3Decimals = (value) => {
