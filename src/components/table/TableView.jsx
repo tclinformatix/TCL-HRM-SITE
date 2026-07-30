@@ -151,21 +151,40 @@ const ActionButton = memo(({ action, record, can }) => {
 
   const handleClick = async () => {
     if (isDisabled) return
-    setClickedLoading(true)
-    const timeoutId = setTimeout(() => {
-      setClickedLoading(false)
-    }, 4000)
+    
+    const isNavigationAction = action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view'
+    
+    if (isNavigationAction) {
+      setClickedLoading(true)
+      const timeoutId = setTimeout(() => {
+        setClickedLoading(false)
+      }, 3000)
 
-    try {
-      const result = onClick?.(record)
-      if (result instanceof Promise) {
-        await result
+      try {
+        const result = onClick?.(record)
+        if (result instanceof Promise) {
+          await result
+          clearTimeout(timeoutId)
+          setClickedLoading(false)
+        }
+      } catch (err) {
+        console.error('Action onClick error:', err)
+        clearTimeout(timeoutId)
+        setClickedLoading(false)
       }
-    } catch (err) {
-      console.error('Action onClick error:', err)
-    } finally {
-      clearTimeout(timeoutId)
-      setClickedLoading(false)
+    } else {
+      // Standard instantaneous execution for modal trigger / dialog buttons
+      try {
+        const result = onClick?.(record)
+        if (result instanceof Promise) {
+          setClickedLoading(true)
+          await result
+        }
+      } catch (err) {
+        console.error('Action onClick error:', err)
+      } finally {
+        setClickedLoading(false)
+      }
     }
   }
 
@@ -283,10 +302,11 @@ const TableView = ({
       const result = onRowClick?.(record, e)
       if (result instanceof Promise) {
         await result
+        clearTimeout(timeoutId)
+        setClickedRowId((prev) => (prev === rowId ? null : prev))
       }
     } catch (err) {
       console.error('Row click handler error:', err)
-    } finally {
       clearTimeout(timeoutId)
       setClickedRowId((prev) => (prev === rowId ? null : prev))
     }
