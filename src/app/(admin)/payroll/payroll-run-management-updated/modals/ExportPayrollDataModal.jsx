@@ -7,6 +7,7 @@ import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import SearchablePayrollRunDropdown from '../components/SearchablePayrollRunDropdown';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
 
@@ -369,83 +370,33 @@ export const ExportPayrollDataModal = ({
                                 Locations {exportType === 'basic_export' ? <span className="text-danger">*</span> : '(Optional)'}
                             </Form.Label>
 
-                            {initialData && (
-                                <div className="d-flex gap-2 mb-2">
-                                    <AppButton
-                                        variant="outline-primary"
-                                        size="xs"
-                                        onClick={handleSelectAll}
-                                        disabled={getAvailableExportLocations().length === 0}
-                                        type="button"
-                                    >
-                                        <IconifyIcon icon="solar:check-square-broken" className="me-1" />
-                                        Select All
-                                    </AppButton>
-                                    <AppButton
-                                        variant="outline-secondary"
-                                        size="xs"
-                                        onClick={handleDeselectAll}
-                                        disabled={exportLocations.length === 0}
-                                        type="button"
-                                    >
-                                        <IconifyIcon icon="solar:square-broken" className="me-1" />
-                                        Deselect All
-                                    </AppButton>
-                                    <div className="ms-auto text-muted small align-self-center">
-                                        {exportLocations.length} of {(initialData?.locations || []).length} selected
-                                    </div>
-                                </div>
-                            )}
-
-                            <UniversalSearchableDropdown
-                                options={getAvailableExportLocations().map(location => ({
-                                    value: location.id.toString(),
-                                    label: location.name
+                            <SearchableCheckboxList
+                                items={(initialData?.locations || []).map(loc => ({
+                                    id: loc.id.toString(),
+                                    name: loc.name
                                 }))}
-                                value={null}
-                                onChange={(e) => {
-                                    const selectedId = e?.target?.value;
-                                    if (selectedId && !exportLocations.includes(selectedId)) {
-                                        setExportLocations(prev => [...prev, selectedId]);
+                                selectedIds={exportLocations.map(String)}
+                                onToggle={(id) => {
+                                    setExportLocations(prev => {
+                                        const idStr = id.toString();
+                                        if (prev.includes(idStr)) {
+                                            return prev.filter(x => x !== idStr);
+                                        } else {
+                                            return [...prev, idStr];
+                                        }
+                                    });
+                                }}
+                                onSelectAll={(ids, select) => {
+                                    if (select) {
+                                        setExportLocations(ids);
+                                    } else {
+                                        setExportLocations([]);
                                     }
                                 }}
-                                placeholder="Select Location to Export"
-                                name="export_locations"
-                                valueKey="value"
-                                labelKey="label"
-                                showIcon={false}
-                                isClearable={true}
+                                placeholder="Search locations..."
+                                maxHeight="200px"
+                                showIdBadge={false}
                             />
-
-                            {exportLocations.length > 0 && (
-                                <div className="mt-2">
-                                    <div className="d-flex flex-wrap gap-2">
-                                        {exportLocations.map(locationId => {
-                                            const location = (initialData?.locations || []).find(
-                                                loc => loc.id.toString() === locationId.toString()
-                                            );
-                                            return location ? (
-                                                <Badge
-                                                    key={locationId}
-                                                    bg="primary"
-                                                    className="d-flex align-items-center gap-1 px-2 py-1"
-                                                >
-                                                    <span>{location.name}</span>
-                                                    <button
-                                                        type="button"
-                                                        className="btn-close btn-close-white"
-                                                        style={{ fontSize: '0.65rem' }}
-                                                        onClick={() => {
-                                                            setExportLocations(prev => prev.filter(id => id !== locationId));
-                                                        }}
-                                                        aria-label="Remove location"
-                                                    />
-                                                </Badge>
-                                            ) : null;
-                                        })}
-                                    </div>
-                                </div>
-                            )}
 
                             <Form.Text className="text-muted d-block mt-1">
                                 {exportType === 'basic_export' ?
