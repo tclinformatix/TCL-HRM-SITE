@@ -283,6 +283,12 @@ html[data-bs-theme='dark'] {
     border-color: rgba(45, 212, 191, 0.25) !important;
   }
 
+  // Safety overrides for warning badges that need high contrast dark text
+  .badge.bg-warning.text-dark,
+  .badge.bg-warning {
+    color: #0f172a !important;
+  }
+
   // Alert components dynamic overrides
   .alert-primary {
     background-color: rgba(96, 165, 250, 0.08) !important;

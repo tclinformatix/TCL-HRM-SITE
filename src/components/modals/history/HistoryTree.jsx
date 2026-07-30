@@ -72,7 +72,7 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
                 <IconifyIcon icon="solar:calendar-bold" className="text-secondary fs-16" />
                 <strong className="fs-15 text-body">{year}</strong>
               </div>
-              <Badge bg="secondary" pill className="px-2.5 py-1 font-normal fs-12">
+              <Badge bg="secondary-subtle" pill className="px-2.5 py-1 font-normal fs-12">
                 {yearRecordCount} record{yearRecordCount !== 1 ? 's' : ''}
               </Badge>
             </Card.Header>
@@ -106,7 +106,7 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
                             <IconifyIcon icon="solar:calendar-mark-bold" className="text-info fs-15" />
                             <span className="fw-semibold text-body fs-14">{month}</span>
                           </div>
-                          <Badge bg="info" pill className="px-2 py-1 font-normal fs-11">
+                          <Badge bg="info-subtle" pill className="px-2 py-1 font-normal fs-11">
                             {monthRecordCount} record{monthRecordCount !== 1 ? 's' : ''}
                           </Badge>
                         </Card.Header>
@@ -138,7 +138,7 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
                                           {month} {day}, {year}
                                         </span>
                                       </div>
-                                      <Badge bg="warning" pill className="px-2 py-1 text-dark font-normal fs-11">
+                                      <Badge bg="warning-subtle" pill className="px-2 py-1 font-normal fs-11">
                                         {Array.isArray(records) ? records.length : 0} record{records?.length !== 1 ? 's' : ''}
                                       </Badge>
                                     </div>

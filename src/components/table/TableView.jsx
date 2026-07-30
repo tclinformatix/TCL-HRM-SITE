@@ -249,15 +249,40 @@ const TableView = ({
   const handleRowClick = async (record, idx, e) => {
     if (clickedRowId !== null) return
 
+    // Don't trigger loading on clicks to interactive elements (buttons, links, selects, inputs, checkboxes)
+    const tagName = e.target.tagName?.toLowerCase()
+    if (
+      tagName === 'button' ||
+      tagName === 'a' ||
+      tagName === 'input' ||
+      tagName === 'select' ||
+      tagName === 'textarea' ||
+      e.target.closest('.btn') ||
+      e.target.closest('.dropdown') ||
+      e.target.closest('a') ||
+      e.target.closest('input')
+    ) {
+      return
+    }
+
     const rowId = record.id ?? idx
-    const result = onRowClick?.(record, e)
-    if (result instanceof Promise) {
-      setClickedRowId(rowId)
-      try {
+    setClickedRowId(rowId)
+
+    // Safety timeout: clear loading spinner after 4 seconds in case there is no page unmount/navigation
+    const timeoutId = setTimeout(() => {
+      setClickedRowId((prev) => (prev === rowId ? null : prev))
+    }, 4000)
+
+    try {
+      const result = onRowClick?.(record, e)
+      if (result instanceof Promise) {
         await result
-      } finally {
-        setClickedRowId(null)
       }
+    } catch (err) {
+      console.error('Row click handler error:', err)
+    } finally {
+      clearTimeout(timeoutId)
+      setClickedRowId((prev) => (prev === rowId ? null : prev))
     }
   }
 
