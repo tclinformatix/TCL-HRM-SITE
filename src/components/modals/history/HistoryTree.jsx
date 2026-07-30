@@ -61,16 +61,16 @@ const HistoryTree = ({ filteredHistoryData, expandedKeys, toggleExpand }) => {
               className="bg-light-subtle d-flex justify-content-between align-items-center py-2.5 px-3 border-0"
               onClick={() => toggleExpand(year)}
               style={{
- cursor: 'pointer',
-userSelect: 'none' 
-}}>
+                cursor: 'pointer',
+                userSelect: 'none'
+              }}>
               <div className="d-flex align-items-center gap-2">
                 <IconifyIcon
                   icon={isYearExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
                   className="text-primary fs-14"
                 />
                 <IconifyIcon icon="solar:calendar-bold" className="text-secondary fs-16" />
-                <strong className="fs-15 text-dark">{year}</strong>
+                <strong className="fs-15 text-body">{year}</strong>
               </div>
               <Badge bg="secondary" pill className="px-2.5 py-1 font-normal fs-12">
                 {yearRecordCount} record{yearRecordCount !== 1 ? 's' : ''}
@@ -78,7 +78,7 @@ userSelect: 'none'
             </Card.Header>
 
             <Collapse in={isYearExpanded}>
-              <Card.Body className="p-2.5 bg-white border-top">
+              <Card.Body className="p-2.5 border-top bg-transparent">
                 <div className="d-flex flex-column gap-2.5">
                   {months.map((month) => {
                     const monthKey = `${year}-${month}`
@@ -95,16 +95,16 @@ userSelect: 'none'
                           className="bg-transparent d-flex justify-content-between align-items-center py-2 px-3 border-0"
                           onClick={() => toggleExpand(monthKey)}
                           style={{
- cursor: 'pointer',
-userSelect: 'none' 
-}}>
+                            cursor: 'pointer',
+                            userSelect: 'none'
+                          }}>
                           <div className="d-flex align-items-center gap-2">
                             <IconifyIcon
                               icon={isMonthExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
                               className="text-info fs-13"
                             />
                             <IconifyIcon icon="solar:calendar-mark-bold" className="text-info fs-15" />
-                            <span className="fw-semibold text-dark fs-14">{month}</span>
+                            <span className="fw-semibold text-body fs-14">{month}</span>
                           </div>
                           <Badge bg="info" pill className="px-2 py-1 font-normal fs-11">
                             {monthRecordCount} record{monthRecordCount !== 1 ? 's' : ''}
@@ -112,7 +112,7 @@ userSelect: 'none'
                         </Card.Header>
 
                         <Collapse in={isMonthExpanded}>
-                          <Card.Body className="p-2 bg-white border-top">
+                          <Card.Body className="p-2 border-top bg-transparent">
                             <div className="d-flex flex-column gap-2">
                               {days.map((day) => {
                                 const dayKey = `${monthKey}-${day}`
@@ -122,19 +122,19 @@ userSelect: 'none'
                                 return (
                                   <div key={dayKey} className="rounded-3 border border-light-subtle overflow-hidden">
                                     <div
-                                      className="bg-light d-flex justify-content-between align-items-center py-2 px-3 border-bottom"
+                                      className="bg-body-secondary d-flex justify-content-between align-items-center py-2 px-3 border-bottom"
                                       onClick={() => toggleExpand(dayKey)}
                                       style={{
- cursor: 'pointer',
-userSelect: 'none' 
-}}>
+                                        cursor: 'pointer',
+                                        userSelect: 'none'
+                                      }}>
                                       <div className="d-flex align-items-center gap-2">
                                         <IconifyIcon
                                           icon={isDayExpanded ? 'solar:alt-arrow-down-bold' : 'solar:alt-arrow-right-bold'}
-                                          className="text-dark fs-12"
+                                          className="text-body fs-12"
                                         />
                                         <IconifyIcon icon="solar:calendar-date-bold" className="text-muted fs-14" />
-                                        <span className="fw-medium text-dark fs-13">
+                                        <span className="fw-medium text-body fs-13">
                                           {month} {day}, {year}
                                         </span>
                                       </div>
