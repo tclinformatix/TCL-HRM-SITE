@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { Form, Card, CardBody, Table, Spinner, Modal, Badge } from 'react-bootstrap';
+import { Card, CardBody, Spinner } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import PageTitle from '@/components/ui/PageTitle';
@@ -24,8 +24,7 @@ import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
 import PendingChangesPanel from '../../components/PendingChangesPanel';
 import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
 import * as XLSX from 'xlsx';
-import BaseURL from '@/components/utils/BaseURL';
-import { secureTokenManager } from '@/utils/secureTokenManager';
+import BulkUploadModal from '@/components/ui/BulkUploadModal';
 
 const PayrollRunRecordsPage = () => {
     const params = useParams();
@@ -64,6 +63,10 @@ const PayrollRunRecordsPage = () => {
     const [excelData, setExcelData] = useState([]);
     const [editedRecords, setEditedRecords] = useState(new Set());
     const [runDetails, setRunDetails] = useState(null);
+    const [showBulkModal, setShowBulkModal] = useState(false);
+    const [submittingBulk, setSubmittingBulk] = useState(false);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+    const [modalError, setModalError] = useState('');
     const [companySettings, setCompanySettings] = useState(null);
     const [pageLoading, setPageLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -1329,6 +1332,50 @@ const PayrollRunRecordsPage = () => {
         }
     };
 
+    const handleDownloadTemplate = async () => {
+        setDownloadingTemplate(true);
+        setModalError('');
+        try {
+            const company = runDetails?.company || companyId;
+            const { blob, filename } = await payrollRunApi.downloadTemplate(requestId, company);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename || `payroll_template_${requestId}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showToast('Template downloaded successfully.', 'success');
+        } catch (err) {
+            setModalError(err.message || 'Failed to download template.');
+            showToast(err.message || 'Failed to download template.', 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleBulkUpload = async (file) => {
+        if (!file) return;
+        setSubmittingBulk(true);
+        setModalError('');
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('payroll_run_id', requestId);
+
+            await payrollRunApi.bulkUpdate(formData);
+            showToast('Payroll records updated successfully.', 'success');
+            setShowBulkModal(false);
+            await loadData();
+        } catch (err) {
+            setModalError(err.message || 'Failed to upload and update payroll records.');
+            showToast(err.message || 'Failed to upload and update payroll records.', 'danger');
+        } finally {
+            setSubmittingBulk(false);
+        }
+    };
+
     const handleExportExcel = () => {
         if (pendingChanges.length > 0) {
             showToast('You have unsaved changes. Please save them before exporting.', 'warning');
@@ -2222,17 +2269,30 @@ const PayrollRunRecordsPage = () => {
                                 </AppButton>
                             </>
                         )}
-                        {can.export !== false && (
+                        {runDetails?.can_edit ? (
                             <AppButton
-                                variant="success"
+                                variant="primary"
                                 size="sm"
-                                onClick={handleExportExcel}
-                                icon="solar:file-check-broken"
+                                onClick={() => setShowBulkModal(true)}
+                                icon="solar:upload-broken"
                                 disabled={isCalculating}
                                 className="responsive-action-btn"
                             >
-                                Export to Excel
+                                Bulk Upload
                             </AppButton>
+                        ) : (
+                            can.export !== false && (
+                                <AppButton
+                                    variant="success"
+                                    size="sm"
+                                    onClick={handleExportExcel}
+                                    icon="solar:file-check-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Export to Excel
+                                </AppButton>
+                            )
                         )}
                         {isApproved && (
                             <>
@@ -2587,6 +2647,19 @@ const PayrollRunRecordsPage = () => {
                     onHide={() => setShowDisbursementModal(false)}
                     employeeCount={selectedEmployeesForDisbursement.length}
                     onSubmit={confirmDisbursement}
+                />
+
+                {/* Bulk Upload Modal */}
+                <BulkUploadModal
+                    show={showBulkModal}
+                    onHide={() => setShowBulkModal(false)}
+                    title="Bulk Upload Payroll Records"
+                    step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
+                    onDownloadTemplate={handleDownloadTemplate}
+                    onUpload={handleBulkUpload}
+                    submitting={submittingBulk}
+                    downloading={downloadingTemplate}
+                    error={modalError}
                 />
 
             </>

@@ -219,5 +219,45 @@ export const payrollRunApi = {
         const url = `${API_BASE_URL}${endpoint}?${queryParams.toString()}`;
         return fetch(url, { headers: getHeaders() });
     },
+
+    downloadTemplate: async (payrollRunId, companyId) => {
+        const queryParams = new URLSearchParams({
+            type: 'excel',
+            company: companyId?.toString() || '',
+            payroll_run: payrollRunId?.toString() || ''
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/export-template/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({ error: 'Failed to download template' }));
+            throw new Error(error.error || error.detail || error.message || 'Failed to download template');
+        }
+        const blob = await response.blob();
+        
+        // Try to get filename from response headers, fallback to generated name
+        const contentDisposition = response.headers.get('content-disposition');
+        let filename = `payroll_template_${payrollRunId}.xlsx`;
+        if (contentDisposition) {
+            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            if (filenameMatch && filenameMatch[1]) {
+                filename = filenameMatch[1].replace(/['"]/g, '');
+            }
+        }
+
+        return { blob, filename };
+    },
+
+    bulkUpdate: async (formData) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-records/bulk-update/`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+            body: formData,
+        });
+        return handleApiError(response);
+    },
 };
 
