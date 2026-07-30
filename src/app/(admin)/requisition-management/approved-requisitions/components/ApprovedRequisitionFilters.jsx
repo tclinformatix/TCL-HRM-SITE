@@ -5,6 +5,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
  * ApprovedRequisitionFilters
@@ -89,15 +90,11 @@ const ApprovedRequisitionFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="align-items-end g-2">
         {/* Company */}
-        <Col xs={12} sm={6} md={4} lg={2}>
-          <UniversalSearchableDropdown
-            className="w-100"
+        <Col xs={12} sm={6} md={4} lg={2} className="d-flex">
+          <CompanyFilter
             options={companyOptions}
             value={company}
-            label="Company"
             onChange={(e) => onCompanyChange(e.target.value)}
-            placeholder="Select Company"
-            showIcon={false}
             compact={true}
           />
         </Col>

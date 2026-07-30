@@ -11,6 +11,7 @@ import PageTitle from '@/components/ui/PageTitle'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import { showToast } from '@/utils/toast'
 
@@ -178,14 +179,11 @@ const RequisitionSummarizerPage = () => {
                     <small className="text-muted">Loading...</small>
                   </div>
                 ) : (
-                  <UniversalSearchableDropdown
-                    label="Company"
-                    required
+                  <CompanyFilter
                     options={companyDropdownOptions}
                     value={selectedCompanyId}
                     onChange={(e) => patchUrl({ company: e.target.value })}
                     placeholder="Select company..."
-                    showIcon={false}
                   />
                 )}
               </Col>
