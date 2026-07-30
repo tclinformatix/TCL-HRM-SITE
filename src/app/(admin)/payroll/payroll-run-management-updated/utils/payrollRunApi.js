@@ -181,7 +181,7 @@ export const payrollRunApi = {
     },
 
     fetchCompareRuns: async (companyId) => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/?company_id=${companyId}`;
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/utils/?company_id=${companyId}&payroll_run=true`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },

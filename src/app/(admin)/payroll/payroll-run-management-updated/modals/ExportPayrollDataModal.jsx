@@ -5,7 +5,6 @@ import { Form, Row, Col, Badge } from 'react-bootstrap';
 import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
-import SearchablePayrollRunDropdown from '../components/SearchablePayrollRunDropdown';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList';
 import { payrollRunApi } from '../utils/payrollRunApi';
@@ -47,7 +46,13 @@ export const ExportPayrollDataModal = ({
                 setLoadingCompareRuns(true);
                 payrollRunApi.fetchCompareRuns(companyId)
                     .then(data => {
-                        setComparePayrollRuns(data || []);
+                        const runs = (data?.payroll_run?.results || []).map(run => ({
+                            id: run.id,
+                            run_name: run.run_name,
+                            pay_period_name: run.pay_period__period_name,
+                            company_name: initialData?.company_name
+                        }));
+                        setComparePayrollRuns(runs);
                     })
                     .catch(err => {
                         console.error('Failed to fetch comparison payroll runs:', err);
@@ -317,17 +322,36 @@ export const ExportPayrollDataModal = ({
                                         Loading available payroll runs...
                                     </div>
                                 ) : (
-                                    <SearchablePayrollRunDropdown
-                                        payrollRuns={comparePayrollRuns}
-                                        selectedRuns={selectedCompareRuns}
-                                        onSelect={(runId) => {
-                                            setSelectedCompareRuns(prev => [...prev, runId]);
+                                    <SearchableCheckboxList
+                                        items={comparePayrollRuns
+                                            .filter(run => run.id !== initialData?.id)
+                                            .map(run => ({
+                                                id: run.id.toString(),
+                                                name: run.run_name,
+                                                subtitle: `${run.pay_period_name || 'N/A'} - ${run.company_name || 'N/A'}`
+                                            }))
+                                        }
+                                        selectedIds={selectedCompareRuns.map(String)}
+                                        onToggle={(id) => {
+                                            setSelectedCompareRuns(prev => {
+                                                const idStr = id.toString();
+                                                if (prev.includes(idStr)) {
+                                                    return prev.filter(x => x !== idStr);
+                                                } else {
+                                                    return [...prev, idStr];
+                                                }
+                                            });
                                         }}
-                                        onRemove={(runId) => {
-                                            setSelectedCompareRuns(prev => prev.filter(id => id !== runId));
+                                        onSelectAll={(ids, select) => {
+                                            if (select) {
+                                                setSelectedCompareRuns(ids);
+                                            } else {
+                                                setSelectedCompareRuns([]);
+                                            }
                                         }}
                                         placeholder="Search and select payroll runs to compare..."
-                                        baseRunId={initialData?.id}
+                                        maxHeight="200px"
+                                        showIdBadge={false}
                                     />
                                 )}
                                 <Form.Text className="text-muted">
