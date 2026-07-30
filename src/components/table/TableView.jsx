@@ -152,7 +152,9 @@ const ActionButton = memo(({ action, record, can }) => {
   const handleClick = async () => {
     if (isDisabled) return
     
-    const isNavigationAction = action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view'
+    const isNavigationAction =
+      (action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view') &&
+      action.isNavigation !== false
     
     if (isNavigationAction) {
       setClickedLoading(true)
