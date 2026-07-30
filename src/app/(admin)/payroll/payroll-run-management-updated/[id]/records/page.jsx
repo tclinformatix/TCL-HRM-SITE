@@ -1899,13 +1899,176 @@ const PayrollRunRecordsPage = () => {
                     .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
                         background: #94a3b8;
                     }
+
+                    /* ── Dark Mode Overrides ───────────────────────── */
+                    html[data-bs-theme='dark'] {
+                        --bs-excel-border: #334155;
+                        --bs-excel-bg: #1e293b;
+                        --bs-excel-th-bg: #0f172a;
+                        --bs-excel-static-bg: #1e293b;
+                        --bs-excel-calc-bg: #0f172a;
+                        --bs-excel-hover-bg: #334155;
+                    }
+                    html[data-bs-theme='dark'] .excel-container {
+                        border: 1px solid var(--bs-excel-border);
+                        background: var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .excel-table {
+                        background-color: var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .excel-table th {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        color: #cbd5e1 !important;
+                        border-top: 1px solid var(--bs-excel-border) !important;
+                        border-bottom: 2px solid var(--bs-excel-border) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th {
+                        border-top: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td {
+                        border-bottom: 1px solid var(--bs-excel-border);
+                        border-right: 1px solid var(--bs-excel-border);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.static-cell {
+                        background-color: var(--bs-excel-static-bg) !important;
+                        color: #94a3b8;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td {
+                        background-color: var(--bs-excel-hover-bg);
+                    }
+                    html[data-bs-theme='dark'] .sticky-td-1,
+                    html[data-bs-theme='dark'] .sticky-td-2,
+                    html[data-bs-theme='dark'] .sticky-td-3 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .sticky-td-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-1,
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-2,
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-1,
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-2,
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-3 {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table .text-muted {
+                        color: #94a3b8 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: var(--bs-excel-static-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.excel-num-cell-calc {
+                        background-color: var(--bs-excel-calc-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.excel-num-cell-calc {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input {
+                        border: 1px solid var(--bs-excel-border); 
+                        background-color: var(--bs-excel-bg);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .excel-input:hover:not(:disabled) {
+                        border-color: #475569;
+                        background-color: #1e293b;
+                    }
+                    html[data-bs-theme='dark'] .excel-input:focus:not(:disabled) {
+                        background-color: var(--bs-excel-bg) !important;
+                        border-color: #3b82f6;
+                        box-shadow: inset 0 0 0 1px #3b82f6, 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input-edited {
+                        background-color: rgba(245, 158, 11, 0.15) !important;
+                        border-color: #f59e0b !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input-error {
+                        background-color: rgba(239, 68, 68, 0.15) !important;
+                        border: 1px solid #ef4444 !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .fill-handle {
+                        border: 1px solid var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .drag-fill-tooltip-floating {
+                        background: var(--bs-excel-bg);
+                        border: 1px solid var(--bs-excel-border);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .paid-row-disabled td {
+                        background-color: #1e293b !important;
+                        opacity: 0.75;
+                    }
+                    html[data-bs-theme='dark'] .paid-row-disabled td.static-cell {
+                        background-color: #0f172a !important;
+                    }
+
+                    /* Category Headers Overrides */
+                    html[data-bs-theme='dark'] .excel-table th.hdr-frozen_info,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-info {
+                        background-color: #1e293b !important;
+                        color: #cbd5e1 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-attendance {
+                        background-color: #172554 !important;
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-leave {
+                        background-color: #083344 !important;
+                        color: #22d3ee !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-allowance,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-gross_pay,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-base_salary {
+                        background-color: #064e3b !important;
+                        color: #34d399 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-attendance_deductions, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-other_deductions, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-total_deductions {
+                        background-color: #450a0a !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-total_income {
+                        background-color: #1e1b4b !important;
+                        color: #818cf8 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-net_wages {
+                        background-color: #2e1065 !important;
+                        color: #a78bfa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_this_month, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_items, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-line_items, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-disbursed, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-remarks,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-summary {
+                        background-color: #451a03 !important;
+                        color: #fbbf24 !important;
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
                     <div className="d-flex align-items-center gap-3">
                         <BackButton fallbackUrl={fallbackUrl} onClick={handleBackClick} />
                         <div>
-                            <h5 className="mb-1 text-dark fw-bold">Payroll Record Sheet</h5>
+                            <h5 className="mb-1 fw-bold">Payroll Record Sheet</h5>
                             <small className="text-muted">
                                 {runDetails?.run_name} | {runDetails?.company_name} | {records.length} Employees
                             </small>
@@ -2161,7 +2324,7 @@ const PayrollRunRecordsPage = () => {
                                                         const numericVal = parseFloat(value);
                                                         const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
                                                         
-                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-dark';
+                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
                                                         const colorClass = isZero 
                                                             ? 'grid-cell-zero' 
                                                             : `${baseColorClass} fw-semibold`;

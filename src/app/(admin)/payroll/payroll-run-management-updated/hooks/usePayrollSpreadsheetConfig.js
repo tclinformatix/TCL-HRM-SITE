@@ -63,7 +63,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 minWidth: 220,
                 isSticky: true,
                 leftOffset: 150,
-                alignClass: 'static-cell fw-semibold text-dark',
+                alignClass: 'static-cell fw-semibold text-body',
                 rowSpan: 1,
                 renderCell: (r) => r.employee_name
             },

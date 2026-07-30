@@ -12,7 +12,7 @@ export const PayrollSummaryMetrics = ({
     if (!summaryTotals) return null;
 
     return (
-        <div className="mt-4 p-3 bg-white border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp">
+        <div className="mt-4 p-3 border rounded shadow-sm d-flex flex-wrap align-items-center justify-content-between gap-3 animate__animated animate__fadeInUp" style={{ backgroundColor: 'var(--bs-card-bg)' }}>
             <style dangerouslySetInnerHTML={{ __html: `
                 .btn-view-breakdown {
                     background-color: #f5f3ff !important;
@@ -47,6 +47,16 @@ export const PayrollSummaryMetrics = ({
                     color: #94a3b8 !important;
                     cursor: not-allowed !important;
                     box-shadow: none !important;
+                }
+                [data-bs-theme='dark'] .btn-view-breakdown {
+                    background-color: rgba(124, 58, 237, 0.15) !important;
+                    border-color: rgba(124, 58, 237, 0.3) !important;
+                    color: #a78bfa !important;
+                }
+                [data-bs-theme='dark'] .btn-view-breakdown:hover:not(:disabled) {
+                    background-color: rgba(124, 58, 237, 0.25) !important;
+                    border-color: #a78bfa !important;
+                    color: #c084fc !important;
                 }
             `}} />
             
