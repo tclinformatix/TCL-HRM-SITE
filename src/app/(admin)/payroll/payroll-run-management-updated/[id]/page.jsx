@@ -28,6 +28,7 @@ import { CalculateModal } from '../modals/CalculateModal';
 import { MarkPaidModal } from '../modals/MarkPaidModal';
 import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
 import { useDetailsTableConfig } from '../hooks/useDetailsTableConfig';
+import { useLayoutContext } from '@/context/useLayoutContext';
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false });
 
@@ -37,6 +38,9 @@ const PayrollRunDetailsPage = () => {
     const searchParams = useSearchParams();
     const requestId = params?.id;
     const companyId = searchParams.get('company') || searchParams.get('company_id') || '';
+
+    const { theme } = useLayoutContext();
+    const isDark = theme === 'dark';
 
     const FEATURE_NAME = 'payroll-run-management';
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
@@ -313,7 +317,7 @@ const PayrollRunDetailsPage = () => {
     const hasChartData = !isCalculating && (grossPay > 0 || netPay > 0 || deductions > 0);
 
     const chartSeries = hasChartData ? [netPay, deductions] : [1];
-    const chartColors = hasChartData ? ['#3b82f6', '#f43f5e'] : ['#e2e8f0'];
+    const chartColors = hasChartData ? ['#3b82f6', '#f43f5e'] : [isDark ? '#334155' : '#e2e8f0'];
     const chartLabels = hasChartData ? ['Net Pay', 'Deductions'] : ['No Data'];
 
     const formatCompactCurrency = (value) => {
@@ -341,7 +345,7 @@ const PayrollRunDetailsPage = () => {
         colors: chartColors,
         stroke: {
             width: hasChartData ? 2 : 0,
-            colors: ['#ffffff']
+            colors: [isDark ? 'var(--bs-card-bg)' : '#ffffff']
         },
         legend: {
             show: false
@@ -359,14 +363,14 @@ const PayrollRunDetailsPage = () => {
                             show: hasChartData,
                             fontSize: '12px',
                             fontFamily: 'Outfit, Inter, sans-serif',
-                            color: '#64748b',
+                            color: isDark ? '#94a3b8' : '#64748b',
                             offsetY: -8
                         },
                         value: {
                             show: hasChartData,
                             fontSize: '20px',
                             fontFamily: 'Outfit, Inter, sans-serif',
-                            color: '#1e293b',
+                            color: isDark ? '#f8fafc' : '#1e293b',
                             fontWeight: 700,
                             offsetY: 6,
                             formatter: (val) => formatCompactCurrency(parseFloat(val) || 0)
@@ -375,7 +379,7 @@ const PayrollRunDetailsPage = () => {
                             show: true,
                             label: 'Gross Pay',
                             fontFamily: 'Outfit, Inter, sans-serif',
-                            color: '#64748b',
+                            color: isDark ? '#94a3b8' : '#64748b',
                             fontSize: '12px',
                             formatter: () => formatCompactCurrency(grossPay)
                         }
@@ -404,12 +408,19 @@ const PayrollRunDetailsPage = () => {
                     }
                     .financial-item {
                         transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-                        border-left: 3px solid transparent;
+                        border-left: 3px solid transparent !important;
+                        border-bottom: 1px solid var(--bs-border-color) !important;
                         cursor: default;
+                    }
+                    .financial-item.deductions {
+                        border-bottom: none !important;
                     }
                     .financial-item:hover {
                         transform: translateX(4px);
                         background-color: rgba(0, 0, 0, 0.02) !important;
+                    }
+                    html[data-bs-theme='dark'] .financial-item:hover {
+                        background-color: rgba(255, 255, 255, 0.03) !important;
                     }
                     .financial-item.gross:hover {
                         border-left-color: var(--bs-success) !important;
@@ -419,6 +430,13 @@ const PayrollRunDetailsPage = () => {
                     }
                     .financial-item.deductions:hover {
                         border-left-color: var(--bs-danger) !important;
+                    }
+                    /* Value colors contrast in dark mode */
+                    html[data-bs-theme='dark'] .financial-item.net .text-primary {
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .financial-item.deductions .text-danger {
+                        color: #f87171 !important;
                     }
                 `}} />
 
@@ -596,20 +614,20 @@ const PayrollRunDetailsPage = () => {
                             <Col xs={12} className="d-flex flex-column justify-content-center">
                                 <div className="d-flex flex-column gap-2 py-1">
                                     {/* Gross Pay */}
-                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 border-bottom border-light financial-item gross">
+                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item gross">
                                         <div className="d-flex align-items-center">
                                             <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                                                 <IconifyIcon icon="solar:banknote-broken" className="fs-16" />
                                             </div>
                                             <span className="text-muted fs-13">Total Gross Pay</span>
                                         </div>
-                                        <span className="fw-bold font-monospace text-dark fs-14">
+                                        <span className="fw-bold font-monospace text-body fs-14">
                                             {formatCurrency(details?.total_gross_pay)}
                                         </span>
                                     </div>
 
                                     {/* Net Pay */}
-                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 border-bottom border-light financial-item net">
+                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item net">
                                         <div className="d-flex align-items-center">
                                             <div className="bg-primary-subtle text-primary rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
                                                 <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
