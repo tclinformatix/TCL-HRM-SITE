@@ -1,9 +1,8 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Row, Col, Form, Spinner, Modal } from 'react-bootstrap'
+import { Row, Col, Form } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import { voucherApi, voucherLineApi } from '../../../voucher-management/utils/voucherApi'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import { fmt } from '../../../voucher-management/utils/helper'
@@ -13,7 +12,7 @@ import { VoucherLineDropdown, SubsidiaryDropdown } from './LineRow'
 import ActionConfirmModal from '@/components/modals/ActionConfirmModal'
 import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import SmartTableSection from '@/components/table/SmartTableSection'
-import AppModal from '@/components/ui/AppModal'
+import BulkUploadModal from '@/components/ui/BulkUploadModal'
 
 // ─── Module-level config ──────────────────────────────────────────────────────
 
@@ -59,7 +58,6 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
 
   // ── Bulk Upload States ─────────────────────────────────────────────────
   const [showBulkModal, setShowBulkModal] = useState(false)
-  const [bulkFile, setBulkFile] = useState(null)
 
   // ── Helpers ────────────────────────────────────────────────────────────
   const setLoad = (key, val) =>
@@ -98,9 +96,8 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
     }
   }
 
-  const handleBulkUpload = async (e) => {
-    e.preventDefault()
-    if (!bulkFile) {
+  const handleBulkUpload = async (file) => {
+    if (!file) {
       showAlert('Please select a file first', 'warning')
       return
     }
@@ -109,12 +106,11 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
     try {
       const formData = new FormData()
       formData.append('journal_entry_id', entryId)
-      formData.append('file', bulkFile)
+      formData.append('file', file)
 
       await voucherLineApi.bulkUpload(formData)
 
       showAlert('Voucher lines uploaded successfully', 'success')
-      setBulkFile(null)
       setShowBulkModal(false)
       await loadEntry()
       await refreshLines()
@@ -705,106 +701,16 @@ const JournalDetailsTab = ({ can, entryId, compId = null, onBack, showAlert }) =
       )}
 
       {/* ── Bulk Upload Modal ────────────────────────────────────── */}
-      <AppModal
+      <BulkUploadModal
         show={showBulkModal}
-        onHide={() => {
-          setShowBulkModal(false)
-          setBulkFile(null)
-        }}
+        onHide={() => setShowBulkModal(false)}
         title="Bulk Upload Voucher Lines"
-        onSubmit={handleBulkUpload}
-        submitLabel="Upload & Import"
-        cancelLabel="Cancel"
+        step1Description="Download the Excel template for this voucher, fill in the debit and credit lines, and then upload it here."
+        onDownloadTemplate={handleDownloadTemplate}
+        onUpload={handleBulkUpload}
         submitting={loading.bulkUpload}
-        submitDisabled={!bulkFile || loading.bulkUpload}
-        submitIcon="solar:cloud-upload-broken"
-        cancelIcon="solar:close-circle-broken"
-        size="md"
-      >
-        {/* Step 1 Card */}
-        <div className="d-flex align-items-start gap-3 p-3 mb-3 border border-light-subtle rounded-3 bg-light-subtle">
-          <div className="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold fs-14" style={{ width: '36px', height: '36px', flexShrink: 0 }}>
-            1
-          </div>
-          <div className="flex-grow-1">
-            <h6 className="fw-semibold text-dark mb-1">Step 1: Download Template</h6>
-            <p className="text-muted fs-13 mb-3">
-              Download the Excel template for this voucher, fill in the debit and credit lines, and then upload it here.
-            </p>
-            <Button
-              type="button"
-              variant="soft-primary"
-              className="d-inline-flex align-items-center gap-2"
-              onClick={handleDownloadTemplate}
-              disabled={loading.downloadTemplate}
-              loading={loading.downloadTemplate}
-            >
-              <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-18" />
-              Download Excel Template
-            </Button>
-          </div>
-        </div>
-
-        {/* Step 2 Card */}
-        <div className="d-flex align-items-start gap-3 p-3 border border-light-subtle rounded-3 bg-light-subtle">
-          <div className="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center fw-bold fs-14" style={{ width: '36px', height: '36px', flexShrink: 0 }}>
-            2
-          </div>
-          <div className="flex-grow-1">
-            <h6 className="fw-semibold text-dark mb-1">Step 2: Upload Filled Template</h6>
-            <p className="text-muted fs-13 mb-3">
-              Choose the filled Excel file from your computer.
-            </p>
-            <div
-              className={`border border-2 border-dashed rounded-3 p-4 text-center cursor-pointer transition-all ${
-                bulkFile ? 'border-success bg-success bg-opacity-10' : 'border-light-subtle hover-bg-light'
-              }`}
-              onClick={() => document.getElementById('bulk-file-input')?.click()}
-              style={{ transition: 'all 0.2s ease-in-out' }}
-            >
-              <IconifyIcon
-                icon={bulkFile ? "solar:file-check-broken" : "solar:upload-minimalistic-broken"}
-                className={`fs-40 mb-2 ${bulkFile ? 'text-success' : 'text-muted'}`}
-              />
-              <div className="fs-14 fw-medium text-dark mb-1">
-                {bulkFile ? bulkFile.name : "Click to select or drag & drop file"}
-              </div>
-              <div className="fs-12 text-muted">Supports .xlsx, .xls</div>
-              <input
-                id="bulk-file-input"
-                type="file"
-                className="d-none"
-                accept=".xlsx, .xls"
-                onChange={(e) => {
-                  const file = e.target.files[0]
-                  if (!file) {
-                    setBulkFile(null)
-                    return
-                  }
-                  // Basic validation
-                  const maxSize = 10 * 1024 * 1024
-                  if (file.size > maxSize) {
-                    showAlert('File size should not exceed 10MB', 'danger')
-                    e.target.value = ''
-                    setBulkFile(null)
-                    return
-                  }
-                  const allowedTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel']
-                  const fileExt = file.name.split('.').pop().toLowerCase()
-                  if (!allowedTypes.includes(file.type) && fileExt !== 'xlsx' && fileExt !== 'xls') {
-                    showAlert('Please select a valid Excel file (.xlsx or .xls)', 'danger')
-                    e.target.value = ''
-                    setBulkFile(null)
-                    return
-                  }
-                  setBulkFile(file)
-                }}
-                disabled={loading.bulkUpload}
-              />
-            </div>
-          </div>
-        </div>
-      </AppModal>
+        downloading={loading.downloadTemplate}
+      />
     </>
   )
 }
