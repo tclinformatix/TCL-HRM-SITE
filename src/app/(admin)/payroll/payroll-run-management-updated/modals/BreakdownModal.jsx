@@ -163,7 +163,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                             <div className="col-md-4 border-end-md px-md-4">
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Total Allowances</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
-                                    <span className="text-success fw-semibold fs-16 text-monospace">+৳</span>
+                                    <span className="text-success fw-semibold fs-16 text-monospace">৳</span>
                                     <span className="text-success fw-bold fs-21 text-monospace">
                                         {parseFloat(overallStats.totalCredits).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                     </span>
@@ -173,7 +173,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                             <div className="col-md-4 border-end-md px-md-4">
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Total Deductions</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
-                                    <span className="text-danger fw-semibold fs-16 text-monospace">-৳</span>
+                                    <span className="text-danger fw-semibold fs-16 text-monospace">৳</span>
                                     <span className="text-danger fw-bold fs-21 text-monospace">
                                         {parseFloat(overallStats.totalDeductions).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                     </span>
@@ -184,7 +184,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Net Component Impact</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
                                     <span className={`${overallStats.netImpact >= 0 ? 'text-success' : 'text-danger'} fw-semibold fs-16 text-monospace`}>
-                                        {overallStats.netImpact >= 0 ? '+' : '-'}৳
+                                        ৳
                                     </span>
                                     <span className={`${overallStats.netImpact >= 0 ? 'text-success' : 'text-danger'} fw-bold fs-21 text-monospace`}>
                                         {parseFloat(Math.abs(overallStats.netImpact)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
@@ -276,7 +276,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
 
                                         {/* Total Amount */}
                                         <span className="fw-bold text-monospace fs-14 text-dark-emphasis">
-                                            {isDeduction ? '-' : '+'}{formatCurrency(item.total)}
+                                            {formatCurrency(item.total)}
                                         </span>
                                         <IconifyIcon 
                                             icon="solar:alt-arrow-down-linear" 
@@ -295,7 +295,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                                     <div className="col-sm-3 border-end">
                                                         <span className="text-muted fs-10 text-uppercase fw-bold d-block mb-1" style={{ letterSpacing: '0.02em' }}>Total Sum</span>
                                                         <div className="d-flex align-items-baseline justify-content-center justify-content-sm-start gap-0.5">
-                                                            <span className={`${isDeduction ? 'text-danger' : 'text-success'} fw-medium fs-11 text-monospace`}>{isDeduction ? '-' : '+'}৳</span>
+                                                            <span className={`${isDeduction ? 'text-danger' : 'text-success'} fw-medium fs-11 text-monospace`}>৳</span>
                                                             <span className={`${isDeduction ? 'text-danger' : 'text-success'} fw-bold fs-14 text-monospace`}>
                                                                 {parseFloat(item.total).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                                             </span>

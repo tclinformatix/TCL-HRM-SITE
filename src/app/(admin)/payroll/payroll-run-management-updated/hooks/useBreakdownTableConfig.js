@@ -40,7 +40,7 @@ export const useBreakdownTableConfig = (isDeduction, componentTotal = 0) => {
                                 </span>
                             </div>
                             <span className="fw-semibold font-monospace text-dark-emphasis">
-                                {isDeduction ? '-' : '+'}{formatCurrency(val)}
+                                {formatCurrency(val)}
                             </span>
                         </div>
                     );
