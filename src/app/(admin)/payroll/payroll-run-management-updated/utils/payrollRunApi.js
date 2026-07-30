@@ -179,4 +179,45 @@ export const payrollRunApi = {
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
+
+    fetchCompareRuns: async (companyId) => {
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/fetch-all/?company_id=${companyId}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+    exportCompareRuns: async (baseRunId, comparisonRuns, exportFormat, systemGenerated) => {
+        const queryParams = new URLSearchParams({
+            base_payroll_run: baseRunId.toString(),
+            comparison_runs: comparisonRuns.join(','),
+            export_format: exportFormat,
+            system_generated: systemGenerated ? 'true' : 'false'
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/compare-payroll-runs/?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
+    },
+
+    exportReport: async (exportType, params) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(key, val.toString());
+            }
+        });
+
+        let endpoint = '';
+        if (exportType === 'basic_export') {
+            endpoint = '/api/service_payroll/payroll-runs/export-payroll/';
+        } else if (exportType === 'main_report') {
+            endpoint = '/api/service_payroll/payroll-runs/export-main-report/';
+        } else if (exportType === 'location_reports') {
+            endpoint = '/api/service_payroll/payroll-runs/export-location-reports/';
+        } else if (exportType === 'tax_report') {
+            endpoint = '/api/service_payroll/payroll-runs/get-tax-report-by-location/';
+        }
+
+        const url = `${API_BASE_URL}${endpoint}?${queryParams.toString()}`;
+        return fetch(url, { headers: getHeaders() });
+    },
 };
+

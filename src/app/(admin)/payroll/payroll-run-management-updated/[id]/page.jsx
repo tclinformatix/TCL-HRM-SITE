@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
-import { Row, Col, Table, Form, Spinner } from 'react-bootstrap';
+import { Row, Col, Table, Form, Spinner, Dropdown } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
@@ -27,6 +27,7 @@ import TableSearch from '@/components/table/TableSearch';
 import { CalculateModal } from '../modals/CalculateModal';
 import { MarkPaidModal } from '../modals/MarkPaidModal';
 import { EditPayrollRunModal } from '../modals/EditPayrollRunModal';
+import { ExportPayrollDataModal } from '../modals/ExportPayrollDataModal';
 import { useDetailsTableConfig } from '../hooks/useDetailsTableConfig';
 import { useLayoutContext } from '@/context/useLayoutContext';
 
@@ -52,6 +53,9 @@ const PayrollRunDetailsPage = () => {
         'audit-view-model',
         'approve',
         'reject',
+        'export',
+        'excel_export',
+        'export-system-generated',
     ]);
 
     const [details, setDetails] = useState(null);
@@ -69,6 +73,8 @@ const PayrollRunDetailsPage = () => {
     const calculateModal = useModal();
     const markPaidModal = useModal();
     const editModal = useModal();
+    const exportModal = useModal();
+    const [exportFormat, setExportFormat] = useState('pdf');
     const [editLoading, setEditLoading] = useState(false);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
 
@@ -248,6 +254,7 @@ const PayrollRunDetailsPage = () => {
             >
                 Payroll Record
             </AppButton>
+
 
             {details?.can_calculate && (
                 <AppButton
@@ -467,10 +474,17 @@ const PayrollRunDetailsPage = () => {
                     extraActions={extraActions}
                     subTitle={details ? `Company: ${details.company_name} | Pay Period: ${details.pay_period_name}` : ''}
                     setIsEditing={editModal.show}
+                    onExportPdf={() => {
+                        setExportFormat('pdf');
+                        exportModal.show();
+                    }}
+                    onExportExcel={() => {
+                        setExportFormat('excel');
+                        exportModal.show();
+                    }}
                 />
 
                 <Row className="g-3">
-                    {/* Left Column: Specifications */}
                     <Col lg={8} md={12} className="d-flex flex-column gap-3">
                         <DetailsCard title="Payroll Run Information">
                             <DetailsField
@@ -754,6 +768,15 @@ const PayrollRunDetailsPage = () => {
                     onSubmit={handleSubmitMarkPaid}
                     employees={employeesList}
                     submitting={markPaidLoading}
+                />
+
+
+                <ExportPayrollDataModal
+                    show={exportModal.open}
+                    onHide={exportModal.hide}
+                    initialData={details}
+                    exportFormat={exportFormat}
+                    canSystemGenerated={can?.exportSystemGenerated}
                 />
 
                 <EditPayrollRunModal

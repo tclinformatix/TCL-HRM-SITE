@@ -71,6 +71,8 @@ const DetailsPageHeader = ({
   size = 'sm',
   className = '',
   actions,
+  onExportPdf,
+  onExportExcel,
 }) => {
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
   // Resolve fallbacks dynamically using record, can, and modelName if provided
@@ -203,6 +205,8 @@ const DetailsPageHeader = ({
                     exportPdfInNewTab={exportPdfInNewTab}
                     size={size}
                     className={className}
+                    onExportPdf={onExportPdf}
+                    onExportExcel={onExportExcel}
                   />
 
                   {postActions}
