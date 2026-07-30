@@ -661,7 +661,7 @@ const PayrollRecordManagementPage = () => {
                                                                 </div>
                                                                 <div className="d-flex justify-content-between mb-2">
                                                                     <small className="text-muted">Locations:</small>
-                                                                    <small className="fw-medium">{run.location_names}</small>
+                                                                    <small className="fw-medium">{run.location_names || run.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—'}</small>
                                                                 </div>
                                                                 <div className="d-flex justify-content-between mb-2">
                                                                     <small className="text-muted">Employees:</small>
@@ -1235,7 +1235,7 @@ const PayrollRecordManagementPage = () => {
                                         <li>Run Name: {selectedPayrollRun.run_name}</li>
                                         <li>Company: {selectedPayrollRun.company_name}</li>
                                         <li>Pay Period: {selectedPayrollRun.pay_period_name}</li>
-                                        <li>Locations: {selectedPayrollRun.location_names}</li>
+                                        <li>Locations: {selectedPayrollRun.location_names || selectedPayrollRun.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—'}</li>
                                         <li>Employees: {selectedPayrollRun.total_employees || 0}</li>
                                         <li>Status: {selectedPayrollRun.status_display}</li>
                                         <li>Export Type: {exportType === 'summary' ? 'Summary' : 'Statement'}</li>
@@ -1304,7 +1304,7 @@ const PayrollRecordManagementPage = () => {
                                             </Col>
                                             <Col md={2}>
                                                 <small className="text-muted">Locations:</small>
-                                                <div className="fw-medium">{selectedPayrollRun.location_names}</div>
+                                                <div className="fw-medium">{selectedPayrollRun.location_names || selectedPayrollRun.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—'}</div>
                                             </Col>
                                             <Col md={2}>
                                                 <small className="text-muted">Status:</small>

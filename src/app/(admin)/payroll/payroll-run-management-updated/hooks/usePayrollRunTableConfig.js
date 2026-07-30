@@ -29,14 +29,18 @@ export const usePayrollRunTableConfig = ({
             {
                 key: 'location_names',
                 label: 'Locations',
-                render: (val, row) => (
-                    <div>
-                        <div className="text-dark">{row.location_names || '—'}</div>
-                        {row.location_count > 0 && (
-                            <small className="text-muted">({row.location_count} location{row.location_count > 1 ? 's' : ''})</small>
-                        )}
-                    </div>
-                ),
+                render: (val, row) => {
+                    const locationNames = row.location_names || row.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || '—';
+                    const locationCount = row.location_count || row.locations?.length || 0;
+                    return (
+                        <div>
+                            <div className="text-dark">{locationNames}</div>
+                            {locationCount > 0 && (
+                                <small className="text-muted">({locationCount} location{locationCount > 1 ? 's' : ''})</small>
+                            )}
+                        </div>
+                    );
+                },
             },
             {
                 key: 'total_employees',

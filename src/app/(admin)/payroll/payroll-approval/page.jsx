@@ -1408,13 +1408,15 @@ const PayrollApprovalPage = () => {
                                 )}
 
                                 {/* Location Information */}
-                                {payrollRunData.location_names && (
+                                {(payrollRunData.location_names || (Array.isArray(payrollRunData.locations) && payrollRunData.locations.length > 0)) && (
                                     <Card className="mb-3">
                                         <CardHeader>
                                             <h6 className="mb-0">Locations Covered</h6>
                                         </CardHeader>
                                         <CardBody>
-                                            <p className="mb-0">{payrollRunData.location_names}</p>
+                                            <p className="mb-0">
+                                                {payrollRunData.location_names || payrollRunData.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ')}
+                                            </p>
                                         </CardBody>
                                     </Card>
                                 )}

@@ -69,11 +69,13 @@ const PayrollRunDetailsPage = () => {
     const [loadingEmployees, setLoadingEmployees] = useState(false);
     const [rebateSearch, setRebateSearch] = useState('');
     const [loanSearch, setLoanSearch] = useState('');
+    const [locationSearchQuery, setLocationSearchQuery] = useState('');
 
     const calculateModal = useModal();
     const markPaidModal = useModal();
     const editModal = useModal();
     const exportModal = useModal();
+    const locationsModal = useModal();
     const [exportFormat, setExportFormat] = useState('pdf');
     const [editLoading, setEditLoading] = useState(false);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
@@ -83,6 +85,22 @@ const PayrollRunDetailsPage = () => {
     const skipLoansList = details?.skip_loan_for_employees || details?.skip_loans_for_employees || [];
 
     const { rebateColumns, loanColumns } = useDetailsTableConfig();
+
+    const locationsList = useMemo(() => {
+        if (Array.isArray(details?.locations)) {
+            return details.locations.map(l => l.name || l.location_name).filter(Boolean);
+        }
+        if (typeof details?.location_names === 'string') {
+            return details.location_names.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        return [];
+    }, [details]);
+
+    const filteredLocationsInModal = useMemo(() => {
+        const query = locationSearchQuery.trim().toLowerCase();
+        if (!query) return locationsList;
+        return locationsList.filter(loc => loc.toLowerCase().includes(query));
+    }, [locationsList, locationSearchQuery]);
 
     const filteredRebateEmployees = useMemo(() => {
         const query = rebateSearch.trim().toLowerCase();
@@ -511,9 +529,28 @@ const PayrollRunDetailsPage = () => {
                             />
                             <DetailsField
                                 label="Locations"
-                                value={details?.location_names}
                                 xl={3} lg={4} md={6} sm={12}
-                            />
+                            >
+                                <div className="text-dark fs-13 fw-semibold d-flex align-items-center flex-wrap gap-1">
+                                    {locationsList.length === 0 ? (
+                                        <span>—</span>
+                                    ) : locationsList.length <= 2 ? (
+                                        <span>{locationsList.join(', ')}</span>
+                                    ) : (
+                                        <>
+                                            <span>{locationsList.slice(0, 2).join(', ')}</span>
+                                            <span 
+                                                className="badge bg-light text-primary border border-primary border-opacity-25 cursor-pointer ms-1 px-2 py-1 align-middle transition-all"
+                                                onClick={locationsModal.show}
+                                                style={{ fontSize: '11px', cursor: 'pointer', transition: 'all 0.2s' }}
+                                                title="View all locations"
+                                            >
+                                                +{locationsList.length - 2} more
+                                            </span>
+                                        </>
+                                    )}
+                                </div>
+                            </DetailsField>
                             <DetailsField
                                 label="Total Employees"
                                 value={details?.total_employees}
@@ -795,6 +832,54 @@ const PayrollRunDetailsPage = () => {
                     initialData={details}
                     submitting={editLoading}
                 />
+
+                <AppModal
+                    show={locationsModal.open}
+                    onHide={() => {
+                        locationsModal.hide();
+                        setLocationSearchQuery('');
+                    }}
+                    title="Locations Covered"
+                    showFooter={false}
+                    size="md"
+                >
+                    <div className="d-flex flex-column gap-3">
+                        {locationsList.length > 5 && (
+                            <div className="mb-2">
+                                <Form.Control
+                                    type="text"
+                                    placeholder="Search locations..."
+                                    value={locationSearchQuery}
+                                    onChange={(e) => setLocationSearchQuery(e.target.value)}
+                                    className="bg-light border-0"
+                                    style={{ borderRadius: '8px' }}
+                                />
+                            </div>
+                        )}
+                        
+                        <div 
+                            className="overflow-auto pe-1" 
+                            style={{ maxHeight: '350px', display: 'flex', flexDirection: 'column', gap: '8px' }}
+                        >
+                            {filteredLocationsInModal.length === 0 ? (
+                                <div className="text-center text-muted py-4">No locations match your search.</div>
+                            ) : (
+                                filteredLocationsInModal.map((loc, idx) => (
+                                    <div 
+                                        key={idx} 
+                                        className="d-flex align-items-center gap-2.5 p-2.5 rounded border border-light bg-light bg-opacity-50"
+                                        style={{ transition: 'transform 0.2s, background-color 0.2s' }}
+                                    >
+                                        <div className="d-flex align-items-center justify-content-center rounded-circle" style={{ width: '28px', height: '28px', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' }}>
+                                            <IconifyIcon icon="solar:map-point-broken" width="16" />
+                                        </div>
+                                        <span className="fw-semibold text-dark fs-13">{loc}</span>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                </AppModal>
 
                  <ActionConfirmModal 
                     {...confirmModalProps} 
