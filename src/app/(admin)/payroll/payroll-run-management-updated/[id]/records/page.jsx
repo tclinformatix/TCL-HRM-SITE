@@ -2278,6 +2278,8 @@ const PayrollRunRecordsPage = () => {
                     pendingChanges={pendingChanges}
                     onRevert={handleRevertCell}
                     onRevertAll={handleRevertAll}
+                    onSubmit={handleSaveChanges}
+                    saving={saving}
                 />
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">

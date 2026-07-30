@@ -13,7 +13,7 @@ export const useBreakdownTableConfig = (isDeduction, componentTotal = 0) => {
                 key: 'name',
                 label: 'Employee Name',
                 underlineOnHover: true,
-                render: (val) => <span className="fw-semibold text-dark-emphasis">{val}</span>
+                render: (val) => <span className="fw-semibold text-body">{val}</span>
             },
             {
                 key: 'amount',
@@ -25,7 +25,7 @@ export const useBreakdownTableConfig = (isDeduction, componentTotal = 0) => {
                         <div className="d-flex align-items-center justify-content-end gap-3 w-100">
                             {/* Inline mini progress bar representing share of the employee */}
                             <div className="d-none d-sm-flex align-items-center gap-2" style={{ width: '80px' }}>
-                                <div className="progress w-100" style={{ height: '4px', backgroundColor: '#e2e8f0', borderRadius: '2px' }}>
+                                <div className="progress w-100" style={{ height: '4px', backgroundColor: 'var(--bs-border-color)', borderRadius: '2px' }}>
                                     <div 
                                         className="progress-bar"
                                         style={{ 
@@ -39,7 +39,7 @@ export const useBreakdownTableConfig = (isDeduction, componentTotal = 0) => {
                                     {pct.toFixed(0)}%
                                 </span>
                             </div>
-                            <span className="fw-semibold font-monospace text-dark-emphasis">
+                            <span className="fw-semibold font-monospace text-body">
                                 {formatCurrency(val)}
                             </span>
                         </div>
