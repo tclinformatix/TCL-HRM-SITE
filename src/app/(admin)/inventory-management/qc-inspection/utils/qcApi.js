@@ -1,7 +1,13 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 const API_BASE_URL = ERP_BASE_URL
+
+export const qcBulkApi = createBulkApi('/api/inventory-management/quality-control/qc/bulk')
+
+//: The one QC file shape — results against receipt lines awaiting inspection.
+export const QC_BULK_SPEC = 'qc-results'
 
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')

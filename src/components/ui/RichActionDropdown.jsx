@@ -20,6 +20,13 @@ const RichActionDropdown = memo(({
   disabled = false,
   loading = false,
   showIconCircle,
+  /**
+   * Needed once two of these share a toolbar row (the Materials Received page has
+   * a Create dropdown beside a Bulk dropdown) — a fixed id would duplicate.
+   */
+  id = 'rich-actions-dropdown',
+  /** Tooltip for the toggle, e.g. why it is disabled. */
+  title,
 }) => {
   const visibleItems = items.filter((item) => item.visible !== false)
 
@@ -33,11 +40,13 @@ const RichActionDropdown = memo(({
   const calculatedMenuWidth = menuWidth || (renderCircle ? '320px' : '160px')
 
   return (
-    <Dropdown>
+    // `title` sits on the wrapper, not the toggle: a disabled button swallows its
+    // own mouse events in some browsers, so the tooltip would never appear.
+    <Dropdown title={title}>
       <Dropdown.Toggle
         variant={variant}
         size={size}
-        id="rich-actions-dropdown"
+        id={id}
         className="arrow-none d-inline-flex align-items-center text-nowrap gap-1"
         disabled={disabled || loading}
       >
@@ -80,7 +89,14 @@ const RichActionDropdown = memo(({
                 )}
                 <div className="d-flex flex-column text-start">
                   <span className="fw-medium text-muted fs-14">{label}</span>
-                  {subtitle && <small className="text-muted fs-11 mt-0.5">{subtitle}</small>}
+                  {/* The reason is rendered, not just a `title`: a disabled row is
+                      exactly where someone needs to read why, and nobody hovers a
+                      greyed-out menu item to find out. */}
+                  {(disabledReason || subtitle) && (
+                    <small className={`fs-11 mt-0.5 ${disabledReason ? 'text-danger' : 'text-muted'}`}>
+                      {disabledReason || subtitle}
+                    </small>
+                  )}
                 </div>
               </div>
             )

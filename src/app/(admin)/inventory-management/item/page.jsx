@@ -7,7 +7,9 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import { useModal } from '@/hooks/useModalView'
-import { itemApi } from './utils/itemApi'
+import { itemApi, itemBulkApi } from './utils/itemApi'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 import { itemCategoryApi } from '../item-category/utils/itemCategoryApi'
 import { itemSubcategoryApi } from '../item-sub-category/utils/itemSubcategoryApi'
 import ItemFilters from './components/ItemFilters'
@@ -33,7 +35,10 @@ const ItemsPage = () => {
   const [submitting, setSubmitting] = useState(false)
 
   // Load parent item permissions
-  const { loading: permissionsLoading, can } = useModulePermissions('item', ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'])
+  const { loading: permissionsLoading, can } = useModulePermissions('item', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
+  ])
   const { loading: categoryPermissionsLoading, can: categoryCan } = useModulePermissions('item-category', ['create'])
   const { loading: subCategoryPermissionsLoading, can: subCategoryCan } = useModulePermissions('item-sub-category', ['create'])
 
@@ -140,6 +145,8 @@ const ItemsPage = () => {
   // Bulk operation triggers
   const bulkActivateConfirmModal = useModal()
   const bulkDeactivateConfirmModal = useModal()
+  const bulkUploadModal = useModal()
+  const bulkHistoryModal = useModal()
 
   // Row actions using global hook
   const recordActions = useRecordActions({
@@ -389,6 +396,9 @@ const ItemsPage = () => {
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              can={can}
+              onBulkUpload={bulkUploadModal.show}
+              onBulkHistory={bulkHistoryModal.show}
             />
 
             {company && (
@@ -495,6 +505,26 @@ const ItemsPage = () => {
           icon="solar:close-circle-broken"
           message={`Are you sure you want to deactivate the ${selectedIds.length} selected items?`}
           submitting={submitting}
+        />
+
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          api={itemBulkApi}
+          company={company}
+          title="Bulk Upload Items"
+          onCompleted={() => {
+            refetchUtils()
+            fetchItems(company, pageNo, pageSize, activeFilters)
+          }}
+        />
+
+        <BulkJobHistoryModal
+          show={bulkHistoryModal.open}
+          onHide={bulkHistoryModal.hide}
+          api={itemBulkApi}
+          company={company}
+          title="Item Bulk Upload History"
         />
 
         <ModuleActionModals recordActions={recordActions} />

@@ -122,7 +122,7 @@ const DebitNoteFilters = ({
       <Row className="mt-2">
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
           <Button
-            variant="outline-secondary"
+            variant="secondary"
             size="sm"
             onClick={handleResetFilters}
             style={{ height: 38 }}

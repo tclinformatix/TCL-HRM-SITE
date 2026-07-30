@@ -35,6 +35,10 @@ const STATUS_VARIANTS = {
   // In progress
   in_progress: 'primary',
   running: 'primary',
+  // Bulk upload job stages (bulk_operations.BulkJobStatus)
+  parsing: 'primary',
+  validating: 'primary',
+  committing: 'primary',
   assessed: 'primary',
   baseline: 'primary',
   revised: 'primary',
@@ -61,6 +65,8 @@ const STATUS_VARIANTS = {
   modification_requested: 'warning',
   partial: 'warning',
   partially_matched: 'warning',
+  // Checked but not yet imported — the bulk upload review pause
+  validated: 'warning',
 
   // Good / done / approved
   submitted: 'success',
@@ -170,6 +176,11 @@ const CUSTOM_LABELS = {
   partially_matched: 'Partially Matched',
   exception: 'Exception',
   ignored: 'Ignored',
+  // Bulk upload job stages
+  parsing: 'Reading File',
+  validating: 'Checking Rows',
+  validated: 'Checked — Awaiting Import',
+  committing: 'Importing',
 }
 
 const prettify = (v) => {

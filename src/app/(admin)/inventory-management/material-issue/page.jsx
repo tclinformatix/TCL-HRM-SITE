@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams, useRouter } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
@@ -16,18 +16,29 @@ import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
 
 import SmartTableSection from '@/components/table/SmartTableSection'
-import { materialIssueApi } from './utils/materialIssueApi'
+import {
+  materialIssueApi,
+  materialIssueBulkApi,
+  MATERIAL_ISSUE_BULK_SPECS,
+} from './utils/materialIssueApi'
 import MaterialIssueFilters from './components/MaterialIssueFilters'
 import { useMaterialIssueTable } from './hooks/useMaterialIssueTable'
 import { CreateFreeFormModal, CreateFromRequisitionModal } from './components/MaterialIssueCreateModal'
 import CreateFromGrnModal from './components/CreateFromGrnModal'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
+import BulkSubmitModal from '@/components/bulk/BulkSubmitModal'
 
 const MaterialIssuePage = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
 
-  // Permission settings
-  const { loading: permissionsLoading, can } = useModulePermissions('material-issue')
+  // Permission settings. A custom action list REPLACES the hook's defaults, so the
+  // defaults are restated here rather than only the additions.
+  const { loading: permissionsLoading, can } = useModulePermissions('material-issue', [
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit',
+  ])
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
 
@@ -87,6 +98,16 @@ const MaterialIssuePage = () => {
   const [showCreateFromReqModal, setShowCreateFromReqModal] = useState(false)
   const [showCreateFromGrnModal, setShowCreateFromGrnModal] = useState(false)
 
+  // Bulk modals. This page predates `useModal`, so it keeps its own useState style.
+  const [showBulkUploadModal, setShowBulkUploadModal] = useState(false)
+  const [showBulkHistoryModal, setShowBulkHistoryModal] = useState(false)
+  const [showBulkSubmitModal, setShowBulkSubmitModal] = useState(false)
+
+  // Selection, for bulk submit. Only DRAFT issues can be submitted, so the checkbox
+  // column and the selection toggle are both restricted to those.
+  const [selectedIds, setSelectedIds] = useState([])
+  const [isSelectionMode, setIsSelectionMode] = useState(false)
+
   // Row actions using global hook
   const recordActions = useRecordActions({
     modelName: 'Material Issue',
@@ -120,12 +141,51 @@ const MaterialIssuePage = () => {
     }
   }
 
+  // ── Bulk submit selection ────────────────────────────────────────────────
+  const isDraft = useCallback(
+    (row) => String(row?.status || '').toUpperCase() === 'DRAFT', [],
+  )
+  const selectableRows = useMemo(() => dataList.filter(isDraft), [dataList, isDraft])
+
+  const handleSelectRow = useCallback((id, checked) => {
+    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((value) => value !== id)))
+  }, [])
+
+  const handleSelectAll = useCallback((checked) => {
+    setSelectedIds(checked ? selectableRows.map((row) => row.id) : [])
+  }, [selectableRows])
+
+  const handleToggleSelectionMode = useCallback(() => {
+    setIsSelectionMode((prev) => !prev)
+    setSelectedIds([])
+  }, [])
+
+  // Drop ids that scrolled off the page or stopped being drafts.
+  const validSelectedIds = useMemo(
+    () => selectedIds.filter((id) => selectableRows.some((row) => row.id === id)),
+    [selectedIds, selectableRows],
+  )
+
   const { columns, actions, searchPlaceholder } = useMaterialIssueTable({
     can: { auditView: can.auditView, delete: can.delete },
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
+    selectedIds,
+    onSelectRow: handleSelectRow,
+    isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,
+    onSelectAll: handleSelectAll,
+    isSelectable: isDraft,
   })
+
+  const filteredColumns = useMemo(
+    () => (isSelectionMode ? columns : columns.filter((column) => column.key !== 'checkbox')),
+    [columns, isSelectionMode],
+  )
+
+  const refreshList = useCallback(() => {
+    fetchList(selectedCompany, pageNo, pageSize, activeFilters)
+  }, [fetchList, selectedCompany, pageNo, pageSize, activeFilters])
 
   return (
     <PageAccessGuard featureName="material-issue" requiredAction="view">
@@ -154,6 +214,11 @@ const MaterialIssuePage = () => {
               onCreateClick={handleCreateClick}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              can={can}
+              onBulkUpload={() => setShowBulkUploadModal(true)}
+              onBulkHistory={() => setShowBulkHistoryModal(true)}
+              onBulkSubmit={() => setShowBulkSubmitModal(true)}
+              selectedCount={validSelectedIds.length}
             />
 
             {!selectedCompany && (
@@ -165,7 +230,7 @@ const MaterialIssuePage = () => {
 
             <SmartTableSection
               data={dataList}
-              columns={columns}
+              columns={filteredColumns}
               actions={actions}
               searchPlaceholder={searchPlaceholder}
               pagination={pagination}
@@ -179,6 +244,40 @@ const MaterialIssuePage = () => {
               onRowClick={recordActions.handleView}
               emptyText="No material issues found matching filters."
               selectCompanyText="Select a company to load material issues."
+              searchActions={
+                selectedCompany && can.bulkSubmit ? (
+                  <AppButton
+                    variant={isSelectionMode ? 'danger' : 'outline-primary'}
+                    size="sm"
+                    onClick={handleToggleSelectionMode}
+                    style={{ height: 32 }}
+                    className="d-inline-flex align-items-center gap-1">
+                    <IconifyIcon
+                      icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
+                      className="fs-16" />
+                    {isSelectionMode ? 'Cancel Selection' : 'Select Drafts'}
+                  </AppButton>
+                ) : null
+              }
+              bulkActionsSection={
+                isSelectionMode ? (
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <span className="fs-13 text-muted">
+                      {validSelectedIds.length} draft{validSelectedIds.length === 1 ? '' : 's'} selected
+                    </span>
+                    <AppButton
+                      variant="success"
+                      size="sm"
+                      onClick={() => setShowBulkSubmitModal(true)}
+                      disabled={!validSelectedIds.length}
+                      className="d-inline-flex align-items-center gap-1"
+                      style={{ height: 32 }}>
+                      <IconifyIcon icon="solar:file-send-broken" className="fs-16" />
+                      Submit for Approval
+                    </AppButton>
+                  </div>
+                ) : null
+              }
             />
           </div>
         </Col>
@@ -206,6 +305,43 @@ const MaterialIssuePage = () => {
         show={showCreateFromGrnModal}
         onHide={() => setShowCreateFromGrnModal(false)}
         companyId={selectedCompany}
+      />
+
+      {/* One modal for all three creation shapes — the spec chooser inside it picks
+          between free-form, from-requisition and from-GRN. */}
+      <BulkUploadModal
+        show={showBulkUploadModal}
+        onHide={() => setShowBulkUploadModal(false)}
+        api={materialIssueBulkApi}
+        company={selectedCompany}
+        title="Bulk Upload Material Issues"
+        onCompleted={refreshList}
+      />
+
+      <BulkJobHistoryModal
+        show={showBulkHistoryModal}
+        onHide={() => setShowBulkHistoryModal(false)}
+        api={materialIssueBulkApi}
+        company={selectedCompany}
+        title="Material Issue Bulk Upload History"
+      />
+
+      {/* Any spec key works here — submission is source-independent and all three
+          specs expose the same submittable set. */}
+      <BulkSubmitModal
+        show={showBulkSubmitModal}
+        onHide={() => setShowBulkSubmitModal(false)}
+        api={materialIssueBulkApi}
+        company={selectedCompany}
+        spec={MATERIAL_ISSUE_BULK_SPECS.freeform}
+        ids={validSelectedIds}
+        documentLabel="material issue"
+        title="Submit Material Issues for Approval"
+        onCompleted={() => {
+          setSelectedIds([])
+          setIsSelectionMode(false)
+          refreshList()
+        }}
       />
       </ModuleStateGuard>
     </PageAccessGuard>
