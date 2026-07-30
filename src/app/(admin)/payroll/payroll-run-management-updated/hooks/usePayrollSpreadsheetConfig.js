@@ -569,25 +569,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                             </span>
                             <button
                                 type="button"
-                                className="btn btn-xs d-inline-flex align-items-center gap-1 py-1 px-2 border-0 text-danger"
-                                style={{ 
-                                    fontSize: '10px', 
-                                    borderRadius: '12px', 
-                                    whiteSpace: 'nowrap',
-                                    fontWeight: '500',
-                                    transition: 'all 0.2s ease',
-                                    backgroundColor: 'rgba(220, 53, 69, 0.08)',
-                                    color: '#dc3545',
-                                    cursor: 'pointer'
-                                }}
-                                onMouseEnter={(e) => {
-                                    e.currentTarget.style.backgroundColor = 'rgba(220, 53, 69, 0.15)';
-                                    e.currentTarget.style.transform = 'translateY(-0.5px)';
-                                }}
-                                onMouseLeave={(e) => {
-                                    e.currentTarget.style.backgroundColor = 'rgba(220, 53, 69, 0.08)';
-                                    e.currentTarget.style.transform = 'none';
-                                }}
+                                className="excel-outstanding-btn"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     if (handleShowOutstandingItems) handleShowOutstandingItems(r);
@@ -618,24 +600,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
             renderCell: (r) => (
                 <button
                     type="button"
-                    className="btn btn-xs d-inline-flex align-items-center gap-1 py-1 px-2 border-0 text-primary"
-                    style={{ 
-                        fontSize: '11px', 
-                        borderRadius: '12px', 
-                        fontWeight: '500',
-                        transition: 'all 0.2s ease',
-                        backgroundColor: 'rgba(26, 115, 232, 0.08)',
-                        color: '#1a73e8',
-                        cursor: 'pointer'
-                    }}
-                    onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(26, 115, 232, 0.15)';
-                        e.currentTarget.style.transform = 'translateY(-0.5px)';
-                    }}
-                    onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = 'rgba(26, 115, 232, 0.08)';
-                        e.currentTarget.style.transform = 'none';
-                    }}
+                    className="excel-action-btn"
                     onClick={(e) => {
                         e.stopPropagation();
                         if (handleShowLineItems) handleShowLineItems(r);

@@ -2062,6 +2062,98 @@ const PayrollRunRecordsPage = () => {
                         background-color: #451a03 !important;
                         color: #fbbf24 !important;
                     }
+
+                    /* Excel Action Buttons styling */
+                    .excel-action-btn {
+                        font-size: 11px;
+                        font-weight: 500;
+                        border-radius: 12px;
+                        padding: 3px 8px;
+                        border: none;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        background-color: rgba(26, 115, 232, 0.08) !important;
+                        color: #1a73e8 !important;
+                    }
+                    .excel-action-btn:hover {
+                        background-color: rgba(26, 115, 232, 0.15) !important;
+                        transform: translateY(-0.5px);
+                    }
+                    html[data-bs-theme='dark'] .excel-action-btn {
+                        background-color: rgba(96, 165, 250, 0.15) !important;
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-action-btn:hover {
+                        background-color: rgba(96, 165, 250, 0.25) !important;
+                    }
+
+                    .excel-outstanding-btn {
+                        font-size: 10px;
+                        font-weight: 500;
+                        border-radius: 12px;
+                        padding: 3px 8px;
+                        border: none;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        background-color: rgba(220, 53, 69, 0.08) !important;
+                        color: #dc3545 !important;
+                    }
+                    .excel-outstanding-btn:hover {
+                        background-color: rgba(220, 53, 69, 0.15) !important;
+                        transform: translateY(-0.5px);
+                    }
+                    html[data-bs-theme='dark'] .excel-outstanding-btn {
+                        background-color: rgba(248, 113, 113, 0.15) !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-outstanding-btn:hover {
+                        background-color: rgba(248, 113, 113, 0.25) !important;
+                    }
+
+                    /* Outline Buttons Overrides (Back, Undo, Redo, etc.) */
+                    .btn-outline-secondary:not(:disabled) {
+                        border-color: #7c3aed !important;
+                        color: #7c3aed !important;
+                        background-color: transparent !important;
+                    }
+                    .btn-outline-secondary:not(:disabled):hover {
+                        background-color: rgba(124, 58, 237, 0.08) !important;
+                        border-color: #6d28d9 !important;
+                        color: #6d28d9 !important;
+                    }
+                    .btn-outline-secondary:disabled,
+                    .btn-outline-secondary.disabled {
+                        opacity: 0.35 !important;
+                        border-color: #cbd5e1 !important;
+                        color: #94a3b8 !important;
+                        background-color: transparent !important;
+                        cursor: not-allowed !important;
+                    }
+                    
+                    html[data-bs-theme='dark'] .btn-outline-secondary:not(:disabled) {
+                        border-color: #7c3aed !important;
+                        color: #a78bfa !important;
+                        background-color: transparent !important;
+                    }
+                    html[data-bs-theme='dark'] .btn-outline-secondary:not(:disabled):hover {
+                        background-color: rgba(124, 58, 237, 0.15) !important;
+                        border-color: #a78bfa !important;
+                        color: #c084fc !important;
+                    }
+                    html[data-bs-theme='dark'] .btn-outline-secondary:disabled,
+                    html[data-bs-theme='dark'] .btn-outline-secondary.disabled {
+                        opacity: 0.25 !important;
+                        border-color: #334155 !important;
+                        color: #64748b !important;
+                        background-color: transparent !important;
+                        cursor: not-allowed !important;
+                    }
                 `}</style>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
