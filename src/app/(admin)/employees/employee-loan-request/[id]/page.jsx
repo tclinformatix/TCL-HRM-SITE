@@ -42,6 +42,8 @@ const EmployeeLoanDetailsPage = () => {
 
   const editModal = useModal();
 
+
+
   const loadRequest = useCallback(async () => {
     if (!requestId) return;
 
@@ -110,12 +112,6 @@ const EmployeeLoanDetailsPage = () => {
     );
   }
 
-  const isCreatorDifferent = useMemo(() => {
-    if (!details?.created_by_info || Object.keys(details.created_by_info).length === 0) return false;
-    const creatorId = details.created_by_info.employee_id;
-    const employeeId = details.employee_details?.employee_id || details.employee;
-    return creatorId && employeeId && String(creatorId).trim().toLowerCase() !== String(employeeId).trim().toLowerCase();
-  }, [details]);
 
   const progress = details ? (((parseFloat(details.total_paid) || 0) / (parseFloat(details.loan_amount) || 1)) * 100) : 0;
 
@@ -207,9 +203,11 @@ const EmployeeLoanDetailsPage = () => {
               </DetailsField>
             </DetailsCard>
           </Col>
+        </Row>
 
-          {/* Creator Information */}
-          {isCreatorDifferent && (
+        {/* Creator Information */}
+        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+          <Row className="g-3 mt-1">
             <Col md={12}>
               <DetailsCard title="Creator Information">
                 <DetailsField
@@ -235,8 +233,10 @@ const EmployeeLoanDetailsPage = () => {
                 />
               </DetailsCard>
             </Col>
-          )}
+          </Row>
+        )}
 
+        <Row className="g-3 mt-1">
           {/* Repayment Breakdown */}
           <Col md={12}>
             <DetailsCard title="Repayment & Progress Information">

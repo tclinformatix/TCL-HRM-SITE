@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Col, Row, ProgressBar, Card, CardBody } from 'react-bootstrap';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -74,6 +74,8 @@ const SalaryAdvanceDetailsPage = () => {
 
   const editModal = useModal();
   const markAsPaidModal = useModal();
+
+
 
   const handleViewAdvance = useCallback((recovery) => {
     if (recovery && recovery.advance_id) {
@@ -277,12 +279,6 @@ const SalaryAdvanceDetailsPage = () => {
     </>
   );
 
-  const isCreatorDifferent = useMemo(() => {
-    if (!details?.created_by_info || Object.keys(details.created_by_info).length === 0) return false;
-    const creatorId = details.created_by_info.employee_id;
-    const employeeId = details.employee_details?.employee_id || details.employee;
-    return creatorId && employeeId && String(creatorId).trim().toLowerCase() !== String(employeeId).trim().toLowerCase();
-  }, [details]);
 
   return (
     <PageAccessGuard featureName="salary-advance-management" requiredAction="view">
@@ -374,9 +370,11 @@ const SalaryAdvanceDetailsPage = () => {
               </DetailsField>
             </DetailsCard>
           </Col>
+        </Row>
 
-          {/* Creator Information */}
-          {isCreatorDifferent && (
+        {/* Creator Information */}
+        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+          <Row className="g-3 mt-1">
             <Col md={12}>
               <DetailsCard title="Creator Information">
                 <DetailsField
@@ -402,8 +400,10 @@ const SalaryAdvanceDetailsPage = () => {
                 />
               </DetailsCard>
             </Col>
-          )}
+          </Row>
+        )}
 
+        <Row className="g-3 mt-1">
           {/* Recovery Breakdown */}
           <Col md={12}>
             <DetailsCard title="Recovery Information">
@@ -502,7 +502,7 @@ const SalaryAdvanceDetailsPage = () => {
                         </div>
                       </Col>
                     </Row>
-                    
+
                     {/* Chart and recoveries table */}
                     <Row className="g-3">
                       <Col lg={4} md={12}>
@@ -570,7 +570,7 @@ const SalaryAdvanceDetailsPage = () => {
                         </div>
                       </Col>
                     </Row>
-                    
+
                     {/* Chart and recoveries table */}
                     <Row className="g-3">
                       <Col lg={4} md={12}>

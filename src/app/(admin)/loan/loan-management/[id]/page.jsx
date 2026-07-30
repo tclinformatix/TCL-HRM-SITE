@@ -69,6 +69,8 @@ const LoanDetailsPage = () => {
 
   const editModal = useModal();
 
+
+
   const handleViewLoan = useCallback((recovery) => {
     if (recovery && recovery.loan_id) {
       router.push(`/loan/loan-management/${recovery.loan_id}?company_id=${companyId}`);
@@ -247,12 +249,6 @@ const LoanDetailsPage = () => {
     },
   };
 
-  const isCreatorDifferent = useMemo(() => {
-    if (!details?.created_by_info || Object.keys(details.created_by_info).length === 0) return false;
-    const creatorId = details.created_by_info.employee_id;
-    const employeeId = details.employee_details?.employee_id || details.employee;
-    return creatorId && employeeId && String(creatorId).trim().toLowerCase() !== String(employeeId).trim().toLowerCase();
-  }, [details]);
 
   return (
     <PageAccessGuard featureName="loan-management" requiredAction="view">
@@ -343,9 +339,11 @@ const LoanDetailsPage = () => {
               </DetailsField>
             </DetailsCard>
           </Col>
+        </Row>
 
-          {/* Creator Information */}
-          {isCreatorDifferent && (
+        {/* Creator Information */}
+        {details?.created_by_info && Object.keys(details.created_by_info).length > 0 && (
+          <Row className="g-3 mt-1">
             <Col md={12}>
               <DetailsCard title="Creator Information">
                 <DetailsField
@@ -371,8 +369,10 @@ const LoanDetailsPage = () => {
                 />
               </DetailsCard>
             </Col>
-          )}
+          </Row>
+        )}
 
+        <Row className="g-3 mt-1">
           {/* Repayment Breakdown */}
           <Col md={12}>
             <DetailsCard title="Repayment & Progress Information">
