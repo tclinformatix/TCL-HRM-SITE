@@ -7,6 +7,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const QcFilters = ({
@@ -22,6 +23,11 @@ const QcFilters = ({
   onCreateClick = () => { },
   canAuditViewModel = false,
   onOpenHistory = () => { },
+  can = {},
+  onBulkUpload,
+  onBulkHistory,
+  onBulkSubmit,
+  selectedCount = 0,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -121,7 +127,26 @@ const QcFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
+        {/* Ordered tertiary → secondary → primary: the row ends on Create. */}
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onClearFilters}
+            style={{ height: 38 }}
+            className="d-inline-flex align-items-center gap-1"
+            disabled={!company}>
+            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
+          </Button>
+          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
+          <BulkActionsDropdown
+            can={can}
+            onUpload={onBulkUpload}
+            onHistory={onBulkHistory}
+            onSubmit={onBulkSubmit}
+            selectedCount={selectedCount}
+            disabled={!company}
+          />
           {canCreate && (
             <Button
               variant="primary"
@@ -134,16 +159,6 @@ const QcFilters = ({
               Create QC Inspection
             </Button>
           )}
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}>
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
         </Col>
       </Row>
     </FilterContainer>

@@ -8,8 +8,10 @@ import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
-import { itemSubcategoryApi } from './utils/itemSubcategoryApi'
+import { itemSubcategoryApi, itemSubcategoryBulkApi } from './utils/itemSubcategoryApi'
 import ItemSubCategoryFilters from './components/ItemSubCategoryFilters'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useItemSubCategoryTableConfig } from './hooks/useItemSubCategoryTableConfig'
 import CategoryAnalyticsStrip from '../item-category/components/CategoryAnalyticsStrip'
@@ -27,7 +29,8 @@ const ItemSubCategoryPage = () => {
   const searchParams = useSearchParams()
 
   const { loading: permissionsLoading, can } = useModulePermissions('item-sub-category', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
   ])
 
   const [company, setCompany] = useState(() => searchParams.get('company') || '')
@@ -84,6 +87,8 @@ const ItemSubCategoryPage = () => {
   }, [company, pageNo, pageSize, activeFilters, fetchSubcategories, initLoading])
 
   const createModal = useModal()
+  const bulkUploadModal = useModal()
+  const bulkHistoryModal = useModal()
 
   // Auto-open create modal if create=true is in URL
   useEffect(() => {
@@ -164,6 +169,9 @@ const ItemSubCategoryPage = () => {
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={recordActions.modelHistoryModal.show}
+              can={can}
+              onBulkUpload={bulkUploadModal.show}
+              onBulkHistory={bulkHistoryModal.show}
             />
 
             <SmartTableSection
@@ -195,6 +203,26 @@ const ItemSubCategoryPage = () => {
           categoryOptions={categoryOptions}
           submitting={submitting}
           initialFilters={activeFilters}
+        />
+
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          api={itemSubcategoryBulkApi}
+          company={company}
+          title="Bulk Upload Item Subcategories"
+          onCompleted={() => {
+            refetchUtils()
+            fetchSubcategories(company, pageNo, pageSize, activeFilters)
+          }}
+        />
+
+        <BulkJobHistoryModal
+          show={bulkHistoryModal.open}
+          onHide={bulkHistoryModal.hide}
+          api={itemSubcategoryBulkApi}
+          company={company}
+          title="Item Subcategory Bulk Upload History"
         />
 
         {/* Reusable Action Modals (Delete / History / Model History) */}

@@ -11,8 +11,10 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
-import { uomApi } from './utils/uomApi'
+import { uomApi, uomBulkApi } from './utils/uomApi'
 import UomFilters from './components/UomFilters'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useUomTableConfig } from './hooks/useUomTableConfig'
 import { showToast } from '@/utils/toast'
@@ -29,7 +31,8 @@ const UomPage = () => {
 
   // 1. Permission checks
   const { loading: permissionsLoading, can } = useModulePermissions('unit-of-measurement', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json'
   ])
 
   // Selected company state
@@ -83,6 +86,8 @@ const UomPage = () => {
   const deleteConfirmModal = useModal()
   const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
+  const bulkUploadModal = useModal()
+  const bulkHistoryModal = useModal()
 
   // Fetch list whenever company, pagination or active filter parameters change
   useEffect(() => {
@@ -167,6 +172,9 @@ const UomPage = () => {
               onCreateClick={createModal.show}
               canAuditViewModel={can.auditViewModel}
               onOpenHistory={modelHistoryModal.show}
+              can={can}
+              onBulkUpload={bulkUploadModal.show}
+              onBulkHistory={bulkHistoryModal.show}
             />
 
             <SmartTableSection
@@ -211,6 +219,23 @@ const UomPage = () => {
           message="Are you sure you want to delete this UOM?"
           itemName={selectedUom?.name}
           submitting={submitting}
+        />
+
+        <BulkUploadModal
+          show={bulkUploadModal.open}
+          onHide={bulkUploadModal.hide}
+          api={uomBulkApi}
+          company={company}
+          title="Bulk Upload UOM"
+          onCompleted={() => fetchUoms(company, pageNo, pageSize, activeFilters)}
+        />
+
+        <BulkJobHistoryModal
+          show={bulkHistoryModal.open}
+          onHide={bulkHistoryModal.hide}
+          api={uomBulkApi}
+          company={company}
+          title="UOM Bulk Upload History"
         />
 
         <HistoryViewModal
