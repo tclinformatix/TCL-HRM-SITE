@@ -135,7 +135,7 @@ const BulkUploadModal = ({
           1
         </div>
         <div className="flex-grow-1">
-          <h6 className="fw-semibold text-dark mb-1">{step1Title}</h6>
+          <h6 className="fw-semibold text-body mb-1">{step1Title}</h6>
           <p className="text-muted fs-13 mb-3">
             {step1Description}
           </p>
@@ -159,12 +159,12 @@ const BulkUploadModal = ({
           2
         </div>
         <div className="flex-grow-1">
-          <h6 className="fw-semibold text-dark mb-1">{step2Title}</h6>
+          <h6 className="fw-semibold text-body mb-1">{step2Title}</h6>
           <p className="text-muted fs-13 mb-3">
             {step2Description}
           </p>
           <div
-            className={`border border-2 border-dashed rounded-3 p-4 text-center cursor-pointer transition-all ${
+            className={`border border-2 border-dashed rounded-3 p-4 text-center cursor-pointer transition-all position-relative ${
               file ? 'border-success bg-success bg-opacity-10' : 
               isDragActive ? 'border-primary bg-primary bg-opacity-10' : 'border-light-subtle hover-bg-light'
             }`}
@@ -175,14 +175,67 @@ const BulkUploadModal = ({
             onDrop={handleDrop}
             style={{ transition: 'all 0.2s ease-in-out' }}
           >
+            {file && (
+              <button
+                type="button"
+                className="position-absolute border-0 bg-danger text-white p-0 d-flex align-items-center justify-content-center shadow-sm"
+                style={{
+                  top: '0',
+                  right: '0',
+                  transform: 'translate(50%, -50%)',
+                  zIndex: 5,
+                  borderRadius: '50%',
+                  width: '20px',
+                  height: '20px',
+                  transition: 'all 0.15s ease-in-out',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#dc2626'
+                  e.currentTarget.style.transform = 'translate(50%, -50%) scale(1.15)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = ''
+                  e.currentTarget.style.transform = 'translate(50%, -50%)'
+                }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setFile(null)
+                  if (fileInputRef.current) {
+                    fileInputRef.current.value = ''
+                  }
+                }}
+                aria-label="Remove file"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            )}
             <IconifyIcon
               icon={file ? 'solar:file-check-broken' : 'solar:upload-minimalistic-broken'}
               className={`fs-40 mb-2 ${file ? 'text-success' : isDragActive ? 'text-primary' : 'text-muted'}`}
             />
-            <div className="fs-14 fw-medium text-dark mb-1">
+            <div className="fs-14 fw-semibold text-body text-break mb-1 px-3">
               {file ? file.name : 'Click to select or drag & drop file'}
             </div>
-            <div className="fs-12 text-muted">Supports {allowedExtensions.map(ext => `.${ext}`).join(', ')}</div>
+            {file ? (
+              <div className="fs-12 text-success fw-medium mb-1">
+                {(file.size / 1024).toFixed(1)} KB
+              </div>
+            ) : (
+              <div className="fs-12 text-muted">Supports {allowedExtensions.map(ext => `.${ext}`).join(', ')}</div>
+            )}
             <input
               id="bulk-file-input"
               ref={fileInputRef}
