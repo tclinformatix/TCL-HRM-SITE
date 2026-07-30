@@ -7,6 +7,8 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import RichActionDropdown from '@/components/ui/RichActionDropdown'
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const GrnFilters = ({
@@ -24,6 +26,11 @@ const GrnFilters = ({
   onCreateGeneralClick = () => { },
   canAuditViewModel = false,
   onOpenHistory = () => { },
+  can = {},
+  onBulkUpload,
+  onBulkHistory,
+  onBulkSubmit,
+  selectedCount = 0,
 }) => {
   const activeFilterCount = useMemo(() => {
     return Object.entries(filters).filter(
@@ -158,33 +165,11 @@ const GrnFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
+        {/* Ordered tertiary → secondary → primary, so the row reads left to right
+            and ends on the action people came here for. */}
         <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <Button
-              variant="outline-primary"
-              size="sm"
-              onClick={onCreateGeneralClick}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-              disabled={!company}>
-              <IconifyIcon icon="solar:box-broken" className="fs-16" />
-              Receive General Items from Requisition
-            </Button>
-          )}
-          {canCreate && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onCreateClick}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-              disabled={!company}>
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create Materials Received
-            </Button>
-          )}
           <Button
-            variant="outline-secondary"
+            variant="secondary"
             size="sm"
             onClick={onClearFilters}
             style={{ height: 38 }}
@@ -193,6 +178,43 @@ const GrnFilters = ({
             <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
           </Button>
           <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
+          <BulkActionsDropdown
+            can={can}
+            onUpload={onBulkUpload}
+            onHistory={onBulkHistory}
+            onSubmit={onBulkSubmit}
+            selectedCount={selectedCount}
+            disabled={!company}
+          />
+          {/* Both receipt sources behind one primary button. They were two buttons
+              side by side, which read as two unrelated features and pushed the row
+              off narrow screens. */}
+          <RichActionDropdown
+            id="grn-create-dropdown"
+            label="Create Materials Received"
+            icon="solar:add-circle-broken"
+            variant="primary"
+            disabled={!company}
+            title={!company ? 'Select a company first' : undefined}
+            items={[
+              {
+                label: 'From Purchase Order',
+                subtitle: 'Receive against an approved purchase order',
+                icon: 'solar:document-text-broken',
+                iconVariant: 'primary',
+                onClick: onCreateClick,
+                visible: canCreate,
+              },
+              {
+                label: 'General Items from Requisition',
+                subtitle: 'Receive non-budget requisition items into stock',
+                icon: 'solar:box-broken',
+                iconVariant: 'info',
+                onClick: onCreateGeneralClick,
+                visible: canCreate,
+              },
+            ]}
+          />
         </Col>
       </Row>
     </FilterContainer>

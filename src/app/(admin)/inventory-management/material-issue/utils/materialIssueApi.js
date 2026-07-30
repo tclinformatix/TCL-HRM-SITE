@@ -1,7 +1,20 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 import { secureTokenManager } from '@/utils/secureTokenManager'
 
 const API_BASE_URL = ERP_BASE_URL
+
+export const materialIssueBulkApi = createBulkApi(
+  '/api/inventory-management/issue/material-issue/bulk',
+)
+
+//: The three creation shapes. Which one a file uses decides what the issue is
+//: traceable to, so they are separate templates rather than one with a mode column.
+export const MATERIAL_ISSUE_BULK_SPECS = {
+  freeform: 'material-issue-freeform',
+  requisition: 'material-issue-requisition',
+  grn: 'material-issue-grn',
+}
 
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')

@@ -1,7 +1,23 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 
 const API_BASE_URL = ERP_BASE_URL
+
+/**
+ * Bulk upload + bulk submit client for goods receipts.
+ *
+ * Two specs live behind this one prefix — `grn-po` and `grn-requisition` — because
+ * the permission feature is the unit of access control and both sources share it.
+ * The modal picks between them; bulk submit needs the key passed explicitly.
+ */
+export const grnBulkApi = createBulkApi('/api/inventory-management/receiving/grn/bulk')
+
+/** Spec keys, so callers do not hard-code strings the backend owns. */
+export const GRN_BULK_SPECS = {
+  purchaseOrder: 'grn-po',
+  requisition: 'grn-requisition',
+}
 
 const getHeaders = () => {
   const token = secureTokenManager.getToken('access_token')

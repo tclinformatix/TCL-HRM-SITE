@@ -13,8 +13,13 @@ import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { useModal } from '@/hooks/useModalView'
-import { grnApi } from './utils/grnApi'
+import { grnApi, grnBulkApi, GRN_BULK_SPECS } from './utils/grnApi'
 import GrnFilters from './components/GrnFilters'
+import AppButton from '@/components/ui/AppButton'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
+import BulkSubmitModal from '@/components/bulk/BulkSubmitModal'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useGrnTableConfig } from './hooks/useGrnTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
@@ -30,7 +35,8 @@ const GrnPage = () => {
   const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit'
   ])
 
   // URL States
@@ -68,6 +74,15 @@ const GrnPage = () => {
   const deleteConfirmModal = useModal()
   const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
+  const bulkUploadModal = useModal()
+  const bulkHistoryModal = useModal()
+  const bulkSubmitModal = useModal()
+
+  // Selection, for bulk submit. Only DRAFT receipts can be submitted, so the
+  // checkbox is suppressed on anything else and the selection is filtered again
+  // before the modal opens.
+  const [selectedIds, setSelectedIds] = useState([])
+  const [isSelectionMode, setIsSelectionMode] = useState(false)
 
   const fetchGrnList = useCallback(async (companyId, pageNum, size, filters = {}) => {
     if (!companyId) return
@@ -297,6 +312,29 @@ const GrnPage = () => {
     }))
   }, [currencies])
 
+  // ── Bulk submit selection ────────────────────────────────────────────────
+  const isDraft = useCallback((row) => String(row?.status || '').toUpperCase() === 'DRAFT', [])
+  const selectableRows = useMemo(() => grnList.filter(isDraft), [grnList, isDraft])
+
+  const handleSelectRow = useCallback((id, checked) => {
+    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((value) => value !== id)))
+  }, [])
+
+  const handleSelectAll = useCallback((checked) => {
+    setSelectedIds(checked ? selectableRows.map((row) => row.id) : [])
+  }, [selectableRows])
+
+  const handleToggleSelectionMode = useCallback(() => {
+    setIsSelectionMode((prev) => !prev)
+    setSelectedIds([])
+  }, [])
+
+  // Drop ids that scrolled off the page or stopped being drafts.
+  const validSelectedIds = useMemo(
+    () => selectedIds.filter((id) => selectableRows.some((row) => row.id === id)),
+    [selectedIds, selectableRows],
+  )
+
   const { columns, actions, searchPlaceholder } = useGrnTableConfig({
     onView: (row) => {
       router.push(`/inventory-management/manage-meterials-received/${row.id}?company=${company}`)
@@ -309,7 +347,21 @@ const GrnPage = () => {
       setSelectedGrn(row)
       deleteConfirmModal.show()
     },
+    selectedIds,
+    onSelectRow: handleSelectRow,
+    isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,
+    onSelectAll: handleSelectAll,
+    isSelectable: isDraft,
   })
+
+  const filteredColumns = useMemo(
+    () => (isSelectionMode ? columns : columns.filter((column) => column.key !== 'checkbox')),
+    [columns, isSelectionMode],
+  )
+
+  const refreshList = useCallback(() => {
+    fetchGrnList(company, page, pageSize, activeFilters)
+  }, [fetchGrnList, company, page, pageSize, activeFilters])
 
   return (
     <PageAccessGuard featureName="manage-meterials-received" requiredAction="view">
@@ -346,11 +398,16 @@ const GrnPage = () => {
             onCreateGeneralClick={createGeneralModal.show}
             canAuditViewModel={can.auditViewModel}
             onOpenHistory={modelHistoryModal.show}
+            can={can}
+            onBulkUpload={bulkUploadModal.show}
+            onBulkHistory={bulkHistoryModal.show}
+            onBulkSubmit={bulkSubmitModal.show}
+            selectedCount={validSelectedIds.length}
           />
 
           <SmartTableSection
             data={grnList}
-            columns={columns}
+            columns={filteredColumns}
             actions={actions}
             can={can}
             searchPlaceholder={searchPlaceholder}
@@ -365,6 +422,40 @@ const GrnPage = () => {
             onRowClick={(row) => router.push(`/inventory-management/manage-meterials-received/${row.id}?company=${company}`)}
             emptyText="No Materials Received Records Found."
             selectCompanyText="Select A Company To Load Materials Received Records."
+            searchActions={
+              company && can.bulkSubmit ? (
+                <AppButton
+                  variant={isSelectionMode ? 'danger' : 'outline-primary'}
+                  size="sm"
+                  onClick={handleToggleSelectionMode}
+                  style={{ height: 32 }}
+                  className="d-inline-flex align-items-center gap-1">
+                  <IconifyIcon
+                    icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
+                    className="fs-16" />
+                  {isSelectionMode ? 'Cancel Selection' : 'Select Drafts'}
+                </AppButton>
+              ) : null
+            }
+            bulkActionsSection={
+              isSelectionMode ? (
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  <span className="fs-13 text-muted">
+                    {validSelectedIds.length} draft{validSelectedIds.length === 1 ? '' : 's'} selected
+                  </span>
+                  <AppButton
+                    variant="success"
+                    size="sm"
+                    onClick={bulkSubmitModal.show}
+                    disabled={!validSelectedIds.length}
+                    className="d-inline-flex align-items-center gap-1"
+                    style={{ height: 32 }}>
+                    <IconifyIcon icon="solar:file-send-broken" className="fs-16" />
+                    Submit for Approval
+                  </AppButton>
+                </div>
+              ) : null
+            }
           />
         </Col>
       </Row>
@@ -386,6 +477,41 @@ const GrnPage = () => {
         onSubmit={handleCreateFromRequisition}
         companyId={company}
         submitting={submitting}
+      />
+
+      <BulkUploadModal
+        show={bulkUploadModal.open}
+        onHide={bulkUploadModal.hide}
+        api={grnBulkApi}
+        company={company}
+        title="Bulk Upload Goods Receipts"
+        onCompleted={refreshList}
+      />
+
+      <BulkJobHistoryModal
+        show={bulkHistoryModal.open}
+        onHide={bulkHistoryModal.hide}
+        api={grnBulkApi}
+        company={company}
+        title="Goods Receipt Bulk Upload History"
+      />
+
+      {/* Either spec key works here — submission is source-independent and both
+          specs expose the same submittable set. */}
+      <BulkSubmitModal
+        show={bulkSubmitModal.open}
+        onHide={bulkSubmitModal.hide}
+        api={grnBulkApi}
+        company={company}
+        spec={GRN_BULK_SPECS.purchaseOrder}
+        ids={validSelectedIds}
+        documentLabel="goods receipt"
+        title="Submit Goods Receipts for Approval"
+        onCompleted={() => {
+          setSelectedIds([])
+          setIsSelectionMode(false)
+          refreshList()
+        }}
       />
 
       <ActionConfirmModal

@@ -1,9 +1,45 @@
 import { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import { Badge, Form } from 'react-bootstrap'
 
-export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
+export const useGrnTableConfig = ({
+  onView,
+  onDelete,
+  onHistory,
+  // Selection support for bulk submit. The checkbox column is dropped by the page
+  // when selection mode is off — see `filteredColumns` there.
+  selectedIds = [],
+  onSelectRow = () => { },
+  isAllSelected = false,
+  onSelectAll = () => { },
+  isSelectable = () => true,
+}) => {
   const columns = useMemo(
     () => [
+      {
+        key: 'checkbox',
+        label: (
+          <Form.Check
+            type="checkbox"
+            checked={isAllSelected}
+            onChange={(e) => onSelectAll(e.target.checked)}
+            className="mb-0"
+          />
+        ),
+        width: 40,
+        render: (value, record) =>
+          isSelectable(record) ? (
+            <Form.Check
+              type="checkbox"
+              checked={selectedIds.includes(record.id)}
+              onChange={(e) => onSelectRow(record.id, e.target.checked)}
+              onClick={(e) => e.stopPropagation()}
+              className="mb-0"
+            />
+          ) : (
+            // Only drafts can be submitted, so anything else is not selectable.
+            <span className="text-muted">—</span>
+          ),
+      },
       {
         key: 'grn_no',
         label: 'GRN No',
@@ -111,7 +147,7 @@ export const useGrnTableConfig = ({ onView, onDelete, onHistory }) => {
         align: 'center',
       },
     ],
-    [],
+    [isAllSelected, onSelectAll, onSelectRow, selectedIds, isSelectable],
   )
 
   const actions = useMemo(

@@ -11,7 +11,8 @@ import { showToast } from '@/utils/toast'
 
 const QcInspectionPage = () => {
   const { loading: qcLoading, can: qcCan } = useModulePermissions('qc-inspection', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit',
+    'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit'
   ])
   const { loading: debitNoteLoading, can: debitNoteCan } = useModulePermissions('debit-note', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
@@ -29,6 +30,10 @@ const QcInspectionPage = () => {
         canAuditView: qcCan.auditView,
         canAuditViewModel: qcCan.auditViewModel,
         canSubmit: qcCan.submit,
+        canBulkUploadExcel: qcCan.bulkUploadExcel,
+        canBulkUploadCsv: qcCan.bulkUploadCsv,
+        canBulkUploadJson: qcCan.bulkUploadJson,
+        canBulkSubmit: qcCan.bulkSubmit,
       },
       debitNote: {
         canView: debitNoteCan.view,
