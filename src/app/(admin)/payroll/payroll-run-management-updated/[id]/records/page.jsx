@@ -37,7 +37,8 @@ const PayrollRunRecordsPage = () => {
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
         'view',
         'update',
-        'export'
+        'export',
+        'bulk-upload'
     ]);
 
     const breakdownModal = useModal();
@@ -2269,7 +2270,7 @@ const PayrollRunRecordsPage = () => {
                                 </AppButton>
                             </>
                         )}
-                        {runDetails?.can_edit ? (
+                        {runDetails?.can_edit && can.bulkUpload ? (
                             <AppButton
                                 variant="primary"
                                 size="sm"
