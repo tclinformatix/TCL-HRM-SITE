@@ -6,6 +6,7 @@ import AppModal from '@/components/ui/AppModal';
 import AppButton from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import SearchablePayrollRunDropdown from '../components/SearchablePayrollRunDropdown';
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import { payrollRunApi } from '../utils/payrollRunApi';
 import { showToast } from '@/utils/toast';
 
@@ -248,17 +249,24 @@ export const ExportPayrollDataModal = ({
                 <Col md={12}>
                     <Form.Group>
                         <Form.Label className="fw-semibold text-dark mb-1">Export Type <span className="text-danger">*</span></Form.Label>
-                        <Form.Select
+                        <UniversalSearchableDropdown
+                            options={[
+                                { value: 'basic_export', label: 'Payroll Report' },
+                                { value: 'main_report', label: 'Disbursement Report' },
+                                { value: 'location_reports', label: 'Location-wise Reports' },
+                                { value: 'tax_report', label: 'Tax Reports by Location' },
+                                { value: 'compare_payroll', label: 'Compare Payroll Runs' }
+                            ]}
                             value={exportType}
-                            onChange={(e) => setExportType(e.target.value)}
+                            onChange={(e) => setExportType(e.target.value || 'basic_export')}
+                            placeholder="Select Export Type"
+                            name="export_type"
+                            valueKey="value"
+                            labelKey="label"
+                            showIcon={false}
+                            isClearable={false}
                             required
-                        >
-                            <option value="basic_export">Payroll Report</option>
-                            <option value="main_report">Disbursement Report</option>
-                            <option value="location_reports">Location-wise Reports</option>
-                            <option value="tax_report">Tax Reports by Location</option>
-                            <option value="compare_payroll">Compare Payroll Runs</option>
-                        </Form.Select>
+                        />
                         <Form.Text className="text-muted">
                             {exportType === 'basic_export' && "Export payroll records with salary details"}
                             {exportType === 'main_report' && "Comprehensive report with employee breakdown and summary totals"}
@@ -389,22 +397,25 @@ export const ExportPayrollDataModal = ({
                                 </div>
                             )}
 
-                            <Form.Select
-                                value=""
+                            <UniversalSearchableDropdown
+                                options={getAvailableExportLocations().map(location => ({
+                                    value: location.id.toString(),
+                                    label: location.name
+                                }))}
+                                value={null}
                                 onChange={(e) => {
-                                    const selectedId = e.target.value;
+                                    const selectedId = e?.target?.value;
                                     if (selectedId && !exportLocations.includes(selectedId)) {
                                         setExportLocations(prev => [...prev, selectedId]);
                                     }
                                 }}
-                            >
-                                <option value="">Select Location to Export</option>
-                                {getAvailableExportLocations().map(location => (
-                                    <option key={location.id} value={location.id}>
-                                        {location.name}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                                placeholder="Select Location to Export"
+                                name="export_locations"
+                                valueKey="value"
+                                labelKey="label"
+                                showIcon={false}
+                                isClearable={true}
+                            />
 
                             {exportLocations.length > 0 && (
                                 <div className="mt-2">

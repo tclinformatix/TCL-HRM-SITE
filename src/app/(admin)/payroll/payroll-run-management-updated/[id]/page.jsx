@@ -245,15 +245,17 @@ const PayrollRunDetailsPage = () => {
 
     const extraActions = (
         <div className="d-flex gap-2">
-            <AppButton
-                variant="soft-secondary"
-                size="sm"
-                onClick={() => router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`)}
-                icon="solar:database-broken"
-                disabled={isCalculating || actionLoading}
-            >
-                Payroll Record
-            </AppButton>
+            {details?.can_view_payroll_records && (
+                <AppButton
+                    variant="soft-secondary"
+                    size="sm"
+                    onClick={() => router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`)}
+                    icon="solar:database-broken"
+                    disabled={isCalculating || actionLoading}
+                >
+                    Payroll Record
+                </AppButton>
+            )}
 
 
             {details?.can_calculate && (
@@ -464,7 +466,11 @@ const PayrollRunDetailsPage = () => {
                         id: details?.id,
                     }}
                     title={details?.run_name || 'Payroll Run'}
-                    can={can}
+                    can={{
+                        ...can,
+                        export: can?.export && !!details?.can_view_payroll_records,
+                        excel_export: can?.excel_export && !!details?.can_view_payroll_records,
+                    }}
                     api={payrollRunApi}
                     modelName="Payroll Run"
                     fallbackUrl={fallbackUrl}
@@ -485,7 +491,7 @@ const PayrollRunDetailsPage = () => {
                 />
 
                 <Row className="g-3">
-                    <Col lg={8} md={12} className="d-flex flex-column gap-3">
+                    <Col lg={details?.can_view_payroll_records ? 8 : 12} md={12} className="d-flex flex-column gap-3">
                         <DetailsCard title="Payroll Run Information">
                             <DetailsField
                                 label="Run Name"
@@ -611,64 +617,66 @@ const PayrollRunDetailsPage = () => {
                     </Col>
 
                     {/* Right Column: Financial Summary */}
-                    <Col lg={4} md={12} className="d-flex flex-column gap-3">
-                        <DetailsCard title="Financial Summary" className="financial-summary-card">
-                            <Col xs={12} className="d-flex justify-content-center align-items-center mb-3">
-                                <div style={{ minHeight: '220px', width: '100%', maxWidth: '240px' }} className="d-flex justify-content-center align-items-center">
-                                    <ReactApexChart
-                                        key={hasChartData ? 'chart-has-data' : 'chart-no-data'}
-                                        options={chartOptions}
-                                        series={chartSeries}
-                                        type="donut"
-                                        width="100%"
-                                        height={220}
-                                    />
-                                </div>
-                            </Col>
-                            <Col xs={12} className="d-flex flex-column justify-content-center">
-                                <div className="d-flex flex-column gap-2 py-1">
-                                    {/* Gross Pay */}
-                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item gross">
-                                        <div className="d-flex align-items-center">
-                                            <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                <IconifyIcon icon="solar:banknote-broken" className="fs-16" />
-                                            </div>
-                                            <span className="text-muted fs-13">Total Gross Pay</span>
-                                        </div>
-                                        <span className="fw-bold font-monospace text-body fs-14">
-                                            {formatCurrency(details?.total_gross_pay)}
-                                        </span>
+                    {details?.can_view_payroll_records && (
+                        <Col lg={4} md={12} className="d-flex flex-column gap-3">
+                            <DetailsCard title="Financial Summary" className="financial-summary-card">
+                                <Col xs={12} className="d-flex justify-content-center align-items-center mb-3">
+                                    <div style={{ minHeight: '220px', width: '100%', maxWidth: '240px' }} className="d-flex justify-content-center align-items-center">
+                                        <ReactApexChart
+                                            key={hasChartData ? 'chart-has-data' : 'chart-no-data'}
+                                            options={chartOptions}
+                                            series={chartSeries}
+                                            type="donut"
+                                            width="100%"
+                                            height={220}
+                                        />
                                     </div>
+                                </Col>
+                                <Col xs={12} className="d-flex flex-column justify-content-center">
+                                    <div className="d-flex flex-column gap-2 py-1">
+                                        {/* Gross Pay */}
+                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item gross">
+                                            <div className="d-flex align-items-center">
+                                                <div className="bg-success-subtle text-success rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                    <IconifyIcon icon="solar:banknote-broken" className="fs-16" />
+                                                </div>
+                                                <span className="text-muted fs-13">Total Gross Pay</span>
+                                            </div>
+                                            <span className="fw-bold font-monospace text-body fs-14">
+                                                {formatCurrency(details?.total_gross_pay)}
+                                            </span>
+                                        </div>
 
-                                    {/* Net Pay */}
-                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item net">
-                                        <div className="d-flex align-items-center">
-                                            <div className="bg-primary-subtle text-primary rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
+                                        {/* Net Pay */}
+                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item net">
+                                            <div className="d-flex align-items-center">
+                                                <div className="bg-primary-subtle text-primary rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                    <IconifyIcon icon="solar:wallet-money-broken" className="fs-16" />
+                                                </div>
+                                                <span className="text-muted fs-13">Total Net Pay</span>
                                             </div>
-                                            <span className="text-muted fs-13">Total Net Pay</span>
+                                            <span className="fw-bold font-monospace text-primary fs-14">
+                                                {formatCurrency(details?.total_net_pay)}
+                                            </span>
                                         </div>
-                                        <span className="fw-bold font-monospace text-primary fs-14">
-                                            {formatCurrency(details?.total_net_pay)}
-                                        </span>
-                                    </div>
 
-                                    {/* Deductions */}
-                                    <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item deductions">
-                                        <div className="d-flex align-items-center">
-                                            <div className="bg-danger-subtle text-danger rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
-                                                <IconifyIcon icon="solar:minus-circle-broken" className="fs-16" />
+                                        {/* Deductions */}
+                                        <div className="d-flex align-items-center justify-content-between p-2 rounded-2 financial-item deductions">
+                                            <div className="d-flex align-items-center">
+                                                <div className="bg-danger-subtle text-danger rounded-circle p-1 me-2 d-flex align-items-center justify-content-center" style={{ width: '28px', height: '28px' }}>
+                                                    <IconifyIcon icon="solar:minus-circle-broken" className="fs-16" />
+                                                </div>
+                                                <span className="text-muted fs-13">Total Deductions</span>
                                             </div>
-                                            <span className="text-muted fs-13">Total Deductions</span>
+                                            <span className="fw-bold font-monospace text-danger fs-14">
+                                                {formatCurrency(details?.total_deductions)}
+                                            </span>
                                         </div>
-                                        <span className="fw-bold font-monospace text-danger fs-14">
-                                            {formatCurrency(details?.total_deductions)}
-                                        </span>
                                     </div>
-                                </div>
-                            </Col>
-                        </DetailsCard>
-                    </Col>
+                                </Col>
+                            </DetailsCard>
+                        </Col>
+                    )}
                 </Row>
 
                 <Row className="g-3 mt-1">
