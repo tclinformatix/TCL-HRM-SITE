@@ -82,7 +82,7 @@ export const EditPayrollRunModal = ({
                         <Form.Label className="fw-semibold mb-1">Locations</Form.Label>
                         <Form.Control
                             type="text"
-                            value={initialData?.location_names || ''}
+                            value={initialData?.location_names || initialData?.locations?.map(l => l.name || l.location_name).filter(Boolean).join(', ') || ''}
                             disabled
                         />
                     </Form.Group>
