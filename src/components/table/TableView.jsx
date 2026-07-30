@@ -149,18 +149,24 @@ const ActionButton = memo(({ action, record, can }) => {
     ? action.title(record)
     : (action.title || standard.title || label)
 
-  const isView = action.key === 'view' || action.key === 'budgeting' || label?.toLowerCase() === 'view'
-
-  const handleClick = () => {
+  const handleClick = async () => {
     if (isDisabled) return
-    if (isView && action.loading === undefined) {
-      setClickedLoading(true)
-      // Automatically reset loading after 3 seconds in case navigation is cancelled or doesn't happen
-      setTimeout(() => {
-        setClickedLoading(false)
-      }, 1000)
+    setClickedLoading(true)
+    const timeoutId = setTimeout(() => {
+      setClickedLoading(false)
+    }, 4000)
+
+    try {
+      const result = onClick?.(record)
+      if (result instanceof Promise) {
+        await result
+      }
+    } catch (err) {
+      console.error('Action onClick error:', err)
+    } finally {
+      clearTimeout(timeoutId)
+      setClickedLoading(false)
     }
-    onClick?.(record)
   }
 
   const commonProps = {
