@@ -659,7 +659,7 @@ export const usePayrollSpreadsheetConfig = (dynamicKeys, { isApproved, formatOve
                 rowSpan: 2,
                 renderCell: (r) => {
                     const empId = r.employee_id_display || r.employee;
-                    const isPaid = employeeDisbursementStatus?.[empId] === true;
+                    const isPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
 
                     if (isPaid) {
                         return (

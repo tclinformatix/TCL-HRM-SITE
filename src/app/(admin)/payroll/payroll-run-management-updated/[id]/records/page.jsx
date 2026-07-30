@@ -160,7 +160,8 @@ const PayrollRunRecordsPage = () => {
     };
 
     const handleDisbursementCheckbox = (employeeId) => {
-        if (employeeDisbursementStatus[employeeId] === true) {
+        const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+        if (record?.is_paid === true || employeeDisbursementStatus[employeeId] === true) {
             return;
         }
         setSelectedEmployeesForDisbursement(prev => {
@@ -175,8 +176,11 @@ const PayrollRunRecordsPage = () => {
 
     const handleSelectAllUnpaidForDisbursement = () => {
         const unpaidEmployees = excelData
-            .map(r => r.employee_id_display || r.employee)
-            .filter(empId => empId && employeeDisbursementStatus[empId] !== true);
+            .filter(r => {
+                const empId = r.employee_id_display || r.employee;
+                return empId && r.is_paid !== true && employeeDisbursementStatus[empId] !== true;
+            })
+            .map(r => r.employee_id_display || r.employee);
         setSelectedEmployeesForDisbursement(unpaidEmployees);
         showToast(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
     };
@@ -191,7 +195,10 @@ const PayrollRunRecordsPage = () => {
             return;
         }
         const eligibleEmployees = selectedEmployeesForDisbursement.filter(
-            employeeId => employeeDisbursementStatus[employeeId] !== true
+            employeeId => {
+                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+            }
         );
         if (eligibleEmployees.length === 0) {
             showToast('All selected employees are already paid', 'warning');
@@ -202,7 +209,10 @@ const PayrollRunRecordsPage = () => {
 
     const confirmDisbursement = async () => {
         const eligibleEmployees = selectedEmployeesForDisbursement.filter(
-            employeeId => employeeDisbursementStatus[employeeId] !== true
+            employeeId => {
+                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+            }
         );
         if (eligibleEmployees.length === 0) return;
         setShowDisbursementModal(false);
@@ -778,6 +788,14 @@ const PayrollRunRecordsPage = () => {
     const handleCellChange = (recordId, field, value, subkey = null) => {
         if (isReadOnly) return;
 
+        const record = excelData.find(r => r.id === recordId);
+        if (record) {
+            const empId = record.employee_id_display || record.employee;
+            if (record.is_paid === true || employeeDisbursementStatus?.[empId] === true) {
+                return;
+            }
+        }
+
         const dayFields = ['days_present', 'days_absent', 'days_late', 'days_half_day', 'days_on_leave', 'weekly_holidays', 'special_holidays'];
         if (dayFields.includes(field)) {
             const parsedValue = value === '' ? 0 : parseFloat(value);
@@ -1115,6 +1133,11 @@ const PayrollRunRecordsPage = () => {
         const updatedData = currentExcelData.map((r) => {
             if (!targetIds.has(String(r.id))) return r;
 
+            const empId = r.employee_id_display || r.employee;
+            if (r.is_paid === true || employeeDisbursementStatus?.[empId] === true) {
+                return r;
+            }
+
             nextEdited.add(r.id);
 
             const updated = { ...r };
@@ -1170,9 +1193,22 @@ const PayrollRunRecordsPage = () => {
             const { recordId, field, subkey } = selectedCell;
             const currentFiltered = filteredRecordsRef.current;
             const currentRecordIndex = currentFiltered.findIndex(r => r.id === recordId);
+            if (currentRecordIndex === -1) return;
+
+            const record = currentFiltered[currentRecordIndex];
+            const empId = record?.employee_id_display || record?.employee;
+            const isRowPaid = record?.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+
+            if (isRowPaid) {
+                if (e.key === 'Enter' || e.key === 'F2' || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
             const currentColIndex = columns.findIndex(c => c.field === field && c.subkey === subkey);
 
-            if (currentRecordIndex === -1 || currentColIndex === -1) return;
+            if (currentColIndex === -1) return;
 
             if (e.key === 'ArrowDown') {
                 e.preventDefault();
@@ -1210,7 +1246,7 @@ const PayrollRunRecordsPage = () => {
 
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, [selectedCell, editingCell, columns]);
+    }, [selectedCell, editingCell, columns, employeeDisbursementStatus]);
 
 
 
@@ -1396,6 +1432,13 @@ const PayrollRunRecordsPage = () => {
                     }
                     .row-flash-highlight td {
                         animation: rowFlash 1.5s ease-in-out;
+                    }
+                    .paid-row-disabled td {
+                        background-color: #f8fafc !important;
+                        opacity: 0.9;
+                    }
+                    .paid-row-disabled td.static-cell {
+                        background-color: #f1f5f9 !important;
                     }
                     .excel-container {
                         overflow: auto;
@@ -2031,9 +2074,12 @@ const PayrollRunRecordsPage = () => {
                                         filteredRecords.map((r, index) => {
                                             const rowError = getRowValidationError(r);
                                             const hasRowWarning = rowError !== null;
+                                            const empId = r.employee_id_display || r.employee;
+                                            const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+                                            const isRowReadOnly = isReadOnly || isRowPaid;
 
                                             return (
-                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''}>
+                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
                                                     {columns.map((col, colIdx) => {
                                                         const stickyTdClass = colIdx === 0 
                                                             ? 'sticky-td-1' 
@@ -2131,7 +2177,7 @@ const PayrollRunRecordsPage = () => {
                                                                         type={col.inputType}
                                                                         className={inputClass}
                                                                         value={value === undefined || value === null || value === '' ? '' : value}
-                                                                        disabled={isReadOnly}
+                                                                        disabled={isRowReadOnly}
                                                                         autoFocus
                                                                         onBlur={() => {
                                                                             setEditingCell(null);
@@ -2154,17 +2200,17 @@ const PayrollRunRecordsPage = () => {
                                                                         className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
                                                                         style={{ 
                                                                             minHeight: '32px',
-                                                                            cursor: isReadOnly ? 'default' : 'cell',
+                                                                            cursor: isRowReadOnly ? 'default' : 'cell',
                                                                             userSelect: 'none',
                                                                             justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
                                                                         }}
-                                                                        onClick={() => !isReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
-                                                                        onDoubleClick={() => !isReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
                                                                     >
                                                                         {formattedVal}
                                                                     </div>
                                                                 )}
-                                                                {!isReadOnly && isSelected && (
+                                                                {!isRowReadOnly && isSelected && (
                                                                     <div 
                                                                         className="fill-handle" 
                                                                         onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
