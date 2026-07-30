@@ -9,6 +9,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import useTabState from '@/hooks/useTabState'
 import useOpt from '@/hooks/useOpt'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import ManualReconcileSection from './ManualReconcileSection'
 import StatementTableSection from './StatementTableSection'
 import ReconciliationTableSection from './ReconciliationTableSection'
@@ -113,15 +114,15 @@ const ReconciliationManagement = ({ uiPermissions }) => {
     <div>
       <div className="p-3 border-bottom bg-light-subtle">
         <Row className="g-2 align-items-end">
-          <Col md={4}>
+          <Col md={4} className="d-flex flex-column">
             <Form.Label className="small text-muted mb-1">Company</Form.Label>
-            <UniversalSearchableDropdown
+            <CompanyFilter
               options={companyOptions}
               value={companyId}
               onChange={(e) => onCompany(e.target.value)}
               placeholder="Select Company"
-              showIcon={false}
               compact
+              label={null}
             />
           </Col>
           <Col md={4}>

@@ -5,6 +5,7 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { PAYMENT_STATUSES, PAYMENT_TYPES } from '../utils/helper'
 
 /**
@@ -33,16 +34,12 @@ const PaymentFilters = ({
       onRemoveFilter={(key) => onFilterChange(key, '')}
     >
       <Row className="g-2 align-items-end">
-        <Col md={3}>
-          <UniversalSearchableDropdown
-            label="Company"
-            required
-            name="company"
-            value={company || ''}
+        <Col md={3} className="d-flex">
+          <CompanyFilter
             options={companyOptions}
+            value={company || ''}
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company"
-            showIcon={false}
           />
         </Col>
         <Col md={3}>

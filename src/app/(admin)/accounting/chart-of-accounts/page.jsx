@@ -8,6 +8,7 @@ import {
 import Button from '@/components/ui/AppButton';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import useOpt from '@/hooks/useOpt';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import useUrlFilter from '@/hooks/useUrlFilter';
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -488,15 +489,11 @@ const ChartOfAccountsPage = () => {
                     <CardBody className="py-3">
                         <Row className="g-3 align-items-end">
                             {/* Company Selection */}
-                            <Col xs={12} md={4}>
-                                <UniversalSearchableDropdown
+                            <Col xs={12} md={4} className="d-flex">
+                                <CompanyFilter
                                     options={companyOptions}
                                     value={selectedCompany}
-                                    label="Company"
                                     onChange={(e) => handleCompanyChange(e.target.value)}
-                                    placeholder="Select Company"
-                                    showIcon={false}
-                                    required
                                 />
                             </Col>
 

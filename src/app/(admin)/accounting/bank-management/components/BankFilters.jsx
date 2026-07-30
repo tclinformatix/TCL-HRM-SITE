@@ -3,6 +3,7 @@ import { Col, Row } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import AppButton from '@/components/ui/AppButton'
 
@@ -54,15 +55,11 @@ const BankFilters = ({
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
       <Row className="g-2 align-items-stretch">
         <Col xs={12} sm={bankOptions ? 4 : 6} md={bankOptions ? 4 : 4} lg={3} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 w-100 d-flex flex-column"
+          <CompanyFilter
             options={companyOptions}
             value={company}
-            label="Company"
-            required
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company…"
-            showIcon={false}
           />
         </Col>
 

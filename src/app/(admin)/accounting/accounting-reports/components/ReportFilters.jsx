@@ -4,6 +4,7 @@ import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
  * Filter card for the GL / Financial Reporting screen.
@@ -45,15 +46,11 @@ const ReportFilters = ({
       <Row className="g-2 align-items-stretch">
         {/* Company */}
         <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-          <UniversalSearchableDropdown
-            className="h-100 d-flex flex-column"
+          <CompanyFilter
             options={companyOptions}
             value={company}
-            label="Company"
-            required
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company…"
-            showIcon={false}
           />
         </Col>
 

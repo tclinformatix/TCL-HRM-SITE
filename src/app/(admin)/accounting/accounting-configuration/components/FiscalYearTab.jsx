@@ -6,6 +6,7 @@ import Button from '@/components/ui/AppButton';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
 import TableView from '@/components/table/TableView';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
+import CompanyFilter from '@/components/ui/CompanyFilter';
 import formatDate from '@/utils/formatDate';
 import { fiscalYearApi } from '../utils/accountingConfigApi';
 import FiscalYearModal from '../modals/FiscalYearModal';
@@ -259,15 +260,10 @@ const FiscalYearTab = ({ uiPermissions, showAlert, companyId, companyOptions = [
                     <Row className="g-2 align-items-stretch">
                         {/* Company */}
                         <Col xs={12} sm={6} md={4} className="d-flex">
-                            <UniversalSearchableDropdown
-                                className="h-100 w-100 d-flex flex-column"
+                            <CompanyFilter
                                 options={companyOptions}
                                 value={companyId}
-                                label="Company"
                                 onChange={(e) => onCompanyChange(e.target.value)}
-                                placeholder="Select Company"
-                                showIcon={false}
-                                required
                             />
                         </Col>
                         {/* Status */}
