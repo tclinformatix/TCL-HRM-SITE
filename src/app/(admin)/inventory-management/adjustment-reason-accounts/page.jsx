@@ -11,6 +11,7 @@ import DeleteConfirmModal from '@/components/modals/DeleteConfirmModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { useModal } from '@/hooks/useModalView'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
@@ -136,16 +137,10 @@ const AdjustmentReasonAccountsPage = () => {
         <FilterContainer activeFilterCount={0}>
           <Row className="g-2 align-items-stretch">
             <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
-              <UniversalSearchableDropdown
-                className="h-100 w-100 d-flex flex-column"
+              <CompanyFilter
                 options={companyOptions}
                 value={company}
-                label="Company"
                 onChange={(e) => handleCompanyChange(e.target.value)}
-                placeholder="Select Company"
-                showIcon={false}
-                required
-                truncateLength={30}
               />
             </Col>
           </Row>

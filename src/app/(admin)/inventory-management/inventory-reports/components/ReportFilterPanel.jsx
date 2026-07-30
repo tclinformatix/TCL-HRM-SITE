@@ -3,6 +3,7 @@
 import { Col, Form, Row } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 
 /**
  * ReportFilterPanel — renders whatever filters the backend registry declares for
@@ -103,16 +104,13 @@ const ReportFilterPanel = ({
       appliedFilters={applied}
       onRemoveFilter={clearFilter}>
       <Row className="g-2 align-items-end">
-        <Col xs={12} sm={6} md={4} lg={3}>
-          <UniversalSearchableDropdown
+        <Col xs={12} sm={6} md={4} lg={3} className="d-flex">
+          <CompanyFilter
             className="w-100"
             options={companyOptions}
             value={companyId}
-            label="Company"
-            required
             onChange={(e) => onCompanyChange(e.target.value)}
             placeholder="Select company…"
-            showIcon={false}
           />
         </Col>
         {filters.map((filter) => (

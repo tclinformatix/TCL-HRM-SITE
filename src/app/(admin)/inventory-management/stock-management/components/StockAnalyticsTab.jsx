@@ -11,6 +11,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer'
 import useOpt from '@/hooks/useOpt'
 import SmartTableSection from '@/components/table/SmartTableSection'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { useStockAnalyticsTableConfig } from '../hooks/useStockAnalyticsTableConfig'
 
 const ReactApexChart = dynamic(() => import('react-apexcharts'), { ssr: false })
@@ -815,17 +816,11 @@ const StockAnalyticsTab = ({ companyId, companyOptions = [], onCompanyChange, sh
       {/* Filters */}
       <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
         <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={3}>
-            <UniversalSearchableDropdown
-              className="w-100"
+          <Col xs={12} sm={6} md={3} className="d-flex">
+            <CompanyFilter
               options={companyOptions}
               value={company}
-              label="Company"
               onChange={(e) => onCompanyChange(e.target.value)}
-              placeholder="Select Company"
-              showIcon={false}
-              required
-              truncateLength={30}
             />
           </Col>
 

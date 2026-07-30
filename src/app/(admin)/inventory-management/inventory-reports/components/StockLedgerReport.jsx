@@ -9,6 +9,7 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import { formatNumber } from '@/utils/numberFormatter'
 import { inventoryReportApi } from '../utils/inventoryReportApi'
@@ -215,8 +216,8 @@ const StockLedgerReport = ({ companyId, companyOptions, onCompanyChange }) => {
       {/* Filters */}
       <FilterContainer activeFilterCount={(dateFrom ? 1 : 0) + (dateTo ? 1 : 0)} appliedFilters={[]} onRemoveFilter={() => {}}>
         <Row className="g-2 align-items-end">
-          <Col xs={12} sm={6} md={4}>
-            <UniversalSearchableDropdown className="w-100" options={companyOptions} value={companyId} label="Company" required onChange={(e) => onCompanyChange(e.target.value)} placeholder="Select company…" showIcon={false} />
+          <Col xs={12} sm={6} md={4} className="d-flex">
+            <CompanyFilter className="w-100" options={companyOptions} value={companyId} onChange={(e) => onCompanyChange(e.target.value)} placeholder="Select company…" />
           </Col>
           <Col xs={12} sm={6} md={4}>
             <UniversalSearchableDropdown className="w-100" options={warehouseOptions} value={wh?.id || ''} label="Warehouse" onChange={(e) => {
