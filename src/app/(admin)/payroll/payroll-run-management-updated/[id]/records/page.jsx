@@ -320,9 +320,9 @@ const PayrollRunRecordsPage = () => {
         const actualOutDeductions = Object.values(updated.outstanding_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
 
         const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + actualOutDeductions;
-        updated.total_deductions = totalDeductions.toFixed(2);
-        updated.net_salary = (gross - totalDeductions).toFixed(2);
-        updated.total_income = gross - attDeductions;
+        updated.total_deductions = Math.max(0, totalDeductions).toFixed(2);
+        updated.net_salary = Math.max(0, gross - totalDeductions).toFixed(2);
+        updated.total_income = Math.max(0, gross - attDeductions);
 
         return updated;
     };
@@ -346,7 +346,7 @@ const PayrollRunRecordsPage = () => {
                 setCompanySettings(settingsData);
             }
 
-            const copiedData = JSON.parse(JSON.stringify(recordsData || [])).map(r => recalculateRecord(r, settingsData));
+            const copiedData = JSON.parse(JSON.stringify(recordsData || []));
             setExcelData(copiedData);
             setHistory([{ data: copiedData, edited: new Set() }]);
             setHistoryIndex(0);
@@ -775,11 +775,11 @@ const PayrollRunRecordsPage = () => {
 
         if (!isCalculating) {
             filteredRecords.forEach((r) => {
-                totalBaseSalary += parseFloat(r.base_salary) || 0;
-                totalGrossPay += parseFloat(r.gross_salary) || 0;
-                totalIncome += parseFloat(r.total_income) || 0;
-                totalDeductions += parseFloat(r.total_deductions) || 0;
-                totalNetWages += parseFloat(r.net_salary) || 0;
+                totalBaseSalary += Math.max(0, parseFloat(r.base_salary) || 0);
+                totalGrossPay += Math.max(0, parseFloat(r.gross_salary) || 0);
+                totalIncome += Math.max(0, parseFloat(r.total_income) || 0);
+                totalDeductions += Math.max(0, parseFloat(r.total_deductions) || 0);
+                totalNetWages += Math.max(0, parseFloat(r.net_salary) || 0);
             });
         }
 

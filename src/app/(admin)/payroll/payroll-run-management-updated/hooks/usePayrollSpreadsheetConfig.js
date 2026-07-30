@@ -6,7 +6,8 @@ import { Form } from 'react-bootstrap';
 const formatCellNumber = (amount) => {
     if (amount === undefined || amount === null || amount === '') return '0.00';
     const num = parseFloat(amount);
-    return isNaN(num) ? '0.00' : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const cappedNum = isNaN(num) ? 0 : Math.max(0, num);
+    return cappedNum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 /**

@@ -64,7 +64,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
         addCategory('Loan Deduction', dynamicKeys.loanDeductions, 'loan_deductions');
         addCategory('Advance Deduction', dynamicKeys.advanceDeductions, 'advance_deductions');
         addCategory('Tax Deduction', dynamicKeys.taxDeductions, 'tax_deductions');
-        addCategory('Outstanding Deduction', dynamicKeys.outstandingDeductions, 'outstanding_deductions_for_current_month');
+        addCategory('Outstanding Deduction', dynamicKeys.outstandingDeductions, 'outstanding_deductions');
 
         return data;
     }, [records, dynamicKeys]);
