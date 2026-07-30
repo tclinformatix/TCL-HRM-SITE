@@ -159,6 +159,12 @@ html[data-bs-theme='dark'] {
     color: var(--bs-body-color) !important;
   }
 
+  // Override hardcoded text-body utility class to use legible body color in dark mode
+  .text-body {
+    color: var(--bs-body-color) !important;
+  }
+
+
   // Map light border utility class to dark border theme variable
   .border-light {
     border-color: var(--bs-border-color) !important;

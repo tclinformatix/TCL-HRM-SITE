@@ -126,12 +126,11 @@ const HistoryRecordCard = ({ record, isExpanded, onToggle, fallbackIp }) => {
               className="text-muted fs-14 me-1"
             />
           )}
-          <Badge
-            bg={config.variant}
-            className="d-inline-flex align-items-center gap-1 px-2.5 py-1 fs-12 fw-bold text-uppercase rounded-2">
+          <span
+            className={`badge ${config.subtleBg} ${config.textColor} border ${config.borderColor} d-inline-flex align-items-center gap-1 px-2.5 py-1 fs-12 fw-bold text-uppercase rounded-2`}>
             <IconifyIcon icon={config.icon} className="fs-13" />
             {actionLabel}
-          </Badge>
+          </span>
           <span className="text-body fs-14 me-auto line-clamp-1">
             {summaryText}
           </span>
