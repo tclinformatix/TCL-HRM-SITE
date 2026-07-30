@@ -5,6 +5,7 @@ import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
 
 const CreatePayPeriodModal = ({
   show,
@@ -46,7 +47,7 @@ const CreatePayPeriodModal = ({
     
     // Simple dates check: start_date <= end_date
     if (formData.start_date && formData.end_date && formData.start_date > formData.end_date) {
-      alert('Start date must be on or before the end date.')
+      showToast('Start date must be on or before the end date.', 'danger')
       return
     }
 
@@ -86,6 +87,8 @@ const CreatePayPeriodModal = ({
               value={formData.company}
               onChange={() => {}} // Disabled
               disabled
+              valueKey="id"
+              labelKey={(c) => c.name || c.company_name}
             />
           </Col>
         )}

@@ -17,6 +17,7 @@ const PayPeriodFilters = ({
   status = '',
   onStatusChange = () => {},
   onResetFilters = () => {},
+  isResetDisabled = false,
   canCreate = false,
   onCreateClick = () => {},
   onGenerateClick = () => {},
@@ -105,6 +106,7 @@ const PayPeriodFilters = ({
             createLabel="Create Pay Period"
             showReset={!!company}
             onReset={onResetFilters}
+            resetDisabled={isResetDisabled}
             showHistory={canAuditViewModel && !!company}
             onHistory={onOpenHistory}
             className="d-flex gap-2"

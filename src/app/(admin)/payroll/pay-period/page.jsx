@@ -72,6 +72,7 @@ const PayPeriodPage = () => {
     searchText,
     setSearchText,
     activeFilters,
+    activeFilterCount,
     handleFilterChange,
     handleClearFilters,
     handleCompanyChange: handleCompanyFilterChange,
@@ -285,6 +286,7 @@ const PayPeriodPage = () => {
               status={activeFilters.status || ''}
               onStatusChange={(value) => handleFilterChange('status', value)}
               onResetFilters={handleClearFilters}
+              isResetDisabled={!searchText && activeFilterCount === 0}
               canCreate={can.create}
               onCreateClick={createModal.show}
               onGenerateClick={generateModal.show}
