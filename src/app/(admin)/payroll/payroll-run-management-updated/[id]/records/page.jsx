@@ -2282,7 +2282,7 @@ const PayrollRunRecordsPage = () => {
                                 Bulk Upload
                             </AppButton>
                         ) : (
-                            can.export !== false && (
+                            can.export !== false && can.bulkUpload && (
                                 <AppButton
                                     variant="success"
                                     size="sm"
