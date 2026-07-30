@@ -76,35 +76,6 @@ const PayrollRunRecordsPage = () => {
     const [editingCell, setEditingCell] = useState(null);
     const [dragStartCell, setDragStartCell] = useState(null);
     const [dragHoveredCell, setDragHoveredCell] = useState(null);
-    const [containerHeight, setContainerHeight] = useState(500);
-
-    const startResize = useCallback((e) => {
-        e.preventDefault();
-        
-        const startY = e.clientY;
-        const startHeight = containerHeight;
-        
-        const doDrag = (moveEvent) => {
-            const deltaY = moveEvent.clientY - startY;
-            const maxSafeHeight = Math.max(300, window.innerHeight - 330);
-            const newHeight = Math.max(300, Math.min(maxSafeHeight, startHeight + deltaY));
-            setContainerHeight(newHeight);
-        };
-        
-        const stopDrag = () => {
-            window.removeEventListener('pointermove', doDrag);
-            window.removeEventListener('pointerup', stopDrag);
-        };
-        
-        window.addEventListener('pointermove', doDrag);
-        window.addEventListener('pointerup', stopDrag);
-    }, [containerHeight]);
-
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            setContainerHeight(Math.max(300, window.innerHeight - 330));
-        }
-    }, []);
 
     const excelDataRef = useRef(excelData);
     const editedRecordsRef = useRef(editedRecords);
@@ -1444,7 +1415,7 @@ const PayrollRunRecordsPage = () => {
 
     return (
         <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-            <div className="d-flex flex-column" style={{ minHeight: 'calc(100vh - 160px)' }}>
+            <>
                 <PageTitle title="Payroll Spreadsheet View" />
 
                 {isCalculating && (
@@ -1476,34 +1447,10 @@ const PayrollRunRecordsPage = () => {
                     .excel-container {
                         overflow: auto;
                         min-height: 300px;
+                        max-height: 60vh;
                         border: 1px solid #dee2e6;
-                        border-top-left-radius: 6px;
-                        border-top-right-radius: 6px;
+                        border-radius: 6px;
                         background: #fdfdfd;
-                    }
-                    .resize-handle {
-                        height: 9px;
-                        background-color: #f1f5f9;
-                        border: 1px solid #dee2e6;
-                        border-top: none;
-                        border-bottom-left-radius: 6px;
-                        border-bottom-right-radius: 6px;
-                        cursor: ns-resize;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        transition: background-color 0.15s ease;
-                        user-select: none;
-                    }
-                    .resize-handle:hover {
-                        background-color: #e2e8f0;
-                    }
-                    .resize-handle::after {
-                        content: "";
-                        width: 20px;
-                        height: 3px;
-                        border-top: 1px solid #cbd5e1;
-                        border-bottom: 1px solid #cbd5e1;
                     }
                     .excel-table {
                         font-size: 12px;
@@ -2080,7 +2027,7 @@ const PayrollRunRecordsPage = () => {
 
                 <Card className="border shadow-sm animate__animated animate__fadeIn">
                     <CardBody className="p-0">
-                        <div className="excel-container" style={{ height: `${containerHeight}px` }}>
+                        <div className="excel-container">
                             <table className="excel-table table-hover">
                                 <thead>
                                     {/* Row 1: Merged Category Headers */}
@@ -2302,7 +2249,6 @@ const PayrollRunRecordsPage = () => {
                                 </tbody>
                             </table>
                         </div>
-                        <div className="resize-handle" onPointerDown={startResize} title="Drag to adjust height" />
                     </CardBody>
                 </Card>
 
@@ -2386,7 +2332,7 @@ const PayrollRunRecordsPage = () => {
                     onSubmit={confirmDisbursement}
                 />
 
-            </div>
+            </>
         </PageAccessGuard>
     );
 };
