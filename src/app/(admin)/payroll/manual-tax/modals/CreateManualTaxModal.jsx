@@ -1,12 +1,13 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
-import { Row, Col, Form, Spinner } from 'react-bootstrap'
+import React, { useState, useEffect } from 'react'
+import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { showToast } from '@/utils/toast'
 import { manualTaxApi } from '../utils/manualTaxApi'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const CreateManualTaxModal = ({
   show,
@@ -22,72 +23,41 @@ const CreateManualTaxModal = ({
     amount: '',
   })
 
-  const [employees, setEmployees] = useState([])
-  const [loadingEmployees, setLoadingEmployees] = useState(false)
+  const {
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+  } = useDependencyDropdowns(
+    manualTaxApi.getUtils,
+    {
+      company: { value: formData.company, queryParamKey: 'company_id' },
+      employee: {
+        dependsOn: 'company',
+        apiKey: 'employee',
+        queryParamKey: 'employee_id',
+        responseKey: 'employees',
+        searchParam: 'employee_search',
+        pageParam: 'employees_page',
+        label: 'Employee',
+        valueKey: 'employee_id',
+        labelKey: (emp) => `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')}`,
+      },
+    },
+    { syncUrl: false }
+  )
+
+  const employeeField = fields.find((f) => f.queryParamKey === 'employee_id')
 
   useEffect(() => {
     if (show) {
+      handleClearFilters()
       setFormData({
         company: companyId || '',
         employee: '',
         amount: '',
       })
-      setEmployees([])
     }
-  }, [show, companyId])
-
-  useEffect(() => {
-    if (!formData.company || !show) {
-      setEmployees([])
-      return
-    }
-
-    let active = true
-    const fetchEmployees = async () => {
-      setLoadingEmployees(true)
-      try {
-        let all = []
-        let page = 1
-        let hasNext = true
-        while (hasNext && active) {
-          const res = await manualTaxApi.getUtils({
-            employee: 'true',
-            company_id: formData.company,
-            employees_page: page,
-          })
-          const employeesData = res?.employees
-          if (employeesData && employeesData.results) {
-            all = [...all, ...employeesData.results]
-            hasNext = !!employeesData.next
-            page++
-          } else {
-            hasNext = false
-          }
-        }
-        if (active) {
-          setEmployees(all)
-        }
-      } catch (err) {
-        console.error('Failed to load employees:', err)
-      } finally {
-        if (active) {
-          setLoadingEmployees(false)
-        }
-      }
-    }
-
-    fetchEmployees()
-    return () => {
-      active = false
-    }
-  }, [formData.company, show])
-
-  const employeeOptions = useMemo(() => {
-    return employees.map((emp) => ({
-      value: emp.employee_id,
-      label: `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')}`,
-    }))
-  }, [employees])
+  }, [show, companyId, handleClearFilters])
 
   const handleChange = (key, value) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
@@ -121,8 +91,7 @@ const CreateManualTaxModal = ({
   const isFormValid =
     formData.company &&
     formData.employee &&
-    formData.amount !== '' &&
-    !loadingEmployees
+    formData.amount !== ''
 
   return (
     <AppModal
@@ -155,19 +124,22 @@ const CreateManualTaxModal = ({
           <Form.Group>
             <Form.Label className="d-flex align-items-center gap-2">
               Employee <span className="text-danger">*</span>
-              {loadingEmployees && (
-                <Spinner animation="border" size="sm" variant="primary" role="status" className="p-0 m-0" />
-              )}
             </Form.Label>
             <UniversalSearchableDropdown
-              options={employeeOptions}
+              options={employeeField?.options || []}
+              fetchOptions={employeeField?.fetchOptions}
               value={formData.employee}
-              onChange={(e) => handleChange('employee', e.target.value)}
-              placeholder={loadingEmployees ? 'Loading employees...' : 'Select Employee'}
+              onChange={(e) => {
+                handleChange('employee', e.target.value)
+                handleFilterChange('employee_id', e.target.value)
+              }}
+              placeholder="Select Employee"
               showIcon={false}
               isClearable={false}
-              disabled={!formData.company || loadingEmployees}
+              disabled={!formData.company}
               name="employee"
+              hasMore={employeeField?.hasMore}
+              nextUrl={employeeField?.nextUrl}
             />
           </Form.Group>
         </Col>

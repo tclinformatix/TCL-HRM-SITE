@@ -6,12 +6,13 @@ import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { manualTaxApi } from '../utils/manualTaxApi'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const ManualTaxFilters = ({
   companies = [],
   company = '',
   onCompanyChange = () => {},
-  employeeOptions = [],
   employee = '',
   onEmployeeChange = () => {},
   onResetFilters = () => {},
@@ -26,6 +27,30 @@ const ManualTaxFilters = ({
     if (employee) count++
     return count
   }, [employee])
+
+  const {
+    fields,
+    handleFilterChange,
+  } = useDependencyDropdowns(
+    manualTaxApi.getUtils,
+    {
+      company: { value: company, queryParamKey: 'company_id' },
+      employee: {
+        dependsOn: 'company',
+        apiKey: 'employee',
+        queryParamKey: 'employee_id',
+        responseKey: 'employees',
+        searchParam: 'employee_search',
+        pageParam: 'employees_page',
+        label: 'Employee',
+        valueKey: 'employee_id',
+        labelKey: (emp) => `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')}`,
+      },
+    },
+    { syncUrl: false }
+  )
+
+  const employeeField = fields.find((f) => f.queryParamKey === 'employee_id')
 
   return (
     <FilterContainer activeFilterCount={activeFilterCount} onClearFilters={onResetFilters}>
@@ -45,13 +70,19 @@ const ManualTaxFilters = ({
             <Form.Group>
               <Form.Label className="fs-12 text-muted fw-semibold">Employee</Form.Label>
               <UniversalSearchableDropdown
-                options={employeeOptions}
+                options={employeeField?.options || []}
+                fetchOptions={employeeField?.fetchOptions}
                 value={employee}
-                onChange={(e) => onEmployeeChange(e.target.value)}
+                onChange={(e) => {
+                  onEmployeeChange(e.target.value)
+                  handleFilterChange('employee_id', e.target.value)
+                }}
                 placeholder="All Employees"
                 showIcon={false}
                 isClearable={true}
                 name="employee"
+                hasMore={employeeField?.hasMore}
+                nextUrl={employeeField?.nextUrl}
               />
             </Form.Group>
           </Col>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
@@ -101,62 +101,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
     }
   }, [company, pageNo, pageSize, activeFilters, searchText, fetchManualTaxes, initLoading])
 
-  // Load filter employees recursively when company selection changes
-  const [filterEmployees, setFilterEmployees] = useState([])
-  const [loadingFilterEmployees, setLoadingFilterEmployees] = useState(false)
-
-  useEffect(() => {
-    if (!company || initLoading) {
-      setFilterEmployees([])
-      return
-    }
-
-    let active = true
-    const fetchFilterEmployees = async () => {
-      setLoadingFilterEmployees(true)
-      try {
-        let all = []
-        let page = 1
-        let hasNext = true
-        while (hasNext && active) {
-          const res = await manualTaxApi.getUtils({
-            employee: 'true',
-            company_id: company,
-            employees_page: page,
-          })
-          const employeesData = res?.employees
-          if (employeesData && employeesData.results) {
-            all = [...all, ...employeesData.results]
-            hasNext = !!employeesData.next
-            page++
-          } else {
-            hasNext = false
-          }
-        }
-        if (active) {
-          setFilterEmployees(all)
-        }
-      } catch (err) {
-        console.error('Failed to load filter employees:', err)
-      } finally {
-        if (active) {
-          setLoadingFilterEmployees(false)
-        }
-      }
-    }
-
-    fetchFilterEmployees()
-    return () => {
-      active = false
-    }
-  }, [company, initLoading])
-
-  const employeeOptions = useMemo(() => {
-    return filterEmployees.map((emp) => ({
-      value: emp.employee_id,
-      label: `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')}`,
-    }))
-  }, [filterEmployees])
+  // Employee options are loaded dynamically by UniversalSearchableDropdown via fetchOptions
 
   // Modals state
   const createModal = useModal()
@@ -252,7 +197,6 @@ export const ManualTaxTab = ({ isTab = false }) => {
               companies={companies}
               company={company}
               onCompanyChange={handleCompanyFilterChange}
-              employeeOptions={employeeOptions}
               employee={activeFilters.employee_id || ''}
               onEmployeeChange={(value) => handleFilterChange('employee_id', value)}
               onResetFilters={handleClearFilters}
@@ -269,6 +213,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
               data={manualTaxes}
               actions={actions}
               can={can}
+              company={company}
               loading={tableLoading}
               pagination={pagination}
               onPageChange={handlePageChange}

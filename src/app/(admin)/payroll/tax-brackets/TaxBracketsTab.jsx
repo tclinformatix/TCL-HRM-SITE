@@ -212,6 +212,7 @@ export const TaxBracketsTab = ({ isTab = false }) => {
                             data={taxBrackets}
                             actions={actions}
                             can={can}
+                            company={company}
                             loading={tableLoading}
                             pagination={pagination}
                             onPageChange={handlePageChange}
