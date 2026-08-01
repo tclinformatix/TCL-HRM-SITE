@@ -27,7 +27,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('tax-manual', [
+  const { loading: permissionsLoading, can } = useModulePermissions('tax-brackets', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
