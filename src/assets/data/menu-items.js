@@ -443,6 +443,13 @@ export const MENU_ITEMS = [
         parentKey: 'payroll',
         hideInMenu: true,
       },
+      {
+        key: 'tax-manual',
+        label: 'Manual Tax',
+        url: '/payroll/tax-manual',
+        parentKey: 'payroll',
+        hideInMenu: true,
+      },
     ],
   },
 

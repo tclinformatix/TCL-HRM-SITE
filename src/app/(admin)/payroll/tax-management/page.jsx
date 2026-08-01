@@ -12,6 +12,7 @@ import { secureTokenManager } from '@/utils/secureTokenManager';
 import useTabState from '@/hooks/useTabState';
 import CardTabs from '@/components/ui/CardTabs';
 import { TaxBracketsTab } from '../tax-brackets/TaxBracketsTab';
+import { ManualTaxTab } from '../manual-tax/ManualTaxTab';
 import useModulePermissions from '@/hooks/useModulePermissions';
 
 const TaxManagementPage = () => {
@@ -77,6 +78,8 @@ const TaxManagementPage = () => {
 
     // Tax Brackets tab permissions
     const { can: canBrackets } = useModulePermissions('tax-brackets', ['view']);
+    // Manual Tax tab permissions
+    const { can: canManualTax } = useModulePermissions('tax-brackets', ['view']);
 
     const SUB_TABS = useMemo(() => [
         {
@@ -90,7 +93,13 @@ const TaxManagementPage = () => {
             icon: 'solar:list-broken',
             visible: canBrackets.view,
         },
-    ], [canBrackets.view]);
+        {
+            eventKey: 'tax-manual',
+            label: 'Manual Tax',
+            icon: 'solar:banknote-broken',
+            visible: canManualTax.view,
+        },
+    ], [canBrackets.view, canManualTax.view]);
 
     const [activeTab, setActiveTab] = useTabState('tab', 'tax-summary');
 
@@ -1214,6 +1223,12 @@ const TaxManagementPage = () => {
                 {activeTab === 'tax-brackets' && (
                     <div className="mt-3">
                         <TaxBracketsTab isTab={true} />
+                    </div>
+                )}
+
+                {activeTab === 'tax-manual' && (
+                    <div className="mt-3">
+                        <ManualTaxTab isTab={true} />
                     </div>
                 )}
 

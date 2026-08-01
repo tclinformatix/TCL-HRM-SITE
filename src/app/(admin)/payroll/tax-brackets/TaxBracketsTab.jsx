@@ -198,8 +198,12 @@ export const TaxBracketsTab = ({ isTab = false }) => {
                             genderOptions={genderOptions}
                             gender={activeFilters.gender || ''}
                             onGenderChange={(value) => handleFilterChange('gender', value)}
-                            onClearFilters={handleClearFilters}
+                            onResetFilters={handleClearFilters}
                             activeFilterCount={activeFilterCount}
+                            canCreate={can.create}
+                            onCreateClick={createModal.show}
+                            canAuditViewModel={can.auditViewModel}
+                            onOpenHistory={recordActions.modelHistoryModal.show}
                         />
 
                         <SmartTableSection
