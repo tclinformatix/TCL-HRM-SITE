@@ -286,7 +286,7 @@ const EditPayrollSettingsModal = ({
                                         id="edit-auto-tax"
                                         label="Auto Calculate Tax"
                                         checked={formData.auto_calculate_tax}
-                                        onChange={(e) => handleInputChange('edit-auto-tax', e.target.checked)}
+                                        onChange={(e) => handleInputChange('auto_calculate_tax', e.target.checked)}
                                     />
                                 </Col>
                                 <Col md={4}>
