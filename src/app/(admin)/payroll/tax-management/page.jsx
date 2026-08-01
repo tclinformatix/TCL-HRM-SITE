@@ -9,6 +9,10 @@ import BaseURL from '@/components/utils/BaseURL';
 import { usePagePermissions } from '@/hooks/usePermissions';
 import PageAccessGuard from '@/components/guards/PageAccessGuard';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import useTabState from '@/hooks/useTabState';
+import CardTabs from '@/components/ui/CardTabs';
+import { TaxBracketsTab } from '../tax-brackets/TaxBracketsTab';
+import useModulePermissions from '@/hooks/useModulePermissions';
 
 const TaxManagementPage = () => {
     const API_BASE_URL = BaseURL;
@@ -70,6 +74,25 @@ const TaxManagementPage = () => {
         isReadOnly: hasPermission('view') && !hasAnyPermission(['excel_export']),
         isSuperUser: isSuperUser
     }), [hasPermission, hasAnyPermission, isSuperUser]);
+
+    // Tax Brackets tab permissions
+    const { can: canBrackets } = useModulePermissions('tax-brackets', ['view']);
+
+    const SUB_TABS = useMemo(() => [
+        {
+            eventKey: 'tax-summary',
+            label: 'Tax Summary',
+            icon: 'solar:pie-chart-broken',
+        },
+        {
+            eventKey: 'tax-brackets',
+            label: 'Tax Brackets',
+            icon: 'solar:list-broken',
+            visible: canBrackets.view,
+        },
+    ], [canBrackets.view]);
+
+    const [activeTab, setActiveTab] = useTabState('tab', 'tax-summary');
 
     // Helper functions
     const showAlert = useCallback((message, type) => {
@@ -756,7 +779,13 @@ const TaxManagementPage = () => {
                     </Row>
                 )}
 
-                {showFiscalSelection ? (
+                <div className="mb-3">
+                    <CardTabs tabs={SUB_TABS} activeKey={activeTab} onSelect={setActiveTab} />
+                </div>
+
+                {activeTab === 'tax-summary' && (
+                    <div className="mt-3">
+                        {showFiscalSelection ? (
                     <Row>
                         <Col xl={12}>
                             <Card>
@@ -1178,6 +1207,14 @@ const TaxManagementPage = () => {
 
                     </>
 
+                )}
+                    </div>
+                )}
+
+                {activeTab === 'tax-brackets' && (
+                    <div className="mt-3">
+                        <TaxBracketsTab isTab={true} />
+                    </div>
                 )}
 
 

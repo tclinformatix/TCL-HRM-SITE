@@ -441,6 +441,7 @@ export const MENU_ITEMS = [
         label: 'Tax Brackets',
         url: '/payroll/tax-brackets',
         parentKey: 'payroll',
+        hideInMenu: true,
       },
     ],
   },
