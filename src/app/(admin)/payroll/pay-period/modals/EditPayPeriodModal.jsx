@@ -49,6 +49,7 @@ const EditPayPeriodModal = ({
     }
 
     onSubmit(record.id, {
+      company: record.company ? Number(record.company) : undefined,
       period_name: formData.period_name.trim(),
       start_date: formData.start_date,
       end_date: formData.end_date,
