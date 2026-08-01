@@ -79,7 +79,7 @@ const TaxManagementPage = () => {
     // Tax Brackets tab permissions
     const { can: canBrackets } = useModulePermissions('tax-brackets', ['view']);
     // Manual Tax tab permissions
-    const { can: canManualTax } = useModulePermissions('tax-brackets', ['view']);
+    const { can: canManualTax } = useModulePermissions('manual-tax', ['view']);
 
     const SUB_TABS = useMemo(() => [
         {
@@ -94,7 +94,7 @@ const TaxManagementPage = () => {
             visible: canBrackets.view,
         },
         {
-            eventKey: 'tax-manual',
+            eventKey: 'manual-tax',
             label: 'Manual Tax',
             icon: 'solar:banknote-broken',
             visible: canManualTax.view,
@@ -795,178 +795,178 @@ const TaxManagementPage = () => {
                 {activeTab === 'tax-summary' && (
                     <div className="mt-3">
                         {showFiscalSelection ? (
-                    <Row>
-                        <Col xl={12}>
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle as={'h4'}>Select Company & Fiscal Year Period</CardTitle>
-                                </CardHeader>
-                                <CardBody>
-                                    <div className="text-center mb-4">
-                                        <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-primary mb-3" />
-                                        <h5>Select Company & Fiscal Year Range</h5>
-                                        <p className="text-muted">First select a company to auto-populate fiscal year dates from payroll settings</p>
-                                    </div>
+                            <Row>
+                                <Col xl={12}>
+                                    <Card>
+                                        <CardHeader>
+                                            <CardTitle as={'h4'}>Select Company & Fiscal Year Period</CardTitle>
+                                        </CardHeader>
+                                        <CardBody>
+                                            <div className="text-center mb-4">
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="fs-48 text-primary mb-3" />
+                                                <h5>Select Company & Fiscal Year Range</h5>
+                                                <p className="text-muted">First select a company to auto-populate fiscal year dates from payroll settings</p>
+                                            </div>
 
-                                    <Row className="justify-content-center">
-                                        {/* Company Selection */}
-                                        <Col md={8} className="mb-4">
-                                            <Form.Group className="mb-3">
-                                                <Form.Label className="fw-medium">
-                                                    Select Company <span className="text-danger">*</span>
-                                                </Form.Label>
-                                                <Form.Select
-                                                    value={selectedCompanyForFiscal}
-                                                    onChange={(e) => handleCompanySelect(e.target.value)}
-                                                    disabled={fetchingPayrollSettings}
-                                                >
-                                                    <option value="">Choose Company...</option>
-                                                    {companies.map(company => (
-                                                        <option key={company.id} value={company.id}>
-                                                            {company.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                                {fetchingPayrollSettings && (
-                                                    <small className="text-info mt-1 d-block">
-                                                        <Spinner animation="border" size="sm" className="me-2" />
-                                                        Fetching payroll settings...
-                                                    </small>
-                                                )}
-                                            </Form.Group>
-                                        </Col>
-                                    </Row>
+                                            <Row className="justify-content-center">
+                                                {/* Company Selection */}
+                                                <Col md={8} className="mb-4">
+                                                    <Form.Group className="mb-3">
+                                                        <Form.Label className="fw-medium">
+                                                            Select Company <span className="text-danger">*</span>
+                                                        </Form.Label>
+                                                        <Form.Select
+                                                            value={selectedCompanyForFiscal}
+                                                            onChange={(e) => handleCompanySelect(e.target.value)}
+                                                            disabled={fetchingPayrollSettings}
+                                                        >
+                                                            <option value="">Choose Company...</option>
+                                                            {companies.map(company => (
+                                                                <option key={company.id} value={company.id}>
+                                                                    {company.name}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                        {fetchingPayrollSettings && (
+                                                            <small className="text-info mt-1 d-block">
+                                                                <Spinner animation="border" size="sm" className="me-2" />
+                                                                Fetching payroll settings...
+                                                            </small>
+                                                        )}
+                                                    </Form.Group>
+                                                </Col>
+                                            </Row>
 
-                                    {/* Fiscal Year Date Selection - Only show if company is selected */}
-                                    {selectedCompanyForFiscal && (
-                                        <Row className="justify-content-center">
-                                            <Col md={4}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label className="fw-medium">Fiscal Year Start Date</Form.Label>
-                                                    <Form.Control
-                                                        type="date"
-                                                        value={fiscalYearStart}
-                                                        onChange={(e) => setFiscalYearStart(e.target.value)}
-                                                    />
-                                                    <Form.Text className="text-muted">
-                                                        Auto-populated from payroll settings. You can modify if needed.
-                                                    </Form.Text>
-                                                </Form.Group>
-                                            </Col>
-                                            <Col md={4}>
-                                                <Form.Group className="mb-3">
-                                                    <Form.Label className="fw-medium">Fiscal Year End Date</Form.Label>
-                                                    <Form.Control
-                                                        type="date"
-                                                        value={fiscalYearEnd}
-                                                        onChange={(e) => setFiscalYearEnd(e.target.value)}
-                                                    />
-                                                    <Form.Text className="text-muted">
-                                                        Auto-populated from payroll settings. You can modify if needed.
-                                                    </Form.Text>
-                                                </Form.Group>
-                                            </Col>
-                                        </Row>
-                                    )}
+                                            {/* Fiscal Year Date Selection - Only show if company is selected */}
+                                            {selectedCompanyForFiscal && (
+                                                <Row className="justify-content-center">
+                                                    <Col md={4}>
+                                                        <Form.Group className="mb-3">
+                                                            <Form.Label className="fw-medium">Fiscal Year Start Date</Form.Label>
+                                                            <Form.Control
+                                                                type="date"
+                                                                value={fiscalYearStart}
+                                                                onChange={(e) => setFiscalYearStart(e.target.value)}
+                                                            />
+                                                            <Form.Text className="text-muted">
+                                                                Auto-populated from payroll settings. You can modify if needed.
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </Col>
+                                                    <Col md={4}>
+                                                        <Form.Group className="mb-3">
+                                                            <Form.Label className="fw-medium">Fiscal Year End Date</Form.Label>
+                                                            <Form.Control
+                                                                type="date"
+                                                                value={fiscalYearEnd}
+                                                                onChange={(e) => setFiscalYearEnd(e.target.value)}
+                                                            />
+                                                            <Form.Text className="text-muted">
+                                                                Auto-populated from payroll settings. You can modify if needed.
+                                                            </Form.Text>
+                                                        </Form.Group>
+                                                    </Col>
+                                                </Row>
+                                            )}
 
-                                    <div className="text-center">
-                                        <AppButton
-                                            variant="primary"
-                                            onClick={handleFiscalPeriodSubmit}
-                                            disabled={!selectedCompanyForFiscal || !fiscalYearStart || !fiscalYearEnd || fetchingPayrollSettings}
-                                        >
-                                            <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
-                                            Submit & View Tax Data
-                                        </AppButton>
-                                    </div>
-                                </CardBody>
-                            </Card>
-                        </Col>
-                    </Row>
-                ) : (
-                    <>
-                        {/* Selected Fiscal Period Info */}
-                        <Row className="mb-3">
-                            <Col xl={12}>
-                                <Alert variant="info" className="d-flex justify-content-between align-items-center">
-                                    <span>
-                                        <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
-                                        Company: <strong>{companies.find(c => c.id.toString() === selectedCompanyForFiscal)?.name}</strong>
-                                        <span className="mx-2">|</span>
-                                        <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                                        Fiscal Period: <strong>{selectedFiscalPeriod.start}</strong> to <strong>{selectedFiscalPeriod.end}</strong>
-                                    </span>
-                                    <AppButton
-                                        variant="outline-primary"
-                                        size="sm"
-                                        onClick={handleReselectFiscalPeriod}
-                                    >
-                                        <IconifyIcon icon="solar:calendar-broken" className="me-1" />
-                                        Reselect Company & Period
-                                    </AppButton>
-                                </Alert>
-                            </Col>
-                        </Row>
-
-                        {/* Stats Cards */}
-                        <Row className="mb-4">
-                            <Col md={3}>
-                                <Card className="border-0 bg-primary bg-opacity-10">
-                                    <CardBody className="text-center">
-                                        <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-24 mb-2" />
-                                        <h4 className="mb-1 text-primary">{stats.totalRuns}</h4>
-                                        <p className="text-muted mb-0 fs-12">Total Payroll Runs</p>
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                            <Col md={3}>
-                                <Card className="border-0 bg-success bg-opacity-10">
-                                    <CardBody className="text-center">
-                                        <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-success fs-24 mb-2" />
-                                        <h4 className="mb-1 text-success">{stats.totalEmployees}</h4>
-                                        <p className="text-muted mb-0 fs-12">Total Employees</p>
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                            <Col md={3}>
-                                <Card className="border-0 bg-warning bg-opacity-10">
-                                    <CardBody className="text-center">
-                                        <IconifyIcon icon="solar:wallet-money-broken" className="text-warning fs-24 mb-2" />
-                                        <h4 className="mb-1 text-warning">৳{formatCurrency(stats.totalNetPay)}</h4>
-                                        <p className="text-muted mb-0 fs-12">Total Net Pay</p>
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                            <Col md={3}>
-                                <Card className="border-0 bg-info bg-opacity-10">
-                                    <CardBody className="text-center">
-                                        <IconifyIcon icon="solar:chart-square-broken" className="text-info fs-24 mb-2" />
-                                        <h4 className="mb-1 text-info">৳{formatCurrency(stats.avgNetPay)}</h4>
-                                        <p className="text-muted mb-0 fs-12">Avg Net Pay</p>
-                                    </CardBody>
-                                </Card>
-                            </Col>
-                        </Row>
-
-                        <Row>
-                            <Col xl={12}>
-                                <Card>
-                                    <CardHeader className="border-bottom">
-                                        <div className="d-flex justify-content-between align-items-center mb-3">
-                                            <CardTitle as={'h4'} className="mb-0">
-                                                Tax Management
-                                            </CardTitle>
-                                            <div className="d-flex gap-2">
+                                            <div className="text-center">
                                                 <AppButton
-                                                    variant="outline-info"
-                                                    size="sm"
-                                                    onClick={fetchFiscalYearSummary}
-                                                    disabled={submitLoading || !fiscalYearStart || !fiscalYearEnd}
+                                                    variant="primary"
+                                                    onClick={handleFiscalPeriodSubmit}
+                                                    disabled={!selectedCompanyForFiscal || !fiscalYearStart || !fiscalYearEnd || fetchingPayrollSettings}
                                                 >
-                                                    <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
-                                                    Fiscal Summary
+                                                    <IconifyIcon icon="solar:check-circle-broken" className="me-1" />
+                                                    Submit & View Tax Data
                                                 </AppButton>
-                                                {/* <AppButton
+                                            </div>
+                                        </CardBody>
+                                    </Card>
+                                </Col>
+                            </Row>
+                        ) : (
+                            <>
+                                {/* Selected Fiscal Period Info */}
+                                <Row className="mb-3">
+                                    <Col xl={12}>
+                                        <Alert variant="info" className="d-flex justify-content-between align-items-center">
+                                            <span>
+                                                <IconifyIcon icon="solar:buildings-2-broken" className="me-2" />
+                                                Company: <strong>{companies.find(c => c.id.toString() === selectedCompanyForFiscal)?.name}</strong>
+                                                <span className="mx-2">|</span>
+                                                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
+                                                Fiscal Period: <strong>{selectedFiscalPeriod.start}</strong> to <strong>{selectedFiscalPeriod.end}</strong>
+                                            </span>
+                                            <AppButton
+                                                variant="outline-primary"
+                                                size="sm"
+                                                onClick={handleReselectFiscalPeriod}
+                                            >
+                                                <IconifyIcon icon="solar:calendar-broken" className="me-1" />
+                                                Reselect Company & Period
+                                            </AppButton>
+                                        </Alert>
+                                    </Col>
+                                </Row>
+
+                                {/* Stats Cards */}
+                                <Row className="mb-4">
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-primary bg-opacity-10">
+                                            <CardBody className="text-center">
+                                                <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-24 mb-2" />
+                                                <h4 className="mb-1 text-primary">{stats.totalRuns}</h4>
+                                                <p className="text-muted mb-0 fs-12">Total Payroll Runs</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-success bg-opacity-10">
+                                            <CardBody className="text-center">
+                                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-success fs-24 mb-2" />
+                                                <h4 className="mb-1 text-success">{stats.totalEmployees}</h4>
+                                                <p className="text-muted mb-0 fs-12">Total Employees</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-warning bg-opacity-10">
+                                            <CardBody className="text-center">
+                                                <IconifyIcon icon="solar:wallet-money-broken" className="text-warning fs-24 mb-2" />
+                                                <h4 className="mb-1 text-warning">৳{formatCurrency(stats.totalNetPay)}</h4>
+                                                <p className="text-muted mb-0 fs-12">Total Net Pay</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                    <Col md={3}>
+                                        <Card className="border-0 bg-info bg-opacity-10">
+                                            <CardBody className="text-center">
+                                                <IconifyIcon icon="solar:chart-square-broken" className="text-info fs-24 mb-2" />
+                                                <h4 className="mb-1 text-info">৳{formatCurrency(stats.avgNetPay)}</h4>
+                                                <p className="text-muted mb-0 fs-12">Avg Net Pay</p>
+                                            </CardBody>
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                                <Row>
+                                    <Col xl={12}>
+                                        <Card>
+                                            <CardHeader className="border-bottom">
+                                                <div className="d-flex justify-content-between align-items-center mb-3">
+                                                    <CardTitle as={'h4'} className="mb-0">
+                                                        Tax Management
+                                                    </CardTitle>
+                                                    <div className="d-flex gap-2">
+                                                        <AppButton
+                                                            variant="outline-info"
+                                                            size="sm"
+                                                            onClick={fetchFiscalYearSummary}
+                                                            disabled={submitLoading || !fiscalYearStart || !fiscalYearEnd}
+                                                        >
+                                                            <IconifyIcon icon="solar:chart-square-broken" className="me-1" />
+                                                            Fiscal Summary
+                                                        </AppButton>
+                                                        {/* <AppButton
                                                     variant="primary"
                                                     size="sm"
                                                     onClick={() => setShowExportModal(true)}
@@ -974,249 +974,249 @@ const TaxManagementPage = () => {
                                                     <IconifyIcon icon="solar:download-broken" className="me-1" />
                                                     Export Report
                                                 </AppButton> */}
-                                            </div>
-                                        </div>
-
-                                        {/* Search and Filters */}
-                                        <Row className="g-3">
-                                            <Col md={6}>
-                                                <InputGroup>
-                                                    <InputGroup.Text>
-                                                        <IconifyIcon icon="solar:magnifer-broken" />
-                                                    </InputGroup.Text>
-                                                    <Form.Control
-                                                        type="text"
-                                                        placeholder="Search..."
-                                                        value={searchTerm}
-                                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                                    />
-                                                </InputGroup>
-                                            </Col>
-                                            <Col md={4}>
-                                                <Form.Select
-                                                    value={companyFilter}
-                                                    onChange={(e) => setCompanyFilter(e.target.value)}
-                                                >
-                                                    <option value="">All Companies</option>
-                                                    {companies.map(company => (
-                                                        <option key={company.id} value={company.id}>
-                                                            {company.name}
-                                                        </option>
-                                                    ))}
-                                                </Form.Select>
-                                            </Col>
-                                            <Col md={2}>
-                                                <AppButton
-                                                    variant="outline-secondary"
-                                                    className="w-100"
-                                                    onClick={clearFilters}
-                                                    disabled={!searchTerm && !companyFilter && !fiscalYearStart && !fiscalYearEnd && !selectedPayrollRun}
-                                                >
-                                                    <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                    Clear
-                                                </AppButton>
-                                            </Col>
-                                        </Row>
-
-                                        {/* Filter Summary */}
-                                        {(searchTerm || companyFilter || fiscalYearStart || fiscalYearEnd || selectedPayrollRun) && (
-                                            <div className="mt-3">
-                                                <small className="text-muted">
-                                                    Showing {filteredPayrollRuns.length} of {payrollRuns.length} payroll runs
-                                                    {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
-                                                    {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
-                                                    {fiscalYearStart && <span className="ms-1">• Fiscal Start: {fiscalYearStart}</span>}
-                                                    {fiscalYearEnd && <span className="ms-1">• Fiscal End: {fiscalYearEnd}</span>}
-                                                </small>
-                                            </div>
-                                        )}
-                                    </CardHeader>
-
-                                    <CardBody className="p-0">
-                                        {currentPayrollRuns.length === 0 ? (
-                                            <div className="text-center py-5">
-                                                <IconifyIcon icon="solar:calculator-broken" className="fs-48 text-muted mb-3" />
-                                                <h5 className="text-muted">No Payroll Runs Found</h5>
-                                                <p className="text-muted mb-3">
-                                                    {filteredPayrollRuns.length === 0 && payrollRuns.length > 0
-                                                        ? "Try adjusting your search or filter criteria"
-                                                        : "No payroll runs available for tax management"
-                                                    }
-                                                </p>
-                                                {filteredPayrollRuns.length === 0 && payrollRuns.length > 0 && (
-                                                    <AppButton variant="outline-primary" onClick={clearFilters}>
-                                                        <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                                                        Clear Filters
-                                                    </AppButton>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <div className="table-responsive">
-                                                <table className="table align-middle text-nowrap table-hover table-centered mb-0">
-                                                    <thead className="bg-light-subtle">
-                                                        <tr>
-                                                            <th style={{ width: '50px' }}>#</th>
-                                                            <th>Payroll Run</th>
-                                                            <th>Company</th>
-                                                            <th>Pay Period</th>
-                                                            <th>Fiscal Year</th>
-                                                            <th>Employees</th>
-                                                            <th>Total Net Pay</th>
-                                                            <th>Status</th>
-                                                            <th style={{ width: '250px' }}>Actions</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        {currentPayrollRuns.map((run, idx) => (
-                                                            <tr key={run.id}>
-                                                                <td>{startIndex + idx + 1}</td>
-                                                                <td>
-                                                                    <div className="d-flex align-items-center gap-2">
-                                                                        <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
-                                                                            <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
-                                                                        </div>
-                                                                        <div>
-                                                                            <span className="text-dark fw-medium fs-15">
-                                                                                {run.run_name}
-                                                                            </span>
-                                                                        </div>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <span className="fw-medium text-dark">
-                                                                        {run.company_name || 'N/A'}
-                                                                    </span>
-                                                                </td>
-                                                                <td>
-                                                                    <span className="text-muted">
-                                                                        {run.pay_period_name || 'N/A'}
-                                                                    </span>
-                                                                </td>
-                                                                <td>
-                                                                    <div>
-                                                                        <small className="text-muted">
-                                                                            {run.fiscal_start_year && run.fiscal_end_year
-                                                                                ? `${run.fiscal_start_year} to ${run.fiscal_end_year}`
-                                                                                : 'N/A'
-                                                                            }
-                                                                        </small>
-                                                                    </div>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge bg="info" className="fs-12">
-                                                                        {run.total_employees || 0}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>
-                                                                    <span className="fw-medium text-dark">
-                                                                        ৳{formatCurrency(run.total_net_pay || 0)}
-                                                                    </span>
-                                                                </td>
-                                                                <td>
-                                                                    <Badge
-                                                                        bg={run.status === 'PAID' ? 'success' : run.status === 'APPROVED' ? 'info' : 'warning'}
-                                                                        className="fs-12"
-                                                                    >
-                                                                        {run.status || 'Unknown'}
-                                                                    </Badge>
-                                                                </td>
-                                                                <td>
-                                                                    <div className="d-flex gap-1 flex-wrap align-items-center">
-                                                                        <AppButton
-                                                                            variant="soft-info"
-                                                                            onClick={() => fetchPayrollRunSummary(run.id)}
-                                                                            className="d-flex align-items-center"
-                                                                            title="View tax summary"
-                                                                            disabled={submitLoading}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:chart-square-broken" />
-                                                                        </AppButton>
-                                                                        <AppButton
-                                                                            variant="soft-primary"
-                                                                            onClick={() => fetchEmployeesWithTax(run.id)}
-                                                                            className="d-flex align-items-center"
-                                                                            title="View employees with tax"
-                                                                            disabled={submitLoading}
-                                                                        >
-                                                                            <IconifyIcon icon="solar:users-group-two-rounded-broken" />
-                                                                        </AppButton>
-                                                                    </div>
-                                                                </td>
-                                                            </tr>
-                                                        ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        )}
-                                    </CardBody>
-
-                                    {/* Pagination */}
-                                    {totalPages > 1 && (
-                                        <CardFooter>
-                                            <div className="d-flex justify-content-between align-items-center">
-                                                <div className="text-muted">
-                                                    Showing {startIndex + 1} to {Math.min(endIndex, filteredPayrollRuns.length)} of {filteredPayrollRuns.length} payroll runs
+                                                    </div>
                                                 </div>
-                                                <nav aria-label="Page navigation">
-                                                    <ul className="pagination justify-content-end mb-0">
-                                                        <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                                                            <AppButton
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(currentPage - 1)}
-                                                                disabled={currentPage === 1}
-                                                            >
-                                                                Previous
-                                                            </AppButton>
-                                                        </li>
 
-                                                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                                                            let pageNum;
-                                                            if (totalPages <= 5) {
-                                                                pageNum = i + 1;
-                                                            } else if (currentPage <= 3) {
-                                                                pageNum = i + 1;
-                                                            } else if (currentPage >= totalPages - 2) {
-                                                                pageNum = totalPages - 4 + i;
-                                                            } else {
-                                                                pageNum = currentPage - 2 + i;
+                                                {/* Search and Filters */}
+                                                <Row className="g-3">
+                                                    <Col md={6}>
+                                                        <InputGroup>
+                                                            <InputGroup.Text>
+                                                                <IconifyIcon icon="solar:magnifer-broken" />
+                                                            </InputGroup.Text>
+                                                            <Form.Control
+                                                                type="text"
+                                                                placeholder="Search..."
+                                                                value={searchTerm}
+                                                                onChange={(e) => setSearchTerm(e.target.value)}
+                                                            />
+                                                        </InputGroup>
+                                                    </Col>
+                                                    <Col md={4}>
+                                                        <Form.Select
+                                                            value={companyFilter}
+                                                            onChange={(e) => setCompanyFilter(e.target.value)}
+                                                        >
+                                                            <option value="">All Companies</option>
+                                                            {companies.map(company => (
+                                                                <option key={company.id} value={company.id}>
+                                                                    {company.name}
+                                                                </option>
+                                                            ))}
+                                                        </Form.Select>
+                                                    </Col>
+                                                    <Col md={2}>
+                                                        <AppButton
+                                                            variant="outline-secondary"
+                                                            className="w-100"
+                                                            onClick={clearFilters}
+                                                            disabled={!searchTerm && !companyFilter && !fiscalYearStart && !fiscalYearEnd && !selectedPayrollRun}
+                                                        >
+                                                            <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                            Clear
+                                                        </AppButton>
+                                                    </Col>
+                                                </Row>
+
+                                                {/* Filter Summary */}
+                                                {(searchTerm || companyFilter || fiscalYearStart || fiscalYearEnd || selectedPayrollRun) && (
+                                                    <div className="mt-3">
+                                                        <small className="text-muted">
+                                                            Showing {filteredPayrollRuns.length} of {payrollRuns.length} payroll runs
+                                                            {searchTerm && <span className="ms-1">• Search: &quot;{searchTerm}&quot;</span>}
+                                                            {companyFilter && <span className="ms-1">• Company: {companies.find(c => c.id.toString() === companyFilter)?.name}</span>}
+                                                            {fiscalYearStart && <span className="ms-1">• Fiscal Start: {fiscalYearStart}</span>}
+                                                            {fiscalYearEnd && <span className="ms-1">• Fiscal End: {fiscalYearEnd}</span>}
+                                                        </small>
+                                                    </div>
+                                                )}
+                                            </CardHeader>
+
+                                            <CardBody className="p-0">
+                                                {currentPayrollRuns.length === 0 ? (
+                                                    <div className="text-center py-5">
+                                                        <IconifyIcon icon="solar:calculator-broken" className="fs-48 text-muted mb-3" />
+                                                        <h5 className="text-muted">No Payroll Runs Found</h5>
+                                                        <p className="text-muted mb-3">
+                                                            {filteredPayrollRuns.length === 0 && payrollRuns.length > 0
+                                                                ? "Try adjusting your search or filter criteria"
+                                                                : "No payroll runs available for tax management"
                                                             }
+                                                        </p>
+                                                        {filteredPayrollRuns.length === 0 && payrollRuns.length > 0 && (
+                                                            <AppButton variant="outline-primary" onClick={clearFilters}>
+                                                                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+                                                                Clear Filters
+                                                            </AppButton>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <div className="table-responsive">
+                                                        <table className="table align-middle text-nowrap table-hover table-centered mb-0">
+                                                            <thead className="bg-light-subtle">
+                                                                <tr>
+                                                                    <th style={{ width: '50px' }}>#</th>
+                                                                    <th>Payroll Run</th>
+                                                                    <th>Company</th>
+                                                                    <th>Pay Period</th>
+                                                                    <th>Fiscal Year</th>
+                                                                    <th>Employees</th>
+                                                                    <th>Total Net Pay</th>
+                                                                    <th>Status</th>
+                                                                    <th style={{ width: '250px' }}>Actions</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {currentPayrollRuns.map((run, idx) => (
+                                                                    <tr key={run.id}>
+                                                                        <td>{startIndex + idx + 1}</td>
+                                                                        <td>
+                                                                            <div className="d-flex align-items-center gap-2">
+                                                                                <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center">
+                                                                                    <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-18" />
+                                                                                </div>
+                                                                                <div>
+                                                                                    <span className="text-dark fw-medium fs-15">
+                                                                                        {run.run_name}
+                                                                                    </span>
+                                                                                </div>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <span className="fw-medium text-dark">
+                                                                                {run.company_name || 'N/A'}
+                                                                            </span>
+                                                                        </td>
+                                                                        <td>
+                                                                            <span className="text-muted">
+                                                                                {run.pay_period_name || 'N/A'}
+                                                                            </span>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div>
+                                                                                <small className="text-muted">
+                                                                                    {run.fiscal_start_year && run.fiscal_end_year
+                                                                                        ? `${run.fiscal_start_year} to ${run.fiscal_end_year}`
+                                                                                        : 'N/A'
+                                                                                    }
+                                                                                </small>
+                                                                            </div>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge bg="info" className="fs-12">
+                                                                                {run.total_employees || 0}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <span className="fw-medium text-dark">
+                                                                                ৳{formatCurrency(run.total_net_pay || 0)}
+                                                                            </span>
+                                                                        </td>
+                                                                        <td>
+                                                                            <Badge
+                                                                                bg={run.status === 'PAID' ? 'success' : run.status === 'APPROVED' ? 'info' : 'warning'}
+                                                                                className="fs-12"
+                                                                            >
+                                                                                {run.status || 'Unknown'}
+                                                                            </Badge>
+                                                                        </td>
+                                                                        <td>
+                                                                            <div className="d-flex gap-1 flex-wrap align-items-center">
+                                                                                <AppButton
+                                                                                    variant="soft-info"
+                                                                                    onClick={() => fetchPayrollRunSummary(run.id)}
+                                                                                    className="d-flex align-items-center"
+                                                                                    title="View tax summary"
+                                                                                    disabled={submitLoading}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:chart-square-broken" />
+                                                                                </AppButton>
+                                                                                <AppButton
+                                                                                    variant="soft-primary"
+                                                                                    onClick={() => fetchEmployeesWithTax(run.id)}
+                                                                                    className="d-flex align-items-center"
+                                                                                    title="View employees with tax"
+                                                                                    disabled={submitLoading}
+                                                                                >
+                                                                                    <IconifyIcon icon="solar:users-group-two-rounded-broken" />
+                                                                                </AppButton>
+                                                                            </div>
+                                                                        </td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                )}
+                                            </CardBody>
 
-                                                            return (
-                                                                <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                            {/* Pagination */}
+                                            {totalPages > 1 && (
+                                                <CardFooter>
+                                                    <div className="d-flex justify-content-between align-items-center">
+                                                        <div className="text-muted">
+                                                            Showing {startIndex + 1} to {Math.min(endIndex, filteredPayrollRuns.length)} of {filteredPayrollRuns.length} payroll runs
+                                                        </div>
+                                                        <nav aria-label="Page navigation">
+                                                            <ul className="pagination justify-content-end mb-0">
+                                                                <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
                                                                     <AppButton
                                                                         className="page-link"
                                                                         variant="link"
-                                                                        onClick={() => setCurrentPage(pageNum)}
+                                                                        onClick={() => setCurrentPage(currentPage - 1)}
+                                                                        disabled={currentPage === 1}
                                                                     >
-                                                                        {pageNum}
+                                                                        Previous
                                                                     </AppButton>
                                                                 </li>
-                                                            );
-                                                        })}
 
-                                                        <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                                                            <AppButton
-                                                                className="page-link"
-                                                                variant="link"
-                                                                onClick={() => setCurrentPage(currentPage + 1)}
-                                                                disabled={currentPage === totalPages}
-                                                            >
-                                                                Next
-                                                            </AppButton>
-                                                        </li>
-                                                    </ul>
-                                                </nav>
-                                            </div>
-                                        </CardFooter>
-                                    )}
-                                </Card>
-                            </Col>
-                        </Row>
+                                                                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                                                    let pageNum;
+                                                                    if (totalPages <= 5) {
+                                                                        pageNum = i + 1;
+                                                                    } else if (currentPage <= 3) {
+                                                                        pageNum = i + 1;
+                                                                    } else if (currentPage >= totalPages - 2) {
+                                                                        pageNum = totalPages - 4 + i;
+                                                                    } else {
+                                                                        pageNum = currentPage - 2 + i;
+                                                                    }
 
-                    </>
+                                                                    return (
+                                                                        <li key={pageNum} className={`page-item ${currentPage === pageNum ? 'active' : ''}`}>
+                                                                            <AppButton
+                                                                                className="page-link"
+                                                                                variant="link"
+                                                                                onClick={() => setCurrentPage(pageNum)}
+                                                                            >
+                                                                                {pageNum}
+                                                                            </AppButton>
+                                                                        </li>
+                                                                    );
+                                                                })}
 
-                )}
+                                                                <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
+                                                                    <AppButton
+                                                                        className="page-link"
+                                                                        variant="link"
+                                                                        onClick={() => setCurrentPage(currentPage + 1)}
+                                                                        disabled={currentPage === totalPages}
+                                                                    >
+                                                                        Next
+                                                                    </AppButton>
+                                                                </li>
+                                                            </ul>
+                                                        </nav>
+                                                    </div>
+                                                </CardFooter>
+                                            )}
+                                        </Card>
+                                    </Col>
+                                </Row>
+
+                            </>
+
+                        )}
                     </div>
                 )}
 
@@ -1226,7 +1226,7 @@ const TaxManagementPage = () => {
                     </div>
                 )}
 
-                {activeTab === 'tax-manual' && (
+                {activeTab === 'manual-tax' && (
                     <div className="mt-3">
                         <ManualTaxTab isTab={true} />
                     </div>

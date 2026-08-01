@@ -27,7 +27,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
-  const { loading: permissionsLoading, can } = useModulePermissions('tax-brackets', [
+  const { loading: permissionsLoading, can } = useModulePermissions('manual-tax', [
     'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model'
   ])
 
@@ -181,7 +181,7 @@ export const ManualTaxTab = ({ isTab = false }) => {
   }
 
   return (
-    <PageAccessGuard featureName="tax-brackets" requiredAction="view">
+    <PageAccessGuard featureName="manual-tax" requiredAction="view">
       <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}

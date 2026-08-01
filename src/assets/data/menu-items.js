@@ -444,9 +444,9 @@ export const MENU_ITEMS = [
         hideInMenu: true,
       },
       {
-        key: 'tax-manual',
+        key: 'manual-tax',
         label: 'Manual Tax',
-        url: '/payroll/tax-manual',
+        url: '/payroll/manual-tax',
         parentKey: 'payroll',
         hideInMenu: true,
       },
