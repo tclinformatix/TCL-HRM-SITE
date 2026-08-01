@@ -78,23 +78,8 @@ const ViewManualTaxModal = ({ show, onHide, recordId }) => {
             {renderDetailField('Company Name', details.company_name)}
           </Col>
 
-          <Col md={6}>
+          <Col md={12}>
             {renderDetailField('Tax Amount', formatAmount(details.amount), true)}
-          </Col>
-          <Col md={6}>
-            {renderDetailField(
-              'Created At',
-              details.created_at ? new Date(details.created_at).toLocaleString() : '—',
-              true
-            )}
-          </Col>
-
-          <Col md={6}>
-            {renderDetailField(
-              'Last Updated At',
-              details.updated_at ? new Date(details.updated_at).toLocaleString() : '—',
-              true
-            )}
           </Col>
         </Row>
       ) : (
