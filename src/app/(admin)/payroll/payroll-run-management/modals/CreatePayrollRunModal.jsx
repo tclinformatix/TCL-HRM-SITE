@@ -41,10 +41,19 @@ const CreatePayrollRunModal = ({
     const [hasMore, setHasMore] = useState(false);
     const [excludedPage, setExcludedPage] = useState(1);
     const [excludedSearch, setExcludedSearch] = useState('');
-    const [loadMoreLoading, setLoadMoreLoading] = useState(false);
     const [excludedLoading, setExcludedLoading] = useState(false);
+    const [loadMoreLoading, setLoadMoreLoading] = useState(false);
+    const [employeeSearchTerm, setEmployeeSearchTerm] = useState('');
 
-    const { columns: verificationColumns } = useVerificationTableConfig();
+    const handleExcludeEmployee = (employeeId) => {
+        setManuallyIncludedEmployees((prev) =>
+            prev.filter((emp) => String(emp.employee_id) !== String(employeeId))
+        );
+    };
+
+    const { columns: verificationColumns, actions: verificationActions } = useVerificationTableConfig({
+        onExclude: handleExcludeEmployee,
+    });
 
     // 2. Cascading Dropdown States via hook
     const {
@@ -94,6 +103,7 @@ const CreatePayrollRunModal = ({
     const companyOptions = useOpt(companies, 'id', 'name');
 
     // 4. Modal Open Reset Hook
+    // 4. Modal Open Reset Hook
     useEffect(() => {
         if (show) {
             handleClearFilters();
@@ -111,12 +121,14 @@ const CreatePayrollRunModal = ({
             setExcludedEmployees([]);
             setExcludedSearch('');
             setExcludedPage(1);
+            setEmployeeSearchTerm('');
         }
     }, [show]);
 
     // Reset manually included employees when locations or pay period change
     useEffect(() => {
         setManuallyIncludedEmployees([]);
+        setEmployeeSearchTerm('');
     }, [selectedLocations, selectedPayPeriod]);
 
     // Fetch Excluded Employees
@@ -194,8 +206,32 @@ const CreatePayrollRunModal = ({
         const defaultIncluded = verificationResult?.included_employees || [];
         const defaultIds = new Set(defaultIncluded.map(emp => String(emp.employee_id)));
         const filteredManual = manuallyIncludedEmployees.filter(emp => !defaultIds.has(String(emp.employee_id)));
-        return [...defaultIncluded, ...filteredManual];
+
+        const defaultMapped = defaultIncluded.map(emp => ({ ...emp, isManuallyIncluded: false }));
+        const manualMapped = filteredManual.map(emp => ({ ...emp, isManuallyIncluded: true }));
+
+        return [...defaultMapped, ...manualMapped];
     }, [verificationResult?.included_employees, manuallyIncludedEmployees]);
+
+    // Filtered employees for frontend search
+    const filteredIncludedEmployees = useMemo(() => {
+        if (!employeeSearchTerm.trim()) return allIncludedEmployees;
+        const term = employeeSearchTerm.toLowerCase();
+        return allIncludedEmployees.filter(emp => {
+            const name = (emp.employee_full_name || '').toLowerCase();
+            const id = (emp.employee_id || '').toLowerCase();
+            const dept = (emp.department || '').toLowerCase();
+            const desig = (emp.designation || '').toLowerCase();
+            const loc = (emp.working_location || '').toLowerCase();
+            return (
+                name.includes(term) ||
+                id.includes(term) ||
+                dept.includes(term) ||
+                desig.includes(term) ||
+                loc.includes(term)
+            );
+        });
+    }, [allIncludedEmployees, employeeSearchTerm]);
 
     const handleInputChange = (field, value) => {
         setFormData((prev) => ({
@@ -352,20 +388,46 @@ const CreatePayrollRunModal = ({
                 {(verifyLoading || verificationResult) && (
                     <div className="mt-4 border-top pt-3">
                         <div className="d-flex justify-content-between align-items-center mb-3">
-                            <h5 className="fw-bold mb-0 text-dark">Payroll Employees</h5>
-                            <AppButton
-                                variant="outline-primary"
-                                size="sm"
-                                onClick={() => {
-                                    setIsChildModalOpen(true);
-                                    setSelectedExcludedIds(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
-                                    fetchExcludedEmployees('', 1, false);
-                                }}
-                                disabled={!preselectedCompany || selectedLocations.length === 0 || !payPeriodField?.value}
-                                icon="solar:add-circle-broken"
-                            >
-                                Include Employees
-                            </AppButton>
+                            <h5 className="fw-bold mb-0 text-dark">
+                                Payroll Employees {allIncludedEmployees.length > 0 && `(${allIncludedEmployees.length})`}
+                            </h5>
+                            <div className="d-flex align-items-center gap-2">
+                                {allIncludedEmployees.length > 0 && (
+                                    <div className="position-relative" style={{ width: '220px' }}>
+                                        <Form.Control
+                                            type="text"
+                                            placeholder="Search employees..."
+                                            value={employeeSearchTerm}
+                                            onChange={(e) => setEmployeeSearchTerm(e.target.value)}
+                                            size="sm"
+                                            style={{ paddingRight: '28px' }}
+                                        />
+                                        {employeeSearchTerm && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEmployeeSearchTerm('')}
+                                                className="position-absolute end-0 top-50 translate-middle-y border-0 bg-transparent text-muted px-2"
+                                                style={{ zIndex: 5 }}
+                                            >
+                                                <IconifyIcon icon="solar:close-circle-broken" className="fs-14" />
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                                <AppButton
+                                    variant="outline-primary"
+                                    size="sm"
+                                    onClick={() => {
+                                        setIsChildModalOpen(true);
+                                        setSelectedExcludedIds(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
+                                        fetchExcludedEmployees('', 1, false);
+                                    }}
+                                    disabled={!preselectedCompany || selectedLocations.length === 0 || !payPeriodField?.value}
+                                    icon="solar:add-circle-broken"
+                                >
+                                    Include Employees
+                                </AppButton>
+                            </div>
                         </div>
                         
                         {verifyLoading && (
@@ -381,10 +443,7 @@ const CreatePayrollRunModal = ({
                                 <style>{`
                                     .verification-table-container {
                                         overflow-y: auto !important;
-                                        overflow-x: hidden !important;
                                     }
-                                    .verification-table-container .table,
-                                    .verification-table-container th,
                                     .verification-table-container td {
                                         white-space: normal !important;
                                         word-break: break-word !important;
@@ -392,15 +451,18 @@ const CreatePayrollRunModal = ({
                                 `}</style>
 
                                 <div className="border rounded bg-light bg-opacity-25 p-2 verification-table-container" style={{ maxHeight: '300px' }}>
-                                    {allIncludedEmployees.length > 0 ? (
+                                    {filteredIncludedEmployees.length > 0 ? (
                                         <TableView
-                                            data={allIncludedEmployees}
+                                            data={filteredIncludedEmployees}
                                             columns={verificationColumns}
+                                            actions={verificationActions}
                                             showSerial={false}
                                             bordered={false}
                                         />
                                     ) : (
-                                        <div className="text-center py-3 text-muted fs-12">No included employees.</div>
+                                        <div className="text-center py-3 text-muted fs-12">
+                                            {employeeSearchTerm ? 'No matching employees found.' : 'No included employees.'}
+                                        </div>
                                     )}
                                 </div>
                             </div>
