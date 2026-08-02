@@ -37,9 +37,6 @@ const StockStatusDonut = ({ byStatus = [], title = 'Stock Value by Status', heig
           fontFamily: CHART_FONT_FAMILY,
           fontSize: '13px',
           markers: { radius: 12 },
-          // ApexCharts 3.53 treats donut values like named axis series while
-          // highlighting a hovered legend item, causing undefined.toString().
-          onItemHover: { highlightDataSeries: false },
         },
         dataLabels: { enabled: true, formatter: (val) => `${Number(val).toFixed(1)}%`, style: { fontFamily: CHART_FONT_FAMILY, fontWeight: 'bold' }, dropShadow: { enabled: false } },
         tooltip: { y: { formatter: (val) => fmtMoney(val) } },

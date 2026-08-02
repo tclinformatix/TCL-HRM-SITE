@@ -2,6 +2,7 @@ import logoDark from '@/assets/images/logo-dark.png';
 import AppProvidersWrapper from '@/components/wrappers/AppProvidersWrapper';
 import { Figtree } from 'next/font/google';
 import Image from 'next/image';
+import Script from 'next/script';
 import NextTopLoader from 'nextjs-toploader';
 import '@/assets/scss/app.scss';
 import { DEFAULT_PAGE_TITLE } from '@/context/constants';
@@ -63,6 +64,14 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <head>
         <style suppressHydrationWarning>{splashScreenStyles}</style>
+        {/* ApexCharts 3.53 crashes when legend hover tries to highlight a
+            numeric pie/donut series. Its global config is merged into every
+            chart, while local chart options remain free to override it. */}
+        <Script id="apexcharts-global-config" strategy="beforeInteractive">
+          {`window.Apex = window.Apex || {};
+window.Apex.legend = window.Apex.legend || {};
+window.Apex.legend.onItemHover = { highlightDataSeries: false };`}
+        </Script>
       </head>
       <body className={figtree.className}>
         <div id="splash-screen">
