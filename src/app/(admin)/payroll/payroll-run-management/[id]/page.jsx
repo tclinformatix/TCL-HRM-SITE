@@ -539,7 +539,7 @@ const PayrollRunDetailsPage = () => {
                                     ) : (
                                         <>
                                             <span>{locationsList.slice(0, 2).join(', ')}</span>
-                                            <span 
+                                            <span
                                                 className="badge bg-light text-primary border border-primary border-opacity-25 cursor-pointer ms-1 px-2 py-1 align-middle transition-all"
                                                 onClick={locationsModal.show}
                                                 style={{ fontSize: '11px', cursor: 'pointer', transition: 'all 0.2s' }}
@@ -856,17 +856,17 @@ const PayrollRunDetailsPage = () => {
                                 />
                             </div>
                         )}
-                        
-                        <div 
-                            className="overflow-auto pe-1" 
+
+                        <div
+                            className="overflow-auto pe-1"
                             style={{ maxHeight: '350px', display: 'flex', flexDirection: 'column', gap: '8px' }}
                         >
                             {filteredLocationsInModal.length === 0 ? (
                                 <div className="text-center text-muted py-4">No locations match your search.</div>
                             ) : (
                                 filteredLocationsInModal.map((loc, idx) => (
-                                    <div 
-                                        key={idx} 
+                                    <div
+                                        key={idx}
                                         className="d-flex align-items-center gap-2.5 p-2.5 rounded border border-light bg-light bg-opacity-50"
                                         style={{ transition: 'transform 0.2s, background-color 0.2s' }}
                                     >
@@ -881,8 +881,8 @@ const PayrollRunDetailsPage = () => {
                     </div>
                 </AppModal>
 
-                 <ActionConfirmModal 
-                    {...confirmModalProps} 
+                <ActionConfirmModal
+                    {...confirmModalProps}
                     onHide={() => {
                         confirmModalProps.onHide();
                         if (confirmModalProps.actionName === 'Disburse Payroll') {

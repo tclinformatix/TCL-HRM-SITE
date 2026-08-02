@@ -95,7 +95,7 @@ export default function Error({ error, reset }) {
 
       <style jsx global>{`
         .error-page-wrapper {
-          background: radial-gradient(circle at 50% 50%, rgba(220, 53, 69, 0.02) 0%, rgba(248, 249, 250, 1) 100%);
+          background: radial-gradient(circle at 50% 50%, rgba(220, 53, 69, 0.02) 0%, var(--bs-body-bg) 100%);
         }
         
         .error-card {
