@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Badge } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useTaxSummaryTableConfig = ({
   onViewSummary,
@@ -89,12 +90,7 @@ export const useTaxSummaryTableConfig = ({
         label: 'Status',
         width: 120,
         render: (value, row) => (
-          <Badge
-            bg={value === 'PAID' ? 'success' : value === 'APPROVED' ? 'info' : 'warning'}
-            className="fs-12"
-          >
-            {row.status_display || value || 'Unknown'}
-          </Badge>
+          <StatusBadge value={value} status_display={row.status_display} />
         ),
       },
     ],
