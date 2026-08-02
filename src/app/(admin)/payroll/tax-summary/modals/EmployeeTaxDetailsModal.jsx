@@ -74,7 +74,7 @@ const EmployeeTaxDetailsModal = ({
                     {employeeTaxDetails.detailed_tax_information.map((taxInfo, index) => (
                       <tr key={index}>
                         <td>
-                          <Badge bg="info" className="fs-11">{taxInfo.line_item_type}</Badge>
+                          <Badge bg="light" className="text-dark border fs-11 fw-medium">{taxInfo.line_item_type}</Badge>
                         </td>
                         <td style={{ maxWidth: '250px', whiteSpace: 'normal' }}>
                           {taxInfo.line_item_type === 'PROGRESSIVE TAX' ? (

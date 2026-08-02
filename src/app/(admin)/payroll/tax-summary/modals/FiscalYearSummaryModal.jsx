@@ -115,7 +115,7 @@ const FiscalYearSummaryModal = ({
                     <td className="fw-medium text-dark">{run.run_name}</td>
                     <td>{run.pay_period}</td>
                     <td className="text-center">
-                      <Badge bg="info">{run.employees_count}</Badge>
+                      <Badge bg="light" className="text-dark border fs-12 fw-semibold">{run.employees_count}</Badge>
                     </td>
                     <td className="text-end fw-semibold">৳{formatCurrency(run.total_net_salary)}</td>
                     <td className="text-end fw-bold text-warning">৳{formatCurrency(run.total_tax_deducted)}</td>
