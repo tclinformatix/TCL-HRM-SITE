@@ -17,6 +17,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 import { taxSummaryApi } from './utils/taxSummaryApi'
 import TaxSummaryFilters from './components/TaxSummaryFilters'
+import { useTaxSummaryTableConfig } from './hooks/useTaxSummaryTableConfig'
 
 export const TaxSummaryTab = ({ isTab = false }) => {
   const searchParams = useSearchParams()
@@ -382,94 +383,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     }
   }
 
-  // Table Configuration for Payroll Runs List
-  const columns = useMemo(() => [
-    {
-      header: 'Payroll Run',
-      accessorKey: 'run_name',
-      cell: ({ row }) => (
-        <div className="d-flex align-items-center gap-2">
-          <div className="avatar-sm bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-            <IconifyIcon icon="solar:calculator-broken" className="text-primary fs-16" />
-          </div>
-          <span className="text-dark fw-medium fs-14">
-            {row.original.run_name}
-          </span>
-        </div>
-      )
-    },
-    {
-      header: 'Company',
-      accessorKey: 'company_name',
-      cell: ({ value }) => <span className="fw-medium text-dark">{value || 'N/A'}</span>
-    },
-    {
-      header: 'Pay Period',
-      accessorKey: 'pay_period_name',
-      cell: ({ value }) => <span className="text-muted">{value || 'N/A'}</span>
-    },
-    {
-      header: 'Fiscal Year',
-      cell: ({ row }) => {
-        const run = row.original
-        return (
-          <small className="text-muted">
-            {run.fiscal_start_year && run.fiscal_end_year
-              ? `${run.fiscal_start_year} to ${run.fiscal_end_year}`
-              : 'N/A'}
-          </small>
-        )
-      }
-    },
-    {
-      header: 'Employees',
-      accessorKey: 'total_employees',
-      cell: ({ value }) => (
-        <Badge bg="info" className="fs-12">
-          {value || 0}
-        </Badge>
-      )
-    },
-    {
-      header: 'Total Net Pay',
-      accessorKey: 'total_net_pay',
-      cell: ({ value }) => (
-        <span className="fw-medium text-dark">
-          ৳{formatCurrency(value || 0)}
-        </span>
-      )
-    },
-    {
-      header: 'Status',
-      accessorKey: 'status',
-      cell: ({ row }) => {
-        const run = row.original
-        return (
-          <Badge
-            bg={run.status === 'PAID' ? 'success' : run.status === 'APPROVED' ? 'info' : 'warning'}
-            className="fs-12"
-          >
-            {run.status_display || run.status || 'Unknown'}
-          </Badge>
-        )
-      }
-    }
-  ], [])
-
-  const tableActions = useMemo(() => [
-    {
-      label: 'View tax summary',
-      icon: 'solar:chart-square-broken',
-      variant: 'soft-info',
-      onClick: (row) => fetchPayrollRunSummary(row.id),
-    },
-    {
-      label: 'View employees with tax',
-      icon: 'solar:users-group-two-rounded-broken',
-      variant: 'soft-primary',
-      onClick: (row) => fetchEmployeesWithTax(row.id),
-    }
-  ], [])
+  // Table Configuration for Payroll Runs List via separate hook
+  const { columns, actions, searchPlaceholder } = useTaxSummaryTableConfig({
+    onViewSummary: fetchPayrollRunSummary,
+    onViewEmployees: fetchEmployeesWithTax,
+  })
 
   return (
     <PageAccessGuard featureName="tax-summary" requiredAction="view">
@@ -779,14 +697,14 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                   title="Payroll Runs Tax Directory"
                   columns={columns}
                   data={payrollRunsData || []}
-                  actions={tableActions}
+                  actions={actions}
                   can={can}
                   company={company}
                   loading={tableLoading}
                   pagination={pagination}
                   onPageChange={handlePageChange}
                   onPageSizeChange={handlePageSizeChange}
-                  searchPlaceholder="Search payroll runs..."
+                  searchPlaceholder={searchPlaceholder}
                   searchValue={searchText}
                   onSearchChange={setSearchText}
                   showSerial={true}
