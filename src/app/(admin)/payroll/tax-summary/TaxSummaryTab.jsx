@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, useCallback } from 'react'
 import { Col, Row, Card, CardBody, CardHeader, CardTitle, Badge, Dropdown, Spinner } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
@@ -9,7 +10,7 @@ import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import useUrlFilter from '@/hooks/useUrlFilter'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -25,6 +26,8 @@ import EmployeesWithTaxModal from './modals/EmployeesWithTaxModal'
 import EmployeeTaxDetailsModal from './modals/EmployeeTaxDetailsModal'
 
 export const TaxSummaryTab = ({ isTab = false }) => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
@@ -32,79 +35,49 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     'view', 'export', 'excel_export'
   ])
 
-  // 2. Cascading Dropdown Schema config
-  const dropdownFields = useMemo(() => ({
-    location: {
-      dependsOn: 'company',
-      apiKey: 'location',
-      queryParamKey: 'location_id',
-      responseKey: 'locations',
-      label: 'Location',
-    },
-    payrollRun: {
-      dependsOn: 'company',
-      apiKey: 'payroll_run',
-      queryParamKey: 'payroll_run_id',
-      responseKey: 'payroll_runs',
-      label: 'Payroll Run',
-    },
-    employee: {
-      dependsOn: 'company',
-      apiKey: 'employee',
-      queryParamKey: 'employee_id',
-      responseKey: 'employees',
-      searchParam: 'employee_search',
-      pageParam: 'employees_page',
-      label: 'Employee',
-      valueKey: 'employee_id',
-      labelKey: (item) => `${item.employee_first_name || ''} ${item.employee_middle_name || ''} ${item.employee_last_name || ''}`.trim() || item.employee_id,
-    }
-  }), [])
-
-  // 3. Global Company Context via useCompanyFilter hook
-  const {
-    companies,
-    companyId: company,
-    loading: initLoading,
-    handleCompanyChange,
-  } = useCompanyFilter(() => taxSummaryApi.getUtils({ static: 'true' }).then((r) => r.companies || []))
-
-  // Local state for dates
+  // Filters State
+  const [company, setCompany] = useState(() => searchParams.get('company') || '')
+  const [location, setLocation] = useState('')
+  const [payrollRun, setPayrollRun] = useState('')
+  const [employee, setEmployee] = useState('')
   const [fiscalStart, setFiscalStart] = useState('')
   const [fiscalEnd, setFiscalEnd] = useState('')
+  const [searchText, setSearchText] = useState('')
 
-  // 4. Cascading Dropdowns & URL Sync
+  // 2. Global Company Context via useCompanyFilter hook
   const {
-    appliedFilters,
-    fields,
-    handleFilterChange,
-    handleClearFilters,
-    searchText,
-    setSearchText,
-    pageNo,
-    pageSize,
-    activeFilters,
-    activeFilterCount,
-    patchUrl,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useDependencyDropdowns(
-    taxSummaryApi.getUtils,
-    {
-      company: { value: company, queryParamKey: 'company_id' },
-      location: dropdownFields.location,
-      payrollRun: dropdownFields.payrollRun,
-      employee: dropdownFields.employee,
+    companies,
+    loading: initLoading,
+  } = useCompanyFilter(
+    async () => {
+      try {
+        const res = await taxSummaryApi.getUtils({ static: 'true' })
+        if (res) {
+          return res.companies || []
+        }
+      } catch (err) {
+        console.error('Error fetching tax summary utils:', err)
+      }
+      return []
     },
-    { defaultPageSize: 20 }
+    {
+      onCompanySelected: (id) => {
+        setCompany(id)
+      },
+    }
   )
 
-  // 5. Paginated List Fetching via standard useFetchList hook
+  const pageNo = parseInt(searchParams.get('page') || '1', 10)
+  const pageSize = parseInt(searchParams.get('page_size') || '20', 10)
+
+  // 3. Paginated List Fetching via standard useFetchList hook
   const fetchListFilters = useMemo(() => ({
-    location_id: activeFilters.location_id || undefined,
+    location_id: location || undefined,
     fiscal_start_year: fiscalStart || undefined,
     fiscal_end_year: fiscalEnd || undefined,
-  }), [activeFilters.location_id, fiscalStart, fiscalEnd])
+    company_id: company,
+    search: searchText || undefined,
+  }), [company, location, fiscalStart, fiscalEnd, searchText])
 
   const {
     dataList: payrollRunsData,
@@ -112,15 +85,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     loading: tableLoading,
     apiError,
     setApiError,
-    fetchList,
   } = useFetchList(taxSummaryApi.list, {
     companyId: company,
     page: pageNo,
     pageSize: pageSize,
-    filters: {
-      ...fetchListFilters,
-      company_id: company,
-    },
+    filters: fetchListFilters,
     passAsObject: true,
     autoFetch: !initLoading && !!company,
   })
@@ -143,11 +112,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   const [showEmployeeTaxDetailsModal, setShowEmployeeTaxDetailsModal] = useState(false)
   const [selectedPayrollRunId, setSelectedPayrollRunId] = useState(null)
 
-  // Extract active query params
-  const activePayrollRunId = activeFilters.payroll_run_id || ''
-  const activeEmployeeId = activeFilters.employee_id || ''
-
-  // 6. Fetch direct detail views when Company + Run (+ Employee) filters are set
+  // 4. Fetch direct detail views when Company + Run (+ Employee) filters are set
   useEffect(() => {
     if (!company) {
       setDirectPayrollRunSummary(null)
@@ -158,14 +123,14 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     const fetchDirectDetails = async () => {
       setLoadingDirectDetails(true)
       try {
-        if (activeEmployeeId && activePayrollRunId) {
+        if (employee && payrollRun) {
           // Employee tax breakdown details
-          const data = await taxSummaryApi.getEmployeeTaxDetails(activePayrollRunId, activeEmployeeId)
+          const data = await taxSummaryApi.getEmployeeTaxDetails(payrollRun, employee)
           setDirectEmployeeTaxDetails(data)
           setDirectPayrollRunSummary(null)
-        } else if (activePayrollRunId) {
+        } else if (payrollRun) {
           // Payroll run tax summary
-          const data = await taxSummaryApi.getPayrollRunSummary(activePayrollRunId)
+          const data = await taxSummaryApi.getPayrollRunSummary(payrollRun)
           setDirectPayrollRunSummary(data)
           setDirectEmployeeTaxDetails(null)
         } else {
@@ -180,19 +145,38 @@ export const TaxSummaryTab = ({ isTab = false }) => {
       }
     }
 
-    fetchDirectDetails()
-  }, [company, activePayrollRunId, activeEmployeeId])
+    const timer = setTimeout(() => {
+      fetchDirectDetails()
+    }, 100)
 
-  // Reset Filters Wrapper
-  const handleResetFilters = useCallback(() => {
-    handleClearFilters()
+    return () => clearTimeout(timer)
+  }, [company, payrollRun, employee])
+
+  // Company selection change
+  const handleCompanyFilterChange = useCallback((newCompanyId) => {
+    setCompany(newCompanyId)
+    setLocation('')
+    setPayrollRun('')
+    setEmployee('')
     setFiscalStart('')
     setFiscalEnd('')
     setDirectPayrollRunSummary(null)
     setDirectEmployeeTaxDetails(null)
-  }, [handleClearFilters])
+  }, [])
 
-  // 7. Actions / API Operations for Modal Displays
+  // Reset Filters Wrapper
+  const handleResetFilters = useCallback(() => {
+    setLocation('')
+    setPayrollRun('')
+    setEmployee('')
+    setFiscalStart('')
+    setFiscalEnd('')
+    setDirectPayrollRunSummary(null)
+    setDirectEmployeeTaxDetails(null)
+    patchUrl({}, ['page', 'page_size'])
+  }, [patchUrl])
+
+  // 5. Actions / API Operations for Modal Displays
   const fetchFiscalYearSummary = async () => {
     if (!company || !fiscalStart || !fiscalEnd) {
       showToast.error('Please select Company and Fiscal Start/End dates')
@@ -263,7 +247,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     }
   }
 
-  // 8. Reports File Exports (PDF / Excel)
+  // 6. Reports File Exports (PDF / Excel)
   const handleExportFiscalYearSummary = async (format) => {
     try {
       showToast.info(`Generating Fiscal Summary export (${format.toUpperCase()})...`)
@@ -337,6 +321,17 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     }
   }
 
+  const handlePageChange = useCallback((p) => {
+    patchUrl('page', String(p))
+  }, [patchUrl])
+
+  const handlePageSizeChange = useCallback((size) => {
+    patchUrl({
+      page_size: String(size),
+      page: '1',
+    })
+  }, [patchUrl])
+
   // Table Configuration for Payroll Runs List via separate hook
   const { columns, actions, searchPlaceholder } = useTaxSummaryTableConfig({
     onViewSummary: fetchPayrollRunSummary,
@@ -359,18 +354,21 @@ export const TaxSummaryTab = ({ isTab = false }) => {
           <Col xl={12}>
             {/* Filter Panel */}
             <TaxSummaryFilters
-              companyOptions={companies}
+              companies={companies}
               company={company}
-              onCompanyChange={handleCompanyChange}
-              fields={fields}
-              onFilterChange={handleFilterChange}
-              onResetFilters={handleResetFilters}
-              activeFilterCount={activeFilterCount}
-              appliedFilters={appliedFilters}
+              onCompanyChange={handleCompanyFilterChange}
+              location={location}
+              onLocationChange={setLocation}
+              payrollRun={payrollRun}
+              onPayrollRunChange={setPayrollRun}
+              employee={employee}
+              onEmployeeChange={setEmployee}
               fiscalStart={fiscalStart}
               onFiscalStartChange={setFiscalStart}
               fiscalEnd={fiscalEnd}
               onFiscalEndChange={setFiscalEnd}
+              onResetFilters={handleResetFilters}
+              isResetDisabled={!company && !location && !payrollRun && !employee && !fiscalStart && !fiscalEnd}
               onFiscalSummaryClick={fetchFiscalYearSummary}
               hasExportPermission={can.export}
               hasExcelExportPermission={can.excel_export}
@@ -408,13 +406,13 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                         </Dropdown.Toggle>
                         <Dropdown.Menu>
                           {can.export && (
-                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(activePayrollRunId, activeEmployeeId, 'pdf')}>
+                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(payrollRun, employee, 'pdf')}>
                               <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
                               Export PDF
                             </Dropdown.Item>
                           )}
                           {can.excel_export && (
-                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(activePayrollRunId, activeEmployeeId, 'excel')}>
+                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(payrollRun, employee, 'excel')}>
                               <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
                               Export Excel
                             </Dropdown.Item>
@@ -567,7 +565,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                     <AppButton
                       variant="outline-primary"
                       size="sm"
-                      onClick={() => fetchEmployeesWithTax(activePayrollRunId)}
+                      onClick={() => fetchEmployeesWithTax(payrollRun)}
                     >
                       <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                       View Employees
@@ -587,11 +585,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                         <Dropdown.Menu>
                           {can.export && (
                             <>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'pdf', false)}>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'pdf', false)}>
                                 <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
                                 PDF (Summary Only)
                               </Dropdown.Item>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'pdf', true)}>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'pdf', true)}>
                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-danger" />
                                 PDF (With Employee List)
                               </Dropdown.Item>
@@ -600,11 +598,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                           {can.export && can.excel_export && <Dropdown.Divider />}
                           {can.excel_export && (
                             <>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'excel', false)}>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'excel', false)}>
                                 <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
                                 Excel (Summary Only)
                               </Dropdown.Item>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'excel', true)}>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'excel', true)}>
                                 <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-success" />
                                 Excel (With Employee List)
                               </Dropdown.Item>
