@@ -76,34 +76,15 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
 
     useEffect(() => {
         if (show && config.override_rebate_requirement && initialData) {
-            setLoadingRebateEmployees(true);
-            const company_id = initialData.company_id || initialData.company;
-            const pay_period_id = initialData.pay_period_id || initialData.pay_period;
-            const rawLocations = initialData.location_ids || initialData.locations || initialData.location;
-            let location_ids = [];
-            if (Array.isArray(rawLocations)) {
-                location_ids = rawLocations.map(loc => typeof loc === 'object' && loc !== null ? loc.id : loc);
-            } else if (rawLocations) {
-                location_ids = [rawLocations];
-            }
-
-            payrollRunApi.verify({ company_id, location_ids, pay_period_id })
-                .then(res => {
-                    const list = (res?.included_employees || []).map(emp => ({
-                        id: String(emp.employee_id || emp.id || ''),
-                        name: emp.employee_full_name || emp.name || '',
-                        subtitle: `${emp.designation || ''}${emp.department ? ` (${emp.department})` : ''}`,
-                    }));
-                    setRebateEmployees(list);
-                })
-                .catch(err => {
-                    console.error('Failed to load verify/rebate employees', err);
-                })
-                .finally(() => {
-                    setLoadingRebateEmployees(false);
-                });
+            const list = (initialData.employee_details || []).map(emp => ({
+                id: String(emp.employee_id || emp.id || ''),
+                name: emp.employee_full_name || emp.name || '',
+                subtitle: `${emp.designation || ''}${emp.department ? ` (${emp.department})` : ''}`,
+            }));
+            setRebateEmployees(list);
         }
     }, [show, config.override_rebate_requirement, initialData]);
+
 
     useEffect(() => {
         if (!config.override_rebate_requirement) {
