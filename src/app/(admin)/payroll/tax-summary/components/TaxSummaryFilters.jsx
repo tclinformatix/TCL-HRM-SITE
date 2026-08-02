@@ -1,201 +1,139 @@
 'use client'
 
-import React, { useMemo } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
+import React from 'react'
+import { Row, Col, Form, Dropdown } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
-import { taxSummaryApi } from '../utils/taxSummaryApi'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const TaxSummaryFilters = ({
-  companies = [],
+  companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
-  location = '',
-  onLocationChange = () => {},
-  payrollRun = '',
-  onPayrollRunChange = () => {},
-  employee = '',
-  onEmployeeChange = () => {},
+  onCompanyChange,
+  fields = [],
+  onFilterChange,
+  onResetFilters,
+  activeFilterCount = 0,
+  appliedFilters = [],
   fiscalStart = '',
-  onFiscalStartChange = () => {},
+  onFiscalStartChange,
   fiscalEnd = '',
-  onFiscalEndChange = () => {},
-  onResetFilters = () => {},
-  isResetDisabled = false,
-  onFiscalSummaryClick = () => {},
+  onFiscalEndChange,
+  onFiscalSummaryClick,
   hasExportPermission = false,
   hasExcelExportPermission = false,
-  onExportFiscalSummary = () => {},
+  onExportFiscalSummary,
 }) => {
-  // Count active filters (excluding company which is root mandatory filter)
-  const activeFilterCount = useMemo(() => {
-    let count = 0
-    if (location) count++
-    if (payrollRun) count++
-    if (employee) count++
-    if (fiscalStart) count++
-    if (fiscalEnd) count++
-    return count
-  }, [location, payrollRun, employee, fiscalStart, fiscalEnd])
+  const locationField = fields.find((f) => f.apiKey === 'location') || {}
+  const payrollRunField = fields.find((f) => f.apiKey === 'payroll_run') || {}
+  const employeeField = fields.find((f) => f.apiKey === 'employee') || {}
 
-  const {
-    fields,
-    handleFilterChange,
-  } = useDependencyDropdowns(
-    taxSummaryApi.getUtils,
-    {
-      company: { value: company, queryParamKey: 'company_id' },
-      employee: {
-        dependsOn: 'company',
-        apiKey: 'employee',
-        queryParamKey: 'employee_id',
-        responseKey: 'employees',
-        searchParam: 'employee_search',
-        pageParam: 'employees_page',
-        label: 'Employee',
-        valueKey: 'employee_id',
-        labelKey: (emp) => `${emp.employee_id} - ${[emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name].filter(Boolean).join(' ')}`,
-      },
-      payroll_run: {
-        dependsOn: 'company',
-        apiKey: 'payroll_run',
-        queryParamKey: 'payroll_run_id',
-        responseKey: 'payroll_run',
-        label: 'Payroll Run',
-        valueKey: 'id',
-        labelKey: (run) => run.run_name || run.pay_period__period_name,
-      },
-      location: {
-        dependsOn: 'company',
-        apiKey: 'location',
-        queryParamKey: 'location_id',
-        responseKey: 'locations',
-        label: 'Location',
-        valueKey: 'id',
-        labelKey: (loc) => `${loc.location_code} - ${loc.name}`,
-      },
-    },
-    { syncUrl: false }
-  )
+  const handleRemoveFilter = (key) => {
+    onFilterChange(key, '')
+  }
 
-  const employeeField = fields.find((f) => f.queryParamKey === 'employee_id')
-  const payrollRunField = fields.find((f) => f.queryParamKey === 'payroll_run_id')
-  const locationField = fields.find((f) => f.queryParamKey === 'location_id')
+  const isResetDisabled = !company && activeFilterCount === 0 && !fiscalStart && !fiscalEnd
 
   return (
-    <FilterContainer activeFilterCount={activeFilterCount} onClearFilters={onResetFilters}>
-      <Row className="align-items-end g-2">
-        {/* Company Filter */}
-        <Col xs={12} sm={6} md={4} lg={3}>
+    <FilterContainer
+      activeFilterCount={activeFilterCount}
+      appliedFilters={appliedFilters}
+      onRemoveFilter={handleRemoveFilter}
+    >
+      <Row className="g-2 align-items-stretch">
+        {/* Company Dropdown */}
+        <Col xs={12} sm={6} lg={3} className="d-flex">
           <CompanyFilter
-            options={companies}
+            options={companyOptions}
             value={company}
             onChange={(e) => onCompanyChange(e.target.value)}
             valueKey="id"
-            labelKey={(c) => c.name || c.company_name}
+            labelKey={(c) => c.name || c.company_name || c.short_name}
           />
         </Col>
 
-        {/* Dependent Filters - only show if company selected */}
-        {company && (
-          <>
-            {/* Location Filter */}
-            <Col xs={12} sm={6} md={4} lg={3}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Location</Form.Label>
-                <UniversalSearchableDropdown
-                  options={locationField?.options || []}
-                  fetchOptions={locationField?.fetchOptions}
-                  value={location}
-                  onChange={(e) => {
-                    onLocationChange(e.target.value)
-                    handleFilterChange('location_id', e.target.value)
-                  }}
-                  placeholder="All Locations"
-                  showIcon={false}
-                  isClearable={true}
-                  name="location"
-                  hasMore={locationField?.hasMore}
-                  nextUrl={locationField?.nextUrl}
-                />
-              </Form.Group>
-            </Col>
+        {/* Location Dropdown */}
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={locationField.options || []}
+            value={locationField.value || ''}
+            label="Location"
+            onChange={(e) => onFilterChange(locationField.queryParamKey, e.target.value)}
+            placeholder={locationField.placeholder}
+            disabled={locationField.disabled}
+            showIcon={false}
+            fetchOptions={locationField.fetchOptions}
+            hasMore={locationField.hasMore}
+            nextUrl={locationField.nextUrl}
+          />
+        </Col>
 
-            {/* Payroll Run Filter */}
-            <Col xs={12} sm={6} md={4} lg={3}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Payroll Run</Form.Label>
-                <UniversalSearchableDropdown
-                  options={payrollRunField?.options || []}
-                  fetchOptions={payrollRunField?.fetchOptions}
-                  value={payrollRun}
-                  onChange={(e) => {
-                    onPayrollRunChange(e.target.value)
-                    handleFilterChange('payroll_run_id', e.target.value)
-                  }}
-                  placeholder="All Payroll Runs"
-                  showIcon={false}
-                  isClearable={true}
-                  name="payroll_run"
-                  hasMore={payrollRunField?.hasMore}
-                  nextUrl={payrollRunField?.nextUrl}
-                />
-              </Form.Group>
-            </Col>
+        {/* Payroll Run Dropdown */}
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={payrollRunField.options || []}
+            value={payrollRunField.value || ''}
+            label="Payroll Run"
+            onChange={(e) => onFilterChange(payrollRunField.queryParamKey, e.target.value)}
+            placeholder={payrollRunField.placeholder}
+            disabled={payrollRunField.disabled}
+            showIcon={false}
+            fetchOptions={payrollRunField.fetchOptions}
+            hasMore={payrollRunField.hasMore}
+            nextUrl={payrollRunField.nextUrl}
+          />
+        </Col>
 
-            {/* Employee Filter */}
-            <Col xs={12} sm={6} md={4} lg={3}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Employee</Form.Label>
-                <UniversalSearchableDropdown
-                  options={employeeField?.options || []}
-                  fetchOptions={employeeField?.fetchOptions}
-                  value={employee}
-                  onChange={(e) => {
-                    onEmployeeChange(e.target.value)
-                    handleFilterChange('employee_id', e.target.value)
-                  }}
-                  placeholder="All Employees"
-                  showIcon={false}
-                  isClearable={true}
-                  name="employee"
-                  hasMore={employeeField?.hasMore}
-                  nextUrl={employeeField?.nextUrl}
-                />
-              </Form.Group>
-            </Col>
+        {/* Employee Dropdown */}
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <UniversalSearchableDropdown
+            className="h-100 w-100 d-flex flex-column"
+            options={employeeField.options || []}
+            value={employeeField.value || ''}
+            label="Employee"
+            onChange={(e) => onFilterChange(employeeField.queryParamKey, e.target.value)}
+            placeholder={employeeField.placeholder}
+            disabled={employeeField.disabled}
+            showIcon={false}
+            fetchOptions={employeeField.fetchOptions}
+            hasMore={employeeField.hasMore}
+            nextUrl={employeeField.nextUrl}
+          />
+        </Col>
+      </Row>
 
-            {/* Fiscal Year Start */}
-            <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Fiscal Start Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={fiscalStart}
-                  onChange={(e) => onFiscalStartChange(e.target.value)}
-                  className="form-control-sm"
-                />
-              </Form.Group>
-            </Col>
+      <Row className="mt-2 g-2 align-items-stretch">
+        {/* Fiscal Start Date */}
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <Form.Group className="w-100">
+            <Form.Label>Fiscal Start Date</Form.Label>
+            <Form.Control
+              type="date"
+              style={{ height: 40 }}
+              value={fiscalStart}
+              onChange={(e) => onFiscalStartChange(e.target.value)}
+              disabled={!company}
+            />
+          </Form.Group>
+        </Col>
 
-            {/* Fiscal Year End */}
-            <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Fiscal End Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={fiscalEnd}
-                  onChange={(e) => onFiscalEndChange(e.target.value)}
-                  className="form-control-sm"
-                />
-              </Form.Group>
-            </Col>
-          </>
-        )}
+        {/* Fiscal End Date */}
+        <Col xs={12} sm={6} lg={3} className="d-flex">
+          <Form.Group className="w-100">
+            <Form.Label>Fiscal End Date</Form.Label>
+            <Form.Control
+              type="date"
+              style={{ height: 40 }}
+              value={fiscalEnd}
+              onChange={(e) => onFiscalEndChange(e.target.value)}
+              disabled={!company}
+            />
+          </Form.Group>
+        </Col>
       </Row>
 
       {company && (
@@ -214,28 +152,33 @@ const TaxSummaryFilters = ({
                   View Fiscal Summary
                 </AppButton>
 
-                {hasExportPermission && (
-                  <AppButton
-                    variant="outline-danger"
-                    size="sm"
-                    onClick={() => onExportFiscalSummary('pdf')}
-                    className="d-flex align-items-center"
-                  >
-                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                    Export Fiscal PDF
-                  </AppButton>
-                )}
-
-                {hasExcelExportPermission && (
-                  <AppButton
-                    variant="outline-success"
-                    size="sm"
-                    onClick={() => onExportFiscalSummary('excel')}
-                    className="d-flex align-items-center"
-                  >
-                    <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                    Export Fiscal Excel
-                  </AppButton>
+                {(hasExportPermission || hasExcelExportPermission) && (
+                  <Dropdown>
+                    <Dropdown.Toggle
+                      as={AppButton}
+                      variant="outline-primary"
+                      size="sm"
+                      className="arrow-none d-inline-flex align-items-center gap-1"
+                    >
+                      <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+                      Export
+                      <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu>
+                      {hasExportPermission && (
+                        <Dropdown.Item onClick={() => onExportFiscalSummary('pdf')} className="d-flex align-items-center">
+                          <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
+                          Export PDF
+                        </Dropdown.Item>
+                      )}
+                      {hasExcelExportPermission && (
+                        <Dropdown.Item onClick={() => onExportFiscalSummary('excel')} className="d-flex align-items-center">
+                          <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
+                          Export Excel
+                        </Dropdown.Item>
+                      )}
+                    </Dropdown.Menu>
+                  </Dropdown>
                 )}
               </>
             )}

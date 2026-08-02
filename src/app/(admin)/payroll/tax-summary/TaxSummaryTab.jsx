@@ -1,16 +1,15 @@
 'use client'
 
 import { useEffect, useState, useMemo, useCallback } from 'react'
-import { Col, Row, Card, CardBody, CardHeader, CardTitle, Badge, Modal, Form, InputGroup, Spinner, Alert, Dropdown } from 'react-bootstrap'
-import { useSearchParams } from 'next/navigation'
+import { Col, Row, Card, CardBody, CardHeader, CardTitle, Badge, Dropdown, Spinner } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import { showToast } from '@/utils/toast'
 import useFetchList from '@/hooks/useFetchList'
-import useModuleFilters from '@/hooks/useModuleFilters'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -19,8 +18,13 @@ import { taxSummaryApi } from './utils/taxSummaryApi'
 import TaxSummaryFilters from './components/TaxSummaryFilters'
 import { useTaxSummaryTableConfig } from './hooks/useTaxSummaryTableConfig'
 
+// Extracted Modals
+import FiscalYearSummaryModal from './modals/FiscalYearSummaryModal'
+import PayrollRunSummaryModal from './modals/PayrollRunSummaryModal'
+import EmployeesWithTaxModal from './modals/EmployeesWithTaxModal'
+import EmployeeTaxDetailsModal from './modals/EmployeeTaxDetailsModal'
+
 export const TaxSummaryTab = ({ isTab = false }) => {
-  const searchParams = useSearchParams()
   const [submitting, setSubmitting] = useState(false)
 
   // 1. Permission checks
@@ -28,19 +32,103 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     'view', 'export', 'excel_export'
   ])
 
-  // Filters State
-  const [company, setCompany] = useState(() => searchParams.get('company') || '')
-  const [location, setLocation] = useState('')
-  const [payrollRun, setPayrollRun] = useState('')
-  const [employee, setEmployee] = useState('')
+  // 2. Cascading Dropdown Schema config
+  const dropdownFields = useMemo(() => ({
+    location: {
+      dependsOn: 'company',
+      apiKey: 'location',
+      queryParamKey: 'location_id',
+      responseKey: 'locations',
+      label: 'Location',
+    },
+    payrollRun: {
+      dependsOn: 'company',
+      apiKey: 'payroll_run',
+      queryParamKey: 'payroll_run_id',
+      responseKey: 'payroll_runs',
+      label: 'Payroll Run',
+    },
+    employee: {
+      dependsOn: 'company',
+      apiKey: 'employee',
+      queryParamKey: 'employee_id',
+      responseKey: 'employees',
+      searchParam: 'employee_search',
+      pageParam: 'employees_page',
+      label: 'Employee',
+      valueKey: 'employee_id',
+      labelKey: (item) => `${item.employee_first_name || ''} ${item.employee_middle_name || ''} ${item.employee_last_name || ''}`.trim() || item.employee_id,
+    }
+  }), [])
+
+  // 3. Global Company Context via useCompanyFilter hook
+  const {
+    companies,
+    companyId: company,
+    loading: initLoading,
+    handleCompanyChange,
+  } = useCompanyFilter(() => taxSummaryApi.getUtils({ static: 'true' }).then((r) => r.companies || []))
+
+  // Local state for dates
   const [fiscalStart, setFiscalStart] = useState('')
   const [fiscalEnd, setFiscalEnd] = useState('')
 
-  // Report details state
+  // 4. Cascading Dropdowns & URL Sync
+  const {
+    appliedFilters,
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    patchUrl,
+    handlePageChange,
+    handlePageSizeChange,
+  } = useDependencyDropdowns(
+    taxSummaryApi.getUtils,
+    {
+      company: { value: company, queryParamKey: 'company_id' },
+      location: dropdownFields.location,
+      payrollRun: dropdownFields.payrollRun,
+      employee: dropdownFields.employee,
+    },
+    { defaultPageSize: 20 }
+  )
+
+  // 5. Paginated List Fetching via standard useFetchList hook
+  const fetchListFilters = useMemo(() => ({
+    location_id: activeFilters.location_id || undefined,
+    fiscal_start_year: fiscalStart || undefined,
+    fiscal_end_year: fiscalEnd || undefined,
+  }), [activeFilters.location_id, fiscalStart, fiscalEnd])
+
+  const {
+    dataList: payrollRunsData,
+    pagination,
+    loading: tableLoading,
+    apiError,
+    setApiError,
+    fetchList,
+  } = useFetchList(taxSummaryApi.list, {
+    companyId: company,
+    page: pageNo,
+    pageSize: pageSize,
+    filters: {
+      ...fetchListFilters,
+      company_id: company,
+    },
+    passAsObject: true,
+    autoFetch: !initLoading && !!company,
+  })
+
+  // Report details state for modals
   const [fiscalYearSummary, setFiscalYearSummary] = useState(null)
   const [payrollRunSummary, setPayrollRunSummary] = useState(null)
   const [employeesWithTax, setEmployeesWithTax] = useState([])
-  const [employeeSearchTerm, setEmployeeSearchTerm] = useState('')
   const [employeeTaxDetails, setEmployeeTaxDetails] = useState(null)
 
   // Single active state details when viewing directly via filters
@@ -48,222 +136,80 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   const [directEmployeeTaxDetails, setDirectEmployeeTaxDetails] = useState(null)
   const [loadingDirectDetails, setLoadingDirectDetails] = useState(false)
 
-  // Modals state
+  // Modals visibility states
   const [showFiscalSummaryModal, setShowFiscalSummaryModal] = useState(false)
   const [showPayrollRunSummaryModal, setShowPayrollRunSummaryModal] = useState(false)
   const [showEmployeesWithTaxModal, setShowEmployeesWithTaxModal] = useState(false)
   const [showEmployeeTaxDetailsModal, setShowEmployeeTaxDetailsModal] = useState(false)
-
-  // Track the current payroll run ID selected for detail modals
   const [selectedPayrollRunId, setSelectedPayrollRunId] = useState(null)
 
-  // 2. Global Company Filter
-  const {
-    companies,
-    loading: initLoading,
-  } = useCompanyFilter(
-    async () => {
+  // Extract active query params
+  const activePayrollRunId = activeFilters.payroll_run_id || ''
+  const activeEmployeeId = activeFilters.employee_id || ''
+
+  // 6. Fetch direct detail views when Company + Run (+ Employee) filters are set
+  useEffect(() => {
+    if (!company) {
+      setDirectPayrollRunSummary(null)
+      setDirectEmployeeTaxDetails(null)
+      return
+    }
+
+    const fetchDirectDetails = async () => {
+      setLoadingDirectDetails(true)
       try {
-        const res = await taxSummaryApi.getUtils({ static: 'true' })
-        if (res) {
-          return res.companies || []
+        if (activeEmployeeId && activePayrollRunId) {
+          // Employee tax breakdown details
+          const data = await taxSummaryApi.getEmployeeTaxDetails(activePayrollRunId, activeEmployeeId)
+          setDirectEmployeeTaxDetails(data)
+          setDirectPayrollRunSummary(null)
+        } else if (activePayrollRunId) {
+          // Payroll run tax summary
+          const data = await taxSummaryApi.getPayrollRunSummary(activePayrollRunId)
+          setDirectPayrollRunSummary(data)
+          setDirectEmployeeTaxDetails(null)
+        } else {
+          setDirectPayrollRunSummary(null)
+          setDirectEmployeeTaxDetails(null)
         }
       } catch (err) {
-        console.error('Error fetching tax summary companies:', err)
-      }
-      return []
-    },
-    {
-      onCompanySelected: (id) => {
-        setCompany(id)
-      },
-    }
-  )
-
-  // 3. Module filters sync
-  const {
-    pageNo,
-    pageSize,
-    searchText,
-    setSearchText,
-    activeFilters,
-    activeFilterCount,
-    handleFilterChange,
-    handleClearFilters,
-    handleCompanyChange: handleCompanyFilterChange,
-    handlePageChange,
-    handlePageSizeChange,
-  } = useModuleFilters({
-    selectedCompany: company,
-    setSelectedCompany: setCompany,
-    filterKeys: ['location_id', 'payroll_run_id', 'employee_id'],
-    defaultPageSize: 20,
-  })
-
-  // 4. Fetch list hook for payroll runs list
-  const {
-    dataList: payrollRunsData,
-    pagination,
-    loading: tableLoading,
-    apiError,
-    setApiError,
-    fetchList: fetchPayrollRuns,
-  } = useFetchList(taxSummaryApi.list, {
-    errorMessage: 'Failed to fetch payroll runs.',
-  })
-
-  // Helper: Format Currency
-  const formatCurrency = (amount) => {
-    if (!amount && amount !== 0) return '0.00'
-    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
-    return new Intl.NumberFormat('en-US', {
-      style: 'decimal',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(numAmount)
-  }
-
-  // Fetch list whenever company, location, fiscal period or pagination change
-  useEffect(() => {
-    if (company && !initLoading) {
-      const queryFilters = {}
-      if (location) queryFilters.location_id = location
-      if (fiscalStart) queryFilters.fiscal_start_year = fiscalStart
-      if (fiscalEnd) queryFilters.fiscal_end_year = fiscalEnd
-      if (searchText) queryFilters.search = searchText
-
-      fetchPayrollRuns(company, pageNo, pageSize, queryFilters)
-    }
-  }, [company, pageNo, pageSize, location, fiscalStart, fiscalEnd, searchText, fetchPayrollRuns, initLoading])
-
-  // Fetch direct details if a payroll run and/or employee is selected in the filter section
-  useEffect(() => {
-    const fetchDirectDetails = async () => {
-      if (!company) {
-        setDirectPayrollRunSummary(null)
-        setDirectEmployeeTaxDetails(null)
-        return
-      }
-
-      // If both Employee and Payroll Run are selected
-      if (employee && payrollRun) {
-        setLoadingDirectDetails(true)
-        try {
-          const details = await taxSummaryApi.getEmployeeTaxDetails(payrollRun, employee)
-          setDirectEmployeeTaxDetails(details)
-          setDirectPayrollRunSummary(null)
-        } catch (err) {
-          showToast(err.message || 'Failed to fetch employee tax details.', 'danger')
-          setDirectEmployeeTaxDetails(null)
-        } finally {
-          setLoadingDirectDetails(false)
-        }
-      }
-      // If only Payroll Run is selected
-      else if (payrollRun) {
-        setLoadingDirectDetails(true)
-        try {
-          const summary = await taxSummaryApi.getPayrollRunSummary(payrollRun)
-          setDirectPayrollRunSummary(summary)
-          setDirectEmployeeTaxDetails(null)
-        } catch (err) {
-          showToast(err.message || 'Failed to fetch payroll run summary.', 'danger')
-          setDirectPayrollRunSummary(null)
-        } finally {
-          setLoadingDirectDetails(false)
-        }
-      } else {
-        setDirectPayrollRunSummary(null)
-        setDirectEmployeeTaxDetails(null)
+        console.error('Failed to load direct tax details:', err)
+        showToast.error('Failed to load details for current filter selection')
+      } finally {
+        setLoadingDirectDetails(false)
       }
     }
 
     fetchDirectDetails()
-  }, [company, payrollRun, employee])
+  }, [company, activePayrollRunId, activeEmployeeId])
 
-  // Reset all local filters
-  const handleResetFilters = () => {
-    setLocation('')
-    setPayrollRun('')
-    setEmployee('')
+  // Reset Filters Wrapper
+  const handleResetFilters = useCallback(() => {
+    handleClearFilters()
     setFiscalStart('')
     setFiscalEnd('')
     setDirectPayrollRunSummary(null)
     setDirectEmployeeTaxDetails(null)
-    handleClearFilters()
-  }
+  }, [handleClearFilters])
 
-  // Handle Export Downloads
-  const downloadBlob = async (response, defaultFilename) => {
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: 'Export failed' }))
-      throw new Error(errorData.detail || errorData.error || `Export failed with status ${response.status}`)
-    }
-
-    const blob = await response.blob()
-    const url = window.URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-
-    const contentDisposition = response.headers.get('content-disposition')
-    let filename = defaultFilename
-
-    if (contentDisposition && contentDisposition.indexOf('filename=') !== -1) {
-      const filenameMatch = contentDisposition.match(/filename="(.+)"/)
-      if (filenameMatch) {
-        filename = filenameMatch[1]
-      }
-    }
-
-    link.download = filename
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    window.URL.revokeObjectURL(url)
-  }
-
-  // API Call: Fiscal Year Summary Modal
+  // 7. Actions / API Operations for Modal Displays
   const fetchFiscalYearSummary = async () => {
-    if (!fiscalStart || !fiscalEnd) {
-      showToast('Please select both fiscal year start and end dates', 'warning')
+    if (!company || !fiscalStart || !fiscalEnd) {
+      showToast.error('Please select Company and Fiscal Start/End dates')
       return
     }
-
     setSubmitting(true)
     try {
-      const params = {
+      const data = await taxSummaryApi.getFiscalYearSummary({
+        company_id: company,
         fiscal_start_year: fiscalStart,
         fiscal_end_year: fiscalEnd,
-      }
-      if (location) params.location_id = location
-
-      const data = await taxSummaryApi.getFiscalYearSummary(company, params)
+      })
       setFiscalYearSummary(data)
       setShowFiscalSummaryModal(true)
     } catch (err) {
-      showToast(err.message || 'Failed to fetch fiscal year summary.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // API Call: Export Fiscal Year Summary
-  const handleExportFiscalYearSummary = async (format) => {
-    setSubmitting(true)
-    try {
-      const params = {
-        fiscal_start_year: fiscalStart,
-        fiscal_end_year: fiscalEnd,
-        export_format: format,
-      }
-      if (location) params.location_id = location
-
-      const res = await taxSummaryApi.exportFiscalYearSummary(company, params)
-      const filename = `fiscal_year_tax_summary_${fiscalStart}_to_${fiscalEnd}.${format === 'excel' ? 'xlsx' : 'pdf'}`
-      await downloadBlob(res, filename)
-      showToast(`Fiscal Year Summary exported successfully as ${format.toUpperCase()}`, 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to export fiscal year summary.', 'danger')
+      console.error('Failed to fetch fiscal summary:', err)
+      showToast.error('Failed to load Fiscal Year summary reports')
     } finally {
       setSubmitting(false)
     }
@@ -278,25 +224,8 @@ export const TaxSummaryTab = ({ isTab = false }) => {
       setSelectedPayrollRunId(runId)
       setShowPayrollRunSummaryModal(true)
     } catch (err) {
-      showToast(err.message || 'Failed to fetch payroll run summary.', 'danger')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  // API Call: Export Payroll Run Summary
-  const handleExportPayrollRunSummary = async (runId, format, includeEmployees) => {
-    setSubmitting(true)
-    try {
-      const res = await taxSummaryApi.exportPayrollRunSummary(runId, company, {
-        export_format: format,
-        include_employees: includeEmployees ? 'true' : 'false',
-      })
-      const filename = `payroll_run_summary_${runId}.${format === 'excel' ? 'xlsx' : 'pdf'}`
-      await downloadBlob(res, filename)
-      showToast(`Payroll Run Summary exported successfully as ${format.toUpperCase()}`, 'success')
-    } catch (err) {
-      showToast(err.message || 'Failed to export payroll run summary.', 'danger')
+      console.error('Failed to fetch payroll run summary:', err)
+      showToast.error('Failed to load payroll run summary report')
     } finally {
       setSubmitting(false)
     }
@@ -307,58 +236,83 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setSubmitting(true)
     try {
       const data = await taxSummaryApi.getEmployeesWithTax(runId)
-      setEmployeesWithTax(data.employees || [])
+      setEmployeesWithTax(data.results || data || [])
       setSelectedPayrollRunId(runId)
       setShowEmployeesWithTaxModal(true)
     } catch (err) {
-      showToast(err.message || 'Failed to fetch employees with tax.', 'danger')
+      console.error('Failed to fetch employees with tax:', err)
+      showToast.error('Failed to load employees tax deductions directory')
     } finally {
       setSubmitting(false)
     }
   }
 
-  // Filter Employees within the modal
-  const filteredEmployeesWithTax = useMemo(() => {
-    if (!employeeSearchTerm) return employeesWithTax
-    const term = employeeSearchTerm.toLowerCase()
-    return employeesWithTax.filter(
-      (emp) =>
-        emp.employee_id.toLowerCase().includes(term) ||
-        emp.employee_name.toLowerCase().includes(term)
-    )
-  }, [employeesWithTax, employeeSearchTerm])
-
-  // API Call: Employee Tax Details Modal
-  const fetchEmployeeTaxDetails = async (runId, empId) => {
+  // API Call: Individual Employee Detailed Breakdown Modal
+  const fetchEmployeeTaxDetails = async (runId, employeeId) => {
     setSubmitting(true)
     try {
-      const data = await taxSummaryApi.getEmployeeTaxDetails(runId, empId)
+      const data = await taxSummaryApi.getEmployeeTaxDetails(runId, employeeId)
       setEmployeeTaxDetails(data)
+      setSelectedPayrollRunId(runId)
       setShowEmployeeTaxDetailsModal(true)
     } catch (err) {
-      showToast(err.message || 'Failed to fetch employee tax details.', 'danger')
+      console.error('Failed to fetch employee tax details:', err)
+      showToast.error('Failed to load detailed employee calculations')
     } finally {
       setSubmitting(false)
     }
   }
 
-  // API Call: Export Employee Tax Details
-  const handleExportEmployeeTaxDetails = async (runId, empId, format) => {
-    setSubmitting(true)
+  // 8. Reports File Exports (PDF / Excel)
+  const handleExportFiscalYearSummary = async (format) => {
     try {
-      const res = await taxSummaryApi.exportEmployeeTaxDetails(company, {
-        payroll_run_id: runId,
-        employee_id: empId,
-        export_format: format,
-      })
-      const filename = `employee_tax_details_${empId}_run_${runId}.${format === 'excel' ? 'xlsx' : 'pdf'}`
-      await downloadBlob(res, filename)
-      showToast(`Employee tax details exported successfully as ${format.toUpperCase()}`, 'success')
+      showToast.info(`Generating Fiscal Summary export (${format.toUpperCase()})...`)
+      await taxSummaryApi.exportFiscalYearSummary(
+        {
+          company_id: company,
+          fiscal_start_year: fiscalStart,
+          fiscal_end_year: fiscalEnd,
+        },
+        format
+      )
+      showToast.success('Export downloaded successfully')
     } catch (err) {
-      showToast(err.message || 'Failed to export employee tax details.', 'danger')
-    } finally {
-      setSubmitting(false)
+      console.error('Failed to export fiscal summary:', err)
+      showToast.error('Report generation failed')
     }
+  }
+
+  const handleExportPayrollRunSummary = async (runId, format, withEmployees) => {
+    try {
+      showToast.info(`Generating Payroll Run export (${format.toUpperCase()})...`)
+      await taxSummaryApi.exportPayrollRunSummary(runId, format, withEmployees)
+      showToast.success('Export downloaded successfully')
+    } catch (err) {
+      console.error('Failed to export payroll run summary:', err)
+      showToast.error('Report generation failed')
+    }
+  }
+
+  const handleExportEmployeeTaxDetails = async (runId, employeeId, format) => {
+    try {
+      showToast.info(`Generating Employee Tax Details export (${format.toUpperCase()})...`)
+      await taxSummaryApi.exportEmployeeTaxDetails(runId, employeeId, format)
+      showToast.success('Export downloaded successfully')
+    } catch (err) {
+      console.error('Failed to export employee details:', err)
+      showToast.error('Report generation failed')
+    }
+  }
+
+  // Utilities / Format Helpers
+  const formatCurrency = (amount) => {
+    if (!amount && amount !== 0) return '0.00'
+    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
+    return new Intl.NumberFormat('en-US', {
+      style: 'decimal',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(numAmount)
   }
 
   // Helper: Python Decimal/String progressive tax list parser
@@ -397,70 +351,76 @@ export const TaxSummaryTab = ({ isTab = false }) => {
         initLoading={permissionsLoading || initLoading}
         subName="Payroll Management"
         title="Tax Summary"
-        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}
+      >
         {!isTab && <PageTitle title="Tax Summary" />}
 
         <Row>
           <Col xl={12}>
             {/* Filter Panel */}
             <TaxSummaryFilters
-              companies={companies}
+              companyOptions={companies}
               company={company}
-              onCompanyChange={handleCompanyFilterChange}
-              location={location}
-              onLocationChange={setLocation}
-              payrollRun={payrollRun}
-              onPayrollRunChange={setPayrollRun}
-              employee={employee}
-              onEmployeeChange={setEmployee}
+              onCompanyChange={handleCompanyChange}
+              fields={fields}
+              onFilterChange={handleFilterChange}
+              onResetFilters={handleResetFilters}
+              activeFilterCount={activeFilterCount}
+              appliedFilters={appliedFilters}
               fiscalStart={fiscalStart}
               onFiscalStartChange={setFiscalStart}
               fiscalEnd={fiscalEnd}
               onFiscalEndChange={setFiscalEnd}
-              onResetFilters={handleResetFilters}
-              isResetDisabled={!company && !location && !payrollRun && !employee && !fiscalStart && !fiscalEnd}
               onFiscalSummaryClick={fetchFiscalYearSummary}
               hasExportPermission={can.export}
               hasExcelExportPermission={can.excel_export}
               onExportFiscalSummary={handleExportFiscalYearSummary}
             />
 
-            {/* Direct Details View or General Runs List */}
+            {/* Direct Details Views */}
             {loadingDirectDetails ? (
               <Card className="mt-3">
                 <CardBody className="text-center py-5">
-                  <Spinner animation="border" variant="primary" />
-                  <div className="text-muted mt-2">Loading details...</div>
+                  <Spinner animation="border" variant="primary" size="sm" className="me-2" />
+                  <span>Loading details for current filters selection...</span>
                 </CardBody>
               </Card>
             ) : directEmployeeTaxDetails ? (
-              /* DIRECT EMPLOYEE TAX DETAILS VIEW */
-              <Card className="mt-3">
-                <CardHeader className="border-bottom d-flex justify-content-between align-items-center">
+              /* CASE 1: DIRECT VIEW EMPLOYEE CALCULATION DETAILS CARD */
+              <Card className="mt-3 border shadow-sm">
+                <CardHeader className="bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                   <CardTitle as="h4" className="mb-0">
                     <IconifyIcon icon="solar:document-text-broken" className="me-2 text-primary" />
                     Employee Tax Details: {directEmployeeTaxDetails.employee.name}
                   </CardTitle>
                   <div className="d-flex gap-2">
-                    {can.export && (
-                      <AppButton
-                        variant="outline-danger"
-                        size="sm"
-                        onClick={() => handleExportEmployeeTaxDetails(payrollRun, employee, 'pdf')}
-                      >
-                        <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                        Export PDF
-                      </AppButton>
-                    )}
-                    {can.excel_export && (
-                      <AppButton
-                        variant="outline-success"
-                        size="sm"
-                        onClick={() => handleExportEmployeeTaxDetails(payrollRun, employee, 'excel')}
-                      >
-                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                        Export Excel
-                      </AppButton>
+                    {(can.export || can.excel_export) && (
+                      <Dropdown>
+                        <Dropdown.Toggle
+                          as={AppButton}
+                          variant="outline-primary"
+                          size="sm"
+                          className="arrow-none d-inline-flex align-items-center gap-1"
+                        >
+                          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+                          Export
+                          <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+                        </Dropdown.Toggle>
+                        <Dropdown.Menu>
+                          {can.export && (
+                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(activePayrollRunId, activeEmployeeId, 'pdf')}>
+                              <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
+                              Export PDF
+                            </Dropdown.Item>
+                          )}
+                          {can.excel_export && (
+                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(activePayrollRunId, activeEmployeeId, 'excel')}>
+                              <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
+                              Export Excel
+                            </Dropdown.Item>
+                          )}
+                        </Dropdown.Menu>
+                      </Dropdown>
                     )}
                   </div>
                 </CardHeader>
@@ -578,9 +538,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                                   </tbody>
                                   <tfoot className="bg-light-subtle">
                                     <tr>
-                                      <td colSpan="4" className="text-end fw-bold text-success">
-                                        Total Progressive Tax:
-                                      </td>
+                                      <td colSpan="4" className="text-end fw-bold text-success">Total Progressive Tax:</td>
                                       <td className="text-end fw-bold text-success fs-15">
                                         ৳{formatCurrency(
                                           brackets.reduce((sum, b) => sum + parseFloat(b.tax_amount || 0), 0)
@@ -592,16 +550,15 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                               </div>
                             </div>
                           ) : null
-                        })
-                      }
+                        })}
                     </div>
                   )}
                 </CardBody>
               </Card>
             ) : directPayrollRunSummary ? (
-              /* DIRECT PAYROLL RUN SUMMARY VIEW */
-              <Card className="mt-3">
-                <CardHeader className="border-bottom d-flex justify-content-between align-items-center">
+              /* CASE 2: DIRECT VIEW RUN SUMMARY DETAILS CARD */
+              <Card className="mt-3 border shadow-sm">
+                <CardHeader className="bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                   <CardTitle as="h4" className="mb-0">
                     <IconifyIcon icon="solar:chart-square-broken" className="me-2 text-primary" />
                     Payroll Run summary: {directPayrollRunSummary.payroll_run.run_name}
@@ -610,40 +567,49 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                     <AppButton
                       variant="outline-primary"
                       size="sm"
-                      onClick={() => fetchEmployeesWithTax(payrollRun)}
+                      onClick={() => fetchEmployeesWithTax(activePayrollRunId)}
                     >
                       <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                       View Employees
                     </AppButton>
-                    {can.export && (
+                    {(can.export || can.excel_export) && (
                       <Dropdown>
-                        <Dropdown.Toggle variant="outline-danger" size="sm">
-                          <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                          Export PDF
+                        <Dropdown.Toggle
+                          as={AppButton}
+                          variant="outline-primary"
+                          size="sm"
+                          className="arrow-none d-inline-flex align-items-center gap-1"
+                        >
+                          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+                          Export
+                          <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
                         </Dropdown.Toggle>
                         <Dropdown.Menu>
-                          <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'pdf', false)}>
-                            Run Summary Only
-                          </Dropdown.Item>
-                          <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'pdf', true)}>
-                            With Employee List
-                          </Dropdown.Item>
-                        </Dropdown.Menu>
-                      </Dropdown>
-                    )}
-                    {can.excel_export && (
-                      <Dropdown>
-                        <Dropdown.Toggle variant="outline-success" size="sm">
-                          <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                          Export Excel
-                        </Dropdown.Toggle>
-                        <Dropdown.Menu>
-                          <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'excel', false)}>
-                            Run Summary Only
-                          </Dropdown.Item>
-                          <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'excel', true)}>
-                            With Employee List
-                          </Dropdown.Item>
+                          {can.export && (
+                            <>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'pdf', false)}>
+                                <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
+                                PDF (Summary Only)
+                              </Dropdown.Item>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'pdf', true)}>
+                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-danger" />
+                                PDF (With Employee List)
+                              </Dropdown.Item>
+                            </>
+                          )}
+                          {can.export && can.excel_export && <Dropdown.Divider />}
+                          {can.excel_export && (
+                            <>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'excel', false)}>
+                                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
+                                Excel (Summary Only)
+                              </Dropdown.Item>
+                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(activePayrollRunId, 'excel', true)}>
+                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-success" />
+                                Excel (With Employee List)
+                              </Dropdown.Item>
+                            </>
+                          )}
                         </Dropdown.Menu>
                       </Dropdown>
                     )}
@@ -651,8 +617,8 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                 </CardHeader>
                 <CardBody>
                   <div className="bg-light rounded p-3 mb-4">
-                    <h6 className="fw-semibold mb-3">Payroll Run Details</h6>
-                    <Row className="g-3 fs-14">
+                    <h6 className="fw-semibold mb-2">Payroll Run Information</h6>
+                    <Row className="g-2 fs-14">
                       <Col md={3}>
                         <small className="text-muted d-block">Run Name</small>
                         <span className="fw-medium">{directPayrollRunSummary.payroll_run.run_name}</span>
@@ -717,493 +683,54 @@ export const TaxSummaryTab = ({ isTab = false }) => {
         </Row>
 
         {/* MODAL: FISCAL YEAR SUMMARY */}
-        <Modal show={showFiscalSummaryModal} onHide={() => setShowFiscalSummaryModal(false)} size="lg" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:chart-square-broken" className="me-2 text-primary" />
-              Fiscal Year Tax Summary
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {fiscalYearSummary && (
-              <div>
-                <Row className="g-3 mb-4">
-                  <Col md={6}>
-                    <div className="bg-primary bg-opacity-10 rounded p-3 text-center">
-                      <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-24 mb-2" />
-                      <h4 className="text-primary mb-1">৳{formatCurrency(fiscalYearSummary.total_net_salary)}</h4>
-                      <p className="text-muted mb-0 fs-13">Total Net Salary</p>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="bg-warning bg-opacity-10 rounded p-3 text-center">
-                      <IconifyIcon icon="solar:calculator-broken" className="text-warning fs-24 mb-2" />
-                      <h4 className="text-warning mb-1">৳{formatCurrency(fiscalYearSummary.total_tax_deducted)}</h4>
-                      <p className="text-muted mb-0 fs-13">Total Tax Deducted</p>
-                    </div>
-                  </Col>
-                </Row>
-
-                <Row className="g-3 mb-4">
-                  <Col md={6}>
-                    <div className="bg-info bg-opacity-10 rounded p-3 text-center">
-                      <IconifyIcon icon="solar:documents-broken" className="text-info fs-24 mb-2" />
-                      <h4 className="text-info mb-1">{fiscalYearSummary.payroll_runs_count}</h4>
-                      <p className="text-muted mb-0 fs-13">Payroll Runs count</p>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="bg-success bg-opacity-10 rounded p-3 text-center">
-                      <IconifyIcon icon="solar:calendar-broken" className="text-success fs-24 mb-2" />
-                      <h4 className="text-success mb-1 fs-15">
-                        {fiscalYearSummary.fiscal_year.start_date} to {fiscalYearSummary.fiscal_year.end_date}
-                      </h4>
-                      <p className="text-muted mb-0 fs-13">Fiscal Period</p>
-                    </div>
-                  </Col>
-                </Row>
-
-                <h6 className="fw-semibold mb-3">Payroll Runs Directory</h6>
-                <div className="table-responsive bg-white rounded border">
-                  <table className="table table-sm align-middle text-nowrap table-hover mb-0">
-                    <thead className="bg-light">
-                      <tr>
-                        <th>Payroll Run</th>
-                        <th>Pay Period</th>
-                        <th className="text-center">Employees</th>
-                        <th className="text-end">Net Salary</th>
-                        <th className="text-end">Tax Deducted</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {fiscalYearSummary.payroll_runs?.map((run) => (
-                        <tr key={run.id}>
-                          <td className="fw-medium text-dark">{run.run_name}</td>
-                          <td>{run.pay_period}</td>
-                          <td className="text-center">
-                            <Badge bg="info">{run.employees_count}</Badge>
-                          </td>
-                          <td className="text-end fw-semibold">৳{formatCurrency(run.total_net_salary)}</td>
-                          <td className="text-end fw-bold text-warning">৳{formatCurrency(run.total_tax_deducted)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer className="d-flex justify-content-between">
-            <div className="d-flex gap-2">
-              {can.export && (
-                <AppButton
-                  variant="outline-danger"
-                  onClick={() => handleExportFiscalYearSummary('pdf')}
-                  disabled={submitting}
-                >
-                  <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                  Export PDF
-                </AppButton>
-              )}
-              {can.excel_export && (
-                <AppButton
-                  variant="outline-success"
-                  onClick={() => handleExportFiscalYearSummary('excel')}
-                  disabled={submitting}
-                >
-                  <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                  Export Excel
-                </AppButton>
-              )}
-            </div>
-            <AppButton variant="secondary" onClick={() => setShowFiscalSummaryModal(false)}>
-              Close
-            </AppButton>
-          </Modal.Footer>
-        </Modal>
+        <FiscalYearSummaryModal
+          show={showFiscalSummaryModal}
+          onHide={() => setShowFiscalSummaryModal(false)}
+          submitting={submitting}
+          fiscalYearSummary={fiscalYearSummary}
+          formatCurrency={formatCurrency}
+          can={can}
+          onExport={handleExportFiscalYearSummary}
+        />
 
         {/* MODAL: PAYROLL RUN SUMMARY */}
-        <Modal show={showPayrollRunSummaryModal} onHide={() => setShowPayrollRunSummaryModal(false)} size="lg" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:chart-square-broken" className="me-2 text-primary" />
-              Payroll Run Tax Summary
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {payrollRunSummary && (
-              <div>
-                <div className="bg-light rounded p-3 mb-4">
-                  <h6 className="fw-semibold mb-2">Payroll Run Info</h6>
-                  <Row className="g-2 fs-14">
-                    <Col md={6}>
-                      <small className="text-muted">Run Name:</small>
-                      <div className="fw-medium">{payrollRunSummary.payroll_run.run_name}</div>
-                    </Col>
-                    <Col md={6}>
-                      <small className="text-muted">Company:</small>
-                      <div className="fw-medium">{payrollRunSummary.payroll_run.company}</div>
-                    </Col>
-                    <Col md={6} className="mt-2">
-                      <small className="text-muted">Pay Period:</small>
-                      <div className="fw-medium">{payrollRunSummary.payroll_run.pay_period}</div>
-                    </Col>
-                    <Col md={6} className="mt-2">
-                      <small className="text-muted">Employees:</small>
-                      <div className="fw-medium">{payrollRunSummary.employees_count}</div>
-                    </Col>
-                  </Row>
-                </div>
-
-                <Row className="g-3">
-                  <Col md={6}>
-                    <div className="bg-primary bg-opacity-10 rounded p-3 text-center">
-                      <IconifyIcon icon="solar:wallet-money-broken" className="text-primary fs-24 mb-2" />
-                      <h4 className="text-primary mb-1">৳{formatCurrency(payrollRunSummary.total_net_salary)}</h4>
-                      <p className="text-muted mb-0 fs-13">Total Net Salary</p>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="bg-warning bg-opacity-10 rounded p-3 text-center">
-                      <IconifyIcon icon="solar:calculator-broken" className="text-warning fs-24 mb-2" />
-                      <h4 className="text-warning mb-1">৳{formatCurrency(payrollRunSummary.total_tax_deducted)}</h4>
-                      <p className="text-muted mb-0 fs-13">Total Tax Deducted</p>
-                    </div>
-                  </Col>
-                </Row>
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer className="d-flex justify-content-between">
-            <div className="d-flex gap-2">
-              {can.export && (
-                <Dropdown>
-                  <Dropdown.Toggle variant="outline-danger">
-                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                    Export PDF
-                  </Dropdown.Toggle>
-                  <Dropdown.Menu>
-                    <Dropdown.Item onClick={() => handleExportPayrollRunSummary(selectedPayrollRunId, 'pdf', false)}>
-                      Summary Only
-                    </Dropdown.Item>
-                    <Dropdown.Item onClick={() => handleExportPayrollRunSummary(selectedPayrollRunId, 'pdf', true)}>
-                      With Employees list
-                    </Dropdown.Item>
-                  </Dropdown.Menu>
-                </Dropdown>
-              )}
-              {can.excel_export && (
-                <Dropdown>
-                  <Dropdown.Toggle variant="outline-success">
-                    <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                    Export Excel
-                  </Dropdown.Toggle>
-                  <Dropdown.Menu>
-                    <Dropdown.Item onClick={() => handleExportPayrollRunSummary(selectedPayrollRunId, 'excel', false)}>
-                      Summary Only
-                    </Dropdown.Item>
-                    <Dropdown.Item onClick={() => handleExportPayrollRunSummary(selectedPayrollRunId, 'excel', true)}>
-                      With Employees list
-                    </Dropdown.Item>
-                  </Dropdown.Menu>
-                </Dropdown>
-              )}
-            </div>
-            <div className="d-flex gap-2">
-              <AppButton variant="secondary" onClick={() => setShowPayrollRunSummaryModal(false)}>
-                Close
-              </AppButton>
-              <AppButton
-                variant="primary"
-                onClick={() => {
-                  setShowPayrollRunSummaryModal(false)
-                  fetchEmployeesWithTax(selectedPayrollRunId)
-                }}
-              >
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
-                View Employees
-              </AppButton>
-            </div>
-          </Modal.Footer>
-        </Modal>
+        <PayrollRunSummaryModal
+          show={showPayrollRunSummaryModal}
+          onHide={() => setShowPayrollRunSummaryModal(false)}
+          payrollRunSummary={payrollRunSummary}
+          selectedPayrollRunId={selectedPayrollRunId}
+          formatCurrency={formatCurrency}
+          can={can}
+          onExport={handleExportPayrollRunSummary}
+          onViewEmployees={fetchEmployeesWithTax}
+        />
 
         {/* MODAL: EMPLOYEES WITH TAX LIST */}
-        <Modal show={showEmployeesWithTaxModal} onHide={() => setShowEmployeesWithTaxModal(false)} size="xl" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-primary" />
-              Employees with Tax Deductions
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {employeesWithTax.length > 0 ? (
-              <div>
-                <Row className="mb-3 align-items-center">
-                  <Col md={6}>
-                    <InputGroup>
-                      <InputGroup.Text>
-                        <IconifyIcon icon="solar:magnifer-broken" />
-                      </InputGroup.Text>
-                      <Form.Control
-                        type="text"
-                        placeholder="Search by Employee ID or Name..."
-                        value={employeeSearchTerm}
-                        onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-                      />
-                    </InputGroup>
-                  </Col>
-                  <Col md={6} className="text-end">
-                    <small className="text-muted fw-medium">
-                      Showing {filteredEmployeesWithTax.length} of {employeesWithTax.length} employees with tax deductions
-                    </small>
-                  </Col>
-                </Row>
-
-                <div className="table-responsive bg-white rounded border">
-                  <table className="table table-sm align-middle text-nowrap table-hover mb-0">
-                    <thead className="bg-light">
-                      <tr>
-                        <th>Employee ID</th>
-                        <th>Employee Name</th>
-                        <th className="text-end">Net Salary</th>
-                        <th className="text-end">Tax Deducted</th>
-                        <th className="text-center" style={{ width: '100px' }}>Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredEmployeesWithTax.map((emp) => (
-                        <tr key={emp.employee_id}>
-                          <td className="fw-semibold text-primary">{emp.employee_id}</td>
-                          <td className="fw-medium text-dark">{emp.employee_name}</td>
-                          <td className="text-end">৳{formatCurrency(emp.net_salary)}</td>
-                          <td className="text-end fw-semibold text-warning">৳{formatCurrency(emp.total_tax_deducted)}</td>
-                          <td className="text-center">
-                            <AppButton
-                              variant="outline-primary"
-                              size="sm"
-                              title="View Tax Details"
-                              onClick={() => {
-                                setShowEmployeesWithTaxModal(false)
-                                fetchEmployeeTaxDetails(selectedPayrollRunId, emp.employee_id)
-                              }}
-                            >
-                              <IconifyIcon icon="solar:eye-broken" />
-                            </AppButton>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                {filteredEmployeesWithTax.length === 0 && employeeSearchTerm && (
-                  <div className="text-center py-4">
-                    <IconifyIcon icon="solar:magnifer-broken" className="fs-48 text-muted mb-3" />
-                    <h5 className="text-muted">No employees found</h5>
-                    <p className="text-muted">Try adjusting your search query</p>
-                    <AppButton variant="outline-secondary" onClick={() => setEmployeeSearchTerm('')}>
-                      Clear Search
-                    </AppButton>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-5">
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="fs-48 text-muted mb-3" />
-                <h5 className="text-muted">No employees with tax deductions found</h5>
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            <AppButton variant="secondary" onClick={() => setShowEmployeesWithTaxModal(false)}>
-              Close
-            </AppButton>
-          </Modal.Footer>
-        </Modal>
+        <EmployeesWithTaxModal
+          show={showEmployeesWithTaxModal}
+          onHide={() => setShowEmployeesWithTaxModal(false)}
+          employeesWithTax={employeesWithTax}
+          formatCurrency={formatCurrency}
+          selectedPayrollRunId={selectedPayrollRunId}
+          onViewDetails={fetchEmployeeTaxDetails}
+        />
 
         {/* MODAL: EMPLOYEE TAX DETAILS SUMMARY */}
-        <Modal show={showEmployeeTaxDetailsModal} onHide={() => setShowEmployeeTaxDetailsModal(false)} size="xl" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:document-text-broken" className="me-2 text-primary" />
-              Employee Tax Details Summary
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            {employeeTaxDetails && (
-              <div>
-                <Row className="g-3 mb-4">
-                  <Col md={6}>
-                    <div className="bg-light rounded p-3 h-100">
-                      <h6 className="fw-semibold mb-2">Employee Information</h6>
-                      <Row className="g-2 fs-14">
-                        <Col xs={4} className="text-muted">Employee ID:</Col>
-                        <Col xs={8} className="fw-medium">{employeeTaxDetails.employee.employee_id}</Col>
-
-                        <Col xs={4} className="text-muted">Name:</Col>
-                        <Col xs={8} className="fw-medium">{employeeTaxDetails.employee.name}</Col>
-
-                        <Col xs={4} className="text-muted">Net Salary:</Col>
-                        <Col xs={8} className="fw-medium">৳{formatCurrency(employeeTaxDetails.net_salary)}</Col>
-                      </Row>
-                    </div>
-                  </Col>
-                  <Col md={6}>
-                    <div className="bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded p-3 h-100 text-center d-flex flex-column justify-content-center align-items-center">
-                      <IconifyIcon icon="solar:calculator-broken" className="text-warning fs-30 mb-2" />
-                      <h4 className="text-warning mb-1">৳{formatCurrency(employeeTaxDetails.tax_summary.total_tax_deducted)}</h4>
-                      <p className="text-muted mb-0 fs-13">Total Tax Deducted</p>
-                    </div>
-                  </Col>
-                </Row>
-
-                {employeeTaxDetails.detailed_tax_information && employeeTaxDetails.detailed_tax_information.length > 0 && (
-                  <div>
-                    <h6 className="fw-semibold mb-3">Detailed Tax Calculations</h6>
-                    <div className="table-responsive bg-white rounded border">
-                      <table className="table table-sm align-middle text-nowrap table-striped mb-0">
-                        <thead className="bg-light">
-                          <tr>
-                            <th>Type</th>
-                            <th>Description</th>
-                            <th>Amount</th>
-                            <th>Formula</th>
-                            <th>Explanation</th>
-                            <th>Date</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {employeeTaxDetails.detailed_tax_information.map((taxInfo, index) => (
-                            <tr key={index}>
-                              <td>
-                                <Badge bg="info" className="fs-11">{taxInfo.line_item_type}</Badge>
-                              </td>
-                              <td style={{ maxWidth: '250px', whiteSpace: 'normal' }}>
-                                {taxInfo.line_item_type === 'PROGRESSIVE TAX' ? (
-                                  <span className="text-success fw-medium">Progressive Tax Calculation</span>
-                                ) : (
-                                  taxInfo.description
-                                )}
-                              </td>
-                              <td className="fw-medium">৳{formatCurrency(taxInfo.amount)}</td>
-                              <td>
-                                {taxInfo.formula ? <code className="fs-12 bg-light p-1 rounded">{taxInfo.formula}</code> : '-'}
-                              </td>
-                              <td style={{ maxWidth: '250px', whiteSpace: 'normal' }}>
-                                <small className="text-muted">{taxInfo.explanation}</small>
-                              </td>
-                              <td>
-                                <small className="text-muted">
-                                  {new Date(taxInfo.created_at).toLocaleDateString()}
-                                </small>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {/* Progressive Tax Bracket Breakdown */}
-                    {employeeTaxDetails.detailed_tax_information
-                      .filter(taxInfo => taxInfo.line_item_type === 'PROGRESSIVE TAX')
-                      .map((taxInfo, index) => {
-                        const brackets = parseProgressiveTaxBreakdown(taxInfo.description)
-                        return brackets ? (
-                          <div key={index} className="mt-4 p-3 bg-light rounded border">
-                            <h6 className="mb-3 d-flex align-items-center">
-                              <IconifyIcon icon="solar:calculator-broken" className="me-2 text-success" />
-                              Progressive Tax Breakdown
-                            </h6>
-                            <div className="table-responsive bg-white rounded border">
-                              <table className="table table-sm table-bordered mb-0">
-                                <thead className="bg-light">
-                                  <tr>
-                                    <th>Tax Bracket</th>
-                                    <th>Income Range</th>
-                                    <th className="text-center">Tax Rate (%)</th>
-                                    <th className="text-end">Taxable Amount</th>
-                                    <th className="text-end">Tax Amount</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {brackets.map((bracket, bracketIndex) => (
-                                    <tr key={bracketIndex}>
-                                      <td className="fw-semibold text-primary">{bracket.bracket_name}</td>
-                                      <td>৳{formatCurrency(bracket.min_amount)} - ৳{formatCurrency(bracket.max_amount)}</td>
-                                      <td className="text-center">
-                                        <Badge bg={parseFloat(bracket.tax_rate) === 0 ? 'secondary' : 'warning'} className="fs-11">
-                                          {bracket.tax_rate}%
-                                        </Badge>
-                                      </td>
-                                      <td className="text-end">৳{formatCurrency(bracket.taxable_amount)}</td>
-                                      <td className="text-end fw-semibold">৳{formatCurrency(bracket.tax_amount)}</td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                                <tfoot className="bg-light-subtle">
-                                  <tr>
-                                    <td colSpan="4" className="text-end fw-bold text-success">
-                                      Total Progressive Tax:
-                                    </td>
-                                    <td className="text-end fw-bold text-success fs-15">
-                                      ৳{formatCurrency(
-                                        brackets.reduce((sum, b) => sum + parseFloat(b.tax_amount || 0), 0)
-                                      )}
-                                    </td>
-                                  </tr>
-                                </tfoot>
-                              </table>
-                            </div>
-                          </div>
-                        ) : null
-                      })
-                    }
-                  </div>
-                )}
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer className="d-flex justify-content-between">
-            <div className="d-flex gap-2">
-              {can.export && (
-                <AppButton
-                  variant="outline-danger"
-                  onClick={() => handleExportEmployeeTaxDetails(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, 'pdf')}
-                >
-                  <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                  Export PDF
-                </AppButton>
-              )}
-              {can.excel_export && (
-                <AppButton
-                  variant="outline-success"
-                  onClick={() => handleExportEmployeeTaxDetails(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, 'excel')}
-                >
-                  <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                  Export Excel
-                </AppButton>
-              )}
-            </div>
-            <div className="d-flex gap-2">
-              <AppButton
-                variant="outline-primary"
-                onClick={() => {
-                  setShowEmployeeTaxDetailsModal(false)
-                  fetchEmployeesWithTax(selectedPayrollRunId)
-                }}
-              >
-                <IconifyIcon icon="solar:double-alt-arrow-left-broken" className="me-1" />
-                Back to Employees
-              </AppButton>
-              <AppButton variant="secondary" onClick={() => setShowEmployeeTaxDetailsModal(false)}>
-                Close
-              </AppButton>
-            </div>
-          </Modal.Footer>
-        </Modal>
+        <EmployeeTaxDetailsModal
+          show={showEmployeeTaxDetailsModal}
+          onHide={() => setShowEmployeeTaxDetailsModal(false)}
+          employeeTaxDetails={employeeTaxDetails}
+          selectedPayrollRunId={selectedPayrollRunId}
+          formatCurrency={formatCurrency}
+          parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
+          can={can}
+          onExport={handleExportEmployeeTaxDetails}
+          onBackToEmployees={fetchEmployeesWithTax}
+        />
 
       </ModuleStateGuard>
     </PageAccessGuard>
   )
 }
+
 export default TaxSummaryTab
