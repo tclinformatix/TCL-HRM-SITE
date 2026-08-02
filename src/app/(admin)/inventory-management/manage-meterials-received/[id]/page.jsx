@@ -26,7 +26,7 @@ const GrnDetailsPage = () => {
   const grnId = params?.id
 
   const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'update', 'delete', 'audit-view', 'submit', 'reverse'
+    'view', 'update', 'delete', 'audit-view', 'submit', 'reverse', 'export'
   ])
 
   const [details, setDetails] = useState(null)
@@ -221,6 +221,7 @@ const GrnDetailsPage = () => {
         canDelete={isDraft && can.delete}
         onDeleteSuccess={handleDeleteSuccess}
         onWorkflowSuccess={loadDetails}
+        exportPdfInNewTab
       />
 
       <Row className="g-3">

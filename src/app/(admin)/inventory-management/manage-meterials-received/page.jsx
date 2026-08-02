@@ -24,6 +24,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import { useGrnTableConfig } from './hooks/useGrnTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import useOpt from '@/hooks/useOpt'
 import CreateGrnModal from './modals/CreateGrnModal'
 import CreateGeneralGrnModal from './modals/CreateGeneralGrnModal'
@@ -35,7 +36,7 @@ const GrnPage = () => {
   const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit',
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'export',
     'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit'
   ])
 
@@ -67,6 +68,7 @@ const GrnPage = () => {
 
   const [selectedGrn, setSelectedGrn] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [exportingId, setExportingId] = useState(null)
 
   // Modals
   const createModal = useModal()
@@ -281,6 +283,21 @@ const GrnPage = () => {
     }
   }
 
+  // Open the receipt PDF in a new tab, via the same proxy the details page uses
+  // so the tab has a real URL and the download keeps the backend's filename.
+  const handleExportPdf = useCallback((row) => {
+    if (!row?.id) return
+    setExportingId(row.id)
+    try {
+      openPdfPreview({ source: grnApi.pdfPreviewSource, id: row.id })
+      showToast('Materials Received receipt opened in a new tab.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export the receipt to PDF.', 'danger')
+    } finally {
+      setExportingId(null)
+    }
+  }, [])
+
   // Options arrays constructed via useOpt or useMemo
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
@@ -347,6 +364,9 @@ const GrnPage = () => {
       setSelectedGrn(row)
       deleteConfirmModal.show()
     },
+    onExportPdf: handleExportPdf,
+    canExport: can.export,
+    exportingId,
     selectedIds,
     onSelectRow: handleSelectRow,
     isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,

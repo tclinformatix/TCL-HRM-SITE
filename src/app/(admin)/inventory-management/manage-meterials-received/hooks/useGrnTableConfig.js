@@ -5,6 +5,9 @@ export const useGrnTableConfig = ({
   onView,
   onDelete,
   onHistory,
+  onExportPdf,
+  canExport = false,
+  exportingId = null,
   // Selection support for bulk submit. The checkbox column is dropped by the page
   // when selection mode is off — see `filteredColumns` there.
   selectedIds = [],
@@ -162,11 +165,21 @@ export const useGrnTableConfig = ({
         onClick: onDelete,
       },
       {
+        key: 'exportPdf',
+        label: 'Receipt PDF',
+        title: 'Download Receipt PDF',
+        icon: 'solar:file-download-broken',
+        variant: 'soft-success',
+        visible: canExport,
+        loading: (row) => exportingId === row.id,
+        onClick: onExportPdf,
+      },
+      {
         key: 'history',
         onClick: onHistory,
       },
     ],
-    [onView, onDelete, onHistory],
+    [onView, onDelete, onHistory, onExportPdf, canExport, exportingId],
   )
 
   return { columns, actions, searchPlaceholder: 'search by grn no, po no...' }
