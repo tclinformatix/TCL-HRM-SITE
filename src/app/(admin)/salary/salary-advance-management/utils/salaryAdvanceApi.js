@@ -1,5 +1,7 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { handleApiError } from '@/utils/api';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -9,20 +11,6 @@ const getHeaders = () => {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
     };
-};
-
-const handleApiError = async (response) => {
-    if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }));
-        const message = error.error || error.detail || error.message || 'API request failed';
-        throw new Error(message);
-    }
-
-    if (response.status === 204 || response.headers.get('content-length') === '0') {
-        return null;
-    }
-
-    return response.json();
 };
 
 export const salaryAdvanceApi = {
@@ -35,18 +23,25 @@ export const salaryAdvanceApi = {
             }
         });
 
+        const isEmployeeQuery = params.employee === 'true' || params.employee === true || params.apiKey === 'employee';
+        const endpointPath = isEmployeeQuery
+            ? '/api/service_payroll/salary-advances/employee/fetch-employee-utils/'
+            : '/api/service_payroll/salary-advances/utils/';
+
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            `${API_BASE_URL}${endpointPath}${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
     },
 
-    get: async ({ companyId, status, employeeId, pay_period_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
+    get: async ({ companyId, company_id, status, employeeId, employee_id, pay_period_id, start_date, end_date, startDate, endDate, search, page = 1, pageSize = 10 }) => {
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
+        const resolvedCompanyId = companyId || company_id;
+        if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId);
         if (status) queryParams.append('status', status);
-        if (employeeId) queryParams.append('employee_id', employeeId);
+        const resolvedEmployeeId = employeeId || employee_id;
+        if (resolvedEmployeeId) queryParams.append('employee_id', resolvedEmployeeId);
         if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
         const resolvedStartDate = start_date || startDate;
         const resolvedEndDate = end_date || endDate;
@@ -114,17 +109,6 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    markPaid: async (id) => {
-        const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/mark-paid/`,
-            {
-                method: 'POST',
-                headers: getHeaders(),
-            }
-        );
-        return handleApiError(response);
-    },
-
     submit: async (id) => {
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/submit/`,
@@ -136,12 +120,24 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    getCompanyStatistics: async ({ companyId, start_date, end_date, pay_period_id } = {}) => {
+    markPaid: async (id) => {
+        const response = await fetch(
+            `${API_BASE_URL}/api/service_payroll/salary-advances/${id}/mark-paid/`,
+            {
+                method: 'POST',
+                headers: getHeaders(),
+            }
+        );
+        return handleApiError(response);
+    },
+
+    getCompanyStatistics: async ({ companyId, company_id, pay_period_id, start_date, end_date } = {}) => {
         const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
+        const resolvedCompanyId = companyId || company_id;
+        if (resolvedCompanyId) queryParams.append('company_id', resolvedCompanyId);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
         if (start_date) queryParams.append('start_date', start_date);
         if (end_date) queryParams.append('end_date', end_date);
-        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
 
         const response = await fetch(
             `${API_BASE_URL}/api/service_payroll/salary-advances/company-statistics/?${queryParams.toString()}`,
@@ -150,27 +146,102 @@ export const salaryAdvanceApi = {
         return handleApiError(response);
     },
 
-    getPayPeriodStatistics: async ({ companyId, pay_period_id } = {}) => {
-        const queryParams = new URLSearchParams();
-        if (companyId) queryParams.append('company_id', companyId);
-        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
-
+    getEmployeeStatistics: async (employeeId) => {
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/pay-period-statistics/?${queryParams.toString()}`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?employee_id=${employeeId}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
     },
 
-    getEmployeeStatistics: async (employeeId, advanceId = null) => {
+    exportReports: async (format, params = {}) => {
         const queryParams = new URLSearchParams();
-        if (employeeId) queryParams.append('employee_id', employeeId);
-        if (advanceId) queryParams.append('advance_id', advanceId);
+        const cleanParams = {};
+
+        Object.entries(params).forEach(([key, value]) => {
+            let paramKey = key;
+            if (key === 'companyId') paramKey = 'company_id';
+            if (key === 'employeeId') paramKey = 'employee_id';
+            if (key === 'status') paramKey = 'status_filter';
+            if (key === 'status_filter') paramKey = 'status_filter';
+            if (key === 'start_date') paramKey = 'start_date';
+            if (key === 'end_date') paramKey = 'end_date';
+            if (key === 'location_id') paramKey = 'location_id';
+
+            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+                cleanParams[paramKey] = String(value);
+            }
+        });
+
+        if (!cleanParams.company_id) {
+            console.warn('[salaryAdvanceApi.exportReports] Ignored call: company_id is required.');
+            throw new Error('Company ID is required');
+        }
+
+        Object.entries(cleanParams).forEach(([key, value]) => {
+            queryParams.set(key, value);
+        });
+
+        const endpoint = format === 'excel'
+            ? '/api/service_payroll/salary-advances/export-excel/'
+            : '/api/service_payroll/salary-advances/export-pdf/';
+
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
 
         const response = await fetch(
-            `${API_BASE_URL}/api/service_payroll/salary-advances/employee-statistics/?${queryParams.toString()}`,
-            { headers: getHeaders() }
+            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+            { headers }
         );
-        return handleApiError(response);
+
+        const fallbackFilename = format === 'excel' ? 'salary_advance_reports.xlsx' : 'salary_advance_reports.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
+    },
+
+    exportPeriodicBreakdown: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        const cleanParams = {
+            export_type: format,
+        };
+
+        Object.entries(params).forEach(([key, value]) => {
+            let paramKey = key;
+            if (key === 'companyId') paramKey = 'company_id';
+            if (key === 'employeeId') paramKey = 'employee_id';
+            if (key === 'status') paramKey = 'status_filter';
+            if (key === 'status_filter') paramKey = 'status_filter';
+            if (key === 'location_id') paramKey = 'location_id';
+            if (key === 'pay_period_id') paramKey = 'pay_period_id';
+
+            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+                cleanParams[paramKey] = String(value);
+            }
+        });
+
+        if (!cleanParams.company_id) {
+            console.warn('[salaryAdvanceApi.exportPeriodicBreakdown] Ignored call: company_id is required.');
+            throw new Error('Company ID is required');
+        }
+
+        Object.entries(cleanParams).forEach(([key, value]) => {
+            queryParams.set(key, value);
+        });
+
+        const endpoint = '/api/service_payroll/salary-advances/export-employee-advance-breakdown/';
+
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
+
+        const response = await fetch(
+            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+            { headers }
+        );
+
+        const fallbackFilename = format === 'excel' ? 'salary_advance_periodic_breakdown.xlsx' : 'salary_advance_periodic_breakdown.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
     },
 };
