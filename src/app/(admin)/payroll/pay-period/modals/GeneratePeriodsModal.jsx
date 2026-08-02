@@ -66,6 +66,8 @@ const GeneratePeriodsModal = ({
               value={formData.company_id}
               onChange={() => {}} // Disabled
               disabled
+              valueKey="id"
+              labelKey={(c) => c.name || c.company_name}
             />
           </Col>
         )}

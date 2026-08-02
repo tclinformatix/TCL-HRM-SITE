@@ -8,12 +8,16 @@ import { DEFAULT_PAGE_SIZE, EMPTY_PAGINATION } from '@/utils/pagination'
 import RecordHistoryModal from '@/components/modals/RecordHistoryModal'
 import HistoryViewModal from '@/components/modals/HistoryViewModal'
 import { useModal } from '@/hooks/useModalView'
-import { qcApi } from '../utils/qcApi'
+import { qcApi, qcBulkApi, QC_BULK_SPEC } from '../utils/qcApi'
 import QcFilters from './QcFilters'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import { useQcTableConfig } from '../hooks/useQcTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import CreateQcModal from '../modals/CreateQcModal'
+import AppButton from '@/components/ui/AppButton'
+import BulkUploadModal from '@/components/bulk/BulkUploadModal'
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal'
+import BulkSubmitModal from '@/components/bulk/BulkSubmitModal'
 
 const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions, showAlert }) => {
   const router = useRouter()
@@ -49,6 +53,14 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
   const createModal = useModal()
   const modelHistoryModal = useModal()
   const recordHistoryModal = useModal()
+  const bulkUploadModal = useModal()
+  const bulkHistoryModal = useModal()
+  const bulkSubmitModal = useModal()
+
+  // Selection, for bulk submit. Only DRAFT inspections can be submitted, so the
+  // checkbox column and the selection toggle are both restricted to those.
+  const [selectedIds, setSelectedIds] = useState([])
+  const [isSelectionMode, setIsSelectionMode] = useState(false)
 
   const fetchQcList = useCallback(async (companyId, pageNum, size, filters = {}) => {
     if (!companyId) return
@@ -175,6 +187,10 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
     auditView: uiPermissions?.canAuditView,
     auditViewModel: uiPermissions?.canAuditViewModel,
     submit: uiPermissions?.canSubmit,
+    bulkUploadExcel: uiPermissions?.canBulkUploadExcel,
+    bulkUploadCsv: uiPermissions?.canBulkUploadCsv,
+    bulkUploadJson: uiPermissions?.canBulkUploadJson,
+    bulkSubmit: uiPermissions?.canBulkSubmit,
   }), [uiPermissions])
 
   const statusOptions = useMemo(() => {
@@ -191,6 +207,29 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
     }))
   }, [grns])
 
+  // ── Bulk submit selection ────────────────────────────────────────────────
+  const isDraft = useCallback((row) => String(row?.status || '').toUpperCase() === 'DRAFT', [])
+  const selectableRows = useMemo(() => qcList.filter(isDraft), [qcList, isDraft])
+
+  const handleSelectRow = useCallback((id, checked) => {
+    setSelectedIds((prev) => (checked ? [...prev, id] : prev.filter((value) => value !== id)))
+  }, [])
+
+  const handleSelectAll = useCallback((checked) => {
+    setSelectedIds(checked ? selectableRows.map((row) => row.id) : [])
+  }, [selectableRows])
+
+  const handleToggleSelectionMode = useCallback(() => {
+    setIsSelectionMode((prev) => !prev)
+    setSelectedIds([])
+  }, [])
+
+  // Drop ids that scrolled off the page or stopped being drafts.
+  const validSelectedIds = useMemo(
+    () => selectedIds.filter((id) => selectableRows.some((row) => row.id === id)),
+    [selectedIds, selectableRows],
+  )
+
   const { columns, actions, searchPlaceholder } = useQcTableConfig({
     onView: (row) => {
       router.push(`/inventory-management/qc-inspection/${row.id}?company=${company}`)
@@ -199,7 +238,21 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
       setSelectedQc(row)
       recordHistoryModal.show()
     },
+    selectedIds,
+    onSelectRow: handleSelectRow,
+    isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,
+    onSelectAll: handleSelectAll,
+    isSelectable: isDraft,
   })
+
+  const filteredColumns = useMemo(
+    () => (isSelectionMode ? columns : columns.filter((column) => column.key !== 'checkbox')),
+    [columns, isSelectionMode],
+  )
+
+  const refreshList = useCallback(() => {
+    fetchQcList(company, page, pageSize, activeFilters)
+  }, [fetchQcList, company, page, pageSize, activeFilters])
 
   return (
     <div className="p-3">
@@ -221,11 +274,16 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         onCreateClick={createModal.show}
         canAuditViewModel={resolvedCan.auditViewModel}
         onOpenHistory={modelHistoryModal.show}
+        can={resolvedCan}
+        onBulkUpload={bulkUploadModal.show}
+        onBulkHistory={bulkHistoryModal.show}
+        onBulkSubmit={bulkSubmitModal.show}
+        selectedCount={validSelectedIds.length}
       />
 
       <SmartTableSection
         data={qcList}
-        columns={columns}
+        columns={filteredColumns}
         actions={actions}
         can={resolvedCan}
         searchPlaceholder={searchPlaceholder}
@@ -240,6 +298,40 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         onRowClick={(row) => router.push(`/inventory-management/qc-inspection/${row.id}?company=${company}`)}
         emptyText="No Quality Control Inspection Records Found."
         selectCompanyText="Select A Company To Load Quality Control Inspection Records."
+        searchActions={
+          company && resolvedCan.bulkSubmit ? (
+            <AppButton
+              variant={isSelectionMode ? 'danger' : 'outline-primary'}
+              size="sm"
+              onClick={handleToggleSelectionMode}
+              style={{ height: 32 }}
+              className="d-inline-flex align-items-center gap-1">
+              <IconifyIcon
+                icon={isSelectionMode ? 'solar:close-circle-broken' : 'solar:checklist-minimalistic-broken'}
+                className="fs-16" />
+              {isSelectionMode ? 'Cancel Selection' : 'Select Drafts'}
+            </AppButton>
+          ) : null
+        }
+        bulkActionsSection={
+          isSelectionMode ? (
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+              <span className="fs-13 text-muted">
+                {validSelectedIds.length} draft{validSelectedIds.length === 1 ? '' : 's'} selected
+              </span>
+              <AppButton
+                variant="success"
+                size="sm"
+                onClick={bulkSubmitModal.show}
+                disabled={!validSelectedIds.length}
+                className="d-inline-flex align-items-center gap-1"
+                style={{ height: 32 }}>
+                <IconifyIcon icon="solar:file-send-broken" className="fs-16" />
+                Submit for Approval
+              </AppButton>
+            </div>
+          ) : null
+        }
       />
 
       <CreateQcModal
@@ -249,6 +341,41 @@ const QcTab = ({ companyId, companyOptions = [], onCompanyChange, uiPermissions,
         grnOptions={grnOptions}
         submitting={submitting}
         initialGrnId={grn}
+      />
+
+      {/* The template arrives pre-filled with every receipt line awaiting
+          inspection, so a completed upload changes the list — refresh it. */}
+      <BulkUploadModal
+        show={bulkUploadModal.open}
+        onHide={bulkUploadModal.hide}
+        api={qcBulkApi}
+        company={company}
+        title="Bulk Upload Inspection Results"
+        onCompleted={refreshList}
+      />
+
+      <BulkJobHistoryModal
+        show={bulkHistoryModal.open}
+        onHide={bulkHistoryModal.hide}
+        api={qcBulkApi}
+        company={company}
+        title="QC Inspection Bulk Upload History"
+      />
+
+      <BulkSubmitModal
+        show={bulkSubmitModal.open}
+        onHide={bulkSubmitModal.hide}
+        api={qcBulkApi}
+        company={company}
+        spec={QC_BULK_SPEC}
+        ids={validSelectedIds}
+        documentLabel="QC inspection"
+        title="Submit QC Inspections for Approval"
+        onCompleted={() => {
+          setSelectedIds([])
+          setIsSelectionMode(false)
+          refreshList()
+        }}
       />
 
       <HistoryViewModal

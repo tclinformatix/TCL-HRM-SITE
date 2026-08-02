@@ -227,7 +227,8 @@ export default function PayrollSettingsPage() {
                 {/* Structured Settings Dashboard when Settings exist */}
                 {settings && (
                     <Row className="g-4">
-                        <style dangerouslySetInnerHTML={{__html: `
+                        <style dangerouslySetInnerHTML={{
+                            __html: `
                             .card-settings {
                                 border: 1px solid rgba(96, 75, 235, 0.08) !important;
                                 border-radius: 16px !important;
@@ -257,7 +258,8 @@ export default function PayrollSettingsPage() {
                             .setting-row:hover {
                                 background-color: rgba(96, 75, 235, 0.04);
                             }
-                        `}} />
+                        `
+                        }} />
 
                         <Col lg={3} md={6}>
                             <SettingsCard
@@ -333,9 +335,16 @@ export default function PayrollSettingsPage() {
                                         value: formatBoolean(settings.tax_calculation_enabled)
                                     },
                                     {
+                                        icon: 'ri:checkbox-circle-line',
+                                        label: 'Auto Tax Calc',
+                                        value: formatBoolean(settings.auto_calculate_tax),
+                                        show: settings.tax_calculation_enabled
+                                    },
+                                    {
                                         icon: 'ri:file-list-3-line',
                                         label: 'Deductions',
-                                        value: formatBoolean(settings.auto_calculate_statutory_deductions)
+                                        value: formatBoolean(settings.auto_calculate_statutory_deductions),
+                                        show: settings.tax_calculation_enabled
                                     },
                                     {
                                         icon: 'ri:play-circle-line',

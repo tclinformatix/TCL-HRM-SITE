@@ -39,6 +39,7 @@ const FilterContainer = ({
   stickyFillerBackground,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
+  const [transitioning, setTransitioning] = useState(false)
   const isCollapsed = collapsible && collapsed
   const showBadges = isCollapsed && appliedFilters.length > 0
 
@@ -136,7 +137,10 @@ const FilterContainer = ({
               <button
                 ref={actionsRef}
                 type="button"
-                onClick={() => setCollapsed((prev) => !prev)}
+                onClick={() => {
+                  setTransitioning(true)
+                  setCollapsed((prev) => !prev)
+                }}
                 className="btn btn-sm btn-link p-0 text-muted shadow-none flex-shrink-0"
                 aria-label={isCollapsed ? 'Expand filters' : 'Collapse filters'}
                 aria-expanded={!isCollapsed}
@@ -186,13 +190,18 @@ const FilterContainer = ({
         </CardHeader>
 
         <div
+          onTransitionEnd={(e) => {
+            if (e.propertyName === 'grid-template-rows') {
+              setTransitioning(false)
+            }
+          }}
           style={{
             display: 'grid',
             gridTemplateRows: isCollapsed ? '0fr' : '1fr',
             transition: 'grid-template-rows 0.25s ease',
           }}
         >
-          <div style={{ overflow: 'hidden', minHeight: 0 }}>
+          <div style={{ overflow: (isCollapsed || transitioning) ? 'hidden' : 'visible', minHeight: 0 }}>
             <CardBody className="py-2">{children}</CardBody>
           </div>
         </div>

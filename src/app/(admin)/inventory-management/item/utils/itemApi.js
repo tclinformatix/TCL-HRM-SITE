@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -221,3 +222,10 @@ export const itemApi = {
     return handleApiError(response)
   },
 }
+
+/**
+ * Bulk upload client. In the Excel template the Sub-Category dropdown narrows to
+ * the children of whichever Category the row picked, and the server re-checks that
+ * pairing regardless of what the file says.
+ */
+export const itemBulkApi = createBulkApi('/api/inventory-management/item/bulk')

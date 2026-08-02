@@ -117,7 +117,7 @@ export const payPeriodApi = {
 
   bulkStatusUpdate: async (data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/pay-periods/bulk-status-update/`, {
-      method: 'POST',
+      method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data),
     })

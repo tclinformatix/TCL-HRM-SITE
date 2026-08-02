@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { createBulkApi } from '@/components/bulk/bulkUploadApi'
 
 const API_BASE_URL = ERP_BASE_URL
 
@@ -106,3 +107,10 @@ export const uomApi = {
     return handleApiError(response)
   },
 }
+
+/**
+ * Bulk upload client for this feature. The prefix is registered ahead of the base
+ * `uom` prefix in `inventory_management/urls.py`, so `uom/bulk/...` is a route of
+ * its own rather than a `{pk}` of the UoM viewset.
+ */
+export const uomBulkApi = createBulkApi('/api/inventory-management/uom/bulk')

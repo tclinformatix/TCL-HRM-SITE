@@ -106,6 +106,7 @@ export const usePayPeriodTableConfig = ({
       {
         key: 'view',
         onClick: onView,
+        isNavigation: false,
       },
       {
         key: 'edit',

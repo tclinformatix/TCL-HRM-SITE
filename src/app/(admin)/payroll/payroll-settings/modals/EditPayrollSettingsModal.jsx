@@ -27,6 +27,7 @@ const EditPayrollSettingsModal = ({
         standard_working_hours_per_day: '8.00',
         overtime_multiplier: '1.50',
         tax_calculation_enabled: true,
+        auto_calculate_tax: true,
         auto_calculate_statutory_deductions: true,
         fiscal_start: '2026-07-01',
         fiscal_end: '2027-06-30',
@@ -56,6 +57,7 @@ const EditPayrollSettingsModal = ({
                 standard_working_hours_per_day: record.standard_working_hours_per_day || '8.00',
                 overtime_multiplier: record.overtime_multiplier || '1.50',
                 tax_calculation_enabled: !!record.tax_calculation_enabled,
+                auto_calculate_tax: record.auto_calculate_tax ?? true,
                 auto_calculate_statutory_deductions: !!record.auto_calculate_statutory_deductions,
                 fiscal_start: record.fiscal_start || '2026-07-01',
                 fiscal_end: record.fiscal_end || '2027-06-30',
@@ -266,7 +268,7 @@ const EditPayrollSettingsModal = ({
 
                 <Tab eventKey="tax" title="Tax & Deductions">
                     <Row className="g-3 mt-1">
-                        <Col md={6}>
+                        <Col md={formData.tax_calculation_enabled ? 4 : 12}>
                             <Form.Check
                                 type="switch"
                                 id="edit-tax-enabled"
@@ -275,15 +277,29 @@ const EditPayrollSettingsModal = ({
                                 onChange={(e) => handleInputChange('tax_calculation_enabled', e.target.checked)}
                             />
                         </Col>
-                        <Col md={6}>
-                            <Form.Check
-                                type="switch"
-                                id="edit-auto-deductions"
-                                label="Auto Calculate Statutory Deductions"
-                                checked={formData.auto_calculate_statutory_deductions}
-                                onChange={(e) => handleInputChange('auto_calculate_statutory_deductions', e.target.checked)}
-                            />
-                        </Col>
+
+                        {formData.tax_calculation_enabled && (
+                            <>
+                                <Col md={4}>
+                                    <Form.Check
+                                        type="switch"
+                                        id="edit-auto-tax"
+                                        label="Auto Calculate Tax"
+                                        checked={formData.auto_calculate_tax}
+                                        onChange={(e) => handleInputChange('auto_calculate_tax', e.target.checked)}
+                                    />
+                                </Col>
+                                <Col md={4}>
+                                    <Form.Check
+                                        type="switch"
+                                        id="edit-auto-deductions"
+                                        label="Auto Calculate Statutory Deductions"
+                                        checked={formData.auto_calculate_statutory_deductions}
+                                        onChange={(e) => handleInputChange('auto_calculate_statutory_deductions', e.target.checked)}
+                                    />
+                                </Col>
+                            </>
+                        )}
 
                         {formData.tax_calculation_enabled && (
                             <>
@@ -427,7 +443,8 @@ const EditPayrollSettingsModal = ({
                     padding: 0 !important;
                     margin: 0 !important;
                 }
-            `}} />
+            `
+            }} />
         </AppModal>
     );
 };
