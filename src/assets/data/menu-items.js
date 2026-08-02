@@ -450,6 +450,13 @@ export const MENU_ITEMS = [
         parentKey: 'payroll',
         hideInMenu: true,
       },
+      {
+        key: 'tax-summary',
+        label: 'Tax Summary',
+        url: '/payroll/tax-summary',
+        parentKey: 'payroll',
+        hideInMenu: true,
+      },
     ],
   },
 
