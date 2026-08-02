@@ -392,11 +392,24 @@ const CreatePayrollRunModal = ({
                                 Payroll Employees {allIncludedEmployees.length > 0 && `(${allIncludedEmployees.length})`}
                             </h5>
                             <div className="d-flex align-items-center gap-2">
+                                <AppButton
+                                    variant="outline-primary"
+                                    size="sm"
+                                    onClick={() => {
+                                        setIsChildModalOpen(true);
+                                        setSelectedExcludedIds(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
+                                        fetchExcludedEmployees('', 1, false);
+                                    }}
+                                    disabled={!preselectedCompany || selectedLocations.length === 0 || !payPeriodField?.value}
+                                    icon="solar:add-circle-broken"
+                                >
+                                    Include Employees
+                                </AppButton>
                                 {allIncludedEmployees.length > 0 && (
                                     <div className="position-relative" style={{ width: '220px' }}>
                                         <Form.Control
                                             type="text"
-                                            placeholder="Search employees..."
+                                            placeholder="Search By Employees..."
                                             value={employeeSearchTerm}
                                             onChange={(e) => setEmployeeSearchTerm(e.target.value)}
                                             size="sm"
@@ -414,19 +427,6 @@ const CreatePayrollRunModal = ({
                                         )}
                                     </div>
                                 )}
-                                <AppButton
-                                    variant="outline-primary"
-                                    size="sm"
-                                    onClick={() => {
-                                        setIsChildModalOpen(true);
-                                        setSelectedExcludedIds(manuallyIncludedEmployees.map(emp => String(emp.employee_id)));
-                                        fetchExcludedEmployees('', 1, false);
-                                    }}
-                                    disabled={!preselectedCompany || selectedLocations.length === 0 || !payPeriodField?.value}
-                                    icon="solar:add-circle-broken"
-                                >
-                                    Include Employees
-                                </AppButton>
                             </div>
                         </div>
                         
