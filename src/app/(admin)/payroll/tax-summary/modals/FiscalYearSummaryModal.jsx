@@ -1,8 +1,9 @@
 import React from 'react'
-import { Row, Col, Badge, Dropdown } from 'react-bootstrap'
+import { Row, Col, Badge } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 
 const FiscalYearSummaryModal = ({
   show,
@@ -12,35 +13,15 @@ const FiscalYearSummaryModal = ({
   formatCurrency,
   can,
   onExport,
+  exportFormat = null,
 }) => {
-  const exportDropdown = (can.export || can.excel_export) && (
-    <Dropdown>
-      <Dropdown.Toggle
-        as={AppButton}
-        variant="outline-primary"
-        size="sm"
-        className="arrow-none d-inline-flex align-items-center gap-1"
-        disabled={submitting}
-      >
-        <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        Export
-        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-      </Dropdown.Toggle>
-      <Dropdown.Menu>
-        {can.export && (
-          <Dropdown.Item onClick={() => onExport('pdf')}>
-            <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-            Export PDF
-          </Dropdown.Item>
-        )}
-        {can.excel_export && (
-          <Dropdown.Item onClick={() => onExport('excel')}>
-            <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
-            Export Excel
-          </Dropdown.Item>
-        )}
-      </Dropdown.Menu>
-    </Dropdown>
+  const exportDropdown = (
+    <ExportDropdown
+      onExport={onExport}
+      can={can}
+      exportFormat={exportFormat}
+      disabled={submitting}
+    />
   )
 
   return (

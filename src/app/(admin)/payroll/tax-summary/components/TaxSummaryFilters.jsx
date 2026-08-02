@@ -1,13 +1,14 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Row, Col, Form, Dropdown } from 'react-bootstrap'
+import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 import { taxSummaryApi } from '../utils/taxSummaryApi'
 
 const TaxSummaryFilters = ({
@@ -30,6 +31,7 @@ const TaxSummaryFilters = ({
   hasExportPermission = false,
   hasExcelExportPermission = false,
   onExportFiscalSummary = () => {},
+  exportFormat = null,
 }) => {
   const activeFilterCount = useMemo(() => {
     let count = 0
@@ -215,34 +217,11 @@ const TaxSummaryFilters = ({
                   View Fiscal Summary
                 </AppButton>
 
-                {(hasExportPermission || hasExcelExportPermission) && (
-                  <Dropdown>
-                    <Dropdown.Toggle
-                      as={AppButton}
-                      variant="outline-primary"
-                      size="sm"
-                      className="arrow-none d-inline-flex align-items-center gap-1"
-                    >
-                      <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-                      Export
-                      <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-                    </Dropdown.Toggle>
-                    <Dropdown.Menu>
-                      {hasExportPermission && (
-                        <Dropdown.Item onClick={() => onExportFiscalSummary('pdf')} className="d-flex align-items-center">
-                          <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                          Export PDF
-                        </Dropdown.Item>
-                      )}
-                      {hasExcelExportPermission && (
-                        <Dropdown.Item onClick={() => onExportFiscalSummary('excel')} className="d-flex align-items-center">
-                          <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
-                          Export Excel
-                        </Dropdown.Item>
-                      )}
-                    </Dropdown.Menu>
-                  </Dropdown>
-                )}
+                <ExportDropdown
+                  onExport={onExportFiscalSummary}
+                  can={{ export: hasExportPermission, excel_export: hasExcelExportPermission }}
+                  exportFormat={exportFormat}
+                />
               </>
             )}
 

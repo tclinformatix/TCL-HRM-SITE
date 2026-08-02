@@ -14,6 +14,7 @@ import useUrlFilter from '@/hooks/useUrlFilter'
 import SmartTableSection from '@/components/table/SmartTableSection'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 
 import { taxSummaryApi } from './utils/taxSummaryApi'
 import TaxSummaryFilters from './components/TaxSummaryFilters'
@@ -94,6 +95,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     autoFetch: !initLoading && !!company,
   })
 
+  // Exports Loading states
+  const [exportFormatFiscal, setExportFormatFiscal] = useState(null)
+  const [exportFormatPayroll, setExportFormatPayroll] = useState(null)
+  const [exportFormatEmployee, setExportFormatEmployee] = useState(null)
+
   // Report details state for modals
   const [fiscalYearSummary, setFiscalYearSummary] = useState(null)
   const [payrollRunSummary, setPayrollRunSummary] = useState(null)
@@ -139,7 +145,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
         }
       } catch (err) {
         console.error('Failed to load direct tax details:', err)
-        showToast.error('Failed to load details for current filter selection')
+        showToast('Failed to load details for current filter selection', 'danger')
       } finally {
         setLoadingDirectDetails(false)
       }
@@ -179,7 +185,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
   // 5. Actions / API Operations for Modal Displays
   const fetchFiscalYearSummary = async () => {
     if (!company || !fiscalStart || !fiscalEnd) {
-      showToast.error('Please select Company and Fiscal Start/End dates')
+      showToast('Please select Company and Fiscal Start/End dates', 'danger')
       return
     }
     setSubmitting(true)
@@ -193,7 +199,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
       setShowFiscalSummaryModal(true)
     } catch (err) {
       console.error('Failed to fetch fiscal summary:', err)
-      showToast.error('Failed to load Fiscal Year summary reports')
+      showToast('Failed to load Fiscal Year summary reports', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -209,7 +215,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
       setShowPayrollRunSummaryModal(true)
     } catch (err) {
       console.error('Failed to fetch payroll run summary:', err)
-      showToast.error('Failed to load payroll run summary report')
+      showToast('Failed to load payroll run summary report', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -220,12 +226,13 @@ export const TaxSummaryTab = ({ isTab = false }) => {
     setSubmitting(true)
     try {
       const data = await taxSummaryApi.getEmployeesWithTax(runId)
-      setEmployeesWithTax(data.results || data || [])
+      const list = data.employees || data.results || (Array.isArray(data) ? data : [])
+      setEmployeesWithTax(list)
       setSelectedPayrollRunId(runId)
       setShowEmployeesWithTaxModal(true)
     } catch (err) {
       console.error('Failed to fetch employees with tax:', err)
-      showToast.error('Failed to load employees tax deductions directory')
+      showToast('Failed to load employees tax deductions directory', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -241,7 +248,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
       setShowEmployeeTaxDetailsModal(true)
     } catch (err) {
       console.error('Failed to fetch employee tax details:', err)
-      showToast.error('Failed to load detailed employee calculations')
+      showToast('Failed to load detailed employee calculations', 'danger')
     } finally {
       setSubmitting(false)
     }
@@ -249,8 +256,8 @@ export const TaxSummaryTab = ({ isTab = false }) => {
 
   // 6. Reports File Exports (PDF / Excel)
   const handleExportFiscalYearSummary = async (format) => {
+    setExportFormatFiscal(format)
     try {
-      showToast.info(`Generating Fiscal Summary export (${format.toUpperCase()})...`)
       await taxSummaryApi.exportFiscalYearSummary(
         {
           company_id: company,
@@ -259,32 +266,39 @@ export const TaxSummaryTab = ({ isTab = false }) => {
         },
         format
       )
-      showToast.success('Export downloaded successfully')
+      showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success')
     } catch (err) {
       console.error('Failed to export fiscal summary:', err)
-      showToast.error('Report generation failed')
+      showToast('Report generation failed', 'danger')
+    } finally {
+      setExportFormatFiscal(null)
     }
   }
 
   const handleExportPayrollRunSummary = async (runId, format, withEmployees) => {
+    const formatKey = `${format}-${withEmployees ? 'employees' : 'summary'}`
+    setExportFormatPayroll(formatKey)
     try {
-      showToast.info(`Generating Payroll Run export (${format.toUpperCase()})...`)
       await taxSummaryApi.exportPayrollRunSummary(runId, format, withEmployees)
-      showToast.success('Export downloaded successfully')
+      showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success')
     } catch (err) {
       console.error('Failed to export payroll run summary:', err)
-      showToast.error('Report generation failed')
+      showToast('Report generation failed', 'danger')
+    } finally {
+      setExportFormatPayroll(null)
     }
   }
 
   const handleExportEmployeeTaxDetails = async (runId, employeeId, format) => {
+    setExportFormatEmployee(format)
     try {
-      showToast.info(`Generating Employee Tax Details export (${format.toUpperCase()})...`)
       await taxSummaryApi.exportEmployeeTaxDetails(runId, employeeId, format)
-      showToast.success('Export downloaded successfully')
+      showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success')
     } catch (err) {
       console.error('Failed to export employee details:', err)
-      showToast.error('Report generation failed')
+      showToast('Report generation failed', 'danger')
+    } finally {
+      setExportFormatEmployee(null)
     }
   }
 
@@ -373,6 +387,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
               hasExportPermission={can.export}
               hasExcelExportPermission={can.excel_export}
               onExportFiscalSummary={handleExportFiscalYearSummary}
+              exportFormat={exportFormatFiscal}
             />
 
             {/* Direct Details Views */}
@@ -392,34 +407,11 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                     Employee Tax Details: {directEmployeeTaxDetails.employee.name}
                   </CardTitle>
                   <div className="d-flex gap-2">
-                    {(can.export || can.excel_export) && (
-                      <Dropdown>
-                        <Dropdown.Toggle
-                          as={AppButton}
-                          variant="outline-primary"
-                          size="sm"
-                          className="arrow-none d-inline-flex align-items-center gap-1"
-                        >
-                          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-                          Export
-                          <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-                        </Dropdown.Toggle>
-                        <Dropdown.Menu>
-                          {can.export && (
-                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(payrollRun, employee, 'pdf')}>
-                              <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                              Export PDF
-                            </Dropdown.Item>
-                          )}
-                          {can.excel_export && (
-                            <Dropdown.Item onClick={() => handleExportEmployeeTaxDetails(payrollRun, employee, 'excel')}>
-                              <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
-                              Export Excel
-                            </Dropdown.Item>
-                          )}
-                        </Dropdown.Menu>
-                      </Dropdown>
-                    )}
+                    <ExportDropdown
+                      onExport={(format) => handleExportEmployeeTaxDetails(payrollRun, employee, format)}
+                      can={can}
+                      exportFormat={exportFormatEmployee}
+                    />
                   </div>
                 </CardHeader>
                 <CardBody>
@@ -570,47 +562,12 @@ export const TaxSummaryTab = ({ isTab = false }) => {
                       <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-1" />
                       View Employees
                     </AppButton>
-                    {(can.export || can.excel_export) && (
-                      <Dropdown>
-                        <Dropdown.Toggle
-                          as={AppButton}
-                          variant="outline-primary"
-                          size="sm"
-                          className="arrow-none d-inline-flex align-items-center gap-1"
-                        >
-                          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-                          Export
-                          <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-                        </Dropdown.Toggle>
-                        <Dropdown.Menu>
-                          {can.export && (
-                            <>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'pdf', false)}>
-                                <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                                PDF (Summary Only)
-                              </Dropdown.Item>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'pdf', true)}>
-                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-danger" />
-                                PDF (With Employee List)
-                              </Dropdown.Item>
-                            </>
-                          )}
-                          {can.export && can.excel_export && <Dropdown.Divider />}
-                          {can.excel_export && (
-                            <>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'excel', false)}>
-                                <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
-                                Excel (Summary Only)
-                              </Dropdown.Item>
-                              <Dropdown.Item onClick={() => handleExportPayrollRunSummary(payrollRun, 'excel', true)}>
-                                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-success" />
-                                Excel (With Employee List)
-                              </Dropdown.Item>
-                            </>
-                          )}
-                        </Dropdown.Menu>
-                      </Dropdown>
-                    )}
+                    <ExportDropdown
+                      onExport={(format, withEmployees) => handleExportPayrollRunSummary(payrollRun, format, withEmployees)}
+                      can={can}
+                      exportFormat={exportFormatPayroll}
+                      hasEmployeeList={true}
+                    />
                   </div>
                 </CardHeader>
                 <CardBody>
@@ -689,6 +646,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
           formatCurrency={formatCurrency}
           can={can}
           onExport={handleExportFiscalYearSummary}
+          exportFormat={exportFormatFiscal}
         />
 
         {/* MODAL: PAYROLL RUN SUMMARY */}
@@ -701,6 +659,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
           can={can}
           onExport={handleExportPayrollRunSummary}
           onViewEmployees={fetchEmployeesWithTax}
+          exportFormat={exportFormatPayroll}
         />
 
         {/* MODAL: EMPLOYEES WITH TAX LIST */}
@@ -724,6 +683,7 @@ export const TaxSummaryTab = ({ isTab = false }) => {
           can={can}
           onExport={handleExportEmployeeTaxDetails}
           onBackToEmployees={fetchEmployeesWithTax}
+          exportFormat={exportFormatEmployee}
         />
 
       </ModuleStateGuard>

@@ -1,8 +1,9 @@
 import React from 'react'
-import { Row, Col, Dropdown, Modal } from 'react-bootstrap'
+import { Row, Col, Modal } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 
 const PayrollRunSummaryModal = ({
   show,
@@ -13,6 +14,7 @@ const PayrollRunSummaryModal = ({
   can,
   onExport,
   onViewEmployees,
+  exportFormat = null,
 }) => {
   return (
     <AppModal
@@ -70,47 +72,12 @@ const PayrollRunSummaryModal = ({
 
           <Modal.Footer className="d-flex justify-content-between border-0 px-0 pb-0 pt-3">
             <div className="d-flex gap-2">
-              {(can.export || can.excel_export) && (
-                <Dropdown>
-                  <Dropdown.Toggle
-                    as={AppButton}
-                    variant="outline-primary"
-                    size="sm"
-                    className="arrow-none d-inline-flex align-items-center gap-1"
-                  >
-                    <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-                    Export
-                    <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-                  </Dropdown.Toggle>
-                  <Dropdown.Menu>
-                    {can.export && (
-                      <>
-                        <Dropdown.Item onClick={() => onExport(selectedPayrollRunId, 'pdf', false)}>
-                          <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                          PDF (Summary Only)
-                        </Dropdown.Item>
-                        <Dropdown.Item onClick={() => onExport(selectedPayrollRunId, 'pdf', true)}>
-                          <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-danger" />
-                          PDF (With Employee List)
-                        </Dropdown.Item>
-                      </>
-                    )}
-                    {can.export && can.excel_export && <Dropdown.Divider />}
-                    {can.excel_export && (
-                      <>
-                        <Dropdown.Item onClick={() => onExport(selectedPayrollRunId, 'excel', false)}>
-                          <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
-                          Excel (Summary Only)
-                        </Dropdown.Item>
-                        <Dropdown.Item onClick={() => onExport(selectedPayrollRunId, 'excel', true)}>
-                          <IconifyIcon icon="solar:users-group-two-rounded-broken" className="me-2 text-success" />
-                          Excel (With Employee List)
-                        </Dropdown.Item>
-                      </>
-                    )}
-                  </Dropdown.Menu>
-                </Dropdown>
-              )}
+              <ExportDropdown
+                onExport={(format, withEmployees) => onExport(selectedPayrollRunId, format, withEmployees)}
+                can={can}
+                exportFormat={exportFormat}
+                hasEmployeeList={true}
+              />
             </div>
             <div className="d-flex gap-2">
               <AppButton variant="secondary" size="sm" onClick={onHide}>

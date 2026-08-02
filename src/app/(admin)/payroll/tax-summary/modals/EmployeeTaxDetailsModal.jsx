@@ -1,8 +1,9 @@
 import React from 'react'
-import { Row, Col, Badge, Dropdown, Modal } from 'react-bootstrap'
+import { Row, Col, Badge, Modal } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import AppButton from '@/components/ui/AppButton'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 
 const EmployeeTaxDetailsModal = ({
   show,
@@ -14,6 +15,7 @@ const EmployeeTaxDetailsModal = ({
   can,
   onExport,
   onBackToEmployees,
+  exportFormat = null,
 }) => {
   return (
     <AppModal
@@ -48,18 +50,19 @@ const EmployeeTaxDetailsModal = ({
             </Col>
             <Col md={6}>
               <div className="bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded p-3 h-100 text-center d-flex flex-column justify-content-center align-items-center">
-                <IconifyIcon icon="solar:calculator-broken" className="text-warning fs-30 mb-2" />
-                <h4 className="text-warning mb-1">৳{formatCurrency(employeeTaxDetails.tax_summary.total_tax_deducted)}</h4>
-                <p className="text-muted mb-0 fs-13">Total Tax Deducted</p>
+                <IconifyIcon icon="solar:calculator-broken" className="text-warning fs-36 mb-2" />
+                <h3 className="text-warning mb-1">৳{formatCurrency(employeeTaxDetails.tax_summary.total_tax_deducted)}</h3>
+                <span className="text-muted fs-13">Total Tax Deducted</span>
               </div>
             </Col>
           </Row>
 
+          {/* Detailed Calculation */}
           {employeeTaxDetails.detailed_tax_information && employeeTaxDetails.detailed_tax_information.length > 0 && (
-            <div>
-              <h6 className="fw-semibold mb-3">Detailed Tax Calculations</h6>
-              <div className="table-responsive bg-white rounded border">
-                <table className="table table-sm align-middle text-nowrap table-striped mb-0">
+            <div className="mt-4">
+              <h5 className="mb-3">Detailed Tax Calculations</h5>
+              <div className="table-responsive">
+                <table className="table table-sm table-striped border align-middle">
                   <thead className="bg-light">
                     <tr>
                       <th>Type</th>
@@ -101,7 +104,7 @@ const EmployeeTaxDetailsModal = ({
                 </table>
               </div>
 
-              {/* Progressive Tax Bracket Breakdown */}
+              {/* Progressive Tax Breakdown if exists */}
               {employeeTaxDetails.detailed_tax_information
                 .filter(taxInfo => taxInfo.line_item_type === 'PROGRESSIVE TAX')
                 .map((taxInfo, index) => {
@@ -110,7 +113,7 @@ const EmployeeTaxDetailsModal = ({
                     <div key={index} className="mt-4 p-3 bg-light rounded border">
                       <h6 className="mb-3 d-flex align-items-center">
                         <IconifyIcon icon="solar:calculator-broken" className="me-2 text-success" />
-                        Progressive Tax Breakdown
+                        Progressive Tax Bracket Breakdown
                       </h6>
                       <div className="table-responsive bg-white rounded border">
                         <table className="table table-sm table-bordered mb-0">
@@ -140,9 +143,7 @@ const EmployeeTaxDetailsModal = ({
                           </tbody>
                           <tfoot className="bg-light-subtle">
                             <tr>
-                              <td colSpan="4" className="text-end fw-bold text-success">
-                                Total Progressive Tax:
-                              </td>
+                              <td colSpan="4" className="text-end fw-bold text-success">Total Progressive Tax:</td>
                               <td className="text-end fw-bold text-success fs-15">
                                 ৳{formatCurrency(
                                   brackets.reduce((sum, b) => sum + parseFloat(b.tax_amount || 0), 0)
@@ -161,34 +162,11 @@ const EmployeeTaxDetailsModal = ({
 
           <Modal.Footer className="d-flex justify-content-between border-0 px-0 pb-0 pt-3 mt-3">
             <div className="d-flex gap-2">
-              {(can.export || can.excel_export) && (
-                <Dropdown>
-                  <Dropdown.Toggle
-                    as={AppButton}
-                    variant="outline-primary"
-                    size="sm"
-                    className="arrow-none d-inline-flex align-items-center gap-1"
-                  >
-                    <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-                    Export
-                    <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-                  </Dropdown.Toggle>
-                  <Dropdown.Menu>
-                    {can.export && (
-                      <Dropdown.Item onClick={() => onExport(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, 'pdf')}>
-                        <IconifyIcon icon="solar:file-text-broken" className="me-2 text-danger" />
-                        Export PDF
-                      </Dropdown.Item>
-                    )}
-                    {can.excel_export && (
-                      <Dropdown.Item onClick={() => onExport(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, 'excel')}>
-                        <IconifyIcon icon="solar:download-minimalistic-broken" className="me-2 text-success" />
-                        Export Excel
-                      </Dropdown.Item>
-                    )}
-                  </Dropdown.Menu>
-                </Dropdown>
-              )}
+              <ExportDropdown
+                onExport={(format) => onExport(selectedPayrollRunId, employeeTaxDetails.employee.employee_id, format)}
+                can={can}
+                exportFormat={exportFormat}
+              />
             </div>
             <div className="d-flex gap-2">
               <AppButton
