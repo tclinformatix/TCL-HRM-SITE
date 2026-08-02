@@ -29,6 +29,7 @@ import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 // Extracted Modals
 import CreateLoanModal from './modals/CreateLoanModal';
 import ExportLoanReportModal from './modals/ExportLoanReportModal';
+import ExportLoanPeriodicBreakdownModal from './modals/ExportLoanPeriodicBreakdownModal';
 
 const LoanManagementPage = () => {
     const FEATURE_NAME = 'loan-management';
@@ -199,10 +200,10 @@ const LoanManagementPage = () => {
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
     const [exportFormat, setExportFormat] = useState(null);
-
     // Modal controllers
     const createModal = useModal();
     const exportModal = useModal();
+    const exportPeriodicModal = useModal();
 
     const handleExportReports = async (format, modalFilters) => {
         setExportFormat(format);
@@ -215,6 +216,22 @@ const LoanManagementPage = () => {
             showToast(err.message || 'Report generation failed', 'danger');
         } finally {
             setExportFormat(null);
+        }
+    };
+
+    const [exportPeriodicFormat, setExportPeriodicFormat] = useState(null);
+
+    const handleExportPeriodicBreakdown = async (format, modalFilters) => {
+        setExportPeriodicFormat(format);
+        try {
+            await loanApi.exportPeriodicBreakdown(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+            exportPeriodicModal.hide();
+        } catch (err) {
+            console.error('Failed to export periodic breakdown:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportPeriodicFormat(null);
         }
     };
 
@@ -302,6 +319,7 @@ const LoanManagementPage = () => {
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
                             onExportClick={exportModal.show}
+                            onExportPeriodicClick={exportPeriodicModal.show}
                         />
 
                         <div className="d-flex justify-content-end mt-2">
@@ -386,6 +404,23 @@ const LoanManagementPage = () => {
                         }}
                         onExport={handleExportReports}
                         exportFormat={exportFormat}
+                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                    />
+                )}
+
+                {exportPeriodicModal.open && (
+                    <ExportLoanPeriodicBreakdownModal
+                        show={exportPeriodicModal.open}
+                        onHide={exportPeriodicModal.hide}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedFilters={{
+                            status: activeFilters.status,
+                            employee_id: activeFilters.employee_id,
+                            pay_period_id: activeFilters.pay_period_id,
+                        }}
+                        onExport={handleExportPeriodicBreakdown}
+                        exportFormat={exportPeriodicFormat}
                         canExcelExport={can.excelExport || can.excel_export || can.export}
                     />
                 )}

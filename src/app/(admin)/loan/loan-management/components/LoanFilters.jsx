@@ -21,6 +21,7 @@ const LoanFilters = ({
     onOpenHistory,
     canExport = false,
     onExportClick,
+    onExportPeriodicClick,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -115,6 +116,18 @@ const LoanFilters = ({
                                 style={{ height: 38 }}
                             >
                                 Export Reports
+                            </AppButton>
+                        )}
+
+                        {canExport && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onExportPeriodicClick}
+                                disabled={!company}
+                                icon="solar:calendar-date-broken"
+                                style={{ height: 38 }}
+                            >
+                                Export Periodic Breakdown
                             </AppButton>
                         )}
 

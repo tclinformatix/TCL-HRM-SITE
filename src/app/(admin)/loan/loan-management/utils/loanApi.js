@@ -204,4 +204,49 @@ export const loanApi = {
         const fallbackFilename = format === 'excel' ? 'loan_reports.xlsx' : 'loan_reports.pdf';
         return downloadBlobResponse(response, fallbackFilename);
     },
+
+    exportPeriodicBreakdown: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        const cleanParams = {
+            export_type: format,
+        };
+
+        Object.entries(params).forEach(([key, value]) => {
+            let paramKey = key;
+            if (key === 'companyId') paramKey = 'company_id';
+            if (key === 'employeeId') paramKey = 'employee_id';
+            if (key === 'status') paramKey = 'status_filter';
+            if (key === 'status_filter') paramKey = 'status_filter';
+            if (key === 'location_id') paramKey = 'location_id';
+            if (key === 'pay_period_id') paramKey = 'pay_period_id';
+
+            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+                cleanParams[paramKey] = String(value);
+            }
+        });
+
+        if (!cleanParams.company_id) {
+            console.warn('[loanApi.exportPeriodicBreakdown] Ignored call: company_id is required.');
+            throw new Error('Company ID is required');
+        }
+
+        Object.entries(cleanParams).forEach(([key, value]) => {
+            queryParams.set(key, value);
+        });
+
+        const endpoint = '/api/service_payroll/loan/export-employee-loan-breakdown/';
+
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
+
+        const response = await fetch(
+            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+            { headers }
+        );
+
+        const fallbackFilename = format === 'excel' ? 'loan_periodic_breakdown.xlsx' : 'loan_periodic_breakdown.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
+    },
 };
