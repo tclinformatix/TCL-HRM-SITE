@@ -152,7 +152,7 @@ const PayrollRunDetailsPage = () => {
         };
     }, [details?.status, loadDetails]);
 
-    const fallbackUrl = `/payroll/payroll-run-management-updated?company_id=${companyId}`;
+    const fallbackUrl = `/payroll/payroll-run-management?company_id=${companyId}`;
 
     const handleDeleteSuccess = () => {
         showToast('Payroll run deleted successfully.', 'success');
@@ -186,7 +186,7 @@ const PayrollRunDetailsPage = () => {
             await payrollRunApi.calculate(requestId, payload);
             showToast(`${isRecalculate ? 'Recalculation' : 'Calculation'} initiated successfully.`, 'success');
             calculateModal.hide();
-            router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`);
+            router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`);
         } catch (err) {
             showToast(err.message || 'Failed to run calculation.', 'danger');
         } finally {
@@ -267,7 +267,7 @@ const PayrollRunDetailsPage = () => {
                 <AppButton
                     variant="soft-secondary"
                     size="sm"
-                    onClick={() => router.push(`/payroll/payroll-run-management-updated/${requestId}/records?company_id=${companyId}`)}
+                    onClick={() => router.push(`/payroll/payroll-run-management/${requestId}/records?company_id=${companyId}`)}
                     icon="solar:database-broken"
                     disabled={isCalculating || actionLoading}
                     loadOnClick={true}

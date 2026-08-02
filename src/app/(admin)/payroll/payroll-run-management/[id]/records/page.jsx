@@ -1455,7 +1455,7 @@ const PayrollRunRecordsPage = () => {
         XLSX.writeFile(workbook, `payroll_sheet_${runDetails?.run_name?.replace(/\s+/g, '_') || requestId}.xlsx`);
     };
 
-    const fallbackUrl = `/payroll/payroll-run-management-updated/${requestId}?company_id=${companyId}`;
+    const fallbackUrl = `/payroll/payroll-run-management/${requestId}?company_id=${companyId}`;
 
     if (permissionsLoading || pageLoading) {
         return <LoadingComponent />;

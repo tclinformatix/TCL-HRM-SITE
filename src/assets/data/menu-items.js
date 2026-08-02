@@ -412,12 +412,6 @@ export const MENU_ITEMS = [
         url: '/payroll/payroll-run-management',
         parentKey: 'payroll',
       },
-      {
-        key: 'payroll-run-management',
-        label: 'Payroll Run Updated',
-        url: '/payroll/payroll-run-management-updated',
-        parentKey: 'payroll',
-      },
       // {
       //   key: 'payroll-approval',
       //   label: 'Payroll Approval',

@@ -122,7 +122,7 @@ const PayrollRunManagementPage = () => {
     const createModal = useModal();
     const recordActions = useRecordActions({
         modelName: 'Payroll Run',
-        basePath: '/payroll/payroll-run-management-updated',
+        basePath: '/payroll/payroll-run-management',
         selectedCompany: company,
         deleteApiFn: payrollRunApi.delete,
         historyApiFn: payrollRunApi.getHistory,
@@ -145,7 +145,7 @@ const PayrollRunManagementPage = () => {
             showToast('Payroll run created successfully.', 'success');
             createModal.hide();
             if (res && res.id) {
-                router.push(`/payroll/payroll-run-management-updated/${res.id}?company_id=${company}`);
+                router.push(`/payroll/payroll-run-management/${res.id}?company_id=${company}`);
             } else {
                 fetchList(company, pageNo, pageSize, activeFilters);
             }
