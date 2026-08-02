@@ -70,6 +70,7 @@ const STATUS_VARIANTS = {
   // Checked but not yet imported — the bulk upload review pause
   validated: 'warning',
   unprocessed: 'warning',
+  quarantine: 'warning',
 
   // Good / done / approved
   submitted: 'success',
@@ -190,6 +191,7 @@ const CUSTOM_LABELS = {
   committing: 'Importing',
   processed: 'Processed',
   unprocessed: 'Unprocessed',
+  quarantine: 'Quarantine',
 }
 
 const prettify = (v) => {

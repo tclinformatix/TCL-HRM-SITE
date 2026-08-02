@@ -2303,7 +2303,7 @@ const PayrollRunRecordsPage = () => {
                                 disabled={isCalculating}
                                 className="responsive-action-btn"
                             >
-                                Bulk Upload
+                                Bulk Update
                             </AppButton>
                         ) : (
                             can.export !== false && can.bulkUpload && (
@@ -2674,11 +2674,11 @@ const PayrollRunRecordsPage = () => {
                     onSubmit={confirmDisbursement}
                 />
 
-                {/* Bulk Upload Modal */}
+                {/* Bulk Update Modal */}
                 <BulkUploadModal
                     show={showBulkModal}
                     onHide={() => setShowBulkModal(false)}
-                    title="Bulk Upload Payroll Records"
+                    title="Bulk Update Payroll Records"
                     step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
                     onDownloadTemplate={handleDownloadTemplate}
                     onUpload={handleBulkUpload}

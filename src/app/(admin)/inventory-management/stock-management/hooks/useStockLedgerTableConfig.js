@@ -76,38 +76,6 @@ export const useStockLedgerTableConfig = () => {
       key: 'stock_status',
       label: 'Status & Reversal',
       align: 'center',
-      render: (value, record) => {
-        let bgVariant = 'secondary'
-        let labelText = value || '—'
-
-        if (value === 'AVAILABLE') {
-          bgVariant = 'success'
-          labelText = 'Available'
-        } else if (value === 'QUARANTINE') {
-          bgVariant = 'warning'
-          labelText = 'Quarantine'
-        } else if (value === 'REJECTED') {
-          bgVariant = 'danger'
-          labelText = 'Rejected'
-        }
-
-        return (
-          <div className="text-center" style={{ minWidth: '110px' }}>
-            <div>
-              <Badge bg={bgVariant} className="fw-semibold fs-11">
-                {labelText}
-              </Badge>
-            </div>
-            {record.is_reversal && (
-              <div className="mt-1">
-                <Badge bg="soft-danger" className="text-danger fw-semibold fs-10">
-                  Reversal
-                </Badge>
-              </div>
-            )}
-          </div>
-        )
-      },
     },
     {
       key: 'quantity_in',

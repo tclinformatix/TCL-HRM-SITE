@@ -108,7 +108,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
             showFooter={true}
             showSubmit={false}
             cancelLabel="Close"
-            size="lg"
+            size="xl"
         >
             <style dangerouslySetInnerHTML={{ __html: `
                 .breakdown-row {
@@ -199,7 +199,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                 {summary.length > 0 && (
                     <div className="dashboard-strip p-4 rounded-3">
                         <div className="row text-center text-md-start align-items-center g-3">
-                            <div className="col-md-4 border-end-md px-md-4">
+                            <div className="col-md-6 border-end-md px-md-4">
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Total Allowances</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
                                     <span className="text-success fw-semibold fs-16 text-monospace">৳</span>
@@ -209,7 +209,7 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                 </div>
                                 <small className="text-muted d-block fs-10 mt-1.5 select-none">({overallStats.creditCount} active components)</small>
                             </div>
-                            <div className="col-md-4 border-end-md px-md-4">
+                            <div className="col-md-6 px-md-4">
                                 <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Total Deductions</span>
                                 <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
                                     <span className="text-danger fw-semibold fs-16 text-monospace">৳</span>
@@ -218,18 +218,6 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                                     </span>
                                 </div>
                                 <small className="text-muted d-block fs-10 mt-1.5 select-none">({overallStats.deductionCount} active components)</small>
-                            </div>
-                            <div className="col-md-4 px-md-4">
-                                <span className="text-muted fs-11 text-uppercase fw-bold d-block select-none mb-2" style={{ letterSpacing: '0.05em' }}>Net Component Impact</span>
-                                <div className="d-flex align-items-baseline justify-content-center justify-content-md-start gap-1">
-                                    <span className={`${overallStats.netImpact >= 0 ? 'text-success' : 'text-danger'} fw-semibold fs-16 text-monospace`}>
-                                        ৳
-                                    </span>
-                                    <span className={`${overallStats.netImpact >= 0 ? 'text-success' : 'text-danger'} fw-bold fs-21 text-monospace`}>
-                                        {parseFloat(Math.abs(overallStats.netImpact)).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                                    </span>
-                                </div>
-                                <small className="text-muted d-block fs-10 mt-1.5 select-none">Adjusted net wages impact</small>
                             </div>
                         </div>
                     </div>
