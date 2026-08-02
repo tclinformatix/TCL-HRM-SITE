@@ -4,6 +4,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import AppButton from '@/components/ui/AppButton';
 
 const LoanFilters = ({
     companyOptions = [],
@@ -18,6 +19,8 @@ const LoanFilters = ({
     canAuditViewModel = false,
     onCreateClick,
     onOpenHistory,
+    canExport = false,
+    onExportClick,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -99,18 +102,55 @@ const LoanFilters = ({
             <Row className="mt-2">
                 <Col xs={12}>
                     <FilterActionButtons
-                        showCreate={canCreate}
-                        onCreate={onCreateClick}
-                        createLabel="Create Loan"
-                        createDisabled={!company}
-                        
-                        showReset={true}
-                        onReset={onResetFilters}
-                        resetDisabled={activeFilterCount === 0}
-                        
-                        showHistory={canAuditViewModel}
-                        onHistory={onOpenHistory}
-                    />
+                        showCreate={false}
+                        showReset={false}
+                        showHistory={false}
+                    >
+                        {canExport && (
+                            <AppButton
+                                variant="outline-primary"
+                                onClick={onExportClick}
+                                disabled={!company}
+                                icon="solar:download-minimalistic-broken"
+                                style={{ height: 38 }}
+                            >
+                                Export Reports
+                            </AppButton>
+                        )}
+
+                        {canCreate && (
+                            <AppButton
+                                variant="primary"
+                                onClick={onCreateClick}
+                                disabled={!company}
+                                icon="solar:add-circle-broken"
+                                style={{ height: 38 }}
+                            >
+                                Create Loan
+                            </AppButton>
+                        )}
+
+                        <AppButton
+                            variant="outline-secondary"
+                            onClick={onResetFilters}
+                            disabled={activeFilterCount === 0}
+                            icon="solar:refresh-broken"
+                            style={{ height: 38 }}
+                        >
+                            Reset
+                        </AppButton>
+
+                        {canAuditViewModel && (
+                            <AppButton
+                                variant="outline-secondary"
+                                onClick={onOpenHistory}
+                                icon="solar:clipboard-list-broken"
+                                style={{ height: 38 }}
+                            >
+                                Audit History
+                            </AppButton>
+                        )}
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>
