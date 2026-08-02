@@ -35,11 +35,40 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
+const downloadFile = async (response, defaultFilename) => {
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Export failed' }))
+    throw new Error(error.error || error.detail || 'Export failed')
+  }
+
+  const blob = await response.blob()
+  const url = window.URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+
+  // Try to parse filename from Content-Disposition header
+  const disposition = response.headers.get('content-disposition')
+  let filename = defaultFilename
+  if (disposition && disposition.indexOf('attachment') !== -1) {
+    const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/
+    const matches = filenameRegex.exec(disposition)
+    if (matches != null && matches[1]) {
+      filename = matches[1].replace(/['"]/g, '')
+    }
+  }
+
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  window.URL.revokeObjectURL(url)
+}
+
 export const taxSummaryApi = {
   getUtils: async (params = {}) => {
     const queryParams = new URLSearchParams()
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
+      if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
         queryParams.set(key, String(value))
       }
     })
@@ -49,35 +78,58 @@ export const taxSummaryApi = {
     return handleApiError(response)
   },
 
-  list: async (companyId, pageSize = 20, page = 1, filters = {}) => {
-    const params = new URLSearchParams()
-    if (companyId) {
-      params.set('company_id', String(companyId))
-    }
-    params.set('page_size', String(pageSize))
-    params.set('page', String(page))
-
-    Object.entries(filters || {}).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === '') return
-      if (key === 'company_id') return
-      params.set(key, String(value))
+  list: async (params = {}) => {
+    console.log('[taxSummaryApi.list] Called with params:', params)
+    const queryParams = new URLSearchParams()
+    const cleanParams = {}
+    
+    Object.entries(params).forEach(([key, value]) => {
+      let paramKey = key
+      if (key === 'companyId') paramKey = 'company_id'
+      if (key === 'pageSize') paramKey = 'page_size'
+      
+      if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+        cleanParams[paramKey] = String(value)
+      }
     })
 
-    const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax/fetch-all/?${params.toString()}`, {
+    if (!cleanParams.company_id) {
+      console.warn('[taxSummaryApi.list] Ignored call: company_id is required but missing or invalid.')
+      return { results: [], count: 0 }
+    }
+
+    Object.entries(cleanParams).forEach(([key, value]) => {
+      queryParams.set(key, value)
+    })
+
+    const fetchUrl = `${API_BASE_URL}/api/service_payroll/tax/fetch-all/?${queryParams.toString()}`
+    console.log('[taxSummaryApi.list] Fetching URL:', fetchUrl)
+    const response = await fetch(fetchUrl, {
       headers: getHeaders(),
     })
     return handleApiError(response)
   },
 
-  getFiscalYearSummary: async (companyId, params = {}) => {
+  getFiscalYearSummary: async (params = {}) => {
     const queryParams = new URLSearchParams()
-    if (companyId) {
-      queryParams.set('company_id', String(companyId))
-    }
+    const cleanParams = {}
+    
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        queryParams.set(key, String(value))
+      let paramKey = key
+      if (key === 'companyId') paramKey = 'company_id'
+      
+      if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+        cleanParams[paramKey] = String(value)
       }
+    })
+
+    if (!cleanParams.company_id) {
+      console.warn('[taxSummaryApi.getFiscalYearSummary] Ignored call: company_id is required but missing or invalid.')
+      return null
+    }
+
+    Object.entries(cleanParams).forEach(([key, value]) => {
+      queryParams.set(key, value)
     })
 
     const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax/fiscal-year-summary/?${queryParams.toString()}`, {
@@ -107,51 +159,71 @@ export const taxSummaryApi = {
     return handleApiError(response)
   },
 
-  exportFiscalYearSummary: async (companyId, params = {}) => {
+  exportFiscalYearSummary: async (params = {}, format) => {
     const queryParams = new URLSearchParams()
-    if (companyId) {
-      queryParams.set('company_id', String(companyId))
-    }
+    const cleanParams = {}
+    
     Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        queryParams.set(key, String(value))
+      let paramKey = key
+      if (key === 'companyId') paramKey = 'company_id'
+      
+      if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+        cleanParams[paramKey] = String(value)
       }
     })
 
-    return fetch(`${API_BASE_URL}/api/service_payroll/tax/export-fiscal-year-summary/?${queryParams.toString()}`, {
+    if (!cleanParams.company_id) {
+      console.warn('[taxSummaryApi.exportFiscalYearSummary] Ignored call: company_id is required.')
+      throw new Error('Company ID is required')
+    }
+
+    Object.entries(cleanParams).forEach(([key, value]) => {
+      queryParams.set(key, value)
+    })
+
+    if (format) {
+      queryParams.set('export_format', String(format))
+    }
+
+    const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax/export-fiscal-year-summary/?${queryParams.toString()}`, {
       headers: getHeadersForExport(),
     })
+    const ext = format === 'excel' ? 'xlsx' : 'pdf'
+    return downloadFile(response, `fiscal_year_tax_summary.${ext}`)
   },
 
-  exportPayrollRunSummary: async (payrollRunPk, companyId, params = {}) => {
+  exportPayrollRunSummary: async (payrollRunPk, format, withEmployees) => {
     const queryParams = new URLSearchParams()
-    if (companyId) {
-      queryParams.set('company_id', String(companyId))
+    if (format) {
+      queryParams.set('export_format', String(format))
     }
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        queryParams.set(key, String(value))
-      }
-    })
+    if (withEmployees !== undefined) {
+      queryParams.set('with_employees', String(withEmployees))
+    }
 
-    return fetch(`${API_BASE_URL}/api/service_payroll/tax/${payrollRunPk}/export-payroll-run-summary/?${queryParams.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax/${payrollRunPk}/export-payroll-run-summary/?${queryParams.toString()}`, {
       headers: getHeadersForExport(),
     })
+    const ext = format === 'excel' ? 'xlsx' : 'pdf'
+    return downloadFile(response, `payroll_run_tax_summary_${payrollRunPk}.${ext}`)
   },
 
-  exportEmployeeTaxDetails: async (companyId, params = {}) => {
+  exportEmployeeTaxDetails: async (payrollRunId, employeeId, format) => {
     const queryParams = new URLSearchParams()
-    if (companyId) {
-      queryParams.set('company_id', String(companyId))
+    if (payrollRunId) {
+      queryParams.set('payroll_run_id', String(payrollRunId))
     }
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== '') {
-        queryParams.set(key, String(value))
-      }
-    })
+    if (employeeId) {
+      queryParams.set('employee_id', String(employeeId))
+    }
+    if (format) {
+      queryParams.set('export_format', String(format))
+    }
 
-    return fetch(`${API_BASE_URL}/api/service_payroll/tax/export-employee-tax-details/?${queryParams.toString()}`, {
+    const response = await fetch(`${API_BASE_URL}/api/service_payroll/tax/export-employee-tax-details/?${queryParams.toString()}`, {
       headers: getHeadersForExport(),
     })
+    const ext = format === 'excel' ? 'xlsx' : 'pdf'
+    return downloadFile(response, `employee_tax_details_${employeeId}.${ext}`)
   },
 }

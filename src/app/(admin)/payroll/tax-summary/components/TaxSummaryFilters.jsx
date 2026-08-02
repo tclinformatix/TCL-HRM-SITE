@@ -5,10 +5,11 @@ import { Row, Col, Form } from 'react-bootstrap'
 import FilterContainer from '@/components/ui/FilterContainer'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ExportDropdown from '@/components/ui/ExportDropdown'
 import { taxSummaryApi } from '../utils/taxSummaryApi'
-import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 
 const TaxSummaryFilters = ({
   companies = [],
@@ -30,8 +31,8 @@ const TaxSummaryFilters = ({
   hasExportPermission = false,
   hasExcelExportPermission = false,
   onExportFiscalSummary = () => {},
+  exportFormat = null,
 }) => {
-  // Count active filters (excluding company which is root mandatory filter)
   const activeFilterCount = useMemo(() => {
     let count = 0
     if (location) count++
@@ -178,6 +179,7 @@ const TaxSummaryFilters = ({
                   value={fiscalStart}
                   onChange={(e) => onFiscalStartChange(e.target.value)}
                   className="form-control-sm"
+                  style={{ height: 38 }}
                 />
               </Form.Group>
             </Col>
@@ -191,6 +193,7 @@ const TaxSummaryFilters = ({
                   value={fiscalEnd}
                   onChange={(e) => onFiscalEndChange(e.target.value)}
                   className="form-control-sm"
+                  style={{ height: 38 }}
                 />
               </Form.Group>
             </Col>
@@ -214,29 +217,11 @@ const TaxSummaryFilters = ({
                   View Fiscal Summary
                 </AppButton>
 
-                {hasExportPermission && (
-                  <AppButton
-                    variant="outline-danger"
-                    size="sm"
-                    onClick={() => onExportFiscalSummary('pdf')}
-                    className="d-flex align-items-center"
-                  >
-                    <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                    Export Fiscal PDF
-                  </AppButton>
-                )}
-
-                {hasExcelExportPermission && (
-                  <AppButton
-                    variant="outline-success"
-                    size="sm"
-                    onClick={() => onExportFiscalSummary('excel')}
-                    className="d-flex align-items-center"
-                  >
-                    <IconifyIcon icon="solar:download-minimalistic-broken" className="me-1" />
-                    Export Fiscal Excel
-                  </AppButton>
-                )}
+                <ExportDropdown
+                  onExport={onExportFiscalSummary}
+                  can={{ export: hasExportPermission, excel_export: hasExcelExportPermission }}
+                  exportFormat={exportFormat}
+                />
               </>
             )}
 
