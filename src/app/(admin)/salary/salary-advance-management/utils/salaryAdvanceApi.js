@@ -1,5 +1,6 @@
 import BaseURL from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import downloadBlobResponse from '@/utils/downloadBlob';
 
 const API_BASE_URL = BaseURL;
 
@@ -172,5 +173,97 @@ export const salaryAdvanceApi = {
             { headers: getHeaders() }
         );
         return handleApiError(response);
+    },
+
+    exportReports: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        const cleanParams = {};
+
+        Object.entries(params).forEach(([key, value]) => {
+            let paramKey = key;
+            if (key === 'companyId') paramKey = 'company_id';
+            if (key === 'employeeId') paramKey = 'employee_id';
+            if (key === 'status') paramKey = 'status_filter';
+            if (key === 'status_filter') paramKey = 'status_filter';
+            if (key === 'start_date') paramKey = 'start_date';
+            if (key === 'end_date') paramKey = 'end_date';
+            if (key === 'location_id') paramKey = 'location_id';
+            if (key === 'detailed_breakdown') paramKey = 'detailed_breakdown';
+
+            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+                cleanParams[paramKey] = String(value);
+            }
+        });
+
+        if (!cleanParams.company_id) {
+            console.warn('[salaryAdvanceApi.exportReports] Ignored call: company_id is required.');
+            throw new Error('Company ID is required');
+        }
+
+        Object.entries(cleanParams).forEach(([key, value]) => {
+            queryParams.set(key, value);
+        });
+
+        const endpoint = format === 'excel'
+            ? '/api/service_payroll/salary-advances/export-excel/'
+            : '/api/service_payroll/salary-advances/export-pdf/';
+
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
+
+        const response = await fetch(
+            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+            { headers }
+        );
+
+        const fallbackFilename = format === 'excel' ? 'salary_advances_reports.xlsx' : 'salary_advances_reports.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
+    },
+
+    exportPeriodicBreakdown: async (format, params = {}) => {
+        const queryParams = new URLSearchParams();
+        const cleanParams = {
+            export_type: format,
+        };
+
+        Object.entries(params).forEach(([key, value]) => {
+            let paramKey = key;
+            if (key === 'companyId') paramKey = 'company_id';
+            if (key === 'employeeId') paramKey = 'employee_id';
+            if (key === 'status') paramKey = 'status_filter';
+            if (key === 'status_filter') paramKey = 'status_filter';
+            if (key === 'location_id') paramKey = 'location_id';
+            if (key === 'pay_period_id') paramKey = 'pay_period_id';
+
+            if (value !== undefined && value !== null && value !== '' && value !== 'undefined' && value !== 'null') {
+                cleanParams[paramKey] = String(value);
+            }
+        });
+
+        if (!cleanParams.company_id) {
+            console.warn('[salaryAdvanceApi.exportPeriodicBreakdown] Ignored call: company_id is required.');
+            throw new Error('Company ID is required');
+        }
+
+        Object.entries(cleanParams).forEach(([key, value]) => {
+            queryParams.set(key, value);
+        });
+
+        const endpoint = '/api/service_payroll/salary-advances/export-employee-advance-breakdown/';
+
+        const token = secureTokenManager.getToken('access_token');
+        const headers = {
+            Authorization: `Bearer ${token}`,
+        };
+
+        const response = await fetch(
+            `${API_BASE_URL}${endpoint}?${queryParams.toString()}`,
+            { headers }
+        );
+
+        const fallbackFilename = format === 'excel' ? 'salary_advance_periodic_breakdown.xlsx' : 'salary_advance_periodic_breakdown.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
     },
 };

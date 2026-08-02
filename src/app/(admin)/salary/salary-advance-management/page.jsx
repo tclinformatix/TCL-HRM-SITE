@@ -28,6 +28,8 @@ import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig
 
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
+import ExportSalaryAdvanceReportModal from './modals/ExportSalaryAdvanceReportModal';
+import ExportSalaryAdvancePeriodicBreakdownModal from './modals/ExportSalaryAdvancePeriodicBreakdownModal';
 
 const SalaryAdvanceManagementPage = () => {
     const FEATURE_NAME = 'salary-advance-management';
@@ -214,9 +216,41 @@ const SalaryAdvanceManagementPage = () => {
     // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const [exportFormat, setExportFormat] = useState(null);
+    const [exportPeriodicFormat, setExportPeriodicFormat] = useState(null);
 
     // Modal controllers
     const createModal = useModal();
+    const exportModal = useModal();
+    const exportPeriodicModal = useModal();
+
+    const handleExportReports = async (format, modalFilters) => {
+        setExportFormat(format);
+        try {
+            await salaryAdvanceApi.exportReports(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+            exportModal.hide();
+        } catch (err) {
+            console.error('Failed to export salary advances report:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportFormat(null);
+        }
+    };
+
+    const handleExportPeriodicBreakdown = async (format, modalFilters) => {
+        setExportPeriodicFormat(format);
+        try {
+            await salaryAdvanceApi.exportPeriodicBreakdown(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+            exportPeriodicModal.hide();
+        } catch (err) {
+            console.error('Failed to export periodic breakdown:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportPeriodicFormat(null);
+        }
+    };
 
     // 8. CRUD Form and Action Handlers
     const handleCreate = async (formData) => {
@@ -287,6 +321,9 @@ const SalaryAdvanceManagementPage = () => {
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            canExport={can.export}
+                            onExportClick={exportModal.show}
+                            onExportPeriodicClick={exportPeriodicModal.show}
                         />
 
                         <div className="d-flex justify-content-end mt-2">
@@ -355,6 +392,41 @@ const SalaryAdvanceManagementPage = () => {
                     submitting={submitting}
                     formErrors={formErrors}
                 />
+
+                {exportModal.open && (
+                    <ExportSalaryAdvanceReportModal
+                        show={exportModal.open}
+                        onHide={exportModal.hide}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedFilters={{
+                            status: activeFilters.status,
+                            employee_id: activeFilters.employee_id,
+                            start_date: activeFilters.start_date,
+                            end_date: activeFilters.end_date,
+                        }}
+                        onExport={handleExportReports}
+                        exportFormat={exportFormat}
+                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                    />
+                )}
+
+                {exportPeriodicModal.open && (
+                    <ExportSalaryAdvancePeriodicBreakdownModal
+                        show={exportPeriodicModal.open}
+                        onHide={exportPeriodicModal.hide}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedFilters={{
+                            status: activeFilters.status,
+                            employee_id: activeFilters.employee_id,
+                            pay_period_id: activeFilters.pay_period_id,
+                        }}
+                        onExport={handleExportPeriodicBreakdown}
+                        exportFormat={exportPeriodicFormat}
+                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                    />
+                )}
 
 
 
