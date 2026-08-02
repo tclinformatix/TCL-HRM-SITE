@@ -11,12 +11,15 @@ const ExportDropdown = ({
   variant = 'outline-primary',
   size = 'sm',
   disabled = false,
+  label = 'Export',
 }) => {
   if (!can?.export && !can?.excel_export) return null
 
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         .custom-export-dropdown .dropdown-menu {
           border: 1px solid rgba(0, 0, 0, 0.08) !important;
           box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
@@ -57,7 +60,9 @@ const ExportDropdown = ({
           background-color: rgba(96, 165, 250, 0.15) !important;
           color: #60a5fa !important;
         }
-      `}} />
+      `,
+        }}
+      />
 
       <Dropdown className="custom-export-dropdown">
         <Dropdown.Toggle
@@ -69,7 +74,7 @@ const ExportDropdown = ({
           loading={!!exportFormat}
         >
           <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-          Export
+          {label}
           <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
         </Dropdown.Toggle>
         <Dropdown.Menu>

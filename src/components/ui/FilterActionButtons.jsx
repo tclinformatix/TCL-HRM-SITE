@@ -13,6 +13,7 @@ const FilterActionButtons = React.forwardRef(({
   // Container props
   className = 'd-flex justify-content-end gap-2 pb-1 flex-wrap',
   style,
+  children,
 
   // Create Button Config
   showCreate = false,
@@ -90,6 +91,8 @@ const FilterActionButtons = React.forwardRef(({
           {historyLabel}
         </ModelHistoryButton>
       )}
+
+      {children}
     </div>
   )
 })

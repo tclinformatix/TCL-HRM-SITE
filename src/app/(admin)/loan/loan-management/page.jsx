@@ -28,13 +28,15 @@ import { useLoanTableConfig } from './hooks/useLoanTableConfig';
 
 // Extracted Modals
 import CreateLoanModal from './modals/CreateLoanModal';
+import ExportLoanReportModal from './modals/ExportLoanReportModal';
+import ExportLoanPeriodicBreakdownModal from './modals/ExportLoanPeriodicBreakdownModal';
 
 const LoanManagementPage = () => {
     const FEATURE_NAME = 'loan-management';
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -197,9 +199,41 @@ const LoanManagementPage = () => {
     // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
-
+    const [exportFormat, setExportFormat] = useState(null);
     // Modal controllers
     const createModal = useModal();
+    const exportModal = useModal();
+    const exportPeriodicModal = useModal();
+
+    const handleExportReports = async (format, modalFilters) => {
+        setExportFormat(format);
+        try {
+            await loanApi.exportReports(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+            exportModal.hide();
+        } catch (err) {
+            console.error('Failed to export loan reports:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportFormat(null);
+        }
+    };
+
+    const [exportPeriodicFormat, setExportPeriodicFormat] = useState(null);
+
+    const handleExportPeriodicBreakdown = async (format, modalFilters) => {
+        setExportPeriodicFormat(format);
+        try {
+            await loanApi.exportPeriodicBreakdown(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
+            exportPeriodicModal.hide();
+        } catch (err) {
+            console.error('Failed to export periodic breakdown:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportPeriodicFormat(null);
+        }
+    };
 
     // 8. CRUD Form and Action Handlers
     const handleCreate = async (formData) => {
@@ -283,6 +317,9 @@ const LoanManagementPage = () => {
                             canAuditViewModel={can.auditViewModel}
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
+                            canExport={can.export}
+                            onExportClick={exportModal.show}
+                            onExportPeriodicClick={exportPeriodicModal.show}
                         />
 
                         <div className="d-flex justify-content-end mt-2">
@@ -351,6 +388,42 @@ const LoanManagementPage = () => {
                     submitting={submitting}
                     formErrors={formErrors}
                 />
+
+                {exportModal.open && (
+                    <ExportLoanReportModal
+                        show={exportModal.open}
+                        onHide={exportModal.hide}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedFilters={{
+                            status: activeFilters.status,
+                            employee_id: activeFilters.employee_id,
+                            loan_type_id: activeFilters.loan_type_id,
+                            start_date: activeFilters.start_date,
+                            end_date: activeFilters.end_date,
+                        }}
+                        onExport={handleExportReports}
+                        exportFormat={exportFormat}
+                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                    />
+                )}
+
+                {exportPeriodicModal.open && (
+                    <ExportLoanPeriodicBreakdownModal
+                        show={exportPeriodicModal.open}
+                        onHide={exportPeriodicModal.hide}
+                        companies={companies}
+                        preselectedCompany={company}
+                        preselectedFilters={{
+                            status: activeFilters.status,
+                            employee_id: activeFilters.employee_id,
+                            pay_period_id: activeFilters.pay_period_id,
+                        }}
+                        onExport={handleExportPeriodicBreakdown}
+                        exportFormat={exportPeriodicFormat}
+                        canExcelExport={can.excelExport || can.excel_export || can.export}
+                    />
+                )}
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>
