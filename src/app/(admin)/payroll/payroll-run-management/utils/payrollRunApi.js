@@ -94,6 +94,26 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
+    fetchExcluded: async ({ company_id, location_ids, pay_period_id, page = 1, page_size = 10, search = '' }) => {
+        const queryParams = new URLSearchParams();
+        if (company_id) queryParams.append('company_id', company_id);
+        if (pay_period_id) queryParams.append('pay_period_id', pay_period_id);
+        if (page) queryParams.append('page', page);
+        if (page_size) queryParams.append('page_size', page_size);
+        if (search) queryParams.append('search', search);
+
+        if (Array.isArray(location_ids)) {
+            location_ids.forEach(id => queryParams.append('location_ids', id));
+        } else if (location_ids) {
+            queryParams.append('location_ids', location_ids);
+        }
+
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/verify/excluded/?${queryParams.toString()}`;
+        const response = await fetch(url, { headers: getHeaders() });
+        return handleApiError(response);
+    },
+
+
     delete: async (id) => {
         const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/${id}/delete/`;
         const response = await fetch(url, {
