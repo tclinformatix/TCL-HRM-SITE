@@ -70,14 +70,12 @@ const PayrollRunDetailsPage = () => {
     const [rebateSearch, setRebateSearch] = useState('');
     const [loanSearch, setLoanSearch] = useState('');
     const [locationSearchQuery, setLocationSearchQuery] = useState('');
-    const [employeeSearch, setEmployeeSearch] = useState('');
 
     const calculateModal = useModal();
     const markPaidModal = useModal();
     const editModal = useModal();
     const exportModal = useModal();
     const locationsModal = useModal();
-    const employeesModal = useModal();
     const [exportFormat, setExportFormat] = useState('pdf');
     const [editLoading, setEditLoading] = useState(false);
     const { triggerConfirm, confirmModalProps } = useActionConfirm();
@@ -122,41 +120,6 @@ const PayrollRunDetailsPage = () => {
             (emp.name && emp.name.toLowerCase().includes(query))
         );
     }, [skipLoansList, loanSearch]);
-
-    const employeeModalColumns = useMemo(() => [
-        {
-            key: 'employee_id',
-            label: 'ID',
-            render: (val) => <span className="fw-medium font-monospace">{val}</span>,
-        },
-        {
-            key: 'name',
-            label: 'Name',
-            render: (val) => <span className="fw-semibold text-dark">{val || '—'}</span>,
-        },
-        {
-            key: 'designation',
-            label: 'Designation',
-            render: (val) => val || '—',
-        },
-        {
-            key: 'department',
-            label: 'Department',
-            render: (val) => val || '—',
-        },
-    ], []);
-
-    const filteredEmployeeDetails = useMemo(() => {
-        const list = details?.employee_details || [];
-        const term = employeeSearch.trim().toLowerCase();
-        if (!term) return list;
-        return list.filter(emp =>
-            (emp.employee_id && emp.employee_id.toLowerCase().includes(term)) ||
-            (emp.name && emp.name.toLowerCase().includes(term)) ||
-            (emp.designation && emp.designation.toLowerCase().includes(term)) ||
-            (emp.department && emp.department.toLowerCase().includes(term))
-        );
-    }, [details?.employee_details, employeeSearch]);
 
     const loadDetails = useCallback(async (silent = false) => {
         if (!requestId) return;
@@ -590,22 +553,9 @@ const PayrollRunDetailsPage = () => {
                             </DetailsField>
                             <DetailsField
                                 label="Total Employees"
+                                value={details?.total_employees}
                                 xl={3} lg={4} md={6} sm={12}
-                            >
-                                <div className="text-dark fs-13 fw-semibold d-flex align-items-center gap-1.5">
-                                    <span>{details?.total_employees ?? 0}</span>
-                                    {details?.employee_details && details.employee_details.length > 0 && (
-                                        <span
-                                            className="badge bg-light text-primary border border-primary border-opacity-25 cursor-pointer ms-1 px-2 py-1 align-middle transition-all"
-                                            onClick={employeesModal.show}
-                                            style={{ fontSize: '11px', cursor: 'pointer', transition: 'all 0.2s' }}
-                                            title="View employee list"
-                                        >
-                                            View List
-                                        </span>
-                                    )}
-                                </div>
-                            </DetailsField>
+                            />
                             <DetailsField
                                 label="Status"
                                 xl={3} lg={4} md={6} sm={12}
@@ -926,50 +876,6 @@ const PayrollRunDetailsPage = () => {
                                         <span className="fw-semibold text-dark fs-13">{loc}</span>
                                     </div>
                                 ))
-                            )}
-                        </div>
-                    </div>
-                </AppModal>
-
-                <AppModal
-                    show={employeesModal.open}
-                    onHide={() => {
-                        employeesModal.hide();
-                        setEmployeeSearch('');
-                    }}
-                    title={
-                        <span className="d-flex align-items-center gap-2">
-                            <IconifyIcon icon="solar:users-group-rounded-broken" />
-                            <span>Payroll Employees ({details?.employee_details?.length || 0})</span>
-                        </span>
-                    }
-                    showFooter={false}
-                    size="lg"
-                >
-                    <div className="d-flex flex-column gap-3">
-                        <div className="mb-2">
-                            <Form.Control
-                                type="text"
-                                placeholder="Search employees..."
-                                value={employeeSearch}
-                                onChange={(e) => setEmployeeSearch(e.target.value)}
-                                className="bg-light border-0"
-                                style={{ borderRadius: '8px' }}
-                            />
-                        </div>
-
-                        <div className="border rounded bg-light bg-opacity-25 p-2 overflow-auto" style={{ maxHeight: '400px' }}>
-                            {filteredEmployeeDetails.length > 0 ? (
-                                <TableView
-                                    data={filteredEmployeeDetails}
-                                    columns={employeeModalColumns}
-                                    showSerial={false}
-                                    bordered={false}
-                                />
-                            ) : (
-                                <div className="text-center py-3 text-muted fs-12">
-                                    {employeeSearch ? 'No matching employees found.' : 'No employees in this run.'}
-                                </div>
                             )}
                         </div>
                     </div>
