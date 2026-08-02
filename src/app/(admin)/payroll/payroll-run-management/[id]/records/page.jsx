@@ -1198,6 +1198,11 @@ const PayrollRunRecordsPage = () => {
 
             if (!selectedCell) return;
 
+            if (e.key === 'Escape') {
+                setSelectedCell(null);
+                return;
+            }
+
             const { recordId, field, subkey } = selectedCell;
             const currentFiltered = filteredRecordsRef.current;
             const currentRecordIndex = currentFiltered.findIndex(r => r.id === recordId);
@@ -1254,7 +1259,26 @@ const PayrollRunRecordsPage = () => {
 
         window.addEventListener('keydown', handleGlobalKeyDown);
         return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-    }, [selectedCell, editingCell, columns, employeeDisbursementStatus]);
+    }, [selectedCell, editingCell, columns, employeeDisbursementStatus, isReadOnly]);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (isReadOnly) return;
+            if (editingCell) return;
+            if (!selectedCell) return;
+
+            const clickedCell = e.target.closest('td');
+            const isEditableCell = clickedCell && (clickedCell.classList.contains('excel-center-cell') || clickedCell.classList.contains('excel-num-cell'));
+            const isFillHandle = e.target.classList.contains('fill-handle');
+
+            if (!isEditableCell && !isFillHandle) {
+                setSelectedCell(null);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [selectedCell, editingCell, isReadOnly]);
 
 
 
