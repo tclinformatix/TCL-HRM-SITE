@@ -121,12 +121,12 @@ const WorkShiftDetailsPage = () => {
         {
             key: 'department',
             label: 'Department',
-            render: (val, row) => <span>{row?.department?.name || row?.department_name || '—'}</span>,
+            render: (val, row) => <span>{row?.department?.name || row?.department_name || row?.employee_department_name || '—'}</span>,
         },
         {
             key: 'designation',
             label: 'Designation',
-            render: (val, row) => <span>{row?.designation?.name || row?.designation_name || '—'}</span>,
+            render: (val, row) => <span>{row?.designation?.name || row?.designation_name || row?.employee_designation_name || '—'}</span>,
         },
     ], []);
 
