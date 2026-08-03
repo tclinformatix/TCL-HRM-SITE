@@ -57,7 +57,7 @@ export const useGrnTableConfig = ({
       },
       {
         key: 'po_no',
-        label: 'PO No',
+        label: 'PO / Requisition No',
         width: 140,
         copyable: true,
         render: (value) => (

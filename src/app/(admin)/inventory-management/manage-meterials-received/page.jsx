@@ -91,7 +91,11 @@ const GrnPage = () => {
     setTableLoading(true)
     try {
       const data = await grnApi.list(companyId, size, pageNum, filters)
-      setGrnList(data.results || [])
+      // A GRN has either a purchase_order or a requisition, never both, so the "PO /
+      // Requisition No" column can key off `po_no` alone once it falls back here —
+      // this also makes the column's copy-to-clipboard button copy the right number
+      // for a requisition-sourced receipt instead of copying nothing.
+      setGrnList((data.results || []).map((row) => ({ ...row, po_no: row.po_no || row.requisition_no })))
       setPagination({
         currentPage: data.pagination?.current_page ?? 1,
         totalPage: data.pagination?.total_pages ?? 1,
