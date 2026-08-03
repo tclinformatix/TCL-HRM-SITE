@@ -2240,6 +2240,7 @@ const AttendanceRecordPage = () => {
             patchUrl({ location_id: '', department_id: '', page: '1' })
           }}
           fields={fields}
+          onFilterChange={handleFilterChange}
           statusOptions={statusOptions}
           status={selectedStatus}
           onStatusChange={(val) => {
