@@ -824,14 +824,14 @@ const AttendanceStatistics = ({
                   </div>
                 </div>
 
-                <div className="mt-2 pt-2 border-top border-light">
-                  <div className="d-flex flex-wrap align-items-center justify-content-center gap-x-3 gap-y-2">
+                <div className="mt-2 pt-3 border-top border-light">
+                  <div className="d-flex flex-wrap align-items-center justify-content-center">
                     {legendItems.map((item, idx) => (
-                      <div key={idx} className="d-flex align-items-center gap-1.5" style={{ fontSize: '12px' }}>
-                        <span className="rounded-circle d-inline-block" style={{ width: '8px', height: '8px', backgroundColor: item.color }}></span>
-                        <span className="text-muted">{item.label}:</span>
-                        <span className="fw-semibold text-dark">{item.count}</span>
-                        <small className="text-muted">({totalRecords > 0 ? ((item.count / totalRecords) * 100).toFixed(0) : 0}%)</small>
+                      <div key={idx} className="d-flex align-items-center me-4 mb-1" style={{ fontSize: '13px' }}>
+                        <span className="rounded-circle d-inline-block me-2" style={{ width: '8px', height: '8px', backgroundColor: item.color }}></span>
+                        <span className="text-muted me-1">{item.label}</span>
+                        <span className="fw-bold text-dark me-1">{item.count}</span>
+                        <span className="text-muted">({totalRecords > 0 ? ((item.count / totalRecords) * 100).toFixed(0) : 0}%)</span>
                       </div>
                     ))}
                   </div>
