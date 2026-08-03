@@ -2251,8 +2251,14 @@ const AttendanceRecordPage = () => {
             patchUrl({ date: val || '', page: '1' })
           }}
           onClearFilters={() => {
-            handleClearFilters()
-            patchUrl({ status_filter: '', date: new Date().toISOString().split('T')[0], page: '1' })
+            setSearchText('')
+            patchUrl(
+              {
+                date: new Date().toISOString().split('T')[0],
+                page: '1',
+              },
+              ['location_id', 'department_id', 'status_filter', 'search']
+            )
           }}
           activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
           actions={headerActions}
