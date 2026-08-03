@@ -78,6 +78,11 @@ const AttendanceStatistics = ({
     return selectedStatus && selectedStatus.toLowerCase() === key.toLowerCase()
   }
 
+  const handleCardClick = (cardType) => {
+    const key = getStatusKey(cardType)
+    onStatusChange?.(key)
+  }
+
   const hasDepartmentData = stats.department_breakdown ? (
     Array.isArray(stats.department_breakdown) 
       ? stats.department_breakdown.length > 0 
@@ -613,222 +618,28 @@ const AttendanceStatistics = ({
         `}</style>
 
 
-        {/* Statistics Grid */}
-        <Row className="row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-xl-8 g-3 mb-3">
-          {/* Total Records */}
-          <Col>
-            <Card
-              className={`card-stat-records stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('total') ? 'card-stat-active-records' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('total')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">{loading ? <Spinner animation="border" size="sm" /> : totalRecords}</h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Total Records</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Present */}
-          <Col>
-            <Card
-              className={`card-stat-present stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('present') ? 'card-stat-active-present' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('present')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : presentCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Present</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Late */}
-          <Col>
-            <Card
-              className={`card-stat-late stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('late') ? 'card-stat-active-late' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('late')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : lateCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Late</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Half Day */}
-          <Col>
-            <Card
-              className={`card-stat-halfday stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('halfday') ? 'card-stat-active-halfday' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('halfday')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : halfDayCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Half Day</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* On Leave */}
-          <Col>
-            <Card
-              className={`card-stat-onleave stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('onleave') ? 'card-stat-active-onleave' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('onleave')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : onLeaveCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">On Leave</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Holiday */}
-          <Col>
-            <Card
-              className={`card-stat-holiday stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('holiday') ? 'card-stat-active-holiday' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('holiday')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : holidayCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Holiday</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Exchanged Leave */}
-          <Col>
-            <Card
-              className={`card-stat-exchanged stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('exchanged') ? 'card-stat-active-exchanged' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('exchanged')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : exchangedLeaveCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Exchanged</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Absent */}
-          <Col>
-            <Card
-              className={`card-stat-absent stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('absent') ? 'card-stat-active-absent' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('absent')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : absentCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-
-        {/* Charts Row 1: Status Distribution & Location Breakdown */}
-        <Row className="g-3 mt-2">
-          {/* Status Distribution Doughnut Chart */}
-          <Col xs={12} lg={hasLocationData ? 4 : 12} className={!hasLocationData ? "d-flex justify-content-center" : ""}>
-            <Card className="shadow-sm border border-light h-100 mb-0 w-100" style={!hasLocationData ? { maxWidth: '500px' } : {}}>
+        <Row className="g-3 align-items-stretch">
+          {/* Status Distribution Pie/Doughnut Chart */}
+          <Col xs={12} lg={5} xl={4}>
+            <Card className="shadow-sm border border-light h-100 mb-0">
               <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:chart-pie-broken" className="text-primary fs-18" />
                 <h6 className="mb-0 fw-semibold text-dark fs-14">Status Distribution</h6>
               </CardHeader>
-              <CardBody className="p-3 d-flex flex-column justify-content-between" style={{ minHeight: '380px' }}>
+              <CardBody className="p-3 d-flex flex-column justify-content-between" style={{ minHeight: '330px' }}>
                 <div className="position-relative d-flex align-items-center justify-content-center" style={{ height: '240px' }}>
                   <SafeChart chartConfig={getStatusDistributionChartConfig()} type="doughnut" height={240} />
                   <div className="position-absolute text-center pointer-events-none" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 10 }}>
                     <span className="text-muted d-block uppercase fw-semibold tracking-wider" style={{ fontSize: '10px' }}>Present Rate</span>
-                    <span className="fw-bold text-dark" style={{ fontSize: '24px', lineHeight: '1.2' }}>{presentRate}%</span>
+                    <span className="fw-bold text-dark" style={{ fontSize: '26px', lineHeight: '1.2' }}>{presentRate}%</span>
                   </div>
                 </div>
 
-                <div className="mt-2 pt-3 border-top border-light">
-                  <div className="d-flex flex-wrap align-items-center justify-content-center">
+                <div className="mt-2 pt-2 border-top border-light">
+                  <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
                     {legendItems.map((item, idx) => (
-                      <div key={idx} className="d-flex align-items-center me-4 mb-1" style={{ fontSize: '13px' }}>
-                        <span className="rounded-circle d-inline-block me-2" style={{ width: '8px', height: '8px', backgroundColor: item.color }}></span>
+                      <div key={idx} className="d-flex align-items-center" style={{ fontSize: '11px' }}>
+                        <span className="rounded-circle d-inline-block me-1" style={{ width: '6px', height: '6px', backgroundColor: item.color }}></span>
                         <span className="text-muted me-1">{item.label}</span>
                         <span className="fw-bold text-dark me-1">{item.count}</span>
                         <span className="text-muted">({totalRecords > 0 ? ((item.count / totalRecords) * 100).toFixed(0) : 0}%)</span>
@@ -840,41 +651,199 @@ const AttendanceStatistics = ({
             </Card>
           </Col>
 
-          {/* Location Breakdown Bar Chart */}
-          {hasLocationData && (
-            <Col xs={12} lg={8}>
-              <Card className="shadow-sm border border-light h-100 mb-0">
-                <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:map-point-broken" className="text-primary fs-18" />
-                  <h6 className="mb-0 fw-semibold text-dark fs-14">Location Breakdown</h6>
-                </CardHeader>
-                <CardBody className="p-3" style={{ minHeight: '380px' }}>
-                  <SafeChart chartConfig={getLocationChartConfig()} type="bar" height={320} />
-                </CardBody>
-              </Card>
-            </Col>
-          )}
-        </Row>
+          {/* Statistics Grid */}
+          <Col xs={12} lg={7} xl={8}>
+            <Row className="g-3 row-cols-2 row-cols-sm-4 h-100 align-content-start">
+              {/* Total Records */}
+              <Col>
+                <Card
+                  className={`card-stat-records stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('total') ? 'card-stat-active-records' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('total')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">{loading ? <Spinner animation="border" size="sm" /> : totalRecords}</h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Total Records</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
 
-        {/* Charts Row 2: Department Breakdown (Full Width) */}
-        <Row className="g-3 mt-3">
-          <Col xs={12}>
-            <Card className="shadow-sm border border-light mb-0">
-              <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-18" />
-                <h6 className="mb-0 fw-semibold text-dark fs-14">Department Breakdown</h6>
-              </CardHeader>
-              <CardBody className="p-3 d-flex flex-column justify-content-center" style={{ minHeight: '380px' }}>
-                {hasDepartmentData ? (
-                  <SafeChart chartConfig={getDepartmentChartConfig()} type="bar" height={320} />
-                ) : (
-                  <div className="d-flex align-items-center justify-content-center h-100 flex-column text-muted py-5">
-                    <IconifyIcon icon="solar:info-circle-broken" className="fs-32 text-muted mb-2" />
-                    <span className="fs-13">No department analytics data available</span>
-                  </div>
-                )}
-              </CardBody>
-            </Card>
+              {/* Present */}
+              <Col>
+                <Card
+                  className={`card-stat-present stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('present') ? 'card-stat-active-present' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('present')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : presentCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Present</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Late */}
+              <Col>
+                <Card
+                  className={`card-stat-late stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('late') ? 'card-stat-active-late' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('late')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : lateCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Late</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Half Day */}
+              <Col>
+                <Card
+                  className={`card-stat-halfday stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('halfday') ? 'card-stat-active-halfday' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('halfday')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : halfDayCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Half Day</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* On Leave */}
+              <Col>
+                <Card
+                  className={`card-stat-onleave stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('onleave') ? 'card-stat-active-onleave' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('onleave')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : onLeaveCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">On Leave</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Holiday */}
+              <Col>
+                <Card
+                  className={`card-stat-holiday stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('holiday') ? 'card-stat-active-holiday' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('holiday')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : holidayCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Holiday</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Exchanged Leave */}
+              <Col>
+                <Card
+                  className={`card-stat-exchanged stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('exchanged') ? 'card-stat-active-exchanged' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('exchanged')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : exchangedLeaveCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Exchanged</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Absent */}
+              <Col>
+                <Card
+                  className={`card-stat-absent stat-card-clickable h-100 mb-0 border-0 ${
+                    isCardSelected('absent') ? 'card-stat-active-absent' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('absent')}
+                >
+                  <CardBody className="p-3">
+                    <div className="d-flex align-items-center">
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
+                        <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
+                      </div>
+                      <div className="overflow-hidden">
+                        <h4 className="mb-0 text-truncate fw-bold">
+                          {loading ? <Spinner animation="border" size="sm" /> : absentCount}
+                        </h4>
+                        <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
+                      </div>
+                    </div>
+                  </CardBody>
+                </Card>
+              </Col>
+            </Row>
           </Col>
         </Row>
       </div>
