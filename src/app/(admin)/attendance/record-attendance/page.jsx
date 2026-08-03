@@ -2296,90 +2296,6 @@ const AttendanceRecordPage = () => {
                         text-decoration: underline !important;
                         text-underline-offset: 4px;
                     }
-                    .badge-soft-info {
-                        background-color: #61b5c9 !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-warning {
-                        background-color: #de973f !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-success {
-                        background-color: #79b97d !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-danger {
-                        background-color: #d66f6a !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-secondary {
-                        background-color: #a6a6a6 !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-primary {
-                        background-color: #5d6d7e !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-dark {
-                        background-color: #4a5358 !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-outline-info {
-                        background-color: transparent !important;
-                        color: #61b5c9 !important;
-                        border: 1px solid #61b5c9 !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-warning {
-                        background-color: transparent !important;
-                        color: #de973f !important;
-                        border: 1px solid #de973f !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-success {
-                        background-color: transparent !important;
-                        color: #79b97d !important;
-                        border: 1px solid #79b97d !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-danger {
-                        background-color: transparent !important;
-                        color: #d66f6a !important;
-                        border: 1px solid #d66f6a !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-secondary {
-                        background-color: transparent !important;
-                        color: #a6a6a6 !important;
-                        border: 1px solid #a6a6a6 !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-primary {
-                        background-color: transparent !important;
-                        color: #5d6d7e !important;
-                        border: 1px solid #5d6d7e !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-dark {
-                        background-color: transparent !important;
-                        color: #4a5358 !important;
-                        border: 1px solid #4a5358 !important;
-                        font-weight: 500 !important;
-                    }
                     .table th {
                         text-align: center !important;
                     }
@@ -2518,6 +2434,9 @@ const AttendanceRecordPage = () => {
               data={recordsList}
               columns={columns}
               actions={actions}
+              onRowClick={async (record) => {
+                handleEmployeeAction(record.employee)
+              }}
               tableLoading={recordLoading}
               emptyText="No attendance records found."
               showSerial={true}
