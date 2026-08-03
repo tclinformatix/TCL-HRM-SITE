@@ -73,7 +73,7 @@ export const useWorkShiftTableConfig = ({ onView, onDelete, onHistory }) => {
                 label: 'Flexible',
                 align: 'center',
                 render: (val) => (
-                    <Badge bg={val ? 'light-success' : 'light-secondary'} className={val ? 'text-success' : 'text-secondary'}>
+                    <Badge bg={val ? 'soft-success' : 'soft-secondary'} className={val ? 'text-success' : 'text-secondary'}>
                         {val ? 'Yes' : 'No'}
                     </Badge>
                 ),
