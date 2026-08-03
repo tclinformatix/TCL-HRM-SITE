@@ -12,7 +12,6 @@ const CreateGrnModal = ({
   onHide,
   onSubmit,
   companyId,
-  purchaseOrderOptions = [],
   warehouseOptions = [],
   currencyOptions = [],
   submitting = false,
@@ -170,12 +169,15 @@ const CreateGrnModal = ({
           <Row className="g-3">
             <Col md={6}>
               <UniversalSearchableDropdown
+                key={`po-${companyId}`}
+                valueKey="id"
+                labelKey="label"
                 label="Purchase Order"
                 required
-                options={purchaseOrderOptions}
+                fetchOptions={(search, page) => grnApi.lookups.purchaseOrders({ company_id: companyId }, search, page)}
                 value={poId}
                 onChange={(e) => setPoId(e.target.value)}
-                placeholder="Select Purchase Order"
+                placeholder="Search Purchase Order"
                 showIcon={false}
               />
             </Col>

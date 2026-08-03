@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState, useCallback } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -10,6 +10,7 @@ import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
+import { grnApi } from '../utils/grnApi'
 
 const GrnFilters = ({
   filters = {},
@@ -19,7 +20,6 @@ const GrnFilters = ({
   company = '',
   onCompanyChange = () => { },
   statusOptions = [],
-  poOptions = [],
   warehouseOptions = [],
   canCreate = false,
   onCreateClick = () => { },
@@ -43,8 +43,25 @@ const GrnFilters = ({
     { value: 'false', label: 'Not Reversed Only' },
   ]
 
+  // Remote-loaded dropdowns (Purchase Order, Requisition) hold no local options array,
+  // so the applied-filter chip label cannot be looked up from one. Remember the label
+  // the dropdown resolved (either the one the user picked, or the one it looked up via
+  // `?id=` for a value restored from the URL) and fall back to it here.
+  const [pickedLabels, setPickedLabels] = useState({})
+
+  const setFilter = useCallback((key, value, payload) => {
+    setPickedLabels((prev) => ({ ...prev, [key]: payload?.label || '' }))
+    onFilterChange(key, value)
+  }, [onFilterChange])
+
+  /** Bind a lookup to the dropdown's (search, page) contract. */
+  const remote = useCallback((fn, params) => (
+    (search, page) => fn(params, search, page)
+  ), [])
+
   const filterFieldMeta = [
-    { key: 'purchase_order', label: 'Purchase Order', options: poOptions },
+    { key: 'purchase_order', label: 'Purchase Order', options: [] },
+    { key: 'requisition', label: 'Requisition', options: [] },
     { key: 'warehouse', label: 'Warehouse', options: warehouseOptions },
     { key: 'status', label: 'Status', options: statusOptions },
     { key: 'is_reversed', label: 'Reversal Status', options: reversedOptions },
@@ -58,11 +75,14 @@ const GrnFilters = ({
       .map(({ key, label, options }) => ({
         key,
         label,
-        value: options.find((o) => String(o.value) === String(filters[key]))?.label ?? filters[key],
+        value:
+          options.find((o) => String(o.value) === String(filters[key]))?.label
+          ?? pickedLabels[key]
+          ?? filters[key],
       }))
-  }, [filters, poOptions, warehouseOptions, statusOptions])
+  }, [filters, warehouseOptions, statusOptions, pickedLabels])
 
-  const handleRemoveFilter = (key) => onFilterChange(key, '')
+  const handleRemoveFilter = (key) => setFilter(key, '', null)
 
   return (
     <FilterContainer activeFilterCount={activeFilterCount} appliedFilters={appliedFilters} onRemoveFilter={handleRemoveFilter}>
@@ -76,15 +96,41 @@ const GrnFilters = ({
           />
         </Col>
 
-        {/* Purchase Order */}
+        {/* Purchase Order — backend-searched; opens on the latest 10 for the company.
+            `context: 'filter'` so a PO stays searchable here after it finishes
+            receiving, unlike the create-modal's picker which only offers POs still
+            open to receive against. */}
         <Col xs={12} sm={6} lg={4} xl={2} className="d-flex">
           <UniversalSearchableDropdown
+            key={`po-${company}`}
+            valueKey="id"
+            labelKey="label"
             className="h-100 w-100 d-flex flex-column"
-            options={poOptions}
+            fetchOptions={remote(grnApi.lookups.purchaseOrders, { company_id: company, context: 'filter' })}
             value={filters.purchase_order || ''}
+            initialLabel={pickedLabels.purchase_order}
             label="Purchase Order"
-            onChange={(e) => onFilterChange('purchase_order', e.target.value)}
-            placeholder="Select PO"
+            onChange={(e, picked) => setFilter('purchase_order', e.target.value, picked)}
+            placeholder="Search PO"
+            showIcon={false}
+            disabled={!company}
+          />
+        </Col>
+
+        {/* Requisition — general-items receipts (no PO); same `context: 'filter'` reasoning
+            as Purchase Order above, so a fully-received requisition stays searchable. */}
+        <Col xs={12} sm={6} lg={4} xl={2} className="d-flex">
+          <UniversalSearchableDropdown
+            key={`req-${company}`}
+            valueKey="id"
+            labelKey="label"
+            className="h-100 w-100 d-flex flex-column"
+            fetchOptions={remote(grnApi.lookups.requisitions, { company_id: company, context: 'filter' })}
+            value={filters.requisition || ''}
+            initialLabel={pickedLabels.requisition}
+            label="Requisition"
+            onChange={(e, picked) => setFilter('requisition', e.target.value, picked)}
+            placeholder="Search Requisition"
             showIcon={false}
             disabled={!company}
           />

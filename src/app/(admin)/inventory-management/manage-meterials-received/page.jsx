@@ -43,6 +43,7 @@ const GrnPage = () => {
   // URL States
   const status = searchParams.get('status') || ''
   const purchaseOrder = searchParams.get('purchase_order') || ''
+  const requisition = searchParams.get('requisition') || ''
   const warehouse = searchParams.get('warehouse') || ''
   const dateFrom = searchParams.get('date_from') || ''
   const dateTo = searchParams.get('date_to') || ''
@@ -61,7 +62,6 @@ const GrnPage = () => {
 
   // Filter Dropdowns
   const [grnStatuses, setGrnStatuses] = useState({})
-  const [purchaseOrders, setPurchaseOrders] = useState([])
   const [warehouses, setWarehouses] = useState([])
   const [currencies, setCurrencies] = useState([])
   const [searchText, setSearchText] = useState(searchTextFromUrl)
@@ -113,7 +113,6 @@ const GrnPage = () => {
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) {
       setGrnStatuses({})
-      setPurchaseOrders([])
       setWarehouses([])
       setCurrencies([])
       return
@@ -122,7 +121,6 @@ const GrnPage = () => {
     try {
       const utils = await grnApi.getUtils(companyId)
       setGrnStatuses(utils?.goods_receipt_note_status || {})
-      setPurchaseOrders(Array.isArray(utils?.purchase_orders) ? utils.purchase_orders : [])
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
       setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
     } catch (err) {
@@ -173,13 +171,14 @@ const GrnPage = () => {
     const filters = {}
     if (status) filters.status = status
     if (purchaseOrder) filters.purchase_order = purchaseOrder
+    if (requisition) filters.requisition = requisition
     if (warehouse) filters.warehouse = warehouse
     if (dateFrom) filters.date_from = dateFrom
     if (dateTo) filters.date_to = dateTo
     if (isReversed) filters.is_reversed = isReversed
     if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [status, purchaseOrder, warehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
+  }, [status, purchaseOrder, requisition, warehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
 
   // Fetch list with debouncing when parameters change
   useEffect(() => {
@@ -209,7 +208,7 @@ const GrnPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'purchase_order', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
+      patchUrl({ company: id }, ['status', 'purchase_order', 'requisition', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
     },
     [patchUrl, loadOptions],
   )
@@ -223,7 +222,7 @@ const GrnPage = () => {
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
-    patchUrl({}, ['status', 'purchase_order', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
+    patchUrl({}, ['status', 'purchase_order', 'requisition', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
   }, [patchUrl])
 
   // Form Submission for Create GRN
@@ -307,13 +306,6 @@ const GrnPage = () => {
       label: value,
     }))
   }, [grnStatuses])
-
-  const poOptions = useMemo(() => {
-    return purchaseOrders.map((po) => ({
-      value: po.id,
-      label: po.po_no,
-    }))
-  }, [purchaseOrders])
 
   const warehouseOptions = useMemo(() => {
     return warehouses.map((w) => ({
@@ -401,11 +393,11 @@ const GrnPage = () => {
             company={company}
             onCompanyChange={handleCompanyChange}
             statusOptions={statusOptions}
-            poOptions={poOptions}
             warehouseOptions={warehouseOptions}
             filters={{
               status,
               purchase_order: purchaseOrder,
+              requisition,
               warehouse,
               date_from: dateFrom,
               date_to: dateTo,
@@ -485,7 +477,6 @@ const GrnPage = () => {
         onHide={createModal.hide}
         onSubmit={handleCreateGrn}
         companyId={company}
-        purchaseOrderOptions={poOptions}
         warehouseOptions={warehouseOptions}
         currencyOptions={currencyOptions}
         submitting={submitting}

@@ -60,7 +60,34 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
+const LOOKUP_BASE = `${API_BASE_URL}/api/inventory-management/receiving/grn/lookups`
+
+/**
+ * GRN picker lookups — searchable/paginated on the backend (see
+ * `grn/views/lookup_views.py::GRNLookupUtils`), unlike `getUtils` below which returns
+ * the full unordered PO/requisition list in one shot.
+ */
+const lookup = async (path, params = {}, search = '', page = 1) => {
+  const query = new URLSearchParams()
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return
+    query.set(key, String(value))
+  })
+  if (search) query.set('search', search)
+  query.set('page', String(page || 1))
+
+  const response = await fetch(`${LOOKUP_BASE}/${path}/?${query.toString()}`, {
+    headers: getHeaders(),
+  })
+  return handleApiError(response)
+}
+
 export const grnApi = {
+  lookups: {
+    purchaseOrders: (params, search, page) => lookup('purchase-orders', params, search, page),
+    requisitions: (params, search, page) => lookup('requisitions', params, search, page),
+  },
+
   /**
    * Opens the receipt through the Next `/api/pdf-preview` proxy rather than a blob
    * URL, so the new tab has a real URL and the viewer's Download button saves the
