@@ -1,9 +1,10 @@
 'use client'
 
 import React from 'react'
-import { Spinner, Card, CardHeader, CardBody, Badge, Table, Button } from 'react-bootstrap'
+import { Spinner, Card, CardHeader, CardBody, Badge, Table, Button, Dropdown } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import StatusBadge from '@/components/ui/StatusBadge'
 import SafeChart from '../components/SafeChart'
 import { getEmployeeAttendanceChart, getStatusColor, capitalizeStatus } from '../utils/chartConfigs'
 
@@ -36,6 +37,32 @@ const EmployeeReportModal = ({
         : 'solar:document-text-broken'
   }
 
+  const exportDropdown = reportData?.report_type === 'daily' && (
+    <Dropdown className="custom-export-dropdown">
+      <Dropdown.Toggle
+        as={Button}
+        variant="outline-primary"
+        size="sm"
+        className="arrow-none d-inline-flex align-items-center gap-1"
+        style={{ height: '32px' }}
+      >
+        <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+        Export
+        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+      </Dropdown.Toggle>
+      <Dropdown.Menu>
+        <Dropdown.Item onClick={() => onExportDaily?.('pdf', reportData.employee_info.employee_id, reportData.report_date.date)}>
+          <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
+          Export PDF
+        </Dropdown.Item>
+        <Dropdown.Item onClick={() => onExportDaily?.('excel', reportData.employee_info.employee_id, reportData.report_date.date)}>
+          <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
+          Export Excel
+        </Dropdown.Item>
+      </Dropdown.Menu>
+    </Dropdown>
+  )
+
   return (
     <AppModal
       show={show}
@@ -47,8 +74,7 @@ const EmployeeReportModal = ({
         </span>
       }
       size="xl"
-      showSubmit={false}
-      cancelLabel="Close"
+      showFooter={false}
     >
       {loading ? (
         <div className="text-center py-5">
@@ -58,55 +84,83 @@ const EmployeeReportModal = ({
         </div>
       ) : reportData ? (
         <div>
-          {/* Employee Info */}
-          <div className="mb-4">
-            <div className="row">
-              <div className="col-md-6">
-                <h5 className="text-primary fw-semibold">{reportData.employee_info.full_name}</h5>
-                <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
-                <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
-                <p className="text-muted">Company: {reportData.employee_info.company}</p>
-              </div>
-              <div className="col-md-6">
-                <div className="bg-light rounded p-3">
-                  <h6 className="fw-semibold mb-2">Report Details</h6>
-                  {reportData.report_type === 'daily' && reportData.report_date && (
-                    <div className="fs-13">
-                      <p className="mb-1 text-secondary">
-                        Date:{' '}
-                        {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
-                          weekday: 'long',
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })}
-                      </p>
-                      <p className="mb-1 text-secondary">Day: {reportData.report_date.weekday}</p>
-                      <p className="mb-0 text-secondary">
-                        Status:
-                        <Badge className={`badge-soft-${getStatusColor(reportData.attendance_data?.status)} ms-2`}>
-                          {capitalizeStatus(reportData.attendance_data?.status) || 'No Record'}
+          {/* Employee Info & Report Overview Banner */}
+          <div className="card border border-light shadow-sm mb-4">
+            <div className="card-body p-3">
+              <div className="row align-items-center g-3">
+                <div className="col-md-6 d-flex align-items-center gap-3">
+                  <div className="avatar-lg bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '64px', height: '64px' }}>
+                    <IconifyIcon icon="solar:user-circle-broken" className="fs-36" />
+                  </div>
+                  <div className="text-start">
+                    <h5 className="fw-bold mb-1 text-primary">{reportData.employee_info.full_name}</h5>
+                    <div className="d-flex flex-wrap gap-2 align-items-center fs-13 mb-1">
+                      <span className="badge bg-soft-secondary text-secondary fw-semibold">ID: {reportData.employee_info.employee_id}</span>
+                      <span className="text-muted">•</span>
+                      <span className="text-dark fw-medium">{reportData.employee_info.department}</span>
+                    </div>
+                    <div className="text-muted fs-12 d-flex align-items-center gap-1">
+                      <IconifyIcon icon="solar:buildings-broken" className="fs-14" />
+                      <span>{reportData.employee_info.company}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="col-md-6 border-start-md text-start">
+                  <div className="ps-md-4 py-1">
+                    <h6 className="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
+                      <IconifyIcon icon="solar:document-text-broken" className="text-primary fs-16" />
+                      Report Overview
+                    </h6>
+                    {reportData.report_type === 'daily' && reportData.report_date && (
+                      <div className="row g-2 fs-13">
+                        <div className="col-6">
+                          <span className="text-muted d-block small">Date</span>
+                          <span className="text-dark fw-medium">
+                            {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                        <div className="col-3">
+                          <span className="text-muted d-block small">Day</span>
+                          <span className="text-dark fw-medium">{reportData.report_date.weekday}</span>
+                        </div>
+                        <div className="col-3">
+                          <span className="text-muted d-block small mb-0.5">Status</span>
+                          <StatusBadge value={reportData.attendance_data?.status || 'no_record'} />
+                        </div>
+                      </div>
+                    )}
+                    {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.report_period && (
+                      <div className="row g-2 fs-13">
+                        <div className="col-6">
+                          <span className="text-muted d-block small">Period</span>
+                          <span className="text-dark fw-medium text-truncate d-block" title={reportData.report_type === 'weekly' ? `${reportData.report_period.week_start} to ${reportData.report_period.week_end}` : `${reportData.report_period.start_date} to ${reportData.report_period.end_date}`}>
+                            {reportData.report_type === 'weekly' ? `${reportData.report_period.week_start} - ${reportData.report_period.week_end}` : `${reportData.report_period.start_date} - ${reportData.report_period.end_date}`}
+                          </span>
+                        </div>
+                        <div className="col-3">
+                          <span className="text-muted d-block small">Working Days</span>
+                          <span className="text-dark fw-medium">{reportData.report_period.working_days}</span>
+                        </div>
+                        <div className="col-3">
+                          <span className="text-muted d-block small">Attendance</span>
+                          <span className="text-success fw-bold">{reportData.summary?.attendance_percentage || '0%'}</span>
+                        </div>
+                      </div>
+                    )}
+                    {reportData.strict_attendance_mode && (
+                      <div className="mt-2">
+                        <Badge className="badge-soft-info fs-11">
+                          <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
+                          Strict Mode (BioTime Data)
                         </Badge>
-                      </p>
-                    </div>
-                  )}
-                  {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.report_period && (
-                    <div className="fs-13">
-                      <p className="mb-1 text-secondary">
-                        Period: {reportData.report_type === 'weekly' ? `${reportData.report_period.week_start} to ${reportData.report_period.week_end}` : `${reportData.report_period.start_date} to ${reportData.report_period.end_date}`}
-                      </p>
-                      <p className="mb-1 text-secondary">Working Days: {reportData.report_period.working_days}</p>
-                      <p className="mb-0 text-secondary">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                    </div>
-                  )}
-                  {reportData.strict_attendance_mode && (
-                    <div className="mt-2">
-                      <Badge className="badge-soft-info fs-11">
-                        <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
-                        Strict Mode (BioTime Data)
-                      </Badge>
-                    </div>
-                  )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -117,64 +171,51 @@ const EmployeeReportModal = ({
             <div className="row mb-4">
               <div className="col-12">
                 <Card className="shadow-sm border border-light">
-                  <CardHeader className="bg-white border-bottom border-light py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <CardHeader className="bg-white border-bottom border-light py-3">
                     <h6 className="mb-0 fw-semibold">Daily Attendance Details</h6>
-                    <div className="d-flex gap-2">
-                      <Button
-                        variant="outline-danger"
-                        size="sm"
-                        className="d-flex align-items-center gap-1"
-                        onClick={() => onExportDaily?.('pdf', reportData.employee_info.employee_id, reportData.report_date.date)}
-                        style={{ height: '32px' }}
-                      >
-                        <IconifyIcon icon="solar:document-bold" className="fs-16" />
-                        <span>PDF</span>
-                      </Button>
-                      <Button
-                        variant="outline-success"
-                        size="sm"
-                        className="d-flex align-items-center gap-1"
-                        onClick={() => onExportDaily?.('excel', reportData.employee_info.employee_id, reportData.report_date.date)}
-                        style={{ height: '32px' }}
-                      >
-                        <IconifyIcon icon="solar:document-bold" className="fs-16" />
-                        <span>Excel</span>
-                      </Button>
-                    </div>
                   </CardHeader>
                   <CardBody>
                     <div className="row g-3">
                       <div className="col-md-4">
-                        <div className="mb-1">
-                          <label className="form-label text-muted small mb-1">Check In</label>
-                          <div className="fw-semibold text-dark fs-15">{reportData.attendance_data.clock_in}</div>
-                          <small className="text-muted">Location: {reportData.attendance_data.check_in_location}</small>
+                        <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
+                          <span className="text-muted small fw-medium d-block mb-1">Check In</span>
+                          <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.clock_in}</h4>
+                          <span className="text-secondary small d-flex align-items-center gap-1">
+                            <IconifyIcon icon="solar:map-point-broken" className="fs-14" />
+                            {reportData.attendance_data.check_in_location || 'HO'}
+                          </span>
                         </div>
                       </div>
                       <div className="col-md-4">
-                        <div className="mb-1">
-                          <label className="form-label text-muted small mb-1">Check Out</label>
-                          <div className="fw-semibold text-dark fs-15">{reportData.attendance_data.clock_out}</div>
-                          <small className="text-muted">Location: {reportData.attendance_data.check_out_location}</small>
+                        <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
+                          <span className="text-muted small fw-medium d-block mb-1">Check Out</span>
+                          <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.clock_out}</h4>
+                          <span className="text-secondary small d-flex align-items-center gap-1">
+                            <IconifyIcon icon="solar:map-point-broken" className="fs-14" />
+                            {reportData.attendance_data.check_out_location || 'HO'}
+                          </span>
                         </div>
                       </div>
                       <div className="col-md-4">
-                        <div className="mb-1">
-                          <label className="form-label text-muted small mb-1">Work Summary</label>
-                          <div className="fw-semibold text-dark fs-15">{reportData.attendance_data.total_worked_hours}h</div>
-                          <small className="text-muted">
+                        <div className="p-3 bg-light rounded-3 border border-light-subtle h-100 text-start">
+                          <span className="text-muted small fw-medium d-block mb-1">Work Summary</span>
+                          <h4 className="fw-bold text-dark mb-1">{reportData.attendance_data.total_worked_hours}h</h4>
+                          <span className="text-secondary small">
                             Regular: {reportData.attendance_data.regular_hours}h | Overtime: {reportData.attendance_data.overtime_hours}h
-                          </small>
+                          </span>
                         </div>
                       </div>
                     </div>
 
                     {/* Notes for Daily Report */}
                     {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
-                      <div className="mt-4">
-                        <h6 className="fw-semibold mb-2">Notes</h6>
-                        <div className="bg-light rounded p-3">
-                          <pre className="mb-0 fs-13" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                      <div className="mt-4 text-start">
+                        <h6 className="fw-bold text-dark mb-2 d-flex align-items-center gap-1.5">
+                          <IconifyIcon icon="solar:notes-broken" className="text-primary fs-16" />
+                          Attendance Notes
+                        </h6>
+                        <div className="bg-light rounded-3 p-3 border border-light-subtle">
+                          <pre className="mb-0 text-dark fs-13 lh-base" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
                             {reportData.attendance_data.notes}
                           </pre>
                         </div>
@@ -365,7 +406,7 @@ const EmployeeReportModal = ({
                           <td>{record.clock_out}</td>
                           <td>{record.total_worked_hours}h</td>
                           <td>
-                            <Badge className={`badge-soft-${getStatusColor(record.status)} fs-11`}>{capitalizeStatus(record.status)}</Badge>
+                            <StatusBadge value={record.status} />
                             {record.is_holiday && <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />}
                             {record.is_weekend && <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />}
                           </td>
@@ -402,6 +443,13 @@ const EmployeeReportModal = ({
           <p className="text-muted mb-0">Unable to load employee attendance data.</p>
         </div>
       )}
+      {/* Custom footer on the right side next to the Close button */}
+      <div className="d-flex align-items-center justify-content-end gap-2 border-top pt-3 mt-4">
+        <Button variant="outline-secondary" size="sm" onClick={onHide} style={{ height: '32px' }}>
+          Close
+        </Button>
+        {exportDropdown}
+      </div>
     </AppModal>
   )
 }
