@@ -65,7 +65,8 @@ const ReportFilterPanel = ({
           <Form.Label className="fs-13 fw-semibold text-muted mb-1">{filter.label}</Form.Label>
           <Form.Control
             type="date"
-            size="sm"
+            size="md"
+            style={{ height: 42 }}
             value={values[filter.key] || ''}
             onChange={(e) => onChange(filter.key, e.target.value)}
           />
