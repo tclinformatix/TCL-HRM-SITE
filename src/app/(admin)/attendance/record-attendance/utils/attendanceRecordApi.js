@@ -133,4 +133,94 @@ export const attendanceRecordApi = {
 
         return response.json();
     },
+
+    /**
+     * Sync attendance from BioTime for a company and date range
+     */
+    sync: async ({ companyId, startDate, endDate, locationId = null }) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                company_id: companyId,
+                start_date: startDate,
+                end_date: endDate,
+                location_id: locationId || null,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
+     * Fetch employee monthly report
+     */
+    employeeMonthlyReport: async ({ employeeId, month, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            month: String(month),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
+     * Fetch employee daily report
+     */
+    employeeDailyReport: async ({ employeeId, date, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            date: String(date),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-report/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
+     * Fetch employee weekly report
+     */
+    employeeWeeklyReport: async ({ employeeId, date, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            date: String(date),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-report/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
 };

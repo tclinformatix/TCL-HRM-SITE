@@ -32,6 +32,7 @@ import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import dynamic from 'next/dynamic'
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
+import { showToast } from '@/utils/toast'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import useFetchList from '@/hooks/useFetchList'
@@ -129,8 +130,7 @@ const AttendanceRecordPage = () => {
   const [reportType, setReportType] = useState('daily') // 'daily' or 'monthly'
   const [showReportSelectionModal, setShowReportSelectionModal] = useState(false)
   const [selectedEmployeeForReport, setSelectedEmployeeForReport] = useState(null)
-  const [syncLocations, setSyncLocations] = useState([])
-  const [loadingSyncLocations, setLoadingSyncLocations] = useState(false)
+
 
   // Add these new state variables after the existing ones
   const [showCustomRangeModal, setShowCustomRangeModal] = useState(false)
@@ -361,9 +361,6 @@ const AttendanceRecordPage = () => {
   const [companyReportData, setCompanyReportData] = useState(null)
   const [selectedNotesObj, setSelectedNotesObj] = useState({ notes: '', remarks: '' })
 
-  // Alert State
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
-
   // Stats visibility state (hidden by default)
   const [showStats, setShowStats] = useState(false)
 
@@ -387,10 +384,9 @@ const AttendanceRecordPage = () => {
     date: '',
   })
 
-  // Optimized alert function
-  const showAlert = useCallback((message, type, duration = 4000) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), duration)
+  // Optimized alert function to trigger toast notification
+  const showAlert = useCallback((message, type) => {
+    showToast(message, type)
   }, [])
 
   // Only abort for attendance records (when filters change rapidly)
@@ -561,40 +557,7 @@ const AttendanceRecordPage = () => {
     fetchRecords,
   ])
 
-  // Fetch locations for sync modal from utils API
-  useEffect(() => {
-    if (!showSyncModal || !selectedCompany || !API_TOKEN) {
-      setSyncLocations([])
-      return
-    }
 
-    const fetchSyncLocations = async () => {
-      try {
-        setLoadingSyncLocations(true)
-        const response = await fetch(
-          `${API_BASE_URL}/api/service_attendance/attendance-records/utils/?company_id=${selectedCompany}`,
-          {
-            headers: {
-              Authorization: `Bearer ${API_TOKEN}`,
-              'Content-Type': 'application/json',
-            },
-          }
-        )
-        if (response.ok) {
-          const data = await response.json()
-          if (data.locations) {
-            setSyncLocations(data.locations)
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching sync locations:', error)
-      } finally {
-        setLoadingSyncLocations(false)
-      }
-    }
-
-    fetchSyncLocations()
-  }, [showSyncModal, selectedCompany, API_BASE_URL, API_TOKEN])
 
 
 
@@ -694,36 +657,22 @@ const AttendanceRecordPage = () => {
     try {
       updateLoadingState('sync', true)
 
-      const requestBody = {
-        company_id: selectedCompany,
-        start_date: startDate,
-        end_date: endDate,
-        location_id: locationId || null,
-      }
-
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
+      const data = await attendanceRecordApi.sync({
+        companyId: selectedCompany,
+        startDate,
+        endDate,
+        locationId,
       })
 
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success) {
-          showAlert(`${data.success}`, 'success')
-          // Refresh attendance data
-          fetchRecords()
-        } else {
-          showAlert(`Sync failed: ${data.error}`, 'danger')
-        }
+      if (data.success) {
+        showAlert(`${data.success}`, 'success')
+        // Refresh attendance data
+        fetchRecords()
       } else {
-        throw new Error('Sync request failed')
+        showAlert(`Sync failed: ${data.error}`, 'danger')
       }
     } catch (error) {
-      showAlert('Failed to sync from biotime', 'danger')
+      showAlert(error.message || 'Failed to sync from biotime', 'danger')
     } finally {
       updateLoadingState('sync', false)
       setShowSyncModal(false)
@@ -731,8 +680,6 @@ const AttendanceRecordPage = () => {
   }, [
     uiPermissions.canSync,
     selectedCompany,
-    API_BASE_URL,
-    API_TOKEN,
     updateLoadingState,
     showAlert,
     fetchRecords,
@@ -761,40 +708,24 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('report', true)
-        // console.log('Fetching employee MONTHLY report for:', employeeId, 'month:', month);
 
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          month: month, // YYYY-MM format
-          company_id: selectedCompany,
+        const data = await attendanceRecordApi.employeeMonthlyReport({
+          employeeId,
+          month,
+          companyId: selectedCompany,
         })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Monthly report API call failed: ${response.status}`)
-        }
-
-        const data = await response.json()
-        // console.log('Employee monthly report data received:', data);
 
         setReportData({
           ...data,
           report_type: 'monthly',
         })
       } catch (error) {
-        // console.error('Error fetching employee monthly report:', error);
         showAlert('Failed to fetch employee monthly report: ' + error.message, 'danger')
       } finally {
         updateLoadingState('report', false)
       }
     },
-    [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
+    [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
   const fetchEmployeeDailyReport = useCallback(
@@ -811,40 +742,24 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('report', true)
-        // console.log('Fetching employee DAILY report for:', employeeId, 'date:', date);
 
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          date: date,
-          company_id: selectedCompany,
+        const data = await attendanceRecordApi.employeeDailyReport({
+          employeeId,
+          date,
+          companyId: selectedCompany,
         })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-report/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Daily report API call failed: ${response.status}`)
-        }
-
-        const data = await response.json()
-        // console.log('Employee daily report data received:', data);
 
         setReportData({
           ...data,
           report_type: 'daily',
         })
       } catch (error) {
-        // console.error('Error fetching employee daily report:', error);
         showAlert('Failed to fetch employee daily report: ' + error.message, 'danger')
       } finally {
         updateLoadingState('report', false)
       }
     },
-    [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
+    [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
   const fetchEmployeeWeeklyReport = useCallback(
@@ -861,40 +776,24 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('report', true)
-        // console.log('Fetching employee WEEKLY report for:', employeeId, 'date:', date);
 
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          date: date,
-          company_id: selectedCompany,
+        const data = await attendanceRecordApi.employeeWeeklyReport({
+          employeeId,
+          date,
+          companyId: selectedCompany,
         })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-report/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Weekly report API call failed: ${response.status}`)
-        }
-
-        const data = await response.json()
-        // console.log('Employee weekly report data received:', data);
 
         setReportData({
           ...data,
           report_type: 'weekly',
         })
       } catch (error) {
-        // console.error('Error fetching employee weekly report:', error);
         showAlert('Failed to fetch employee weekly report: ' + error.message, 'danger')
       } finally {
         updateLoadingState('report', false)
       }
     },
-    [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
+    [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
   // ✅ PERMISSIONS: Protected company report function
@@ -2406,16 +2305,7 @@ const AttendanceRecordPage = () => {
                 `}</style>
         <PageTitle title="Attendance Records" />
 
-        {/* Alert */}
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
+
 
         <AttendanceRecordFilters
           companyOptions={companyOptions}
@@ -2531,8 +2421,6 @@ const AttendanceRecordPage = () => {
           onSubmit={syncFromBiotime}
           companies={companies}
           selectedCompany={selectedCompany}
-          syncLocations={syncLocations}
-          loadingSyncLocations={loadingSyncLocations}
           submitting={loadingStates.sync}
         />
 
