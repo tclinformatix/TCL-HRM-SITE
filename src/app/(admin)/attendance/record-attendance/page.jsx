@@ -351,6 +351,7 @@ const AttendanceRecordPage = () => {
   const [showCompanyExportModal, setShowCompanyExportModal] = useState(false)
   const [showCompanyReportModal, setShowCompanyReportModal] = useState(false)
   const [showNotesModal, setShowNotesModal] = useState(false)
+  const [shouldUnhideReportModal, setShouldUnhideReportModal] = useState(false)
   const [showMonthlyExportModal, setShowMonthlyExportModal] = useState(false)
   const [monthlyExportSubtype, setMonthlyExportSubtype] = useState('summarized') // 'summarized' or 'calendar'
 
@@ -1594,6 +1595,8 @@ const AttendanceRecordPage = () => {
 
   const handleNotesView = useCallback((notes, remarks) => {
     setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+    setShowEmployeeReportModal(false)
+    setShouldUnhideReportModal(true)
     setShowNotesModal(true)
   }, [])
 
@@ -2539,7 +2542,13 @@ const AttendanceRecordPage = () => {
 
         <NotesModal
           show={showNotesModal}
-          onHide={() => setShowNotesModal(false)}
+          onHide={() => {
+            setShowNotesModal(false)
+            if (shouldUnhideReportModal) {
+              setShouldUnhideReportModal(false)
+              setShowEmployeeReportModal(true)
+            }
+          }}
           selectedNotesObj={selectedNotesObj}
         />
 
