@@ -1,8 +1,9 @@
 'use client'
 
 import React from 'react'
-import { Card, CardBody, Col, Row, Spinner, Collapse } from 'react-bootstrap'
+import { Card, CardBody, CardHeader, Col, Row, Spinner, Collapse } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import SafeChart from './SafeChart'
 
 const AttendanceStatistics = ({
   summaryData = {},
@@ -29,6 +30,16 @@ const AttendanceStatistics = ({
   const holidayCount = stats.holiday_count ?? 0
   const exchangedLeaveCount = stats.exchanged_leave_count ?? 0
   const absentCount = stats.absent_count ?? 0
+
+  const activePresent = presentCount + lateCount + halfDayCount
+  const presentRate = totalRecords > 0 ? ((activePresent / totalRecords) * 100).toFixed(0) : '0'
+
+  const legendItems = []
+  if (presentCount > 0) legendItems.push({ label: 'Present', count: presentCount, color: '#10b981' })
+  if (lateCount > 0) legendItems.push({ label: 'Late', count: lateCount, color: '#f59e0b' })
+  if (absentCount > 0) legendItems.push({ label: 'Absent', count: absentCount, color: '#ef4444' })
+  if (halfDayCount > 0) legendItems.push({ label: 'Half Day', count: halfDayCount, color: '#06b6d4' })
+  if (onLeaveCount > 0) legendItems.push({ label: 'On Leave', count: onLeaveCount, color: '#8b5cf6' })
 
   // Maps card identifier to backend status key from statusChoices
   const getStatusKey = (cardType) => {
@@ -67,10 +78,425 @@ const AttendanceStatistics = ({
     return selectedStatus && selectedStatus.toLowerCase() === key.toLowerCase()
   }
 
-  // Handlers for card click events
-  const handleCardClick = (cardType) => {
-    if (onStatusChange) {
-      onStatusChange(getStatusKey(cardType))
+  const hasDepartmentData = stats.department_breakdown ? (
+    Array.isArray(stats.department_breakdown) 
+      ? stats.department_breakdown.length > 0 
+      : Object.keys(stats.department_breakdown).length > 0
+  ) : false
+
+  const hasLocationData = stats.location_breakdown ? (
+    Array.isArray(stats.location_breakdown) 
+      ? stats.location_breakdown.length > 0 
+      : Object.keys(stats.location_breakdown).length > 0
+  ) : false
+
+  const getStatusDistributionChartConfig = () => {
+    const labels = []
+    const chartData = []
+    const colors = []
+    const borderColors = []
+
+    if (presentCount > 0) {
+      labels.push('Present')
+      chartData.push(presentCount)
+      colors.push('rgba(16, 185, 129, 0.85)') // Emerald
+      borderColors.push('#10b981')
+    }
+    if (lateCount > 0) {
+      labels.push('Late')
+      chartData.push(lateCount)
+      colors.push('rgba(245, 158, 11, 0.85)') // Amber
+      borderColors.push('#f59e0b')
+    }
+    if (absentCount > 0) {
+      labels.push('Absent')
+      chartData.push(absentCount)
+      colors.push('rgba(239, 68, 68, 0.85)') // Red
+      borderColors.push('#ef4444')
+    }
+    if (halfDayCount > 0) {
+      labels.push('Half Day')
+      chartData.push(halfDayCount)
+      colors.push('rgba(6, 182, 212, 0.85)') // Cyan
+      borderColors.push('#06b6d4')
+    }
+    if (onLeaveCount > 0) {
+      labels.push('On Leave')
+      chartData.push(onLeaveCount)
+      colors.push('rgba(139, 92, 246, 0.85)') // Violet
+      borderColors.push('#8b5cf6')
+    }
+
+    // Fallback if all counts are 0
+    if (chartData.length === 0) {
+      labels.push('No Data')
+      chartData.push(1)
+      colors.push('rgba(226, 232, 240, 0.8)') // Slate-200
+      borderColors.push('#cbd5e1')
+    }
+
+    return {
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            data: chartData,
+            backgroundColor: colors,
+            borderColor: borderColors,
+            borderWidth: 2,
+            hoverOffset: 6,
+          },
+        ],
+      },
+      options: {
+        plugins: {
+          legend: {
+            display: false,
+          },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#ffffff',
+            bodyColor: '#e2e8f0',
+            titleFont: {
+              family: 'Inter, system-ui, sans-serif',
+              size: 12,
+              weight: '600'
+            },
+            bodyFont: {
+              family: 'Inter, system-ui, sans-serif',
+              size: 11
+            },
+            padding: 10,
+            cornerRadius: 6,
+            displayColors: true,
+            callbacks: {
+              label: function (context) {
+                const label = context.label || ''
+                const value = context.parsed
+                const total = context.dataset.data.reduce((a, b) => a + b, 0)
+                const percentage = total > 0 ? (value / total) * 100 : 0
+                if (label === 'No Data') return ' No attendance records'
+                return ` ${label}: ${value} (${percentage.toFixed(0)}%)`
+              },
+            },
+          },
+        },
+        cutout: '72%',
+        responsive: true,
+        maintainAspectRatio: false,
+      },
+    }
+  }
+
+  const getDepartmentChartConfig = () => {
+    const breakdownObj = stats.department_breakdown || {}
+    const labels = []
+    const presentData = []
+    const absentData = []
+    const totalData = []
+    let isDetailed = false
+
+    if (Array.isArray(breakdownObj)) {
+      breakdownObj.forEach((item) => {
+        if (!item) return
+        const name = item.name || item.department_name || item.label || 'Unknown'
+        labels.push(name)
+        
+        if (
+          'present_count' in item || 'present' in item || 
+          'absent_count' in item || 'absent' in item
+        ) {
+          isDetailed = true
+          const present = Number(item.present_count ?? item.present ?? 0)
+          const late = Number(item.late_count ?? item.late ?? 0)
+          const halfDay = Number(item.half_day_count ?? item.half_day ?? 0)
+          const absent = Number(item.absent_count ?? item.absent ?? 0)
+          
+          presentData.push(present + late + halfDay)
+          absentData.push(absent)
+        } else {
+          totalData.push(Number(item.total ?? item.count ?? item.value ?? 0))
+        }
+      })
+    } else if (breakdownObj && typeof breakdownObj === 'object') {
+      Object.entries(breakdownObj).forEach(([key, value]) => {
+        labels.push(key)
+        if (value && typeof value === 'object') {
+          isDetailed = true
+          const present = Number(value.present || value.present_count || value.present_days || 0)
+          const late = Number(value.late || value.late_count || value.late_days || 0)
+          const halfDay = Number(value.half_day || value.half_day_count || value.half_days || 0)
+          const absent = Number(value.absent || value.absent_count || value.absent_days || 0)
+          
+          presentData.push(present + late + halfDay)
+          absentData.push(absent)
+        } else {
+          totalData.push(Number(value || 0))
+        }
+      })
+    }
+
+    const datasets = []
+    if (isDetailed) {
+      datasets.push(
+        {
+          label: 'Present',
+          data: presentData,
+          backgroundColor: 'rgba(16, 185, 129, 0.85)', // Emerald
+          borderColor: '#10b981',
+          borderWidth: 1,
+          borderRadius: { topLeft: 4, topRight: 4 },
+        },
+        {
+          label: 'Absent',
+          data: absentData,
+          backgroundColor: 'rgba(239, 68, 68, 0.85)', // Red
+          borderColor: '#ef4444',
+          borderWidth: 1,
+          borderRadius: { topLeft: 4, topRight: 4 },
+        }
+      )
+    } else {
+      datasets.push({
+        label: 'Count',
+        data: totalData,
+        backgroundColor: 'rgba(59, 130, 246, 0.85)', // Blue
+        borderColor: '#3b82f6',
+        borderWidth: 1,
+        borderRadius: { topLeft: 4, topRight: 4 },
+      })
+    }
+
+    return {
+      data: {
+        labels,
+        datasets,
+      },
+      options: {
+        plugins: {
+          legend: {
+            display: isDetailed,
+            position: 'top',
+            labels: {
+              boxWidth: 8,
+              boxHeight: 8,
+              usePointStyle: true,
+              pointStyle: 'circle',
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 11
+              },
+              color: '#475569'
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#ffffff',
+            bodyColor: '#e2e8f0',
+            titleFont: {
+              family: 'Inter, system-ui, sans-serif',
+              size: 12,
+              weight: '600'
+            },
+            bodyFont: {
+              family: 'Inter, system-ui, sans-serif',
+              size: 11
+            },
+            padding: 10,
+            cornerRadius: 6,
+            displayColors: true
+          }
+        },
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            stacked: isDetailed,
+            grid: {
+              display: false
+            },
+            ticks: {
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 10
+              },
+              color: '#64748b'
+            }
+          },
+          y: {
+            stacked: isDetailed,
+            beginAtZero: true,
+            grid: {
+              color: 'rgba(148, 163, 184, 0.08)',
+              drawBorder: false
+            },
+            ticks: {
+              precision: 0,
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 10
+              },
+              color: '#64748b'
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const getLocationChartConfig = () => {
+    const breakdownObj = stats.location_breakdown || {}
+    const labels = []
+    const presentData = []
+    const absentData = []
+    const totalData = []
+    let isDetailed = false
+
+    if (Array.isArray(breakdownObj)) {
+      breakdownObj.forEach((item) => {
+        if (!item) return
+        const name = item.name || item.location_name || item.location || item.label || 'Unknown'
+        labels.push(name)
+        
+        if (
+          'present_count' in item || 'present' in item || 
+          'absent_count' in item || 'absent' in item
+        ) {
+          isDetailed = true
+          const present = Number(item.present_count ?? item.present ?? 0)
+          const late = Number(item.late_count ?? item.late ?? 0)
+          const halfDay = Number(item.half_day_count ?? item.half_day ?? 0)
+          const absent = Number(item.absent_count ?? item.absent ?? 0)
+          
+          presentData.push(present + late + halfDay)
+          absentData.push(absent)
+        } else {
+          totalData.push(Number(item.total ?? item.count ?? item.value ?? 0))
+        }
+      })
+    } else if (breakdownObj && typeof breakdownObj === 'object') {
+      Object.entries(breakdownObj).forEach(([key, value]) => {
+        labels.push(key)
+        if (value && typeof value === 'object') {
+          isDetailed = true
+          const present = Number(value.present || value.present_count || value.present_days || 0)
+          const late = Number(value.late || value.late_count || value.late_days || 0)
+          const halfDay = Number(value.half_day || value.half_day_count || value.half_days || 0)
+          const absent = Number(value.absent || value.absent_count || value.absent_days || 0)
+          
+          presentData.push(present + late + halfDay)
+          absentData.push(absent)
+        } else {
+          totalData.push(Number(value || 0))
+        }
+      })
+    }
+
+    const datasets = []
+    if (isDetailed) {
+      datasets.push(
+        {
+          label: 'Present',
+          data: presentData,
+          backgroundColor: 'rgba(16, 185, 129, 0.85)', // Emerald
+          borderColor: '#10b981',
+          borderWidth: 1,
+          borderRadius: { topLeft: 4, topRight: 4 },
+        },
+        {
+          label: 'Absent',
+          data: absentData,
+          backgroundColor: 'rgba(239, 68, 68, 0.85)', // Red
+          borderColor: '#ef4444',
+          borderWidth: 1,
+          borderRadius: { topLeft: 4, topRight: 4 },
+        }
+      )
+    } else {
+      datasets.push({
+        label: 'Count',
+        data: totalData,
+        backgroundColor: 'rgba(6, 182, 212, 0.85)', // Cyan
+        borderColor: '#06b6d4',
+        borderWidth: 1,
+        borderRadius: { topLeft: 4, topRight: 4 },
+      })
+    }
+
+    return {
+      data: {
+        labels,
+        datasets,
+      },
+      options: {
+        plugins: {
+          legend: {
+            display: isDetailed,
+            position: 'top',
+            labels: {
+              boxWidth: 8,
+              boxHeight: 8,
+              usePointStyle: true,
+              pointStyle: 'circle',
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 11
+              },
+              color: '#475569'
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1e293b',
+            titleColor: '#ffffff',
+            bodyColor: '#e2e8f0',
+            titleFont: {
+              family: 'Inter, system-ui, sans-serif',
+              size: 12,
+              weight: '600'
+            },
+            bodyFont: {
+              family: 'Inter, system-ui, sans-serif',
+              size: 11
+            },
+            padding: 10,
+            cornerRadius: 6,
+            displayColors: true
+          }
+        },
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            stacked: isDetailed,
+            grid: {
+              display: false
+            },
+            ticks: {
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 10
+              },
+              color: '#64748b'
+            }
+          },
+          y: {
+            stacked: isDetailed,
+            beginAtZero: true,
+            grid: {
+              color: 'rgba(148, 163, 184, 0.08)',
+              drawBorder: false
+            },
+            ticks: {
+              precision: 0,
+              font: {
+                family: 'Inter, system-ui, sans-serif',
+                size: 10
+              },
+              color: '#64748b'
+            }
+          }
+        }
+      }
     }
   }
 
@@ -375,6 +801,78 @@ const AttendanceStatistics = ({
                     <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
                   </div>
                 </div>
+              </CardBody>
+            </Card>
+          </Col>
+        </Row>
+
+        {/* Charts Row 1: Status Distribution & Location Breakdown */}
+        <Row className="g-3 mt-2">
+          {/* Status Distribution Doughnut Chart */}
+          <Col xs={12} lg={hasLocationData ? 4 : 12} className={!hasLocationData ? "d-flex justify-content-center" : ""}>
+            <Card className="shadow-sm border border-light h-100 mb-0 w-100" style={!hasLocationData ? { maxWidth: '500px' } : {}}>
+              <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:chart-pie-broken" className="text-primary fs-18" />
+                <h6 className="mb-0 fw-semibold text-dark fs-14">Status Distribution</h6>
+              </CardHeader>
+              <CardBody className="p-3 d-flex flex-column justify-content-between" style={{ minHeight: '380px' }}>
+                <div className="position-relative d-flex align-items-center justify-content-center" style={{ height: '240px' }}>
+                  <SafeChart chartConfig={getStatusDistributionChartConfig()} type="doughnut" height={240} />
+                  <div className="position-absolute text-center pointer-events-none" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 10 }}>
+                    <span className="text-muted d-block uppercase fw-semibold tracking-wider" style={{ fontSize: '10px' }}>Present Rate</span>
+                    <span className="fw-bold text-dark" style={{ fontSize: '24px', lineHeight: '1.2' }}>{presentRate}%</span>
+                  </div>
+                </div>
+
+                <div className="mt-2 pt-3 border-top border-light">
+                  <div className="d-flex flex-wrap align-items-center justify-content-center">
+                    {legendItems.map((item, idx) => (
+                      <div key={idx} className="d-flex align-items-center me-4 mb-1" style={{ fontSize: '13px' }}>
+                        <span className="rounded-circle d-inline-block me-2" style={{ width: '8px', height: '8px', backgroundColor: item.color }}></span>
+                        <span className="text-muted me-1">{item.label}</span>
+                        <span className="fw-bold text-dark me-1">{item.count}</span>
+                        <span className="text-muted">({totalRecords > 0 ? ((item.count / totalRecords) * 100).toFixed(0) : 0}%)</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardBody>
+            </Card>
+          </Col>
+
+          {/* Location Breakdown Bar Chart */}
+          {hasLocationData && (
+            <Col xs={12} lg={8}>
+              <Card className="shadow-sm border border-light h-100 mb-0">
+                <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
+                  <IconifyIcon icon="solar:map-point-broken" className="text-primary fs-18" />
+                  <h6 className="mb-0 fw-semibold text-dark fs-14">Location Breakdown</h6>
+                </CardHeader>
+                <CardBody className="p-3" style={{ minHeight: '380px' }}>
+                  <SafeChart chartConfig={getLocationChartConfig()} type="bar" height={320} />
+                </CardBody>
+              </Card>
+            </Col>
+          )}
+        </Row>
+
+        {/* Charts Row 2: Department Breakdown (Full Width) */}
+        <Row className="g-3 mt-3">
+          <Col xs={12}>
+            <Card className="shadow-sm border border-light mb-0">
+              <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
+                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-18" />
+                <h6 className="mb-0 fw-semibold text-dark fs-14">Department Breakdown</h6>
+              </CardHeader>
+              <CardBody className="p-3 d-flex flex-column justify-content-center" style={{ minHeight: '380px' }}>
+                {hasDepartmentData ? (
+                  <SafeChart chartConfig={getDepartmentChartConfig()} type="bar" height={320} />
+                ) : (
+                  <div className="d-flex align-items-center justify-content-center h-100 flex-column text-muted py-5">
+                    <IconifyIcon icon="solar:info-circle-broken" className="fs-32 text-muted mb-2" />
+                    <span className="fs-13">No department analytics data available</span>
+                  </div>
+                )}
               </CardBody>
             </Card>
           </Col>

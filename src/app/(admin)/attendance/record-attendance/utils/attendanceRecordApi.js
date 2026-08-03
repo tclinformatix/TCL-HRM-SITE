@@ -315,10 +315,10 @@ export const attendanceRecordApi = {
     /**
      * Fetch employee monthly PDF blob
      */
-    employeeMonthlyPdf: async ({ employeeId, month, companyId }) => {
+    employeeMonthlyPdf: async ({ employeeId, date, companyId }) => {
         const queryParams = new URLSearchParams({
             employee_id: String(employeeId),
-            month: String(month),
+            date: String(date),
             company_id: String(companyId),
         });
         const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-pdf/?${queryParams.toString()}`;
@@ -337,10 +337,10 @@ export const attendanceRecordApi = {
     /**
      * Fetch employee monthly Excel blob
      */
-    employeeMonthlyExcel: async ({ employeeId, month, companyId }) => {
+    employeeMonthlyExcel: async ({ employeeId, date, companyId }) => {
         const queryParams = new URLSearchParams({
             employee_id: String(employeeId),
-            month: String(month),
+            date: String(date),
             company_id: String(companyId),
         });
         const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-excel/?${queryParams.toString()}`;
@@ -554,6 +554,106 @@ export const attendanceRecordApi = {
         if (search) queryParams.append('search', String(search));
 
         const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company monthly summary PDF blob
+     */
+    companyMonthlySummaryPdf: async ({ date, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-summary-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company monthly summary Excel blob
+     */
+    companyMonthlySummaryExcel: async ({ date, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-summary-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company monthly calendar PDF blob
+     */
+    companyMonthlyCalendarPdf: async ({ date, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-calendar-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company monthly calendar Excel blob
+     */
+    companyMonthlyCalendarExcel: async ({ date, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-calendar-excel/?${queryParams.toString()}`;
         const response = await fetch(url, {
             method: 'GET',
             headers: getAuthHeaders(),

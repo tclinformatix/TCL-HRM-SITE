@@ -166,12 +166,12 @@ export const useAttendanceRecordTableConfig = ({
 
                 return (
                     <Button
-                        variant="soft-primary"
+                        variant="link"
                         size="sm"
-                        className="d-inline-flex align-items-center gap-1 py-1"
+                        className="p-0 text-decoration-none d-inline-flex align-items-center gap-1 text-primary fw-medium"
                         onClick={() => handleNotesView(record.display_notes, record.manually_attendance_notes)}
                     >
-                        <IconifyIcon icon="solar:notes-bold-duotone" className="fs-16" />
+                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
                         <span>View</span>
                     </Button>
                 );
