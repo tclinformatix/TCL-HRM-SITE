@@ -1,0 +1,90 @@
+import BaseURL from '@/components/utils/BaseURL';
+import { secureTokenManager } from '@/utils/secureTokenManager';
+
+const API_BASE_URL = BaseURL;
+
+const getAuthHeaders = () => {
+    const token = secureTokenManager.getToken('access_token');
+    return {
+        'Content-Type': 'application/json',
+        Authorization: token ? `Bearer ${token}` : '',
+    };
+};
+
+export const attendanceRecordApi = {
+    /**
+     * Fetch utility dropdown configurations (companies, static options, locations, departments)
+     * @param {Object} params - Query parameters (static, company_id, location, department, location_id, etc.)
+     */
+    getUtils: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, val]) => {
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(key, String(val));
+            }
+        });
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/utils/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
+     * List attendance records with filtering, searching, and pagination
+     * @param {number|string} companyId - Selected Company ID (Mandatory)
+     * @param {string} date - Selected Date (YYYY-MM-DD) (Mandatory)
+     * @param {number} page - Page Number
+     * @param {number} pageSize - Page Size
+     * @param {string} search - Search query (by employee id, name)
+     * @param {Object} filters - Optional filters (location_id, department_id, status_filter)
+     */
+    list: async ({ companyId, date, page = 1, pageSize = 10, search = '', ...filters } = {}) => {
+        if (!companyId || !date) {
+            return { paginated_data: { results: [], count: 0, total_pages: 1 }, summary: {} };
+        }
+
+        const queryParams = new URLSearchParams({
+            company_id: String(companyId),
+            date: String(date),
+            page: String(page),
+            page_size: String(pageSize),
+        });
+
+        if (search) {
+            queryParams.append('search', search);
+        }
+
+        const filterMappings = {
+            location: 'location_id',
+            department: 'department_id',
+            status: 'status_filter',
+        };
+
+        Object.entries(filters).forEach(([key, val]) => {
+            const apiKey = filterMappings[key] || key;
+            if (val !== undefined && val !== null && val !== '') {
+                queryParams.append(apiKey, String(val));
+            }
+        });
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/list-attendance-records/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+};
