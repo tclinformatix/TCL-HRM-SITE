@@ -1508,7 +1508,13 @@ const AttendanceRecordPage = () => {
     }
   }, [uiPermissions.canReport, selectedCompany, selectedDate, fetchCompanyMonthlyReport, showAlert])
 
-  const handleNotesView = useCallback((notes, remarks) => {
+  const handleNotesViewFromTable = useCallback((notes, remarks) => {
+    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+    setShouldUnhideReportModal(false)
+    setShowNotesModal(true)
+  }, [])
+
+  const handleNotesViewFromModal = useCallback((notes, remarks) => {
     setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
     setShowEmployeeReportModal(false)
     setShouldUnhideReportModal(true)
@@ -2010,11 +2016,11 @@ const AttendanceRecordPage = () => {
     }
   }, [])
 
-  const { columns, actions } = useAttendanceRecordTableConfig({
+   const { columns, actions } = useAttendanceRecordTableConfig({
     formatTime,
     formatTimeHours,
     getStatusColor,
-    handleNotesView,
+    handleNotesView: handleNotesViewFromTable,
     uiPermissions,
     loadingStates,
     handleEmployeeAction,
@@ -2342,7 +2348,7 @@ const AttendanceRecordPage = () => {
           reportData={reportData}
           loading={loadingStates.report}
           submitting={loadingStates.export}
-          onNotesView={handleNotesView}
+          onNotesView={handleNotesViewFromModal}
           onExportReport={handleExportEmployeeReport}
           uiPermissions={uiPermissions}
         />
