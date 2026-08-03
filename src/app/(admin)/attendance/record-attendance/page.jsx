@@ -42,6 +42,7 @@ import LockModal from './modals/LockModal'
 import CompanyReportModal from './modals/CompanyReportModal'
 import EmployeeReportModal from './modals/EmployeeReportModal'
 import CompanyExportModal from './modals/CompanyExportModal'
+import CompanyReportSelectionModal from './modals/CompanyReportSelectionModal'
 import MonthlyExportModal from './modals/MonthlyExportModal'
 import CustomRangeExportModal from './modals/CustomRangeExportModal'
 import NotesModal from './modals/NotesModal'
@@ -349,6 +350,7 @@ const AttendanceRecordPage = () => {
   const [showSyncModal, setShowSyncModal] = useState(false)
   const [showEmployeeReportModal, setShowEmployeeReportModal] = useState(false)
   const [showCompanyExportModal, setShowCompanyExportModal] = useState(false)
+  const [showCompanySelectionModal, setShowCompanySelectionModal] = useState(false)
   const [showCompanyReportModal, setShowCompanyReportModal] = useState(false)
   const [showNotesModal, setShowNotesModal] = useState(false)
   const [shouldUnhideReportModal, setShouldUnhideReportModal] = useState(false)
@@ -1506,14 +1508,31 @@ const AttendanceRecordPage = () => {
     setShowSyncModal(true)
   }, [uiPermissions.canSync, showAlert])
 
-  // ✅ PERMISSIONS: Protected export modal handler
+  // ✅ PERMISSIONS: Protected export selection modal handler
   const handleExportClick = useCallback(() => {
-    if (!uiPermissions.canExport) {
+    if (!uiPermissions.canExport && !uiPermissions.canExportExcel) {
       showAlert('You do not have permission to export reports', 'warning')
       return
     }
-    setShowCompanyExportModal(true)
-  }, [uiPermissions.canExport, showAlert])
+    setShowCompanySelectionModal(true)
+  }, [uiPermissions.canExport, uiPermissions.canExportExcel, showAlert])
+
+  const handleCompanyReportTypeSelection = useCallback((type) => {
+    setShowCompanySelectionModal(false)
+    if (type === 'daily') {
+      setExportReportType('daily')
+      setShowCompanyExportModal(true)
+    } else if (type === 'summarized') {
+      setMonthlyExportSubtype('summarized')
+      setShowMonthlyExportModal(true)
+    } else if (type === 'calendar') {
+      setMonthlyExportSubtype('calendar')
+      setShowMonthlyExportModal(true)
+    } else if (type === 'custom') {
+      setCustomRangeType('company')
+      setShowCustomRangeModal(true)
+    }
+  }, [])
 
 
 
@@ -2063,77 +2082,22 @@ const AttendanceRecordPage = () => {
           </Button>
         )}
 
-        {/* Export Reports Dropdown */}
+        {/* Export Reports Button */}
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
-          <Dropdown className="custom-export-dropdown">
-            <Dropdown.Toggle
-              as={Button}
-              variant="outline-primary"
-              size="sm"
-              className="arrow-none d-inline-flex align-items-center gap-1"
-              disabled={!selectedCompany || !selectedDate || loadingStates.export}
-            >
-              {loadingStates.export ? (
-                <Spinner animation="border" size="sm" className="me-1" />
-              ) : (
-                <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-              )}
-              Export Reports
-              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
-            </Dropdown.Toggle>
-            <Dropdown.Menu>
-              <Dropdown.Header>Daily Reports</Dropdown.Header>
-              <Dropdown.Item
-                onClick={() => {
-                  setExportReportType('daily')
-                  const defaultFormat = uiPermissions.canExport ? 'pdf' : uiPermissions.canExportExcel ? 'excel' : 'pdf'
-                  setSelectedExportFormat(defaultFormat)
-                  handleExportClick()
-                }}
-                disabled={loadingStates.export}
-              >
-                <IconifyIcon icon="solar:file-text-broken" className="me-2" />
-                Company Daily Report
-              </Dropdown.Item>
-
-              <Dropdown.Divider />
-              <Dropdown.Header>Monthly Reports</Dropdown.Header>
-              <Dropdown.Item
-                onClick={() => {
-                  setMonthlyExportSubtype('summarized')
-                  setSelectedExportFormat('pdf')
-                  setShowMonthlyExportModal(true)
-                }}
-                disabled={loadingStates.export}
-              >
-                <IconifyIcon icon="solar:document-text-broken" className="me-2" />
-                Monthly Report - Summarized
-              </Dropdown.Item>
-              <Dropdown.Item
-                onClick={() => {
-                  setMonthlyExportSubtype('calendar')
-                  setSelectedExportFormat('pdf')
-                  setShowMonthlyExportModal(true)
-                }}
-                disabled={loadingStates.export}
-              >
-                <IconifyIcon icon="solar:calendar-broken" className="me-2" />
-                Monthly Report - Calendar
-              </Dropdown.Item>
-
-              <Dropdown.Divider />
-              <Dropdown.Item
-                onClick={() => {
-                  setCustomRangeType('company')
-                  setShowCustomRangeModal(true)
-                }}
-                disabled={loadingStates.export}
-              >
-                <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
-                Custom Range Export
-              </Dropdown.Item>
-            </Dropdown.Menu>
-          </Dropdown>
+          <Button
+            variant="outline-primary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={handleExportClick}
+            disabled={!selectedCompany || !selectedDate || loadingStates.export}
+          >
+            {loadingStates.export ? (
+              <Spinner animation="border" size="sm" className="me-1" />
+            ) : (
+              <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+            )}
+            Export Reports
+          </Button>
         )}
       </div>
     )
@@ -2384,9 +2348,21 @@ const AttendanceRecordPage = () => {
           submitting={loadingStates.sync}
         />
 
+        <CompanyReportSelectionModal
+          show={showCompanySelectionModal}
+          onHide={() => setShowCompanySelectionModal(false)}
+          selectedCompany={selectedCompany}
+          companies={companies}
+          selectedDate={selectedDate}
+          onSelectReportType={handleCompanyReportTypeSelection}
+        />
+
         <CompanyExportModal
           show={showCompanyExportModal}
-          onHide={() => setShowCompanyExportModal(false)}
+          onHide={() => {
+            setShowCompanyExportModal(false)
+            setShowCompanySelectionModal(true)
+          }}
           exportReportType={exportReportType}
           companies={companies}
           selectedCompany={selectedCompany}
@@ -2399,7 +2375,10 @@ const AttendanceRecordPage = () => {
 
         <MonthlyExportModal
           show={showMonthlyExportModal}
-          onHide={() => setShowMonthlyExportModal(false)}
+          onHide={() => {
+            setShowMonthlyExportModal(false)
+            setShowCompanySelectionModal(true)
+          }}
           monthlyExportSubtype={monthlyExportSubtype}
           companies={companies}
           selectedCompany={selectedCompany}
@@ -2414,7 +2393,9 @@ const AttendanceRecordPage = () => {
           show={showCustomRangeModal}
           onHide={() => {
             setShowCustomRangeModal(false)
-            if (customRangeType === 'employee') {
+            if (customRangeType === 'company') {
+              setShowCompanySelectionModal(true)
+            } else {
               setShowReportSelectionModal(true)
             }
           }}
