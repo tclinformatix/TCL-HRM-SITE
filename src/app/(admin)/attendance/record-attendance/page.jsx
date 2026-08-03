@@ -535,32 +535,18 @@ const AttendanceRecordPage = () => {
     try {
       updateLoadingState('sync', true)
 
-      const endpoint = action === 'lock' ? 'lock-attendance' : 'unlock-attendance'
-
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          company_id: selectedCompany,
-          start_date: startDate,
-          end_date: endDate,
-        }),
+      const apiCall = action === 'lock' ? attendanceRecordApi.lock : attendanceRecordApi.unlock
+      const data = await apiCall({
+        companyId: selectedCompany,
+        startDate,
+        endDate,
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
-        showAlert(`Successfully ${action === 'lock' ? 'locked' : 'unlocked'} ${data.success} attendance records`, 'success')
-        setIsAttendanceLocked(action === 'lock')
-        setShowLockModal(false)
-        // Refresh attendance data
-        fetchRecords()
-      } else {
-        throw new Error(data.error || `Failed to ${action} attendance`)
-      }
+      showAlert(`Successfully ${action === 'lock' ? 'locked' : 'unlocked'} ${data.success} attendance records`, 'success')
+      setIsAttendanceLocked(action === 'lock')
+      setShowLockModal(false)
+      // Refresh attendance data
+      fetchRecords()
     } catch (error) {
       console.error(`Error ${action}ing attendance:`, error)
       showAlert(error.message || `Failed to ${action} attendance`, 'danger')
@@ -570,8 +556,6 @@ const AttendanceRecordPage = () => {
   }, [
     uiPermissions.canLockUnlockAttendance,
     selectedCompany,
-    API_BASE_URL,
-    API_TOKEN,
     updateLoadingState,
     showAlert,
     fetchRecords,
@@ -2152,21 +2136,43 @@ const AttendanceRecordPage = () => {
   const headerActions = useMemo(() => {
     return (
       <div className="d-flex gap-2 align-items-center flex-wrap">
-        {/* Lock/Unlock Button */}
+        {/* Lock/Unlock Dropdown */}
         {uiPermissions.canLockUnlockAttendance && (
-          <Button
-            variant={isAttendanceLocked ? 'outline-warning' : 'outline-danger'}
-            size="sm"
-            onClick={() => {
-              const action = isAttendanceLocked ? 'unlock' : 'lock'
-              setLockAction(action)
-              setShowLockModal(true)
-            }}
-            disabled={!selectedCompany || !selectedDate || loadingStates.sync}
-          >
-            <IconifyIcon icon={isAttendanceLocked ? 'solar:lock-unlocked-broken' : 'solar:lock-broken'} className="me-1" />
-            {isAttendanceLocked ? 'Unlock' : 'Lock'} Attendance
-          </Button>
+          <Dropdown className="custom-export-dropdown">
+            <Dropdown.Toggle
+              as={Button}
+              variant="outline-danger"
+              size="sm"
+              className="arrow-none d-inline-flex align-items-center gap-1"
+              disabled={!selectedCompany || !selectedDate || loadingStates.sync}
+            >
+              <IconifyIcon icon="solar:lock-broken" className="fs-16" />
+              Lock / Unlock
+              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+            </Dropdown.Toggle>
+            <Dropdown.Menu>
+              <Dropdown.Item
+                className="text-danger d-flex align-items-center gap-1.5"
+                onClick={() => {
+                  setLockAction('lock')
+                  setShowLockModal(true)
+                }}
+              >
+                <IconifyIcon icon="solar:lock-broken" className="fs-16 me-1" />
+                Lock Attendance
+              </Dropdown.Item>
+              <Dropdown.Item
+                className="text-warning d-flex align-items-center gap-1.5"
+                onClick={() => {
+                  setLockAction('unlock')
+                  setShowLockModal(true)
+                }}
+              >
+                <IconifyIcon icon="solar:lock-unlocked-broken" className="fs-16 me-1" />
+                Unlock Attendance
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown>
         )}
 
         {/* Sync BioTime Button */}
@@ -2205,14 +2211,21 @@ const AttendanceRecordPage = () => {
 
         {/* Export Reports Dropdown */}
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
-          <Dropdown>
-            <Dropdown.Toggle variant="outline-primary" size="sm" disabled={!selectedCompany || !selectedDate || loadingStates.export}>
+          <Dropdown className="custom-export-dropdown">
+            <Dropdown.Toggle
+              as={Button}
+              variant="outline-primary"
+              size="sm"
+              className="arrow-none d-inline-flex align-items-center gap-1"
+              disabled={!selectedCompany || !selectedDate || loadingStates.export}
+            >
               {loadingStates.export ? (
                 <Spinner animation="border" size="sm" className="me-1" />
               ) : (
-                <IconifyIcon icon="solar:download-broken" className="me-1" />
+                <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
               )}
               Export Reports
+              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
             </Dropdown.Toggle>
             <Dropdown.Menu>
               <Dropdown.Header>Daily Reports</Dropdown.Header>
@@ -2298,6 +2311,32 @@ const AttendanceRecordPage = () => {
                     }
                     .table th {
                         text-align: center !important;
+                    }
+                    
+                    /* Fix Lock/Unlock and Export dropdown toggle colors on active/show/hover states */
+                    .custom-export-dropdown .btn-outline-danger.show,
+                    .custom-export-dropdown .btn-outline-danger:hover,
+                    .custom-export-dropdown .btn-outline-danger:active,
+                    .custom-export-dropdown .btn-outline-danger:focus {
+                        color: #ffffff !important;
+                    }
+                    .custom-export-dropdown .btn-outline-danger.show svg,
+                    .custom-export-dropdown .btn-outline-danger:hover svg,
+                    .custom-export-dropdown .btn-outline-danger:active svg,
+                    .custom-export-dropdown .btn-outline-danger:focus svg {
+                        color: #ffffff !important;
+                    }
+                    .custom-export-dropdown .btn-outline-primary.show,
+                    .custom-export-dropdown .btn-outline-primary:hover,
+                    .custom-export-dropdown .btn-outline-primary:active,
+                    .custom-export-dropdown .btn-outline-primary:focus {
+                        color: #ffffff !important;
+                    }
+                    .custom-export-dropdown .btn-outline-primary.show svg,
+                    .custom-export-dropdown .btn-outline-primary:hover svg,
+                    .custom-export-dropdown .btn-outline-primary:active svg,
+                    .custom-export-dropdown .btn-outline-primary:focus svg {
+                        color: #ffffff !important;
                     }
                     
                     /* Custom Unified Stat Cards Theme */

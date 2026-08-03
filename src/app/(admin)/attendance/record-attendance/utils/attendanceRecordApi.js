@@ -87,4 +87,50 @@ export const attendanceRecordApi = {
 
         return response.json();
     },
+
+    /**
+     * Lock attendance records for a company and date range
+     */
+    lock: async ({ companyId, startDate, endDate }) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/lock-attendance/`;
+        const response = await fetch(url, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                company_id: companyId,
+                start_date: startDate,
+                end_date: endDate,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
+
+    /**
+     * Unlock attendance records for a company and date range
+     */
+    unlock: async ({ companyId, startDate, endDate }) => {
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/unlock-attendance/`;
+        const response = await fetch(url, {
+            method: 'PATCH',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                company_id: companyId,
+                start_date: startDate,
+                end_date: endDate,
+            }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+        }
+
+        return response.json();
+    },
 };
