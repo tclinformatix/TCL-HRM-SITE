@@ -65,7 +65,8 @@ export const attendanceRecordApi = {
         const filterMappings = {
             location: 'location_id',
             department: 'department_id',
-            status: 'status_filter',
+            status: 'status',
+            status_filter: 'status',
         };
 
         Object.entries(filters).forEach(([key, val]) => {
