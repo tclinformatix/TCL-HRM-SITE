@@ -26,20 +26,34 @@ import {
 } from 'react-bootstrap'
 import Button from '@/components/ui/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { useSearchParams, usePathname } from 'next/navigation'
+import { useSearchParams, usePathname, useRouter } from 'next/navigation'
 import { usePagePermissions } from '@/hooks/usePermissions'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import dynamic from 'next/dynamic'
 import BaseURL from '@/components/utils/BaseURL'
 import { secureTokenManager } from '@/utils/secureTokenManager'
-import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import { showToast } from '@/utils/toast'
+import useCompanyFilter from '@/hooks/useCompanyFilter'
+import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
+import useFetchList from '@/hooks/useFetchList'
+import { attendanceRecordApi } from './utils/attendanceRecordApi'
+import SyncModal from './modals/SyncModal'
+import LockModal from './modals/LockModal'
+import CompanyReportModal from './modals/CompanyReportModal'
+import EmployeeReportModal from './modals/EmployeeReportModal'
+import CompanyExportModal from './modals/CompanyExportModal'
+import CompanyReportSelectionModal from './modals/CompanyReportSelectionModal'
+import MonthlyExportModal from './modals/MonthlyExportModal'
+import CustomRangeExportModal from './modals/CustomRangeExportModal'
+import NotesModal from './modals/NotesModal'
+import ReportSelectionModal from './modals/ReportSelectionModal'
 import useOpt from '@/hooks/useOpt'
-import PaginationBar from '@/components/table/PaginationBar'
-import TableView from '@/components/table/TableView'
 import AttendanceRecordFilters from './components/AttendanceRecordFilters'
-import AttendanceRecordTableSection from './components/AttendanceRecordTableSection'
-import AttendanceStatistics from './components/AttendanceStatistics'
+import SmartTableSection from '@/components/table/SmartTableSection'
 import { useAttendanceRecordTableConfig } from './hooks/useAttendanceRecordTableConfig'
+import LoadingComponent from '@/components/ui/LoadingComponent'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import AttendanceStatistics from './components/AttendanceStatistics'
 
 // Chart.js imports
 import {
@@ -117,14 +131,10 @@ const AttendanceRecordPage = () => {
   const [reportType, setReportType] = useState('daily') // 'daily' or 'monthly'
   const [showReportSelectionModal, setShowReportSelectionModal] = useState(false)
   const [selectedEmployeeForReport, setSelectedEmployeeForReport] = useState(null)
-  const [selectedSyncLocation, setSelectedSyncLocation] = useState('')
-  const [syncLocations, setSyncLocations] = useState([])
-  const [loadingSyncLocations, setLoadingSyncLocations] = useState(false)
+
 
   // Add these new state variables after the existing ones
   const [showCustomRangeModal, setShowCustomRangeModal] = useState(false)
-  const [customRangeStartDate, setCustomRangeStartDate] = useState('')
-  const [customRangeEndDate, setCustomRangeEndDate] = useState('')
   const [customRangeType, setCustomRangeType] = useState('employee') // 'employee' or 'company'
   const [selectedExportFormat, setSelectedExportFormat] = useState('pdf') // 'pdf' or 'excel'
 
@@ -138,9 +148,13 @@ const AttendanceRecordPage = () => {
   const [showLockModal, setShowLockModal] = useState(false)
   const [lockAction, setLockAction] = useState('lock') // 'lock' or 'unlock'
 
-  // Loading states - more granular
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+
+  // New Loading states
   const [loadingStates, setLoadingStates] = useState({
-    initial: true,
+    initial: false, // Changed to false as we don't have blocking initial loads
     employees: false,
     companies: false,
     attendance: false,
@@ -151,61 +165,195 @@ const AttendanceRecordPage = () => {
     export: false,
   })
 
-  // Data states
-  const [rawAttendanceRecords, setRawAttendanceRecords] = useState([])
-  // employeeData state kept (no auto-fetch) — attendance API provides names/designation
-  const [employeeData, setEmployeeData] = useState([])
-  const [companies, setCompanies] = useState([])
-  const [departments, setDepartments] = useState([])
-  const [locations, setLocations] = useState([])
-  const [statusMap, setStatusMap] = useState({})
-  const [lockStartDate, setLockStartDate] = useState('')
-  const [lockEndDate, setLockEndDate] = useState('')
-  const [syncStartDate, setSyncStartDate] = useState('')
-  const [syncEndDate, setSyncEndDate] = useState('')
+  // Optimized loading state setter
+  const updateLoadingState = useCallback((key, value) => {
+    setLoadingStates((prev) => ({ ...prev, [key]: value }))
+  }, [])
 
-  const searchParams = useSearchParams()
-  const pathname = usePathname()
+  // Company and Dynamic Dropdowns configuration
+  const [staticData, setStaticData] = useState(null)
 
-  // Filter States with safe defaults
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const urlDate = searchParams.get('date')
-    if (urlDate) {
-      const parts = urlDate.split('-')
-      if (parts.length === 3) {
-        if (parts[0].length === 4) {
-          return urlDate
-        }
-        const [day, month, year] = parts
-        return `${year}-${month}-${day}`
-      }
+  const {
+    companies,
+    companyId: company,
+    loading: companyLoading,
+    handleCompanyChange: onCompanyChange,
+  } = useCompanyFilter(() =>
+    attendanceRecordApi.getUtils({ static: 'true' })
+      .then((r) => {
+        setStaticData(r)
+        return r.companies || []
+      })
+  )
+
+  const dropdownFields = useMemo(() => ({
+    location: {
+      dependsOn: 'company',
+      apiKey: 'location',
+      queryParamKey: 'location_id',
+      responseKey: 'locations',
+      searchParam: 'location_search',
+      pageParam: 'locations_page',
+      label: 'Location',
+      valueKey: 'id',
+      labelKey: 'name',
+    },
+    department: {
+      dependsOn: 'company',
+      optionalDependsOn: 'location',
+      apiKey: 'department',
+      queryParamKey: 'department_id',
+      responseKey: 'departments',
+      searchParam: 'department_search',
+      pageParam: 'departments_page',
+      label: 'Department',
+      valueKey: 'id',
+      labelKey: (dept) => `${dept.name} (${dept.department_code || ''})`,
+    },
+  }), [])
+
+  const {
+    appliedFilters,
+    fields,
+    handleFilterChange,
+    handleClearFilters,
+    searchText,
+    setSearchText,
+    pageNo,
+    pageSize,
+    activeFilters,
+    activeFilterCount,
+    patchUrl,
+  } = useDependencyDropdowns(
+    attendanceRecordApi.getUtils,
+    {
+      company: { value: company, queryParamKey: 'company_id' },
+      location: {
+        ...dropdownFields.location,
+        value: searchParams.get('location_id') || '',
+      },
+      department: {
+        ...dropdownFields.department,
+        value: searchParams.get('department_id') || '',
+      },
+    },
+    { defaultPageSize: 20 }
+  )
+
+  const locations = fields.location?.options || []
+  const departments = fields.department?.options || []
+
+  const selectedCompany = company
+  const selectedLocation = searchParams.get('location_id') || ''
+  const selectedDepartment = searchParams.get('department_id') || ''
+  const selectedDate = (() => {
+    const d = searchParams.get('date')
+    if (!d) return new Date().toISOString().split('T')[0]
+    const parts = d.split('-')
+    if (parts.length === 3 && parts[2].length === 4) {
+      const [day, month, year] = parts
+      return `${year}-${month}-${day}`
     }
-    return new Date().toISOString().split('T')[0]
+    return d
+  })()
+  const selectedStatus = searchParams.get('status_filter') || ''
+  const searchInput = searchText
+  const setSearchInput = setSearchText
+  const currentPage = pageNo
+
+  const statusOptions = useMemo(() => {
+    return Object.entries(staticData?.status || {}).map(([key, value]) => ({
+      value: key,
+      label: value,
+    }))
+  }, [staticData])
+
+  const {
+    dataList: recordsList,
+    pagination: recordPagination,
+    loading: recordLoading,
+    fetchList: fetchRecords,
+  } = useFetchList(attendanceRecordApi.list, {
+    companyId: company,
+    page: pageNo,
+    pageSize: pageSize,
+    filters: {
+      date: selectedDate,
+      search: searchText,
+      location: selectedLocation,
+      department: selectedDepartment,
+      status: selectedStatus,
+    },
+    passAsObject: true,
+    mapData: (res) => {
+      if (res?.summary) {
+        setSummaryData({
+          total_records: res.summary.total_records || 0,
+          present_count: res.summary.present_count || 0,
+          late_count: res.summary.late_count || 0,
+          half_day_count: res.summary.half_day_count || 0,
+          on_leave_count: res.summary.on_leave_count || 0,
+          holiday_count: res.summary.holiday_count || 0,
+          exchanged_leave_count: res.summary.exchanged_leave_count || 0,
+          absent_count: res.summary.absent_count || 0,
+          status_breakdown: res.summary.status_breakdown || {},
+          department_breakdown: res.summary.department_breakdown || {},
+          location_breakdown: res.summary.location_breakdown || {},
+          is_holiday: res.is_holiday || false,
+          holiday_name: res.holiday_name || null,
+          holiday_info: res.holiday_info || null,
+          weekday: res.weekday || '',
+          date: res.date || '',
+          company: res.company || null,
+        })
+      }
+      const paginatedData = res?.paginated_data || {}
+      const results = paginatedData.results || []
+      return results.map(record => ({
+        ...record,
+        employee_name: record.employee_name || 'Unknown Employee',
+        employee_department: record.employee_department || 'Not Assigned',
+        employee_company: record.employee_company || 'Not Assigned',
+        employee_location: record.employee_location || 'Not Assigned',
+        employee_designation: record.designation || record.employee_designation || 'Not Assigned',
+      }))
+    },
+    mapPagination: (res, pageNum) => {
+      const paginatedData = res?.paginated_data || {}
+      return {
+        currentPage: pageNum,
+        totalPage: paginatedData.total_pages || 1,
+        previousPage: pageNum > 1 ? pageNum - 1 : null,
+        nextPage: pageNum < paginatedData.total_pages ? pageNum + 1 : null,
+        totalRecords: paginatedData.count || 0,
+      }
+    },
+    autoFetch: true,
   })
-  const urlDateUsed = useRef(false)
-  const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company_id') || '')
-  const [selectedLocation, setSelectedLocation] = useState(() => searchParams.get('location_id') || '')
-  const [selectedDepartment, setSelectedDepartment] = useState(() => searchParams.get('department_id') || '')
-  const [selectedStatus, setSelectedStatus] = useState(() => searchParams.get('status') || '')
-  const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '')
-  const [searchTerm, setSearchTerm] = useState(() => searchParams.get('search') || '')
 
-  const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get('page')) || 1)
-  const [pageSize, setPageSize] = useState(() => Number(searchParams.get('page_size')) || 20)
-  const [totalPages, setTotalPages] = useState(1)
-  const [totalRecords, setTotalRecords] = useState(0)
+  // We set loadingStates.attendance based on recordLoading
+  useEffect(() => {
+    updateLoadingState('attendance', recordLoading)
+  }, [recordLoading, updateLoadingState])
 
-  // Options conversion with useOpt hook
+  const totalPages = recordPagination?.totalPage || 1
+  const totalRecords = recordPagination?.totalRecords || 0
+  const filteredAndSearchedRecords = recordsList
+  const employeeData = recordsList || []
+
+  // Options conversion with useOpt hook (mocked or set for dropdown options compatibility if needed elsewhere)
   const companyOptions = useOpt(companies, 'id', 'name')
-  const locationOptions = useOpt(locations, 'id', 'name')
-  const departmentOptions = useOpt(departments, 'id', 'name')
+  const locationOptions = []
+  const departmentOptions = []
 
   // Modal States
   const [showSyncModal, setShowSyncModal] = useState(false)
   const [showEmployeeReportModal, setShowEmployeeReportModal] = useState(false)
   const [showCompanyExportModal, setShowCompanyExportModal] = useState(false)
+  const [showCompanySelectionModal, setShowCompanySelectionModal] = useState(false)
   const [showCompanyReportModal, setShowCompanyReportModal] = useState(false)
   const [showNotesModal, setShowNotesModal] = useState(false)
+  const [shouldUnhideReportModal, setShouldUnhideReportModal] = useState(false)
   const [showMonthlyExportModal, setShowMonthlyExportModal] = useState(false)
   const [monthlyExportSubtype, setMonthlyExportSubtype] = useState('summarized') // 'summarized' or 'calendar'
 
@@ -215,9 +363,6 @@ const AttendanceRecordPage = () => {
   const [reportData, setReportData] = useState(null)
   const [companyReportData, setCompanyReportData] = useState(null)
   const [selectedNotesObj, setSelectedNotesObj] = useState({ notes: '', remarks: '' })
-
-  // Alert State
-  const [alert, setAlert] = useState({ show: false, message: '', type: '' })
 
   // Stats visibility state (hidden by default)
   const [showStats, setShowStats] = useState(false)
@@ -242,15 +387,9 @@ const AttendanceRecordPage = () => {
     date: '',
   })
 
-  // Optimized loading state setter
-  const updateLoadingState = useCallback((key, value) => {
-    setLoadingStates((prev) => ({ ...prev, [key]: value }))
-  }, [])
-
-  // Optimized alert function
-  const showAlert = useCallback((message, type, duration = 4000) => {
-    setAlert({ show: true, message, type })
-    setTimeout(() => setAlert({ show: false, message: '', type: '' }), duration)
+  // Optimized alert function to trigger toast notification
+  const showAlert = useCallback((message, type) => {
+    showToast(message, type)
   }, [])
 
   // Only abort for attendance records (when filters change rapidly)
@@ -338,65 +477,7 @@ const AttendanceRecordPage = () => {
 
   // employee fetch removed: rely on attendance list API for employee display
 
-  // Dynamic fetch filter options using the utils API
-  const fetchFiltersData = useCallback(
-    async (companyId = selectedCompany, locationId = selectedLocation) => {
-      try {
-        if (!initialDataFetched.current) {
-          updateLoadingState('initial', true)
-        }
 
-        const params = new URLSearchParams()
-        if (companyId) {
-          params.set('company_id', companyId)
-        }
-        if (locationId) {
-          params.set('location_id', locationId)
-        }
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/utils/?${params.toString()}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-
-          if (data.status) {
-            setStatusMap(data.status)
-          }
-          if (data.companies) {
-            setCompanies(data.companies)
-
-            // Auto-select first company if none is selected
-            if (data.companies.length > 0 && !companyId) {
-              const firstCompanyId = String(data.companies[0].id)
-              setSelectedCompany(firstCompanyId)
-            }
-          }
-          if (data.locations) {
-            setLocations(data.locations)
-          } else {
-            setLocations([])
-          }
-          if (data.departments) {
-            setDepartments(data.departments)
-          } else {
-            setDepartments([])
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching filter options:', error)
-        showAlert('Failed to load filter options', 'danger')
-      } finally {
-        updateLoadingState('initial', false)
-        initialDataFetched.current = true
-      }
-    },
-    [API_BASE_URL, API_TOKEN, selectedCompany, selectedLocation, updateLoadingState, showAlert],
-  )
 
   // Check if attendance is locked for the selected month
   const checkAttendanceLockStatus = useCallback(
@@ -431,111 +512,10 @@ const AttendanceRecordPage = () => {
     [API_BASE_URL, API_TOKEN],
   )
 
-  // Optimized attendance records fetching with selective abort controller
-  const fetchAttendanceRecords = useCallback(
-    async (companyId, date, pageNum = currentPage, size = pageSize) => {
-      if (!companyId || !date) {
-        return
-      }
 
-      try {
-        updateLoadingState('attendance', true)
-        const controller = abortAttendanceRequest()
-
-        const params = new URLSearchParams({
-          date: date,
-          company_id: companyId,
-          page: String(pageNum),
-          page_size: String(size),
-        })
-
-        if (selectedLocation) params.append('location_id', selectedLocation)
-        if (selectedDepartment) params.append('department_id', selectedDepartment)
-        if (selectedStatus) params.append('status', selectedStatus)
-        if (searchTerm.trim()) params.append('search', searchTerm.trim())
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/list-attendance-records/?${params.toString()}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-          signal: controller.signal,
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          const paginatedData = data.paginated_data || {}
-          const results = paginatedData.results || []
-
-          // Use attendance record fields (attendance API provides `employee_name` and `designation`)
-          const enhancedRecords = results.map((record) => {
-            // Prefer fields on the record, fallback to minimal employee info if present
-            const departmentName = record.employee_department || 'Not Assigned'
-            const locationName = record.employee_location || 'Not Assigned'
-            const employeeCompany = record.employee_company || 'Not Assigned'
-            const employeeName = record.employee_name || 'Unknown Employee'
-            const employeeDesignation = record.designation || record.employee_designation || 'Not Assigned'
-
-            return {
-              ...record,
-              employee_info: record.employee_info || {},
-              employee_name: employeeName,
-              employee_department: departmentName,
-              employee_company: employeeCompany,
-              employee_location: locationName,
-              employee_designation: employeeDesignation,
-            }
-          })
-
-          setRawAttendanceRecords(enhancedRecords)
-          setTotalPages(paginatedData.total_pages || 1)
-          setTotalRecords(paginatedData.count || 0)
-
-          setSummaryData({
-            total_records: data.summary?.total_records || paginatedData.count || 0,
-            present_count: data.summary?.present_count || 0,
-            late_count: data.summary?.late_count || 0,
-            half_day_count: data.summary?.half_day_count || 0,
-            on_leave_count: data.summary?.on_leave_count || 0,
-            holiday_count: data.summary?.holiday_count || 0,
-            exchanged_leave_count: data.summary?.exchanged_leave_count || 0,
-            absent_count: data.summary?.absent_count || 0,
-            status_breakdown: data.summary?.status_breakdown || {},
-            department_breakdown: data.summary?.department_breakdown || {},
-            location_breakdown: data.summary?.location_breakdown || {},
-            is_holiday: data.is_holiday || false,
-            holiday_name: data.holiday_name || null,
-            holiday_info: data.holiday_info || null,
-            weekday: data.weekday || '',
-            date: data.date || '',
-            company: data.company || null,
-          })
-        }
-      } catch (error) {
-        if (error.name !== 'AbortError') {
-          showAlert('Failed to fetch attendance records', 'danger')
-        }
-      } finally {
-        updateLoadingState('attendance', false)
-      }
-    },
-    [
-      API_BASE_URL,
-      API_TOKEN,
-      updateLoadingState,
-      showAlert,
-      abortAttendanceRequest,
-      selectedLocation,
-      selectedDepartment,
-      selectedStatus,
-      searchTerm,
-      currentPage,
-      pageSize,
-    ],
-  )
 
   // Handle lock/unlock attendance
-  const handleLockUnlockAttendance = useCallback(async () => {
+  const handleLockUnlockAttendance = useCallback(async ({ startDate, endDate, action }) => {
     if (!uiPermissions.canLockUnlockAttendance) {
       showAlert('You do not have permission to lock/unlock attendance', 'warning')
       return
@@ -546,11 +526,7 @@ const AttendanceRecordPage = () => {
       return
     }
 
-    // UPDATED VALIDATION - More explicit checking
-    const hasStartDate = lockStartDate && lockStartDate !== ''
-    const hasEndDate = lockEndDate && lockEndDate !== ''
-
-    if (!hasStartDate || !hasEndDate) {
+    if (!startDate || !endDate) {
       showAlert('Please select both start and end date', 'warning')
       return
     }
@@ -558,133 +534,45 @@ const AttendanceRecordPage = () => {
     try {
       updateLoadingState('sync', true)
 
-      const endpoint = lockAction === 'lock' ? 'lock-attendance' : 'unlock-attendance'
-
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          company_id: selectedCompany,
-          start_date: lockStartDate,
-          end_date: lockEndDate,
-        }),
+      const apiCall = action === 'lock' ? attendanceRecordApi.lock : attendanceRecordApi.unlock
+      const data = await apiCall({
+        companyId: selectedCompany,
+        startDate,
+        endDate,
       })
 
-      const data = await response.json()
-
-      if (response.ok) {
-        showAlert(`Successfully ${lockAction === 'lock' ? 'locked' : 'unlocked'} ${data.success} attendance records`, 'success')
-        setIsAttendanceLocked(lockAction === 'lock')
-        setShowLockModal(false)
-        // Clear dates after successful operation
-        setLockStartDate('')
-        setLockEndDate('')
-        // Refresh attendance data
-        fetchAttendanceRecords(selectedCompany, selectedDate)
-      } else {
-        throw new Error(data.error || `Failed to ${lockAction} attendance`)
-      }
+      showAlert(`Successfully ${action === 'lock' ? 'locked' : 'unlocked'} ${data.success} attendance records`, 'success')
+      setIsAttendanceLocked(action === 'lock')
+      setShowLockModal(false)
+      // Refresh attendance data
+      fetchRecords()
     } catch (error) {
-      console.error(`Error ${lockAction}ing attendance:`, error)
-      showAlert(error.message || `Failed to ${lockAction} attendance`, 'danger')
+      console.error(`Error ${action}ing attendance:`, error)
+      showAlert(error.message || `Failed to ${action} attendance`, 'danger')
     } finally {
       updateLoadingState('sync', false)
     }
   }, [
     uiPermissions.canLockUnlockAttendance,
     selectedCompany,
-    selectedDate,
-    lockAction,
-    lockStartDate,
-    lockEndDate,
-    API_BASE_URL,
-    API_TOKEN,
     updateLoadingState,
     showAlert,
-    fetchAttendanceRecords,
+    fetchRecords,
   ])
 
-  // ✅ PERMISSIONS: Initial data loading and dynamic filter options fetching
-  useEffect(() => {
-    if (!permissionsLoading && uiPermissions.canView && API_TOKEN) {
-      fetchFiltersData(selectedCompany, selectedLocation)
-    }
-  }, [permissionsLoading, uiPermissions.canView, API_TOKEN, selectedCompany, selectedLocation, fetchFiltersData])
 
-  // Fetch locations for sync modal from utils API
-  useEffect(() => {
-    if (!showSyncModal || !selectedCompany || !API_TOKEN) {
-      setSyncLocations([])
-      return
-    }
 
-    const fetchSyncLocations = async () => {
-      try {
-        setLoadingSyncLocations(true)
-        const response = await fetch(
-          `${API_BASE_URL}/api/service_attendance/attendance-records/utils/?company_id=${selectedCompany}`,
-          {
-            headers: {
-              Authorization: `Bearer ${API_TOKEN}`,
-              'Content-Type': 'application/json',
-            },
-          }
-        )
-        if (response.ok) {
-          const data = await response.json()
-          if (data.locations) {
-            setSyncLocations(data.locations)
-          } else {
-            setSyncLocations([])
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching sync locations:', error)
-      } finally {
-        setLoadingSyncLocations(false)
-      }
-    }
 
-    fetchSyncLocations()
-  }, [showSyncModal, selectedCompany, API_BASE_URL, API_TOKEN])
-
-  // Debounce searchInput and update searchTerm
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearchTerm(searchInput)
-      setCurrentPage(1)
-    }, 500) // 500ms debounce
-    return () => clearTimeout(timer)
-  }, [searchInput])
-
-  // Sync searchInput state with URL parameter changes (e.g. browser navigation)
-  useEffect(() => {
-    const urlSearch = searchParams.get('search') || ''
-    setSearchInput(urlSearch)
-    setSearchTerm(urlSearch)
-  }, [searchParams])
 
   // Sync state changes with URL query parameters
   useEffect(() => {
     const updates = {
-      date: selectedDate
-        ? (() => {
-          const parts = selectedDate.split('-')
-          if (parts.length === 3) {
-            const [year, month, day] = parts
-            return `${day}-${month}-${year}`
-          }
-          return selectedDate
-        })()
-        : '',
+      date: selectedDate || '',
       company_id: selectedCompany,
       location_id: selectedLocation,
       department_id: selectedDepartment,
       status: selectedStatus,
-      search: searchTerm,
+      search: searchText,
       page: String(currentPage),
       page_size: String(pageSize),
     }
@@ -696,34 +584,14 @@ const AttendanceRecordPage = () => {
       }
     })
     window.history.replaceState(null, '', `${pathname}?${params.toString()}`)
-  }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchTerm, currentPage, pageSize, pathname])
-
-  // ✅ PERMISSIONS: Attendance data fetching with permission check
-  // Start fetching attendance immediately when company/date are available
-  useEffect(() => {
-    if (selectedCompany && selectedDate && !loadingStates.initial && uiPermissions.canView) {
-      fetchAttendanceRecords(selectedCompany, selectedDate, currentPage, pageSize)
-    }
-  }, [
-    selectedCompany,
-    selectedDate,
-    selectedLocation,
-    selectedDepartment,
-    selectedStatus,
-    searchTerm,
-    currentPage,
-    pageSize,
-    loadingStates.initial,
-    uiPermissions.canView,
-    fetchAttendanceRecords,
-  ])
+  }, [selectedDate, selectedCompany, selectedLocation, selectedDepartment, selectedStatus, searchText, currentPage, pageSize, pathname])
 
   // Check lock status when company or date changes
   useEffect(() => {
-    if (selectedCompany && selectedDate && !loadingStates.initial && uiPermissions.canSync) {
+    if (selectedCompany && selectedDate && uiPermissions.canSync) {
       checkAttendanceLockStatus(selectedCompany, selectedDate)
     }
-  }, [selectedCompany, selectedDate, loadingStates.initial, uiPermissions.canSync, checkAttendanceLockStatus])
+  }, [selectedCompany, selectedDate, uiPermissions.canSync, checkAttendanceLockStatus])
 
   const safeCompare = (value, compareWith) => {
     if (value === null || value === undefined) return false
@@ -762,9 +630,7 @@ const AttendanceRecordPage = () => {
     }
   }, [])
 
-  const filteredAndSearchedRecords = useMemo(() => {
-    return rawAttendanceRecords
-  }, [rawAttendanceRecords])
+
 
   // Optimized attendance statistics derived from summaryData
   const attendanceStats = useMemo(() => {
@@ -780,13 +646,13 @@ const AttendanceRecordPage = () => {
   }, [summaryData])
 
   // ✅ PERMISSIONS: Protected sync function
-  const syncFromBiotime = useCallback(async () => {
+  const syncFromBiotime = useCallback(async ({ startDate, endDate, locationId }) => {
     if (!uiPermissions.canSync) {
       showAlert('You do not have permission to sync attendance data', 'warning')
       return
     }
 
-    if (!selectedCompany || !syncStartDate || !syncEndDate) {
+    if (!selectedCompany || !startDate || !endDate) {
       showAlert('Please select start and end date', 'warning')
       return
     }
@@ -794,54 +660,32 @@ const AttendanceRecordPage = () => {
     try {
       updateLoadingState('sync', true)
 
-      const requestBody = {
-        company_id: selectedCompany,
-        start_date: syncStartDate,
-        end_date: syncEndDate,
-        location_id: selectedSyncLocation || null,
-      }
-
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/sync-biotime/`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
+      const data = await attendanceRecordApi.sync({
+        companyId: selectedCompany,
+        startDate,
+        endDate,
+        locationId,
       })
 
-      if (response.ok) {
-        const data = await response.json()
-        if (data.success) {
-          showAlert(`${data.success}`, 'success')
-          // Refresh attendance data
-          fetchAttendanceRecords(selectedCompany, selectedDate)
-        } else {
-          showAlert(`Sync failed: ${data.error}`, 'danger')
-        }
+      if (data.success) {
+        showAlert(`${data.success}`, 'success')
+        // Refresh attendance data
+        fetchRecords()
       } else {
-        throw new Error('Sync request failed')
+        showAlert(`Sync failed: ${data.error}`, 'danger')
       }
     } catch (error) {
-      // console.error('Error syncing from biotime:', error);
-      showAlert('Failed to sync from biotime', 'danger')
+      showAlert(error.message || 'Failed to sync from biotime', 'danger')
     } finally {
       updateLoadingState('sync', false)
       setShowSyncModal(false)
-      setSelectedSyncLocation('') // Reset location after sync
     }
   }, [
     uiPermissions.canSync,
     selectedCompany,
-    selectedDate,
-    syncStartDate,
-    syncEndDate,
-    selectedSyncLocation,
-    API_BASE_URL,
-    API_TOKEN,
     updateLoadingState,
     showAlert,
-    fetchAttendanceRecords,
+    fetchRecords,
   ])
 
   const getWeekStartDate = useCallback((date) => {
@@ -867,40 +711,24 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('report', true)
-        // console.log('Fetching employee MONTHLY report for:', employeeId, 'month:', month);
 
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          month: month, // YYYY-MM format
-          company_id: selectedCompany,
+        const data = await attendanceRecordApi.employeeMonthlyReport({
+          employeeId,
+          month,
+          companyId: selectedCompany,
         })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-report/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Monthly report API call failed: ${response.status}`)
-        }
-
-        const data = await response.json()
-        // console.log('Employee monthly report data received:', data);
 
         setReportData({
           ...data,
           report_type: 'monthly',
         })
       } catch (error) {
-        // console.error('Error fetching employee monthly report:', error);
         showAlert('Failed to fetch employee monthly report: ' + error.message, 'danger')
       } finally {
         updateLoadingState('report', false)
       }
     },
-    [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
+    [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
   const fetchEmployeeDailyReport = useCallback(
@@ -917,40 +745,24 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('report', true)
-        // console.log('Fetching employee DAILY report for:', employeeId, 'date:', date);
 
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          date: date,
-          company_id: selectedCompany,
+        const data = await attendanceRecordApi.employeeDailyReport({
+          employeeId,
+          date,
+          companyId: selectedCompany,
         })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-report/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Daily report API call failed: ${response.status}`)
-        }
-
-        const data = await response.json()
-        // console.log('Employee daily report data received:', data);
 
         setReportData({
           ...data,
           report_type: 'daily',
         })
       } catch (error) {
-        // console.error('Error fetching employee daily report:', error);
         showAlert('Failed to fetch employee daily report: ' + error.message, 'danger')
       } finally {
         updateLoadingState('report', false)
       }
     },
-    [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
+    [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
   const fetchEmployeeWeeklyReport = useCallback(
@@ -967,40 +779,24 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('report', true)
-        // console.log('Fetching employee WEEKLY report for:', employeeId, 'date:', date);
 
-        const params = new URLSearchParams({
-          employee_id: employeeId,
-          date: date,
-          company_id: selectedCompany,
+        const data = await attendanceRecordApi.employeeWeeklyReport({
+          employeeId,
+          date,
+          companyId: selectedCompany,
         })
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-report/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!response.ok) {
-          throw new Error(`Weekly report API call failed: ${response.status}`)
-        }
-
-        const data = await response.json()
-        // console.log('Employee weekly report data received:', data);
 
         setReportData({
           ...data,
           report_type: 'weekly',
         })
       } catch (error) {
-        // console.error('Error fetching employee weekly report:', error);
         showAlert('Failed to fetch employee weekly report: ' + error.message, 'danger')
       } finally {
         updateLoadingState('report', false)
       }
     },
-    [uiPermissions.canReport, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
+    [uiPermissions.canReport, selectedCompany, updateLoadingState, showAlert],
   )
 
   // ✅ PERMISSIONS: Protected company report function
@@ -1056,7 +852,7 @@ const AttendanceRecordPage = () => {
               location: selectedLocation ? locationName : 'All Locations',
               department: selectedDepartment ? departmentName : 'All Departments',
               status: selectedStatus || 'All Status',
-              search: searchTerm || 'No Search',
+              search: searchText || 'No Search',
             },
           },
           summary: {
@@ -1170,7 +966,7 @@ const AttendanceRecordPage = () => {
             location: selectedLocation ? locationName : 'All Locations',
             department: selectedDepartment ? departmentName : 'All Departments',
             status: selectedStatus || 'All Status',
-            search: searchTerm || 'No Search',
+            search: searchText || 'No Search',
           },
         },
         summary: {
@@ -1205,7 +1001,7 @@ const AttendanceRecordPage = () => {
     selectedDepartment,
     selectedDate,
     selectedStatus,
-    searchTerm,
+    searchText,
     updateLoadingState,
     showAlert,
     companies,
@@ -1214,6 +1010,61 @@ const AttendanceRecordPage = () => {
   ])
 
   // Add these export functions after the existing ones
+
+  // Export employee reports (daily, weekly, monthly)
+  const handleExportEmployeeReport = useCallback(
+    async (reportType, format, employeeId, date) => {
+      const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel
+
+      if (!canExport) {
+        showAlert(`You do not have permission to export ${format.toUpperCase()} reports`, 'warning')
+        return
+      }
+
+      try {
+        updateLoadingState('export', true)
+        let blob
+        const companyId = selectedCompany
+
+        if (reportType === 'daily') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeDailyPdf({ employeeId, date, companyId })
+          } else {
+            blob = await attendanceRecordApi.employeeDailyExcel({ employeeId, date, companyId })
+          }
+        } else if (reportType === 'weekly') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeWeeklyPdf({ employeeId, date, companyId })
+          } else {
+            blob = await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
+          }
+        } else if (reportType === 'monthly') {
+          const month = date.slice(0, 7) // Extract YYYY-MM
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeMonthlyPdf({ employeeId, month, companyId })
+          } else {
+            blob = await attendanceRecordApi.employeeMonthlyExcel({ employeeId, month, companyId })
+          }
+        }
+
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `${reportType}_report_${employeeId}_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
+        document.body.appendChild(a)
+        a.click()
+        window.URL.revokeObjectURL(url)
+        document.body.removeChild(a)
+        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} ${format.toUpperCase()} report exported successfully`, 'success')
+      } catch (error) {
+        console.error(`Error exporting ${reportType} ${format}:`, error)
+        showAlert(`Failed to export ${reportType} ${format.toUpperCase()} report`, 'danger')
+      } finally {
+        updateLoadingState('export', false)
+      }
+    },
+    [uiPermissions.canExport, uiPermissions.canExportExcel, selectedCompany, updateLoadingState, showAlert],
+  )
 
   // Employee PDF exports
   const exportEmployeePDF = useCallback(
@@ -1333,81 +1184,13 @@ const AttendanceRecordPage = () => {
     [uiPermissions.canExportExcel, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
   )
 
-  // Company PDF export
-  const exportCompanyPDF = useCallback(async () => {
-    if (!uiPermissions.canExport) {
-      showAlert('You do not have permission to export PDF reports', 'warning')
-      return
-    }
-
-    try {
-      updateLoadingState('export', true)
-      const params = new URLSearchParams({
-        date: selectedDate,
-        company_id: selectedCompany,
-      })
-
-      if (selectedLocation) params.append('location_id', selectedLocation)
-      if (selectedDepartment) params.append('department_id', selectedDepartment)
-      if (selectedStatus) params.append('status', selectedStatus)
-
-      const endpoint = exportReportType === 'daily' ? 'company-daily-pdf' : 'company-monthly-pdf'
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-        },
-      })
-
-      if (response.ok) {
-        const blob = await response.blob()
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-
-        // Try to get filename from response headers, fallback to generated name
-        const contentDisposition = response.headers.get('content-disposition')
-        let filename = `${exportReportType}_company_report_${selectedDate}.pdf`
-
-        if (contentDisposition) {
-          const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-          if (filenameMatch && filenameMatch[1]) {
-            filename = filenameMatch[1].replace(/['"]/g, '')
-          }
-        }
-
-        a.download = filename
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`${exportReportType === 'daily' ? 'Daily' : 'Monthly'} company PDF report exported successfully`, 'success')
-      } else {
-        throw new Error('Export failed')
-      }
-    } catch (error) {
-      console.error(`Error exporting ${exportReportType} company PDF:`, error)
-      showAlert(`Failed to export ${exportReportType} company PDF report`, 'danger')
-    } finally {
-      updateLoadingState('export', false)
-      setShowCompanyExportModal(false)
-    }
-  }, [
-    uiPermissions.canExport,
-    exportReportType,
-    selectedDate,
-    selectedCompany,
-    selectedLocation,
-    selectedDepartment,
-    selectedStatus,
-    API_BASE_URL,
-    API_TOKEN,
-    updateLoadingState,
-    showAlert,
-  ])
+  // Company PDF export removed (replaced by modular unified exportCompanyReport)
 
   // Monthly Summarized / Calendar export
-  const exportCompanyMonthlySubtype = useCallback(async () => {
-    const isPDF = selectedExportFormat === 'pdf'
+  const exportCompanyMonthlySubtype = useCallback(async (formatOverride = null, subtypeOverride = null) => {
+    const format = formatOverride || selectedExportFormat
+    const subtype = subtypeOverride || monthlyExportSubtype
+    const isPDF = format === 'pdf'
     if (isPDF && !uiPermissions.canExport) {
       showAlert('You do not have permission to export PDF reports', 'warning')
       return
@@ -1428,7 +1211,7 @@ const AttendanceRecordPage = () => {
       if (selectedDepartment) params.append('department_id', selectedDepartment)
       if (selectedStatus) params.append('status', selectedStatus)
 
-      const endpointBase = monthlyExportSubtype === 'summarized' ? 'company-monthly-summary' : 'company-monthly-calendar'
+      const endpointBase = subtype === 'summarized' ? 'company-monthly-summary' : 'company-monthly-calendar'
       const endpoint = `${endpointBase}-${isPDF ? 'pdf' : 'excel'}`
 
       const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
@@ -1497,51 +1280,36 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        const params = new URLSearchParams({
-          start_date: startDate,
-          end_date: endDate,
-          company_id: selectedCompany,
-        })
+        let blob
+        const companyId = selectedCompany
+        const locationId = selectedLocation
+        const departmentId = selectedDepartment
+        const status = selectedStatus
 
-        if (employeeId) params.append('employee_id', employeeId)
-        if (selectedLocation) params.append('location_id', selectedLocation)
-        if (selectedDepartment) params.append('department_id', selectedDepartment)
-        if (selectedStatus) params.append('status', selectedStatus)
-
-        const endpoint = `${type}-custom-range-${format}`
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-          },
-        })
-
-        if (response.ok) {
-          const blob = await response.blob()
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-
-          // Try to get filename from response headers, fallback to generated name
-          const contentDisposition = response.headers.get('content-disposition')
-          const extension = format === 'pdf' ? 'pdf' : 'xlsx'
-          let filename = `${type}_custom_range_${startDate}_to_${endDate}.${extension}`
-
-          if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-            if (filenameMatch && filenameMatch[1]) {
-              filename = filenameMatch[1].replace(/['"]/g, '')
-            }
+        if (type === 'employee') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          } else {
+            blob = await attendanceRecordApi.employeeCustomRangeExcel({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
           }
-
-          a.download = filename
-          document.body.appendChild(a)
-          a.click()
-          window.URL.revokeObjectURL(url)
-          document.body.removeChild(a)
-          showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
         } else {
-          throw new Error('Export failed')
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
+          } else {
+            blob = await attendanceRecordApi.companyCustomRangeExcel({ startDate, endDate, companyId, locationId, departmentId, status })
+          }
         }
+
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
+        a.download = `${type}_custom_range_${startDate}_to_${endDate}.${extension}`
+        document.body.appendChild(a)
+        a.click()
+        window.URL.revokeObjectURL(url)
+        document.body.removeChild(a)
+        showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting custom range ${format}:`, error)
         showAlert(`Failed to export custom range ${format.toUpperCase()} report`, 'danger')
@@ -1557,105 +1325,90 @@ const AttendanceRecordPage = () => {
       selectedLocation,
       selectedDepartment,
       selectedStatus,
-      API_BASE_URL,
-      API_TOKEN,
       updateLoadingState,
       showAlert,
     ],
   )
 
   // ✅ PERMISSIONS: Updated export function to handle both daily and monthly reports
-  const exportCompanyReport = useCallback(async () => {
-    // Call the appropriate function based on selected format
-    if (selectedExportFormat === 'pdf') {
-      return exportCompanyPDF()
-    } else {
-      // Keep existing Excel export logic
-      if (!uiPermissions.canExportExcel) {
-        showAlert('You do not have permission to export Excel reports', 'warning')
-        return
-      }
+  const exportCompanyReport = useCallback(async (formatOverride = null, reportTypeOverride = null) => {
+    const format = formatOverride || selectedExportFormat
+    const reportType = reportTypeOverride || exportReportType
+    const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel
 
-      try {
-        updateLoadingState('export', true)
-        const params = new URLSearchParams({
-          date: selectedDate,
-          company_id: selectedCompany,
-        })
+    if (!canExport) {
+      showAlert(`You do not have permission to export ${format.toUpperCase()} reports`, 'warning')
+      return
+    }
 
-        if (selectedLocation) params.append('location_id', selectedLocation)
-        if (selectedDepartment) params.append('department_id', selectedDepartment)
-        if (selectedStatus) params.append('status', selectedStatus)
-        if (searchTerm.trim()) params.append('search', searchTerm.trim())
+    try {
+      updateLoadingState('export', true)
+      let blob
+      const date = selectedDate
+      const companyId = selectedCompany
+      const locationId = selectedLocation
+      const departmentId = selectedDepartment
+      const status = selectedStatus
+      const search = searchText.trim()
 
-        const endpoint = exportReportType === 'daily' ? 'company-daily-excel' : 'company-monthly-excel'
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-          },
-        })
-
-        if (response.ok) {
-          const blob = await response.blob()
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-
-          // Try to get filename from response headers, fallback to generated name
-          const contentDisposition = response.headers.get('content-disposition')
-          let filename = `${exportReportType}_report_${selectedDate}`
-          if (selectedLocation) {
-            const locationName = locations.find((l) => l?.id?.toString() === selectedLocation)?.name || 'location'
-            filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`
-          }
-          if (selectedDepartment) {
-            const deptName = departments.find((d) => d?.id?.toString() === selectedDepartment)?.name || 'dept'
-            filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`
-          }
-          filename += '.xlsx'
-
-          if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-            if (filenameMatch && filenameMatch[1]) {
-              filename = filenameMatch[1].replace(/['"]/g, '')
-            }
-          }
-
-          a.download = filename
-          document.body.appendChild(a)
-          a.click()
-          window.URL.revokeObjectURL(url)
-          document.body.removeChild(a)
-          showAlert(`${exportReportType === 'daily' ? 'Daily' : 'Monthly'} company Excel report exported successfully`, 'success')
+      if (reportType === 'daily') {
+        if (format === 'pdf') {
+          blob = await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
         } else {
-          throw new Error('Export failed')
+          blob = await attendanceRecordApi.companyDailyExcel({ date, companyId, locationId, departmentId, status, search })
         }
-      } catch (error) {
-        console.error(`Error exporting ${exportReportType} company Excel:`, error)
-        showAlert(`Failed to export ${exportReportType} company Excel report`, 'danger')
-      } finally {
-        updateLoadingState('export', false)
-        setShowCompanyExportModal(false)
+      } else {
+        if (format === 'pdf') {
+          blob = await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
+        } else {
+          blob = await attendanceRecordApi.companyMonthlyExcel({ date, companyId, locationId, departmentId, status, search })
+        }
       }
+
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+
+      // Try to get filename
+      const extension = format === 'pdf' ? 'pdf' : 'xlsx'
+      let filename = `company_${reportType}_report_${date}`
+      if (locationId) {
+        const locationName = locations.find((l) => l?.id?.toString() === locationId)?.name || 'location'
+        filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`
+      }
+      if (departmentId) {
+        const deptName = departments.find((d) => d?.id?.toString() === departmentId)?.name || 'dept'
+        filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`
+      }
+      filename += `.${extension}`
+
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company ${format.toUpperCase()} report exported successfully`, 'success')
+    } catch (error) {
+      console.error(`Error exporting ${reportType} company ${format}:`, error)
+      showAlert(`Failed to export ${reportType} company ${format.toUpperCase()} report`, 'danger')
+    } finally {
+      updateLoadingState('export', false)
+      setShowCompanyExportModal(false)
     }
   }, [
-    selectedExportFormat,
-    exportCompanyPDF,
+    uiPermissions.canExport,
     uiPermissions.canExportExcel,
     selectedDate,
     selectedCompany,
     selectedLocation,
     selectedDepartment,
     selectedStatus,
-    searchTerm,
+    searchText,
+    exportReportType,
     locations,
     departments,
-    API_BASE_URL,
-    API_TOKEN,
     updateLoadingState,
     showAlert,
-    exportReportType,
   ])
 
   const getStatusColor = useCallback((status) => {
@@ -1741,6 +1494,8 @@ const AttendanceRecordPage = () => {
 
   const handleNotesView = useCallback((notes, remarks) => {
     setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+    setShowEmployeeReportModal(false)
+    setShouldUnhideReportModal(true)
     setShowNotesModal(true)
   }, [])
 
@@ -1753,16 +1508,33 @@ const AttendanceRecordPage = () => {
     setShowSyncModal(true)
   }, [uiPermissions.canSync, showAlert])
 
-  // ✅ PERMISSIONS: Protected export modal handler
+  // ✅ PERMISSIONS: Protected export selection modal handler
   const handleExportClick = useCallback(() => {
-    if (!uiPermissions.canExport) {
+    if (!uiPermissions.canExport && !uiPermissions.canExportExcel) {
       showAlert('You do not have permission to export reports', 'warning')
       return
     }
-    setShowCompanyExportModal(true)
-  }, [uiPermissions.canExport, showAlert])
+    setShowCompanySelectionModal(true)
+  }, [uiPermissions.canExport, uiPermissions.canExportExcel, showAlert])
 
-  const statusChoices = useOpt(statusMap)
+  const handleCompanyReportTypeSelection = useCallback((type) => {
+    setShowCompanySelectionModal(false)
+    if (type === 'daily') {
+      setExportReportType('daily')
+      setShowCompanyExportModal(true)
+    } else if (type === 'summarized') {
+      setMonthlyExportSubtype('summarized')
+      setShowMonthlyExportModal(true)
+    } else if (type === 'calendar') {
+      setMonthlyExportSubtype('calendar')
+      setShowMonthlyExportModal(true)
+    } else if (type === 'custom') {
+      setCustomRangeType('company')
+      setShowCustomRangeModal(true)
+    }
+  }, [])
+
+
 
   // ENHANCED CHART.JS CONFIGURATIONS
 
@@ -1961,8 +1733,6 @@ const AttendanceRecordPage = () => {
       if (reportType === 'custom_range') {
         // Open custom range modal with employee pre-selected
         setCustomRangeType('employee')
-        setCustomRangeStartDate('')
-        setCustomRangeEndDate('')
         setSelectedExportFormat('pdf') // Default to PDF
         setShowCustomRangeModal(true)
         return
@@ -2236,53 +2006,116 @@ const AttendanceRecordPage = () => {
     pageSize,
   })
 
-  // ✅ PERMISSIONS: Permission loading check
-  if (permissionsLoading) {
+  const headerActions = useMemo(() => {
     return (
-      <>
-        <PageTitle title="Attendance Records" />
-        <Row>
-          <Col xl={12}>
-            <Card>
-              <CardBody className="text-center py-5">
-                <div className="d-flex justify-content-center align-items-center">
-                  <div className="spinner-border text-primary" role="status">
-                    <span className="visually-hidden">Loading...</span>
-                  </div>
-                  <span className="ms-2">Checking permissions...</span>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </>
-    )
-  }
+      <div className="d-flex gap-2 align-items-center flex-wrap">
+        {/* Lock/Unlock Dropdown */}
+        {uiPermissions.canLockUnlockAttendance && (
+          <Dropdown className="custom-export-dropdown">
+            <Dropdown.Toggle
+              as={Button}
+              variant="outline-danger"
+              size="sm"
+              className="arrow-none d-inline-flex align-items-center gap-1"
+              disabled={!selectedCompany || !selectedDate || loadingStates.sync}
+            >
+              <IconifyIcon icon="solar:lock-broken" className="fs-16" />
+              Lock / Unlock
+              <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+            </Dropdown.Toggle>
+            <Dropdown.Menu>
+              <Dropdown.Item
+                className="text-danger d-flex align-items-center gap-1.5"
+                onClick={() => {
+                  setLockAction('lock')
+                  setShowLockModal(true)
+                }}
+              >
+                <IconifyIcon icon="solar:lock-broken" className="fs-16 me-1" />
+                Lock Attendance
+              </Dropdown.Item>
+              <Dropdown.Item
+                className="text-warning d-flex align-items-center gap-1.5"
+                onClick={() => {
+                  setLockAction('unlock')
+                  setShowLockModal(true)
+                }}
+              >
+                <IconifyIcon icon="solar:lock-unlocked-broken" className="fs-16 me-1" />
+                Unlock Attendance
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown>
+        )}
 
-  // Show loading screen for initial load
-  if (loadingStates.initial) {
-    return (
-      <>
-        <PageTitle title="Attendance Records" />
-        <Row>
-          <Col xl={12}>
-            <Card>
-              <CardBody className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-3">Loading system data...</p>
-                <div className="d-flex justify-content-center gap-3 mt-3">
-                  <Badge bg={loadingStates.companies ? 'primary' : 'success'}>Companies {loadingStates.companies ? '...' : '✓'}</Badge>
-                  <Badge bg={loadingStates.employees ? 'primary' : 'success'}>Employees {loadingStates.employees ? '...' : '✓'}</Badge>
-                  <Badge bg={loadingStates.locations ? 'primary' : 'success'}>Locations {loadingStates.locations ? '...' : '✓'}</Badge>
-                  <Badge bg={loadingStates.departments ? 'primary' : 'success'}>Departments {loadingStates.departments ? '...' : '✓'}</Badge>
-                </div>
-                <small className="text-muted d-block mt-2">Please wait while we load your data...</small>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-      </>
+        {/* Sync BioTime Button */}
+        {uiPermissions.canSync && (
+          <Button
+            variant="outline-info"
+            size="sm"
+            onClick={handleSyncClick}
+            disabled={!selectedCompany || !selectedDate || loadingStates.sync}
+          >
+            {loadingStates.sync ? (
+              <Spinner animation="border" size="sm" className="me-1" />
+            ) : (
+              <IconifyIcon icon="solar:refresh-broken" className="me-1" />
+            )}
+            Sync BioTime
+          </Button>
+        )}
+
+        {/* Company Statistics Button */}
+        {uiPermissions.canReport && (
+          <Button
+            variant="outline-primary"
+            size="sm"
+            onClick={handleCompanyReport}
+            disabled={!selectedCompany || !selectedDate || loadingStates.report}
+          >
+            {loadingStates.report ? (
+              <Spinner animation="border" size="sm" className="me-1" />
+            ) : (
+              <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
+            )}
+            Company Statistics
+          </Button>
+        )}
+
+        {/* Export Reports Button */}
+        {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
+          <Button
+            variant="outline-primary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={handleExportClick}
+            disabled={!selectedCompany || !selectedDate || loadingStates.export}
+          >
+            {loadingStates.export ? (
+              <Spinner animation="border" size="sm" className="me-1" />
+            ) : (
+              <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+            )}
+            Export Reports
+          </Button>
+        )}
+      </div>
     )
+  }, [
+    uiPermissions,
+    isAttendanceLocked,
+    selectedCompany,
+    selectedDate,
+    loadingStates.sync,
+    loadingStates.report,
+    loadingStates.export,
+    handleSyncClick,
+    handleCompanyReport,
+    handleExportClick,
+  ])
+
+  if (permissionsLoading) {
+    return <LoadingComponent />
   }
 
   return (
@@ -2294,92 +2127,34 @@ const AttendanceRecordPage = () => {
                         text-decoration: underline !important;
                         text-underline-offset: 4px;
                     }
-                    .badge-soft-info {
-                        background-color: #61b5c9 !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-warning {
-                        background-color: #de973f !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-success {
-                        background-color: #79b97d !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-danger {
-                        background-color: #d66f6a !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-secondary {
-                        background-color: #a6a6a6 !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-primary {
-                        background-color: #5d6d7e !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-soft-dark {
-                        background-color: #4a5358 !important;
-                        color: #ffffff !important;
-                        font-weight: 500 !important;
-                        border: none !important;
-                    }
-                    .badge-outline-info {
-                        background-color: transparent !important;
-                        color: #61b5c9 !important;
-                        border: 1px solid #61b5c9 !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-warning {
-                        background-color: transparent !important;
-                        color: #de973f !important;
-                        border: 1px solid #de973f !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-success {
-                        background-color: transparent !important;
-                        color: #79b97d !important;
-                        border: 1px solid #79b97d !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-danger {
-                        background-color: transparent !important;
-                        color: #d66f6a !important;
-                        border: 1px solid #d66f6a !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-secondary {
-                        background-color: transparent !important;
-                        color: #a6a6a6 !important;
-                        border: 1px solid #a6a6a6 !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-primary {
-                        background-color: transparent !important;
-                        color: #5d6d7e !important;
-                        border: 1px solid #5d6d7e !important;
-                        font-weight: 500 !important;
-                    }
-                    .badge-outline-dark {
-                        background-color: transparent !important;
-                        color: #4a5358 !important;
-                        border: 1px solid #4a5358 !important;
-                        font-weight: 500 !important;
-                    }
                     .table th {
                         text-align: center !important;
+                    }
+                    
+                    /* Fix Lock/Unlock and Export dropdown toggle colors on active/show/hover states */
+                    .custom-export-dropdown .btn-outline-danger.show,
+                    .custom-export-dropdown .btn-outline-danger:hover,
+                    .custom-export-dropdown .btn-outline-danger:active,
+                    .custom-export-dropdown .btn-outline-danger:focus {
+                        color: #ffffff !important;
+                    }
+                    .custom-export-dropdown .btn-outline-danger.show svg,
+                    .custom-export-dropdown .btn-outline-danger:hover svg,
+                    .custom-export-dropdown .btn-outline-danger:active svg,
+                    .custom-export-dropdown .btn-outline-danger:focus svg {
+                        color: #ffffff !important;
+                    }
+                    .custom-export-dropdown .btn-outline-primary.show,
+                    .custom-export-dropdown .btn-outline-primary:hover,
+                    .custom-export-dropdown .btn-outline-primary:active,
+                    .custom-export-dropdown .btn-outline-primary:focus {
+                        color: #ffffff !important;
+                    }
+                    .custom-export-dropdown .btn-outline-primary.show svg,
+                    .custom-export-dropdown .btn-outline-primary:hover svg,
+                    .custom-export-dropdown .btn-outline-primary:active svg,
+                    .custom-export-dropdown .btn-outline-primary:focus svg {
+                        color: #ffffff !important;
                     }
                     
                     /* Custom Unified Stat Cards Theme */
@@ -2449,7 +2224,34 @@ const AttendanceRecordPage = () => {
                 `}</style>
         <PageTitle title="Attendance Records" />
 
-        <div className="d-flex justify-content-end mb-3">
+
+
+        <AttendanceRecordFilters
+          companyOptions={companyOptions}
+          company={company}
+          onCompanyChange={(val) => {
+            onCompanyChange(val)
+            patchUrl({ location_id: '', department_id: '', page: '1' })
+          }}
+          fields={fields}
+          statusOptions={statusOptions}
+          status={selectedStatus}
+          onStatusChange={(val) => {
+            patchUrl({ status_filter: val || '', page: '1' })
+          }}
+          date={selectedDate}
+          onDateChange={(val) => {
+            patchUrl({ date: val || '', page: '1' })
+          }}
+          onClearFilters={() => {
+            handleClearFilters()
+            patchUrl({ status_filter: '', date: new Date().toISOString().split('T')[0], page: '1' })
+          }}
+          activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
+          actions={headerActions}
+        />
+
+        <div className="d-flex justify-content-end my-3">
           <Button
             variant="light"
             size="sm"
@@ -2461,1512 +2263,184 @@ const AttendanceRecordPage = () => {
           </Button>
         </div>
 
-        {/* Alert */}
-        {alert.show && (
-          <Row>
-            <Col xl={12}>
-              <Alert variant={alert.type} dismissible onClose={() => setAlert({ show: false, message: '', type: '' })}>
-                {alert.message}
-              </Alert>
-            </Col>
-          </Row>
-        )}
-
         {/* Summary Cards */}
         <AttendanceStatistics
           summaryData={summaryData}
           loading={loadingStates.attendance}
           showStats={showStats}
-          statusChoices={statusChoices}
+          statusChoices={statusOptions}
           selectedStatus={selectedStatus}
           onStatusChange={(status) => {
-            setSelectedStatus(status)
-            setCurrentPage(1)
+            patchUrl({ status_filter: status, page: '1' })
           }}
-        />
-
-        {/* Main Content */}
-        <AttendanceRecordFilters
-          companyOptions={companyOptions}
-          selectedCompany={selectedCompany}
-          onCompanyChange={(e) => {
-            setSelectedCompany(e.target.value)
-            setSelectedLocation('')
-            setSelectedDepartment('')
-            setCurrentPage(1)
-          }}
-          locationOptions={locationOptions}
-          selectedLocation={selectedLocation}
-          onLocationChange={(e) => {
-            setSelectedLocation(e.target.value)
-            setSelectedDepartment('')
-            setCurrentPage(1)
-          }}
-          departmentOptions={departmentOptions}
-          selectedDepartment={selectedDepartment}
-          onDepartmentChange={(e) => {
-            setSelectedDepartment(e.target.value)
-            setCurrentPage(1)
-          }}
-          statusChoices={statusChoices}
-          selectedStatus={selectedStatus}
-          onStatusChange={(e) => {
-            setSelectedStatus(e.target.value)
-            setCurrentPage(1)
-          }}
-          selectedDate={selectedDate}
-          onDateChange={(e) => {
-            setSelectedDate(e.target.value)
-            setCurrentPage(1)
-          }}
-          loadingAttendance={loadingStates.attendance}
         />
 
         <Row>
           <Col xl={12}>
-            <AttendanceRecordTableSection
-              records={filteredAndSearchedRecords}
+            <SmartTableSection
+              title="Attendance Records"
+              data={recordsList}
               columns={columns}
               actions={actions}
-              loadingStates={loadingStates}
-              summaryData={summaryData}
-              selectedCompany={selectedCompany}
-              selectedDate={selectedDate}
-              isAttendanceLocked={isAttendanceLocked}
-              employeeData={employeeData}
-              currentPage={currentPage}
+              onRowClick={async (record) => {
+                handleEmployeeAction(record.employee)
+              }}
+              tableLoading={recordLoading}
+              emptyText="No attendance records found."
+              showSerial={true}
+              company={company}
+              selectCompanyText="Select a company to load records."
+              searchText={searchText}
+              onSearchChange={setSearchText}
+              searchPlaceholder="Search by employee name, id..."
+              pagination={{
+                currentPage: pageNo,
+                totalPage: recordPagination?.totalPage || 1,
+                previousPage: recordPagination?.previousPage,
+                nextPage: recordPagination?.nextPage,
+                totalRecords: recordPagination?.totalRecords || 0,
+              }}
+              onPageChange={(p) => patchUrl({ page: String(p) })}
+              onPageSizeChange={(size) => patchUrl({ page_size: String(size), page: '1' })}
               pageSize={pageSize}
-              totalRecords={totalRecords}
-              totalPages={totalPages}
-              setCurrentPage={setCurrentPage}
-              setPageSize={setPageSize}
-              searchInput={searchInput}
-              setSearchInput={setSearchInput}
-              uiPermissions={uiPermissions}
-              onLockClick={() => {
-                const action = isAttendanceLocked ? 'unlock' : 'lock'
-                setLockAction(action)
-                setLockStartDate(selectedDate || '')
-                setLockEndDate(selectedDate || '')
-                setShowLockModal(true)
-              }}
-              onSyncClick={handleSyncClick}
-              onCompanyReportClick={handleCompanyReport}
-              onDailyExport={() => {
-                setExportReportType('daily')
-                const defaultFormat = uiPermissions.canExport ? 'pdf' : uiPermissions.canExportExcel ? 'excel' : 'pdf'
-                setSelectedExportFormat(defaultFormat)
-                handleExportClick()
-              }}
-              onMonthlySummarizedExport={() => {
-                setMonthlyExportSubtype('summarized')
-                setSelectedExportFormat('pdf')
-                setShowMonthlyExportModal(true)
-              }}
-              onMonthlyCalendarExport={() => {
-                setMonthlyExportSubtype('calendar')
-                setSelectedExportFormat('pdf')
-                setShowMonthlyExportModal(true)
-              }}
-              onCustomRangeExport={() => {
-                setCustomRangeType('company')
-                setCustomRangeStartDate('')
-                setCustomRangeEndDate('')
-                setShowCustomRangeModal(true)
-              }}
             />
           </Col>
         </Row>
 
-        {/* UPDATED: Company Report Modal with Filter Information */}
-        <Modal show={showCompanyReportModal} onHide={() => setShowCompanyReportModal(false)} size="xl" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:building-broken" className="me-2" />
-              Company Attendance Report
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-            {loadingStates.report ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading company report...</p>
-              </div>
-            ) : companyReportData ? (
-              <div>
-                {/* UPDATED: Company Info with Filter Context */}
-                <div className="mb-4">
-                  <div className="row">
-                    <div className="col-md-6">
-                      <h5>{companyReportData.company_info.name}</h5>
-                      <p className="text-muted mb-1">Location: {companyReportData.company_info.location}</p>
-                      <p className="text-muted mb-1">Department: {companyReportData.company_info.department}</p>
-                      <p className="text-muted">
-                        Date:{' '}
-                        {new Date(companyReportData.company_info.report_date).toLocaleDateString('en-US', {
-                          weekday: 'long',
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric',
-                        })}
-                      </p>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="bg-light rounded p-3">
-                        <h6>Report Filters Applied</h6>
-                        {companyReportData.company_info.filters_applied && (
-                          <>
-                            <p className="mb-1">Company: {companyReportData.company_info.filters_applied.company}</p>
-                            <p className="mb-1">Location: {companyReportData.company_info.filters_applied.location}</p>
-                            <p className="mb-1">Department: {companyReportData.company_info.filters_applied.department}</p>
-                            {companyReportData.company_info.filters_applied.status !== 'All Status' && (
-                              <p className="mb-1">Status: {companyReportData.company_info.filters_applied.status}</p>
-                            )}
-                            {companyReportData.company_info.filters_applied.search !== 'No Search' && (
-                              <p className="mb-1">Search: {companyReportData.company_info.filters_applied.search}</p>
-                            )}
-                          </>
-                        )}
-                        <hr className="my-2" />
-                        <p className="mb-1">Total Employees: {companyReportData.summary.total_employees}</p>
-                        <p className="mb-1">Attendance Rate: {companyReportData.summary.attendance_percentage}%</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+        <CompanyReportModal
+          show={showCompanyReportModal}
+          onHide={() => {
+            setShowCompanyReportModal(false)
+            setCompanyReportData(null)
+          }}
+          companyReportData={companyReportData}
+          loading={loadingStates.report}
+        />
 
-                {/* Summary Stats Cards */}
-                <div className="row mb-4">
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                      <h4 className="text-success mb-1">{companyReportData.summary.present_count}</h4>
-                      <small className="text-muted">Present</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
-                      <h4 className="text-warning mb-1">{companyReportData.summary.late_count}</h4>
-                      <small className="text-muted">Late</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
-                      <h4 className="text-danger mb-1">{companyReportData.summary.absent_count}</h4>
-                      <small className="text-muted">Absent</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                      <h4 className="text-info mb-1">{companyReportData.summary.half_day_count}</h4>
-                      <small className="text-muted">Half Day</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
-                      <h4 className="text-secondary mb-1">{companyReportData.summary.on_leave_count}</h4>
-                      <small className="text-muted">On Leave</small>
-                    </div>
-                  </div>
-                  <div className="col-md-2">
-                    <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                      <h4 className="text-primary mb-1">{companyReportData.hourly_summary.total_overtime}h</h4>
-                      <small className="text-muted">Overtime</small>
-                    </div>
-                  </div>
-                </div>
+        <ReportSelectionModal
+          show={showReportSelectionModal}
+          onHide={() => setShowReportSelectionModal(false)}
+          selectedEmployeeForReport={selectedEmployeeForReport}
+          employeeData={employeeData}
+          selectedDate={selectedDate}
+          onSelectReportType={handleReportTypeSelection}
+        />
 
-                {/* Enhanced Charts Section */}
-                <div className="row mb-4">
-                  <div className="col-md-6">
-                    <Card>
-                      <CardHeader>
-                        <h6 className="mb-0">Attendance Distribution</h6>
-                      </CardHeader>
-                      <CardBody>
-                        <SafeChart chartConfig={getAttendanceDistributionChart(companyReportData)} type="doughnut" height={350} />
-                      </CardBody>
-                    </Card>
-                  </div>
-                  <div className="col-md-6">
-                    <Card>
-                      <CardHeader>
-                        <h6 className="mb-0">Productivity Metrics</h6>
-                      </CardHeader>
-                      <CardBody>
-                        <SafeChart chartConfig={getProductivityChart(companyReportData)} type="polarArea" height={350} />
-                      </CardBody>
-                    </Card>
-                  </div>
-                </div>
+        <EmployeeReportModal
+          show={showEmployeeReportModal}
+          onHide={() => {
+            setShowEmployeeReportModal(false)
+            setShowReportSelectionModal(true)
+          }}
+          reportData={reportData}
+          loading={loadingStates.report}
+          onNotesView={handleNotesView}
+          onExportReport={handleExportEmployeeReport}
+          uiPermissions={uiPermissions}
+        />
 
-                {/* Work Hours Summary */}
-                <div className="row">
-                  <div className="col-12">
-                    <Card>
-                      <CardHeader>
-                        <h6 className="mb-0">Work Hours Summary</h6>
-                      </CardHeader>
-                      <CardBody>
-                        <div className="row text-center">
-                          <div className="col-md-3">
-                            <div className="p-3">
-                              <h4 className="text-primary">{companyReportData.hourly_summary.total_hours}h</h4>
-                              <p className="text-muted mb-0">Total Hours Worked</p>
-                            </div>
-                          </div>
-                          <div className="col-md-3">
-                            <div className="p-3">
-                              <h4 className="text-success">{companyReportData.hourly_summary.average_hours}h</h4>
-                              <p className="text-muted mb-0">Average Hours/Employee</p>
-                            </div>
-                          </div>
-                          <div className="col-md-3">
-                            <div className="p-3">
-                              <h4 className="text-warning">{companyReportData.hourly_summary.total_overtime}h</h4>
-                              <p className="text-muted mb-0">Total Overtime</p>
-                            </div>
-                          </div>
-                          <div className="col-md-3">
-                            <div className="p-3">
-                              <h4 className="text-info">{companyReportData.summary.attendance_percentage}%</h4>
-                              <p className="text-muted mb-0">Attendance Rate</p>
-                            </div>
-                          </div>
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-5">
-                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                <h5 className="text-muted">No Report Data</h5>
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowCompanyReportModal(false)
-                setCompanyReportData(null)
-              }}>
-              Close
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* ✅ PERMISSIONS: Protected Report Selection Modal */}
-        <Modal show={showReportSelectionModal} onHide={() => setShowReportSelectionModal(false)} size="lg" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:chart-2-broken" className="me-2" />
-              Select Report Type
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="text-center mb-4">
-              <IconifyIcon icon="solar:user-check-broken" className="fs-48 text-primary mb-3" />
-              <h5>
-                Employee:{' '}
-                {(() => {
-                  const employee = employeeData.find((emp) => emp.employee_id === selectedEmployeeForReport)
-                  return employee?.employee_full_name || selectedEmployeeForReport || 'Unknown'
-                })()}
-              </h5>
-              <p className="text-muted">Choose the type of attendance report you want to view</p>
-            </div>
-
-            <div className="row g-3">
-              <div className="col-md-3">
-                <Card
-                  className="h-100 cursor-pointer border-2 hover-card"
-                  onClick={() => handleReportTypeSelection('daily')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                  onMouseEnter={(e) => e.currentTarget.classList.add('border-primary')}
-                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-primary')}>
-                  <CardBody className="text-center p-3">
-                    <IconifyIcon icon="solar:calendar-broken" className="fs-40 text-primary mb-3" />
-                    <h6 className="mb-2">Daily Report</h6>
-                    <p className="text-muted small mb-0">
-                      View attendance details for{' '}
-                      {new Date(selectedDate).toLocaleDateString('en-US', {
-                        weekday: 'long',
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </CardBody>
-                </Card>
-              </div>
-
-              <div className="col-md-3">
-                <Card
-                  className="h-100 cursor-pointer border-2 hover-card"
-                  onClick={() => handleReportTypeSelection('weekly')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                  onMouseEnter={(e) => e.currentTarget.classList.add('border-success')}
-                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-success')}>
-                  <CardBody className="text-center p-3">
-                    <IconifyIcon icon="solar:calendar-linear" className="fs-40 text-success mb-3" />
-                    <h6 className="mb-2">Weekly Report</h6>
-                    <p className="text-muted small mb-0">
-                      View weekly attendance summary for the week containing{' '}
-                      {new Date(selectedDate).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </p>
-                  </CardBody>
-                </Card>
-              </div>
-
-              <div className="col-md-3">
-                <Card
-                  className="h-100 cursor-pointer border-2 hover-card"
-                  onClick={() => handleReportTypeSelection('monthly')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                  onMouseEnter={(e) => e.currentTarget.classList.add('border-warning')}
-                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-warning')}>
-                  <CardBody className="text-center p-3">
-                    <IconifyIcon icon="solar:document-text-broken" className="fs-40 text-warning mb-3" />
-                    <h6 className="mb-2">Monthly Report</h6>
-                    <p className="text-muted small mb-0">
-                      View comprehensive monthly report for{' '}
-                      {new Date(selectedDate).toLocaleDateString('en-US', {
-                        month: 'long',
-                        year: 'numeric',
-                      })}
-                    </p>
-                  </CardBody>
-                </Card>
-              </div>
-
-              <div className="col-md-3">
-                <Card
-                  className="h-100 cursor-pointer border-2 hover-card"
-                  onClick={() => handleReportTypeSelection('custom_range')}
-                  style={{ cursor: 'pointer', transition: 'all 0.2s' }}
-                  onMouseEnter={(e) => e.currentTarget.classList.add('border-info')}
-                  onMouseLeave={(e) => e.currentTarget.classList.remove('border-info')}>
-                  <CardBody className="text-center p-3">
-                    <IconifyIcon icon="solar:calendar-search-broken" className="fs-40 text-info mb-3" />
-                    <h6 className="mb-2">Custom Range</h6>
-                    <p className="text-muted small mb-0">Export attendance data for a custom date range with PDF/Excel options</p>
-                  </CardBody>
-                </Card>
-              </div>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" size="sm" className='text-nowrap' onClick={() => setShowReportSelectionModal(false)}>
-              Cancel
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* Employee Report Modal */}
-        <Modal show={showEmployeeReportModal} onHide={() => setShowEmployeeReportModal(false)} size="xl" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon
-                icon={
-                  reportData?.report_type === 'daily'
-                    ? 'solar:calendar-broken'
-                    : reportData?.report_type === 'weekly'
-                      ? 'solar:calendar-linear'
-                      : 'solar:document-text-broken'
-                }
-                className="me-2"
-              />
-              Employee{' '}
-              {reportData?.report_type === 'daily'
-                ? 'Daily'
-                : reportData?.report_type === 'weekly'
-                  ? 'Weekly'
-                  : reportData?.report_type === 'monthly'
-                    ? 'Monthly'
-                    : ''}{' '}
-              Report
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body style={{ maxHeight: '80vh', overflowY: 'auto' }}>
-            {loadingStates.report ? (
-              <div className="text-center py-5">
-                <Spinner animation="border" variant="primary" />
-                <p className="mt-2">Loading employee {reportData?.report_type || 'attendance'} report...</p>
-                <small className="text-muted">Fetching real-time data from API...</small>
-              </div>
-            ) : reportData ? (
-              <div>
-                {/* Employee Info - Universal */}
-                <div className="mb-4">
-                  <div className="row">
-                    <div className="col-md-6">
-                      <h5>{reportData.employee_info.full_name}</h5>
-                      <p className="text-muted mb-1">ID: {reportData.employee_info.employee_id}</p>
-                      <p className="text-muted mb-1">Department: {reportData.employee_info.department}</p>
-                      <p className="text-muted">Company: {reportData.employee_info.company}</p>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="bg-light rounded p-3">
-                        <h6>Report Details</h6>
-                        {reportData.report_type === 'daily' && reportData.report_date && (
-                          <>
-                            <p className="mb-1">
-                              Date:{' '}
-                              {new Date(reportData.report_date.date).toLocaleDateString('en-US', {
-                                weekday: 'long',
-                                year: 'numeric',
-                                month: 'long',
-                                day: 'numeric',
-                              })}
-                            </p>
-                            <p className="mb-1">Day: {reportData.report_date.weekday}</p>
-                            <p className="mb-0">
-                              Status:
-                              <Badge className={`badge-soft-${getStatusColor(reportData.attendance_data?.status)} ms-2`}>
-                                {capitalizeStatus(reportData.attendance_data?.status) || 'No Record'}
-                              </Badge>
-                            </p>
-                          </>
-                        )}
-                        {reportData.report_type === 'weekly' && reportData.report_period && (
-                          <>
-                            <p className="mb-1">
-                              Week: {reportData.report_period.week_start} to {reportData.report_period.week_end}
-                            </p>
-                            <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                            <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                          </>
-                        )}
-                        {reportData.report_type === 'monthly' && reportData.report_period && (
-                          <>
-                            <p className="mb-1">
-                              Period: {reportData.report_period.start_date} to {reportData.report_period.end_date}
-                            </p>
-                            <p className="mb-1">Working Days: {reportData.report_period.working_days}</p>
-                            <p className="mb-0">Attendance: {reportData.summary?.attendance_percentage || '0%'}</p>
-                          </>
-                        )}
-                        {reportData.strict_attendance_mode && (
-                          <div className="mt-2">
-                            <Badge className="badge-soft-info fs-11">
-                              <IconifyIcon icon="solar:shield-check-broken" className="me-1" />
-                              Strict Mode (BioTime Data)
-                            </Badge>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Daily Report Content */}
-                {reportData.report_type === 'daily' && reportData.attendance_data && (
-                  <div className="row mb-4">
-                    <div className="col-12">
-                      <Card>
-                        <CardHeader>
-                          <h6 className="mb-0">Daily Attendance Details</h6>
-                        </CardHeader>
-                        <CardBody>
-                          <div className="row">
-                            <div className="col-md-4">
-                              <div className="mb-3">
-                                <label className="form-label text-muted small">Check In</label>
-                                <div className="fw-medium">{reportData.attendance_data.clock_in}</div>
-                                <small className="text-muted">Location: {reportData.attendance_data.check_in_location}</small>
-                              </div>
-                            </div>
-                            <div className="col-md-4">
-                              <div className="mb-3">
-                                <label className="form-label text-muted small">Check Out</label>
-                                <div className="fw-medium">{reportData.attendance_data.clock_out}</div>
-                                <small className="text-muted">Location: {reportData.attendance_data.check_out_location}</small>
-                              </div>
-                            </div>
-                            <div className="col-md-4">
-                              <div className="mb-3">
-                                <label className="form-label text-muted small">Work Summary</label>
-                                <div className="fw-medium">{reportData.attendance_data.total_worked_hours}h</div>
-                                <small className="text-muted">
-                                  Regular: {reportData.attendance_data.regular_hours}h<br />
-                                  Overtime: {reportData.attendance_data.overtime_hours}h
-                                </small>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Notes for Daily Report */}
-                          {reportData.attendance_data.notes && reportData.attendance_data.notes !== 'No notes available' && (
-                            <div className="mt-3">
-                              <h6>Notes</h6>
-                              <div className="bg-light rounded p-3">
-                                <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '14px' }}>
-                                  {reportData.attendance_data.notes}
-                                </pre>
-                              </div>
-                            </div>
-                          )}
-
-                          {/* Punch Details for Daily Report */}
-                          {reportData.punch_details &&
-                            reportData.punch_details.all_punch_times &&
-                            reportData.punch_details.all_punch_times.length > 0 && (
-                              <div className="mt-4">
-                                <h6>All Punch Times</h6>
-                                <div className="table-responsive">
-                                  <Table size="sm" striped>
-                                    <thead>
-                                      <tr>
-                                        <th>#</th>
-                                        <th>Time</th>
-                                        <th>Location</th>
-                                        <th>Terminal</th>
-                                      </tr>
-                                    </thead>
-                                    <tbody>
-                                      {reportData.punch_details.all_punch_times.map((punch, idx) => (
-                                        <tr key={idx}>
-                                          <td>{idx + 1}</td>
-                                          <td>{punch.time}</td>
-                                          <td>{punch.location}</td>
-                                          <td>{punch.terminal}</td>
-                                        </tr>
-                                      ))}
-                                    </tbody>
-                                  </Table>
-                                </div>
-                              </div>
-                            )}
-                        </CardBody>
-                      </Card>
-                    </div>
-                  </div>
-                )}
-
-                {/* Summary Stats for Weekly/Monthly */}
-                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
-                  <div className="row mb-4">
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-success bg-opacity-10 rounded">
-                        <h4 className="text-success mb-1">{reportData.summary.present_days || 0}</h4>
-                        <small className="text-muted">Present Days</small>
-                      </div>
-                    </div>
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-warning bg-opacity-10 rounded">
-                        <h4 className="text-warning mb-1">{reportData.summary.late_days || 0}</h4>
-                        <small className="text-muted">Late Days</small>
-                      </div>
-                    </div>
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-danger bg-opacity-10 rounded">
-                        <h4 className="text-danger mb-1">{reportData.summary.absent_days || 0}</h4>
-                        <small className="text-muted">Absent Days</small>
-                      </div>
-                    </div>
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-info bg-opacity-10 rounded">
-                        <h4 className="text-info mb-1">{reportData.summary.half_days || 0}</h4>
-                        <small className="text-muted">Half Days</small>
-                      </div>
-                    </div>
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-secondary bg-opacity-10 rounded">
-                        <h4 className="text-secondary mb-1">{reportData.summary.on_leave_days || 0}</h4>
-                        <small className="text-muted">On Leave</small>
-                      </div>
-                    </div>
-                    <div className="col-md-2">
-                      <div className="text-center p-3 bg-primary bg-opacity-10 rounded">
-                        <h4 className="text-primary mb-1">{reportData.time_summary?.total_worked_hours || '0.0'}h</h4>
-                        <small className="text-muted">Total Hours</small>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Charts for Weekly/Monthly Reports */}
-                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.summary && (
-                  <div className="row mb-4">
-                    <div className="col-md-12">
-                      <Card>
-                        <CardHeader>
-                          <h6 className="mb-0">{reportData.report_type === 'weekly' ? 'Weekly' : 'Monthly'} Attendance Overview</h6>
-                        </CardHeader>
-                        <CardBody>
-                          <SafeChart chartConfig={getEmployeeAttendanceChart(reportData)} type="bar" height={350} />
-                        </CardBody>
-                      </Card>
-                    </div>
-                  </div>
-                )}
-
-                {/* Time Summary Cards for Weekly/Monthly */}
-                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && reportData.time_summary && (
-                  <div className="row mb-4">
-                    <div className="col-md-4">
-                      <Card className="bg-primary bg-opacity-10 border-primary">
-                        <CardBody className="text-center">
-                          <h4 className="text-primary">{reportData.time_summary.total_worked_hours}h</h4>
-                          <p className="mb-0">Total Work Hours</p>
-                        </CardBody>
-                      </Card>
-                    </div>
-                    <div className="col-md-4">
-                      <Card className="bg-success bg-opacity-10 border-success">
-                        <CardBody className="text-center">
-                          <h4 className="text-success">{reportData.time_summary.average_daily_hours}h</h4>
-                          <p className="mb-0">Average Daily Hours</p>
-                        </CardBody>
-                      </Card>
-                    </div>
-                    <div className="col-md-4">
-                      <Card className="bg-warning bg-opacity-10 border-warning">
-                        <CardBody className="text-center">
-                          <h4 className="text-warning">{reportData.time_summary.total_overtime_hours}h</h4>
-                          <p className="mb-0">Overtime Hours</p>
-                        </CardBody>
-                      </Card>
-                    </div>
-                  </div>
-                )}
-
-                {/* Holiday Details for Weekly/Monthly */}
-                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') &&
-                  reportData.holiday_details &&
-                  reportData.holiday_details.holiday_list &&
-                  reportData.holiday_details.holiday_list.length > 0 && (
-                    <div className="row mb-4">
-                      <div className="col-12">
-                        <Card>
-                          <CardHeader>
-                            <h6 className="mb-0">Holidays ({reportData.holiday_details.total_holidays})</h6>
-                          </CardHeader>
-                          <CardBody>
-                            <div className="row">
-                              {reportData.holiday_details.holiday_list.map((holiday, idx) => (
-                                <div key={idx} className="col-md-6 mb-2">
-                                  <div className="d-flex align-items-center">
-                                    <div className="avatar-sm bg-warning bg-opacity-20 rounded me-3 d-flex align-items-center justify-content-center">
-                                      <IconifyIcon icon="solar:calendar-broken" className="text-warning" />
-                                    </div>
-                                    <div>
-                                      <div className="fw-medium">{holiday.name}</div>
-                                      <small className="text-muted">
-                                        {holiday.date} ({holiday.type})
-                                      </small>
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </CardBody>
-                        </Card>
-                      </div>
-                    </div>
-                  )}
-
-                {/* Detailed Records Table - Use correct field names based on report type */}
-                {(reportData.report_type === 'weekly' || reportData.report_type === 'monthly') && (
-                  <div className="table-responsive">
-                    <h6>{reportData.report_type === 'weekly' ? 'Daily' : 'Monthly'} Attendance Details</h6>
-                    <Table size="sm" striped>
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Day</th>
-                          <th>Check In</th>
-                          <th>Check Out</th>
-                          <th>Hours</th>
-                          <th>Status</th>
-                          <th>Notes</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {/* Use different field names based on report type */}
-                        {(reportData.report_type === 'weekly' ? reportData.daily_attendance : reportData.detailed_attendance)?.map((record, idx) => (
-                          <tr key={idx} className={record.is_non_working_day ? 'table-secondary' : ''}>
-                            <td>{record.date}</td>
-                            <td>{record.weekday}</td>
-                            <td>{record.clock_in}</td>
-                            <td>{record.clock_out}</td>
-                            <td>{record.total_worked_hours}h</td>
-                            <td>
-                              <Badge className={`badge-soft-${getStatusColor(record.status)} fs-11`}>{capitalizeStatus(record.status)}</Badge>
-                              {record.is_holiday && <IconifyIcon icon="solar:calendar-broken" className="text-warning ms-1" title="Holiday" />}
-                              {record.is_weekend && <IconifyIcon icon="solar:moon-broken" className="text-secondary ms-1" title="Weekend" />}
-                            </td>
-                            <td>
-                              {record.notes && record.notes.length > 30 ? (
-                                <div>
-                                  <small className="text-muted">{record.notes.substring(0, 30)}...</small>
-                                  <Button
-                                    variant="link"
-                                    size="sm"
-                                    className="p-0 ms-1 text-decoration-none"
-                                    onClick={() => handleNotesView(record.notes)}>
-                                    <small>View More</small>
-                                  </Button>
-                                </div>
-                              ) : (
-                                <small className="text-muted">{record.notes || 'No notes'}</small>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="text-center py-5">
-                <IconifyIcon icon="solar:document-broken" className="fs-48 text-muted mb-3" />
-                <h5 className="text-muted">No Report Data</h5>
-                <p className="text-muted">Unable to load employee attendance data.</p>
-              </div>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowEmployeeReportModal(false)
-                setReportData(null)
-              }}>
-              Close
-            </Button>
-
-            {/* Export Buttons */}
-            {reportData && uiPermissions.canExport && (
-              <>
-                {/* PDF Export */}
-                <Button
-                  variant="outline-danger"
-                  onClick={() => {
-                    const employeeId = reportData.employee_info.employee_id
-                    const date = reportData.report_type === 'monthly' ? selectedDate : selectedDate
-                    exportEmployeePDF(reportData.report_type, employeeId, date)
-                  }}
-                  disabled={loadingStates.export}>
-                  <IconifyIcon icon="solar:file-text-broken" className="me-1" />
-                  Export PDF
-                </Button>
-
-                {/* Excel Export */}
-                {uiPermissions.canExportExcel && (
-                  <Button
-                    variant="outline-success"
-                    onClick={() => {
-                      const employeeId = reportData.employee_info.employee_id
-                      const date = reportData.report_type === 'monthly' ? selectedDate.slice(0, 7) : selectedDate
-                      exportEmployeeExcel(reportData.report_type, employeeId, date)
-                    }}
-                    disabled={loadingStates.export}>
-                    <IconifyIcon icon="solar:file-excel-broken" className="me-1" />
-                    Export Excel
-                  </Button>
-                )}
-              </>
-            )}
-
-            {/* Refresh Button */}
-            {reportData && uiPermissions.canReport && (
-              <Button
-                variant="outline-primary"
-                onClick={() => {
-                  if (reportData.report_type === 'daily') {
-                    fetchEmployeeDailyReport(reportData.employee_info.employee_id, selectedDate)
-                  } else if (reportData.report_type === 'weekly') {
-                    fetchEmployeeWeeklyReport(reportData.employee_info.employee_id, selectedDate)
-                  } else {
-                    fetchEmployeeMonthlyReport(reportData.employee_info.employee_id, selectedDate.slice(0, 7))
-                  }
-                }}
-                disabled={loadingStates.report}>
-                <IconifyIcon icon="solar:refresh-broken" className="me-1" />
-                Refresh Data
-              </Button>
-            )}
-          </Modal.Footer>
-        </Modal>
-
-        {/* ✅ PERMISSIONS: Protected Sync BioTime Modal */}
-        <Modal
+        <SyncModal
           show={showSyncModal}
+          onHide={() => setShowSyncModal(false)}
+          onSubmit={syncFromBiotime}
+          companies={companies}
+          selectedCompany={selectedCompany}
+          submitting={loadingStates.sync}
+        />
+
+        <CompanyReportSelectionModal
+          show={showCompanySelectionModal}
+          onHide={() => setShowCompanySelectionModal(false)}
+          selectedCompany={selectedCompany}
+          companies={companies}
+          selectedDate={selectedDate}
+          onSelectReportType={handleCompanyReportTypeSelection}
+        />
+
+        <CompanyExportModal
+          show={showCompanyExportModal}
           onHide={() => {
-            setShowSyncModal(false)
-            setSelectedSyncLocation('') // Reset on close
+            setShowCompanyExportModal(false)
+            setShowCompanySelectionModal(true)
           }}
-          centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:refresh-broken" className="me-2" />
-              Sync from BioTime
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div>
-              <div className="text-center mb-4">
-                <IconifyIcon icon="solar:server-broken" className="fs-48 text-primary mb-3" />
-                <h5>Sync Attendance Data</h5>
-                <p className="text-muted mb-3">This will fetch and process attendance data from BioTime for:</p>
-              </div>
+          exportReportType={exportReportType}
+          companies={companies}
+          selectedCompany={selectedCompany}
+          selectedDate={selectedDate}
+          filteredAndSearchedRecords={filteredAndSearchedRecords}
+          uiPermissions={uiPermissions}
+          onSubmit={({ format }) => exportCompanyReport(format)}
+          submitting={loadingStates.export}
+        />
 
-              <div className="mb-3">
-                <div className="row text-start">
-                  <div className="col-6">
-                    <strong>Company:</strong>
-                  </div>
-                  <div className="col-6">{companies.find((c) => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}</div>
-                </div>
-              </div>
+        <MonthlyExportModal
+          show={showMonthlyExportModal}
+          onHide={() => {
+            setShowMonthlyExportModal(false)
+            setShowCompanySelectionModal(true)
+          }}
+          monthlyExportSubtype={monthlyExportSubtype}
+          companies={companies}
+          selectedCompany={selectedCompany}
+          selectedDate={selectedDate}
+          filteredAndSearchedRecords={filteredAndSearchedRecords}
+          uiPermissions={uiPermissions}
+          onSubmit={({ format }) => exportCompanyMonthlySubtype(format)}
+          submitting={loadingStates.export}
+        />
 
-              {/* Start Date */}
-              <Form.Group className="mt-3">
-                <Form.Label>
-                  Start Date <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="date"
-                  value={syncStartDate}
-                  onChange={(e) => setSyncStartDate(e.target.value)}
-                  max={syncEndDate || new Date().toISOString().split('T')[0]}
-                  required
-                />
-              </Form.Group>
+        <CustomRangeExportModal
+          show={showCustomRangeModal}
+          onHide={() => {
+            setShowCustomRangeModal(false)
+            if (customRangeType === 'company') {
+              setShowCompanySelectionModal(true)
+            } else {
+              setShowReportSelectionModal(true)
+            }
+          }}
+          customRangeType={customRangeType}
+          selectedEmployeeForReport={selectedEmployeeForReport}
+          employeeData={employeeData}
+          companies={companies}
+          selectedCompany={selectedCompany}
+          uiPermissions={uiPermissions}
+          onSubmit={({ startDate, endDate, format }) => {
+            exportCustomRange(
+              customRangeType,
+              format,
+              startDate,
+              endDate,
+              customRangeType === 'employee' ? selectedEmployeeForReport : null
+            )
+            setShowCustomRangeModal(false)
+          }}
+          submitting={loadingStates.export}
+        />
 
-              {/* End Date */}
-              <Form.Group className="mt-3">
-                <Form.Label>
-                  End Date <span className="text-danger">*</span>
-                </Form.Label>
-                <Form.Control
-                  type="date"
-                  value={syncEndDate}
-                  onChange={(e) => setSyncEndDate(e.target.value)}
-                  min={syncStartDate}
-                  max={new Date().toISOString().split('T')[0]}
-                  required
-                />
-              </Form.Group>
+        <NotesModal
+          show={showNotesModal}
+          onHide={() => {
+            setShowNotesModal(false)
+            if (shouldUnhideReportModal) {
+              setShouldUnhideReportModal(false)
+              setShowEmployeeReportModal(true)
+            }
+          }}
+          selectedNotesObj={selectedNotesObj}
+        />
 
-              {/* Location Selection */}
-              <Form.Group className="mt-3 mb-3">
-                <UniversalSearchableDropdown
-                  label={
-                    <span>
-                      Location <small className="text-muted">(Optional)</small>
-                    </span>
-                  }
-                  options={syncLocations}
-                  value={selectedSyncLocation}
-                  onChange={(e) => setSelectedSyncLocation(e.target.value)}
-                  placeholder="All Locations"
-                  valueKey="id"
-                  labelKey="name"
-                  showIcon={false}
-                  compact
-                  disabled={loadingSyncLocations}
-                />
-                <Form.Text className="text-muted mt-1 d-block">
-                  Select a specific location to sync only its employees, or leave blank to sync all locations.
-                </Form.Text>
-              </Form.Group>
-
-              <Alert variant="info" className="mb-0">
-                <small>
-                  <strong>Note:</strong> This process may take a few moments depending on the amount of data.
-                  {selectedSyncLocation
-                    ? ' Only employees from the selected location will be synced.'
-                    : ' All employees from the company will be synced.'}
-                  Existing records will be updated with new information from BioTime.
-                </small>
-              </Alert>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setShowSyncModal(false)
-                setSelectedSyncLocation('')
-                setSyncStartDate('')
-                setSyncEndDate('')
-              }}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={syncFromBiotime} disabled={loadingStates.sync || !syncStartDate || !syncEndDate}>
-              {loadingStates.sync ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Syncing...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon="solar:download-broken" className="me-1" />
-                  Start Sync
-                </>
-              )}
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* Updated Company Export Modal with Format Selection */}
-        <Modal show={showCompanyExportModal} onHide={() => setShowCompanyExportModal(false)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:building-broken" className="me-2" />
-              Export Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="text-center">
-              <IconifyIcon
-                icon={exportReportType === 'daily' ? 'solar:calendar-broken' : 'solar:document-text-broken'}
-                className="fs-48 text-success mb-3"
-              />
-              <h5>Company {exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report</h5>
-              <p className="text-muted mb-4">
-                Export {exportReportType} attendance report for{' '}
-                <strong>{companies.find((c) => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
-              </p>
-
-              {/* Enhanced Help Text with Current Filters */}
-              <div className="bg-light rounded p-3 mb-3">
-                <div className="row text-start">
-                  <div className="col-6">
-                    <strong>Company:</strong>
-                  </div>
-                  <div className="col-6">{companies.find((c) => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
-                  <div className="col-6">
-                    <strong>Report Type:</strong>
-                  </div>
-                  <div className="col-6">{exportReportType === 'daily' ? 'Daily Attendance' : 'Monthly Summary'}</div>
-                  <div className="col-6">
-                    <strong>Date:</strong>
-                  </div>
-                  <div className="col-6">
-                    {exportReportType === 'daily'
-                      ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                      : new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                  </div>
-                  <div className="col-6">
-                    <strong>Records:</strong>
-                  </div>
-                  <div className="col-6">
-                    {filteredAndSearchedRecords.length} employee{(filteredAndSearchedRecords.length || 0) !== 1 ? 's' : ''}
-                  </div>
-                </div>
-              </div>
-
-              {/* Format Selection */}
-              <div className="row g-3 mb-4">
-                {uiPermissions.canExport && (
-                  <div className="col-6">
-                    <Card
-                      className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                      onClick={() => setSelectedExportFormat('pdf')}
-                      style={{ cursor: 'pointer' }}>
-                      <CardBody className="text-center p-3">
-                        <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                        <h6 className="mb-1">PDF Report</h6>
-                        <small className="text-muted">Formatted document</small>
-                        {selectedExportFormat === 'pdf' && (
-                          <div className="mt-2">
-                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                          </div>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-                {uiPermissions.canExportExcel && (
-                  <div className="col-6">
-                    <Card
-                      className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'excel' ? 'border-success bg-success bg-opacity-10' : 'border-light'}`}
-                      onClick={() => setSelectedExportFormat('excel')}
-                      style={{ cursor: 'pointer' }}>
-                      <CardBody className="text-center p-3">
-                        <IconifyIcon icon="solar:file-excel-broken" className="fs-40 text-success mb-2" />
-                        <h6 className="mb-1">Excel Report</h6>
-                        <small className="text-muted">Spreadsheet data</small>
-                        {selectedExportFormat === 'excel' && (
-                          <div className="mt-2">
-                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                          </div>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-              </div>
-
-              <Alert variant="info" className="text-start">
-                <div className="d-flex">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
-                  <div>
-                    <strong>Export Details:</strong>
-                    <br />
-                    <small>
-                      The exported {selectedExportFormat.toUpperCase()} report will include {exportReportType} attendance data for{' '}
-                      {filteredAndSearchedRecords.length} employee{(filteredAndSearchedRecords.length || 0) !== 1 ? 's' : ''}
-                      based on your current filter settings.
-                    </small>
-                  </div>
-                </div>
-              </Alert>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowCompanyExportModal(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant={selectedExportFormat === 'pdf' ? 'danger' : 'success'}
-              onClick={() => {
-                if (selectedExportFormat === 'pdf') {
-                  exportCompanyPDF()
-                } else {
-                  exportCompanyReport() // Existing Excel export function
-                }
-              }}
-              disabled={loadingStates.export}
-              className="d-flex align-items-center">
-              <IconifyIcon icon={selectedExportFormat === 'pdf' ? 'solar:file-text-broken' : 'solar:file-excel-broken'} className="me-2" />
-              {loadingStates.export ? `Generating ${selectedExportFormat.toUpperCase()}...` : `Export ${selectedExportFormat.toUpperCase()}`}
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* Monthly Summarized / Calendar Export Modal */}
-        <Modal show={showMonthlyExportModal} onHide={() => setShowMonthlyExportModal(false)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon={monthlyExportSubtype === 'summarized' ? 'solar:document-text-broken' : 'solar:calendar-broken'} className="me-2" />
-              Export Monthly Report - {monthlyExportSubtype === 'summarized' ? 'Summarized' : 'Calendar'}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="text-center">
-              <IconifyIcon
-                icon={monthlyExportSubtype === 'summarized' ? 'solar:document-text-broken' : 'solar:calendar-broken'}
-                className="fs-48 text-success mb-3"
-              />
-              <h5>Monthly {monthlyExportSubtype === 'summarized' ? 'Summarized' : 'Calendar'} Report</h5>
-              <p className="text-muted mb-4">
-                Export monthly {monthlyExportSubtype} attendance report for{' '}
-                <strong>{companies.find((c) => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
-              </p>
-
-              <div className="bg-light rounded p-3 mb-3">
-                <div className="row text-start">
-                  <div className="col-6">
-                    <strong>Company:</strong>
-                  </div>
-                  <div className="col-6">{companies.find((c) => c && c.id && c.id.toString() === selectedCompany)?.name || 'Unknown'}</div>
-                  <div className="col-6">
-                    <strong>Report Type:</strong>
-                  </div>
-                  <div className="col-6">Monthly {monthlyExportSubtype === 'summarized' ? 'Summarized' : 'Calendar'}</div>
-                  <div className="col-6">
-                    <strong>Month:</strong>
-                  </div>
-                  <div className="col-6">{new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</div>
-                  <div className="col-6">
-                    <strong>Records:</strong>
-                  </div>
-                  <div className="col-6">
-                    {filteredAndSearchedRecords.length} employee{(filteredAndSearchedRecords.length || 0) !== 1 ? 's' : ''}
-                  </div>
-                </div>
-              </div>
-
-              <div className="row g-3 mb-4">
-                {uiPermissions.canExport && (
-                  <div className="col-6">
-                    <Card
-                      className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                      onClick={() => setSelectedExportFormat('pdf')}
-                      style={{ cursor: 'pointer' }}>
-                      <CardBody className="text-center p-3">
-                        <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                        <h6 className="mb-1">PDF Report</h6>
-                        <small className="text-muted">Formatted document</small>
-                        {selectedExportFormat === 'pdf' && (
-                          <div className="mt-2">
-                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                          </div>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-                {uiPermissions.canExportExcel && (
-                  <div className="col-6">
-                    <Card
-                      className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'excel' ? 'border-success bg-success bg-opacity-10' : 'border-light'}`}
-                      onClick={() => setSelectedExportFormat('excel')}
-                      style={{ cursor: 'pointer' }}>
-                      <CardBody className="text-center p-3">
-                        <IconifyIcon icon="solar:file-excel-broken" className="fs-40 text-success mb-2" />
-                        <h6 className="mb-1">Excel Report</h6>
-                        <small className="text-muted">Spreadsheet data</small>
-                        {selectedExportFormat === 'excel' && (
-                          <div className="mt-2">
-                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                          </div>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-              </div>
-
-              <Alert variant="info" className="text-start">
-                <div className="d-flex">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
-                  <div>
-                    <strong>Export Details:</strong>
-                    <br />
-                    <small>
-                      The exported {selectedExportFormat.toUpperCase()} report will include monthly {monthlyExportSubtype} attendance data for{' '}
-                      {filteredAndSearchedRecords.length} employee{(filteredAndSearchedRecords.length || 0) !== 1 ? 's' : ''} based on your current
-                      filter settings.
-                    </small>
-                  </div>
-                </div>
-              </Alert>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowMonthlyExportModal(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant={selectedExportFormat === 'pdf' ? 'danger' : 'success'}
-              onClick={exportCompanyMonthlySubtype}
-              disabled={loadingStates.export}
-              className="d-flex align-items-center">
-              <IconifyIcon icon={selectedExportFormat === 'pdf' ? 'solar:file-text-broken' : 'solar:file-excel-broken'} className="me-2" />
-              {loadingStates.export ? `Generating ${selectedExportFormat.toUpperCase()}...` : `Export ${selectedExportFormat.toUpperCase()}`}
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* Custom Range Export Modal */}
-        <Modal show={showCustomRangeModal} onHide={() => setShowCustomRangeModal(false)} size="lg" centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:calendar-search-broken" className="me-2" />
-              Custom Range Export - {customRangeType === 'employee' ? 'Employee' : 'Company'}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="text-center mb-4">
-              <IconifyIcon
-                icon={customRangeType === 'employee' ? 'solar:user-broken' : 'solar:building-broken'}
-                className="fs-48 text-primary mb-3"
-              />
-              <h5>Export {customRangeType === 'employee' ? 'Employee' : 'Company'} Custom Range Report</h5>
-              {customRangeType === 'employee' && selectedEmployeeForReport && (
-                <p className="text-muted">
-                  Employee:{' '}
-                  <strong>
-                    {(() => {
-                      const employee = employeeData.find((emp) => emp.employee_id === selectedEmployeeForReport)
-                      return employee?.employee_full_name || selectedEmployeeForReport || 'Unknown'
-                    })()}
-                  </strong>
-                </p>
-              )}
-              {customRangeType === 'company' && (
-                <p className="text-muted">
-                  Company: <strong>{companies.find((c) => c && c.id && c.id.toString() === selectedCompany)?.name || 'Selected Company'}</strong>
-                </p>
-              )}
-            </div>
-
-            {/* Date Range Selection */}
-            <Row className="mb-4">
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>Start Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={customRangeStartDate}
-                    onChange={(e) => setCustomRangeStartDate(e.target.value)}
-                    max={new Date().toISOString().split('T')[0]}
-                  />
-                </Form.Group>
-              </Col>
-              <Col md={6}>
-                <Form.Group>
-                  <Form.Label>End Date</Form.Label>
-                  <Form.Control
-                    type="date"
-                    value={customRangeEndDate}
-                    onChange={(e) => setCustomRangeEndDate(e.target.value)}
-                    min={customRangeStartDate}
-                    max={new Date().toISOString().split('T')[0]}
-                  />
-                </Form.Group>
-              </Col>
-            </Row>
-
-            {/* Format Selection */}
-            <div className="mb-4">
-              <h6 className="mb-3">Select Export Format</h6>
-              <div className="row g-3">
-                {uiPermissions.canExport && (
-                  <div className="col-6">
-                    <Card
-                      className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                      onClick={() => setSelectedExportFormat('pdf')}
-                      style={{ cursor: 'pointer' }}>
-                      <CardBody className="text-center p-3">
-                        <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                        <h6 className="mb-1">PDF Report</h6>
-                        <small className="text-muted">Formatted document</small>
-                        {selectedExportFormat === 'pdf' && (
-                          <div className="mt-2">
-                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                          </div>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-                {uiPermissions.canExportExcel && (
-                  <div className="col-6">
-                    <Card
-                      className={`h-100 cursor-pointer border-2 ${selectedExportFormat === 'excel' ? 'border-success bg-success bg-opacity-10' : 'border-light'}`}
-                      onClick={() => setSelectedExportFormat('excel')}
-                      style={{ cursor: 'pointer' }}>
-                      <CardBody className="text-center p-3">
-                        <IconifyIcon icon="solar:file-excel-broken" className="fs-40 text-success mb-2" />
-                        <h6 className="mb-1">Excel Report</h6>
-                        <small className="text-muted">Spreadsheet data</small>
-                        {selectedExportFormat === 'excel' && (
-                          <div className="mt-2">
-                            <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                          </div>
-                        )}
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Date Range Info */}
-            {customRangeStartDate && customRangeEndDate && (
-              <Alert variant="info">
-                <div className="d-flex">
-                  <IconifyIcon icon="solar:info-circle-broken" className="me-2 mt-1 flex-shrink-0" />
-                  <div>
-                    <strong>Range: </strong>
-                    {new Date(customRangeStartDate).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}{' '}
-                    to{' '}
-                    {new Date(customRangeEndDate).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                    <br />
-                    <small>
-                      Duration: {Math.ceil((new Date(customRangeEndDate) - new Date(customRangeStartDate)) / (1000 * 60 * 60 * 24)) + 1} days
-                    </small>
-                  </div>
-                </div>
-              </Alert>
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowCustomRangeModal(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant={selectedExportFormat === 'pdf' ? 'danger' : 'success'}
-              onClick={() => {
-                exportCustomRange(
-                  customRangeType,
-                  selectedExportFormat,
-                  customRangeStartDate,
-                  customRangeEndDate,
-                  customRangeType === 'employee' ? selectedEmployeeForReport : null,
-                )
-              }}
-              disabled={!customRangeStartDate || !customRangeEndDate || loadingStates.export}
-              className="d-flex align-items-center">
-              <IconifyIcon icon={selectedExportFormat === 'pdf' ? 'solar:file-text-broken' : 'solar:file-excel-broken'} className="me-2" />
-              {loadingStates.export ? `Generating ${selectedExportFormat.toUpperCase()}...` : `Export ${selectedExportFormat.toUpperCase()}`}
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* Notes Modal */}
-        <Modal show={showNotesModal} onHide={() => setShowNotesModal(false)} centered>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon="solar:notes-broken" className="me-2" />
-              Attendance Notes & Remarks
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div className="p-3">
-              <div className="mb-3">
-                <h6 className="fw-semibold text-primary mb-2">Notes</h6>
-                {selectedNotesObj.notes ? (
-                  <div className="border rounded p-3 bg-light">
-                    <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                      {selectedNotesObj.notes}
-                    </pre>
-                  </div>
-                ) : (
-                  <div className="border rounded p-3 bg-light text-muted italic">No notes available</div>
-                )}
-              </div>
-
-              <div>
-                <h6 className="fw-semibold text-primary mb-2">Remarks</h6>
-                {selectedNotesObj.remarks ? (
-                  <div className="border rounded p-3 bg-light">
-                    <pre className="mb-0" style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                      {selectedNotesObj.remarks}
-                    </pre>
-                  </div>
-                ) : (
-                  <div className="border rounded p-3 bg-light text-muted italic">No remarks available</div>
-                )}
-              </div>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowNotesModal(false)}>
-              Close
-            </Button>
-          </Modal.Footer>
-        </Modal>
-
-        {/* Lock/Unlock Attendance Modal */}
-        <Modal
+        <LockModal
           show={showLockModal}
-          onHide={() => {
-            setShowLockModal(false)
-            setLockStartDate('')
-            setLockEndDate('')
-          }}
-          centered>
-          {' '}
-          <Modal.Header closeButton>
-            <Modal.Title>
-              <IconifyIcon icon={lockAction === 'lock' ? 'solar:lock-broken' : 'solar:lock-unlocked-broken'} className="me-2" />
-              {lockAction === 'lock' ? 'Lock' : 'Unlock'} Attendance Records
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <div>
-              <div className="text-center mb-4">
-                <IconifyIcon
-                  icon={lockAction === 'lock' ? 'solar:shield-check-broken' : 'solar:shield-warning-broken'}
-                  className={`fs-48 mb-3 ${lockAction === 'lock' ? 'text-danger' : 'text-warning'}`}
-                />
-                <h5>{lockAction === 'lock' ? 'Lock' : 'Unlock'} Attendance for Period</h5>
-                <p className="text-muted mb-3">
-                  {lockAction === 'lock'
-                    ? 'This will prevent any modifications to attendance records for the selected period.'
-                    : 'This will allow modifications to attendance records for the selected period.'}
-                </p>
-              </div>
-
-              <div className="bg-light rounded p-3 mb-3">
-                <div className="row text-start">
-                  <div className="col-12 mb-2">
-                    <strong>Company:</strong> {companies.find((c) => c?.id?.toString() === selectedCompany)?.name || 'Unknown Company'}
-                  </div>
-
-                  {/* UPDATED: Start Date Field with Required */}
-                  <div className="col-12 mt-2">
-                    <Form.Group>
-                      <Form.Label>
-                        Start Date <span className="text-danger">*</span>
-                      </Form.Label>
-                      <Form.Control
-                        type="date"
-                        value={lockStartDate}
-                        onChange={(e) => setLockStartDate(e.target.value)}
-                        max={lockEndDate || new Date().toISOString().split('T')[0]}
-                        required
-                      />
-                    </Form.Group>
-                  </div>
-
-                  {/* UPDATED: End Date Field with Required */}
-                  <div className="col-12 mt-2">
-                    <Form.Group>
-                      <Form.Label>
-                        End Date <span className="text-danger">*</span>
-                      </Form.Label>
-                      <Form.Control
-                        type="date"
-                        value={lockEndDate}
-                        onChange={(e) => setLockEndDate(e.target.value)}
-                        min={lockStartDate}
-                        max={new Date().toISOString().split('T')[0]}
-                        required
-                      />
-                    </Form.Group>
-                  </div>
-
-                  <div className="col-6 mt-3">
-                    <strong className="me-2">Action:</strong>
-                    <Badge bg={lockAction === 'lock' ? 'danger' : 'warning'}>{lockAction === 'lock' ? 'LOCK' : 'UNLOCK'}</Badge>
-                  </div>
-                </div>
-              </div>
-
-              <Alert variant={lockAction === 'lock' ? 'danger' : 'warning'} className="mb-0">
-                <small>
-                  <strong>Warning:</strong>{' '}
-                  {lockAction === 'lock'
-                    ? 'Once locked, attendance records cannot be modified until unlocked. Only users with proper permissions can unlock the records.'
-                    : 'Unlocking will allow modifications to attendance records. Please ensure you want to proceed.'}
-                </small>
-              </Alert>
-            </div>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={() => setShowLockModal(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant={lockAction === 'lock' ? 'danger' : 'warning'}
-              onClick={handleLockUnlockAttendance}
-              disabled={loadingStates.sync || !lockStartDate || !lockEndDate}>
-              {loadingStates.sync ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  Processing...
-                </>
-              ) : (
-                <>
-                  <IconifyIcon icon={lockAction === 'lock' ? 'solar:lock-broken' : 'solar:lock-unlocked-broken'} className="me-1" />
-                  Confirm {lockAction === 'lock' ? 'Lock' : 'Unlock'}
-                </>
-              )}
-            </Button>
-          </Modal.Footer>
-        </Modal>
+          onHide={() => setShowLockModal(false)}
+          onSubmit={handleLockUnlockAttendance}
+          lockAction={lockAction}
+          companies={companies}
+          selectedCompany={selectedCompany}
+          preselectedStartDate={selectedDate}
+          preselectedEndDate={selectedDate}
+          submitting={loadingStates.sync}
+        />
 
         <style jsx>{`
           .hover-card:hover {

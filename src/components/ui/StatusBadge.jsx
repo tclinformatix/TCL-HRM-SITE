@@ -136,6 +136,18 @@ const STATUS_VARIANTS = {
   resolved: 'dark',
   archived: 'dark',
   reversed: 'dark',
+
+  // Attendance statuses
+  present: 'success',
+  absent: 'danger',
+  late: 'warning',
+  'half day': 'info',
+  half_day: 'info',
+  'on leave': 'secondary',
+  on_leave: 'secondary',
+  holiday: 'info',
+  'exchanged leave': 'dark',
+  exchanged_leave: 'dark',
 }
 
 const CUSTOM_LABELS = {
