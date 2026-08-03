@@ -2233,15 +2233,22 @@ const AttendanceRecordPage = () => {
           actions={headerActions}
         />
 
-        <div className="d-flex justify-content-end my-3">
+        <div className="d-flex justify-content-between align-items-center mb-2 mt-3">
+          {showStats ? (
+            <h5 className="mb-0 fs-16 fw-semibold text-dark d-flex align-items-center gap-2">
+              <IconifyIcon icon="solar:chart-square-bold-duotone" className="text-primary fs-20" />
+              Attendance Analytics Summary
+            </h5>
+          ) : (
+            <span />
+          )}
           <Button
-            variant="light"
-            size="sm"
-            className="d-flex align-items-center gap-1 border-0 shadow-sm bg-white"
+            variant="link"
+            className="text-decoration-none text-muted p-0 d-flex align-items-center gap-1 hover-primary transition-all fs-13"
             onClick={() => setShowStats(!showStats)}
-            style={{ height: '32px' }}>
-            <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16 text-primary" />
-            <span className="fw-semibold text-dark fs-12">{showStats ? 'Hide Statistics' : 'Show Statistics'}</span>
+          >
+            <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16" />
+            {showStats ? 'Hide Analytics' : 'Show Analytics'}
           </Button>
         </div>
 
