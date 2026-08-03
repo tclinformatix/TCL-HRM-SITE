@@ -1008,6 +1008,52 @@ const AttendanceRecordPage = () => {
 
   // Add these export functions after the existing ones
 
+  // Export employee daily reports
+  const handleExportEmployeeDaily = useCallback(
+    async (format, employeeId, date) => {
+      const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel
+
+      if (!canExport) {
+        showAlert(`You do not have permission to export ${format.toUpperCase()} reports`, 'warning')
+        return
+      }
+
+      try {
+        updateLoadingState('export', true)
+        let blob
+        if (format === 'pdf') {
+          blob = await attendanceRecordApi.employeeDailyPdf({
+            employeeId,
+            date,
+            companyId: selectedCompany,
+          })
+        } else {
+          blob = await attendanceRecordApi.employeeDailyExcel({
+            employeeId,
+            date,
+            companyId: selectedCompany,
+          })
+        }
+
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `daily_report_${employeeId}_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
+        document.body.appendChild(a)
+        a.click()
+        window.URL.revokeObjectURL(url)
+        document.body.removeChild(a)
+        showAlert(`Daily ${format.toUpperCase()} report exported successfully`, 'success')
+      } catch (error) {
+        console.error(`Error exporting daily ${format}:`, error)
+        showAlert(`Failed to export daily ${format.toUpperCase()} report`, 'danger')
+      } finally {
+        updateLoadingState('export', false)
+      }
+    },
+    [uiPermissions.canExport, uiPermissions.canExportExcel, selectedCompany, updateLoadingState, showAlert],
+  )
+
   // Employee PDF exports
   const exportEmployeePDF = useCallback(
     async (reportType, employeeId, date) => {
@@ -2416,6 +2462,7 @@ const AttendanceRecordPage = () => {
           reportData={reportData}
           loading={loadingStates.report}
           onNotesView={handleNotesView}
+          onExportDaily={handleExportEmployeeDaily}
         />
 
         <SyncModal

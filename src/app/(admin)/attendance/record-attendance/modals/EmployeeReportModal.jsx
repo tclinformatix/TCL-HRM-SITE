@@ -13,6 +13,7 @@ const EmployeeReportModal = ({
   reportData,
   loading = false,
   onNotesView,
+  onExportDaily,
 }) => {
   const getModalTitle = () => {
     if (!reportData) return 'Employee Report'
@@ -116,8 +117,30 @@ const EmployeeReportModal = ({
             <div className="row mb-4">
               <div className="col-12">
                 <Card className="shadow-sm border border-light">
-                  <CardHeader className="bg-white border-bottom border-light py-3">
+                  <CardHeader className="bg-white border-bottom border-light py-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h6 className="mb-0 fw-semibold">Daily Attendance Details</h6>
+                    <div className="d-flex gap-2">
+                      <Button
+                        variant="outline-danger"
+                        size="sm"
+                        className="d-flex align-items-center gap-1"
+                        onClick={() => onExportDaily?.('pdf', reportData.employee_info.employee_id, reportData.report_date.date)}
+                        style={{ height: '32px' }}
+                      >
+                        <IconifyIcon icon="solar:document-bold" className="fs-16" />
+                        <span>PDF</span>
+                      </Button>
+                      <Button
+                        variant="outline-success"
+                        size="sm"
+                        className="d-flex align-items-center gap-1"
+                        onClick={() => onExportDaily?.('excel', reportData.employee_info.employee_id, reportData.report_date.date)}
+                        style={{ height: '32px' }}
+                      >
+                        <IconifyIcon icon="solar:document-bold" className="fs-16" />
+                        <span>Excel</span>
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardBody>
                     <div className="row g-3">

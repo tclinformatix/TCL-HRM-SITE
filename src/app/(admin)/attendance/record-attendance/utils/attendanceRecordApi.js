@@ -245,4 +245,26 @@ export const attendanceRecordApi = {
 
         return response.blob();
     },
+
+    /**
+     * Fetch employee daily Excel blob
+     */
+    employeeDailyExcel: async ({ employeeId, date, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            date: String(date),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-daily-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
 };
