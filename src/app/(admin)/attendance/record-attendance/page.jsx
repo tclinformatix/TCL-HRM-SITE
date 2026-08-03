@@ -1270,7 +1270,6 @@ const AttendanceRecordPage = () => {
         showAlert(`Failed to export monthly ${subtype} ${format.toUpperCase()} report`, 'danger')
       } finally {
         updateLoadingState('export', false)
-        setShowMonthlyExportModal(false)
       }
     },
     [
@@ -1411,7 +1410,6 @@ const AttendanceRecordPage = () => {
       showAlert(`Failed to export ${reportType} company ${format.toUpperCase()} report`, 'danger')
     } finally {
       updateLoadingState('export', false)
-      setShowCompanyExportModal(false)
     }
   }, [
     uiPermissions.canExport,
@@ -2359,6 +2357,7 @@ const AttendanceRecordPage = () => {
           }}
           reportData={reportData}
           loading={loadingStates.report}
+          submitting={loadingStates.export}
           onNotesView={handleNotesView}
           onExportReport={handleExportEmployeeReport}
           uiPermissions={uiPermissions}

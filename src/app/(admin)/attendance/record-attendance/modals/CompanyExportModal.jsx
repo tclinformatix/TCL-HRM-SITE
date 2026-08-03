@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Card, CardBody, Alert, Dropdown, Button } from 'react-bootstrap'
+import { Card, CardBody, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -35,9 +35,13 @@ const CompanyExportModal = ({
         style={{ height: '32px' }}
         disabled={submitting}
       >
-        <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        Export
-        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+        {submitting ? (
+          <Spinner animation="border" size="sm" className="me-1" />
+        ) : (
+          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+        )}
+        {submitting ? 'Exporting...' : 'Export'}
+        {!submitting && <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />}
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {canExportPdf && (
