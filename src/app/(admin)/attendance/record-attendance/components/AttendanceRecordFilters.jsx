@@ -17,6 +17,7 @@ const AttendanceRecordFilters = ({
     onDateChange,
     onClearFilters,
     activeFilterCount = 0,
+    actions = null,
 }) => {
     const locationField = fields.find((f) => f.queryParamKey === 'location_id');
     const departmentField = fields.find((f) => f.queryParamKey === 'department_id');
@@ -57,7 +58,7 @@ const AttendanceRecordFilters = ({
                 )}
 
                 {departmentField && (
-                    <Col xs={12} md={2}>
+                    <Col xs={12} md={3}>
                         <UniversalSearchableDropdown
                             label={departmentField.label}
                             options={departmentField.options || []}
@@ -102,14 +103,21 @@ const AttendanceRecordFilters = ({
                         />
                     </Form.Group>
                 </Col>
-
-                <Col xs={12} md="auto" className="ms-auto">
-                    <FilterActionButtons
-                        onClear={onClearFilters}
-                        clearDisabled={activeFilterCount === 0}
-                    />
-                </Col>
             </Row>
+
+            {/* Bottom Actions Row */}
+            <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2">
+                <div>
+                    <FilterActionButtons
+                        showReset={true}
+                        onReset={onClearFilters}
+                        resetDisabled={activeFilterCount === 0}
+                    />
+                </div>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                    {actions}
+                </div>
+            </div>
         </FilterContainer>
     );
 };

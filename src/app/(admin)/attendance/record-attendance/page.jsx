@@ -2451,18 +2451,6 @@ const AttendanceRecordPage = () => {
                 `}</style>
         <PageTitle title="Attendance Records" />
 
-        <div className="d-flex justify-content-end mb-3">
-          <Button
-            variant="light"
-            size="sm"
-            className="d-flex align-items-center gap-1 border-0 shadow-sm bg-white"
-            onClick={() => setShowStats(!showStats)}
-            style={{ height: '32px' }}>
-            <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16 text-primary" />
-            <span className="fw-semibold text-dark fs-12">{showStats ? 'Hide Statistics' : 'Show Statistics'}</span>
-          </Button>
-        </div>
-
         {/* Alert */}
         {alert.show && (
           <Row>
@@ -2473,18 +2461,6 @@ const AttendanceRecordPage = () => {
             </Col>
           </Row>
         )}
-
-        {/* Summary Cards */}
-        <AttendanceStatistics
-          summaryData={summaryData}
-          loading={loadingStates.attendance}
-          showStats={showStats}
-          statusChoices={statusOptions}
-          selectedStatus={selectedStatus}
-          onStatusChange={(status) => {
-            patchUrl({ status_filter: status, page: '1' })
-          }}
-        />
 
         <AttendanceRecordFilters
           companyOptions={companyOptions}
@@ -2508,6 +2484,31 @@ const AttendanceRecordPage = () => {
             patchUrl({ status_filter: '', date: new Date().toISOString().split('T')[0], page: '1' })
           }}
           activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
+          actions={headerActions}
+        />
+
+        <div className="d-flex justify-content-end my-3">
+          <Button
+            variant="light"
+            size="sm"
+            className="d-flex align-items-center gap-1 border-0 shadow-sm bg-white"
+            onClick={() => setShowStats(!showStats)}
+            style={{ height: '32px' }}>
+            <IconifyIcon icon={showStats ? 'solar:eye-closed-broken' : 'solar:eye-broken'} className="fs-16 text-primary" />
+            <span className="fw-semibold text-dark fs-12">{showStats ? 'Hide Statistics' : 'Show Statistics'}</span>
+          </Button>
+        </div>
+
+        {/* Summary Cards */}
+        <AttendanceStatistics
+          summaryData={summaryData}
+          loading={loadingStates.attendance}
+          showStats={showStats}
+          statusChoices={statusOptions}
+          selectedStatus={selectedStatus}
+          onStatusChange={(status) => {
+            patchUrl({ status_filter: status, page: '1' })
+          }}
         />
 
         <Row>
@@ -2525,7 +2526,6 @@ const AttendanceRecordPage = () => {
               searchText={searchText}
               onSearchChange={setSearchText}
               searchPlaceholder="Search by employee name, id..."
-              headerActions={headerActions}
               pagination={{
                 currentPage: pageNo,
                 totalPage: recordPagination?.totalPage || 1,
