@@ -107,16 +107,15 @@ const AttendanceRecordFilters = ({
 
             {/* Bottom Actions Row */}
             <div className="d-flex justify-content-end align-items-center mt-2 flex-wrap gap-2">
-                <div>
-                    <FilterActionButtons
-                        showReset={true}
-                        onReset={onClearFilters}
-                        resetDisabled={activeFilterCount === 0}
-                    />
-                </div>
-                <div className="d-flex align-items-center gap-2 flex-wrap">
+                <FilterActionButtons
+                    showReset={true}
+                    onReset={onClearFilters}
+                    resetDisabled={activeFilterCount === 0}
+                    resetProps={{ style: { height: '32.5px' } }}
+                    className="d-flex align-items-center gap-2 flex-wrap pb-0"
+                >
                     {actions}
-                </div>
+                </FilterActionButtons>
             </div>
         </FilterContainer>
     );

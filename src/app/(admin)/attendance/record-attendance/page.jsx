@@ -2409,7 +2409,10 @@ const AttendanceRecordPage = () => {
 
         <EmployeeReportModal
           show={showEmployeeReportModal}
-          onHide={() => setShowEmployeeReportModal(false)}
+          onHide={() => {
+            setShowEmployeeReportModal(false)
+            setShowReportSelectionModal(true)
+          }}
           reportData={reportData}
           loading={loadingStates.report}
           onNotesView={handleNotesView}
@@ -2452,7 +2455,12 @@ const AttendanceRecordPage = () => {
 
         <CustomRangeExportModal
           show={showCustomRangeModal}
-          onHide={() => setShowCustomRangeModal(false)}
+          onHide={() => {
+            setShowCustomRangeModal(false)
+            if (customRangeType === 'employee') {
+              setShowReportSelectionModal(true)
+            }
+          }}
           customRangeType={customRangeType}
           selectedEmployeeForReport={selectedEmployeeForReport}
           employeeData={employeeData}
