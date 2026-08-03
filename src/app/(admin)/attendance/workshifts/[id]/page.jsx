@@ -249,9 +249,9 @@ const WorkShiftDetailsPage = () => {
 
                                 <Col xl={3} lg={4} sm={6}>
                                     <span className="text-muted fs-12 mb-1 d-block">Repeat Late Schedule</span>
-                                    <Badge bg={details?.repeat_late_schedule ? 'light-primary' : 'light-secondary'} className={details?.repeat_late_schedule ? 'text-primary' : 'text-secondary'}>
-                                        {details?.repeat_late_schedule ? 'Yes' : 'No'}
-                                    </Badge>
+                                    <span className="text-dark fw-semibold fs-13 font-monospace">
+                                        {details?.repeat_late_schedule ?? 0} times
+                                    </span>
                                 </Col>
 
                                 <Col xl={3} lg={4} sm={6}>

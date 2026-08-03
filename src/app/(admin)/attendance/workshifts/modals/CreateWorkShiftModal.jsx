@@ -27,7 +27,7 @@ const CreateWorkShiftModal = ({
         flexible_hours: false,
         grace_period_minutes: 15,
         is_night_shift: false,
-        repeat_late_schedule: false,
+        repeat_late_schedule: 0,
         is_24_hour_shift: false,
     });
 
@@ -44,7 +44,7 @@ const CreateWorkShiftModal = ({
                 flexible_hours: false,
                 grace_period_minutes: 15,
                 is_night_shift: false,
-                repeat_late_schedule: false,
+                repeat_late_schedule: 0,
                 is_24_hour_shift: false,
             });
         }
@@ -143,7 +143,7 @@ const CreateWorkShiftModal = ({
             flexible_hours: formData.flexible_hours,
             grace_period_minutes: Number(formData.grace_period_minutes),
             is_night_shift: formData.is_night_shift,
-            repeat_late_schedule: formData.repeat_late_schedule,
+            repeat_late_schedule: Number(formData.repeat_late_schedule || 0),
             is_24_hour_shift: formData.is_24_hour_shift,
         });
     };
@@ -275,44 +275,48 @@ const CreateWorkShiftModal = ({
                     </Form.Group>
                 </Col>
 
-                <Col md={4} className="d-flex align-items-center mt-4">
-                    <Form.Check
-                        type="checkbox"
-                        id="flexible_hours"
-                        label="Flexible Hours"
-                        checked={formData.flexible_hours}
-                        onChange={(e) => handleChange('flexible_hours', e.target.checked)}
-                    />
+                <Col md={6}>
+                    <Form.Group>
+                        <Form.Label>Repeat Late Schedule (Count)</Form.Label>
+                        <Form.Control
+                            type="number"
+                            value={formData.repeat_late_schedule}
+                            onChange={(e) => handleChange('repeat_late_schedule', e.target.value)}
+                            placeholder="0"
+                        />
+                    </Form.Group>
                 </Col>
 
-                <Col md={4} className="d-flex align-items-center mt-4">
-                    <Form.Check
-                        type="checkbox"
-                        id="is_night_shift"
-                        label="Night Shift"
-                        checked={formData.is_night_shift}
-                        onChange={(e) => handleChange('is_night_shift', e.target.checked)}
-                    />
-                </Col>
-
-                <Col md={4} className="d-flex align-items-center mt-4">
-                    <Form.Check
-                        type="checkbox"
-                        id="repeat_late_schedule"
-                        label="Repeat Late Schedule"
-                        checked={formData.repeat_late_schedule}
-                        onChange={(e) => handleChange('repeat_late_schedule', e.target.checked)}
-                    />
-                </Col>
-
-                <Col md={4} className="d-flex align-items-center mt-4">
-                    <Form.Check
-                        type="checkbox"
-                        id="is_24_hour_shift"
-                        label="24 Hour Shift"
-                        checked={formData.is_24_hour_shift}
-                        onChange={(e) => handleChange('is_24_hour_shift', e.target.checked)}
-                    />
+                <Col md={12} className="mt-3">
+                    <Row>
+                        <Col md={4}>
+                            <Form.Check
+                                type="checkbox"
+                                id="flexible_hours"
+                                label="Flexible Hours"
+                                checked={formData.flexible_hours}
+                                onChange={(e) => handleChange('flexible_hours', e.target.checked)}
+                            />
+                        </Col>
+                        <Col md={4}>
+                            <Form.Check
+                                type="checkbox"
+                                id="is_night_shift"
+                                label="Night Shift"
+                                checked={formData.is_night_shift}
+                                onChange={(e) => handleChange('is_night_shift', e.target.checked)}
+                            />
+                        </Col>
+                        <Col md={4}>
+                            <Form.Check
+                                type="checkbox"
+                                id="is_24_hour_shift"
+                                label="24 Hour Shift"
+                                checked={formData.is_24_hour_shift}
+                                onChange={(e) => handleChange('is_24_hour_shift', e.target.checked)}
+                            />
+                        </Col>
+                    </Row>
                 </Col>
             </Row>
         </AppModal>
