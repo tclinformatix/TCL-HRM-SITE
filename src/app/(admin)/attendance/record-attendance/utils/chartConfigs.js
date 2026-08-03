@@ -330,22 +330,30 @@ export const getEmployeeAttendanceChart = (data) => {
           {
             label: 'Days',
             data: [presentDays, lateDays, absentDays],
-            backgroundColor: ['rgba(40, 167, 69, 0.8)', 'rgba(255, 193, 7, 0.8)', 'rgba(220, 53, 69, 0.8)'],
-            borderColor: ['#28a745', '#ffc107', '#dc3545'],
-            borderWidth: 2,
-            borderRadius: 8,
-            borderSkipped: false,
+            backgroundColor: ['rgba(16, 185, 129, 0.85)', 'rgba(245, 158, 11, 0.85)', 'rgba(239, 68, 68, 0.85)'],
+            borderColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderWidth: 1.5,
+            borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+            borderSkipped: 'bottom',
+            maxBarThickness: 48,
           },
         ],
       },
       options: {
+        responsive: true,
+        maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
           tooltip: {
+            backgroundColor: 'rgba(17, 24, 39, 0.95)',
+            titleFont: { size: 12, weight: 'bold', family: 'Inter' },
+            bodyFont: { size: 12, family: 'Inter' },
+            padding: 10,
+            cornerRadius: 6,
             callbacks: {
               label: function (context) {
                 const value = context.parsed.y
-                return `${context.label}: ${value.toFixed(0)} day${value !== 1 ? 's' : ''}`
+                return ` ${context.label}: ${value.toFixed(0)} day${value !== 1 ? 's' : ''}`
               },
             },
           },
@@ -355,18 +363,27 @@ export const getEmployeeAttendanceChart = (data) => {
             beginAtZero: true,
             ticks: {
               stepSize: 1,
+              color: '#94a3b8',
+              font: { size: 11, family: 'Inter' },
               callback: function (value) {
                 return Number.isInteger(value) ? value.toFixed(0) : ''
               },
             },
-            title: {
-              display: true,
-              text: 'Number of Days',
-              font: { size: 14, weight: 'bold' },
+            grid: {
+              color: 'rgba(148, 163, 184, 0.08)',
+              borderDash: [5, 5],
+              drawBorder: false,
             },
           },
           x: {
-            ticks: { font: { size: 12 } },
+            ticks: {
+              color: '#64748b',
+              font: { size: 12, weight: '500', family: 'Inter' },
+            },
+            grid: {
+              display: false,
+              drawBorder: false,
+            },
           },
         },
         animation: {

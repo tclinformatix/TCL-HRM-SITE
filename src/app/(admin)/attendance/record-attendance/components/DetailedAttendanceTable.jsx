@@ -56,9 +56,10 @@ const DetailedAttendanceTable = ({
                         <Button
                           variant="link"
                           size="sm"
-                          className="p-0 ms-1 text-decoration-none"
+                          className="p-0 ms-2 text-decoration-none fw-medium text-primary d-inline-flex align-items-center gap-0.5"
                           onClick={() => onNotesView?.(record.notes)}
                         >
+                          <IconifyIcon icon="solar:document-text-broken" className="fs-12" />
                           <small>View More</small>
                         </Button>
                       </div>
