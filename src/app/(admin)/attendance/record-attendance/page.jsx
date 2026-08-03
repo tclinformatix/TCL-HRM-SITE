@@ -1187,86 +1187,70 @@ const AttendanceRecordPage = () => {
   // Company PDF export removed (replaced by modular unified exportCompanyReport)
 
   // Monthly Summarized / Calendar export
-  const exportCompanyMonthlySubtype = useCallback(async (formatOverride = null, subtypeOverride = null) => {
-    const format = formatOverride || selectedExportFormat
-    const subtype = subtypeOverride || monthlyExportSubtype
-    const isPDF = format === 'pdf'
-    if (isPDF && !uiPermissions.canExport) {
-      showAlert('You do not have permission to export PDF reports', 'warning')
-      return
-    }
-    if (!isPDF && !uiPermissions.canExportExcel) {
-      showAlert('You do not have permission to export Excel reports', 'warning')
-      return
-    }
+  const exportCompanyMonthlySubtype = useCallback(
+    async (format, subtypeOverride = null) => {
+      const subtype = subtypeOverride || monthlyExportSubtype
+      const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel
 
-    try {
-      updateLoadingState('export', true)
-      const params = new URLSearchParams({
-        date: selectedDate,
-        company_id: selectedCompany,
-      })
+      if (!canExport) {
+        showAlert(`You do not have permission to export ${format.toUpperCase()} reports`, 'warning')
+        return
+      }
 
-      if (selectedLocation) params.append('location_id', selectedLocation)
-      if (selectedDepartment) params.append('department_id', selectedDepartment)
-      if (selectedStatus) params.append('status', selectedStatus)
+      try {
+        updateLoadingState('export', true)
+        let blob
+        const date = selectedDate
+        const companyId = selectedCompany
+        const locationId = selectedLocation
+        const departmentId = selectedDepartment
+        const status = selectedStatus
 
-      const endpointBase = subtype === 'summarized' ? 'company-monthly-summary' : 'company-monthly-calendar'
-      const endpoint = `${endpointBase}-${isPDF ? 'pdf' : 'excel'}`
+        if (subtype === 'summarized') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.companyMonthlySummaryPdf({ date, companyId, locationId, departmentId, status })
+          } else {
+            blob = await attendanceRecordApi.companyMonthlySummaryExcel({ date, companyId, locationId, departmentId, status })
+          }
+        } else {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.companyMonthlyCalendarPdf({ date, companyId, locationId, departmentId, status })
+          } else {
+            blob = await attendanceRecordApi.companyMonthlyCalendarExcel({ date, companyId, locationId, departmentId, status })
+          }
+        }
 
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-        headers: { Authorization: `Bearer ${API_TOKEN}` },
-      })
-
-      if (response.status === 202) {
-        const data = await response.json()
-        showAlert(data.detail || 'File is being processed. You will be notified when it is completed.', 'info', 8000)
-      } else if (response.ok) {
-        const blob = await response.blob()
         const url = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-
-        const contentDisposition = response.headers.get('content-disposition')
-        const ext = isPDF ? 'pdf' : 'xlsx'
-        let filename = `monthly_${monthlyExportSubtype}_report_${selectedDate}.${ext}`
-
-        if (contentDisposition) {
-          const match = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-          if (match && match[1]) filename = match[1].replace(/['"]/g, '')
-        }
-
-        a.download = filename
+        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
+        a.download = `monthly_${subtype}_report_${date}.${extension}`
         document.body.appendChild(a)
         a.click()
         window.URL.revokeObjectURL(url)
         document.body.removeChild(a)
-        showAlert(`Monthly ${monthlyExportSubtype} ${isPDF ? 'PDF' : 'Excel'} report exported successfully`, 'success')
-      } else {
-        throw new Error('Export failed')
+        showAlert(`Monthly ${subtype} ${format.toUpperCase()} report exported successfully`, 'success')
+      } catch (error) {
+        console.error(`Error exporting monthly ${subtype} ${format}:`, error)
+        showAlert(`Failed to export monthly ${subtype} ${format.toUpperCase()} report`, 'danger')
+      } finally {
+        updateLoadingState('export', false)
+        setShowMonthlyExportModal(false)
       }
-    } catch (error) {
-      console.error(`Error exporting monthly ${monthlyExportSubtype}:`, error)
-      showAlert(`Failed to export monthly ${monthlyExportSubtype} report`, 'danger')
-    } finally {
-      updateLoadingState('export', false)
-      setShowMonthlyExportModal(false)
-    }
-  }, [
-    selectedExportFormat,
-    monthlyExportSubtype,
-    uiPermissions.canExport,
-    uiPermissions.canExportExcel,
-    selectedDate,
-    selectedCompany,
-    selectedLocation,
-    selectedDepartment,
-    selectedStatus,
-    API_BASE_URL,
-    API_TOKEN,
-    updateLoadingState,
-    showAlert,
-  ])
+    },
+    [
+      uiPermissions.canExport,
+      uiPermissions.canExportExcel,
+      selectedDate,
+      selectedCompany,
+      selectedLocation,
+      selectedDepartment,
+      selectedStatus,
+      monthlyExportSubtype,
+      updateLoadingState,
+      showAlert,
+    ],
+  )
 
   // Custom range exports
   const exportCustomRange = useCallback(
