@@ -355,4 +355,110 @@ export const attendanceRecordApi = {
 
         return response.blob();
     },
+
+    /**
+     * Fetch employee custom range PDF blob
+     */
+    employeeCustomRangePdf: async ({ employeeId, startDate, endDate, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            start_date: String(startDate),
+            end_date: String(endDate),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-custom-range-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch employee custom range Excel blob
+     */
+    employeeCustomRangeExcel: async ({ employeeId, startDate, endDate, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            start_date: String(startDate),
+            end_date: String(endDate),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-custom-range-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company custom range PDF blob
+     */
+    companyCustomRangePdf: async ({ startDate, endDate, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            start_date: String(startDate),
+            end_date: String(endDate),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-custom-range-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company custom range Excel blob
+     */
+    companyCustomRangeExcel: async ({ startDate, endDate, companyId, locationId, departmentId, status }) => {
+        const queryParams = new URLSearchParams({
+            start_date: String(startDate),
+            end_date: String(endDate),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-custom-range-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
 };

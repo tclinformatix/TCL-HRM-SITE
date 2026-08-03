@@ -1349,51 +1349,36 @@ const AttendanceRecordPage = () => {
 
       try {
         updateLoadingState('export', true)
-        const params = new URLSearchParams({
-          start_date: startDate,
-          end_date: endDate,
-          company_id: selectedCompany,
-        })
+        let blob
+        const companyId = selectedCompany
+        const locationId = selectedLocation
+        const departmentId = selectedDepartment
+        const status = selectedStatus
 
-        if (employeeId) params.append('employee_id', employeeId)
-        if (selectedLocation) params.append('location_id', selectedLocation)
-        if (selectedDepartment) params.append('department_id', selectedDepartment)
-        if (selectedStatus) params.append('status', selectedStatus)
-
-        const endpoint = `${type}-custom-range-${format}`
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-          },
-        })
-
-        if (response.ok) {
-          const blob = await response.blob()
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-
-          // Try to get filename from response headers, fallback to generated name
-          const contentDisposition = response.headers.get('content-disposition')
-          const extension = format === 'pdf' ? 'pdf' : 'xlsx'
-          let filename = `${type}_custom_range_${startDate}_to_${endDate}.${extension}`
-
-          if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-            if (filenameMatch && filenameMatch[1]) {
-              filename = filenameMatch[1].replace(/['"]/g, '')
-            }
+        if (type === 'employee') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeCustomRangePdf({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+          } else {
+            blob = await attendanceRecordApi.employeeCustomRangeExcel({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
           }
-
-          a.download = filename
-          document.body.appendChild(a)
-          a.click()
-          window.URL.revokeObjectURL(url)
-          document.body.removeChild(a)
-          showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
         } else {
-          throw new Error('Export failed')
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.companyCustomRangePdf({ startDate, endDate, companyId, locationId, departmentId, status })
+          } else {
+            blob = await attendanceRecordApi.companyCustomRangeExcel({ startDate, endDate, companyId, locationId, departmentId, status })
+          }
         }
+
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        const extension = format === 'pdf' ? 'pdf' : 'xlsx'
+        a.download = `${type}_custom_range_${startDate}_to_${endDate}.${extension}`
+        document.body.appendChild(a)
+        a.click()
+        window.URL.revokeObjectURL(url)
+        document.body.removeChild(a)
+        showAlert(`Custom range ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
         console.error(`Error exporting custom range ${format}:`, error)
         showAlert(`Failed to export custom range ${format.toUpperCase()} report`, 'danger')
@@ -1409,8 +1394,6 @@ const AttendanceRecordPage = () => {
       selectedLocation,
       selectedDepartment,
       selectedStatus,
-      API_BASE_URL,
-      API_TOKEN,
       updateLoadingState,
       showAlert,
     ],
