@@ -48,7 +48,7 @@ const PreviewTab = ({ companyId, companyOptions = [], onCompanyChange, warehouse
   }, [load])
 
   return (
-    <div className="p-3">
+    <div className="px-3 pb-3">
       <FilterContainer activeFilterCount={0} appliedFilters={[]} onRemoveFilter={() => {}}>
         <Row className="g-2 align-items-end">
           <Col xs={12} sm={6} md={4} className="d-flex">

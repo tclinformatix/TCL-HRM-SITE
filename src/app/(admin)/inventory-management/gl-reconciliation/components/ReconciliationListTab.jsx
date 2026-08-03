@@ -75,7 +75,7 @@ const ReconciliationListTab = ({
   })
 
   return (
-    <div className="p-3">
+    <div className="px-3 pb-3">
       <div className="d-flex flex-column gap-3">
         <FilterContainer activeFilterCount={Object.values(activeFilters || {}).filter(Boolean).length} appliedFilters={[]} onRemoveFilter={() => {}}>
           <Row className="g-2 align-items-end">
