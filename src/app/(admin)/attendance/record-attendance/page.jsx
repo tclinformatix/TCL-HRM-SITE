@@ -287,6 +287,42 @@ const AttendanceRecordPage = () => {
     passAsObject: true,
     mapData: (res) => {
       if (res?.summary) {
+        const results = (res.paginated_data?.results || res.results || [])
+        
+        let departmentBreakdown = res.summary.department_breakdown || {}
+        if (Object.keys(departmentBreakdown).length === 0 && results.length > 0) {
+          departmentBreakdown = {}
+          results.forEach((item) => {
+            const dept = item.employee_department || 'Not Assigned'
+            const status = (item.status || '').toLowerCase()
+            if (!departmentBreakdown[dept]) {
+              departmentBreakdown[dept] = { present: 0, absent: 0 }
+            }
+            if (status === 'present' || status === 'late' || status === 'half day') {
+              departmentBreakdown[dept].present += 1
+            } else if (status === 'absent') {
+              departmentBreakdown[dept].absent += 1
+            }
+          })
+        }
+
+        let locationBreakdown = res.summary.location_breakdown || {}
+        if (Object.keys(locationBreakdown).length === 0 && results.length > 0) {
+          locationBreakdown = {}
+          results.forEach((item) => {
+            const loc = item.employee_location || 'Not Assigned'
+            const status = (item.status || '').toLowerCase()
+            if (!locationBreakdown[loc]) {
+              locationBreakdown[loc] = { present: 0, absent: 0 }
+            }
+            if (status === 'present' || status === 'late' || status === 'half day') {
+              locationBreakdown[loc].present += 1
+            } else if (status === 'absent') {
+              locationBreakdown[loc].absent += 1
+            }
+          })
+        }
+
         setSummaryData({
           total_records: res.summary.total_records || 0,
           present_count: res.summary.present_count || 0,
@@ -297,8 +333,8 @@ const AttendanceRecordPage = () => {
           exchanged_leave_count: res.summary.exchanged_leave_count || 0,
           absent_count: res.summary.absent_count || 0,
           status_breakdown: res.summary.status_breakdown || {},
-          department_breakdown: res.summary.department_breakdown || {},
-          location_breakdown: res.summary.location_breakdown || {},
+          department_breakdown: departmentBreakdown,
+          location_breakdown: locationBreakdown,
           is_holiday: res.is_holiday || false,
           holiday_name: res.holiday_name || null,
           holiday_info: res.holiday_info || null,
