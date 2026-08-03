@@ -1039,11 +1039,10 @@ const AttendanceRecordPage = () => {
             blob = await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
           }
         } else if (reportType === 'monthly') {
-          const month = date.slice(0, 7) // Extract YYYY-MM
           if (format === 'pdf') {
-            blob = await attendanceRecordApi.employeeMonthlyPdf({ employeeId, month, companyId })
+            blob = await attendanceRecordApi.employeeMonthlyPdf({ employeeId, date, companyId })
           } else {
-            blob = await attendanceRecordApi.employeeMonthlyExcel({ employeeId, month, companyId })
+            blob = await attendanceRecordApi.employeeMonthlyExcel({ employeeId, date, companyId })
           }
         }
 
@@ -1299,7 +1298,6 @@ const AttendanceRecordPage = () => {
         showAlert(`Failed to export custom range ${format.toUpperCase()} report`, 'danger')
       } finally {
         updateLoadingState('export', false)
-        setShowCustomRangeModal(false)
       }
     },
     [
@@ -2397,7 +2395,6 @@ const AttendanceRecordPage = () => {
               endDate,
               customRangeType === 'employee' ? selectedEmployeeForReport : null
             )
-            setShowCustomRangeModal(false)
           }}
           submitting={loadingStates.export}
         />

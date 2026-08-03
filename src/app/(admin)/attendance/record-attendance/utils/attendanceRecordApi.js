@@ -315,10 +315,10 @@ export const attendanceRecordApi = {
     /**
      * Fetch employee monthly PDF blob
      */
-    employeeMonthlyPdf: async ({ employeeId, month, companyId }) => {
+    employeeMonthlyPdf: async ({ employeeId, date, companyId }) => {
         const queryParams = new URLSearchParams({
             employee_id: String(employeeId),
-            month: String(month),
+            date: String(date),
             company_id: String(companyId),
         });
         const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-pdf/?${queryParams.toString()}`;
@@ -337,10 +337,10 @@ export const attendanceRecordApi = {
     /**
      * Fetch employee monthly Excel blob
      */
-    employeeMonthlyExcel: async ({ employeeId, month, companyId }) => {
+    employeeMonthlyExcel: async ({ employeeId, date, companyId }) => {
         const queryParams = new URLSearchParams({
             employee_id: String(employeeId),
-            month: String(month),
+            date: String(date),
             company_id: String(companyId),
         });
         const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-excel/?${queryParams.toString()}`;
