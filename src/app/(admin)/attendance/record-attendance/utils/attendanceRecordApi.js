@@ -461,4 +461,108 @@ export const attendanceRecordApi = {
 
         return response.blob();
     },
+
+    /**
+     * Fetch company daily PDF blob
+     */
+    companyDailyPdf: async ({ date, companyId, locationId, departmentId, status, search }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+        if (search) queryParams.append('search', String(search));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-daily-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company daily Excel blob
+     */
+    companyDailyExcel: async ({ date, companyId, locationId, departmentId, status, search }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+        if (search) queryParams.append('search', String(search));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-daily-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company monthly PDF blob
+     */
+    companyMonthlyPdf: async ({ date, companyId, locationId, departmentId, status, search }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+        if (search) queryParams.append('search', String(search));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch company monthly Excel blob
+     */
+    companyMonthlyExcel: async ({ date, companyId, locationId, departmentId, status, search }) => {
+        const queryParams = new URLSearchParams({
+            date: String(date),
+            company_id: String(companyId),
+        });
+        if (locationId) queryParams.append('location_id', String(locationId));
+        if (departmentId) queryParams.append('department_id', String(departmentId));
+        if (status) queryParams.append('status', String(status));
+        if (search) queryParams.append('search', String(search));
+
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/company-monthly-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
 };

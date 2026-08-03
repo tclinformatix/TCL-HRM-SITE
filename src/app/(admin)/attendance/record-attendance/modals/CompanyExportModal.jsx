@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { Card, CardBody, Alert } from 'react-bootstrap'
+import React from 'react'
+import { Card, CardBody, Alert, Dropdown, Button } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -17,19 +17,44 @@ const CompanyExportModal = ({
   onSubmit,
   submitting = false,
 }) => {
-  const [format, setFormat] = useState('pdf')
+  const canExportPdf = uiPermissions?.canExport || false
+  const canExportExcel = uiPermissions?.canExportExcel || false
+  const showExport = canExportPdf || canExportExcel
 
-  useEffect(() => {
-    if (show) {
-      const defaultFormat = uiPermissions.canExport ? 'pdf' : uiPermissions.canExportExcel ? 'excel' : 'pdf'
-      setFormat(defaultFormat)
-    }
-  }, [show, uiPermissions])
-
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    onSubmit({ format })
+  const handleExportClick = (formatType) => {
+    onSubmit({ format: formatType })
   }
+
+  const exportDropdown = showExport && (
+    <Dropdown className="custom-export-dropdown">
+      <Dropdown.Toggle
+        as={Button}
+        variant="outline-primary"
+        size="sm"
+        className="arrow-none d-inline-flex align-items-center gap-1"
+        style={{ height: '32px' }}
+        disabled={submitting}
+      >
+        <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+        Export
+        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+      </Dropdown.Toggle>
+      <Dropdown.Menu>
+        {canExportPdf && (
+          <Dropdown.Item onClick={() => handleExportClick('pdf')} disabled={submitting}>
+            <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
+            Export PDF
+          </Dropdown.Item>
+        )}
+        {canExportExcel && (
+          <Dropdown.Item onClick={() => handleExportClick('excel')} disabled={submitting}>
+            <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
+            Export Excel
+          </Dropdown.Item>
+        )}
+      </Dropdown.Menu>
+    </Dropdown>
+  )
 
   const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Unknown Company'
   const recordCount = filteredAndSearchedRecords.length
@@ -39,12 +64,7 @@ const CompanyExportModal = ({
       show={show}
       onHide={onHide}
       title={`Export Company ${exportReportType === 'daily' ? 'Daily' : 'Monthly'} Report`}
-      onSubmit={handleSubmit}
-      submitLabel={`Export ${format.toUpperCase()}`}
-      submitVariant={format === 'pdf' ? 'danger' : 'success'}
-      submitDisabled={submitting}
-      submitting={submitting}
-      submitIcon={<IconifyIcon icon="solar:download-broken" className="me-1" />}
+      showFooter={false}
     >
       <div className="text-center">
         <IconifyIcon
@@ -74,47 +94,7 @@ const CompanyExportModal = ({
           </div>
         </div>
 
-        {/* Format Cards */}
-        <div className="row g-3 mb-4">
-          {uiPermissions.canExport && (
-            <div className="col-6">
-              <Card
-                className={`h-100 cursor-pointer border-2 ${format === 'pdf' ? 'border-danger bg-danger bg-opacity-10' : 'border-light'}`}
-                onClick={() => setFormat('pdf')}
-              >
-                <CardBody className="text-center p-3">
-                  <IconifyIcon icon="solar:file-text-broken" className="fs-40 text-danger mb-2" />
-                  <h6 className="mb-1">PDF Report</h6>
-                  <small className="text-muted">Formatted document</small>
-                  {format === 'pdf' && (
-                    <div className="mt-2">
-                      <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                    </div>
-                  )}
-                </CardBody>
-              </Card>
-            </div>
-          )}
-          {uiPermissions.canExportExcel && (
-            <div className="col-6">
-              <Card
-                className={`h-100 cursor-pointer border-2 ${format === 'excel' ? 'border-success bg-success bg-opacity-10' : 'border-light'}`}
-                onClick={() => setFormat('excel')}
-              >
-                <CardBody className="text-center p-3">
-                  <IconifyIcon icon="solar:file-excel-broken" className="fs-40 text-success mb-2" />
-                  <h6 className="mb-1">Excel Report</h6>
-                  <small className="text-muted">Spreadsheet data</small>
-                  {format === 'excel' && (
-                    <div className="mt-2">
-                      <IconifyIcon icon="solar:check-circle-broken" className="text-success fs-20" />
-                    </div>
-                  )}
-                </CardBody>
-              </Card>
-            </div>
-          )}
-        </div>
+
 
         <Alert variant="info" className="text-start">
           <div className="d-flex fs-13">
@@ -123,12 +103,19 @@ const CompanyExportModal = ({
               <strong>Export Details:</strong>
               <br />
               <small>
-                The exported {format.toUpperCase()} report will include {exportReportType} attendance data for{' '}
+                The exported report will include {exportReportType} attendance data for{' '}
                 {recordCount} employee{recordCount !== 1 ? 's' : ''} based on your current filter settings.
               </small>
             </div>
           </div>
         </Alert>
+      </div>
+      {/* Custom footer on the right side next to the Close button */}
+      <div className="d-flex align-items-center justify-content-end gap-2 border-top pt-3 mt-4">
+        <Button variant="outline-secondary" size="sm" onClick={onHide} style={{ height: '32px' }}>
+          Close
+        </Button>
+        {exportDropdown}
       </div>
     </AppModal>
   )

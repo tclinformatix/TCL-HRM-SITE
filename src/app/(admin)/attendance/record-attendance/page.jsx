@@ -1182,78 +1182,7 @@ const AttendanceRecordPage = () => {
     [uiPermissions.canExportExcel, selectedCompany, API_BASE_URL, API_TOKEN, updateLoadingState, showAlert],
   )
 
-  // Company PDF export
-  const exportCompanyPDF = useCallback(async (reportTypeOverride = null) => {
-    const reportType = reportTypeOverride || exportReportType
-    if (!uiPermissions.canExport) {
-      showAlert('You do not have permission to export PDF reports', 'warning')
-      return
-    }
-
-    try {
-      updateLoadingState('export', true)
-      const params = new URLSearchParams({
-        date: selectedDate,
-        company_id: selectedCompany,
-      })
-
-      if (selectedLocation) params.append('location_id', selectedLocation)
-      if (selectedDepartment) params.append('department_id', selectedDepartment)
-      if (selectedStatus) params.append('status', selectedStatus)
-
-      const endpoint = reportType === 'daily' ? 'company-daily-pdf' : 'company-monthly-pdf'
-      const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-        headers: {
-          Authorization: `Bearer ${API_TOKEN}`,
-        },
-      })
-
-      if (response.ok) {
-        const blob = await response.blob()
-        const url = window.URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-
-        // Try to get filename from response headers, fallback to generated name
-        const contentDisposition = response.headers.get('content-disposition')
-        let filename = `${reportType}_company_report_${selectedDate}.pdf`
-
-        if (contentDisposition) {
-          const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-          if (filenameMatch && filenameMatch[1]) {
-            filename = filenameMatch[1].replace(/['"]/g, '')
-          }
-        }
-
-        a.download = filename
-        document.body.appendChild(a)
-        a.click()
-        window.URL.revokeObjectURL(url)
-        document.body.removeChild(a)
-        showAlert(`${exportReportType === 'daily' ? 'Daily' : 'Monthly'} company PDF report exported successfully`, 'success')
-      } else {
-        throw new Error('Export failed')
-      }
-    } catch (error) {
-      console.error(`Error exporting ${exportReportType} company PDF:`, error)
-      showAlert(`Failed to export ${exportReportType} company PDF report`, 'danger')
-    } finally {
-      updateLoadingState('export', false)
-      setShowCompanyExportModal(false)
-    }
-  }, [
-    uiPermissions.canExport,
-    exportReportType,
-    selectedDate,
-    selectedCompany,
-    selectedLocation,
-    selectedDepartment,
-    selectedStatus,
-    API_BASE_URL,
-    API_TOKEN,
-    updateLoadingState,
-    showAlert,
-  ])
+  // Company PDF export removed (replaced by modular unified exportCompanyReport)
 
   // Monthly Summarized / Calendar export
   const exportCompanyMonthlySubtype = useCallback(async (formatOverride = null, subtypeOverride = null) => {
@@ -1403,82 +1332,69 @@ const AttendanceRecordPage = () => {
   const exportCompanyReport = useCallback(async (formatOverride = null, reportTypeOverride = null) => {
     const format = formatOverride || selectedExportFormat
     const reportType = reportTypeOverride || exportReportType
-    // Call the appropriate function based on selected format
-    if (format === 'pdf') {
-      return exportCompanyPDF(reportType)
-    } else {
-      // Keep existing Excel export logic
-      if (!uiPermissions.canExportExcel) {
-        showAlert('You do not have permission to export Excel reports', 'warning')
-        return
-      }
+    const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel
 
-      try {
-        updateLoadingState('export', true)
-        const params = new URLSearchParams({
-          date: selectedDate,
-          company_id: selectedCompany,
-        })
+    if (!canExport) {
+      showAlert(`You do not have permission to export ${format.toUpperCase()} reports`, 'warning')
+      return
+    }
 
-        if (selectedLocation) params.append('location_id', selectedLocation)
-        if (selectedDepartment) params.append('department_id', selectedDepartment)
-        if (selectedStatus) params.append('status', selectedStatus)
-        if (searchText.trim()) params.append('search', searchText.trim())
+    try {
+      updateLoadingState('export', true)
+      let blob
+      const date = selectedDate
+      const companyId = selectedCompany
+      const locationId = selectedLocation
+      const departmentId = selectedDepartment
+      const status = selectedStatus
+      const search = searchText.trim()
 
-        const endpoint = reportType === 'daily' ? 'company-daily-excel' : 'company-monthly-excel'
-
-        const response = await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-          headers: {
-            Authorization: `Bearer ${API_TOKEN}`,
-          },
-        })
-
-        if (response.ok) {
-          const blob = await response.blob()
-          const url = window.URL.createObjectURL(blob)
-          const a = document.createElement('a')
-          a.href = url
-
-          // Try to get filename from response headers, fallback to generated name
-          const contentDisposition = response.headers.get('content-disposition')
-          let filename = `${exportReportType}_report_${selectedDate}`
-          if (selectedLocation) {
-            const locationName = locations.find((l) => l?.id?.toString() === selectedLocation)?.name || 'location'
-            filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`
-          }
-          if (selectedDepartment) {
-            const deptName = departments.find((d) => d?.id?.toString() === selectedDepartment)?.name || 'dept'
-            filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`
-          }
-          filename += '.xlsx'
-
-          if (contentDisposition) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
-            if (filenameMatch && filenameMatch[1]) {
-              filename = filenameMatch[1].replace(/['"]/g, '')
-            }
-          }
-
-          a.download = filename
-          document.body.appendChild(a)
-          a.click()
-          window.URL.revokeObjectURL(url)
-          document.body.removeChild(a)
-          showAlert(`${exportReportType === 'daily' ? 'Daily' : 'Monthly'} company Excel report exported successfully`, 'success')
+      if (reportType === 'daily') {
+        if (format === 'pdf') {
+          blob = await attendanceRecordApi.companyDailyPdf({ date, companyId, locationId, departmentId, status, search })
         } else {
-          throw new Error('Export failed')
+          blob = await attendanceRecordApi.companyDailyExcel({ date, companyId, locationId, departmentId, status, search })
         }
-      } catch (error) {
-        console.error(`Error exporting ${exportReportType} company Excel:`, error)
-        showAlert(`Failed to export ${exportReportType} company Excel report`, 'danger')
-      } finally {
-        updateLoadingState('export', false)
-        setShowCompanyExportModal(false)
+      } else {
+        if (format === 'pdf') {
+          blob = await attendanceRecordApi.companyMonthlyPdf({ date, companyId, locationId, departmentId, status, search })
+        } else {
+          blob = await attendanceRecordApi.companyMonthlyExcel({ date, companyId, locationId, departmentId, status, search })
+        }
       }
+
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+
+      // Try to get filename
+      const extension = format === 'pdf' ? 'pdf' : 'xlsx'
+      let filename = `company_${reportType}_report_${date}`
+      if (locationId) {
+        const locationName = locations.find((l) => l?.id?.toString() === locationId)?.name || 'location'
+        filename += `_${locationName.replace(/[^a-zA-Z0-9]/g, '_')}`
+      }
+      if (departmentId) {
+        const deptName = departments.find((d) => d?.id?.toString() === departmentId)?.name || 'dept'
+        filename += `_${deptName.replace(/[^a-zA-Z0-9]/g, '_')}`
+      }
+      filename += `.${extension}`
+
+      a.download = filename
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+      showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} company ${format.toUpperCase()} report exported successfully`, 'success')
+    } catch (error) {
+      console.error(`Error exporting ${reportType} company ${format}:`, error)
+      showAlert(`Failed to export ${reportType} company ${format.toUpperCase()} report`, 'danger')
+    } finally {
+      updateLoadingState('export', false)
+      setShowCompanyExportModal(false)
     }
   }, [
-    selectedExportFormat,
-    exportCompanyPDF,
+    uiPermissions.canExport,
     uiPermissions.canExportExcel,
     selectedDate,
     selectedCompany,
@@ -1486,13 +1402,11 @@ const AttendanceRecordPage = () => {
     selectedDepartment,
     selectedStatus,
     searchText,
+    exportReportType,
     locations,
     departments,
-    API_BASE_URL,
-    API_TOKEN,
     updateLoadingState,
     showAlert,
-    exportReportType,
   ])
 
   const getStatusColor = useCallback((status) => {
