@@ -55,7 +55,10 @@ const RankedBarChart = ({
           toolbar: { show: false },
           background: 'transparent',
           events: {
-            mounted: (ctx) => applyDataLabelContrast(ctx, labelColor),
+            // `mounted` fires before the bar-grow animation finishes, when
+            // every bar still measures near-zero width — use `animationEnd`
+            // so the fit check runs against each bar's final width.
+            animationEnd: (ctx) => applyDataLabelContrast(ctx, labelColor),
             updated: (ctx) => applyDataLabelContrast(ctx, labelColor),
           },
         },
