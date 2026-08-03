@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Card, CardBody, Row, Col, Form, Alert, Dropdown, Button } from 'react-bootstrap'
+import { Card, CardBody, Row, Col, Form, Alert, Dropdown, Button, Spinner } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
@@ -50,9 +50,13 @@ const CustomRangeExportModal = ({
         style={{ height: '32px' }}
         disabled={!startDate || !endDate || submitting}
       >
-        <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        Export
-        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+        {submitting ? (
+          <Spinner animation="border" size="sm" className="me-1" />
+        ) : (
+          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+        )}
+        {submitting ? 'Exporting...' : 'Export'}
+        {!submitting && <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />}
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {canExportPdf && (

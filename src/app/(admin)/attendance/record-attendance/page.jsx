@@ -287,6 +287,42 @@ const AttendanceRecordPage = () => {
     passAsObject: true,
     mapData: (res) => {
       if (res?.summary) {
+        const results = (res.paginated_data?.results || res.results || [])
+        
+        let departmentBreakdown = res.summary.department_breakdown || res.department_breakdown || {}
+        if (Object.keys(departmentBreakdown).length === 0 && results.length > 0) {
+          departmentBreakdown = {}
+          results.forEach((item) => {
+            const dept = item.employee_department || 'Not Assigned'
+            const status = (item.status || '').toLowerCase()
+            if (!departmentBreakdown[dept]) {
+              departmentBreakdown[dept] = { present: 0, absent: 0 }
+            }
+            if (status === 'present' || status === 'late' || status === 'half day') {
+              departmentBreakdown[dept].present += 1
+            } else if (status === 'absent') {
+              departmentBreakdown[dept].absent += 1
+            }
+          })
+        }
+
+        let locationBreakdown = res.summary.location_breakdown || res.location_breakdown || {}
+        if (Object.keys(locationBreakdown).length === 0 && results.length > 0) {
+          locationBreakdown = {}
+          results.forEach((item) => {
+            const loc = item.employee_location || 'Not Assigned'
+            const status = (item.status || '').toLowerCase()
+            if (!locationBreakdown[loc]) {
+              locationBreakdown[loc] = { present: 0, absent: 0 }
+            }
+            if (status === 'present' || status === 'late' || status === 'half day') {
+              locationBreakdown[loc].present += 1
+            } else if (status === 'absent') {
+              locationBreakdown[loc].absent += 1
+            }
+          })
+        }
+
         setSummaryData({
           total_records: res.summary.total_records || 0,
           present_count: res.summary.present_count || 0,
@@ -297,8 +333,8 @@ const AttendanceRecordPage = () => {
           exchanged_leave_count: res.summary.exchanged_leave_count || 0,
           absent_count: res.summary.absent_count || 0,
           status_breakdown: res.summary.status_breakdown || {},
-          department_breakdown: res.summary.department_breakdown || {},
-          location_breakdown: res.summary.location_breakdown || {},
+          department_breakdown: departmentBreakdown,
+          location_breakdown: locationBreakdown,
           is_holiday: res.is_holiday || false,
           holiday_name: res.holiday_name || null,
           holiday_info: res.holiday_info || null,
@@ -1234,7 +1270,6 @@ const AttendanceRecordPage = () => {
         showAlert(`Failed to export monthly ${subtype} ${format.toUpperCase()} report`, 'danger')
       } finally {
         updateLoadingState('export', false)
-        setShowMonthlyExportModal(false)
       }
     },
     [
@@ -1375,7 +1410,6 @@ const AttendanceRecordPage = () => {
       showAlert(`Failed to export ${reportType} company ${format.toUpperCase()} report`, 'danger')
     } finally {
       updateLoadingState('export', false)
-      setShowCompanyExportModal(false)
     }
   }, [
     uiPermissions.canExport,
@@ -1474,7 +1508,13 @@ const AttendanceRecordPage = () => {
     }
   }, [uiPermissions.canReport, selectedCompany, selectedDate, fetchCompanyMonthlyReport, showAlert])
 
-  const handleNotesView = useCallback((notes, remarks) => {
+  const handleNotesViewFromTable = useCallback((notes, remarks) => {
+    setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
+    setShouldUnhideReportModal(false)
+    setShowNotesModal(true)
+  }, [])
+
+  const handleNotesViewFromModal = useCallback((notes, remarks) => {
     setSelectedNotesObj({ notes: notes || '', remarks: remarks || '' })
     setShowEmployeeReportModal(false)
     setShouldUnhideReportModal(true)
@@ -1976,11 +2016,11 @@ const AttendanceRecordPage = () => {
     }
   }, [])
 
-  const { columns, actions } = useAttendanceRecordTableConfig({
+   const { columns, actions } = useAttendanceRecordTableConfig({
     formatTime,
     formatTimeHours,
     getStatusColor,
-    handleNotesView,
+    handleNotesView: handleNotesViewFromTable,
     uiPermissions,
     loadingStates,
     handleEmployeeAction,
@@ -2047,22 +2087,6 @@ const AttendanceRecordPage = () => {
           </Button>
         )}
 
-        {/* Company Statistics Button */}
-        {uiPermissions.canReport && (
-          <Button
-            variant="outline-primary"
-            size="sm"
-            onClick={handleCompanyReport}
-            disabled={!selectedCompany || !selectedDate || loadingStates.report}
-          >
-            {loadingStates.report ? (
-              <Spinner animation="border" size="sm" className="me-1" />
-            ) : (
-              <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-            )}
-            Company Statistics
-          </Button>
-        )}
 
         {/* Export Reports Button */}
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
@@ -2216,6 +2240,7 @@ const AttendanceRecordPage = () => {
             patchUrl({ location_id: '', department_id: '', page: '1' })
           }}
           fields={fields}
+          onFilterChange={handleFilterChange}
           statusOptions={statusOptions}
           status={selectedStatus}
           onStatusChange={(val) => {
@@ -2323,7 +2348,8 @@ const AttendanceRecordPage = () => {
           }}
           reportData={reportData}
           loading={loadingStates.report}
-          onNotesView={handleNotesView}
+          submitting={loadingStates.export}
+          onNotesView={handleNotesViewFromModal}
           onExportReport={handleExportEmployeeReport}
           uiPermissions={uiPermissions}
         />

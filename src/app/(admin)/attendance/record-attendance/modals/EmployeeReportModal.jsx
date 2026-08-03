@@ -17,6 +17,7 @@ const EmployeeReportModal = ({
   onNotesView,
   onExportReport,
   uiPermissions,
+  submitting = false,
 }) => {
   const getModalTitle = () => {
     if (!reportData) return 'Employee Report'
@@ -64,22 +65,27 @@ const EmployeeReportModal = ({
         as={Button}
         variant="outline-primary"
         size="sm"
+        disabled={submitting}
         className="arrow-none d-inline-flex align-items-center gap-1"
         style={{ height: '32px' }}
       >
-        <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
-        Export
-        <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
+        {submitting ? (
+          <Spinner animation="border" size="sm" className="me-1" />
+        ) : (
+          <IconifyIcon icon="solar:download-minimalistic-broken" className="fs-16" />
+        )}
+        {submitting ? 'Exporting...' : 'Export'}
+        {!submitting && <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />}
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {canExportPdf && (
-          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'pdf', reportData.employee_info.employee_id, targetDate)}>
+          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'pdf', reportData.employee_info.employee_id, targetDate)} disabled={submitting}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
             Export PDF
           </Dropdown.Item>
         )}
         {canExportExcel && (
-          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'excel', reportData.employee_info.employee_id, targetDate)}>
+          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'excel', reportData.employee_info.employee_id, targetDate)} disabled={submitting}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
             Export Excel
           </Dropdown.Item>

@@ -10,6 +10,7 @@ const AttendanceRecordFilters = ({
     company = '',
     onCompanyChange,
     fields = [],
+    onFilterChange = () => {},
     statusOptions = [],
     status = '',
     onStatusChange,
@@ -45,7 +46,7 @@ const AttendanceRecordFilters = ({
                             options={locationField.options || []}
                             fetchOptions={locationField.fetchOptions}
                             value={locationField.value || ''}
-                            onChange={(e) => locationField.onChange(e.target.value)}
+                            onChange={(e) => onFilterChange('location_id', e.target.value)}
                             placeholder={locationField.placeholder}
                             disabled={locationField.disabled}
                             valueKey={locationField.valueKey}
@@ -64,7 +65,7 @@ const AttendanceRecordFilters = ({
                             options={departmentField.options || []}
                             fetchOptions={departmentField.fetchOptions}
                             value={departmentField.value || ''}
-                            onChange={(e) => departmentField.onChange(e.target.value)}
+                            onChange={(e) => onFilterChange('department_id', e.target.value)}
                             placeholder={departmentField.placeholder}
                             disabled={departmentField.disabled}
                             valueKey={departmentField.valueKey}
