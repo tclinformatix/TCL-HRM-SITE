@@ -245,7 +245,7 @@ const SalaryAdvanceManagementPage = () => {
             showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
             exportPeriodicModal.hide();
         } catch (err) {
-            console.error('Failed to export periodic breakdown:', err);
+            // console.error('Failed to export periodic breakdown:', err);
             showToast(err.message || 'Report generation failed', 'danger');
         } finally {
             setExportPeriodicFormat(null);
@@ -341,18 +341,18 @@ const SalaryAdvanceManagementPage = () => {
                         <Collapse in={showStats}>
                             <div className="mb-3">
                                 <div className="mt-3">
-                                    <SalaryAdvanceStatistics 
-                                        statistics={statistics} 
-                                        loading={statsLoading} 
+                                    <SalaryAdvanceStatistics
+                                        statistics={statistics}
+                                        loading={statsLoading}
                                         onStatusClick={(statusVal) => handleFilterChange('status', statusVal)}
                                         activeStatus={activeFilters.status}
                                     />
                                 </div>
                                 {statistics?.pay_period && (
                                     <div className="mt-3">
-                                        <PayPeriodStatistics 
-                                            statistics={statistics.pay_period} 
-                                            loading={statsLoading} 
+                                        <PayPeriodStatistics
+                                            statistics={statistics.pay_period}
+                                            loading={statsLoading}
                                             onView={handleViewRepaymentAdvance}
                                         />
                                     </div>
