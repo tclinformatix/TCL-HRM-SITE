@@ -6,10 +6,25 @@ import { useChartTheme, CHART_FONT_FAMILY, fmtMoney, fmtCompact } from './dashbo
 
 const DATA_LABEL_INSET = 10
 
-const applyDataLabelInset = (chartContext) => {
-  chartContext?.el
-    ?.querySelectorAll('.apexcharts-datalabel')
-    .forEach((label) => label.setAttribute('dx', DATA_LABEL_INSET))
+// Bars whose value is tiny relative to the axis max render their label past
+// the bar's right edge, on the card background rather than on `color` fill.
+// White text there is invisible in light mode (and low-contrast in dark
+// mode), so measure each label against its own bar and fall back to the
+// theme's text color whenever the label doesn't actually fit inside the bar.
+const applyDataLabelContrast = (chartContext, labelColor) => {
+  const el = chartContext?.el
+  if (!el) return
+  const bars = el.querySelectorAll('.apexcharts-bar-area')
+  const labels = el.querySelectorAll('.apexcharts-datalabel')
+  bars.forEach((bar, i) => {
+    const label = labels[i]
+    if (!label) return
+    label.setAttribute('dx', DATA_LABEL_INSET)
+    const barBox = bar.getBBox()
+    const labelBox = label.getBBox()
+    const fitsInsideBar = labelBox.width + DATA_LABEL_INSET + 4 <= barBox.width
+    label.setAttribute('fill', fitsInsideBar ? '#ffffff' : labelColor)
+  })
 }
 
 /**
@@ -40,8 +55,8 @@ const RankedBarChart = ({
           toolbar: { show: false },
           background: 'transparent',
           events: {
-            mounted: applyDataLabelInset,
-            updated: applyDataLabelInset,
+            mounted: (ctx) => applyDataLabelContrast(ctx, labelColor),
+            updated: (ctx) => applyDataLabelContrast(ctx, labelColor),
           },
         },
         theme: { mode: isDark ? 'dark' : 'light' },
@@ -61,7 +76,7 @@ const RankedBarChart = ({
           // ApexCharts removes offsetX when the label is wider than the
           // offset. Anchor at the bar origin and apply a fixed SVG inset.
           offsetX: 0,
-          style: { colors: ['#ffffff'], fontSize: '11px', fontFamily: CHART_FONT_FAMILY, fontWeight: 600 },
+          style: { colors: ['#ffffff'], fontSize: '12px', fontFamily: CHART_FONT_FAMILY, fontWeight: 600 },
         },
         xaxis: { categories: rows.map((d) => d.label || 'Uncategorized'), labels: { style: { colors: labelColor, fontFamily: CHART_FONT_FAMILY }, formatter: (val) => labelFormatter(val) } },
         // `axisBorder` is spelled out because ApexCharts reads
