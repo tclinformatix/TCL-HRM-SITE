@@ -2081,22 +2081,6 @@ const AttendanceRecordPage = () => {
           </Button>
         )}
 
-        {/* Company Statistics Button */}
-        {uiPermissions.canReport && (
-          <Button
-            variant="outline-primary"
-            size="sm"
-            onClick={handleCompanyReport}
-            disabled={!selectedCompany || !selectedDate || loadingStates.report}
-          >
-            {loadingStates.report ? (
-              <Spinner animation="border" size="sm" className="me-1" />
-            ) : (
-              <IconifyIcon icon="solar:chart-2-broken" className="me-1" />
-            )}
-            Company Statistics
-          </Button>
-        )}
 
         {/* Export Reports Button */}
         {(uiPermissions.canExport || uiPermissions.canExportExcel) && (
