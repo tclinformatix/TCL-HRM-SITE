@@ -28,7 +28,6 @@ const CreateWorkShiftModal = ({
         grace_period_minutes: 15,
         is_night_shift: false,
         repeat_late_schedule: 0,
-        is_24_hour_shift: false,
     });
 
     useEffect(() => {
@@ -45,7 +44,6 @@ const CreateWorkShiftModal = ({
                 grace_period_minutes: 15,
                 is_night_shift: false,
                 repeat_late_schedule: 0,
-                is_24_hour_shift: false,
             });
         }
     }, [show, preselectedCompany]);
@@ -144,7 +142,6 @@ const CreateWorkShiftModal = ({
             grace_period_minutes: Number(formData.grace_period_minutes),
             is_night_shift: formData.is_night_shift,
             repeat_late_schedule: Number(formData.repeat_late_schedule || 0),
-            is_24_hour_shift: formData.is_24_hour_shift,
         });
     };
 
@@ -289,7 +286,7 @@ const CreateWorkShiftModal = ({
 
                 <Col md={12} className="mt-3">
                     <Row>
-                        <Col md={4}>
+                        <Col md={6}>
                             <Form.Check
                                 type="checkbox"
                                 id="flexible_hours"
@@ -298,22 +295,13 @@ const CreateWorkShiftModal = ({
                                 onChange={(e) => handleChange('flexible_hours', e.target.checked)}
                             />
                         </Col>
-                        <Col md={4}>
+                        <Col md={6}>
                             <Form.Check
                                 type="checkbox"
                                 id="is_night_shift"
                                 label="Night Shift"
                                 checked={formData.is_night_shift}
                                 onChange={(e) => handleChange('is_night_shift', e.target.checked)}
-                            />
-                        </Col>
-                        <Col md={4}>
-                            <Form.Check
-                                type="checkbox"
-                                id="is_24_hour_shift"
-                                label="24 Hour Shift"
-                                checked={formData.is_24_hour_shift}
-                                onChange={(e) => handleChange('is_24_hour_shift', e.target.checked)}
                             />
                         </Col>
                     </Row>
