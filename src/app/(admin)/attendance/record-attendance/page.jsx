@@ -187,7 +187,7 @@ const AttendanceRecordPage = () => {
   )
 
   const dropdownFields = useMemo(() => ({
-    location: {
+    location_id: {
       dependsOn: 'company',
       apiKey: 'location',
       queryParamKey: 'location_id',
@@ -200,7 +200,7 @@ const AttendanceRecordPage = () => {
     },
     department: {
       dependsOn: 'company',
-      optionalDependsOn: 'location',
+      optionalDependsOn: 'location_id',
       apiKey: 'department',
       queryParamKey: 'department_id',
       responseKey: 'departments',
@@ -228,8 +228,8 @@ const AttendanceRecordPage = () => {
     attendanceRecordApi.getUtils,
     {
       company: { value: company, queryParamKey: 'company_id' },
-      location: {
-        ...dropdownFields.location,
+      location_id: {
+        ...dropdownFields.location_id,
         value: searchParams.get('location_id') || '',
       },
       department: {
@@ -240,7 +240,7 @@ const AttendanceRecordPage = () => {
     { defaultPageSize: 20 }
   )
 
-  const locations = fields.location?.options || []
+  const locations = fields.location_id?.options || []
   const departments = fields.department?.options || []
 
   const selectedCompany = company
