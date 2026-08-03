@@ -140,7 +140,7 @@ const CreateWorkBreakdownModal = ({
         <AppModal
             show={show}
             onHide={onHide}
-            title="Create Root Work Breakdown"
+            title={ preselectedWorkType ? `Create Child Work Breakdown` : `Create Root Work Breakdown`}
             size="md"
             onSubmit={handleSubmit}
             submitLabel="Create Work Breakdown"
