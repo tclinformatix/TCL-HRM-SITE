@@ -289,7 +289,7 @@ const AttendanceRecordPage = () => {
       if (res?.summary) {
         const results = (res.paginated_data?.results || res.results || [])
         
-        let departmentBreakdown = res.summary.department_breakdown || {}
+        let departmentBreakdown = res.summary.department_breakdown || res.department_breakdown || {}
         if (Object.keys(departmentBreakdown).length === 0 && results.length > 0) {
           departmentBreakdown = {}
           results.forEach((item) => {
@@ -306,7 +306,7 @@ const AttendanceRecordPage = () => {
           })
         }
 
-        let locationBreakdown = res.summary.location_breakdown || {}
+        let locationBreakdown = res.summary.location_breakdown || res.location_breakdown || {}
         if (Object.keys(locationBreakdown).length === 0 && results.length > 0) {
           locationBreakdown = {}
           results.forEach((item) => {
