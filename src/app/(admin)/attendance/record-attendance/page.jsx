@@ -187,7 +187,7 @@ const AttendanceRecordPage = () => {
   )
 
   const dropdownFields = useMemo(() => ({
-    location: {
+    location_id: {
       dependsOn: 'company',
       apiKey: 'location',
       queryParamKey: 'location_id',
@@ -200,7 +200,7 @@ const AttendanceRecordPage = () => {
     },
     department: {
       dependsOn: 'company',
-      optionalDependsOn: 'location',
+      optionalDependsOn: 'location_id',
       apiKey: 'department',
       queryParamKey: 'department_id',
       responseKey: 'departments',
@@ -228,8 +228,8 @@ const AttendanceRecordPage = () => {
     attendanceRecordApi.getUtils,
     {
       company: { value: company, queryParamKey: 'company_id' },
-      location: {
-        ...dropdownFields.location,
+      location_id: {
+        ...dropdownFields.location_id,
         value: searchParams.get('location_id') || '',
       },
       department: {
@@ -240,7 +240,7 @@ const AttendanceRecordPage = () => {
     { defaultPageSize: 20 }
   )
 
-  const locations = fields.location?.options || []
+  const locations = fields.location_id?.options || []
   const departments = fields.department?.options || []
 
   const selectedCompany = company
@@ -256,7 +256,7 @@ const AttendanceRecordPage = () => {
     }
     return d
   })()
-  const selectedStatus = searchParams.get('status_filter') || ''
+  const selectedStatus = searchParams.get('status') || ''
   const searchInput = searchText
   const setSearchInput = setSearchText
   const currentPage = pageNo
@@ -2244,15 +2244,21 @@ const AttendanceRecordPage = () => {
           statusOptions={statusOptions}
           status={selectedStatus}
           onStatusChange={(val) => {
-            patchUrl({ status_filter: val || '', page: '1' })
+            patchUrl({ status: val || '', page: '1' })
           }}
           date={selectedDate}
           onDateChange={(val) => {
             patchUrl({ date: val || '', page: '1' })
           }}
           onClearFilters={() => {
-            handleClearFilters()
-            patchUrl({ status_filter: '', date: new Date().toISOString().split('T')[0], page: '1' })
+            setSearchText('')
+            patchUrl(
+              {
+                date: new Date().toISOString().split('T')[0],
+                page: '1',
+              },
+              ['location_id', 'department_id', 'status', 'search']
+            )
           }}
           activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
           actions={headerActions}
@@ -2285,7 +2291,7 @@ const AttendanceRecordPage = () => {
           statusChoices={statusOptions}
           selectedStatus={selectedStatus}
           onStatusChange={(status) => {
-            patchUrl({ status_filter: status, page: '1' })
+            patchUrl({ status: status, page: '1' })
           }}
         />
 
