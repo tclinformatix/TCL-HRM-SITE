@@ -15,6 +15,7 @@ const EmployeeReportModal = ({
   loading = false,
   onNotesView,
   onExportDaily,
+  uiPermissions,
 }) => {
   const getModalTitle = () => {
     if (!reportData) return 'Employee Report'
@@ -37,7 +38,11 @@ const EmployeeReportModal = ({
         : 'solar:document-text-broken'
   }
 
-  const exportDropdown = reportData?.report_type === 'daily' && (
+  const canExportPdf = uiPermissions?.canExport || false
+  const canExportExcel = uiPermissions?.canExportExcel || false
+  const showExport = reportData?.report_type === 'daily' && (canExportPdf || canExportExcel)
+
+  const exportDropdown = showExport && (
     <Dropdown className="custom-export-dropdown">
       <Dropdown.Toggle
         as={Button}
@@ -51,14 +56,18 @@ const EmployeeReportModal = ({
         <IconifyIcon icon="solar:alt-arrow-down-linear" className="fs-14" />
       </Dropdown.Toggle>
       <Dropdown.Menu>
-        <Dropdown.Item onClick={() => onExportDaily?.('pdf', reportData.employee_info.employee_id, reportData.report_date.date)}>
-          <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
-          Export PDF
-        </Dropdown.Item>
-        <Dropdown.Item onClick={() => onExportDaily?.('excel', reportData.employee_info.employee_id, reportData.report_date.date)}>
-          <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
-          Export Excel
-        </Dropdown.Item>
+        {canExportPdf && (
+          <Dropdown.Item onClick={() => onExportDaily?.('pdf', reportData.employee_info.employee_id, reportData.report_date.date)}>
+            <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
+            Export PDF
+          </Dropdown.Item>
+        )}
+        {canExportExcel && (
+          <Dropdown.Item onClick={() => onExportDaily?.('excel', reportData.employee_info.employee_id, reportData.report_date.date)}>
+            <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
+            Export Excel
+          </Dropdown.Item>
+        )}
       </Dropdown.Menu>
     </Dropdown>
   )

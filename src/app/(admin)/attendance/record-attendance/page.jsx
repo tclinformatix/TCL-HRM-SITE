@@ -2463,6 +2463,7 @@ const AttendanceRecordPage = () => {
           loading={loadingStates.report}
           onNotesView={handleNotesView}
           onExportDaily={handleExportEmployeeDaily}
+          uiPermissions={uiPermissions}
         />
 
         <SyncModal
