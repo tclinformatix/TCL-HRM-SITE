@@ -256,7 +256,7 @@ const AttendanceRecordPage = () => {
     }
     return d
   })()
-  const selectedStatus = searchParams.get('status_filter') || ''
+  const selectedStatus = searchParams.get('status') || ''
   const searchInput = searchText
   const setSearchInput = setSearchText
   const currentPage = pageNo
@@ -2244,7 +2244,7 @@ const AttendanceRecordPage = () => {
           statusOptions={statusOptions}
           status={selectedStatus}
           onStatusChange={(val) => {
-            patchUrl({ status_filter: val || '', page: '1' })
+            patchUrl({ status: val || '', page: '1' })
           }}
           date={selectedDate}
           onDateChange={(val) => {
@@ -2257,7 +2257,7 @@ const AttendanceRecordPage = () => {
                 date: new Date().toISOString().split('T')[0],
                 page: '1',
               },
-              ['location_id', 'department_id', 'status_filter', 'search']
+              ['location_id', 'department_id', 'status', 'search']
             )
           }}
           activeFilterCount={activeFilterCount + (selectedStatus ? 1 : 0)}
@@ -2291,7 +2291,7 @@ const AttendanceRecordPage = () => {
           statusChoices={statusOptions}
           selectedStatus={selectedStatus}
           onStatusChange={(status) => {
-            patchUrl({ status_filter: status, page: '1' })
+            patchUrl({ status: status, page: '1' })
           }}
         />
 

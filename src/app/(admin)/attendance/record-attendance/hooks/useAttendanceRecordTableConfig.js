@@ -129,12 +129,11 @@ export const useAttendanceRecordTableConfig = ({
                             href={record.leave_details.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary fw-medium small"
-                            style={{ textDecoration: 'none' }}
-                            onMouseEnter={e => e.target.style.textDecoration = 'underline'}
-                            onMouseLeave={e => e.target.style.textDecoration = 'none'}
+                            className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none px-2 py-1 mb-1 fw-semibold"
+                            style={{ fontSize: '11px', cursor: 'pointer' }}
                         >
-                            *Applied for leave
+                            <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                            <span>Applied for Leave</span>
                         </a>
                     )}
                     <div className="position-relative d-flex align-items-center justify-content-center w-100" style={{ minHeight: '24px' }}>
