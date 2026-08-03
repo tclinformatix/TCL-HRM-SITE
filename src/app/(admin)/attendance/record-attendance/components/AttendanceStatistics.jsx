@@ -78,6 +78,11 @@ const AttendanceStatistics = ({
     return selectedStatus && selectedStatus.toLowerCase() === key.toLowerCase()
   }
 
+  const handleCardClick = (cardType) => {
+    const key = getStatusKey(cardType)
+    onStatusChange?.(key)
+  }
+
   const hasDepartmentData = stats.department_breakdown ? (
     Array.isArray(stats.department_breakdown) 
       ? stats.department_breakdown.length > 0 
@@ -505,330 +510,227 @@ const AttendanceStatistics = ({
       <div className="mb-4 animate__animated animate__fadeIn">
         {/* Style block for self-contained theme colors, click effects, and active state styles */}
         <style>{`
-          .card-stat-records {
-              background-color: rgba(93, 109, 126, 0.08) !important;
-              border: 1px solid rgba(93, 109, 126, 0.15) !important;
+          .card-stat-widget {
+              background: #ffffff !important;
+              border: 1px solid rgba(148, 163, 184, 0.15) !important;
+              border-radius: 10px !important;
+              transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+              position: relative;
+              overflow: hidden;
+          }
+          .card-stat-widget::before {
+              content: '';
+              position: absolute;
+              top: 0;
+              left: 0;
+              height: 100%;
+              width: 3px;
+              transition: all 0.3s ease;
+          }
+
+          /* Dark Theme Overrides */
+          html[data-bs-theme="dark"] .card-stat-widget {
+              background: linear-gradient(135deg, rgba(30, 41, 59, 0.45) 0%, rgba(15, 23, 42, 0.45) 100%) !important;
+              backdrop-filter: blur(12px);
+              -webkit-backdrop-filter: blur(12px);
+              border: 1px solid rgba(255, 255, 255, 0.05) !important;
+          }
+
+          /* Total Records */
+          .card-stat-records::before {
+              background: #5d78ff;
           }
           .card-stat-records .avatar-sm {
-              background-color: #5d6d7e !important;
+              background-color: rgba(93, 120, 255, 0.08) !important;
+              color: #5d78ff !important;
           }
           .card-stat-active-records {
-              border: 2px solid #5d6d7e !important;
-              box-shadow: 0 0 12px rgba(93, 109, 126, 0.4) !important;
+              border-color: rgba(93, 120, 255, 0.45) !important;
+              background-color: rgba(93, 120, 255, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(93, 120, 255, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-records {
+              background: linear-gradient(135deg, rgba(93, 120, 255, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(93, 120, 255, 0.2) !important;
           }
 
-          .card-stat-present {
-              background-color: rgba(121, 185, 125, 0.08) !important;
-              border: 1px solid rgba(121, 185, 125, 0.15) !important;
+          /* Present */
+          .card-stat-present::before {
+              background: #10b981;
           }
           .card-stat-present .avatar-sm {
-              background-color: #79b97d !important;
+              background-color: rgba(16, 185, 129, 0.08) !important;
+              color: #10b981 !important;
           }
           .card-stat-active-present {
-              border: 2px solid #79b97d !important;
-              box-shadow: 0 0 12px rgba(121, 185, 125, 0.4) !important;
+              border-color: rgba(16, 185, 129, 0.45) !important;
+              background-color: rgba(16, 185, 129, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(16, 185, 129, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-present {
+              background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(16, 185, 129, 0.2) !important;
           }
 
-          .card-stat-late {
-              background-color: rgba(222, 151, 63, 0.08) !important;
-              border: 1px solid rgba(222, 151, 63, 0.15) !important;
+          /* Late */
+          .card-stat-late::before {
+              background: #f59e0b;
           }
           .card-stat-late .avatar-sm {
-              background-color: #de973f !important;
+              background-color: rgba(245, 158, 11, 0.08) !important;
+              color: #f59e0b !important;
           }
           .card-stat-active-late {
-              border: 2px solid #de973f !important;
-              box-shadow: 0 0 12px rgba(222, 151, 63, 0.4) !important;
+              border-color: rgba(245, 158, 11, 0.45) !important;
+              background-color: rgba(245, 158, 11, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(245, 158, 11, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-late {
+              background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(245, 158, 11, 0.2) !important;
           }
 
-          .card-stat-halfday {
-              background-color: rgba(97, 181, 201, 0.08) !important;
-              border: 1px solid rgba(97, 181, 201, 0.15) !important;
+          /* Half Day */
+          .card-stat-halfday::before {
+              background: #06b6d4;
           }
           .card-stat-halfday .avatar-sm {
-              background-color: #61b5c9 !important;
+              background-color: rgba(6, 182, 212, 0.08) !important;
+              color: #06b6d4 !important;
           }
           .card-stat-active-halfday {
-              border: 2px solid #61b5c9 !important;
-              box-shadow: 0 0 12px rgba(97, 181, 201, 0.4) !important;
+              border-color: rgba(6, 182, 212, 0.45) !important;
+              background-color: rgba(6, 182, 212, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(6, 182, 212, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-halfday {
+              background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(6, 182, 212, 0.2) !important;
           }
 
-          .card-stat-onleave {
-              background-color: rgba(166, 166, 166, 0.08) !important;
-              border: 1px solid rgba(166, 166, 166, 0.15) !important;
+          /* On Leave */
+          .card-stat-onleave::before {
+              background: #8b5cf6;
           }
           .card-stat-onleave .avatar-sm {
-              background-color: #a6a6a6 !important;
+              background-color: rgba(139, 92, 246, 0.08) !important;
+              color: #8b5cf6 !important;
           }
           .card-stat-active-onleave {
-              border: 2px solid #a6a6a6 !important;
-              box-shadow: 0 0 12px rgba(166, 166, 166, 0.4) !important;
+              border-color: rgba(139, 92, 246, 0.45) !important;
+              background-color: rgba(139, 92, 246, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(139, 92, 246, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-onleave {
+              background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(139, 92, 246, 0.2) !important;
           }
 
-          .card-stat-holiday {
-              background-color: rgba(243, 156, 18, 0.08) !important;
-              border: 1px solid rgba(243, 156, 18, 0.15) !important;
+          /* Holiday */
+          .card-stat-holiday::before {
+              background: #f97316;
           }
           .card-stat-holiday .avatar-sm {
-              background-color: #f39c12 !important;
+              background-color: rgba(249, 115, 22, 0.08) !important;
+              color: #f97316 !important;
           }
           .card-stat-active-holiday {
-              border: 2px solid #f39c12 !important;
-              box-shadow: 0 0 12px rgba(243, 156, 18, 0.4) !important;
+              border-color: rgba(249, 115, 22, 0.45) !important;
+              background-color: rgba(249, 115, 22, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(249, 115, 22, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-holiday {
+              background: linear-gradient(135deg, rgba(249, 115, 22, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(249, 115, 22, 0.2) !important;
           }
 
-          .card-stat-exchanged {
-              background-color: rgba(74, 83, 88, 0.08) !important;
-              border: 1px solid rgba(74, 83, 88, 0.15) !important;
+          /* Exchanged */
+          .card-stat-exchanged::before {
+              background: #4a5358;
           }
           .card-stat-exchanged .avatar-sm {
-              background-color: #4a5358 !important;
+              background-color: rgba(74, 83, 88, 0.08) !important;
+              color: #4a5358 !important;
           }
           .card-stat-active-exchanged {
-              border: 2px solid #4a5358 !important;
-              box-shadow: 0 0 12px rgba(74, 83, 88, 0.4) !important;
+              border-color: rgba(74, 83, 88, 0.45) !important;
+              background-color: rgba(74, 83, 88, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(74, 83, 88, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-exchanged {
+              background: linear-gradient(135deg, rgba(74, 83, 88, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(74, 83, 88, 0.2) !important;
           }
 
-          .card-stat-absent {
-              background-color: rgba(214, 111, 106, 0.08) !important;
-              border: 1px solid rgba(214, 111, 106, 0.15) !important;
+          /* Absent */
+          .card-stat-absent::before {
+              background: #ef4444;
           }
           .card-stat-absent .avatar-sm {
-              background-color: #d66f6a !important;
+              background-color: rgba(239, 68, 68, 0.08) !important;
+              color: #ef4444 !important;
           }
           .card-stat-active-absent {
-              border: 2px solid #d66f6a !important;
-              box-shadow: 0 0 12px rgba(214, 111, 106, 0.4) !important;
+              border-color: rgba(239, 68, 68, 0.45) !important;
+              background-color: rgba(239, 68, 68, 0.03) !important;
+              box-shadow: 0 8px 25px rgba(239, 68, 68, 0.1) !important;
+          }
+          html[data-bs-theme="dark"] .card-stat-active-absent {
+              background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%) !important;
+              box-shadow: 0 8px 25px rgba(239, 68, 68, 0.2) !important;
           }
 
           .stat-card-clickable {
               cursor: pointer;
-              transition: all 0.2s ease-in-out;
+              transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
               user-select: none;
           }
           .stat-card-clickable:hover {
-              transform: translateY(-3px);
-              box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1) !important;
+              transform: translateY(-4px) scale(1.02);
+              box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08) !important;
+          }
+          html[data-bs-theme="dark"] .stat-card-clickable:hover {
+              border-color: rgba(255, 255, 255, 0.12) !important;
+              box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25) !important;
+          }
+          .stat-card-clickable:hover .avatar-sm {
+              transform: scale(1.1);
+          }
+          .card-stat-active-records::before,
+          .card-stat-active-present::before,
+          .card-stat-active-late::before,
+          .card-stat-active-halfday::before,
+          .card-stat-active-onleave::before,
+          .card-stat-active-holiday::before,
+          .card-stat-active-exchanged::before,
+          .card-stat-active-absent::before {
+              width: 5px;
           }
         `}</style>
 
 
-        {/* Statistics Grid */}
-        <Row className="row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-xl-8 g-3 mb-3">
-          {/* Total Records */}
-          <Col>
-            <Card
-              className={`card-stat-records stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('total') ? 'card-stat-active-records' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('total')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:users-group-rounded-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">{loading ? <Spinner animation="border" size="sm" /> : totalRecords}</h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Total Records</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Present */}
-          <Col>
-            <Card
-              className={`card-stat-present stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('present') ? 'card-stat-active-present' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('present')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:check-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : presentCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Present</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Late */}
-          <Col>
-            <Card
-              className={`card-stat-late stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('late') ? 'card-stat-active-late' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('late')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : lateCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Late</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Half Day */}
-          <Col>
-            <Card
-              className={`card-stat-halfday stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('halfday') ? 'card-stat-active-halfday' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('halfday')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:clock-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : halfDayCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Half Day</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* On Leave */}
-          <Col>
-            <Card
-              className={`card-stat-onleave stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('onleave') ? 'card-stat-active-onleave' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('onleave')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:calendar-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : onLeaveCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">On Leave</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Holiday */}
-          <Col>
-            <Card
-              className={`card-stat-holiday stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('holiday') ? 'card-stat-active-holiday' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('holiday')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:sun-fog-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : holidayCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Holiday</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Exchanged Leave */}
-          <Col>
-            <Card
-              className={`card-stat-exchanged stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('exchanged') ? 'card-stat-active-exchanged' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('exchanged')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:refresh-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : exchangedLeaveCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Exchanged</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-
-          {/* Absent */}
-          <Col>
-            <Card
-              className={`card-stat-absent stat-card-clickable h-100 mb-0 border-0 ${
-                isCardSelected('absent') ? 'card-stat-active-absent' : 'shadow-sm'
-              }`}
-              onClick={() => handleCardClick('absent')}
-            >
-              <CardBody className="p-3">
-                <div className="d-flex align-items-center">
-                  <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center me-3 flex-shrink-0" style={{ width: '36px', height: '36px' }}>
-                    <IconifyIcon icon="solar:close-circle-broken" className="text-white fs-18" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h4 className="mb-0 text-truncate fw-bold">
-                      {loading ? <Spinner animation="border" size="sm" /> : absentCount}
-                    </h4>
-                    <p className="text-muted mb-0 text-truncate fs-12">Absent</p>
-                  </div>
-                </div>
-              </CardBody>
-            </Card>
-          </Col>
-        </Row>
-
-        {/* Charts Row 1: Status Distribution & Location Breakdown */}
-        <Row className="g-3 mt-2">
-          {/* Status Distribution Doughnut Chart */}
-          <Col xs={12} lg={hasLocationData ? 4 : 12} className={!hasLocationData ? "d-flex justify-content-center" : ""}>
-            <Card className="shadow-sm border border-light h-100 mb-0 w-100" style={!hasLocationData ? { maxWidth: '500px' } : {}}>
+        <Row className="g-3 align-items-stretch">
+          {/* Status Distribution Pie/Doughnut Chart */}
+          <Col xs={12} lg={5} xl={4}>
+            <Card className="shadow-sm border border-light h-100 mb-0">
               <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
                 <IconifyIcon icon="solar:chart-pie-broken" className="text-primary fs-18" />
                 <h6 className="mb-0 fw-semibold text-dark fs-14">Status Distribution</h6>
               </CardHeader>
-              <CardBody className="p-3 d-flex flex-column justify-content-between" style={{ minHeight: '380px' }}>
+              <CardBody className="p-3 d-flex flex-column justify-content-between" style={{ minHeight: '330px' }}>
                 <div className="position-relative d-flex align-items-center justify-content-center" style={{ height: '240px' }}>
                   <SafeChart chartConfig={getStatusDistributionChartConfig()} type="doughnut" height={240} />
                   <div className="position-absolute text-center pointer-events-none" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', zIndex: 10 }}>
                     <span className="text-muted d-block uppercase fw-semibold tracking-wider" style={{ fontSize: '10px' }}>Present Rate</span>
-                    <span className="fw-bold text-dark" style={{ fontSize: '24px', lineHeight: '1.2' }}>{presentRate}%</span>
+                    <span className="fw-bold text-dark" style={{ fontSize: '26px', lineHeight: '1.2' }}>{presentRate}%</span>
                   </div>
                 </div>
 
-                <div className="mt-2 pt-3 border-top border-light">
-                  <div className="d-flex flex-wrap align-items-center justify-content-center">
+                <div className="mt-2 pt-2 border-top border-light">
+                  <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
                     {legendItems.map((item, idx) => (
-                      <div key={idx} className="d-flex align-items-center me-4 mb-1" style={{ fontSize: '13px' }}>
-                        <span className="rounded-circle d-inline-block me-2" style={{ width: '8px', height: '8px', backgroundColor: item.color }}></span>
+                      <div key={idx} className="d-flex align-items-center" style={{ fontSize: '11px' }}>
+                        <span className="rounded-circle d-inline-block me-1" style={{ width: '6px', height: '6px', backgroundColor: item.color }}></span>
                         <span className="text-muted me-1">{item.label}</span>
                         <span className="fw-bold text-dark me-1">{item.count}</span>
                         <span className="text-muted">({totalRecords > 0 ? ((item.count / totalRecords) * 100).toFixed(0) : 0}%)</span>
@@ -840,41 +742,185 @@ const AttendanceStatistics = ({
             </Card>
           </Col>
 
-          {/* Location Breakdown Bar Chart */}
-          {hasLocationData && (
-            <Col xs={12} lg={8}>
-              <Card className="shadow-sm border border-light h-100 mb-0">
-                <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
-                  <IconifyIcon icon="solar:map-point-broken" className="text-primary fs-18" />
-                  <h6 className="mb-0 fw-semibold text-dark fs-14">Location Breakdown</h6>
-                </CardHeader>
-                <CardBody className="p-3" style={{ minHeight: '380px' }}>
-                  <SafeChart chartConfig={getLocationChartConfig()} type="bar" height={320} />
-                </CardBody>
-              </Card>
-            </Col>
-          )}
-        </Row>
+          {/* Statistics Grid */}
+          <Col xs={12} lg={7} xl={8}>
+            <Row className="g-3 row-cols-2 row-cols-sm-4 h-100 align-content-start">
+              {/* Total Records */}
+              <Col>
+                <Card
+                  className={`card-stat-records card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('total') ? 'card-stat-active-records' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('total')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Total Records</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : totalRecords}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
 
-        {/* Charts Row 2: Department Breakdown (Full Width) */}
-        <Row className="g-3 mt-3">
-          <Col xs={12}>
-            <Card className="shadow-sm border border-light mb-0">
-              <CardHeader className="bg-white border-bottom border-light py-2 d-flex align-items-center gap-2">
-                <IconifyIcon icon="solar:users-group-two-rounded-broken" className="text-primary fs-18" />
-                <h6 className="mb-0 fw-semibold text-dark fs-14">Department Breakdown</h6>
-              </CardHeader>
-              <CardBody className="p-3 d-flex flex-column justify-content-center" style={{ minHeight: '380px' }}>
-                {hasDepartmentData ? (
-                  <SafeChart chartConfig={getDepartmentChartConfig()} type="bar" height={320} />
-                ) : (
-                  <div className="d-flex align-items-center justify-content-center h-100 flex-column text-muted py-5">
-                    <IconifyIcon icon="solar:info-circle-broken" className="fs-32 text-muted mb-2" />
-                    <span className="fs-13">No department analytics data available</span>
-                  </div>
-                )}
-              </CardBody>
-            </Card>
+              {/* Present */}
+              <Col>
+                <Card
+                  className={`card-stat-present card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('present') ? 'card-stat-active-present' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('present')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Present</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:check-circle-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : presentCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Late */}
+              <Col>
+                <Card
+                  className={`card-stat-late card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('late') ? 'card-stat-active-late' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('late')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Late</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:clock-circle-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : lateCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Half Day */}
+              <Col>
+                <Card
+                  className={`card-stat-halfday card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('halfday') ? 'card-stat-active-halfday' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('halfday')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Half Day</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:clock-circle-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : halfDayCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* On Leave */}
+              <Col>
+                <Card
+                  className={`card-stat-onleave card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('onleave') ? 'card-stat-active-onleave' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('onleave')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">On Leave</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:calendar-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : onLeaveCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Holiday */}
+              <Col>
+                <Card
+                  className={`card-stat-holiday card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('holiday') ? 'card-stat-active-holiday' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('holiday')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Holiday</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:sun-fog-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : holidayCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Exchanged Leave */}
+              <Col>
+                <Card
+                  className={`card-stat-exchanged card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('exchanged') ? 'card-stat-active-exchanged' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('exchanged')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Exchanged</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:refresh-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : exchangedLeaveCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+
+              {/* Absent */}
+              <Col>
+                <Card
+                  className={`card-stat-absent card-stat-widget stat-card-clickable h-100 mb-0 ${
+                    isCardSelected('absent') ? 'card-stat-active-absent' : 'shadow-sm'
+                  }`}
+                  onClick={() => handleCardClick('absent')}
+                >
+                  <CardBody className="p-3 d-flex flex-column justify-content-between h-100">
+                    <div className="d-flex align-items-center justify-content-between mb-2">
+                      <span className="text-muted fw-semibold fs-12 text-truncate">Absent</span>
+                      <div className="avatar-sm rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', transition: 'all 0.3s ease' }}>
+                        <IconifyIcon icon="solar:close-circle-broken" className="fs-18" />
+                      </div>
+                    </div>
+                    <h3 className="fw-bold mb-0 mt-1">
+                      {loading ? <Spinner animation="border" size="sm" /> : absentCount}
+                    </h3>
+                  </CardBody>
+                </Card>
+              </Col>
+            </Row>
           </Col>
         </Row>
       </div>
