@@ -267,4 +267,92 @@ export const attendanceRecordApi = {
 
         return response.blob();
     },
+
+    /**
+     * Fetch employee weekly PDF blob
+     */
+    employeeWeeklyPdf: async ({ employeeId, date, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            date: String(date),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch employee weekly Excel blob
+     */
+    employeeWeeklyExcel: async ({ employeeId, date, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            date: String(date),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-weekly-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch employee monthly PDF blob
+     */
+    employeeMonthlyPdf: async ({ employeeId, month, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            month: String(month),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-pdf/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
+
+    /**
+     * Fetch employee monthly Excel blob
+     */
+    employeeMonthlyExcel: async ({ employeeId, month, companyId }) => {
+        const queryParams = new URLSearchParams({
+            employee_id: String(employeeId),
+            month: String(month),
+            company_id: String(companyId),
+        });
+        const url = `${API_BASE_URL}/api/service_attendance/attendance-records/employee-monthly-excel/?${queryParams.toString()}`;
+        const response = await fetch(url, {
+            method: 'GET',
+            headers: getAuthHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        return response.blob();
+    },
 };

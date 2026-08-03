@@ -14,7 +14,7 @@ const EmployeeReportModal = ({
   reportData,
   loading = false,
   onNotesView,
-  onExportDaily,
+  onExportReport,
   uiPermissions,
 }) => {
   const getModalTitle = () => {
@@ -38,9 +38,24 @@ const EmployeeReportModal = ({
         : 'solar:document-text-broken'
   }
 
+  const getTargetDate = () => {
+    if (!reportData) return ''
+    if (reportData.report_type === 'daily') {
+      return reportData.report_date?.date || ''
+    }
+    if (reportData.report_type === 'weekly') {
+      return reportData.report_period?.week_start || ''
+    }
+    if (reportData.report_type === 'monthly') {
+      return reportData.report_period?.start_date || ''
+    }
+    return ''
+  }
+
+  const targetDate = getTargetDate()
   const canExportPdf = uiPermissions?.canExport || false
   const canExportExcel = uiPermissions?.canExportExcel || false
-  const showExport = reportData?.report_type === 'daily' && (canExportPdf || canExportExcel)
+  const showExport = reportData && (canExportPdf || canExportExcel)
 
   const exportDropdown = showExport && (
     <Dropdown className="custom-export-dropdown">
@@ -57,13 +72,13 @@ const EmployeeReportModal = ({
       </Dropdown.Toggle>
       <Dropdown.Menu>
         {canExportPdf && (
-          <Dropdown.Item onClick={() => onExportDaily?.('pdf', reportData.employee_info.employee_id, reportData.report_date.date)}>
+          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'pdf', reportData.employee_info.employee_id, targetDate)}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-danger fs-16 align-middle" />
             Export PDF
           </Dropdown.Item>
         )}
         {canExportExcel && (
-          <Dropdown.Item onClick={() => onExportDaily?.('excel', reportData.employee_info.employee_id, reportData.report_date.date)}>
+          <Dropdown.Item onClick={() => onExportReport?.(reportData.report_type, 'excel', reportData.employee_info.employee_id, targetDate)}>
             <IconifyIcon icon="solar:document-bold" className="me-2 text-success fs-16 align-middle" />
             Export Excel
           </Dropdown.Item>

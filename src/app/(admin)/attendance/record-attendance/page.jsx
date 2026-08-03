@@ -1008,9 +1008,9 @@ const AttendanceRecordPage = () => {
 
   // Add these export functions after the existing ones
 
-  // Export employee daily reports
-  const handleExportEmployeeDaily = useCallback(
-    async (format, employeeId, date) => {
+  // Export employee reports (daily, weekly, monthly)
+  const handleExportEmployeeReport = useCallback(
+    async (reportType, format, employeeId, date) => {
       const canExport = format === 'pdf' ? uiPermissions.canExport : uiPermissions.canExportExcel
 
       if (!canExport) {
@@ -1021,32 +1021,41 @@ const AttendanceRecordPage = () => {
       try {
         updateLoadingState('export', true)
         let blob
-        if (format === 'pdf') {
-          blob = await attendanceRecordApi.employeeDailyPdf({
-            employeeId,
-            date,
-            companyId: selectedCompany,
-          })
-        } else {
-          blob = await attendanceRecordApi.employeeDailyExcel({
-            employeeId,
-            date,
-            companyId: selectedCompany,
-          })
+        const companyId = selectedCompany
+
+        if (reportType === 'daily') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeDailyPdf({ employeeId, date, companyId })
+          } else {
+            blob = await attendanceRecordApi.employeeDailyExcel({ employeeId, date, companyId })
+          }
+        } else if (reportType === 'weekly') {
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeWeeklyPdf({ employeeId, date, companyId })
+          } else {
+            blob = await attendanceRecordApi.employeeWeeklyExcel({ employeeId, date, companyId })
+          }
+        } else if (reportType === 'monthly') {
+          const month = date.slice(0, 7) // Extract YYYY-MM
+          if (format === 'pdf') {
+            blob = await attendanceRecordApi.employeeMonthlyPdf({ employeeId, month, companyId })
+          } else {
+            blob = await attendanceRecordApi.employeeMonthlyExcel({ employeeId, month, companyId })
+          }
         }
 
         const url = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `daily_report_${employeeId}_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
+        a.download = `${reportType}_report_${employeeId}_${date}.${format === 'pdf' ? 'pdf' : 'xlsx'}`
         document.body.appendChild(a)
         a.click()
         window.URL.revokeObjectURL(url)
         document.body.removeChild(a)
-        showAlert(`Daily ${format.toUpperCase()} report exported successfully`, 'success')
+        showAlert(`${reportType.charAt(0).toUpperCase() + reportType.slice(1)} ${format.toUpperCase()} report exported successfully`, 'success')
       } catch (error) {
-        console.error(`Error exporting daily ${format}:`, error)
-        showAlert(`Failed to export daily ${format.toUpperCase()} report`, 'danger')
+        console.error(`Error exporting ${reportType} ${format}:`, error)
+        showAlert(`Failed to export ${reportType} ${format.toUpperCase()} report`, 'danger')
       } finally {
         updateLoadingState('export', false)
       }
@@ -2462,7 +2471,7 @@ const AttendanceRecordPage = () => {
           reportData={reportData}
           loading={loadingStates.report}
           onNotesView={handleNotesView}
-          onExportDaily={handleExportEmployeeDaily}
+          onExportReport={handleExportEmployeeReport}
           uiPermissions={uiPermissions}
         />
 
