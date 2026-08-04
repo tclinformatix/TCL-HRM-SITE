@@ -4,6 +4,7 @@ import AppModal from '@/components/ui/AppModal'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import HistoryFilterCard from './history/HistoryFilterCard'
 import HistoryTree from './history/HistoryTree'
+import PaginationBar from '@/components/table/PaginationBar'
 
 const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [historyData, setHistoryData] = useState(null)
@@ -14,17 +15,19 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
   const [endDate, setEndDate] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [actionFilter, setActionFilter] = useState('ALL')
+  const [currentPage, setCurrentPage] = useState(1)
 
   const isInitialMount = useRef(true)
 
   const loadHistoryData = useCallback(
-    async (fsStart, fsEnd, fsSearch) => {
+    async (fsStart, fsEnd, fsSearch, fsPage) => {
       setLoading(true)
       setError('')
 
       const targetStart = fsStart !== undefined ? fsStart : startDate
       const targetEnd = fsEnd !== undefined ? fsEnd : endDate
       const targetSearch = fsSearch !== undefined ? fsSearch : searchQuery
+      const targetPage = fsPage !== undefined ? fsPage : currentPage
 
       const originalFetch = window.fetch
       window.fetch = async (input, init) => {
@@ -46,6 +49,9 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           if (targetSearch) {
             urlObj.searchParams.set('search', targetSearch)
           }
+          if (targetPage) {
+            urlObj.searchParams.set('page', String(targetPage))
+          }
           url = urlObj.toString()
           if (typeof input === 'string') {
             input = url
@@ -66,12 +72,15 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
         setLoading(false)
       }
     },
-    [fetchData, startDate, endDate, searchQuery]
+    [fetchData, startDate, endDate, searchQuery, currentPage]
   )
 
   // Real-time client-side filter computation
   const filteredHistoryData = useMemo(() => {
-    if (!historyData?.history) return null
+    const isPaginated = !!(historyData && 'results' in historyData && historyData.results && 'history' in historyData.results)
+    const historyRoot = isPaginated ? historyData.results : historyData
+
+    if (!historyRoot?.history) return null
 
     const filtered = {}
     let totalChanges = 0
@@ -109,7 +118,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       return true
     }
 
-    Object.entries(historyData.history).forEach(([year, months]) => {
+    Object.entries(historyRoot.history).forEach(([year, months]) => {
       const yearFiltered = {}
       Object.entries(months).forEach(([month, days]) => {
         const monthFiltered = {}
@@ -120,7 +129,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
           if (dayFiltered.length > 0) {
             monthFiltered[day] = dayFiltered
             totalChanges += dayFiltered.length
-            dayFiltered.forEach((rec) => affectedInstances.add(rec.object_id))
+            dayFiltered.forEach((rec) => affectedInstances.add(rec.object_id || rec.record_id))
           }
         })
         if (Object.keys(monthFiltered).length > 0) {
@@ -133,12 +142,22 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     })
 
     return {
-      ...historyData,
-      total_changes: totalChanges,
-      total_instances_affected: affectedInstances.size,
+      model_name: historyRoot.model_name,
+      total_changes: isPaginated ? (historyData.count ?? historyRoot.total_changes) : totalChanges,
+      total_instances_affected: isPaginated ? (historyRoot.total_records_affected ?? historyRoot.total_instances_affected) : affectedInstances.size,
       history: filtered,
     }
   }, [historyData, startDate, endDate, searchQuery, actionFilter])
+
+  const paginationInfo = useMemo(() => {
+    if (!historyData || !('results' in historyData)) return null
+    return {
+      currentPage: historyData.current_page || 1,
+      totalPage: historyData.total_pages || 1,
+      previousPage: historyData.previous ? (historyData.current_page - 1) : null,
+      nextPage: historyData.next ? (historyData.current_page + 1) : null,
+    }
+  }, [historyData])
 
   // Trigger backend fetch when active filters change (only if show is true)
   useEffect(() => {
@@ -147,7 +166,8 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       isInitialMount.current = false
 
       const timer = setTimeout(() => {
-        loadHistoryData(startDate, endDate, searchQuery)
+        setCurrentPage(1)
+        loadHistoryData(startDate, endDate, searchQuery, 1)
       }, delay)
       return () => clearTimeout(timer)
     } else {
@@ -166,6 +186,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setEndDate('')
       setSearchQuery('')
       setActionFilter('ALL')
+      setCurrentPage(1)
     }
   }, [show])
 
@@ -174,6 +195,12 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     setEndDate('')
     setSearchQuery('')
     setActionFilter('ALL')
+    setCurrentPage(1)
+  }
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage)
+    loadHistoryData(startDate, endDate, searchQuery, newPage)
   }
 
   const toggleExpand = (key) => {
@@ -222,7 +249,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
   const handleSubmitRefresh = (e) => {
     if (e && e.preventDefault) e.preventDefault()
-    loadHistoryData(startDate, endDate, searchQuery)
+    loadHistoryData(startDate, endDate, searchQuery, currentPage)
   }
 
   return (
@@ -345,11 +372,22 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
       {/* History Tree */}
       {!loading && !error && (
-        <HistoryTree
-          filteredHistoryData={filteredHistoryData}
-          expandedKeys={expandedKeys}
-          toggleExpand={toggleExpand}
-        />
+        <>
+          <HistoryTree
+            filteredHistoryData={filteredHistoryData}
+            expandedKeys={expandedKeys}
+            toggleExpand={toggleExpand}
+          />
+          {paginationInfo && (
+            <div className="mt-3 border-top pt-3 d-flex justify-content-end align-items-center">
+              <PaginationBar
+                info={paginationInfo}
+                onPage={handlePageChange}
+                disabled={loading}
+              />
+            </div>
+          )}
+        </>
       )}
     </AppModal>
   )
