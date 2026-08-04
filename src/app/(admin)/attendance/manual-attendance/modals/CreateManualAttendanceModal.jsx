@@ -45,7 +45,8 @@ const CreateManualAttendanceModal = ({
   const [departments, setDepartments] = useState([])
   const [selectedLocation, setSelectedLocation] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
-  const [selectedDate, setSelectedDate] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
 
   // Checklist state variables
   const [employeeList, setEmployeeList] = useState([])
@@ -73,7 +74,7 @@ const CreateManualAttendanceModal = ({
         }
         if (selectedLocation) params.location_id = selectedLocation
         if (selectedDepartment) params.department_id = selectedDepartment
-        if (selectedDate) params.date = selectedDate
+        if (startDate) params.date = startDate
 
         const res = await manualAttendanceApi.getUtils(params)
         const rawResults = res?.employees?.results || []
@@ -82,6 +83,8 @@ const CreateManualAttendanceModal = ({
           full_name: [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
             .filter(Boolean)
             .join(' '),
+          department: emp.employee_department__name || '',
+          designation: emp.employee_designation__title || '',
         }))
 
         if (reset) {
@@ -102,7 +105,7 @@ const CreateManualAttendanceModal = ({
         setLoadingEmployees(false)
       }
     },
-    [companyId, selectedLocation, selectedDepartment, selectedDate]
+    [companyId, selectedLocation, selectedDepartment, startDate]
   )
 
   useEffect(() => {
@@ -118,7 +121,8 @@ const CreateManualAttendanceModal = ({
       })
       setSelectedLocation(locationId || '')
       setSelectedDepartment(departmentId || '')
-      setSelectedDate(preselectedDate || '')
+      setStartDate(preselectedDate || '')
+      setEndDate(preselectedDate || '')
       setEmployeeSearchQuery('')
 
       if (preselectedEmployee?.employee_id) {
@@ -178,7 +182,6 @@ const CreateManualAttendanceModal = ({
         .catch((err) => console.error('Error loading departments:', err))
     }
   }, [show, companyId, locationId])
-
   // Trigger loading employees checklist on filter/modal visibility/date change
   useEffect(() => {
     if (show && companyId) {
@@ -187,7 +190,7 @@ const CreateManualAttendanceModal = ({
     } else {
       setEmployeeList([])
     }
-  }, [show, companyId, selectedLocation, selectedDepartment, selectedDate, loadEmployeesList])
+  }, [show, companyId, selectedLocation, selectedDepartment, startDate, loadEmployeesList])
 
   const handleLocationChange = (locId) => {
     setSelectedLocation(locId)
@@ -221,6 +224,7 @@ const CreateManualAttendanceModal = ({
       id: String(emp.employee_id),
       name: emp.full_name,
       badgeText: emp.employee_id,
+      subtitle: [emp.designation, emp.department].filter(Boolean).join(' • '),
     }))
   }, [employeeList])
 
@@ -283,26 +287,20 @@ const CreateManualAttendanceModal = ({
     if (e?.preventDefault) e.preventDefault()
     if (selectedEmployeeIds.length === 0) return
 
-    const employeeRecords = selectedEmployeeIds.map((empId) => {
-      const record = {
-        employee_id: empId,
-        status: formData.status,
-        check_in_time: formatTimeForAPI(formData.check_in_time),
-        check_out_time: formatTimeForAPI(formData.check_out_time),
-        check_in_location: formData.check_in_location || null,
-        check_out_location: formData.check_out_location || null,
-        manually_attendance_notes: formData.manually_attendance_notes || null,
-      }
-      if (formData.status === 'on leave') {
-        record.leave_id = formData.leave_id ? Number(formData.leave_id) : null
-      }
-      return record
-    })
-
     const payload = {
-      date: selectedDate,
-      company_id: Number(companyId),
-      employees: employeeRecords,
+      employee_ids: selectedEmployeeIds,
+      start_date: startDate,
+      end_date: endDate,
+      status: formData.status,
+      check_in_time: formatTimeForAPI(formData.check_in_time),
+      check_out_time: formatTimeForAPI(formData.check_out_time),
+      check_in_location: formData.check_in_location || null,
+      check_out_location: formData.check_out_location || null,
+      remarks: formData.manually_attendance_notes || '',
+    }
+
+    if (formData.status === 'on leave') {
+      payload.leave_id = formData.leave_id ? Number(formData.leave_id) : null
     }
 
     onSubmit(payload)
@@ -310,7 +308,8 @@ const CreateManualAttendanceModal = ({
 
   const isTimeFieldsRequired = !['absent', 'holiday', 'on leave'].includes(formData.status)
   const submitDisabled =
-    !selectedDate ||
+    !startDate ||
+    !endDate ||
     selectedEmployeeIds.length === 0 ||
     (formData.status === 'on leave' && !formData.leave_id) ||
     (isTimeFieldsRequired && (!formData.check_in_time || !formData.check_out_time))
@@ -319,10 +318,10 @@ const CreateManualAttendanceModal = ({
     <AppModal
       show={show}
       onHide={onHide}
-      title="Add Manual Attendance"
-      size="lg"
+      title="Bulk Update Attendance"
+      size="xl"
       onSubmit={handleSubmit}
-      submitLabel="Save Attendance"
+      submitLabel="Bulk Update"
       submitting={submitting}
       submitDisabled={submitDisabled}
     >
@@ -341,13 +340,25 @@ const CreateManualAttendanceModal = ({
           </Col>
         )}
 
-        <Col md={6}>
+        <Col md={3}>
           <Form.Group>
-            <Form.Label>Date <span className="text-danger">*</span></Form.Label>
+            <Form.Label>Start Date <span className="text-danger">*</span></Form.Label>
             <Form.Control
               type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              required
+            />
+          </Form.Group>
+        </Col>
+
+        <Col md={3}>
+          <Form.Group>
+            <Form.Label>End Date <span className="text-danger">*</span></Form.Label>
+            <Form.Control
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
               required
             />
           </Form.Group>
@@ -398,6 +409,7 @@ const CreateManualAttendanceModal = ({
             hasMore={hasMoreEmployees}
             onLoadMore={handleLoadMoreEmployees}
             loadMoreLoading={loadingEmployees}
+            gridMinWidth="48%"
           />
         </Col>
 
