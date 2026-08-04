@@ -19,6 +19,7 @@ import { useManualAttendanceTableConfig } from './hooks/useManualAttendanceTable
 import ManualAttendanceFilters from './components/ManualAttendanceFilters'
 import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
 import EditManualAttendanceModal from './modals/EditManualAttendanceModal'
+import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
 
 const ManualAttendancePage = () => {
   const FEATURE_NAME = 'manual-attendance'
@@ -202,6 +203,7 @@ const ManualAttendancePage = () => {
   const [selectedRecord, setSelectedRecord] = useState(null)
   const [preselectedEmployee, setPreselectedEmployee] = useState(null)
   const [modalSubmitting, setModalSubmitting] = useState(false)
+  const [bulkResult, setBulkResult] = useState(null)
 
   // Handle Edit Action
   const handleEditRow = (record) => {
@@ -231,12 +233,27 @@ const ManualAttendancePage = () => {
     can,
   })
 
-  // Submit handers
+  // Submit handlers
   const handleCreateSubmit = async (payload) => {
     try {
       setModalSubmitting(true)
-      await manualAttendanceApi.create(payload)
-      showToast('Attendance record created successfully', 'success')
+      const res = await manualAttendanceApi.create(payload)
+      
+      const { summary = {} } = res || {}
+      const errorsCount = summary.errors_count || 0
+      const successfulCreations = summary.successful_creations || 0
+
+      if (errorsCount > 0) {
+        setBulkResult(res)
+        if (successfulCreations > 0) {
+          showToast(`Bulk Attendance: ${successfulCreations} successfully created, ${errorsCount} failed`, 'warning')
+        } else {
+          showToast('Failed to create bulk attendance records', 'danger')
+        }
+      } else {
+        showToast('All attendance records created successfully', 'success')
+      }
+
       createModal.hide()
       fetchList()
     } catch (err) {
@@ -336,6 +353,12 @@ const ManualAttendancePage = () => {
           record={selectedRecord}
           companyId={company}
           submitting={modalSubmitting}
+        />
+
+        <BulkAttendanceResultModal
+          show={!!bulkResult}
+          onHide={() => setBulkResult(null)}
+          result={bulkResult}
         />
       </ModuleStateGuard>
     </PageAccessGuard>

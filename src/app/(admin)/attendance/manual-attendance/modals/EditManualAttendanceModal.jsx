@@ -60,22 +60,24 @@ const EditManualAttendanceModal = ({
         leave_id: record.original_leave_id || record.leave_id || '',
         notes: '',
       })
-
-      if (companyId) {
-        manualAttendanceApi
-          .getLeaveTypes(companyId)
-          .then((res) => {
-            setLeaveTypes(
-              (res || []).map((policy) => ({
-                value: policy.id,
-                label: policy.name,
-              }))
-            )
-          })
-          .catch((err) => console.error('Error loading leave types:', err))
-      }
     }
-  }, [show, record, companyId])
+  }, [show, record])
+
+  useEffect(() => {
+    if (show && companyId && (formData.status === 'on leave' || record?.status === 'on leave')) {
+      manualAttendanceApi
+        .getLeaveTypes(companyId)
+        .then((res) => {
+          setLeaveTypes(
+            (res || []).map((policy) => ({
+              value: policy.id,
+              label: policy.leave_type || policy.name || '',
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading leave types:', err))
+    }
+  }, [show, companyId, formData.status, record?.status])
 
   const handleStatusChange = (status) => {
     setFormData((prev) => {

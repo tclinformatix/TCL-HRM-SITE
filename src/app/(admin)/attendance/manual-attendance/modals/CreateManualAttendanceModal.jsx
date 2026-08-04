@@ -1,10 +1,11 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
 const statusOptions = [
@@ -30,27 +31,83 @@ const CreateManualAttendanceModal = ({
   departmentId = '',
 }) => {
   const [formData, setFormData] = useState({
-    employee_id: '',
     status: 'present',
-    check_in_time: '',
-    check_out_time: '',
+    check_in_time: '09:00',
+    check_out_time: '18:00',
     check_in_location: 'Manual Entry',
     check_out_location: 'Manual Entry',
     manually_attendance_notes: '',
     leave_id: '',
   })
 
-  const [selectedEmployee, setSelectedEmployee] = useState(null)
   const [leaveTypes, setLeaveTypes] = useState([])
   const [locations, setLocations] = useState([])
   const [departments, setDepartments] = useState([])
   const [selectedLocation, setSelectedLocation] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
+  const [selectedDate, setSelectedDate] = useState('')
+
+  // Checklist state variables
+  const [employeeList, setEmployeeList] = useState([])
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([])
+  const [employeeSearchQuery, setEmployeeSearchQuery] = useState('')
+  const [employeesPage, setEmployeesPage] = useState(1)
+  const [hasMoreEmployees, setHasMoreEmployees] = useState(false)
+  const [loadingEmployees, setLoadingEmployees] = useState(false)
+
+  const loadEmployeesList = React.useCallback(
+    async (reset = false, searchStr = '', currentPageNum = 1) => {
+      if (!companyId) {
+        setEmployeeList([])
+        setHasMoreEmployees(false)
+        return
+      }
+
+      setLoadingEmployees(true)
+      try {
+        const params = {
+          company_id: companyId,
+          employee: 'true',
+          employee_search: searchStr,
+          employees_page: currentPageNum,
+        }
+        if (selectedLocation) params.location_id = selectedLocation
+        if (selectedDepartment) params.department_id = selectedDepartment
+        if (selectedDate) params.date = selectedDate
+
+        const res = await manualAttendanceApi.getUtils(params)
+        const rawResults = res?.employees?.results || []
+        const formatted = rawResults.map((emp) => ({
+          employee_id: emp.employee_id,
+          full_name: [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+            .filter(Boolean)
+            .join(' '),
+        }))
+
+        if (reset) {
+          setEmployeeList(formatted)
+          setEmployeesPage(2)
+        } else {
+          setEmployeeList((prev) => {
+            const existingIds = new Set(prev.map((e) => e.employee_id))
+            const filteredNew = formatted.filter((e) => !existingIds.has(e.employee_id))
+            return [...prev, ...filteredNew]
+          })
+          setEmployeesPage(currentPageNum + 1)
+        }
+        setHasMoreEmployees(Boolean(res?.employees?.next))
+      } catch (err) {
+        console.error('Error loading employees list:', err)
+      } finally {
+        setLoadingEmployees(false)
+      }
+    },
+    [companyId, selectedLocation, selectedDepartment, selectedDate]
+  )
 
   useEffect(() => {
     if (show) {
       setFormData({
-        employee_id: preselectedEmployee?.employee_id || '',
         status: 'present',
         check_in_time: '09:00',
         check_out_time: '18:00',
@@ -59,25 +116,34 @@ const CreateManualAttendanceModal = ({
         manually_attendance_notes: '',
         leave_id: '',
       })
-      setSelectedEmployee(null)
       setSelectedLocation(locationId || '')
       setSelectedDepartment(departmentId || '')
+      setSelectedDate(preselectedDate || '')
+      setEmployeeSearchQuery('')
 
-      if (companyId) {
-        manualAttendanceApi
-          .getLeaveTypes(companyId)
-          .then((res) => {
-            setLeaveTypes(
-              (res || []).map((policy) => ({
-                value: policy.id,
-                label: policy.name,
-              }))
-            )
-          })
-          .catch((err) => console.error('Error loading leave types:', err))
+      if (preselectedEmployee?.employee_id) {
+        setSelectedEmployeeIds([preselectedEmployee.employee_id])
+      } else {
+        setSelectedEmployeeIds([])
       }
     }
-  }, [show, companyId, preselectedEmployee, locationId, departmentId])
+  }, [show, preselectedEmployee, locationId, departmentId, preselectedDate])
+
+  useEffect(() => {
+    if (show && companyId && formData.status === 'on leave') {
+      manualAttendanceApi
+        .getLeaveTypes(companyId)
+        .then((res) => {
+          setLeaveTypes(
+            (res || []).map((policy) => ({
+              value: policy.id,
+              label: policy.leave_type || policy.name || '',
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading leave types:', err))
+    }
+  }, [show, companyId, formData.status])
 
   useEffect(() => {
     if (show && companyId) {
@@ -113,11 +179,19 @@ const CreateManualAttendanceModal = ({
     }
   }, [show, companyId, locationId])
 
+  // Trigger loading employees checklist on filter/modal visibility/date change
+  useEffect(() => {
+    if (show && companyId) {
+      setEmployeeSearchQuery('')
+      loadEmployeesList(true, '', 1)
+    } else {
+      setEmployeeList([])
+    }
+  }, [show, companyId, selectedLocation, selectedDepartment, selectedDate, loadEmployeesList])
+
   const handleLocationChange = (locId) => {
     setSelectedLocation(locId)
     setSelectedDepartment('')
-    setFormData((prev) => ({ ...prev, employee_id: '' }))
-    setSelectedEmployee(null)
 
     if (companyId) {
       const params = { company_id: companyId, department: 'true' }
@@ -140,62 +214,39 @@ const CreateManualAttendanceModal = ({
 
   const handleDepartmentChange = (deptId) => {
     setSelectedDepartment(deptId)
-    setFormData((prev) => ({ ...prev, employee_id: '' }))
-    setSelectedEmployee(null)
   }
 
-  const fetchEmployees = async (search = '', page = 1, nextUrl = null) => {
-    if (!companyId) return { results: [], next: null }
-    if (nextUrl) {
-      const urlObj = new URL(nextUrl, typeof window !== 'undefined' ? window.location.origin : undefined)
-      const params = {}
-      urlObj.searchParams.forEach((val, k) => {
-        params[k] = val
-      })
-      const res = await manualAttendanceApi.getUtils(params)
-      const results = (res?.employees?.results || []).map((emp) => {
-        const fullName = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-          .filter(Boolean)
-          .join(' ')
-        return {
-          ...emp,
-          value: emp.employee_id,
-          label: `${emp.employee_id} - ${fullName}`,
-        }
-      })
-      return {
-        results,
-        next: res?.employees?.next || null,
-      }
-    }
+  const formattedEmployees = useMemo(() => {
+    return employeeList.map((emp) => ({
+      id: String(emp.employee_id),
+      name: emp.full_name,
+      badgeText: emp.employee_id,
+    }))
+  }, [employeeList])
 
-    const params = {
-      company_id: companyId,
-      employee: 'true',
-      employee_search: search,
-      employees_page: page,
+  const toggleEmployee = (empId) => {
+    setSelectedEmployeeIds((prev) =>
+      prev.includes(empId) ? prev.filter((item) => item !== empId) : [...prev, empId]
+    )
+  }
+
+  const handleSelectAll = (targetIds, select) => {
+    const stringIds = targetIds.map(String)
+    const currentStringIds = selectedEmployeeIds.map(String)
+    if (select) {
+      setSelectedEmployeeIds(Array.from(new Set([...currentStringIds, ...stringIds])))
+    } else {
+      setSelectedEmployeeIds(currentStringIds.filter((id) => !stringIds.includes(id)))
     }
-    if (selectedLocation) {
-      params.location_id = selectedLocation
-    }
-    if (selectedDepartment) {
-      params.department_id = selectedDepartment
-    }
-    const res = await manualAttendanceApi.getUtils(params)
-    const results = (res?.employees?.results || []).map((emp) => {
-      const fullName = [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
-        .filter(Boolean)
-        .join(' ')
-      return {
-        ...emp,
-        value: emp.employee_id,
-        label: `${emp.employee_id} - ${fullName}`,
-      }
-    })
-    return {
-      results,
-      next: res?.employees?.next || null,
-    }
+  }
+
+  const handleEmployeeSearch = (query) => {
+    setEmployeeSearchQuery(query)
+    loadEmployeesList(true, query, 1)
+  }
+
+  const handleLoadMoreEmployees = () => {
+    loadEmployeesList(false, employeeSearchQuery, employeesPage)
   }
 
   // Clear check in/out when status changes to something where it is not applicable
@@ -230,26 +281,28 @@ const CreateManualAttendanceModal = ({
 
   const handleSubmit = (e) => {
     if (e?.preventDefault) e.preventDefault()
-    if (!formData.employee_id) return
+    if (selectedEmployeeIds.length === 0) return
 
-    const recordData = {
-      employee_id: formData.employee_id,
-      status: formData.status,
-      check_in_time: formatTimeForAPI(formData.check_in_time),
-      check_out_time: formatTimeForAPI(formData.check_out_time),
-      check_in_location: formData.check_in_location || null,
-      check_out_location: formData.check_out_location || null,
-      manually_attendance_notes: formData.manually_attendance_notes || null,
-    }
-
-    if (formData.status === 'on leave') {
-      recordData.leave_id = formData.leave_id ? Number(formData.leave_id) : null
-    }
+    const employeeRecords = selectedEmployeeIds.map((empId) => {
+      const record = {
+        employee_id: empId,
+        status: formData.status,
+        check_in_time: formatTimeForAPI(formData.check_in_time),
+        check_out_time: formatTimeForAPI(formData.check_out_time),
+        check_in_location: formData.check_in_location || null,
+        check_out_location: formData.check_out_location || null,
+        manually_attendance_notes: formData.manually_attendance_notes || null,
+      }
+      if (formData.status === 'on leave') {
+        record.leave_id = formData.leave_id ? Number(formData.leave_id) : null
+      }
+      return record
+    })
 
     const payload = {
-      date: preselectedDate,
+      date: selectedDate,
       company_id: Number(companyId),
-      employees: [recordData],
+      employees: employeeRecords,
     }
 
     onSubmit(payload)
@@ -257,7 +310,8 @@ const CreateManualAttendanceModal = ({
 
   const isTimeFieldsRequired = !['absent', 'holiday', 'on leave'].includes(formData.status)
   const submitDisabled =
-    !formData.employee_id ||
+    !selectedDate ||
+    selectedEmployeeIds.length === 0 ||
     (formData.status === 'on leave' && !formData.leave_id) ||
     (isTimeFieldsRequired && (!formData.check_in_time || !formData.check_out_time))
 
@@ -289,8 +343,13 @@ const CreateManualAttendanceModal = ({
 
         <Col md={6}>
           <Form.Group>
-            <Form.Label>Date</Form.Label>
-            <Form.Control type="date" value={preselectedDate} disabled />
+            <Form.Label>Date <span className="text-danger">*</span></Form.Label>
+            <Form.Control
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              required
+            />
           </Form.Group>
         </Col>
 
@@ -324,30 +383,22 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        <Col md={6}>
-          <Form.Group>
-            <Form.Label>Employee <span className="text-danger">*</span></Form.Label>
-            {preselectedEmployee ? (
-              <Form.Control
-                type="text"
-                value={`${preselectedEmployee.employee_id} - ${preselectedEmployee.employee_name}`}
-                disabled
-              />
-            ) : (
-              <UniversalSearchableDropdown
-                fetchOptions={fetchEmployees}
-                value={formData.employee_id}
-                onChange={(e, emp) => {
-                  setFormData((prev) => ({ ...prev, employee_id: e.target.value }))
-                  setSelectedEmployee(emp)
-                }}
-                initialOption={selectedEmployee}
-                placeholder="Select Employee"
-                showIcon={false}
-                name="employee_id"
-              />
-            )}
-          </Form.Group>
+        <Col md={12}>
+          <SearchableCheckboxList
+            label="Select Employees"
+            required
+            items={formattedEmployees}
+            selectedIds={selectedEmployeeIds.map(String)}
+            onToggle={toggleEmployee}
+            onSelectAll={handleSelectAll}
+            onSearchChange={handleEmployeeSearch}
+            placeholder="Search by name or ID…"
+            disabled={submitting}
+            maxHeight="240px"
+            hasMore={hasMoreEmployees}
+            onLoadMore={handleLoadMoreEmployees}
+            loadMoreLoading={loadingEmployees}
+          />
         </Col>
 
         <Col md={6}>

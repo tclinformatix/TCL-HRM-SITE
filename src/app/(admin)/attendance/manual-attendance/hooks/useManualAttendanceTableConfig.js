@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useMemo } from 'react'
-import { Badge } from 'react-bootstrap'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
   const columns = useMemo(
@@ -39,26 +39,9 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
       {
         key: 'status',
         label: 'Status',
-        render: (_, record) => {
-          const statusColors = {
-            present: 'success',
-            absent: 'danger',
-            late: 'warning',
-            'half day': 'info',
-            'on leave': 'secondary',
-            'exchanged leave': 'primary',
-            holiday: 'info',
-          }
-          const color = statusColors[record.status] || 'light'
-          return (
-            <Badge
-              bg={color}
-              className={`bg-opacity-10 text-${color} border border-${color}-subtle px-2 py-1 fs-11 text-capitalize`}
-            >
-              {record.status || 'absent'}
-            </Badge>
-          )
-        },
+        render: (_, record) => (
+          <StatusBadge value={record.status} />
+        ),
       },
       {
         key: 'leave_type',
