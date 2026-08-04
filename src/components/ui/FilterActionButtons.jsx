@@ -5,9 +5,9 @@ import ModelHistoryButton from './ModelHistoryButton'
 /**
  * A global action buttons component for table filters and general views.
  * Standardizes the design, icons, and order:
- * 1. Create Button (defaults to variant "primary", icon "solar:add-circle-broken")
- * 2. Reset Button (defaults to variant "outline-secondary", icon "solar:restart-broken")
- * 3. Model History Button (defaults to variant "soft-secondary", icon "solar:clipboard-check-broken")
+ * 1. Reset Button (defaults to variant "outline-secondary", icon "solar:restart-broken")
+ * 2. Model History Button (defaults to variant "soft-secondary", icon "solar:clipboard-check-broken")
+ * 3. Create Button (defaults to variant "primary", icon "solar:add-circle-broken") — primary action, rendered last/rightmost
  */
 const FilterActionButtons = React.forwardRef(({
   // Container props
@@ -48,21 +48,6 @@ const FilterActionButtons = React.forwardRef(({
 }, ref) => {
   return (
     <div ref={ref} className={className} style={style} {...props}>
-      {showCreate && (
-        <AppButton
-          variant={createVariant}
-          size="sm"
-          onClick={onCreate}
-          disabled={createDisabled}
-          loading={createLoading}
-          icon={createIcon}
-          style={{ height: 38, ...createProps.style }}
-          {...createProps}
-        >
-          {createLabel}
-        </AppButton>
-      )}
-
       {showReset && (
         <AppButton
           variant={resetVariant}
@@ -93,6 +78,21 @@ const FilterActionButtons = React.forwardRef(({
       )}
 
       {children}
+
+      {showCreate && (
+        <AppButton
+          variant={createVariant}
+          size="sm"
+          onClick={onCreate}
+          disabled={createDisabled}
+          loading={createLoading}
+          icon={createIcon}
+          style={{ height: 38, ...createProps.style }}
+          {...createProps}
+        >
+          {createLabel}
+        </AppButton>
+      )}
     </div>
   )
 })

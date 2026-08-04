@@ -27,6 +27,22 @@ const getHeaders = () => {
   }
 }
 
+/** The name the backend put on the export, so a download keeps it. */
+const getDownloadFilename = (response) => {
+  const contentDisposition = response.headers.get('content-disposition') || ''
+  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''))
+    } catch {
+      return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '')
+    }
+  }
+
+  const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim()
+}
+
 const handleApiError = async (response) => {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Unknown error occurred' }))
@@ -44,7 +60,69 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
+const LOOKUP_BASE = `${API_BASE_URL}/api/inventory-management/receiving/grn/lookups`
+
+/**
+ * GRN picker lookups — searchable/paginated on the backend (see
+ * `grn/views/lookup_views.py::GRNLookupUtils`), unlike `getUtils` below which returns
+ * the full unordered PO/requisition list in one shot.
+ */
+const lookup = async (path, params = {}, search = '', page = 1) => {
+  const query = new URLSearchParams()
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return
+    query.set(key, String(value))
+  })
+  if (search) query.set('search', search)
+  query.set('page', String(page || 1))
+
+  const response = await fetch(`${LOOKUP_BASE}/${path}/?${query.toString()}`, {
+    headers: getHeaders(),
+  })
+  return handleApiError(response)
+}
+
 export const grnApi = {
+  lookups: {
+    purchaseOrders: (params, search, page) => lookup('purchase-orders', params, search, page),
+    requisitions: (params, search, page) => lookup('requisitions', params, search, page),
+  },
+
+  /**
+   * Opens the receipt through the Next `/api/pdf-preview` proxy rather than a blob
+   * URL, so the new tab has a real URL and the viewer's Download button saves the
+   * backend's filename (Goods-Receipt-Note-{grn_no}.pdf) instead of a UUID.
+   * `DetailsActionsRenderer` picks this up when given `exportPdfInNewTab`.
+   */
+  pdfPreviewSource: 'goods-receipt-note',
+
+  /**
+   * Export a goods receipt note as a PDF receipt.
+   *
+   * Kept alongside `pdfPreviewSource` for callers that need the bytes themselves
+   * (a direct download, or a preview opened outside DetailsActionsRenderer).
+   */
+  exportPdf: async (pk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/receiving/grn-export/pdf/?grn_id=${pk}`,
+      {
+        headers: {
+          Authorization: `Bearer ${secureTokenManager.getToken('access_token')}`,
+        },
+      }
+    )
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(
+        error.error || error.detail || 'Failed to export the materials received receipt to PDF.'
+      )
+    }
+    return {
+      blob: await response.blob(),
+      filename: getDownloadFilename(response),
+    }
+  },
+
   getUtils: async (companyId = '', poId = '', { requisitionId = '', warehouseId = '' } = {}) => {
     const params = new URLSearchParams()
     if (companyId) {

@@ -14,34 +14,31 @@
 import { ProgressBar, Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-/** Ordered stages of a job's life. `match` lists the statuses that mean "here". */
+/**
+ * Ordered stages of a job's life. `match` lists the statuses that mean "here".
+ * `waitsForUser` marks a stage that sits idle until the person looking at it acts
+ * (e.g. the review pause) — nothing is running, so it must not look like it is.
+ */
 const STEPS = [
   { key: 'upload', label: 'Uploading', match: [] },
   { key: 'read', label: 'Reading file', match: ['QUEUED', 'PARSING'] },
   { key: 'check', label: 'Checking rows', match: ['VALIDATING'] },
-  { key: 'review', label: 'Checked', match: ['VALIDATED'] },
+  { key: 'review', label: 'Checked', match: ['VALIDATED'], waitsForUser: true },
   { key: 'import', label: 'Importing', match: ['COMMITTING'] },
   { key: 'done', label: 'Completed', match: ['COMPLETED', 'PARTIAL'] },
 ]
-
-const ORDER = ['QUEUED', 'PARSING', 'VALIDATING', 'VALIDATED', 'COMMITTING', 'COMPLETED']
-
-const positionOf = (status) => {
-  if (status === 'PARTIAL') return ORDER.indexOf('COMPLETED')
-  const index = ORDER.indexOf(status)
-  return index === -1 ? 0 : index
-}
 
 const BulkJobStatusTimeline = ({ job, uploading = false }) => {
   const status = job?.status
   const failed = status === 'FAILED' || status === 'CANCELLED'
 
-  // Where the job has reached, expressed against the STEPS list.
+  // Where the job has reached, expressed against the STEPS list. STEPS[0] is the
+  // upload itself, which is done as soon as we have a job — it has no status of its
+  // own to match, so it is only ever passed over on the way to a later step.
   const currentStep = (() => {
     if (uploading || !status) return 0
-    const position = positionOf(status)
-    // STEPS[0] is the upload itself, which is done as soon as we have a job.
-    return position + 1
+    const index = STEPS.findIndex((step) => step.match.includes(status))
+    return index === -1 ? 0 : index
   })()
 
   return (
@@ -51,6 +48,9 @@ const BulkJobStatusTimeline = ({ job, uploading = false }) => {
           const isDone = index < currentStep
           const isActive = index === currentStep && !failed
           const isFailedHere = failed && index === currentStep
+          // Active, but nothing is running — the job is sitting still until the
+          // user decides. A spinner here would tell them the opposite of the truth.
+          const isWaitingOnUser = isActive && step.waitsForUser
 
           let icon = 'solar:record-circle-broken'
           let tone = 'text-muted'
@@ -60,13 +60,16 @@ const BulkJobStatusTimeline = ({ job, uploading = false }) => {
           } else if (isDone) {
             icon = 'solar:check-circle-bold'
             tone = 'text-success'
+          } else if (isWaitingOnUser) {
+            icon = 'solar:cursor-broken'
+            tone = 'text-warning'
           } else if (isActive) {
             tone = 'text-primary'
           }
 
           return (
             <div key={step.key} className="d-flex align-items-center gap-1">
-              {isActive ? (
+              {isActive && !isWaitingOnUser ? (
                 <Spinner animation="border" size="sm" variant="primary" style={{ width: 14, height: 14 }} />
               ) : (
                 <IconifyIcon icon={icon} className={`fs-16 ${tone}`} />

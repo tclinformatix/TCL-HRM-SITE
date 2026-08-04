@@ -53,7 +53,10 @@ const stageForJob = (job) => {
 
 export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
   const [job, setJob] = useState(null)
-  const [busy, setBusy] = useState(false)
+  // Which action is in flight, if any — not just whether one is. The review stage
+  // has two competing buttons (Discard, Import); tracking the action by name means
+  // only the one the user actually clicked shows a spinner, instead of both.
+  const [busyAction, setBusyAction] = useState(null)
   const [error, setError] = useState('')
 
   const timerRef = useRef(null)
@@ -129,7 +132,7 @@ export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
   /** Upload a file and begin polling. */
   const start = useCallback(async (format, { file, spec, strictMode, params } = {}) => {
     setError('')
-    setBusy(true)
+    setBusyAction('start')
     completedRef.current = false
     try {
       const response = await api.upload(format, {
@@ -143,7 +146,7 @@ export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
       setError(err.message || 'Upload failed.')
       throw err
     } finally {
-      setBusy(false)
+      setBusyAction(null)
     }
   }, [api, companyId, applyJob, startPolling])
 
@@ -151,7 +154,7 @@ export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
   const commit = useCallback(async ({ skipInvalid = true } = {}) => {
     if (!job?.id) return null
     setError('')
-    setBusy(true)
+    setBusyAction('commit')
     try {
       const response = await api.commit(job.id, { skipInvalid })
       const next = response?.data
@@ -162,13 +165,13 @@ export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
       setError(err.message || 'Import failed.')
       throw err
     } finally {
-      setBusy(false)
+      setBusyAction(null)
     }
   }, [api, job?.id, applyJob, startPolling])
 
   const cancel = useCallback(async () => {
     if (!job?.id) return null
-    setBusy(true)
+    setBusyAction('cancel')
     try {
       const response = await api.cancel(job.id)
       stopPolling()
@@ -178,7 +181,7 @@ export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
       setError(err.message || 'Could not cancel.')
       throw err
     } finally {
-      setBusy(false)
+      setBusyAction(null)
     }
   }, [api, job?.id, applyJob, stopPolling])
 
@@ -188,13 +191,17 @@ export const useBulkUploadJob = (api, { companyId, onCompleted } = {}) => {
     startedAtRef.current = null
     setJob(null)
     setError('')
-    setBusy(false)
+    setBusyAction(null)
   }, [stopPolling])
 
   return {
     job,
     stage: stageForJob(job),
-    busy,
+    // Whether *any* action is in flight — for disabling controls elsewhere on the
+    // form (e.g. the dropzone). Buttons that can conflict with one another use
+    // `busyAction` directly so only the one actually clicked shows its spinner.
+    busy: busyAction !== null,
+    busyAction,
     error,
     setError,
     start,

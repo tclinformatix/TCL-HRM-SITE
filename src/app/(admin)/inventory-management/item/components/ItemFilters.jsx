@@ -2,11 +2,9 @@
 
 import { useMemo } from 'react'
 import { Col, Row } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
@@ -178,36 +176,26 @@ const ItemFilters = ({
 
       {/* Action Buttons */}
       <Row className="mt-2 align-items-center">
-        {/* Ordered tertiary → secondary → primary: the row ends on Create. */}
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <AppButton
-            variant="secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}>
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </AppButton>
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
-          <BulkActionsDropdown
-            can={can}
-            onUpload={onBulkUpload}
-            onHistory={onBulkHistory}
-            disabled={!company}
-          />
-          {canCreate && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              onClick={onCreateClick}
-              className="d-inline-flex align-items-center gap-1"
-              style={{ height: 38, whiteSpace: 'nowrap' }}
-              disabled={!company}>
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create Item
-            </AppButton>
-          )}
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset
+            onReset={onClearFilters}
+            resetVariant="secondary"
+            resetDisabled={!company}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
+            showCreate={canCreate}
+            onCreate={onCreateClick}
+            createLabel="Create Item"
+            createDisabled={!company}
+          >
+            <BulkActionsDropdown
+              can={can}
+              onUpload={onBulkUpload}
+              onHistory={onBulkHistory}
+              disabled={!company}
+            />
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

@@ -1,9 +1,9 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { Form, Modal, Row, Col } from 'react-bootstrap'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalActions from '@/components/modals/ModalActions'
 import { showToast } from '@/utils/toast'
 
 const CreateQcModal = ({
@@ -56,17 +56,14 @@ const CreateQcModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="border-top py-2.5">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            className="d-inline-flex align-items-center gap-1"
-            disabled={submitting || !grnId}>
-            {submitting && <Spinner animation="border" size="sm" />}
-            <span>Create Inspection</span>
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Create Inspection"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !grnId}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

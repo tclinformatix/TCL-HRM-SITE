@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, Button, Row, Col, Form, Alert, Badge, Table } from 'react-bootstrap'
+import { Modal, Row, Col, Form, Alert, Badge, Table } from 'react-bootstrap'
 import Link from 'next/link'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import ModalActions from '@/components/modals/ModalActions'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
@@ -261,14 +262,15 @@ const RouteLineModal = ({ show, onHide, reconciliation, bucket, lines = [], ware
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="light" onClick={onHide}>
-          {result ? 'Close' : 'Cancel'}
-        </Button>
-        {!result && (
-          <Button variant="primary" onClick={submit} disabled={saving || !lineId}>
-            {saving ? 'Routing…' : 'Route'}
-          </Button>
-        )}
+        <ModalActions
+          onCancel={onHide}
+          cancelLabel={result ? 'Close' : 'Cancel'}
+          primaryLabel={saving ? 'Routing…' : 'Route'}
+          primaryType="button"
+          onPrimarySubmit={submit}
+          primaryDisabled={saving || !lineId}
+          primaryProps={result ? { className: 'd-none' } : {}}
+        />
       </Modal.Footer>
     </Modal>
   )

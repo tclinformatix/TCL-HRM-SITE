@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { Form, Modal, Row, Col } from 'react-bootstrap'
+import ModalActions from '@/components/modals/ModalActions'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CreatableSearchSelect from '@/components/form/CreatableSearchSelect'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -714,13 +714,13 @@ const CreateItemModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            disabled={
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Create Item"
+            primaryLoading={submitting}
+            primaryDisabled={
               submitting ||
               !formData.name ||
               !formData.sub_category ||
@@ -728,10 +728,8 @@ const CreateItemModal = ({
               !formData.purchase_uom ||
               !formData.sale_uom ||
               !hasTypeFlag
-            }>
-            {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
-            Create Item
-          </AppButton>
+            }
+          />
         </Modal.Footer>
       </Form>
     </Modal>

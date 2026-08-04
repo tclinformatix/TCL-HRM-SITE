@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Modal, Form, Row, Col, Spinner } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import ModalActions from '@/components/modals/ModalActions'
 import StatusBadge from '@/components/ui/StatusBadge'
 import { DetailsField, DetailsFormField } from '@/components/details/DetailsCard'
 import { showToast } from '@/utils/toast'
@@ -150,52 +151,31 @@ const BinLocationDetailModal = ({ show, onHide, binId, can = {}, onUpdated, onHi
           )}
         </Modal.Body>
 
-        <Modal.Footer className="d-flex align-items-center justify-content-between">
-          <div>
-            {!isEditing && can['audit-view'] && (
-              <AppButton
-                type="button"
-                variant="light"
-                icon="solar:history-line-duotone"
-                onClick={() => onHistory?.(details)}
-                disabled={loading || !details}>
-                History
-              </AppButton>
-            )}
-          </div>
-
-          <div className="d-flex align-items-center gap-2">
-            {isEditing ? (
-              <>
-                <AppButton type="button" variant="light" onClick={handleCancelEdit} disabled={submitting}>
-                  Cancel
-                </AppButton>
+        <Modal.Footer>
+          <ModalActions
+            leftSlot={
+              !isEditing && can['audit-view'] ? (
                 <AppButton
-                  type="submit"
-                  variant="primary"
-                  loading={submitting}
-                  disabled={submitting || !formData.name.trim()}>
-                  Save Changes
+                  type="button"
+                  variant="light"
+                  icon="solar:history-line-duotone"
+                  onClick={() => onHistory?.(details)}
+                  disabled={loading || !details}>
+                  History
                 </AppButton>
-              </>
-            ) : (
-              <>
-                <AppButton type="button" variant="light" onClick={handleHide}>
-                  Close
-                </AppButton>
-                {can.update && (
-                  <AppButton
-                    type="button"
-                    variant="primary"
-                    icon="solar:pen-2-broken"
-                    onClick={() => setIsEditing(true)}
-                    disabled={loading || !details}>
-                    Edit
-                  </AppButton>
-                )}
-              </>
-            )}
-          </div>
+              ) : null
+            }
+            onCancel={isEditing ? handleCancelEdit : handleHide}
+            cancelLabel={isEditing ? 'Cancel' : 'Close'}
+            cancelDisabled={isEditing ? submitting : false}
+            primaryLabel={isEditing ? 'Save Changes' : 'Edit'}
+            primaryType={isEditing ? 'submit' : 'button'}
+            onPrimarySubmit={isEditing ? undefined : () => setIsEditing(true)}
+            primaryLoading={isEditing ? submitting : false}
+            primaryDisabled={isEditing ? submitting || !formData.name.trim() : loading || !details}
+            primaryIcon={isEditing ? undefined : 'solar:pen-2-broken'}
+            primaryProps={!isEditing && !can.update ? { className: 'd-none' } : {}}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

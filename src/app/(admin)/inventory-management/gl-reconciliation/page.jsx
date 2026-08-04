@@ -128,7 +128,7 @@ const GLReconciliationPage = () => {
         <Card>
           <CardBody className="p-0">
             <Tab.Container activeKey={tab} onSelect={handleTabChange}>
-              <div className="border-bottom px-3 pt-3">
+              <div className="border-bottom px-3 pt-2">
                 <Nav variant="tabs" className="border-0">
                   {tabs.map((t) => (
                     <Nav.Item key={t.key}>

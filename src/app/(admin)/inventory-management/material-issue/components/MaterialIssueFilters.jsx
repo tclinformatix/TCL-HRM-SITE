@@ -6,7 +6,7 @@ import Button from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 import { materialIssueApi } from '../utils/materialIssueApi'
@@ -280,87 +280,90 @@ const MaterialIssueFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        {/* Ordered tertiary → secondary → primary: the row ends on Create. */}
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}>
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
-          <BulkActionsDropdown
-            can={can}
-            onUpload={onBulkUpload}
-            onHistory={onBulkHistory}
-            onSubmit={onBulkSubmit}
-            selectedCount={selectedCount}
-            disabled={!company}
-          />
-          {canCreate && (
-            <Dropdown>
-              <Dropdown.Toggle
-                as={Button}
-                variant="primary"
-                size="sm"
-                className="d-inline-flex align-items-center gap-1"
-                disabled={!company}
-              >
-                <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-                Create Material Issue
-              </Dropdown.Toggle>
-              <Dropdown.Menu className="shadow-lg border-0 rounded-3 py-2 px-2" style={{ minWidth: '260px', marginTop: '6px' }}>
-                <Dropdown.Item
-                  onClick={() => onCreateClick('free-form')}
-                  className="rounded-2 py-2 px-3 mb-1 d-flex align-items-start gap-2 text-wrap"
-                  style={{ whiteSpace: 'normal' }}
+        <Col xs={12}>
+          {/* Create is a dropdown with multiple entry points (Free-form / From Requisition /
+              From GRN), so it can't be expressed via FilterActionButtons' single
+              showCreate/onCreate prop. It's rendered as the last child instead, keeping it
+              rightmost. */}
+          <FilterActionButtons
+            showReset
+            onReset={onClearFilters}
+            resetVariant="secondary"
+            resetDisabled={!company}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
+            showCreate={false}
+          >
+            <BulkActionsDropdown
+              can={can}
+              onUpload={onBulkUpload}
+              onHistory={onBulkHistory}
+              onSubmit={onBulkSubmit}
+              selectedCount={selectedCount}
+              disabled={!company}
+            />
+            {canCreate && (
+              <Dropdown>
+                <Dropdown.Toggle
+                  as={Button}
+                  variant="primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center gap-1"
+                  disabled={!company}
                 >
-                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
-                    <IconifyIcon icon="solar:document-broken" className="fs-18 text-primary" />
-                  </div>
-                  <div className="d-flex flex-column text-start">
-                    <span className="fw-semibold text-dark fs-13">Free-form</span>
-                    <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
-                      Add Inventory items manually from stock balances.
-                    </span>
-                  </div>
-                </Dropdown.Item>
-                <Dropdown.Item
-                  onClick={() => onCreateClick('from-requisition')}
-                  className="rounded-2 py-2 px-3 d-flex align-items-start gap-2 text-wrap"
-                  style={{ whiteSpace: 'normal' }}
-                >
-                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
-                    <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
-                  </div>
-                  <div className="d-flex flex-column text-start">
-                    <span className="fw-semibold text-dark fs-13">From Requisition</span>
-                    <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
-                      Pre-fill Budgeted items from an approved requisition.
-                    </span>
-                  </div>
-                </Dropdown.Item>
-                <Dropdown.Item
-                  onClick={() => onCreateClick('from-grn')}
-                  className="rounded-2 py-2 px-3 mt-1 d-flex align-items-start gap-2 text-wrap"
-                  style={{ whiteSpace: 'normal' }}
-                >
-                  <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
-                    <IconifyIcon icon="solar:box-broken" className="fs-18 text-primary" />
-                  </div>
-                  <div className="d-flex flex-column text-start">
-                    <span className="fw-semibold text-dark fs-13">From GRN</span>
-                    <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
-                      Issue QC-released stock from a specific receipt.
-                    </span>
-                  </div>
-                </Dropdown.Item>
-              </Dropdown.Menu>
-            </Dropdown>
-          )}
+                  <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
+                  Create Material Issue
+                </Dropdown.Toggle>
+                <Dropdown.Menu className="shadow-lg border-0 rounded-3 py-2 px-2" style={{ minWidth: '260px', marginTop: '6px' }}>
+                  <Dropdown.Item
+                    onClick={() => onCreateClick('free-form')}
+                    className="rounded-2 py-2 px-3 mb-1 d-flex align-items-start gap-2 text-wrap"
+                    style={{ whiteSpace: 'normal' }}
+                  >
+                    <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
+                      <IconifyIcon icon="solar:document-broken" className="fs-18 text-primary" />
+                    </div>
+                    <div className="d-flex flex-column text-start">
+                      <span className="fw-semibold text-dark fs-13">Free-form</span>
+                      <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
+                        Add Inventory items manually from stock balances.
+                      </span>
+                    </div>
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    onClick={() => onCreateClick('from-requisition')}
+                    className="rounded-2 py-2 px-3 d-flex align-items-start gap-2 text-wrap"
+                    style={{ whiteSpace: 'normal' }}
+                  >
+                    <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
+                      <IconifyIcon icon="solar:clipboard-list-broken" className="fs-18 text-primary" />
+                    </div>
+                    <div className="d-flex flex-column text-start">
+                      <span className="fw-semibold text-dark fs-13">From Requisition</span>
+                      <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
+                        Pre-fill Budgeted items from an approved requisition.
+                      </span>
+                    </div>
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    onClick={() => onCreateClick('from-grn')}
+                    className="rounded-2 py-2 px-3 mt-1 d-flex align-items-start gap-2 text-wrap"
+                    style={{ whiteSpace: 'normal' }}
+                  >
+                    <div className="bg-soft-primary p-1.5 rounded-2 d-flex align-items-center justify-content-center mt-0.5" style={{ width: '28px', height: '28px' }}>
+                      <IconifyIcon icon="solar:box-broken" className="fs-18 text-primary" />
+                    </div>
+                    <div className="d-flex flex-column text-start">
+                      <span className="fw-semibold text-dark fs-13">From GRN</span>
+                      <span className="text-muted fs-11 mt-0.5" style={{ lineHeight: '1.2' }}>
+                        Issue QC-released stock from a specific receipt.
+                      </span>
+                    </div>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown>
+            )}
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

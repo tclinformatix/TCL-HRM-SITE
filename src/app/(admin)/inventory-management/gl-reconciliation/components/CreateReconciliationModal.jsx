@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Modal, Button, Row, Col, Form, Alert } from 'react-bootstrap'
+import { Modal, Row, Col, Form, Alert } from 'react-bootstrap'
+import ModalActions from '@/components/modals/ModalActions'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
@@ -110,12 +111,14 @@ const CreateReconciliationModal = ({ show, onHide, companyId, periods = [], onCr
         </Row>
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="light" onClick={onHide} disabled={saving}>
-          Cancel
-        </Button>
-        <Button variant="primary" onClick={submit} disabled={saving || !periodId}>
-          {saving ? 'Running…' : 'Open & Run'}
-        </Button>
+        <ModalActions
+          onCancel={onHide}
+          cancelDisabled={saving}
+          primaryType="button"
+          onPrimarySubmit={submit}
+          primaryLabel={saving ? 'Running…' : 'Open & Run'}
+          primaryDisabled={saving || !periodId}
+        />
       </Modal.Footer>
     </Modal>
   )
