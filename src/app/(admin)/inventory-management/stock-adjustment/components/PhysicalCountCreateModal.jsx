@@ -8,6 +8,7 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { physicalCountApi } from '../utils/physicalCountApi'
+import ModalActions from '@/components/modals/ModalActions'
 
 export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSuccess }) => {
   const [submitting, setSubmitting] = useState(false)
@@ -258,22 +259,13 @@ export const PhysicalCountCreateModal = ({ show, onHide, companyId, onSubmitSucc
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2.5">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting}
-          >
-            {submitting ? 'Creating...' : 'Create'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel={submitting ? 'Creating...' : 'Create'}
+            primaryDisabled={submitting}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

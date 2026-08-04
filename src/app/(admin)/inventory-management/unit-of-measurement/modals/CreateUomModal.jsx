@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { Form, Modal, Row, Col } from 'react-bootstrap'
+import ModalActions from '@/components/modals/ModalActions'
 
 const CreateUomModal = ({
   show,
@@ -78,17 +78,14 @@ const CreateUomModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            className="d-inline-flex align-items-center gap-1"
-            disabled={submitting || !formData.name || !formData.symbol}>
-            {submitting && <Spinner animation="border" size="sm" />}
-            <span>Create UOM</span>
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Create UOM"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !formData.name || !formData.symbol}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

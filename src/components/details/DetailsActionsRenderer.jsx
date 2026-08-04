@@ -23,13 +23,19 @@ import { openPdfPreview } from '@/utils/openPdfPreview'
  * Checks the rendering logic for all details page buttons (submit, resubmit, reverse, publish, cancel, exportPdf, exportExcel, edit, delete, history)
  * based on the passed `actions` array and permission/API states, managing all modal states internally.
  */
+
+// Canonical render order: neutral/utility actions leftmost, negative/undo actions in the
+// middle, forward/workflow-progressing actions rightmost (ending on the strongest positive
+// action). Enforced regardless of the order the `actions` prop lists them in, so every
+// consumer renders consistently.
+const ACTION_ORDER = ['history', 'export', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise']
 export default function DetailsActionsRenderer({
   record,
   can,
   api,
   id,
   modelName = '',
-  actions = ['submit', 'resubmit', 'reopen', 'reverse', 'publish', 'cancel', 'exportPdf', 'exportExcel', 'edit', 'delete', 'history', 'revise'],
+  actions = ['history', 'exportPdf', 'exportExcel', 'edit', 'cancel', 'reverse', 'delete', 'reopen', 'resubmit', 'submit', 'publish', 'revise'],
 
   onWorkflowSuccess,
   enableWorkflow,
@@ -647,14 +653,16 @@ export default function DetailsActionsRenderer({
     }
   }
 
-  const filteredActions = consolidatedActions.filter((act) => act !== 'history')
+  const filteredActions = consolidatedActions
+    .filter((act) => act !== 'history')
+    .sort((a, b) => ACTION_ORDER.indexOf(a) - ACTION_ORDER.indexOf(b))
   const hasHistory = actionsList.includes('history') || resolvedCanHistory
 
   return (
     <>
       <div className={`d-flex flex-nowrap align-items-center gap-2 ${className}`}>
-        {filteredActions.map((act) => renderActionButton(act))}
         {hasHistory && renderActionButton('history')}
+        {filteredActions.map((act) => renderActionButton(act))}
       </div>
 
       {/* Submit Confirmation Modal */}

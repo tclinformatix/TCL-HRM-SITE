@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalActions from '@/components/modals/ModalActions'
 import { materialIssueApi } from '../utils/materialIssueApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
@@ -403,22 +403,14 @@ const LineEditorModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting || !itemId || !quantity}
-          >
-            {submitting ? 'Saving...' : 'Save'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Save"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !itemId || !quantity}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

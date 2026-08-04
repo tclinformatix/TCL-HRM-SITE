@@ -2,11 +2,9 @@
 
 import { useMemo, useState, useCallback } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import RichActionDropdown from '@/components/ui/RichActionDropdown'
 import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
@@ -211,56 +209,57 @@ const GrnFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        {/* Ordered tertiary → secondary → primary, so the row reads left to right
-            and ends on the action people came here for. */}
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}>
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
-          <BulkActionsDropdown
-            can={can}
-            onUpload={onBulkUpload}
-            onHistory={onBulkHistory}
-            onSubmit={onBulkSubmit}
-            selectedCount={selectedCount}
-            disabled={!company}
-          />
-          {/* Both receipt sources behind one primary button. They were two buttons
-              side by side, which read as two unrelated features and pushed the row
-              off narrow screens. */}
-          <RichActionDropdown
-            id="grn-create-dropdown"
-            label="Create Materials Received"
-            icon="solar:add-circle-broken"
-            variant="primary"
-            disabled={!company}
-            title={!company ? 'Select a company first' : undefined}
-            items={[
-              {
-                label: 'From Purchase Order',
-                subtitle: 'Receive against an approved purchase order',
-                icon: 'solar:document-text-broken',
-                iconVariant: 'primary',
-                onClick: onCreateClick,
-                visible: canCreate,
-              },
-              {
-                label: 'General Items from Requisition',
-                subtitle: 'Receive non-budget requisition items into stock',
-                icon: 'solar:box-broken',
-                iconVariant: 'info',
-                onClick: onCreateGeneralClick,
-                visible: canCreate,
-              },
-            ]}
-          />
+        <Col xs={12}>
+          {/* Create is a dropdown with multiple entry points (PO / Requisition), so it
+              can't be expressed via FilterActionButtons' single showCreate/onCreate prop.
+              It's rendered as the last child instead, keeping it rightmost. */}
+          <FilterActionButtons
+            showReset
+            onReset={onClearFilters}
+            resetVariant="secondary"
+            resetDisabled={!company}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
+            showCreate={false}
+          >
+            <BulkActionsDropdown
+              can={can}
+              onUpload={onBulkUpload}
+              onHistory={onBulkHistory}
+              onSubmit={onBulkSubmit}
+              selectedCount={selectedCount}
+              disabled={!company}
+            />
+            {/* Both receipt sources behind one primary button. They were two buttons
+                side by side, which read as two unrelated features and pushed the row
+                off narrow screens. */}
+            <RichActionDropdown
+              id="grn-create-dropdown"
+              label="Create Materials Received"
+              icon="solar:add-circle-broken"
+              variant="primary"
+              disabled={!company}
+              title={!company ? 'Select a company first' : undefined}
+              items={[
+                {
+                  label: 'From Purchase Order',
+                  subtitle: 'Receive against an approved purchase order',
+                  icon: 'solar:document-text-broken',
+                  iconVariant: 'primary',
+                  onClick: onCreateClick,
+                  visible: canCreate,
+                },
+                {
+                  label: 'General Items from Requisition',
+                  subtitle: 'Receive non-budget requisition items into stock',
+                  icon: 'solar:box-broken',
+                  iconVariant: 'info',
+                  onClick: onCreateGeneralClick,
+                  visible: canCreate,
+                },
+              ]}
+            />
+          </FilterActionButtons>
         </Col>
       </Row>
     </FilterContainer>

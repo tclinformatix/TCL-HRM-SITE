@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalActions from '@/components/modals/ModalActions'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { materialIssueApi } from '../utils/materialIssueApi'
@@ -204,22 +204,14 @@ export const CreateFreeFormModal = ({ show, onHide, companyId }) => {
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting}
-          >
-            {submitting ? 'Creating...' : 'Create'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Create"
+            primaryLoading={submitting}
+            primaryDisabled={submitting}
+          />
         </Modal.Footer>
       </Form>
     </Modal>
@@ -368,22 +360,14 @@ export const CreateFromRequisitionModal = ({ show, onHide, companyId }) => {
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting}
-          >
-            {submitting ? 'Seeding...' : 'Seed & Create'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Seed & Create"
+            primaryLoading={submitting}
+            primaryDisabled={submitting}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

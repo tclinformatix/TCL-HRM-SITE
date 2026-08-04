@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import ModalActions from '@/components/modals/ModalActions'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
@@ -369,17 +369,14 @@ const CreateGrnModal = ({
           )}
         </Modal.Body>
         <Modal.Footer className="border-top py-2.5">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            className="d-inline-flex align-items-center gap-1"
-            disabled={submitting || !poId || !warehouseId || !challanNo || loadingLines}>
-            {submitting && <Spinner animation="border" size="sm" />}
-            <span>Create Materials Received</span>
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Create Materials Received"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !poId || !warehouseId || !challanNo || loadingLines}
+          />
         </Modal.Footer>
       </Form>
     </Modal>
