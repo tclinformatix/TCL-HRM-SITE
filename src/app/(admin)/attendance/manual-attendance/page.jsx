@@ -18,7 +18,6 @@ import { manualAttendanceApi } from './utils/manualAttendanceApi'
 import { useManualAttendanceTableConfig } from './hooks/useManualAttendanceTableConfig'
 import ManualAttendanceFilters from './components/ManualAttendanceFilters'
 import CreateManualAttendanceModal from './modals/CreateManualAttendanceModal'
-import EditManualAttendanceModal from './modals/EditManualAttendanceModal'
 import BulkAttendanceResultModal from './modals/BulkAttendanceResultModal'
 
 const ManualAttendancePage = () => {
@@ -201,19 +200,41 @@ const ManualAttendancePage = () => {
     },
   })
 
-  // Local state for modals
+  // Local state for modals & inline edit
   const createModal = useModal()
-  const editModal = useModal()
-  const [selectedRecord, setSelectedRecord] = useState(null)
   const [preselectedEmployee, setPreselectedEmployee] = useState(null)
   const [modalSubmitting, setModalSubmitting] = useState(false)
   const [bulkResult, setBulkResult] = useState(null)
 
-  // Handle Edit Action
-  const handleEditRow = (record) => {
-    setSelectedRecord(record)
-    editModal.show()
-  }
+  // Inline edit state
+  const [editingId, setEditingId] = useState(null)
+  const [editingData, setEditingData] = useState({
+    status: 'present',
+    check_in_time: '',
+    check_out_time: '',
+    check_in_location: '',
+    check_out_location: '',
+    manually_attendance_notes: '',
+    leave_id: '',
+  })
+  const [leaveTypes, setLeaveTypes] = useState([])
+
+  // Fetch leave types when dynamic edit state requires it
+  useEffect(() => {
+    if (company && editingId && editingData.status === 'on leave') {
+      manualAttendanceApi
+        .getUtils({ company_id: company, leave: 'true' })
+        .then((res) => {
+          setLeaveTypes(
+            (res?.leave?.results || []).map((policy) => ({
+              value: policy.id,
+              label: policy.leave_type || '',
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading leave types:', err))
+    }
+  }, [company, editingId, editingData.status])
 
   // Handle Row-Level Create Action
   const handleCreateRow = (record) => {
@@ -229,13 +250,6 @@ const ManualAttendancePage = () => {
     setPreselectedEmployee(null)
     createModal.show()
   }
-
-  // Table columns & actions setup
-  const { columns, actions } = useManualAttendanceTableConfig({
-    onEdit: handleEditRow,
-    onCreate: handleCreateRow,
-    can,
-  })
 
   // Submit handlers
   const handleCreateSubmit = async (payload) => {
@@ -273,12 +287,55 @@ const ManualAttendancePage = () => {
     }
   }
 
-  const handleEditSubmit = async (payload) => {
+  // Inline edit save submit handler
+  const handleSaveInline = async (record) => {
+    const isTimeFieldsRequired = !['absent', 'holiday', 'on leave'].includes(editingData.status)
+    if (editingData.status === 'on leave' && !editingData.leave_id) {
+      showToast('Please select a leave type', 'danger')
+      return
+    }
+    if (isTimeFieldsRequired && (!editingData.check_in_time || !editingData.check_out_time)) {
+      showToast('Please select both check in and check out times', 'danger')
+      return
+    }
+
+    const formatTimeForAPI = (timeStr) => {
+      if (!timeStr) return null
+      if (timeStr.split(':').length === 2) {
+        return `${timeStr}:00`
+      }
+      return timeStr
+    }
+
+    const payload = {
+      employee_id: record.employee_id,
+      date: record.date,
+      status: editingData.status,
+      check_in_time: formatTimeForAPI(editingData.check_in_time),
+      check_out_time: formatTimeForAPI(editingData.check_out_time),
+      check_in_location: editingData.check_in_location || null,
+      check_out_location: editingData.check_out_location || null,
+      manually_attendance_notes: editingData.manually_attendance_notes || null,
+      notes: null,
+    }
+
+    const originalStatus = record.status
+    const originalLeaveId = record.original_leave_id || record.leave_id
+
+    if (originalStatus === 'on leave' && editingData.status !== 'on leave') {
+      payload.old_leave_id = originalLeaveId ? Number(originalLeaveId) : null
+    } else if (originalStatus !== 'on leave' && editingData.status === 'on leave') {
+      payload.new_leave_id = editingData.leave_id ? Number(editingData.leave_id) : null
+    } else if (originalStatus === 'on leave' && editingData.status === 'on leave') {
+      payload.old_leave_id = originalLeaveId ? Number(originalLeaveId) : null
+      payload.new_leave_id = editingData.leave_id ? Number(editingData.leave_id) : null
+    }
+
     try {
       setModalSubmitting(true)
       await manualAttendanceApi.update(payload)
       showToast('Attendance record updated successfully', 'success')
-      editModal.hide()
+      setEditingId(null)
       fetchList()
     } catch (err) {
       showToast(err.message || 'Failed to update attendance record', 'danger')
@@ -286,6 +343,19 @@ const ManualAttendancePage = () => {
       setModalSubmitting(false)
     }
   }
+
+  // Table columns & actions setup
+  const { columns, actions } = useManualAttendanceTableConfig({
+    onCreate: handleCreateRow,
+    can,
+    editingId,
+    setEditingId,
+    editingData,
+    setEditingData,
+    leaveTypes,
+    onSaveInline: handleSaveInline,
+    submittingInline: modalSubmitting,
+  })
 
   const selectedEmployeeLabel = useMemo(() => {
     if (!activeFilters.employee_id) return ''
@@ -370,14 +440,7 @@ const ManualAttendancePage = () => {
           departmentId={activeFilters.department_id}
         />
 
-        <EditManualAttendanceModal
-          show={editModal.open}
-          onHide={editModal.hide}
-          onSubmit={handleEditSubmit}
-          record={selectedRecord}
-          companyId={company}
-          submitting={modalSubmitting}
-        />
+
 
         <BulkAttendanceResultModal
           show={!!bulkResult}

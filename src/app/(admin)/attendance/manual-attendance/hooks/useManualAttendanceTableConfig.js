@@ -1,10 +1,33 @@
 'use client'
 
 import React, { useMemo } from 'react'
+import { Form } from 'react-bootstrap'
 import StatusBadge from '@/components/ui/StatusBadge'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 
-export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
+const statusOptions = [
+  { value: 'present', label: 'Present' },
+  { value: 'absent', label: 'Absent' },
+  { value: 'late', label: 'Late' },
+  { value: 'half day', label: 'Half Day' },
+  { value: 'on leave', label: 'On Leave' },
+  { value: 'exchanged leave', label: 'Exchanged Leave' },
+  { value: 'holiday', label: 'Holiday' },
+]
+
+export const useManualAttendanceTableConfig = ({
+  onEdit,
+  onCreate,
+  can,
+  editingId = null,
+  setEditingId = () => {},
+  editingData = {},
+  setEditingData = () => {},
+  leaveTypes = [],
+  onSaveInline = () => {},
+  submittingInline = false,
+}) => {
   const columns = useMemo(
     () => [
       {
@@ -40,28 +63,86 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
       {
         key: 'status',
         label: 'Status',
-        render: (_, record) => (
-          <div className="d-flex flex-column align-items-center gap-1 w-100">
-            {record.applied_for_leave && record.leave_link && (
-              <a
-                href={record.leave_link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 mb-1 fw-semibold"
-                style={{ fontSize: '11px', cursor: 'pointer' }}
-              >
-                <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
-                <span>Applied for Leave</span>
-              </a>
-            )}
-            <StatusBadge value={record.status} />
-          </div>
-        ),
+        render: (_, record) => {
+          if (editingId === record.id) {
+            return (
+              <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '130px' }}>
+                <UniversalSearchableDropdown
+                  options={statusOptions}
+                  value={editingData.status}
+                  onChange={(e) => {
+                    const status = e.target.value
+                    setEditingData((prev) => {
+                      const updates = { status }
+                      if (['absent', 'holiday', 'on leave'].includes(status)) {
+                        updates.check_in_time = ''
+                        updates.check_out_time = ''
+                        updates.check_in_location = ''
+                        updates.check_out_location = ''
+                      } else {
+                        const origTimeRequired = !['absent', 'holiday', 'on leave'].includes(record.status)
+                        updates.check_in_time = prev.check_in_time || (origTimeRequired ? record.check_in_time : '09:00')
+                        updates.check_out_time = prev.check_out_time || (origTimeRequired ? record.check_out_time : '18:00')
+                        updates.check_in_location = prev.check_in_location || record.check_in_location || 'Manual Entry'
+                        updates.check_out_location = prev.check_out_location || record.check_out_location || 'Manual Entry'
+                      }
+                      if (status !== 'on leave') {
+                        updates.leave_id = ''
+                      }
+                      return { ...prev, ...updates }
+                    })
+                  }}
+                  placeholder="Select Status"
+                  showIcon={false}
+                  name="status"
+                  compact={true}
+                  renderInPortal={true}
+                  style={{ height: '34px', minHeight: '34px', fontSize: '12px' }}
+                />
+              </div>
+            )
+          }
+          return (
+            <div className="d-flex flex-column align-items-center gap-1 w-100">
+              {record.applied_for_leave && record.leave_link && (
+                <a
+                  href={record.leave_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 mb-1 fw-semibold"
+                  style={{ fontSize: '11px', cursor: 'pointer' }}
+                >
+                  <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                  <span>Applied for Leave</span>
+                </a>
+              )}
+              <StatusBadge value={record.status} />
+            </div>
+          )
+        },
       },
       {
         key: 'leave_type',
         label: 'Leave Info',
         render: (_, record) => {
+          if (editingId === record.id) {
+            if (editingData.status !== 'on leave') return <span className="text-muted">—</span>
+            return (
+              <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '150px' }}>
+                <UniversalSearchableDropdown
+                  options={leaveTypes}
+                  value={editingData.leave_id}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, leave_id: e.target.value }))}
+                  placeholder="Select Leave"
+                  showIcon={false}
+                  name="leave_id"
+                  compact={true}
+                  renderInPortal={true}
+                  style={{ height: '34px', minHeight: '34px', fontSize: '12px' }}
+                />
+              </div>
+            )
+          }
           if (record.status !== 'on leave') return <span className="text-muted">—</span>
           if (record.leave_link) {
             return (
@@ -69,7 +150,7 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
                 href={record.leave_link}
                 target="_blank"
                 rel="noreferrer"
-                className="text-primary fw-medium fs-12"
+                className="text-primary fw-medium fs-12 text-decoration-none text-underline-hover"
               >
                 {record.applied_for_leave ? 'Leave Details ↗' : 'On Leave'}
               </a>
@@ -82,6 +163,31 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
         key: 'check_in_out',
         label: 'Check In / Out',
         render: (_, record) => {
+          if (editingId === record.id) {
+            if (['absent', 'holiday', 'on leave'].includes(editingData.status)) {
+              return <span className="text-muted">—</span>
+            }
+            return (
+              <div onClick={(e) => e.stopPropagation()} className="d-flex flex-column gap-1" style={{ maxWidth: '100px' }}>
+                <Form.Control
+                  type="time"
+                  size="sm"
+                  style={{ height: '28px', fontSize: '11px' }}
+                  value={editingData.check_in_time}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, check_in_time: e.target.value }))}
+                  required
+                />
+                <Form.Control
+                  type="time"
+                  size="sm"
+                  style={{ height: '28px', fontSize: '11px' }}
+                  value={editingData.check_out_time}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, check_out_time: e.target.value }))}
+                  required
+                />
+              </div>
+            )
+          }
           if (['absent', 'holiday', 'on leave'].includes(record.status)) {
             return <span className="text-muted">—</span>
           }
@@ -97,6 +203,31 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
         key: 'location_in_out',
         label: 'Location In / Out',
         render: (_, record) => {
+          if (editingId === record.id) {
+            if (['absent', 'holiday', 'on leave'].includes(editingData.status)) {
+              return <span className="text-muted">—</span>
+            }
+            return (
+              <div onClick={(e) => e.stopPropagation()} className="d-flex flex-column gap-1" style={{ maxWidth: '140px' }}>
+                <Form.Control
+                  type="text"
+                  size="sm"
+                  placeholder="In Location"
+                  style={{ height: '28px', fontSize: '11px' }}
+                  value={editingData.check_in_location}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, check_in_location: e.target.value }))}
+                />
+                <Form.Control
+                  type="text"
+                  size="sm"
+                  placeholder="Out Location"
+                  style={{ height: '28px', fontSize: '11px' }}
+                  value={editingData.check_out_location}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, check_out_location: e.target.value }))}
+                />
+              </div>
+            )
+          }
           if (['absent', 'holiday', 'on leave'].includes(record.status)) {
             return <span className="text-muted">—</span>
           }
@@ -116,7 +247,8 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
         key: 'hours_overtime',
         label: 'Hours / OT',
         render: (_, record) => {
-          if (['absent', 'holiday', 'on leave'].includes(record.status)) {
+          const currentStatus = editingId === record.id ? editingData.status : record.status
+          if (['absent', 'holiday', 'on leave'].includes(currentStatus)) {
             return <span className="text-muted">—</span>
           }
           return (
@@ -134,7 +266,22 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
       {
         key: 'manually_attendance_notes',
         label: 'Remarks',
-        render: (val) => {
+        render: (val, record) => {
+          if (editingId === record.id) {
+            return (
+              <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '150px' }}>
+                <Form.Control
+                  as="textarea"
+                  rows={2}
+                  size="sm"
+                  placeholder="Remarks"
+                  style={{ fontSize: '11px', resize: 'vertical' }}
+                  value={editingData.manually_attendance_notes}
+                  onChange={(e) => setEditingData((prev) => ({ ...prev, manually_attendance_notes: e.target.value }))}
+                />
+              </div>
+            )
+          }
           if (!val) return <span className="text-muted">—</span>
           return (
             <span className="text-dark fs-12 text-wrap d-inline-block" style={{ maxWidth: 200 }} title={val}>
@@ -144,29 +291,65 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
         },
       },
     ],
-    []
+    [editingId, editingData, leaveTypes, setEditingData]
   )
 
   const actions = useMemo(
     () => [
       {
+        key: 'save',
+        title: 'Save Changes',
+        icon: 'solar:diskette-broken',
+        variant: 'soft-success',
+        visibleWhen: (record) => record.id === editingId,
+        onClick: (record) => onSaveInline(record),
+        disabled: () => submittingInline,
+      },
+      {
+        key: 'cancel',
+        title: 'Cancel',
+        icon: 'solar:close-circle-broken',
+        variant: 'soft-secondary',
+        visibleWhen: (record) => record.id === editingId,
+        onClick: () => setEditingId(null),
+      },
+      {
         key: 'edit',
         title: 'Edit Attendance',
-        visibleWhen: (record) => !!record.existing_record,
+        visibleWhen: (record) => !!record.existing_record && record.id !== editingId && !record.is_locked,
         visible: () => !!can?.update,
-        onClick: onEdit,
+        onClick: (record) => {
+          const parseTime = (timeStr) => {
+            if (!timeStr) return ''
+            const parts = timeStr.split(':')
+            if (parts.length >= 2) {
+              return `${parts[0]}:${parts[1]}`
+            }
+            return timeStr
+          }
+          setEditingId(record.id)
+          setEditingData({
+            status: record.status || 'present',
+            check_in_time: parseTime(record.check_in_time),
+            check_out_time: parseTime(record.check_out_time),
+            check_in_location: record.check_in_location || '',
+            check_out_location: record.check_out_location || '',
+            manually_attendance_notes: record.manually_attendance_notes || '',
+            leave_id: record.original_leave_id || record.leave_id || '',
+          })
+        },
       },
       {
         key: 'create',
         title: 'Add Attendance',
         icon: 'solar:add-circle-broken',
         variant: 'soft-primary',
-        visibleWhen: (record) => !record.existing_record,
+        visibleWhen: (record) => !record.existing_record && record.id !== editingId,
         visible: () => !!can?.create,
         onClick: onCreate,
       },
     ],
-    [onEdit, onCreate, can]
+    [editingId, onSaveInline, setEditingId, setEditingData, onCreate, can, submittingInline]
   )
 
   return { columns, actions }
