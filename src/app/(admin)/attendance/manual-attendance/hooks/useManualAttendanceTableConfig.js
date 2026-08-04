@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react'
 import StatusBadge from '@/components/ui/StatusBadge'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
   const columns = useMemo(
@@ -40,7 +41,21 @@ export const useManualAttendanceTableConfig = ({ onEdit, onCreate, can }) => {
         key: 'status',
         label: 'Status',
         render: (_, record) => (
-          <StatusBadge value={record.status} />
+          <div className="d-flex flex-column align-items-center gap-1 w-100">
+            {record.applied_for_leave && record.leave_link && (
+              <a
+                href={record.leave_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 mb-1 fw-semibold"
+                style={{ fontSize: '11px', cursor: 'pointer' }}
+              >
+                <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                <span>Applied for Leave</span>
+              </a>
+            )}
+            <StatusBadge value={record.status} />
+          </div>
         ),
       },
       {

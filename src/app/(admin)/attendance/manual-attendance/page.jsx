@@ -300,7 +300,14 @@ const ManualAttendancePage = () => {
 
   return (
     <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
-      <ModuleStateGuard
+      <>
+        <style>{`
+          .text-underline-hover:hover {
+            text-decoration: underline !important;
+            text-underline-offset: 4px;
+          }
+        `}</style>
+        <ModuleStateGuard
         apiError={apiError}
         setApiError={setApiError}
         initLoading={permissionsLoading || initLoading}
@@ -372,6 +379,7 @@ const ManualAttendancePage = () => {
           result={bulkResult}
         />
       </ModuleStateGuard>
+      </>
     </PageAccessGuard>
   )
 }
