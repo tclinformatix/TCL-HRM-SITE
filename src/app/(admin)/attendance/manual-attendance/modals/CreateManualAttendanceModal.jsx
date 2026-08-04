@@ -1,0 +1,503 @@
+'use client'
+
+import React, { useState, useEffect, useMemo } from 'react'
+import { Row, Col, Form } from 'react-bootstrap'
+import AppModal from '@/components/ui/AppModal'
+import CompanyFilter from '@/components/ui/CompanyFilter'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
+import { manualAttendanceApi } from '../utils/manualAttendanceApi'
+
+const statusOptions = [
+  { value: 'present', label: 'Present' },
+  { value: 'absent', label: 'Absent' },
+  { value: 'late', label: 'Late' },
+  { value: 'half day', label: 'Half Day' },
+  { value: 'on leave', label: 'On Leave' },
+  { value: 'exchanged leave', label: 'Exchanged Leave' },
+  { value: 'holiday', label: 'Holiday' },
+]
+
+const CreateManualAttendanceModal = ({
+  show,
+  onHide,
+  onSubmit,
+  companies = [],
+  companyId = '',
+  preselectedDate = '',
+  preselectedEmployee = null,
+  submitting = false,
+  locationId = '',
+  departmentId = '',
+}) => {
+  const [formData, setFormData] = useState({
+    status: 'present',
+    check_in_time: '09:00',
+    check_out_time: '18:00',
+    check_in_location: 'Manual Entry',
+    check_out_location: 'Manual Entry',
+    manually_attendance_notes: '',
+    leave_id: '',
+  })
+
+  const [leaveTypes, setLeaveTypes] = useState([])
+  const [locations, setLocations] = useState([])
+  const [departments, setDepartments] = useState([])
+  const [selectedLocation, setSelectedLocation] = useState('')
+  const [selectedDepartment, setSelectedDepartment] = useState('')
+  const [selectedDate, setSelectedDate] = useState('')
+
+  // Checklist state variables
+  const [employeeList, setEmployeeList] = useState([])
+  const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([])
+  const [employeeSearchQuery, setEmployeeSearchQuery] = useState('')
+  const [employeesPage, setEmployeesPage] = useState(1)
+  const [hasMoreEmployees, setHasMoreEmployees] = useState(false)
+  const [loadingEmployees, setLoadingEmployees] = useState(false)
+
+  const loadEmployeesList = React.useCallback(
+    async (reset = false, searchStr = '', currentPageNum = 1) => {
+      if (!companyId) {
+        setEmployeeList([])
+        setHasMoreEmployees(false)
+        return
+      }
+
+      setLoadingEmployees(true)
+      try {
+        const params = {
+          company_id: companyId,
+          employee: 'true',
+          employee_search: searchStr,
+          employees_page: currentPageNum,
+        }
+        if (selectedLocation) params.location_id = selectedLocation
+        if (selectedDepartment) params.department_id = selectedDepartment
+        if (selectedDate) params.date = selectedDate
+
+        const res = await manualAttendanceApi.getUtils(params)
+        const rawResults = res?.employees?.results || []
+        const formatted = rawResults.map((emp) => ({
+          employee_id: emp.employee_id,
+          full_name: [emp.employee_first_name, emp.employee_middle_name, emp.employee_last_name]
+            .filter(Boolean)
+            .join(' '),
+        }))
+
+        if (reset) {
+          setEmployeeList(formatted)
+          setEmployeesPage(2)
+        } else {
+          setEmployeeList((prev) => {
+            const existingIds = new Set(prev.map((e) => e.employee_id))
+            const filteredNew = formatted.filter((e) => !existingIds.has(e.employee_id))
+            return [...prev, ...filteredNew]
+          })
+          setEmployeesPage(currentPageNum + 1)
+        }
+        setHasMoreEmployees(Boolean(res?.employees?.next))
+      } catch (err) {
+        console.error('Error loading employees list:', err)
+      } finally {
+        setLoadingEmployees(false)
+      }
+    },
+    [companyId, selectedLocation, selectedDepartment, selectedDate]
+  )
+
+  useEffect(() => {
+    if (show) {
+      setFormData({
+        status: 'present',
+        check_in_time: '09:00',
+        check_out_time: '18:00',
+        check_in_location: 'Manual Entry',
+        check_out_location: 'Manual Entry',
+        manually_attendance_notes: '',
+        leave_id: '',
+      })
+      setSelectedLocation(locationId || '')
+      setSelectedDepartment(departmentId || '')
+      setSelectedDate(preselectedDate || '')
+      setEmployeeSearchQuery('')
+
+      if (preselectedEmployee?.employee_id) {
+        setSelectedEmployeeIds([preselectedEmployee.employee_id])
+      } else {
+        setSelectedEmployeeIds([])
+      }
+    }
+  }, [show, preselectedEmployee, locationId, departmentId, preselectedDate])
+
+  useEffect(() => {
+    if (show && companyId && formData.status === 'on leave') {
+      manualAttendanceApi
+        .getUtils({ company_id: companyId, leave: 'true' })
+        .then((res) => {
+          setLeaveTypes(
+            (res?.leave?.results || []).map((policy) => ({
+              value: policy.id,
+              label: policy.leave_type || '',
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading leave types:', err))
+    }
+  }, [show, companyId, formData.status])
+
+  useEffect(() => {
+    if (show && companyId) {
+      // Fetch locations
+      manualAttendanceApi
+        .getUtils({ company_id: companyId, location: 'true' })
+        .then((res) => {
+          setLocations(
+            (res?.locations?.results || []).map((loc) => ({
+              value: loc.id,
+              label: loc.name,
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading locations:', err))
+
+      // Fetch departments (initially using locationId if preselected)
+      const deptParams = { company_id: companyId, department: 'true' }
+      if (locationId) {
+        deptParams.location_id = locationId
+      }
+      manualAttendanceApi
+        .getUtils(deptParams)
+        .then((res) => {
+          setDepartments(
+            (res?.departments?.results || []).map((dept) => ({
+              value: dept.id,
+              label: dept.name,
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading departments:', err))
+    }
+  }, [show, companyId, locationId])
+
+  // Trigger loading employees checklist on filter/modal visibility/date change
+  useEffect(() => {
+    if (show && companyId) {
+      setEmployeeSearchQuery('')
+      loadEmployeesList(true, '', 1)
+    } else {
+      setEmployeeList([])
+    }
+  }, [show, companyId, selectedLocation, selectedDepartment, selectedDate, loadEmployeesList])
+
+  const handleLocationChange = (locId) => {
+    setSelectedLocation(locId)
+    setSelectedDepartment('')
+
+    if (companyId) {
+      const params = { company_id: companyId, department: 'true' }
+      if (locId) {
+        params.location_id = locId
+      }
+      manualAttendanceApi
+        .getUtils(params)
+        .then((res) => {
+          setDepartments(
+            (res?.departments?.results || []).map((dept) => ({
+              value: dept.id,
+              label: dept.name,
+            }))
+          )
+        })
+        .catch((err) => console.error('Error loading departments:', err))
+    }
+  }
+
+  const handleDepartmentChange = (deptId) => {
+    setSelectedDepartment(deptId)
+  }
+
+  const formattedEmployees = useMemo(() => {
+    return employeeList.map((emp) => ({
+      id: String(emp.employee_id),
+      name: emp.full_name,
+      badgeText: emp.employee_id,
+    }))
+  }, [employeeList])
+
+  const toggleEmployee = (empId) => {
+    setSelectedEmployeeIds((prev) =>
+      prev.includes(empId) ? prev.filter((item) => item !== empId) : [...prev, empId]
+    )
+  }
+
+  const handleSelectAll = (targetIds, select) => {
+    const stringIds = targetIds.map(String)
+    const currentStringIds = selectedEmployeeIds.map(String)
+    if (select) {
+      setSelectedEmployeeIds(Array.from(new Set([...currentStringIds, ...stringIds])))
+    } else {
+      setSelectedEmployeeIds(currentStringIds.filter((id) => !stringIds.includes(id)))
+    }
+  }
+
+  const handleEmployeeSearch = (query) => {
+    setEmployeeSearchQuery(query)
+    loadEmployeesList(true, query, 1)
+  }
+
+  const handleLoadMoreEmployees = () => {
+    loadEmployeesList(false, employeeSearchQuery, employeesPage)
+  }
+
+  // Clear check in/out when status changes to something where it is not applicable
+  const handleStatusChange = (status) => {
+    setFormData((prev) => {
+      const updates = { status }
+      if (['absent', 'holiday', 'on leave'].includes(status)) {
+        updates.check_in_time = ''
+        updates.check_out_time = ''
+        updates.check_in_location = ''
+        updates.check_out_location = ''
+      } else {
+        updates.check_in_time = prev.check_in_time || '09:00'
+        updates.check_out_time = prev.check_out_time || '18:00'
+        updates.check_in_location = prev.check_in_location || 'Manual Entry'
+        updates.check_out_location = prev.check_out_location || 'Manual Entry'
+      }
+      if (status !== 'on leave') {
+        updates.leave_id = ''
+      }
+      return { ...prev, ...updates }
+    })
+  }
+
+  const formatTimeForAPI = (timeStr) => {
+    if (!timeStr) return null
+    if (timeStr.split(':').length === 2) {
+      return `${timeStr}:00`
+    }
+    return timeStr
+  }
+
+  const handleSubmit = (e) => {
+    if (e?.preventDefault) e.preventDefault()
+    if (selectedEmployeeIds.length === 0) return
+
+    const employeeRecords = selectedEmployeeIds.map((empId) => {
+      const record = {
+        employee_id: empId,
+        status: formData.status,
+        check_in_time: formatTimeForAPI(formData.check_in_time),
+        check_out_time: formatTimeForAPI(formData.check_out_time),
+        check_in_location: formData.check_in_location || null,
+        check_out_location: formData.check_out_location || null,
+        manually_attendance_notes: formData.manually_attendance_notes || null,
+      }
+      if (formData.status === 'on leave') {
+        record.leave_id = formData.leave_id ? Number(formData.leave_id) : null
+      }
+      return record
+    })
+
+    const payload = {
+      date: selectedDate,
+      company_id: Number(companyId),
+      employees: employeeRecords,
+    }
+
+    onSubmit(payload)
+  }
+
+  const isTimeFieldsRequired = !['absent', 'holiday', 'on leave'].includes(formData.status)
+  const submitDisabled =
+    !selectedDate ||
+    selectedEmployeeIds.length === 0 ||
+    (formData.status === 'on leave' && !formData.leave_id) ||
+    (isTimeFieldsRequired && (!formData.check_in_time || !formData.check_out_time))
+
+  return (
+    <AppModal
+      show={show}
+      onHide={onHide}
+      title="Add Manual Attendance"
+      size="lg"
+      onSubmit={handleSubmit}
+      submitLabel="Save Attendance"
+      submitting={submitting}
+      submitDisabled={submitDisabled}
+    >
+      <Row className="g-3">
+        {companies.length > 0 && (
+          <Col md={6}>
+            <CompanyFilter
+              options={companies}
+              value={companyId}
+              onChange={() => {}}
+              disabled
+              placeholder="Select company..."
+              valueKey="id"
+              labelKey={(c) => c.name || c.company_name}
+            />
+          </Col>
+        )}
+
+        <Col md={6}>
+          <Form.Group>
+            <Form.Label>Date <span className="text-danger">*</span></Form.Label>
+            <Form.Control
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              required
+            />
+          </Form.Group>
+        </Col>
+
+        <Col md={6}>
+          <Form.Group>
+            <Form.Label>Location</Form.Label>
+            <UniversalSearchableDropdown
+              options={locations}
+              value={selectedLocation}
+              onChange={(e) => handleLocationChange(e.target.value)}
+              placeholder="All Locations"
+              showIcon={false}
+              isClearable={true}
+              name="location_id"
+            />
+          </Form.Group>
+        </Col>
+
+        <Col md={6}>
+          <Form.Group>
+            <Form.Label>Department</Form.Label>
+            <UniversalSearchableDropdown
+              options={departments}
+              value={selectedDepartment}
+              onChange={(e) => handleDepartmentChange(e.target.value)}
+              placeholder="All Departments"
+              showIcon={false}
+              isClearable={true}
+              name="department_id"
+            />
+          </Form.Group>
+        </Col>
+
+        <Col md={12}>
+          <SearchableCheckboxList
+            label="Select Employees"
+            required
+            items={formattedEmployees}
+            selectedIds={selectedEmployeeIds.map(String)}
+            onToggle={toggleEmployee}
+            onSelectAll={handleSelectAll}
+            onSearchChange={handleEmployeeSearch}
+            placeholder="Search by name or ID…"
+            disabled={submitting}
+            maxHeight="240px"
+            hasMore={hasMoreEmployees}
+            onLoadMore={handleLoadMoreEmployees}
+            loadMoreLoading={loadingEmployees}
+          />
+        </Col>
+
+        <Col md={6}>
+          <Form.Group>
+            <Form.Label>Status <span className="text-danger">*</span></Form.Label>
+            <UniversalSearchableDropdown
+              options={statusOptions}
+              value={formData.status}
+              onChange={(e) => handleStatusChange(e.target.value)}
+              placeholder="Select Status"
+              showIcon={false}
+              name="status"
+            />
+          </Form.Group>
+        </Col>
+
+        {formData.status === 'on leave' && (
+          <Col md={12}>
+            <Form.Group>
+              <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>
+              <UniversalSearchableDropdown
+                options={leaveTypes}
+                value={formData.leave_id}
+                onChange={(e) => setFormData((prev) => ({ ...prev, leave_id: e.target.value }))}
+                placeholder="Select Leave Type"
+                showIcon={false}
+                name="leave_id"
+              />
+            </Form.Group>
+          </Col>
+        )}
+
+        {isTimeFieldsRequired && (
+          <>
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Check In Time <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  type="time"
+                  value={formData.check_in_time}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, check_in_time: e.target.value }))}
+                  required
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Check Out Time <span className="text-danger">*</span></Form.Label>
+                <Form.Control
+                  type="time"
+                  value={formData.check_out_time}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, check_out_time: e.target.value }))}
+                  required
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Check In Location</Form.Label>
+                <Form.Control
+                  type="text"
+                  value={formData.check_in_location}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, check_in_location: e.target.value }))}
+                  placeholder="e.g. Manual Entry"
+                />
+              </Form.Group>
+            </Col>
+
+            <Col md={6}>
+              <Form.Group>
+                <Form.Label>Check Out Location</Form.Label>
+                <Form.Control
+                  type="text"
+                  value={formData.check_out_location}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, check_out_location: e.target.value }))}
+                  placeholder="e.g. Manual Entry"
+                />
+              </Form.Group>
+            </Col>
+          </>
+        )}
+
+        <Col md={12}>
+          <Form.Group>
+            <Form.Label>Remarks</Form.Label>
+            <Form.Control
+              as="textarea"
+              rows={3}
+              value={formData.manually_attendance_notes}
+              onChange={(e) => setFormData((prev) => ({ ...prev, manually_attendance_notes: e.target.value }))}
+              placeholder="Enter remarks..."
+            />
+          </Form.Group>
+        </Col>
+      </Row>
+    </AppModal>
+  )
+}
+
+export default CreateManualAttendanceModal

@@ -16,6 +16,10 @@ const CustomRangeExportModal = ({
   uiPermissions = {},
   onSubmit,
   submitting = false,
+  selectedLocation = '',
+  locations = [],
+  selectedDepartment = '',
+  departments = [],
 }) => {
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -76,6 +80,8 @@ const CustomRangeExportModal = ({
   )
 
   const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Selected Company'
+  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || 'All Locations'
+  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || 'All Departments'
   
   const getEmployeeName = () => {
     const employee = employeeData.find((emp) => emp.employee_id === selectedEmployeeForReport)
@@ -99,16 +105,28 @@ const CustomRangeExportModal = ({
           className="fs-48 text-primary mb-3"
         />
         <h5>Export {customRangeType === 'employee' ? 'Employee' : 'Company'} Custom Range Report</h5>
-        {customRangeType === 'employee' && selectedEmployeeForReport && (
-          <p className="text-muted">
-            Employee: <strong>{getEmployeeName()}</strong>
-          </p>
-        )}
-        {customRangeType === 'company' && (
-          <p className="text-muted">
-            Company: <strong>{companyName}</strong>
-          </p>
-        )}
+      </div>
+
+      {/* Info panel */}
+      <div className="bg-light rounded p-3 mb-4 fs-13">
+        <div className="row text-start g-2">
+          <div className="col-6"><strong>Company:</strong></div>
+          <div className="col-6">{companyName}</div>
+          
+          {customRangeType === 'employee' ? (
+            <>
+              <div className="col-6"><strong>Employee:</strong></div>
+              <div className="col-6">{getEmployeeName()}</div>
+            </>
+          ) : (
+            <>
+              <div className="col-6"><strong>Location:</strong></div>
+              <div className="col-6">{locationName}</div>
+              <div className="col-6"><strong>Department:</strong></div>
+              <div className="col-6">{departmentName}</div>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Date Range Selection */}

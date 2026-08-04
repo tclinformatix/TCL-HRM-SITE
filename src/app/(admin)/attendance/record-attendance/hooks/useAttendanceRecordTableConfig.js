@@ -129,7 +129,7 @@ export const useAttendanceRecordTableConfig = ({
                             href={record.leave_details.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none px-2 py-1 mb-1 fw-semibold"
+                            className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none text-underline-hover px-2 py-1 mb-1 fw-semibold"
                             style={{ fontSize: '11px', cursor: 'pointer' }}
                         >
                             <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
