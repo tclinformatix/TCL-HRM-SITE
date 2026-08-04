@@ -303,7 +303,37 @@ export const useManualAttendanceTableConfig = ({
         variant: 'soft-success',
         visibleWhen: (record) => record.id === editingId,
         onClick: (record) => onSaveInline(record),
-        disabled: () => submittingInline,
+        disabled: (record) => {
+          if (submittingInline) return true
+
+          const parseTime = (timeStr) => {
+            if (!timeStr) return ''
+            const parts = timeStr.split(':')
+            if (parts.length >= 2) {
+              return `${parts[0]}:${parts[1]}`
+            }
+            return timeStr
+          }
+
+          const hasStatusChanged = (editingData.status || '') !== (record.status || '')
+          const hasCheckInTimeChanged = (editingData.check_in_time || '') !== parseTime(record.check_in_time)
+          const hasCheckOutTimeChanged = (editingData.check_out_time || '') !== parseTime(record.check_out_time)
+          const hasCheckInLocChanged = (editingData.check_in_location || '') !== (record.check_in_location || '')
+          const hasCheckOutLocChanged = (editingData.check_out_location || '') !== (record.check_out_location || '')
+          const hasNotesChanged = (editingData.manually_attendance_notes || '') !== (record.manually_attendance_notes || '')
+          const hasLeaveIdChanged = (editingData.leave_id || '') !== (record.original_leave_id || record.leave_id || '')
+
+          const isDirty =
+            hasStatusChanged ||
+            hasCheckInTimeChanged ||
+            hasCheckOutTimeChanged ||
+            hasCheckInLocChanged ||
+            hasCheckOutLocChanged ||
+            hasNotesChanged ||
+            hasLeaveIdChanged
+
+          return !isDirty
+        },
       },
       {
         key: 'cancel',
