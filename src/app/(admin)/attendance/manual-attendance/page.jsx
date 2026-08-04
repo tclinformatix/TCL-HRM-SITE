@@ -242,6 +242,12 @@ const ManualAttendancePage = () => {
     try {
       setModalSubmitting(true)
       const res = await manualAttendanceApi.create(payload)
+
+      // Cancel automatic success toast from fetch interceptor
+      if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
+        window.__pendingInterceptorToasts.forEach((t) => t.cancel())
+        window.__pendingInterceptorToasts = []
+      }
       
       const { summary = {} } = res || {}
       const errorsCount = summary.errors_count || 0
