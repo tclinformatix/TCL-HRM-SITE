@@ -97,7 +97,7 @@ const PayPeriodWiseLoanReportModal = ({
             title={
                 <span className="d-flex align-items-center gap-2">
                     <IconifyIcon icon="solar:calendar-broken" />
-                    <span>Pay-period-wise Loan Report</span>
+                    <span>Pay-Period-Wise Loan Report</span>
                 </span>
             }
             size="lg"

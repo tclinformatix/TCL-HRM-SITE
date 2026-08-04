@@ -30,9 +30,6 @@ const SalaryAdvanceReportSelectionModal = ({
                 </div>
                 <div className="text-start">
                     <h5 className="fw-bold mb-1 text-dark">{companyName}</h5>
-                    <div className="d-flex flex-wrap gap-2 align-items-center">
-                        <span className="badge bg-soft-secondary text-secondary fw-semibold fs-11">Company ID: {selectedCompany}</span>
-                    </div>
                 </div>
             </div>
 
@@ -67,7 +64,7 @@ const SalaryAdvanceReportSelectionModal = ({
                             <div className="avatar-md bg-soft-primary text-primary rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
                                 <IconifyIcon icon="solar:buildings-broken" className="fs-24" />
                             </div>
-                            <h6 className="mb-2 fw-bold text-dark">Company-wise Report</h6>
+                            <h6 className="mb-2 fw-bold text-dark">Company-Wise Report</h6>
                             <p className="text-muted small mb-0 flex-grow-1 text-center" style={{ fontSize: '11px', lineHeight: '1.4' }}>
                                 Export salary advance details for the entire company.
                             </p>
@@ -101,7 +98,7 @@ const SalaryAdvanceReportSelectionModal = ({
                             <div className="avatar-md bg-soft-success text-success rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
                                 <IconifyIcon icon="solar:calendar-broken" className="fs-24" />
                             </div>
-                            <h6 className="mb-2 fw-bold text-dark">Pay-period-wise</h6>
+                            <h6 className="mb-2 fw-bold text-dark">Pay-Period-Wise</h6>
                             <p className="text-muted small mb-0 flex-grow-1 text-center" style={{ fontSize: '11px', lineHeight: '1.4' }}>
                                 Export salary advance reports filtered by a specific payroll period.
                             </p>
@@ -135,7 +132,7 @@ const SalaryAdvanceReportSelectionModal = ({
                             <div className="avatar-md bg-soft-warning text-warning rounded-circle d-flex align-items-center justify-content-center mb-3" style={{ width: '50px', height: '50px' }}>
                                 <IconifyIcon icon="solar:users-group-rounded-broken" className="fs-24" />
                             </div>
-                            <h6 className="mb-2 fw-bold text-dark">Employee-wise</h6>
+                            <h6 className="mb-2 fw-bold text-dark">Employee-Wise</h6>
                             <p className="text-muted small mb-0 flex-grow-1 text-center" style={{ fontSize: '11px', lineHeight: '1.4' }}>
                                 Export salary advance history and repayment breakdown for a single employee.
                             </p>
