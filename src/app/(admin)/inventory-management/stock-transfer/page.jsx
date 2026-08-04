@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Col, Row } from 'react-bootstrap'
 import { useSearchParams } from 'next/navigation'
 import PageTitle from '@/components/ui/PageTitle'
@@ -12,6 +12,8 @@ import useFetchList from '@/hooks/useFetchList'
 import useModuleUtils from '@/hooks/useModuleUtils'
 import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import useModuleFilters from '@/hooks/useModuleFilters'
+import { openPdfPreview } from '@/utils/openPdfPreview'
+import { showToast } from '@/utils/toast'
 
 import { stockTransferApi } from './utils/stockTransferApi'
 import StockTransferFilters from './components/StockTransferFilters'
@@ -24,7 +26,7 @@ const StockTransferPage = () => {
 
   // Permission settings
   const { loading: permissionsLoading, can } = useModulePermissions('stock-transfer', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse'
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'reverse', 'export'
   ])
 
   const [selectedCompany, setSelectedCompany] = useState(() => searchParams.get('company') || '')
@@ -87,6 +89,22 @@ const StockTransferPage = () => {
     onDeleteSuccess: () => fetchList(selectedCompany, pageNo, pageSize, activeFilters),
   })
 
+  // Open the receipt PDF in a new tab, via the same proxy the details page uses
+  // so the tab has a real URL and the download keeps the backend's filename.
+  const [exportingId, setExportingId] = useState(null)
+  const handleExportPdf = useCallback((row) => {
+    if (!row?.id) return
+    setExportingId(row.id)
+    try {
+      openPdfPreview({ source: stockTransferApi.pdfPreviewSource, id: row.id })
+      showToast('Stock transfer note opened in a new tab.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export the stock transfer note to PDF.', 'danger')
+    } finally {
+      setExportingId(null)
+    }
+  }, [])
+
 
 
 
@@ -117,6 +135,9 @@ const StockTransferPage = () => {
     onView: recordActions.handleView,
     onHistory: recordActions.recordHistoryModal.show,
     onDelete: recordActions.deleteConfirmModal.show,
+    onExportPdf: handleExportPdf,
+    canExport: can.export,
+    exportingId,
   })
 
   return (

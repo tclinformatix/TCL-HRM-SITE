@@ -14,6 +14,10 @@ const SOURCE_PATHS = {
   requisition: (id) => `/api/requisition-management/requisitions-export/pdf/?requisition_id=${id}`,
   voucher: (id) => `/api/accounting/journal-entry/${id}/export-journal-entry/`,
   'goods-receipt-note': (id) => `/api/inventory-management/receiving/grn-export/pdf/?grn_id=${id}`,
+  'stock-transfer': (id) => `/api/inventory-management/transfer/stock-transfer-export/pdf/?transfer_id=${id}`,
+  'material-issue': (id) => `/api/inventory-management/issue/material-issue-export/pdf/?issue_id=${id}`,
+  'stock-adjustment': (id) => `/api/inventory-management/adjustment/stock-adjustment-export/pdf/?adjustment_id=${id}`,
+  'qc-inspection': (id) => `/api/inventory-management/quality-control/qc-export/pdf/?qc_id=${id}`,
 }
 
 export const ALLOWED_PATH_PREFIXES = ['/api/inventory-management/reports/']

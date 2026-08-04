@@ -226,6 +226,7 @@ const MaterialIssueDetailsPage = () => {
         api={materialIssueApi}
         modelName="Material Issue"
         subTitle={details?.warehouse_name ? `Warehouse: ${details.warehouse_name}` : ''}
+        exportPdfInNewTab
         onBack={handleBack}
         isEditing={isEditing}
         setIsEditing={setIsEditing}

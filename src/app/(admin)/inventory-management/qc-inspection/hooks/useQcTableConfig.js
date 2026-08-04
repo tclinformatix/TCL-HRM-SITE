@@ -4,6 +4,9 @@ import { Form } from 'react-bootstrap'
 export const useQcTableConfig = ({
   onView,
   onHistory,
+  onExportPdf,
+  canExport = false,
+  exportingId = null,
   // Selection support for bulk submit. The checkbox column is dropped by the tab
   // when selection mode is off — see `filteredColumns` there.
   selectedIds = [],
@@ -133,11 +136,21 @@ export const useQcTableConfig = ({
         onClick: onView,
       },
       {
+        key: 'exportPdf',
+        label: 'Inspection Report PDF',
+        title: 'View QC Inspection Report PDF',
+        icon: 'solar:file-download-broken',
+        variant: 'soft-success',
+        visible: canExport,
+        loading: (row) => exportingId === row.id,
+        onClick: onExportPdf,
+      },
+      {
         key: 'history',
         onClick: onHistory,
       },
     ],
-    [onView, onHistory]
+    [onView, onHistory, onExportPdf, canExport, exportingId]
   )
 
   return { columns, actions, searchPlaceholder: 'search by qc no, grn no...' }

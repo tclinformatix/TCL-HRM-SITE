@@ -34,7 +34,52 @@ const handleApiError = async (response) => {
   return response.json()
 }
 
+/** The name the backend put on the export, so a download keeps it. */
+const getDownloadFilename = (response) => {
+  const contentDisposition = response.headers.get('content-disposition') || ''
+  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim().replace(/^['"]|['"]$/g, ''))
+    } catch {
+      return encodedMatch[1].trim().replace(/^['"]|['"]$/g, '')
+    }
+  }
+
+  const filenameMatch = contentDisposition.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  return (filenameMatch?.[1] || filenameMatch?.[2] || '').trim()
+}
+
 export const qcApi = {
+  /**
+   * Opens the receipt through the Next `/api/pdf-preview` proxy rather than a blob
+   * URL, so the new tab has a real URL and the viewer's Download button saves the
+   * backend's filename instead of a UUID. `DetailsActionsRenderer` picks this up
+   * when given `exportPdfInNewTab`.
+   */
+  pdfPreviewSource: 'qc-inspection',
+
+  /**
+   * Export a QC inspection as a PDF report.
+   *
+   * Kept alongside `pdfPreviewSource` for callers that need the bytes themselves
+   * (a direct download, or a preview opened outside DetailsActionsRenderer).
+   */
+  exportPdf: async (pk) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/inventory-management/quality-control/qc-export/pdf/?qc_id=${pk}`,
+      { headers: { Authorization: `Bearer ${secureTokenManager.getToken('access_token')}` } }
+    )
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.error || error.detail || 'Failed to export the QC inspection report to PDF.')
+    }
+    return {
+      blob: await response.blob(),
+      filename: getDownloadFilename(response),
+    }
+  },
+
   getUtils: async (companyId = '') => {
     const params = new URLSearchParams()
     if (companyId) {
