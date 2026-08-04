@@ -329,11 +329,11 @@ export const useManualAttendanceTableConfig = ({
           }
           setEditingId(record.id)
           setEditingData({
-            status: record.existing_record ? (record.status || 'present') : 'present',
-            check_in_time: record.existing_record ? parseTime(record.check_in_time) : '09:00',
-            check_out_time: record.existing_record ? parseTime(record.check_out_time) : '18:00',
-            check_in_location: record.existing_record ? (record.check_in_location || '') : 'Manual Entry',
-            check_out_location: record.existing_record ? (record.check_out_location || '') : 'Manual Entry',
+            status: record.status || 'present',
+            check_in_time: parseTime(record.check_in_time),
+            check_out_time: parseTime(record.check_out_time),
+            check_in_location: record.check_in_location || '',
+            check_out_location: record.check_out_location || '',
             manually_attendance_notes: record.manually_attendance_notes || '',
             leave_id: record.original_leave_id || record.leave_id || '',
           })
