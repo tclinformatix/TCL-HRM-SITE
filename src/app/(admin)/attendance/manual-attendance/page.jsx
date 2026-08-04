@@ -105,7 +105,7 @@ const ManualAttendancePage = () => {
       status: dropdownFields.status,
       date: dropdownFields.date,
     },
-    { defaultPageSize: 100 }
+    { defaultPageSize: 20 }
   )
 
   // Ensure date filter is always initialized
@@ -136,7 +136,7 @@ const ManualAttendancePage = () => {
     passAsObject: true,
     autoFetch: !initLoading,
     mapData: (res) => {
-      const employees = res?.employees || []
+      const employees = res?.paginated_data?.results || []
       return employees.map((emp) => {
         const hasExisting = !!emp.attendance_record?.id
         let checkInTime = ''
@@ -166,8 +166,8 @@ const ManualAttendancePage = () => {
           employee_name: emp.full_name,
           designation: emp.designation?.title || 'Not Assigned',
           department: emp.department?.name || 'Not Assigned',
-          location: res.location?.name || 'Not Assigned',
-          company: res.company?.name || 'Not Assigned',
+          location: emp.location?.name || res?.location?.name || 'Not Assigned',
+          company: res?.company?.name || 'Not Assigned',
           status: emp.attendance_record?.status || (emp.is_holiday ? 'holiday' : 'absent'),
           check_in_time: checkInTime,
           check_out_time: checkOutTime,
@@ -183,6 +183,16 @@ const ManualAttendancePage = () => {
           leave_link: emp.attendance_record?.leave_details?.link || '',
         }
       })
+    },
+    mapPagination: (res, pageNum) => {
+      const pag = res?.paginated_data
+      return {
+        currentPage: pag?.current_page ?? 1,
+        totalPage: pag?.total_pages ?? 1,
+        previousPage: pag?.previous,
+        nextPage: pag?.next,
+        totalRecords: pag?.count ?? 0,
+      }
     },
   })
 

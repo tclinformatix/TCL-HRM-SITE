@@ -51,17 +51,23 @@ export const manualAttendanceApi = {
   },
 
   list: async (params = {}) => {
-    const { companyId, date, ...rest } = params
-    if (!companyId || !date) return { employees: [] }
+    const { companyId, date, page, pageSize, ...rest } = params
+    if (!companyId || !date) return { paginated_data: { results: [] } }
 
     const queryParams = new URLSearchParams({
       company_id: String(companyId),
       date: String(date),
     })
 
+    if (page) {
+      queryParams.set('page', String(page))
+    }
+    if (pageSize) {
+      queryParams.set('page_size', String(pageSize))
+    }
+
     Object.entries(rest || {}).forEach(([key, value]) => {
       if (value === undefined || value === null || value === '') return
-      if (key === 'page' || key === 'pageSize') return
       queryParams.set(key, String(value))
     })
 
