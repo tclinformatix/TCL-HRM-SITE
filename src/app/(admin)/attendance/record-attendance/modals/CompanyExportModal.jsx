@@ -12,10 +12,14 @@ const CompanyExportModal = ({
   companies = [],
   selectedCompany = '',
   selectedDate = '',
-  filteredAndSearchedRecords = [],
   uiPermissions = {},
   onSubmit,
   submitting = false,
+  selectedLocation = '',
+  locations = [],
+  selectedDepartment = '',
+  departments = [],
+  selectedStatus = '',
 }) => {
   const canExportPdf = uiPermissions?.canExport || false
   const canExportExcel = uiPermissions?.canExportExcel || false
@@ -61,7 +65,9 @@ const CompanyExportModal = ({
   )
 
   const companyName = companies.find((c) => c && c.id && c.id.toString() === selectedCompany?.toString())?.name || 'Unknown Company'
-  const recordCount = filteredAndSearchedRecords.length
+  const locationName = locations.find((l) => l && (l.value?.toString() === selectedLocation?.toString() || l.id?.toString() === selectedLocation?.toString()))?.label || 'All Locations'
+  const departmentName = departments.find((d) => d && (d.value?.toString() === selectedDepartment?.toString() || d.id?.toString() === selectedDepartment?.toString()))?.label || 'All Departments'
+  const statusLabel = selectedStatus ? (selectedStatus.charAt(0).toUpperCase() + selectedStatus.slice(1).toLowerCase()) : 'All Statuses'
 
   return (
     <AppModal
@@ -93,12 +99,18 @@ const CompanyExportModal = ({
                 ? new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
                 : new Date(selectedDate).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
             </div>
-            <div className="col-6"><strong>Records:</strong></div>
-            <div className="col-6">{recordCount} employee{recordCount !== 1 ? 's' : ''}</div>
+            <div className="col-6"><strong>Location:</strong></div>
+            <div className="col-6">{locationName}</div>
+            <div className="col-6"><strong>Department:</strong></div>
+            <div className="col-6">{departmentName}</div>
+            {exportReportType === 'daily' && (
+              <>
+                <div className="col-6"><strong>Status Filter:</strong></div>
+                <div className="col-6">{statusLabel}</div>
+              </>
+            )}
           </div>
         </div>
-
-
 
         <Alert variant="info" className="text-start">
           <div className="d-flex fs-13">
@@ -107,8 +119,7 @@ const CompanyExportModal = ({
               <strong>Export Details:</strong>
               <br />
               <small>
-                The exported report will include {exportReportType} attendance data for{' '}
-                {recordCount} employee{recordCount !== 1 ? 's' : ''} based on your current filter settings.
+                The exported report will include {exportReportType} attendance data based on your current filter settings.
               </small>
             </div>
           </div>

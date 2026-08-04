@@ -213,6 +213,7 @@ const AttendanceRecordPage = () => {
   }), [])
 
   const {
+    options: dropdownOptions,
     appliedFilters,
     fields,
     handleFilterChange,
@@ -240,8 +241,8 @@ const AttendanceRecordPage = () => {
     { defaultPageSize: 20 }
   )
 
-  const locations = fields.location_id?.options || []
-  const departments = fields.department?.options || []
+  const locations = dropdownOptions.location_id || []
+  const departments = dropdownOptions.department || []
 
   const selectedCompany = company
   const selectedLocation = searchParams.get('location_id') || ''
@@ -2384,10 +2385,14 @@ const AttendanceRecordPage = () => {
           companies={companies}
           selectedCompany={selectedCompany}
           selectedDate={selectedDate}
-          filteredAndSearchedRecords={filteredAndSearchedRecords}
           uiPermissions={uiPermissions}
           onSubmit={({ format }) => exportCompanyReport(format)}
           submitting={loadingStates.export}
+          selectedLocation={selectedLocation}
+          locations={locations}
+          selectedDepartment={selectedDepartment}
+          departments={departments}
+          selectedStatus={selectedStatus}
         />
 
         <MonthlyExportModal
@@ -2400,10 +2405,14 @@ const AttendanceRecordPage = () => {
           companies={companies}
           selectedCompany={selectedCompany}
           selectedDate={selectedDate}
-          filteredAndSearchedRecords={filteredAndSearchedRecords}
           uiPermissions={uiPermissions}
           onSubmit={({ format }) => exportCompanyMonthlySubtype(format)}
           submitting={loadingStates.export}
+          selectedLocation={selectedLocation}
+          locations={locations}
+          selectedDepartment={selectedDepartment}
+          departments={departments}
+          selectedStatus={selectedStatus}
         />
 
         <CustomRangeExportModal
@@ -2432,6 +2441,11 @@ const AttendanceRecordPage = () => {
             )
           }}
           submitting={loadingStates.export}
+          selectedLocation={selectedLocation}
+          locations={locations}
+          selectedDepartment={selectedDepartment}
+          departments={departments}
+          selectedStatus={selectedStatus}
         />
 
         <NotesModal
