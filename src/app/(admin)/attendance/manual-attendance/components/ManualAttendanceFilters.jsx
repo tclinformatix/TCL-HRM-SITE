@@ -11,15 +11,15 @@ import IconifyIcon from '@/components/wrappers/IconifyIcon'
 const ManualAttendanceFilters = ({
   companyOptions = [],
   company = '',
-  onCompanyChange = () => {},
+  onCompanyChange = () => { },
   fields = [],
   filters = {},
-  onFilterChange = () => {},
-  onResetFilters = () => {},
+  onFilterChange = () => { },
+  onResetFilters = () => { },
   activeFilterCount = 0,
   appliedFilters = [],
   canCreate = false,
-  onCreateClick = () => {},
+  onCreateClick = () => { },
   selectedEmployeeLabel = '',
 }) => {
 
@@ -112,7 +112,7 @@ const ManualAttendanceFilters = ({
               onClick={onCreateClick}
               style={{ height: 38 }}
             >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Add Attendance
+              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Bulk Add
             </AppButton>
           )}
 

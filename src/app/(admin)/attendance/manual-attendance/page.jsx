@@ -126,7 +126,9 @@ const ManualAttendancePage = () => {
   // 5. Paginated List Fetching (Client-side filtering for Search, but API for status/dept/loc)
   const {
     dataList,
+    setDataList,
     pagination,
+    setPagination,
     loading: tableLoading,
     apiError,
     setApiError,
@@ -199,6 +201,78 @@ const ManualAttendancePage = () => {
       }
     },
   })
+
+  // Silent refresh helper to sync list data without triggering a table-wide loading spinner
+  const fetchListSilent = async () => {
+    if (!company || !selectedDate) return
+    try {
+      const res = await manualAttendanceApi.list({
+        companyId: company,
+        date: selectedDate,
+        page: pageNo,
+        pageSize: pageSize,
+        ...activeFilters,
+      })
+      const employees = res?.paginated_data?.results || []
+      const mapped = employees.map((emp) => {
+        const hasExisting = !!emp.attendance_record?.id
+        let checkInTime = ''
+        let checkOutTime = ''
+        if (emp.attendance_record) {
+          const checkIn = emp.attendance_record.check_in_time
+          const checkOut = emp.attendance_record.check_out_time
+          checkInTime = checkIn
+            ? new Date(checkIn).toLocaleTimeString('en-US', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : ''
+          checkOutTime = checkOut
+            ? new Date(checkOut).toLocaleTimeString('en-US', {
+                hour12: false,
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : ''
+        }
+        return {
+          id: emp.attendance_record?.id || emp.employee_id,
+          date: selectedDate,
+          employee_id: emp.employee_id,
+          employee_name: emp.full_name,
+          designation: emp.designation?.title || 'Not Assigned',
+          department: emp.department?.name || 'Not Assigned',
+          location: emp.location?.name || res?.location?.name || 'Not Assigned',
+          company: res?.company?.name || 'Not Assigned',
+          status: emp.attendance_record?.status || (emp.is_holiday ? 'holiday' : 'absent'),
+          check_in_time: checkInTime,
+          check_out_time: checkOutTime,
+          check_in_location: emp.attendance_record?.check_in_location || '',
+          check_out_location: emp.attendance_record?.check_out_location || '',
+          workhours: emp.attendance_record?.workhours || 0,
+          overtime_hours: emp.attendance_record?.overtime_hours || 0,
+          manually_attendance_notes: emp.attendance_record?.manually_attendance_notes || '',
+          existing_record: hasExisting,
+          leave_id: emp.attendance_record?.leave_id || null,
+          original_leave_id: emp.attendance_record?.leave_id || null,
+          applied_for_leave: emp.attendance_record?.leave_details?.applied_for_leave || false,
+          leave_link: emp.attendance_record?.leave_details?.link || '',
+        }
+      })
+      setDataList(mapped)
+      const pag = res?.paginated_data
+      setPagination({
+        currentPage: pag?.current_page ?? 1,
+        totalPage: pag?.total_pages ?? 1,
+        previousPage: pag?.previous,
+        nextPage: pag?.next,
+        totalRecords: pag?.count ?? 0,
+      })
+    } catch (err) {
+      console.error('Silent refresh failed:', err)
+    }
+  }
 
   // Local state for modals & inline edit
   const createModal = useModal()
@@ -346,7 +420,29 @@ const ManualAttendancePage = () => {
         }
 
         setEditingId(null)
-        fetchList()
+        
+        // Optimistically update the list locally to trigger row re-render immediately
+        setDataList((prev) =>
+          prev.map((item) => {
+            if (item.employee_id === record.employee_id) {
+              return {
+                ...item,
+                status: editingData.status,
+                check_in_time: editingData.check_in_time,
+                check_out_time: editingData.check_out_time,
+                check_in_location: editingData.check_in_location || '',
+                check_out_location: editingData.check_out_location || '',
+                manually_attendance_notes: editingData.manually_attendance_notes || '',
+                existing_record: true,
+                leave_id: editingData.leave_id || null,
+              }
+            }
+            return item
+          })
+        )
+
+        // Silent refresh in background to fetch updated calculated metrics (like workhours/overtime)
+        fetchListSilent()
       } catch (err) {
         showToast(err.message || 'Failed to create attendance record', 'danger')
       } finally {
@@ -384,7 +480,29 @@ const ManualAttendancePage = () => {
       await manualAttendanceApi.update(payload)
       showToast('Attendance record updated successfully', 'success')
       setEditingId(null)
-      fetchList()
+      
+      // Optimistically update the list locally to trigger row re-render immediately
+      setDataList((prev) =>
+        prev.map((item) => {
+          if (item.employee_id === record.employee_id) {
+            return {
+              ...item,
+              status: editingData.status,
+              check_in_time: editingData.check_in_time,
+              check_out_time: editingData.check_out_time,
+              check_in_location: editingData.check_in_location || '',
+              check_out_location: editingData.check_out_location || '',
+              manually_attendance_notes: editingData.manually_attendance_notes || '',
+              existing_record: true,
+              leave_id: editingData.leave_id || null,
+            }
+          }
+          return item
+        })
+      )
+
+      // Silent refresh in background to fetch updated calculated metrics (like workhours/overtime)
+      fetchListSilent()
     } catch (err) {
       showToast(err.message || 'Failed to update attendance record', 'danger')
     } finally {
