@@ -96,6 +96,11 @@ const CardTabs = ({ tabs = [], activeKey, onSelect }) => {
           box-shadow: none !important;
         }
 
+        :global([data-bs-theme='dark'] .custom-tab-link.active-tab) {
+          background-color: var(--bs-secondary-bg, #1c252e) !important;
+          border-bottom: 1px solid var(--bs-secondary-bg, #1c252e) !important;
+        }
+
         :global(.custom-tab-link.active-tab .text-primary) {
           color: var(--bs-primary) !important;
         }

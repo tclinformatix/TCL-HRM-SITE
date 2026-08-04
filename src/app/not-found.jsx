@@ -62,7 +62,7 @@ export default function NotFound() {
 
       <style jsx global>{`
         .error-page-wrapper {
-          background: radial-gradient(circle at 50% 50%, rgba(96, 74, 227, 0.03) 0%, rgba(248, 249, 250, 1) 100%);
+          background: radial-gradient(circle at 50% 50%, rgba(96, 74, 227, 0.03) 0%, var(--bs-body-bg) 100%);
         }
         
         .error-card {

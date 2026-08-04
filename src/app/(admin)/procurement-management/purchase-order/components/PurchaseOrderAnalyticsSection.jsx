@@ -5,7 +5,6 @@ import { Collapse } from 'react-bootstrap'
 import MaterialIssueConsumptionPanel from '@/components/views/MaterialIssueConsumptionPanel'
 import { purchaseOrderApi } from '../utils/purchaseOrderApi'
 import PurchaseOrderAccountingPanel from './PurchaseOrderAccountingPanel'
-import PurchaseOrderFinancialSummary from './PurchaseOrderFinancialSummary'
 import PurchaseOrderFulfillmentCard from './PurchaseOrderFulfillmentCard'
 import PurchaseOrderInsightsSection from './PurchaseOrderInsightsSection'
 import StockTransferMovementPanel from '@/components/views/StockTransferMovementPanel'
@@ -27,7 +26,6 @@ const PurchaseOrderAnalyticsSection = ({
   return (
     <Collapse in={open} mountOnEnter unmountOnExit>
       <div className="mt-3 w-100 d-flex flex-column gap-2">
-        <PurchaseOrderFinancialSummary record={record} />
         {showFulfillment && items.length > 0 && <PurchaseOrderFulfillmentCard items={items} />}
         <PurchaseOrderInsightsSection record={record} items={items} />
         {showOperationalPanels && (

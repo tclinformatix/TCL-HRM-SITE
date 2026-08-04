@@ -57,29 +57,6 @@ export const useStockBalanceTableConfig = () => {
       key: 'stock_status',
       label: 'Status',
       align: 'center',
-      render: (value) => {
-        let bgVariant = 'secondary'
-        let labelText = value || '—'
-
-        if (value === 'AVAILABLE') {
-          bgVariant = 'success'
-          labelText = 'Available'
-        } else if (value === 'QUARANTINE') {
-          bgVariant = 'warning'
-          labelText = 'Quarantine'
-        } else if (value === 'REJECTED') {
-          bgVariant = 'danger'
-          labelText = 'Rejected'
-        }
-
-        return (
-          <div className="text-center" style={{ minWidth: '90px' }}>
-            <Badge bg={bgVariant} className="fw-semibold">
-              {labelText}
-            </Badge>
-          </div>
-        )
-      },
     },
     {
       key: 'available_to_promise',

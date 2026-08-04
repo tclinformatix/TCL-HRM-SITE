@@ -25,6 +25,7 @@ import DetailsCard, { DetailsField, DetailsFormField } from '@/components/detail
 import { formatNumber } from '@/utils/numberFormatter'
 import Link from 'next/link'
 import PurchaseOrderAnalyticsSection from '../components/PurchaseOrderAnalyticsSection'
+import PurchaseOrderFinancialSummary from '../components/PurchaseOrderFinancialSummary'
 
 const PurchaseOrderDetailsPage = () => {
   const { id } = useParams()
@@ -643,19 +644,19 @@ const PurchaseOrderDetailsPage = () => {
                   value={record.others_additional_particulars_amount ? formatCurrency(record.others_additional_particulars_amount) : '0.000'}
                   fontMonospace
                 />
-                <DetailsField label="Delivery Address" xl={12} lg={12} sm={12}>
-                  <p className="text-dark fw-medium bg-light p-3 rounded mb-0 border text-break">
-                    {record.delivery_address || <span className="text-muted italic">No delivery address provided.</span>}
-                  </p>
-                </DetailsField>
-                <DetailsField label="Remarks" xl={12} lg={12} sm={12}>
-                  <p className="text-dark fw-medium bg-light p-3 rounded mb-0 border text-break" style={{ whiteSpace: 'pre-wrap' }}>
-                    {record.remarks || <span className="text-muted italic">No remarks provided.</span>}
-                  </p>
-                </DetailsField>
+                <DetailsField
+                  label="Delivery Address"
+                  value={record.delivery_address || <span className="text-muted italic">No delivery address provided.</span>}
+                  fontMonospace
+                />
+                <DetailsField
+                  label="Remarks"
+                  value={record.remarks || <span className="text-muted italic">No remarks provided.</span>}
+                  fontMonospace
+                />
 
                 <Col xs={12}>
-                  <div className="d-flex flex-column align-items-start gap-2">
+                  <div className="d-flex align-items-center gap-2 justify-content-between">
                     <AppButton
                       variant="link"
                       size="sm"
@@ -724,21 +725,8 @@ const PurchaseOrderDetailsPage = () => {
               />
             )}
 
-            {/* Terms & Conditions — last content card, above the signatories */}
             <Col xs={12}>
-              <PurchaseOrderTermsCard
-                record={record}
-                isEditing={editMode}
-                submitting={submitting}
-                companyId={activeCompanyId}
-                termsOptions={termsOptions}
-                termsTemplatesList={termsTemplatesList}
-                editTermsId={editTermsId}
-                setEditTermsId={setEditTermsId}
-                editTermsText={editTermsText}
-                setEditTermsText={setEditTermsText}
-                onTemplateCreated={loadUtils}
-              />
+              <PurchaseOrderFinancialSummary record={record} />
             </Col>
 
             {hasSignatories && (

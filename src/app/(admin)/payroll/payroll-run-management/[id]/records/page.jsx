@@ -1,0 +1,2695 @@
+'use client';
+
+import React, { useCallback, useEffect, useState, useMemo, useRef } from 'react';
+import { Card, CardBody, Spinner } from 'react-bootstrap';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import PageAccessGuard from '@/components/guards/PageAccessGuard';
+import PageTitle from '@/components/ui/PageTitle';
+import LoadingComponent from '@/components/ui/LoadingComponent';
+import useModulePermissions from '@/hooks/useModulePermissions';
+import { payrollRunApi } from '../../utils/payrollRunApi';
+import { showToast } from '@/utils/toast';
+import AppButton from '@/components/ui/AppButton';
+import { formatCurrency } from '@/utils/numberFormatter';
+import BackButton from '@/components/ui/BackButton';
+import AppModal from '@/components/ui/AppModal';
+import { useModal } from '@/hooks/useModalView';
+import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import TableSearch from '@/components/table/TableSearch';
+import { usePayrollSpreadsheetConfig } from '../../hooks/usePayrollSpreadsheetConfig';
+import { BreakdownModal } from '../../modals/BreakdownModal';
+import LineItemsModal from '../../modals/LineItemsModal';
+import OutstandingItemsModal from '../../modals/OutstandingItemsModal';
+import DisbursementConfirmModal from '../../modals/DisbursementConfirmModal';
+import PendingChangesPanel from '../../components/PendingChangesPanel';
+import PayrollSummaryMetrics from '../../components/PayrollSummaryMetrics';
+import * as XLSX from 'xlsx';
+import BulkUploadModal from '@/components/ui/BulkUploadModal';
+
+const PayrollRunRecordsPage = () => {
+    const params = useParams();
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const requestId = params?.id;
+    const companyId = searchParams.get('company_id') || '';
+
+    const FEATURE_NAME = 'payroll-run-management';
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view',
+        'update',
+        'export',
+        'bulk-upload'
+    ]);
+
+    const breakdownModal = useModal();
+    const discardModal = useModal();
+    const reviewChangesModal = useModal();
+
+    // Outstanding Items and Line Items Modals State
+    const [showOutstandingModal, setShowOutstandingModal] = useState(false);
+    const [selectedOutstandingItems, setSelectedOutstandingItems] = useState([]);
+    const [selectedEmployeeForOutstanding, setSelectedEmployeeForOutstanding] = useState('');
+    
+    const [showLineItemsModal, setShowLineItemsModal] = useState(false);
+    const [selectedRecordLineItems, setSelectedRecordLineItems] = useState(null);
+    const [selectedEmployeeName, setSelectedEmployeeName] = useState('');
+
+    // Disbursement State
+    const [employeeDisbursementStatus, setEmployeeDisbursementStatus] = useState({});
+    const [selectedEmployeesForDisbursement, setSelectedEmployeesForDisbursement] = useState([]);
+    const [isDisbursing, setIsDisbursing] = useState(false);
+    const [showDisbursementModal, setShowDisbursementModal] = useState(false);
+
+    const [records, setRecords] = useState([]);
+    const [excelData, setExcelData] = useState([]);
+    const [editedRecords, setEditedRecords] = useState(new Set());
+    const [runDetails, setRunDetails] = useState(null);
+    const [showBulkModal, setShowBulkModal] = useState(false);
+    const [submittingBulk, setSubmittingBulk] = useState(false);
+    const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+    const [modalError, setModalError] = useState('');
+    const [companySettings, setCompanySettings] = useState(null);
+    const [pageLoading, setPageLoading] = useState(true);
+    const [saving, setSaving] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [history, setHistory] = useState([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const [showChangesPanel, setShowChangesPanel] = useState(false);
+    const activeCellRef = useRef(null);
+    const [selectedCell, setSelectedCell] = useState(null);
+    const [editingCell, setEditingCell] = useState(null);
+    const [dragStartCell, setDragStartCell] = useState(null);
+    const [dragHoveredCell, setDragHoveredCell] = useState(null);
+
+    const excelDataRef = useRef(excelData);
+    const editedRecordsRef = useRef(editedRecords);
+    const filteredRecordsRef = useRef([]);
+    const historyRef = useRef(history);
+    const historyIndexRef = useRef(historyIndex);
+    const recordsRef = useRef(records);
+    const companySettingsRef = useRef(companySettings);
+    const dragStartCellRef = useRef(null);
+    const dragHoveredCellRef = useRef(null);
+
+    useEffect(() => {
+        excelDataRef.current = excelData;
+        editedRecordsRef.current = editedRecords;
+        filteredRecordsRef.current = filteredRecords;
+        historyRef.current = history;
+        historyIndexRef.current = historyIndex;
+        recordsRef.current = records;
+        companySettingsRef.current = companySettings;
+    });
+
+    // The mark-paid endpoint is POST-only. Initial status is loaded from individual record's is_paid flag.
+
+    const formatOvertimeHours = (decimalHours) => {
+        if (!decimalHours || decimalHours === 0) return '0 hours';
+        const hours = Math.floor(decimalHours);
+        const minutes = Math.round((decimalHours - hours) * 60);
+        if (hours === 0) {
+            return `${minutes} minutes`;
+        } else if (minutes === 0) {
+            return `${hours} hour${hours > 1 ? 's' : ''}`;
+        } else {
+            return `${hours} hour${hours > 1 ? 's' : ''} ${minutes} minutes`;
+        }
+    };
+
+    const parseProgressiveTaxBreakdown = (description) => {
+        try {
+            const jsonMatch = description.match(/\[.*\]/);
+            if (!jsonMatch) return null;
+            const cleanedJson = jsonMatch[0]
+                .replace(/Decimal\('([^']+)'\)/g, '$1')
+                .replace(/'/g, '"');
+            return JSON.parse(cleanedJson);
+        } catch (error) {
+            return null;
+        }
+    };
+
+    const handleShowOutstandingItems = (record) => {
+        setSelectedOutstandingItems(record.outstanding_items || []);
+        setSelectedEmployeeForOutstanding(record.employee_name);
+        setShowOutstandingModal(true);
+    };
+
+    const handleShowLineItems = (record) => {
+        setSelectedRecordLineItems(record.line_items || []);
+        setSelectedEmployeeName(record.employee_name);
+        setShowLineItemsModal(true);
+    };
+
+    const handleDisbursementCheckbox = (employeeId) => {
+        const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+        if (record?.is_paid === true || employeeDisbursementStatus[employeeId] === true) {
+            return;
+        }
+        setSelectedEmployeesForDisbursement(prev => {
+            const isSelected = prev.some(id => id?.toString() === employeeId.toString());
+            if (isSelected) {
+                return prev.filter(id => id?.toString() !== employeeId.toString());
+            } else {
+                return [...prev, employeeId];
+            }
+        });
+    };
+
+    const handleSelectAllUnpaidForDisbursement = () => {
+        const unpaidEmployees = excelData
+            .filter(r => {
+                const empId = r.employee_id_display || r.employee;
+                return empId && r.is_paid !== true && employeeDisbursementStatus[empId] !== true;
+            })
+            .map(r => r.employee_id_display || r.employee);
+        setSelectedEmployeesForDisbursement(unpaidEmployees);
+        showToast(`Selected ${unpaidEmployees.length} unpaid employee(s) for disbursement`, 'success');
+    };
+
+    const handleDeselectAllForDisbursement = () => {
+        setSelectedEmployeesForDisbursement([]);
+    };
+
+    const handleDisbursementSave = async () => {
+        if (selectedEmployeesForDisbursement.length === 0) {
+            showToast('Please select at least one employee to disburse', 'warning');
+            return;
+        }
+        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+            employeeId => {
+                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+            }
+        );
+        if (eligibleEmployees.length === 0) {
+            showToast('All selected employees are already paid', 'warning');
+            return;
+        }
+        setShowDisbursementModal(true);
+    };
+
+    const confirmDisbursement = async () => {
+        const eligibleEmployees = selectedEmployeesForDisbursement.filter(
+            employeeId => {
+                const record = excelData.find(r => (r.employee_id_display || r.employee)?.toString() === employeeId?.toString());
+                return record?.is_paid !== true && employeeDisbursementStatus[employeeId] !== true;
+            }
+        );
+        if (eligibleEmployees.length === 0) return;
+        setShowDisbursementModal(false);
+        setIsDisbursing(true);
+        try {
+            await payrollRunApi.markPaid(requestId, { employee_ids: eligibleEmployees });
+            showToast('Disbursement processed successfully', 'success');
+            
+            // Update local records and excelData
+            setRecords(prev => prev.map(r => {
+                const empId = r.employee_id_display || r.employee;
+                if (eligibleEmployees.includes(empId)) {
+                    return { ...r, is_paid: true };
+                }
+                return r;
+            }));
+            setExcelData(prev => prev.map(r => {
+                const empId = r.employee_id_display || r.employee;
+                if (eligibleEmployees.includes(empId)) {
+                    return { ...r, is_paid: true };
+                }
+                return r;
+            }));
+            setEmployeeDisbursementStatus(prev => {
+                const next = { ...prev };
+                eligibleEmployees.forEach(empId => {
+                    next[empId] = true;
+                });
+                return next;
+            });
+            setSelectedEmployeesForDisbursement([]);
+        } catch (err) {
+            showToast(err.message || 'Failed to process disbursement', 'danger');
+        } finally {
+            setIsDisbursing(false);
+        }
+    };
+
+    const recalculateRecord = (updated, settings, triggerField = null, triggerSubkey = null) => {
+        const base = parseFloat(updated.base_salary) || 0;
+        const absentDays = parseFloat(updated.days_absent) || 0;
+        const daysLate = parseFloat(updated.days_late) || 0;
+        const daysPresent = parseFloat(updated.days_present) || 0;
+        const daysHalfDay = parseFloat(updated.days_half_day) || 0;
+
+        updated.total_working_days = daysPresent + daysHalfDay + daysLate;
+
+        let absentDeduction = parseFloat(updated.attendance_deductions?.['Absent Deduction']) ?? 0;
+        if (isNaN(absentDeduction)) absentDeduction = 0;
+
+        let lateDeduction = parseFloat(updated.attendance_deductions?.['Late Deduction']) ?? 0;
+        if (isNaN(lateDeduction)) lateDeduction = 0;
+
+        const hasAbsentDeduction = updated.attendance_deductions?.['Absent Deduction'] !== undefined && updated.attendance_deductions?.['Absent Deduction'] !== null;
+        const hasLateDeduction = updated.attendance_deductions?.['Late Deduction'] !== undefined && updated.attendance_deductions?.['Late Deduction'] !== null;
+
+        const shouldCalcAbsent = !hasAbsentDeduction || triggerField === 'base_salary' || triggerField === 'days_absent';
+        const shouldCalcLate = !hasLateDeduction || triggerField === 'base_salary' || triggerField === 'days_late';
+
+        if (shouldCalcAbsent) {
+            if (settings) {
+                const isFixed30 = settings.use_fixed_30_days ?? false;
+                const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
+                
+                const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
+                    ? Math.round(base / totalWorkingDaysInCurrentMonth)
+                    : 0;
+
+                absentDeduction = absentDays > 0 ? Math.round(salaryPerDayThisMonth * absentDays) : 0;
+            } else {
+                absentDeduction = 0;
+            }
+        }
+
+        if (shouldCalcLate) {
+            if (settings) {
+                const isFixed30 = settings.use_fixed_30_days ?? false;
+                const totalWorkingDaysInCurrentMonth = isFixed30 ? 30 : (parseFloat(updated.total_days_in_the_month) || 30);
+                
+                const salaryPerDayThisMonth = totalWorkingDaysInCurrentMonth > 0
+                    ? Math.round(base / totalWorkingDaysInCurrentMonth)
+                    : 0;
+
+                if (daysLate > 0 && settings.allow_late_penalty) {
+                    const lateDaysThreshold = parseFloat(settings.late_days_threshold) || 1;
+                    const lateDaysAmount = parseFloat(settings.late_days_amount) || 1;
+                    const latePenaltyPercentage = parseFloat(settings.late_penalty_percentage) || 100;
+
+                    const penaltyDays = Math.floor(daysLate / lateDaysThreshold);
+
+                    if (penaltyDays > 0) {
+                        const penaltyPerDay = salaryPerDayThisMonth * lateDaysAmount * (latePenaltyPercentage / 100);
+                        lateDeduction = Math.round(penaltyPerDay * penaltyDays);
+                    } else {
+                        lateDeduction = 0;
+                    }
+                } else {
+                    lateDeduction = 0;
+                }
+            } else {
+                lateDeduction = 0;
+            }
+        }
+
+        updated.attendance_deductions = {
+            'Absent Deduction': absentDeduction,
+            'Late Deduction': lateDeduction
+        };
+
+        const totalAllowances = Object.values(updated.allowances || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalOvertime = Object.values(updated.overtime || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalBonuses = Object.values(updated.bonuses || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalRemainingTax = Object.values(updated.remaining_amount_after_company_tax_policy || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        
+        const gross = base + totalAllowances + totalOvertime + totalBonuses + totalRemainingTax;
+        updated.gross_salary = gross.toFixed(2);
+
+        const attDeductions = (parseFloat(updated.attendance_deductions?.['Absent Deduction']) || 0) +
+                              (parseFloat(updated.attendance_deductions?.['Late Deduction']) || 0);
+        const loanDeductions = Object.values(updated.loan_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const advDeductions = Object.values(updated.advance_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const taxDeductions = Object.values(updated.tax_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const regDeductions = Object.values(updated.regular_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const actualOutDeductions = Object.values(updated.outstanding_deductions || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+
+        const totalDeductions = attDeductions + loanDeductions + advDeductions + taxDeductions + regDeductions + actualOutDeductions;
+        updated.total_deductions = Math.max(0, totalDeductions).toFixed(2);
+        updated.net_salary = Math.max(0, gross - totalDeductions).toFixed(2);
+        updated.total_income = Math.max(0, gross - attDeductions);
+
+        return updated;
+    };
+
+    const loadData = useCallback(async () => {
+        if (!requestId) return;
+        setPageLoading(true);
+        try {
+            const [recordsData, detailsData] = await Promise.all([
+                payrollRunApi.fetchRecords(requestId),
+                payrollRunApi.getDetail(requestId)
+            ]);
+            setRecords(recordsData || []);
+            
+            // Fetch company payroll settings
+            const company = detailsData?.company || companyId;
+            let settingsData = null;
+            if (company) {
+                const response = await payrollRunApi.getCompanySettings(company);
+                settingsData = response?.payroll_setting?.results?.[0] || null;
+                setCompanySettings(settingsData);
+            }
+
+            const copiedData = JSON.parse(JSON.stringify(recordsData || []));
+            setExcelData(copiedData);
+            setHistory([{ data: copiedData, edited: new Set() }]);
+            setHistoryIndex(0);
+            setRunDetails(detailsData);
+
+            // Fetch disbursement status if approved
+            if (detailsData?.status?.toUpperCase() === 'APPROVED') {
+                const statusMap = {};
+                copiedData.forEach(item => {
+                    statusMap[item.employee_id_display || item.employee] = item.is_paid;
+                });
+                setEmployeeDisbursementStatus(statusMap);
+            }
+            
+            setEditedRecords(new Set());
+            activeCellRef.current = null;
+        } catch (err) {
+            showToast(err.message || 'Failed to load payroll records.', 'danger');
+        } finally {
+            setPageLoading(false);
+        }
+    }, [requestId, companyId]);
+
+    useEffect(() => {
+        loadData();
+    }, [loadData]);
+
+    useEffect(() => {
+        let intervalId;
+        if (runDetails?.status?.toUpperCase() === 'PROCESSING') {
+            intervalId = setInterval(() => {
+                payrollRunApi.getDetail(requestId)
+                    .then(detailsData => {
+                        setRunDetails(detailsData);
+                        if (detailsData?.status?.toUpperCase() !== 'PROCESSING') {
+                            loadData();
+                        }
+                    })
+                    .catch(err => console.error('Failed to poll payroll run details:', err));
+            }, 3000);
+        }
+        return () => {
+            if (intervalId) clearInterval(intervalId);
+        };
+    }, [runDetails?.status, requestId, loadData]);
+
+    const pendingChanges = useMemo(() => {
+        const changes = [];
+        if (!records || !excelData || records.length === 0 || excelData.length === 0) return changes;
+        
+        excelData.forEach(current => {
+            const original = records.find(r => r.id === current.id);
+            if (!original) return;
+            
+            const checkDiff = (field, displayName, subkey = null) => {
+                const originalVal = subkey ? original[field]?.[subkey] : original[field];
+                const currentVal = subkey ? current[field]?.[subkey] : current[field];
+                
+                const oNum = parseFloat(originalVal) || 0;
+                const cNum = parseFloat(currentVal) || 0;
+                
+                if (oNum !== cNum) {
+                    changes.push({
+                        recordId: current.id,
+                        employeeName: current.employee_name,
+                        employeeIdDisplay: current.employee_id_display,
+                        field,
+                        subkey,
+                        fieldName: displayName,
+                        oldVal: oNum,
+                        newVal: cNum
+                    });
+                }
+            };
+            
+            checkDiff('days_present', 'Present');
+            checkDiff('days_absent', 'Absent');
+            checkDiff('days_late', 'Late');
+            checkDiff('days_half_day', 'Half Day');
+            checkDiff('days_on_leave', 'On Leave');
+            checkDiff('weekly_holidays', 'Weekly Holidays');
+            checkDiff('special_holidays', 'Special Holidays');
+            
+            // Check Base Salary
+            checkDiff('base_salary', 'Gross Salary');
+
+            // Allowances
+            const allowanceKeys = new Set([
+                ...Object.keys(original.allowances || {}),
+                ...Object.keys(current.allowances || {})
+            ]);
+            allowanceKeys.forEach(k => checkDiff('allowances', `Allowance: ${k}`, k));
+
+            // Overtime
+            const overtimeKeys = new Set([
+                ...Object.keys(original.overtime || {}),
+                ...Object.keys(current.overtime || {})
+            ]);
+            overtimeKeys.forEach(k => checkDiff('overtime', `Overtime: ${k}`, k));
+
+            // Bonuses
+            const bonusKeys = new Set([
+                ...Object.keys(original.bonuses || {}),
+                ...Object.keys(current.bonuses || {})
+            ]);
+            bonusKeys.forEach(k => checkDiff('bonuses', `Bonus: ${k}`, k));
+
+            // Remaining Tax
+            const remainingTaxKeys = new Set([
+                ...Object.keys(original.remaining_amount_after_company_tax_policy || {}),
+                ...Object.keys(current.remaining_amount_after_company_tax_policy || {})
+            ]);
+            remainingTaxKeys.forEach(k => checkDiff('remaining_amount_after_company_tax_policy', `Tax Rebate: ${k}`, k));
+
+            // Attendance Deductions
+            const attDeductionKeys = new Set([
+                ...Object.keys(original.attendance_deductions || {}),
+                ...Object.keys(current.attendance_deductions || {})
+            ]);
+            attDeductionKeys.forEach(k => checkDiff('attendance_deductions', `Att. Deduction: ${k}`, k));
+
+            // Regular Deductions
+            const regDeductionKeys = new Set([
+                ...Object.keys(original.regular_deductions || {}),
+                ...Object.keys(current.regular_deductions || {})
+            ]);
+            regDeductionKeys.forEach(k => checkDiff('regular_deductions', `Deduction: ${k}`, k));
+
+            // Tax Deductions
+            const taxDeductionKeys = new Set([
+                ...Object.keys(original.tax_deductions || {}),
+                ...Object.keys(current.tax_deductions || {})
+            ]);
+            taxDeductionKeys.forEach(k => checkDiff('tax_deductions', `Tax: ${k}`, k));
+
+            // Loan Deductions
+            const loanDeductionKeys = new Set([
+                ...Object.keys(original.loan_deductions || {}),
+                ...Object.keys(current.loan_deductions || {})
+            ]);
+            loanDeductionKeys.forEach(k => checkDiff('loan_deductions', `Loan: ${k}`, k));
+
+            // Advance Deductions
+            const advDeductionKeys = new Set([
+                ...Object.keys(original.advance_deductions || {}),
+                ...Object.keys(current.advance_deductions || {})
+            ]);
+            advDeductionKeys.forEach(k => checkDiff('advance_deductions', `Advance: ${k}`, k));
+
+            // Outstanding Current Month
+            const outstandingCurrentKeys = new Set([
+                ...Object.keys(original.outstanding_deductions_for_current_month || {}),
+                ...Object.keys(current.outstanding_deductions_for_current_month || {})
+            ]);
+            outstandingCurrentKeys.forEach(k => checkDiff('outstanding_deductions_for_current_month', `Outstanding: ${k}`, k));
+
+            const originalRemarks = original.remarks || '';
+            const currentRemarks = current.remarks || '';
+            if (originalRemarks !== currentRemarks) {
+                changes.push({
+                    recordId: current.id,
+                    employeeName: current.employee_name,
+                    employeeIdDisplay: current.employee_id_display,
+                    field: 'remarks',
+                    subkey: null,
+                    fieldName: 'Remarks',
+                    oldVal: originalRemarks,
+                    newVal: currentRemarks
+                });
+            }
+        });
+        return changes;
+    }, [records, excelData]);
+
+    useEffect(() => {
+        const handleBeforeUnload = (e) => {
+            if (pendingChanges.length > 0) {
+                const message = 'You have unsaved changes. Are you sure you want to leave?';
+                e.preventDefault();
+                e.returnValue = message;
+                return message;
+            }
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [pendingChanges]);
+
+    const handleBackClick = () => {
+        if (pendingChanges.length > 0) {
+            discardModal.show();
+        } else {
+            router.push(fallbackUrl);
+        }
+        return Promise.resolve();
+    };
+
+    const isCalculating = useMemo(() => {
+        return runDetails?.status?.toUpperCase() === 'PROCESSING';
+    }, [runDetails]);
+
+    const isReadOnly = useMemo(() => {
+        if (isCalculating) return true;
+        // Respect explicit can_update flag from details API if present
+        if (runDetails && typeof runDetails.can_update === 'boolean') {
+            return !runDetails.can_update || !can.update;
+        }
+
+        // Fallback status checks
+        return runDetails?.status === 'POSTED' || 
+               runDetails?.status === 'APPROVED' || 
+               runDetails?.status === 'Approved' || 
+               runDetails?.status === 'FINALIZED' || 
+               runDetails?.status === 'Finalized' || 
+               runDetails?.is_paid || 
+               !can.update;
+    }, [runDetails, can.update, isCalculating]);
+
+    useEffect(() => {
+        if (isReadOnly) {
+            setSelectedCell(null);
+            setEditingCell(null);
+        }
+    }, [isReadOnly]);
+
+    const getRowValidationError = (r) => {
+        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+        
+        const workingDays = (parseFloat(r.days_present) || 0) + 
+                            (parseFloat(r.days_half_day) || 0) + 
+                            (parseFloat(r.days_late) || 0);
+                            
+        const absentDays = parseFloat(r.days_absent) || 0;
+        
+        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        
+        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) + 
+                              (parseFloat(r.special_holidays) || 0);
+
+        const sum = workingDays + absentDays + totalLeave + totalHolidays;
+        
+        // If all fields are 0, it means it is uncalculated/empty; don't trigger validation error
+        if (workingDays === 0 && absentDays === 0 && totalLeave === 0 && totalHolidays === 0) {
+            return null;
+        }
+        
+        if (sum !== totalDays) {
+            return `Total days mismatch (Sum: ${sum}, Expected: ${totalDays})`;
+        }
+        return null;
+    };
+
+    const getDaysStatusTooltip = (r) => {
+        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+        
+        const present = parseFloat(r.days_present) || 0;
+        const halfDay = parseFloat(r.days_half_day) || 0;
+        const late = parseFloat(r.days_late) || 0;
+        const absent = parseFloat(r.days_absent) || 0;
+        
+        const totalLeave = Object.values(r.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+        const totalHolidays = (parseFloat(r.weekly_holidays) || 0) + 
+                              (parseFloat(r.special_holidays) || 0);
+
+        const sum = present + halfDay + late + absent + totalLeave + totalHolidays;
+        
+        if (sum === 0) {
+            return `Expected total days: ${totalDays}`;
+        }
+        
+        const diff = sum - totalDays;
+        if (diff > 0) {
+            return `Crossed by ${diff} day${diff === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
+        } else if (diff < 0) {
+            return `Deficit of ${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} (Sum: ${sum} / Expected: ${totalDays})`;
+        }
+        return `Sum: ${sum} / Expected: ${totalDays} (Perfect Match)`;
+    };
+
+    const isInputInvalid = (r, field) => {
+        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+        const val = parseFloat(r[field]) || 0;
+        return val < 0 || val > totalDays;
+    };
+
+    const formatInputValue = (val) => {
+        if (val === undefined || val === null || val === '') return '';
+        const num = parseFloat(val);
+        return isNaN(num) ? val : num.toFixed(2);
+    };
+
+    const filteredRecords = useMemo(() => {
+        const query = searchQuery.trim().toLowerCase();
+        if (!query) return excelData;
+        return excelData.filter(r => 
+            (r.employee_name && r.employee_name.toLowerCase().includes(query)) ||
+            (r.employee_id_display && r.employee_id_display.toLowerCase().includes(query)) ||
+            (r.employee_department && r.employee_department.toLowerCase().includes(query)) ||
+            (r.employee_designation && r.employee_designation.toLowerCase().includes(query)) ||
+            (r.employee_working_location && r.employee_working_location.toLowerCase().includes(query))
+        );
+    }, [excelData, searchQuery]);
+
+    const isApproved = useMemo(() => {
+        return runDetails?.status?.toUpperCase() === 'APPROVED';
+    }, [runDetails]);
+
+    // Extract unique dynamic keys from original records to build the columns
+    const dynamicKeys = useMemo(() => {
+        const allowanceKeys = new Set();
+        const overtimeKeys = new Set();
+        const bonusKeys = new Set();
+        const attendanceDeductionKeys = new Set(['Absent Deduction', 'Late Deduction']);
+        const taxKeys = new Set();
+        const loanKeys = new Set();
+        const advanceKeys = new Set();
+        const outstandingKeys = new Set();
+        const leaveKeys = new Set();
+        const remainingTaxKeys = new Set();
+        const regularDeductionKeys = new Set();
+        const outstandingDeductionKeys = new Set();
+
+        records.forEach(r => {
+            Object.keys(r.allowances || {}).forEach(k => allowanceKeys.add(k));
+            Object.keys(r.overtime || {}).forEach(k => overtimeKeys.add(k));
+            Object.keys(r.bonuses || {}).forEach(k => bonusKeys.add(k));
+            Object.keys(r.attendance_deductions || {}).forEach(k => attendanceDeductionKeys.add(k));
+            Object.keys(r.tax_deductions || {}).forEach(k => taxKeys.add(k));
+            Object.keys(r.loan_deductions || {}).forEach(k => loanKeys.add(k));
+            Object.keys(r.advance_deductions || {}).forEach(k => advanceKeys.add(k));
+            Object.keys(r.outstanding_deductions_for_current_month || {}).forEach(k => outstandingKeys.add(k));
+            Object.keys(r.leave || {}).forEach(k => leaveKeys.add(k));
+            Object.keys(r.remaining_amount_after_company_tax_policy || {}).forEach(k => remainingTaxKeys.add(k));
+            Object.keys(r.regular_deductions || {}).forEach(k => regularDeductionKeys.add(k));
+            Object.keys(r.outstanding_deductions || {}).forEach(k => outstandingDeductionKeys.add(k));
+        });
+
+        return {
+            allowances: Array.from(allowanceKeys),
+            overtime: Array.from(overtimeKeys),
+            bonuses: Array.from(bonusKeys),
+            attendanceDeductions: Array.from(attendanceDeductionKeys),
+            taxDeductions: Array.from(taxKeys),
+            loanDeductions: Array.from(loanKeys),
+            advanceDeductions: Array.from(advanceKeys),
+            outstandingDeductionsCurrentMonth: Array.from(outstandingKeys),
+            leave: Array.from(leaveKeys),
+            remainingTax: Array.from(remainingTaxKeys),
+            regularDeductions: Array.from(regularDeductionKeys),
+            outstandingDeductions: Array.from(outstandingDeductionKeys)
+        };
+    }, [records]);
+
+    // Resolve column layout dynamically from the spreadsheet hook configuration
+    const columns = usePayrollSpreadsheetConfig(dynamicKeys, {
+        isApproved,
+        formatOvertimeHours,
+        handleShowOutstandingItems,
+        handleShowLineItems,
+        employeeDisbursementStatus,
+        selectedEmployeesForDisbursement,
+        handleDisbursementCheckbox,
+        isDisbursing
+    });
+
+    // Build two-row category header groups
+    const categoryHeaders = useMemo(() => {
+        if (!columns || columns.length === 0) return [];
+        
+        const groups = [];
+        let i = 0;
+        while (i < columns.length) {
+            const col = columns[i];
+            if (col.rowSpan === 2) {
+                groups.push({
+                    category: col.category,
+                    colSpan: 1,
+                    rowSpan: 2,
+                    label: col.header,
+                    isSticky: col.isSticky,
+                    stickyClass: col.key === 'serial' ? 'sticky-th-1' : (col.key === 'employee_id' ? 'sticky-th-2' : '')
+                });
+                i++;
+            } else {
+                let colSpan = 1;
+                let j = i + 1;
+                while (j < columns.length && columns[j].category === col.category && columns[j].rowSpan !== 2) {
+                    colSpan++;
+                    j++;
+                }
+                
+                const categoryLabels = {
+                    frozen_info: 'Employee Details',
+                    info: 'General Information',
+                    attendance: 'Attendance',
+                    leave: 'Leave',
+                    allowance: 'Allowances & Benefits (৳)',
+                    attendance_deductions: 'Attendance Deductions (৳)',
+                    other_deductions: 'Other Deductions (৳)',
+                    outstanding_this_month: 'Outstanding This Month (৳)'
+                };
+                
+                groups.push({
+                    category: col.category,
+                    colSpan,
+                    rowSpan: 1,
+                    label: categoryLabels[col.category] || col.category,
+                    isSticky: col.isSticky,
+                    stickyClass: col.category === 'frozen_info' ? 'sticky-hdr-group-1' : ''
+                });
+                
+                i = j;
+            }
+        }
+        return groups;
+    }, [columns]);
+
+    // Calculate sum of columns for the bottom summary bar
+    const summaryTotals = useMemo(() => {
+        let totalBaseSalary = 0;
+        let totalGrossPay = 0;
+        let totalIncome = 0;
+        let totalDeductions = 0;
+        let totalNetWages = 0;
+
+        if (!isCalculating) {
+            filteredRecords.forEach((r) => {
+                totalBaseSalary += Math.max(0, parseFloat(r.base_salary) || 0);
+                totalGrossPay += Math.max(0, parseFloat(r.gross_salary) || 0);
+                totalIncome += Math.max(0, parseFloat(r.total_income) || 0);
+                totalDeductions += Math.max(0, parseFloat(r.total_deductions) || 0);
+                totalNetWages += Math.max(0, parseFloat(r.net_salary) || 0);
+            });
+        }
+
+        return {
+            totalBaseSalary,
+            totalGrossPay,
+            totalIncome,
+            totalDeductions,
+            totalNetWages
+        };
+    }, [filteredRecords, isCalculating]);
+
+    const handleCellChange = (recordId, field, value, subkey = null) => {
+        if (isReadOnly) return;
+
+        const record = excelData.find(r => r.id === recordId);
+        if (record) {
+            const empId = record.employee_id_display || record.employee;
+            if (record.is_paid === true || employeeDisbursementStatus?.[empId] === true) {
+                return;
+            }
+        }
+
+        const dayFields = ['days_present', 'days_absent', 'days_late', 'days_half_day', 'days_on_leave', 'weekly_holidays', 'special_holidays'];
+        if (dayFields.includes(field)) {
+            const parsedValue = value === '' ? 0 : parseFloat(value);
+            const record = excelData.find(r => r.id === recordId);
+            if (record) {
+                const totalDays = parseFloat(record.total_days_in_the_month) || 0;
+                
+                const tempRecord = { ...record };
+                if (subkey) {
+                    tempRecord[field] = {
+                        ...(tempRecord[field] || {}),
+                        [subkey]: value === '' ? '' : parsedValue
+                    };
+                } else {
+                    tempRecord[field] = value === '' ? '' : parsedValue;
+                }
+
+                const workingDays = (parseFloat(tempRecord.days_present) || 0) + 
+                                    (parseFloat(tempRecord.days_half_day) || 0) + 
+                                    (parseFloat(tempRecord.days_late) || 0);
+                const absentDays = parseFloat(tempRecord.days_absent) || 0;
+                const totalLeave = Object.values(tempRecord.leave || {}).reduce((sum, v) => sum + (parseFloat(v) || 0), 0);
+                const totalHolidays = (parseFloat(tempRecord.weekly_holidays) || 0) + 
+                                      (parseFloat(tempRecord.special_holidays) || 0);
+                const newSum = workingDays + absentDays + totalLeave + totalHolidays;
+
+                if (!isNaN(parsedValue)) {
+                    if (parsedValue < 0) {
+                        showToast('Value cannot be negative', 'danger', { id: `val-err-${recordId}` });
+                    } else if (parsedValue > totalDays) {
+                        showToast(`Value cannot exceed total days in the month (${totalDays})`, 'danger', { id: `val-err-${recordId}` });
+                    } else if (newSum > totalDays) {
+                        showToast(`Total sum of days (${newSum}) exceeds total days in the month (${totalDays})`, 'warning', { id: `val-err-${recordId}` });
+                    }
+                }
+            }
+        }
+
+        const nextEdited = new Set(editedRecords);
+        nextEdited.add(recordId);
+        setEditedRecords(nextEdited);
+
+        const updatedData = excelData.map((r) => {
+            if (r.id !== recordId) return r;
+            
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: value === '' ? '' : (parseFloat(value) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = value;
+                } else {
+                    updated[field] = value === '' ? '' : (parseFloat(value) || 0);
+                }
+            }
+
+            // Calculate dynamically computed values
+            return recalculateRecord(updated, companySettings, field, subkey);
+        });
+
+        setExcelData(updatedData);
+
+        // Update history
+        const isSameCell = activeCellRef.current && 
+                           activeCellRef.current.recordId === recordId && 
+                           activeCellRef.current.field === field && 
+                           activeCellRef.current.subkey === subkey;
+
+        setHistory((prevHistory) => {
+            const truncated = prevHistory.slice(0, historyIndex + 1);
+            if (isSameCell && truncated.length > 1) {
+                const updatedStack = [...truncated];
+                updatedStack[updatedStack.length - 1] = {
+                    data: updatedData,
+                    edited: nextEdited
+                };
+                return updatedStack;
+            } else {
+                activeCellRef.current = { recordId, field, subkey };
+                setHistoryIndex(truncated.length);
+                return [...truncated, {
+                    data: updatedData,
+                    edited: nextEdited
+                }];
+            }
+        });
+    };
+
+    const handleUndo = useCallback(() => {
+        if (historyIndex > 0) {
+            const prevIndex = historyIndex - 1;
+            setHistoryIndex(prevIndex);
+            setExcelData(JSON.parse(JSON.stringify(history[prevIndex].data)));
+            setEditedRecords(new Set(history[prevIndex].edited));
+            activeCellRef.current = null;
+        }
+    }, [history, historyIndex]);
+
+    const handleRedo = useCallback(() => {
+        if (historyIndex < history.length - 1) {
+            const nextIndex = historyIndex + 1;
+            setHistoryIndex(nextIndex);
+            setExcelData(JSON.parse(JSON.stringify(history[nextIndex].data)));
+            setEditedRecords(new Set(history[nextIndex].edited));
+            activeCellRef.current = null;
+        }
+    }, [history, historyIndex]);
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey) {
+                if (e.key?.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    handleUndo();
+                } else if (e.key?.toLowerCase() === 'y') {
+                    e.preventDefault();
+                    handleRedo();
+                }
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [handleUndo, handleRedo]);
+
+    const handleRevertCell = (recordId, field, subkey = null) => {
+        const originalRecord = records.find(r => r.id === recordId);
+        if (!originalRecord) return;
+        
+        const originalVal = subkey ? originalRecord[field]?.[subkey] : originalRecord[field];
+        handleCellChange(recordId, field, originalVal === undefined || originalVal === null ? '' : originalVal, subkey);
+    };
+
+    const handleRevertAll = () => {
+        if (isReadOnly) return;
+        
+        const copiedData = JSON.parse(JSON.stringify(records || []));
+        setExcelData(copiedData);
+        setEditedRecords(new Set());
+        setHistory([{ data: copiedData, edited: new Set() }]);
+        setHistoryIndex(0);
+        activeCellRef.current = null;
+        
+        showToast('All unsaved modifications have been reverted.', 'success');
+    };
+
+    const handleFillDown = (recordId, field, subkey = null) => {
+        if (isReadOnly) return;
+
+        const sourceIndex = filteredRecords.findIndex(r => r.id === recordId);
+        if (sourceIndex === -1) return;
+
+        const sourceRecord = filteredRecords[sourceIndex];
+        const valueToCopy = subkey ? sourceRecord[field]?.[subkey] : sourceRecord[field];
+
+        const targetIds = new Set(filteredRecords.slice(sourceIndex + 1).map(r => r.id));
+        if (targetIds.size === 0) return;
+
+        const nextEdited = new Set(editedRecords);
+
+        const updatedData = excelData.map((r) => {
+            if (!targetIds.has(r.id)) return r;
+
+            nextEdited.add(r.id);
+
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = valueToCopy;
+                } else {
+                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                }
+            }
+
+            return recalculateRecord(updated, companySettings, field, subkey);
+        });
+
+        setEditedRecords(nextEdited);
+        setExcelData(updatedData);
+
+        setHistory((prevHistory) => {
+            const truncated = prevHistory.slice(0, historyIndex + 1);
+            activeCellRef.current = null;
+            setHistoryIndex(truncated.length);
+            return [...truncated, {
+                data: updatedData,
+                edited: nextEdited
+            }];
+        });
+
+        showToast(`Filled value down to target records.`, 'success');
+    };
+
+    const handleFillHandleMouseDown = (e, recordId, field, subkey, currentValue) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const currentFiltered = filteredRecordsRef.current;
+        const sourceIndex = currentFiltered.findIndex(r => String(r.id) === String(recordId));
+        if (sourceIndex === -1) return;
+
+        const columnCells = Array.from(document.querySelectorAll('td')).filter(td => {
+            return td.getAttribute('data-field') === field && 
+                   String(td.getAttribute('data-subkey') || '') === String(subkey || '');
+        });
+
+        const startCell = {
+            recordId,
+            field,
+            subkey,
+            value: currentValue,
+            index: sourceIndex
+        };
+
+        dragStartCellRef.current = startCell;
+        dragHoveredCellRef.current = { recordId, index: sourceIndex };
+
+        // Create floating tooltip
+        const tooltip = document.createElement('div');
+        tooltip.className = 'drag-fill-tooltip-floating';
+        tooltip.innerText = currentValue === undefined || currentValue === null ? '' : currentValue;
+        tooltip.style.display = 'none';
+        document.body.appendChild(tooltip);
+
+        // Block text selection and native drag events
+        const preventDefaultSelection = (event) => {
+            event.preventDefault();
+        };
+        document.addEventListener('selectstart', preventDefaultSelection);
+        document.addEventListener('dragstart', preventDefaultSelection);
+        document.body.classList.add('excel-dragging');
+
+        // Coordinate-based mousemove tracking to bypass Pointer Capture
+        const handleMouseMove = (moveEvent) => {
+            const element = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+            if (!element) return;
+
+            const cell = element.closest('td[data-record-id]');
+            if (cell) {
+                const targetRecordId = cell.getAttribute('data-record-id');
+                const targetIndex = columnCells.findIndex(c => String(c.getAttribute('data-record-id')) === String(targetRecordId));
+                if (targetIndex !== -1) {
+                    dragHoveredCellRef.current = {
+                        recordId: targetRecordId,
+                        index: targetIndex
+                    };
+
+                    const startIdx = Math.min(sourceIndex, targetIndex);
+                    const endIdx = Math.max(sourceIndex, targetIndex);
+
+                    columnCells.forEach((c, idx) => {
+                        if (idx >= startIdx && idx <= endIdx) {
+                            c.classList.add('drag-fill-target');
+                            if (idx === startIdx) {
+                                c.classList.add('drag-fill-target-top');
+                            } else {
+                                c.classList.remove('drag-fill-target-top');
+                            }
+                            if (idx === endIdx) {
+                                c.classList.add('drag-fill-target-bottom');
+                            } else {
+                                c.classList.remove('drag-fill-target-bottom');
+                            }
+                        } else {
+                            c.classList.remove('drag-fill-target', 'drag-fill-target-top', 'drag-fill-target-bottom');
+                        }
+                    });
+
+                    // Position tooltip
+                    const bottomCell = columnCells[endIdx];
+                    if (bottomCell) {
+                        const rect = bottomCell.getBoundingClientRect();
+                        tooltip.style.left = `${rect.right + window.scrollX}px`;
+                        tooltip.style.top = `${rect.bottom + window.scrollY}px`;
+                        tooltip.style.display = 'block';
+                    }
+                }
+            }
+        };
+
+        const handleMouseUp = () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+            document.removeEventListener('selectstart', preventDefaultSelection);
+            document.removeEventListener('dragstart', preventDefaultSelection);
+            document.body.classList.remove('excel-dragging');
+
+            if (tooltip.parentNode) {
+                tooltip.parentNode.removeChild(tooltip);
+            }
+
+            columnCells.forEach(c => {
+                c.classList.remove('drag-fill-target', 'drag-fill-target-top', 'drag-fill-target-bottom');
+            });
+
+            const start = dragStartCellRef.current;
+            const hovered = dragHoveredCellRef.current;
+            
+            if (start && hovered) {
+                applyDragFill(start, hovered);
+            }
+
+            dragStartCellRef.current = null;
+            dragHoveredCellRef.current = null;
+        };
+
+        document.addEventListener('mousemove', handleMouseMove);
+        document.addEventListener('mouseup', handleMouseUp);
+    };
+
+    const applyDragFill = (start, hovered) => {
+        if (isReadOnly) return;
+
+        const currentFiltered = filteredRecordsRef.current;
+        const currentExcelData = excelDataRef.current;
+        const currentEdited = editedRecordsRef.current;
+        const currentCompanySettings = companySettingsRef.current;
+
+        const startIndex = Math.min(start.index, hovered.index);
+        const endIndex = Math.max(start.index, hovered.index);
+
+        const targetIds = new Set(currentFiltered.slice(startIndex, endIndex + 1).map(r => String(r.id)));
+        if (targetIds.size === 0) return;
+
+        const nextEdited = new Set(currentEdited);
+        const { field, subkey, value: valueToCopy } = start;
+
+        const updatedData = currentExcelData.map((r) => {
+            if (!targetIds.has(String(r.id))) return r;
+
+            const empId = r.employee_id_display || r.employee;
+            if (r.is_paid === true || employeeDisbursementStatus?.[empId] === true) {
+                return r;
+            }
+
+            nextEdited.add(r.id);
+
+            const updated = { ...r };
+            if (subkey) {
+                updated[field] = {
+                    ...(updated[field] || {}),
+                    [subkey]: valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0)
+                };
+            } else {
+                if (field === 'remarks') {
+                    updated[field] = valueToCopy;
+                } else {
+                    updated[field] = valueToCopy === '' ? '' : (parseFloat(valueToCopy) || 0);
+                }
+            }
+
+            return recalculateRecord(updated, currentCompanySettings, field, subkey);
+        });
+
+        setEditedRecords(nextEdited);
+        setExcelData(updatedData);
+
+        const currentHistory = historyRef.current;
+        const currentHistoryIndex = historyIndexRef.current;
+
+        setHistory((prevHistory) => {
+            const truncated = currentHistory.slice(0, currentHistoryIndex + 1);
+            activeCellRef.current = null;
+            setHistoryIndex(truncated.length);
+            return [...truncated, {
+                data: updatedData,
+                edited: nextEdited
+            }];
+        });
+
+        showToast(`Filled value down to target records.`, 'success');
+    };
+
+    const isCellInDragRange = () => null;
+
+    useEffect(() => {
+        const handleGlobalKeyDown = (e) => {
+            if (isReadOnly) return;
+            if (editingCell) {
+                if (e.key === 'Escape') {
+                    setEditingCell(null);
+                }
+                return;
+            }
+
+            if (!selectedCell) return;
+
+            if (e.key === 'Escape') {
+                setSelectedCell(null);
+                return;
+            }
+
+            const { recordId, field, subkey } = selectedCell;
+            const currentFiltered = filteredRecordsRef.current;
+            const currentRecordIndex = currentFiltered.findIndex(r => r.id === recordId);
+            if (currentRecordIndex === -1) return;
+
+            const record = currentFiltered[currentRecordIndex];
+            const empId = record?.employee_id_display || record?.employee;
+            const isRowPaid = record?.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+
+            if (isRowPaid) {
+                if (e.key === 'Enter' || e.key === 'F2' || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+
+            const currentColIndex = columns.findIndex(c => c.field === field && c.subkey === subkey);
+
+            if (currentColIndex === -1) return;
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const nextRow = currentFiltered[currentRecordIndex + 1];
+                if (nextRow) {
+                    setSelectedCell({ recordId: nextRow.id, field, subkey });
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prevRow = currentFiltered[currentRecordIndex - 1];
+                if (prevRow) {
+                    setSelectedCell({ recordId: prevRow.id, field, subkey });
+                }
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const nextCol = columns[currentColIndex + 1];
+                if (nextCol && !nextCol.isStatic) {
+                    setSelectedCell({ recordId, field: nextCol.field, subkey: nextCol.subkey });
+                }
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const prevCol = columns[currentColIndex - 1];
+                if (prevCol && !prevCol.isStatic) {
+                    setSelectedCell({ recordId, field: prevCol.field, subkey: prevCol.subkey });
+                }
+            } else if (e.key === 'Enter' || e.key === 'F2') {
+                e.preventDefault();
+                setEditingCell({ recordId, field, subkey });
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                e.preventDefault();
+                setEditingCell({ recordId, field, subkey });
+                handleCellChange(recordId, field, e.key, subkey);
+            }
+        };
+
+        window.addEventListener('keydown', handleGlobalKeyDown);
+        return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+    }, [selectedCell, editingCell, columns, employeeDisbursementStatus, isReadOnly]);
+
+    useEffect(() => {
+        const handleClickOutside = (e) => {
+            if (isReadOnly) return;
+            if (editingCell) return;
+            if (!selectedCell) return;
+
+            const clickedCell = e.target.closest('td');
+            const isEditableCell = clickedCell && (clickedCell.classList.contains('excel-center-cell') || clickedCell.classList.contains('excel-num-cell'));
+            const isFillHandle = e.target.classList.contains('fill-handle');
+
+            if (!isEditableCell && !isFillHandle) {
+                setSelectedCell(null);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [selectedCell, editingCell, isReadOnly]);
+
+
+
+    const handleSaveChanges = async () => {
+        // Check for validation errors
+        const hasValidationErrors = excelData.some(r => getRowValidationError(r) !== null);
+        const hasCellErrors = excelData.some(r => 
+            isInputInvalid(r, 'days_present') ||
+            isInputInvalid(r, 'days_absent') ||
+            isInputInvalid(r, 'days_late') ||
+            isInputInvalid(r, 'days_half_day') ||
+            isInputInvalid(r, 'days_on_leave') ||
+            isInputInvalid(r, 'weekly_holidays') ||
+            isInputInvalid(r, 'special_holidays')
+        );
+
+        if (hasValidationErrors || hasCellErrors) {
+            // Find the first row with error
+            const firstErrorRow = excelData.find(r => 
+                getRowValidationError(r) !== null || 
+                isInputInvalid(r, 'days_present') ||
+                isInputInvalid(r, 'days_absent') ||
+                isInputInvalid(r, 'days_late') ||
+                isInputInvalid(r, 'days_half_day') ||
+                isInputInvalid(r, 'days_on_leave') ||
+                isInputInvalid(r, 'weekly_holidays') ||
+                isInputInvalid(r, 'special_holidays')
+            );
+            
+            if (firstErrorRow) {
+                // Scroll to the row
+                const rowElement = document.getElementById(`row-${firstErrorRow.id}`);
+                if (rowElement) {
+                    rowElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    rowElement.classList.add('row-flash-highlight');
+                    setTimeout(() => {
+                        rowElement.classList.remove('row-flash-highlight');
+                    }, 2000);
+                    
+                    // Focus on the first error input inside the row
+                    setTimeout(() => {
+                        const errorInput = rowElement.querySelector('.excel-input-error') || 
+                                           rowElement.querySelector('.excel-input');
+                        if (errorInput) {
+                            errorInput.focus();
+                            if (typeof errorInput.select === 'function') {
+                                errorInput.select();
+                            }
+                        }
+                    }, 300);
+                }
+            }
+
+            if (hasValidationErrors) {
+                showToast('Please fix validation errors before saving. Check the working days equation for highlighted fields.', 'danger');
+            } else {
+                showToast('Please fix cell validation errors (e.g. values cannot be negative or exceed total calendar days) before saving.', 'danger');
+            }
+            return;
+        }
+
+        const changedRecordIds = new Set(pendingChanges.map(c => c.recordId));
+        const changedRows = excelData.filter(r => changedRecordIds.has(r.id));
+        if (changedRows.length === 0) return;
+        
+        setSaving(true);
+        try {
+            await payrollRunApi.updateRecords(changedRows);
+            showToast('Changes saved successfully.', 'success');
+            setEditedRecords(new Set());
+            await loadData();
+        } catch (err) {
+            showToast(err.message || 'Failed to save changes.', 'danger');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDownloadTemplate = async () => {
+        setDownloadingTemplate(true);
+        setModalError('');
+        try {
+            const company = runDetails?.company || companyId;
+            const { blob, filename } = await payrollRunApi.downloadTemplate(requestId, company);
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename || `payroll_template_${requestId}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            showToast('Template downloaded successfully.', 'success');
+        } catch (err) {
+            setModalError(err.message || 'Failed to download template.');
+            showToast(err.message || 'Failed to download template.', 'danger');
+        } finally {
+            setDownloadingTemplate(false);
+        }
+    };
+
+    const handleBulkUpload = async (file) => {
+        if (!file) return;
+        setSubmittingBulk(true);
+        setModalError('');
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('payroll_run_id', requestId);
+
+            await payrollRunApi.bulkUpdate(formData);
+            showToast('Payroll records updated successfully.', 'success');
+            setShowBulkModal(false);
+            await loadData();
+        } catch (err) {
+            setModalError(err.message || 'Failed to upload and update payroll records.');
+            showToast(err.message || 'Failed to upload and update payroll records.', 'danger');
+        } finally {
+            setSubmittingBulk(false);
+        }
+    };
+
+    const handleExportExcel = () => {
+        if (pendingChanges.length > 0) {
+            showToast('You have unsaved changes. Please save them before exporting.', 'warning');
+            return;
+        }
+
+        const headers = [
+            'Employee ID',
+            'Employee Name',
+            'Department',
+            'Designation',
+            'Location',
+            'Joining Date',
+            'Base Salary',
+            'Total Days',
+            'Days Worked',
+            'Days Present',
+            'Days Absent',
+            'Days Late',
+            'Days Half Day',
+            'Days on Leave',
+            'Weekly Holidays',
+            'Special Holidays',
+            ...dynamicKeys.allowances.map(k => `Allowance: ${k}`),
+            ...dynamicKeys.overtime.map(k => `Overtime: ${k}`),
+            ...dynamicKeys.bonuses.map(k => `Bonus: ${k}`),
+            ...dynamicKeys.attendanceDeductions.map(k => `Att. Deduction: ${k}`),
+            ...dynamicKeys.loanDeductions.map(k => `Loan: ${k}`),
+            ...dynamicKeys.advanceDeductions.map(k => `Advance: ${k}`),
+            ...dynamicKeys.taxDeductions.map(k => `Tax: ${k}`),
+            ...dynamicKeys.outstandingDeductions.map(k => `Outstanding: ${k}`),
+            'Gross Salary',
+            'Total Deductions',
+            'Net Salary',
+            'Is Paid',
+            'Payment Date',
+            'Remarks'
+        ];
+
+        const rows = filteredRecords.map((r) => [
+            r.employee_id_display || r.employee || '—',
+            r.employee_name || '—',
+            r.employee_department || '—',
+            r.employee_designation || '—',
+            r.employee_working_location || '—',
+            r.employee_joining_date || '—',
+            parseFloat(r.base_salary) || 0,
+            r.total_days_in_the_month ?? 0,
+            r.days_worked ?? 0,
+            r.days_present ?? 0,
+            r.days_absent ?? 0,
+            r.days_late ?? 0,
+            r.days_half_day ?? 0,
+            r.days_on_leave ?? 0,
+            r.weekly_holidays ?? 0,
+            r.special_holidays ?? 0,
+            ...dynamicKeys.allowances.map(k => parseFloat(r.allowances?.[k]) || 0),
+            ...dynamicKeys.overtime.map(k => parseFloat(r.overtime?.[k]) || 0),
+            ...dynamicKeys.bonuses.map(k => parseFloat(r.bonuses?.[k]) || 0),
+            ...dynamicKeys.attendanceDeductions.map(k => parseFloat(r.attendance_deductions?.[k]) || 0),
+            ...dynamicKeys.loanDeductions.map(k => parseFloat(r.loan_deductions?.[k]) || 0),
+            ...dynamicKeys.advanceDeductions.map(k => parseFloat(r.advance_deductions?.[k]) || 0),
+            ...dynamicKeys.taxDeductions.map(k => parseFloat(r.tax_deductions?.[k]) || 0),
+            ...dynamicKeys.outstandingDeductions.map(k => parseFloat(r.outstanding_deductions_for_current_month?.[k]) || 0),
+            parseFloat(r.gross_salary) || 0,
+            parseFloat(r.total_deductions) || 0,
+            parseFloat(r.net_salary) || 0,
+            r.is_paid ? 'Yes' : 'No',
+            r.payment_date || '—',
+            r.remarks || '—'
+        ]);
+
+        const worksheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Payroll Sheet');
+        XLSX.writeFile(workbook, `payroll_sheet_${runDetails?.run_name?.replace(/\s+/g, '_') || requestId}.xlsx`);
+    };
+
+    const fallbackUrl = `/payroll/payroll-run-management/${requestId}?company_id=${companyId}`;
+
+    if (permissionsLoading || pageLoading) {
+        return <LoadingComponent />;
+    }
+
+    return (
+        <PageAccessGuard featureName={FEATURE_NAME} requiredAction="view">
+            <>
+                <PageTitle title="Payroll Spreadsheet View" />
+
+                {isCalculating && (
+                    <div className="alert alert-warning d-flex align-items-center gap-2.5 mb-3 py-2 px-3 border border-warning border-opacity-25 rounded shadow-sm animate__animated animate__pulse animate__infinite" role="alert">
+                        <Spinner animation="border" size="sm" variant="warning" className="flex-shrink-0" />
+                        <div className="fs-13 text-warning-emphasis">
+                            <strong>Calculation in Progress:</strong> The payroll is currently being calculated. Spreadsheet inputs are disabled and data is cleared.
+                        </div>
+                    </div>
+                )}
+
+                {/* Scoped Excel Style Grid styling */}
+                <style>{`
+                    @keyframes rowFlash {
+                        0% { background-color: rgba(220, 53, 69, 0.2) !important; }
+                        50% { background-color: rgba(220, 53, 69, 0.35) !important; }
+                        100% { background-color: transparent; }
+                    }
+                    .row-flash-highlight td {
+                        animation: rowFlash 1.5s ease-in-out;
+                    }
+                    .paid-row-disabled td {
+                        background-color: #f8fafc !important;
+                        opacity: 0.9;
+                    }
+                    .paid-row-disabled td.static-cell {
+                        background-color: #f1f5f9 !important;
+                    }
+                    .excel-container {
+                        overflow: auto;
+                        min-height: 300px;
+                        max-height: 60vh;
+                        border: 1px solid #dee2e6;
+                        border-radius: 6px;
+                        background: #fdfdfd;
+                    }
+                    .excel-table {
+                        font-size: 12px;
+                        border-collapse: separate;
+                        border-spacing: 0;
+                        width: 100%;
+                        background-color: #fff;
+                        -webkit-font-smoothing: antialiased;
+                        -moz-osx-font-smoothing: grayscale;
+                        text-rendering: optimizeLegibility;
+                    }
+                    .excel-table th {
+                        position: sticky;
+                        top: 0;
+                        color: #495057;
+                        font-weight: 600;
+                        text-align: center;
+                        border-bottom: 2px solid #dee2e6;
+                        border-right: 1px solid #dee2e6;
+                        padding: 10px 12px;
+                        white-space: nowrap;
+                        z-index: 10;
+                    }
+                    /* Colorful headers */
+                    .excel-table th {
+                        position: sticky;
+                        top: 0;
+                        background-color: #f8f9fa !important;
+                        color: #343a40 !important;
+                        font-weight: 600;
+                        text-align: center;
+                        border-top: 1px solid #dee2e6 !important;
+                        border-bottom: 2px solid #dee2e6 !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        padding: 10px 12px;
+                        white-space: nowrap;
+                        z-index: 10;
+                    }
+                    /* Top section accent borders and pastel tints for logical category grouping */
+                    .excel-table th.hdr-frozen_info,
+                    .excel-table th.hdr-info {
+                        border-top: 3px solid #64748b !important;
+                        background-color: #f8fafc !important;
+                        color: #475569 !important;
+                    }
+                    .excel-table th.hdr-attendance {
+                        border-top: 3px solid #3b82f6 !important;
+                        background-color: #f0f7ff !important; /* Soft Blue */
+                        color: #1d4ed8 !important;
+                    }
+                    .excel-table th.hdr-leave {
+                        border-top: 3px solid #06b6d4 !important;
+                        background-color: #ecfeff !important; /* Soft Teal */
+                        color: #0891b2 !important;
+                    }
+                    .excel-table th.hdr-allowance,
+                    .excel-table th.hdr-gross_pay,
+                    .excel-table th.hdr-base_salary {
+                        border-top: 3px solid #10b981 !important;
+                        background-color: #f0fdf4 !important; /* Soft Green */
+                        color: #047857 !important;
+                    }
+                    .excel-table th.hdr-attendance_deductions, 
+                    .excel-table th.hdr-other_deductions, 
+                    .excel-table th.hdr-total_deductions {
+                        border-top: 3px solid #ef4444 !important;
+                        background-color: #fef2f2 !important; /* Soft Red */
+                        color: #b91c1c !important;
+                    }
+                    .excel-table th.hdr-total_income {
+                        border-top: 3px solid #6366f1 !important;
+                        background-color: #eef2ff !important; /* Soft Indigo */
+                        color: #4338ca !important;
+                    }
+                    .excel-table th.hdr-net_wages {
+                        border-top: 3px solid #8b5cf6 !important;
+                        background-color: #f5f3ff !important; /* Soft Purple */
+                        color: #6d28d9 !important;
+                    }
+                    .excel-table th.hdr-outstanding_this_month, 
+                    .excel-table th.hdr-outstanding_items, 
+                    .excel-table th.hdr-line_items, 
+                    .excel-table th.hdr-disbursed, 
+                    .excel-table th.hdr-remarks,
+                    .excel-table th.hdr-summary {
+                        border-top: 3px solid #f59e0b !important;
+                        background-color: #fffbeb !important; /* Soft Amber */
+                        color: #b45309 !important;
+                    }
+                    /* Remove top category border from sub-headers in Row 2 */
+                    .excel-table thead tr:nth-child(2) th {
+                        border-top: 1px solid #dee2e6 !important;
+                    }
+
+                    .excel-table td {
+                        border-bottom: 1px solid #e2e8f0;
+                        border-right: 1px solid #e2e8f0;
+                        padding: 0 !important; /* Stretch input cells completely */
+                        white-space: nowrap;
+                        vertical-align: middle;
+                        color: #212529;
+                        height: 34px;
+                    }
+                    /* Static non-editable cell styling with gray shading */
+                    .excel-table td.static-cell {
+                        padding: 6px 10px !important;
+                        background-color: #f1f5f9 !important;
+                        color: #475569;
+                    }
+                    .excel-table tr:hover td {
+                        background-color: #f8f9fa;
+                    }
+                    /* Sticky first columns */
+                    .sticky-td-1 {
+                        position: sticky !important;
+                        left: 0 !important;
+                        width: 50px !important;
+                        min-width: 50px !important;
+                        max-width: 50px !important;
+                        background-color: #f8f9fa !important;
+                        z-index: 10 !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .sticky-td-2 {
+                        position: sticky !important;
+                        left: 50px !important;
+                        width: 100px !important;
+                        min-width: 100px !important;
+                        max-width: 100px !important;
+                        background-color: #f8f9fa !important;
+                        z-index: 10 !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .sticky-td-3 {
+                        position: sticky !important;
+                        left: 150px !important;
+                        width: 220px !important;
+                        min-width: 220px !important;
+                        max-width: 220px !important;
+                        background-color: #f8f9fa !important;
+                        z-index: 10 !important;
+                        border-right: 2px solid #dee2e6 !important;
+                        box-shadow: 2px 0 5px rgba(0,0,0,0.04);
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    /* Frozen Headers - Vertical Scrolling (Row 1 and Row 2) */
+                    .excel-table thead tr:nth-child(1) {
+                        height: 28px !important;
+                    }
+                    .excel-table thead tr:nth-child(1) th.row1-colspan-header {
+                        height: 28px !important;
+                        padding: 0 4px !important;
+                        line-height: 27px !important;
+                        vertical-align: middle !important;
+                        box-sizing: border-box !important;
+                    }
+                    .excel-table thead tr:nth-child(1) th {
+                        position: sticky !important;
+                        top: 0 !important;
+                        z-index: 100 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .excel-table thead tr:nth-child(2) th {
+                        position: sticky !important;
+                        top: 28px !important;
+                        z-index: 100 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    /* Sticky category group header in Row 1 (Employee Details) */
+                    .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
+                        position: sticky !important;
+                        top: 0 !important;
+                        left: 0 !important;
+                        z-index: 125 !important;
+                        background-color: #f8f9fa !important;
+                        width: 370px !important;
+                        min-width: 370px !important;
+                        max-width: 370px !important;
+                        border-right: 2px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    /* Intersection of Frozen Headers & Frozen Columns (Top-Left Corner) */
+                    .excel-table thead tr:nth-child(2) th.sticky-th-1 {
+                        position: sticky !important;
+                        top: 28px !important;
+                        left: 0 !important;
+                        z-index: 120 !important;
+                        background-color: #f1f3f5 !important;
+                        width: 50px !important;
+                        min-width: 50px !important;
+                        max-width: 50px !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .excel-table thead tr:nth-child(2) th.sticky-th-2 {
+                        position: sticky !important;
+                        top: 28px !important;
+                        left: 50px !important;
+                        z-index: 120 !important;
+                        background-color: #f1f3f5 !important;
+                        width: 100px !important;
+                        min-width: 100px !important;
+                        max-width: 100px !important;
+                        border-right: 1px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        position: sticky !important;
+                        top: 28px !important;
+                        left: 150px !important;
+                        z-index: 120 !important;
+                        background-color: #f1f3f5 !important;
+                        width: 220px !important;
+                        min-width: 220px !important;
+                        max-width: 220px !important;
+                        border-right: 2px solid #dee2e6 !important;
+                        will-change: transform;
+                        transform: translate3d(0, 0, 0);
+                    }
+                    .excel-table tr:hover td.sticky-td-1,
+                    .excel-table tr:hover td.sticky-td-2,
+                    .excel-table tr:hover td.sticky-td-3 {
+                        background-color: #f1f3f5 !important;
+                    }
+
+                    .excel-num-cell {
+                        text-align: right;
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        font-weight: 600;
+                        letter-spacing: -0.01em;
+                    }
+                    .excel-num-cell-calc {
+                        text-align: right;
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        font-weight: 700; /* Bolder for calculations */
+                        letter-spacing: -0.01em;
+                    }
+                    .excel-table .font-monospace {
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        letter-spacing: -0.01em;
+                        font-weight: 600;
+                    }
+                    .excel-center-cell {
+                        text-align: center;
+                        font-weight: 600;
+                    }
+                    /* High-contrast premium text colors for the grid */
+                    .excel-table .text-success {
+                        color: #16a34a !important; /* Premium Forest Green */
+                    }
+                    .excel-table .text-danger {
+                        color: #dc2626 !important; /* Premium Crimson Red */
+                    }
+                    .excel-table .text-warning {
+                        color: #ea580c !important; /* Premium Amber Orange */
+                    }
+                    .excel-table .text-muted {
+                        color: #4b5563 !important; /* Premium Slate Gray */
+                    }
+                    .excel-table .grid-cell-zero {
+                        color: #94a3b8 !important; /* Slate-400 for clean zeros */
+                        font-weight: 400 !important;
+                    }
+                    /* Soft background for static columns (read-only designations, leaves, etc.) to show they are read-only */
+                    .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: #f1f5f9 !important; /* Distinct Soft Slate Gray */
+                    }
+                    /* Slightly deeper cool neutral background for calculated summary columns (Total Benefits, Gross Pay, Total Income, Deductions, Net Wages, etc.) */
+                    .excel-table td.excel-num-cell-calc {
+                        background-color: #e2e8f0 !important; /* Deeper Gray for Calculations */
+                    }
+                    /* Maintain proper row hover backgrounds even over static/calculated cells */
+                    .excel-table tr:hover td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: #e2e8f0 !important;
+                    }
+                    .excel-table tr:hover td.excel-num-cell-calc {
+                        background-color: #cbd5e1 !important;
+                    }
+                    
+                    /* White, bordered inputs for maximum clarity on writability */
+                    .excel-input {
+                        border: 1px solid #e2e8f0; 
+                        background-color: #ffffff; /* Pop out as writable text fields */
+                        width: 100%;
+                        height: 34px; 
+                        font-family: inherit;
+                        font-size: 12px;
+                        outline: none;
+                        padding: 6px 10px;
+                        margin: 0;
+                        border-radius: 0; 
+                        transition: border-color 0.15s, background-color 0.15s;
+                    }
+                    .excel-input-num {
+                        text-align: right;
+                        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+                        font-variant-numeric: tabular-nums !important;
+                        font-weight: 500;
+                        letter-spacing: -0.01em;
+                    }
+                    .excel-input-center {
+                        text-align: center;
+                    }
+                    .excel-input:hover:not(:disabled) {
+                        border-color: #cbd5e1;
+                        background-color: #f8fafc;
+                    }
+                    .excel-input:focus:not(:disabled) {
+                        background-color: #ffffff !important;
+                        border-color: #1a73e8;
+                        box-shadow: inset 0 0 0 1px #1a73e8, 0 0 0 2px rgba(26, 115, 232, 0.15) !important;
+                        position: relative;
+                        z-index: 2;
+                    }
+                    .excel-input-edited {
+                        background-color: #fff8e1 !important;
+                        border-color: #ffe082 !important;
+                    }
+                    .excel-input-error {
+                        background-color: #fce8e6 !important;
+                        border: 1px solid #dc3545 !important;
+                        color: #c5221f !important;
+                        border-radius: 0 !important;
+                    }
+                    .fill-handle {
+                        position: absolute;
+                        bottom: -3px;
+                        right: -3px;
+                        width: 7px;
+                        height: 7px;
+                        background-color: #1a73e8;
+                        border: 1px solid #ffffff;
+                        cursor: crosshair;
+                        z-index: 12;
+                        display: none;
+                    }
+                    .fill-handle::before {
+                        content: '';
+                        position: absolute;
+                        top: -8px;
+                        left: -8px;
+                        right: -8px;
+                        bottom: -8px;
+                        background: transparent;
+                        cursor: crosshair;
+                    }
+                    body.excel-dragging,
+                    body.excel-dragging * {
+                        cursor: crosshair !important;
+                        user-select: none !important;
+                    }
+                    .excel-cell-selected {
+                        outline: 2px solid #1a73e8 !important;
+                        outline-offset: -1px;
+                        z-index: 5 !important;
+                    }
+                    .excel-cell-selected .fill-handle {
+                        display: block !important;
+                    }
+                    .excel-table td.drag-fill-target {
+                        background-color: rgba(26, 115, 232, 0.04) !important;
+                        border-left: 2px solid #1a73e8 !important;
+                        border-right: 2px solid #1a73e8 !important;
+                        z-index: 4 !important;
+                    }
+                    .excel-table td.drag-fill-target-top {
+                        border-top: 2px solid #1a73e8 !important;
+                    }
+                    .excel-table td.drag-fill-target-bottom {
+                        border-bottom: 2px solid #1a73e8 !important;
+                    }
+                    /* Prevent child input borders from covering the parent's solid drag outline */
+                    .excel-table td.drag-fill-target input {
+                        border-left-color: transparent !important;
+                        border-right-color: transparent !important;
+                        background-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target-top input {
+                        border-top-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target-bottom input {
+                        border-bottom-color: transparent !important;
+                    }
+                    .excel-table td.drag-fill-target input:focus {
+                        box-shadow: none !important;
+                    }
+                    .drag-fill-tooltip-floating {
+                        position: absolute;
+                        background: #ffffff;
+                        border: 1px solid #70757a;
+                        border-radius: 3px;
+                        padding: 1px 5px;
+                        font-size: 11px;
+                        font-family: sans-serif;
+                        color: #202124;
+                        box-shadow: 0 1px 3px rgba(60,64,67,0.3);
+                        z-index: 10000;
+                        pointer-events: none;
+                        white-space: nowrap;
+                        transform: translate(-50%, 5px);
+                    }
+                    @media (max-width: 767.98px) {
+                        .responsive-actions-container {
+                            width: 100% !important;
+                            flex-direction: column !important;
+                            align-items: stretch !important;
+                        }
+                        .responsive-action-btn {
+                            width: 100% !important;
+                        }
+                        .responsive-search {
+                            width: 100% !important;
+                            max-width: 100% !important;
+                        }
+                    }
+                    @media (min-width: 768px) {
+                        .responsive-search {
+                            width: 260px !important;
+                        }
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar {
+                        width: 6px;
+                        height: 6px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-track {
+                        background: rgba(0, 0, 0, 0.02);
+                        border-radius: 4px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-thumb {
+                        background: #cbd5e1;
+                        border-radius: 4px;
+                    }
+                    .custom-scrollable-container::-webkit-scrollbar-thumb:hover {
+                        background: #94a3b8;
+                    }
+
+                    /* ── Dark Mode Overrides ───────────────────────── */
+                    html[data-bs-theme='dark'] {
+                        --bs-excel-border: #334155;
+                        --bs-excel-bg: #1e293b;
+                        --bs-excel-th-bg: #0f172a;
+                        --bs-excel-static-bg: #1e293b;
+                        --bs-excel-calc-bg: #0f172a;
+                        --bs-excel-hover-bg: #334155;
+                    }
+                    html[data-bs-theme='dark'] .excel-container {
+                        border: 1px solid var(--bs-excel-border);
+                        background: var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .excel-table {
+                        background-color: var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .excel-table th {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        color: #cbd5e1 !important;
+                        border-top: 1px solid var(--bs-excel-border) !important;
+                        border-bottom: 2px solid var(--bs-excel-border) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th {
+                        border-top: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td {
+                        border-bottom: 1px solid var(--bs-excel-border);
+                        border-right: 1px solid var(--bs-excel-border);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.static-cell {
+                        background-color: var(--bs-excel-static-bg) !important;
+                        color: #94a3b8;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td {
+                        background-color: var(--bs-excel-hover-bg);
+                    }
+                    html[data-bs-theme='dark'] .sticky-td-1,
+                    html[data-bs-theme='dark'] .sticky-td-2,
+                    html[data-bs-theme='dark'] .sticky-td-3 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .sticky-td-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(1) th.sticky-hdr-group-1 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-1,
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-2,
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        background-color: var(--bs-excel-th-bg) !important;
+                        border-right: 1px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table thead tr:nth-child(2) th.sticky-th-3 {
+                        border-right: 2px solid var(--bs-excel-border) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-1,
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-2,
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.sticky-td-3 {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table .text-muted {
+                        color: #94a3b8 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: var(--bs-excel-static-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table td.excel-num-cell-calc {
+                        background-color: var(--bs-excel-calc-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.static-cell:not(.sticky-td-1):not(.sticky-td-2):not(.sticky-td-3) {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table tr:hover td.excel-num-cell-calc {
+                        background-color: var(--bs-excel-hover-bg) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input {
+                        border: 1px solid var(--bs-excel-border); 
+                        background-color: var(--bs-excel-bg);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .excel-input:hover:not(:disabled) {
+                        border-color: #475569;
+                        background-color: #1e293b;
+                    }
+                    html[data-bs-theme='dark'] .excel-input:focus:not(:disabled) {
+                        background-color: var(--bs-excel-bg) !important;
+                        border-color: #3b82f6;
+                        box-shadow: inset 0 0 0 1px #3b82f6, 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input-edited {
+                        background-color: rgba(245, 158, 11, 0.15) !important;
+                        border-color: #f59e0b !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-input-error {
+                        background-color: rgba(239, 68, 68, 0.15) !important;
+                        border: 1px solid #ef4444 !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .fill-handle {
+                        border: 1px solid var(--bs-excel-bg);
+                    }
+                    html[data-bs-theme='dark'] .drag-fill-tooltip-floating {
+                        background: var(--bs-excel-bg);
+                        border: 1px solid var(--bs-excel-border);
+                        color: #e2e8f0;
+                    }
+                    html[data-bs-theme='dark'] .paid-row-disabled td {
+                        background-color: #1e293b !important;
+                        opacity: 0.75;
+                    }
+                    html[data-bs-theme='dark'] .paid-row-disabled td.static-cell {
+                        background-color: #0f172a !important;
+                    }
+
+                    /* Category Headers Overrides */
+                    html[data-bs-theme='dark'] .excel-table th.hdr-frozen_info,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-info {
+                        background-color: #1e293b !important;
+                        color: #cbd5e1 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-attendance {
+                        background-color: #172554 !important;
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-leave {
+                        background-color: #083344 !important;
+                        color: #22d3ee !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-allowance,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-gross_pay,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-base_salary {
+                        background-color: #064e3b !important;
+                        color: #34d399 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-attendance_deductions, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-other_deductions, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-total_deductions {
+                        background-color: #450a0a !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-total_income {
+                        background-color: #1e1b4b !important;
+                        color: #818cf8 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-net_wages {
+                        background-color: #2e1065 !important;
+                        color: #a78bfa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_this_month, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-outstanding_items, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-line_items, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-disbursed, 
+                    html[data-bs-theme='dark'] .excel-table th.hdr-remarks,
+                    html[data-bs-theme='dark'] .excel-table th.hdr-summary {
+                        background-color: #451a03 !important;
+                        color: #fbbf24 !important;
+                    }
+
+                    /* Excel Action Buttons styling */
+                    .excel-action-btn {
+                        font-size: 11px;
+                        font-weight: 500;
+                        border-radius: 12px;
+                        padding: 3px 8px;
+                        border: none;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        background-color: rgba(26, 115, 232, 0.08) !important;
+                        color: #1a73e8 !important;
+                    }
+                    .excel-action-btn:hover {
+                        background-color: rgba(26, 115, 232, 0.15) !important;
+                        transform: translateY(-0.5px);
+                    }
+                    html[data-bs-theme='dark'] .excel-action-btn {
+                        background-color: rgba(96, 165, 250, 0.15) !important;
+                        color: #60a5fa !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-action-btn:hover {
+                        background-color: rgba(96, 165, 250, 0.25) !important;
+                    }
+
+                    .excel-outstanding-btn {
+                        font-size: 10px;
+                        font-weight: 500;
+                        border-radius: 12px;
+                        padding: 3px 8px;
+                        border: none;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 4px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        background-color: rgba(220, 53, 69, 0.08) !important;
+                        color: #dc3545 !important;
+                    }
+                    .excel-outstanding-btn:hover {
+                        background-color: rgba(220, 53, 69, 0.15) !important;
+                        transform: translateY(-0.5px);
+                    }
+                    html[data-bs-theme='dark'] .excel-outstanding-btn {
+                        background-color: rgba(248, 113, 113, 0.15) !important;
+                        color: #f87171 !important;
+                    }
+                    html[data-bs-theme='dark'] .excel-outstanding-btn:hover {
+                        background-color: rgba(248, 113, 113, 0.25) !important;
+                    }
+
+                    /* Outline Buttons Overrides (Back, Undo, Redo, etc.) */
+                    .btn-outline-secondary:not(:disabled) {
+                        border-color: #7c3aed !important;
+                        color: #7c3aed !important;
+                        background-color: transparent !important;
+                    }
+                    .btn-outline-secondary:not(:disabled):hover {
+                        background-color: rgba(124, 58, 237, 0.08) !important;
+                        border-color: #6d28d9 !important;
+                        color: #6d28d9 !important;
+                    }
+                    .btn-outline-secondary:disabled,
+                    .btn-outline-secondary.disabled {
+                        opacity: 0.35 !important;
+                        border-color: #cbd5e1 !important;
+                        color: #94a3b8 !important;
+                        background-color: transparent !important;
+                        cursor: not-allowed !important;
+                    }
+                    
+                    html[data-bs-theme='dark'] .btn-outline-secondary:not(:disabled) {
+                        border-color: #7c3aed !important;
+                        color: #a78bfa !important;
+                        background-color: transparent !important;
+                    }
+                    html[data-bs-theme='dark'] .btn-outline-secondary:not(:disabled):hover {
+                        background-color: rgba(124, 58, 237, 0.15) !important;
+                        border-color: #a78bfa !important;
+                        color: #c084fc !important;
+                    }
+                    html[data-bs-theme='dark'] .btn-outline-secondary:disabled,
+                    html[data-bs-theme='dark'] .btn-outline-secondary.disabled {
+                        opacity: 0.25 !important;
+                        border-color: #334155 !important;
+                        color: #64748b !important;
+                        background-color: transparent !important;
+                        cursor: not-allowed !important;
+                    }
+                `}</style>
+
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                    <div className="d-flex align-items-center gap-3">
+                        <BackButton fallbackUrl={fallbackUrl} onClick={handleBackClick} />
+                        <div>
+                            <h5 className="mb-1 fw-bold">Payroll Record Sheet</h5>
+                            <small className="text-muted">
+                                {runDetails?.run_name} | {runDetails?.company_name} | {records.length} Employees
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div className="d-flex align-items-center gap-2 responsive-actions-container">
+                        {!isReadOnly && (
+                            <div className="d-flex align-items-center gap-1 me-1">
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                    onClick={handleUndo}
+                                    disabled={historyIndex <= 0}
+                                    title="Undo (Ctrl+Z)"
+                                >
+                                    <IconifyIcon icon="solar:undo-left-round-broken" className="fs-16" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-secondary p-1.5 d-flex align-items-center justify-content-center"
+                                    onClick={handleRedo}
+                                    disabled={historyIndex >= history.length - 1}
+                                    title="Redo (Ctrl+Y)"
+                                >
+                                    <IconifyIcon icon="solar:undo-right-round-broken" className="fs-16" />
+                                </button>
+                            </div>
+                        )}
+                        <TableSearch
+                            placeholder="Search employee, ID..."
+                            value={searchQuery}
+                            onChange={(val) => setSearchQuery(val)}
+                            disabled={isCalculating}
+                            className="responsive-search"
+                        />
+
+                        {pendingChanges.length > 0 && !isReadOnly && (
+                            <>
+                                <AppButton
+                                    variant="soft-warning"
+                                    size="sm"
+                                    onClick={reviewChangesModal.show}
+                                    icon="solar:eye-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Review Changes ({pendingChanges.length})
+                                </AppButton>
+                                <AppButton
+                                    variant="primary"
+                                    size="sm"
+                                    onClick={handleSaveChanges}
+                                    icon="solar:diskette-broken"
+                                    loading={saving}
+                                    className="responsive-action-btn"
+                                >
+                                    Save Changes
+                                </AppButton>
+                            </>
+                        )}
+                        {runDetails?.can_edit && can.bulkUpload ? (
+                            <AppButton
+                                variant="primary"
+                                size="sm"
+                                onClick={() => setShowBulkModal(true)}
+                                icon="solar:upload-broken"
+                                disabled={isCalculating}
+                                className="responsive-action-btn"
+                            >
+                                Bulk Update
+                            </AppButton>
+                        ) : (
+                            can.export !== false && can.bulkUpload && (
+                                <AppButton
+                                    variant="success"
+                                    size="sm"
+                                    onClick={handleExportExcel}
+                                    icon="solar:file-check-broken"
+                                    disabled={isCalculating}
+                                    className="responsive-action-btn"
+                                >
+                                    Export to Excel
+                                </AppButton>
+                            )
+                        )}
+                        {isApproved && (
+                            <>
+                                <AppButton
+                                    variant="outline-primary"
+                                    size="sm"
+                                    onClick={handleSelectAllUnpaidForDisbursement}
+                                    disabled={isDisbursing}
+                                    className="responsive-action-btn"
+                                >
+                                    Select All Unpaid
+                                </AppButton>
+                                {selectedEmployeesForDisbursement.length > 0 && (
+                                    <>
+                                        <AppButton
+                                            variant="outline-warning"
+                                            size="sm"
+                                            onClick={handleDeselectAllForDisbursement}
+                                            disabled={isDisbursing}
+                                            className="responsive-action-btn"
+                                        >
+                                            Deselect All ({selectedEmployeesForDisbursement.length})
+                                        </AppButton>
+                                        <AppButton
+                                            variant="primary"
+                                            size="sm"
+                                            onClick={handleDisbursementSave}
+                                            loading={isDisbursing}
+                                            className="responsive-action-btn"
+                                        >
+                                            Disburse Selected
+                                        </AppButton>
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </div>
+                </div>
+
+                <PendingChangesPanel 
+                    show={reviewChangesModal.open}
+                    onHide={reviewChangesModal.hide}
+                    pendingChanges={pendingChanges}
+                    onRevert={handleRevertCell}
+                    onRevertAll={handleRevertAll}
+                    onSubmit={handleSaveChanges}
+                    saving={saving}
+                />
+
+                <Card className="border shadow-sm animate__animated animate__fadeIn">
+                    <CardBody className="p-0">
+                        <div className="excel-container">
+                            <table className="excel-table table-hover">
+                                <thead>
+                                    {/* Row 1: Merged Category Headers */}
+                                    <tr>
+                                        {categoryHeaders.map((grp, idx) => {
+                                            const stickyClass = grp.stickyClass || '';
+                                            return (
+                                                <th 
+                                                    key={`cat-${idx}`}
+                                                    colSpan={grp.colSpan}
+                                                    rowSpan={grp.rowSpan}
+                                                    className={`hdr-${grp.category} ${stickyClass} text-center fw-bold ${grp.rowSpan === 2 ? 'row1-rowspan-header' : 'row1-colspan-header'}`}
+                                                    style={{ 
+                                                        borderBottom: grp.rowSpan === 2 ? '2px solid #dee2e6' : '1px solid rgba(0,0,0,0.1)',
+                                                        borderRight: '1px solid #dee2e6',
+                                                        fontSize: '11px',
+                                                        textTransform: 'uppercase',
+                                                        letterSpacing: '0.05em',
+                                                        padding: grp.rowSpan === 2 ? '10px 12px' : '6px 4px',
+                                                        verticalAlign: 'middle'
+                                                    }}
+                                                >
+                                                    {grp.label}
+                                                </th>
+                                            );
+                                        })}
+                                    </tr>
+                                    {/* Row 2: Sub-column Header Names */}
+                                    <tr>
+                                        {columns.filter(col => col.rowSpan !== 2).map((col, idx) => {
+                                            const stickyClass = idx === 0 
+                                                ? 'sticky-th-1' 
+                                                : (idx === 1 ? 'sticky-th-2' : (idx === 2 ? 'sticky-th-3' : ''));
+                                            return (
+                                                <th 
+                                                    key={col.key} 
+                                                    className={`hdr-${col.category} ${stickyClass}`}
+                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                >
+                                                    {col.header}
+                                                </th>
+                                            );
+                                        })}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {(!isCalculating && filteredRecords.length > 0) ? (
+                                        filteredRecords.map((r, index) => {
+                                            const rowError = getRowValidationError(r);
+                                            const hasRowWarning = rowError !== null;
+                                            const empId = r.employee_id_display || r.employee;
+                                            const isRowPaid = r.is_paid === true || employeeDisbursementStatus?.[empId] === true;
+                                            const isRowReadOnly = isReadOnly || isRowPaid;
+
+                                            return (
+                                                <tr key={r.id} id={`row-${r.id}`} title={rowError || ''} className={isRowPaid ? 'paid-row-disabled' : ''}>
+                                                    {columns.map((col, colIdx) => {
+                                                        const stickyTdClass = colIdx === 0 
+                                                            ? 'sticky-td-1' 
+                                                            : (colIdx === 1 ? 'sticky-td-2' : (colIdx === 2 ? 'sticky-td-3' : ''));
+                                                        
+                                                        if (col.isStatic) {
+                                                            return (
+                                                                <td 
+                                                                    key={col.key}
+                                                                    className={`${col.alignClass || ''} ${stickyTdClass}`}
+                                                                    style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                    data-record-id={r.id}
+                                                                    data-field={col.field}
+                                                                    data-subkey={col.subkey || ''}
+                                                                >
+                                                                    {col.renderCell 
+                                                                        ? col.renderCell(r, { 
+                                                                            hasRowWarning, 
+                                                                            rowError, 
+                                                                            index,
+                                                                            formatOvertimeHours,
+                                                                            handleShowOutstandingItems,
+                                                                            handleShowLineItems,
+                                                                            employeeDisbursementStatus,
+                                                                            selectedEmployeesForDisbursement,
+                                                                            handleDisbursementCheckbox,
+                                                                            isDisbursing
+                                                                        }) 
+                                                                        : col.valueGetter(r)
+                                                                    }
+                                                                </td>
+                                                            );
+                                                        }
+
+                                                        // Editable cell bounds validation
+                                                        const totalDays = parseFloat(r.total_days_in_the_month) || 0;
+                                                        const isInvalid = isInputInvalid(r, col.field);
+                                                        const isFieldInvalid = col.isDayField && isInvalid;
+                                                        
+                                                        const isNested = !!col.subkey;
+                                                        const value = isNested ? r[col.field]?.[col.subkey] : r[col.field];
+                                                        const formattedVal = col.inputType === 'number'
+                                                            ? (col.isDayField
+                                                                ? (value === undefined || value === null || value === '' ? '' : parseFloat(value))
+                                                                : formatInputValue(value))
+                                                            : (value || '');
+                                                        
+                                                        const isEdited = pendingChanges.some(c => 
+                                                            c.recordId === r.id && 
+                                                            c.field === col.field && 
+                                                            c.subkey === col.subkey
+                                                        );
+                                                        const inputClass = `excel-input ${col.inputClass || ''} ${isEdited ? 'excel-input-edited' : ''} ${isFieldInvalid ? 'excel-input-error' : ''}`;
+                                                        
+                                                        const cellTitle = col.isDayField 
+                                                            ? (isInvalid 
+                                                                ? `Invalid: Input cannot exceed total days (${totalDays})`
+                                                                : getDaysStatusTooltip(r))
+                                                            : '';
+
+                                                        const isEditing = editingCell && editingCell.recordId === r.id && editingCell.field === col.field && editingCell.subkey === col.subkey;
+                                                        const isSelected = (selectedCell && selectedCell.recordId === r.id && selectedCell.field === col.field && selectedCell.subkey === col.subkey) || isEditing;
+                                                        const dragRange = isCellInDragRange(r.id, col.field, col.subkey);
+                                                        
+                                                        const cellClass = `
+                                                            ${col.inputClass?.includes('center') ? 'excel-center-cell' : 'excel-num-cell'}
+                                                            ${stickyTdClass}
+                                                            position-relative
+                                                            ${isSelected ? 'excel-cell-selected' : ''}
+                                                            ${dragRange?.inRange ? 'drag-fill-target' : ''}
+                                                            ${dragRange?.isTop ? 'drag-fill-target-top' : ''}
+                                                            ${dragRange?.isBottom ? 'drag-fill-target-bottom' : ''}
+                                                        `.replace(/\s+/g, ' ').trim();
+
+                                                        const numericVal = parseFloat(value);
+                                                        const isZero = value !== undefined && value !== null && value !== '' && !isNaN(numericVal) && numericVal === 0;
+                                                        
+                                                        const baseColorClass = col.inputClass?.split(' ').find(cls => cls.startsWith('text-')) || 'text-body';
+                                                        const colorClass = isZero 
+                                                            ? 'grid-cell-zero' 
+                                                            : `${baseColorClass} fw-semibold`;
+
+                                                        return (
+                                                            <td 
+                                                                key={col.key}
+                                                                className={cellClass}
+                                                                style={col.minWidth ? { minWidth: col.minWidth } : undefined}
+                                                                title={cellTitle}
+                                                                data-record-id={r.id}
+                                                                data-field={col.field}
+                                                                data-subkey={col.subkey || ''}
+                                                            >
+                                                                {isEditing ? (
+                                                                    <input
+                                                                        type={col.inputType}
+                                                                        className={inputClass}
+                                                                        value={value === undefined || value === null || value === '' ? '' : value}
+                                                                        disabled={isRowReadOnly}
+                                                                        autoFocus
+                                                                        onBlur={() => {
+                                                                            setEditingCell(null);
+                                                                            activeCellRef.current = null;
+                                                                        }}
+                                                                        onKeyDown={(e) => {
+                                                                            if (e.key === 'Enter') {
+                                                                                setEditingCell(null);
+                                                                                const nextRow = filteredRecords[filteredRecords.findIndex(row => row.id === r.id) + 1];
+                                                                                if (nextRow) {
+                                                                                    setSelectedCell({ recordId: nextRow.id, field: col.field, subkey: col.subkey });
+                                                                                }
+                                                                            }
+                                                                        }}
+                                                                        onChange={(e) => handleCellChange(r.id, col.field, e.target.value, col.subkey)}
+                                                                        title={cellTitle}
+                                                                    />
+                                                                ) : (
+                                                                    <div 
+                                                                        className={`w-100 h-100 d-flex align-items-center px-2 font-monospace ${colorClass}`}
+                                                                        style={{ 
+                                                                            minHeight: '32px',
+                                                                            cursor: isRowReadOnly ? 'default' : 'cell',
+                                                                            userSelect: 'none',
+                                                                            justifyContent: col.inputClass?.includes('center') ? 'center' : (col.inputClass?.includes('right') || col.inputType === 'number' ? 'flex-end' : 'flex-start')
+                                                                        }}
+                                                                        onClick={() => !isRowReadOnly && setSelectedCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                        onDoubleClick={() => !isRowReadOnly && setEditingCell({ recordId: r.id, field: col.field, subkey: col.subkey })}
+                                                                    >
+                                                                        {formattedVal}
+                                                                    </div>
+                                                                )}
+                                                                {!isRowReadOnly && isSelected && (
+                                                                    <div 
+                                                                        className="fill-handle" 
+                                                                        onMouseDown={(e) => handleFillHandleMouseDown(e, r.id, col.field, col.subkey, value)}
+                                                                        title="Drag down to fill values"
+                                                                    />
+                                                                )}
+                                                            </td>
+                                                        );
+                                                    })}
+                                                </tr>
+                                            );
+                                        })
+                                    ) : (
+                                        <tr style={{ height: '250px' }}>
+                                            <td colSpan={columns.length} className="text-center align-middle py-5 text-muted fs-14 bg-light bg-opacity-10">
+                                                {isCalculating ? (
+                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <Spinner animation="border" size="md" variant="warning" className="mb-2" />
+                                                        <span className="fw-semibold text-warning-emphasis">Calculating Payroll...</span>
+                                                        <span className="text-muted fs-12">The records are being updated and will load automatically.</span>
+                                                    </div>
+                                                ) : (
+                                                    <div className="d-flex flex-column align-items-center justify-content-center gap-2">
+                                                        <IconifyIcon icon="solar:document-text-broken" className="fs-32 text-muted mb-1" />
+                                                        <span className="fw-semibold">No records found</span>
+                                                        <span className="text-muted fs-12">There are no records matching your query.</span>
+                                                    </div>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </CardBody>
+                </Card>
+
+                {/* Summary panel */}
+                <PayrollSummaryMetrics
+                    summaryTotals={summaryTotals}
+                    formatCurrency={formatCurrency}
+                    onViewBreakdown={breakdownModal.show}
+                    isCalculating={isCalculating}
+                />
+
+                {/* Breakdown dialog portal */}
+                <BreakdownModal
+                    show={breakdownModal.open}
+                    onHide={breakdownModal.hide}
+                    records={isCalculating ? [] : filteredRecords}
+                    dynamicKeys={dynamicKeys}
+                />
+
+                {/* Unsaved Changes Confirmation Modal */}
+                <AppModal
+                    show={discardModal.open}
+                    onHide={discardModal.hide}
+                    title="Unsaved Changes"
+                    showFooter={true}
+                    submitLabel="Discard & Leave"
+                    submitVariant="danger"
+                    onSubmit={() => {
+                        discardModal.hide();
+                        setEditedRecords(new Set()); // Clear to allow route navigation
+                        router.push(fallbackUrl);
+                    }}
+                    cancelLabel="Keep Editing"
+                    cancelVariant="outline-secondary"
+                    centered={true}
+                    size="md"
+                >
+                    <div className="text-center py-3">
+                        <div className="d-flex align-items-center justify-content-center rounded-circle mx-auto mb-3" style={{ width: '56px', height: '56px', backgroundColor: 'rgba(220, 53, 69, 0.1)', color: '#dc3545' }}>
+                            <IconifyIcon icon="solar:danger-triangle-broken" width="32" height="32" />
+                        </div>
+                        <h5 className="fw-bold text-dark mb-2">Discard Unsaved Changes?</h5>
+                        <p className="text-muted fs-13 mb-0 px-2">
+                            You have made modifications to the payroll record sheet. Leaving now will permanently discard all unsaved edits. Are you sure you want to proceed?
+                        </p>
+                    </div>
+                </AppModal>
+
+                {/* Outstanding Items Modal */}
+                <OutstandingItemsModal
+                    show={showOutstandingModal}
+                    onHide={() => {
+                        setShowOutstandingModal(false);
+                        setSelectedOutstandingItems([]);
+                        setSelectedEmployeeForOutstanding('');
+                    }}
+                    employeeName={selectedEmployeeForOutstanding}
+                    outstandingItems={selectedOutstandingItems}
+                    formatCurrency={formatCurrency}
+                />
+
+                {/* Line Items Modal */}
+                <LineItemsModal
+                    show={showLineItemsModal}
+                    onHide={() => {
+                        setShowLineItemsModal(false);
+                        setSelectedRecordLineItems(null);
+                        setSelectedEmployeeName('');
+                    }}
+                    employeeName={selectedEmployeeName}
+                    lineItems={selectedRecordLineItems}
+                    formatCurrency={formatCurrency}
+                    parseProgressiveTaxBreakdown={parseProgressiveTaxBreakdown}
+                />
+
+                {/* Disbursement Confirmation Modal */}
+                <DisbursementConfirmModal
+                    show={showDisbursementModal}
+                    onHide={() => setShowDisbursementModal(false)}
+                    employeeCount={selectedEmployeesForDisbursement.length}
+                    onSubmit={confirmDisbursement}
+                />
+
+                {/* Bulk Update Modal */}
+                <BulkUploadModal
+                    show={showBulkModal}
+                    onHide={() => setShowBulkModal(false)}
+                    title="Bulk Update Payroll Records"
+                    step1Description="Download the Excel template for this payroll run, fill in the employee records, and then upload it here."
+                    onDownloadTemplate={handleDownloadTemplate}
+                    onUpload={handleBulkUpload}
+                    submitting={submittingBulk}
+                    downloading={downloadingTemplate}
+                    error={modalError}
+                />
+
+            </>
+        </PageAccessGuard>
+    );
+};
+
+export default PayrollRunRecordsPage;

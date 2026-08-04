@@ -29,7 +29,7 @@ export const useBoqTableConfig = ({
                 underlineOnHover: true,
                 render: (val) => (
                     val !== undefined && val !== null
-                        ? <span className='text-black text-wrap d-block' style={{ minWidth: 180 }}>
+                        ? <span className='text-dark text-wrap d-block' style={{ minWidth: 180 }}>
                             {val}
                         </span>
                         : '—'
@@ -38,10 +38,6 @@ export const useBoqTableConfig = ({
             {
                 key: 'status_display',
                 label: 'Status',
-                render: (val, row) => {
-                    const cfg = STATUS_BADGE[row?.status] ?? { bg: 'secondary', label: val };
-                    return <Badge className="fs-12" bg={cfg.bg}>{cfg.label}</Badge>;
-                },
             },
             {
                 key: 'project_name',

@@ -67,8 +67,7 @@ const BoqItemsAllPage = () => {
             labelKey: (bh) => bh.code + (bh.title ? ` — ${bh.title}` : ''),
         },
         work_type: {
-            dependsOn: 'company',
-            optionalDependsOn: 'project',
+            dependsOn: 'project',
             apiKey: 'work_type',
             queryParamKey: 'work_type_id',
             responseKey: 'work_type',
@@ -79,8 +78,7 @@ const BoqItemsAllPage = () => {
             labelKey: 'work_type',
         },
         work_breakdown: {
-            dependsOn: 'project',
-            optionalDependsOn: 'work_type',
+            dependsOn: 'work_type',
             apiKey: 'work_breakdown',
             queryParamKey: 'work_breakdown_id',
             responseKey: 'work_breakdown',

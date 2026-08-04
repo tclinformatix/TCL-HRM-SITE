@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { Badge, Button } from 'react-bootstrap';
 import IconifyIcon from '@/components/wrappers/IconifyIcon';
+import StatusBadge from '@/components/ui/StatusBadge';
 
 const capitalizeStatus = (status) => {
     if (!status) return '';
@@ -11,6 +12,7 @@ const capitalizeStatus = (status) => {
         .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
         .join(' ');
 };
+
 
 const renderTimeHoursLines = (decimalHours) => {
     if (!decimalHours || decimalHours === 0) {
@@ -118,31 +120,29 @@ export const useAttendanceRecordTableConfig = ({
         {
             key: 'status',
             label: 'Status',
-            width: '90px',
+            width: '120px',
             align: 'center',
             render: (value, record) => (
-                <div className="d-flex flex-column align-items-center gap-1">
+                <div className="d-flex flex-column align-items-center gap-1 w-100">
                     {record.leave_details?.applied_for_leave && record.leave_details?.link && (
                         <a
                             href={record.leave_details.link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary fw-medium small"
-                            style={{ textDecoration: 'none' }}
-                            onMouseEnter={e => e.target.style.textDecoration = 'underline'}
-                            onMouseLeave={e => e.target.style.textDecoration = 'none'}
+                            className="badge badge-soft-info d-inline-flex align-items-center gap-1 text-decoration-none px-2 py-1 mb-1 fw-semibold"
+                            style={{ fontSize: '11px', cursor: 'pointer' }}
                         >
-                            *Applied for leave
+                            <IconifyIcon icon="solar:clipboard-text-broken" className="fs-12 text-info" />
+                            <span>Applied for Leave</span>
                         </a>
                     )}
-                    <div className="d-flex align-items-center justify-content-center gap-1">
-                        <Badge className={`badge-soft-${getStatusColor(value)} fs-12 py-1 px-2`}>
-                            {capitalizeStatus(value) || 'No Status'}
-                        </Badge>
+                    <div className="position-relative d-flex align-items-center justify-content-center w-100" style={{ minHeight: '24px' }}>
+                        <StatusBadge value={value} status_display={capitalizeStatus(value)} />
                         {record.is_locked && (
                             <IconifyIcon
                                 icon="solar:lock-broken"
-                                className="text-warning fs-16"
+                                className="text-warning fs-14 position-absolute end-0"
+                                style={{ top: '50%', transform: 'translateY(-50%)' }}
                                 title="Record is locked"
                             />
                         )}
@@ -165,12 +165,12 @@ export const useAttendanceRecordTableConfig = ({
 
                 return (
                     <Button
-                        variant="soft-primary"
+                        variant="link"
                         size="sm"
-                        className="d-inline-flex align-items-center gap-1 py-1"
+                        className="p-0 text-decoration-none d-inline-flex align-items-center gap-1 text-primary fw-medium"
                         onClick={() => handleNotesView(record.display_notes, record.manually_attendance_notes)}
                     >
-                        <IconifyIcon icon="solar:notes-bold-duotone" className="fs-16" />
+                        <IconifyIcon icon="solar:document-text-broken" className="fs-16" />
                         <span>View</span>
                     </Button>
                 );

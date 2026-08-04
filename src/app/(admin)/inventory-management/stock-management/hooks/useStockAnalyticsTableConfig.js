@@ -3,6 +3,7 @@
 import { useMemo, useCallback } from 'react'
 import { Badge } from 'react-bootstrap'
 import { formatNumber } from '@/utils/numberFormatter'
+import StatusBadge from '@/components/ui/StatusBadge'
 
 export const useStockAnalyticsTableConfig = () => {
   const formatAmount = useCallback((value) => {
@@ -51,18 +52,9 @@ export const useStockAnalyticsTableConfig = () => {
       key: 'stock_status_val',
       label: 'Status',
       align: 'center',
-      render: (value) => {
-        let bgVariant = 'secondary'
-        if (value === 'AVAILABLE') bgVariant = 'success'
-        else if (value === 'QUARANTINE') bgVariant = 'warning'
-        else if (value === 'REJECTED') bgVariant = 'danger'
-
-        return (
-          <Badge bg={bgVariant} className="px-2 py-1 fw-semibold">
-            {value || '—'}
-          </Badge>
-        )
-      },
+      render: (value) => (
+        <StatusBadge value={value} />
+      ),
     },
     {
       key: 'quantity',

@@ -70,6 +70,7 @@ const STATUS_VARIANTS = {
   // Checked but not yet imported — the bulk upload review pause
   validated: 'warning',
   unprocessed: 'warning',
+  quarantine: 'warning',
 
   // Good / done / approved
   submitted: 'success',
@@ -135,6 +136,18 @@ const STATUS_VARIANTS = {
   resolved: 'dark',
   archived: 'dark',
   reversed: 'dark',
+
+  // Attendance statuses
+  present: 'success',
+  absent: 'danger',
+  late: 'warning',
+  'half day': 'info',
+  half_day: 'info',
+  'on leave': 'secondary',
+  on_leave: 'secondary',
+  holiday: 'info',
+  'exchanged leave': 'dark',
+  exchanged_leave: 'dark',
 }
 
 const CUSTOM_LABELS = {
@@ -190,6 +203,7 @@ const CUSTOM_LABELS = {
   committing: 'Importing',
   processed: 'Processed',
   unprocessed: 'Unprocessed',
+  quarantine: 'Quarantine',
 }
 
 const prettify = (v) => {

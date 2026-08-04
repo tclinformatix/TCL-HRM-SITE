@@ -412,12 +412,6 @@ export const MENU_ITEMS = [
         url: '/payroll/payroll-run-management',
         parentKey: 'payroll',
       },
-      {
-        key: 'payroll-run-management',
-        label: 'Payroll Run Updated',
-        url: '/payroll/payroll-run-management-updated',
-        parentKey: 'payroll',
-      },
       // {
       //   key: 'payroll-approval',
       //   label: 'Payroll Approval',
@@ -441,6 +435,21 @@ export const MENU_ITEMS = [
         label: 'Tax Brackets',
         url: '/payroll/tax-brackets',
         parentKey: 'payroll',
+        hideInMenu: true,
+      },
+      {
+        key: 'manual-tax',
+        label: 'Manual Tax',
+        url: '/payroll/manual-tax',
+        parentKey: 'payroll',
+        hideInMenu: true,
+      },
+      {
+        key: 'tax-summary',
+        label: 'Tax Summary',
+        url: '/payroll/tax-summary',
+        parentKey: 'payroll',
+        hideInMenu: true,
       },
     ],
   },
@@ -1431,18 +1440,6 @@ export const MENU_ITEMS = [
         key: 'adjustment-reason-accounts',
         label: 'Adjustment Reason Accounts',
         url: '/inventory-management/adjustment-reason-accounts',
-        parentKey: 'inventory-management',
-      },
-      {
-        key: 'opening-stock',
-        label: 'Opening Stock',
-        url: '/inventory-management/opening-stock',
-        parentKey: 'inventory-management',
-      },
-      {
-        key: 'stock-management',
-        label: 'Stock Management',
-        url: '/inventory-management/stock-management',
         parentKey: 'inventory-management',
       },
       {
