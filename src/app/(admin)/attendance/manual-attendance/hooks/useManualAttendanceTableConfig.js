@@ -316,8 +316,8 @@ export const useManualAttendanceTableConfig = ({
       {
         key: 'edit',
         title: 'Edit Attendance',
-        visibleWhen: (record) => !!record.existing_record && record.id !== editingId && !record.is_locked,
-        visible: () => !!can?.update,
+        visibleWhen: (record) => record.id !== editingId && !record.is_locked,
+        visible: (record) => record?.existing_record ? !!can?.update : !!can?.create,
         onClick: (record) => {
           const parseTime = (timeStr) => {
             if (!timeStr) return ''
@@ -329,27 +329,18 @@ export const useManualAttendanceTableConfig = ({
           }
           setEditingId(record.id)
           setEditingData({
-            status: record.status || 'present',
-            check_in_time: parseTime(record.check_in_time),
-            check_out_time: parseTime(record.check_out_time),
-            check_in_location: record.check_in_location || '',
-            check_out_location: record.check_out_location || '',
+            status: record.existing_record ? (record.status || 'present') : 'present',
+            check_in_time: record.existing_record ? parseTime(record.check_in_time) : '09:00',
+            check_out_time: record.existing_record ? parseTime(record.check_out_time) : '18:00',
+            check_in_location: record.existing_record ? (record.check_in_location || '') : 'Manual Entry',
+            check_out_location: record.existing_record ? (record.check_out_location || '') : 'Manual Entry',
             manually_attendance_notes: record.manually_attendance_notes || '',
             leave_id: record.original_leave_id || record.leave_id || '',
           })
         },
       },
-      {
-        key: 'create',
-        title: 'Add Attendance',
-        icon: 'solar:add-circle-broken',
-        variant: 'soft-primary',
-        visibleWhen: (record) => !record.existing_record && record.id !== editingId,
-        visible: () => !!can?.create,
-        onClick: onCreate,
-      },
     ],
-    [editingId, onSaveInline, setEditingId, setEditingData, onCreate, can, submittingInline]
+    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline]
   )
 
   return { columns, actions }

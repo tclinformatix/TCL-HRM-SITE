@@ -236,14 +236,7 @@ const ManualAttendancePage = () => {
     }
   }, [company, editingId, editingData.status])
 
-  // Handle Row-Level Create Action
-  const handleCreateRow = (record) => {
-    setPreselectedEmployee({
-      employee_id: record.employee_id,
-      employee_name: record.employee_name,
-    })
-    createModal.show()
-  }
+
 
   // Handle General Filter-Level Create Action
   const handleGeneralCreate = () => {
@@ -307,6 +300,61 @@ const ManualAttendancePage = () => {
       return timeStr
     }
 
+    if (!record.existing_record) {
+      const employeeRecord = {
+        employee_id: record.employee_id,
+        status: editingData.status,
+        check_in_time: formatTimeForAPI(editingData.check_in_time),
+        check_out_time: formatTimeForAPI(editingData.check_out_time),
+        check_in_location: editingData.check_in_location || null,
+        check_out_location: editingData.check_out_location || null,
+        manually_attendance_notes: editingData.manually_attendance_notes || null,
+      }
+      if (editingData.status === 'on leave') {
+        employeeRecord.leave_id = editingData.leave_id ? Number(editingData.leave_id) : null
+      }
+
+      const payload = {
+        date: record.date,
+        company_id: Number(company),
+        employees: [employeeRecord],
+      }
+
+      try {
+        setModalSubmitting(true)
+        const res = await manualAttendanceApi.create(payload)
+
+        // Cancel automatic success toast from fetch interceptor
+        if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
+          window.__pendingInterceptorToasts.forEach((t) => t.cancel())
+          window.__pendingInterceptorToasts = []
+        }
+
+        const { summary = {} } = res || {}
+        const errorsCount = summary.errors_count || 0
+        const successfulCreations = summary.successful_creations || 0
+
+        if (errorsCount > 0) {
+          setBulkResult(res)
+          if (successfulCreations > 0) {
+            showToast(`Bulk Attendance: ${successfulCreations} successfully created, ${errorsCount} failed`, 'warning')
+          } else {
+            showToast('Failed to create bulk attendance records', 'danger')
+          }
+        } else {
+          showToast('Attendance record created successfully', 'success')
+        }
+
+        setEditingId(null)
+        fetchList()
+      } catch (err) {
+        showToast(err.message || 'Failed to create attendance record', 'danger')
+      } finally {
+        setModalSubmitting(false)
+      }
+      return
+    }
+
     const payload = {
       employee_id: record.employee_id,
       date: record.date,
@@ -346,7 +394,6 @@ const ManualAttendancePage = () => {
 
   // Table columns & actions setup
   const { columns, actions } = useManualAttendanceTableConfig({
-    onCreate: handleCreateRow,
     can,
     editingId,
     setEditingId,
