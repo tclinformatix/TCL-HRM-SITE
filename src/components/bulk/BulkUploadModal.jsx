@@ -67,7 +67,7 @@ const BulkUploadModal = ({
   const [optionsError, setOptionsError] = useState('')
   const [downloading, setDownloading] = useState(false)
 
-  const { job, stage, busy, error, setError, start, commit, cancel, reset } =
+  const { job, stage, busy, busyAction, error, setError, start, commit, cancel, reset } =
     useBulkUploadJob(api, { companyId: company, onCompleted })
 
   const activeSpec = useMemo(
@@ -192,15 +192,20 @@ const BulkUploadModal = ({
     if (stage === STAGE.REVIEW) {
       return (
         <>
-          <AppButton variant="danger" onClick={cancel} loading={busy}>
+          <AppButton
+            variant="danger"
+            onClick={cancel}
+            loading={busyAction === 'cancel'}
+            disabled={busyAction === 'commit'}
+          >
             Discard
           </AppButton>
           <AppButton
             variant="success"
             icon="solar:check-read-broken"
             onClick={handleCommit}
-            loading={busy}
-            disabled={!job?.valid_rows || (strict && job?.invalid_rows > 0)}
+            loading={busyAction === 'commit'}
+            disabled={busyAction === 'cancel' || !job?.valid_rows || (strict && job?.invalid_rows > 0)}
           >
             {strict
               ? `Import all ${job?.total_rows ?? 0} rows`

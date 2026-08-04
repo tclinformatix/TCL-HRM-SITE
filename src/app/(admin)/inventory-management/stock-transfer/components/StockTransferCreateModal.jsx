@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { stockTransferApi } from '../utils/stockTransferApi'
+import ModalActions from '@/components/modals/ModalActions'
 
 export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
   const router = useRouter()
@@ -238,22 +238,13 @@ export const StockTransferCreateModal = ({ show, onHide, companyId }) => {
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-          >
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting || isSameWarehouse || !destinationWarehouse || (destProjectId && !requisitionId) || !sourceWarehouse}
-          >
-            {submitting ? 'Creating...' : 'Create'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel={submitting ? 'Creating...' : 'Create'}
+            primaryDisabled={submitting || isSameWarehouse || !destinationWarehouse || (destProjectId && !requisitionId) || !sourceWarehouse}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

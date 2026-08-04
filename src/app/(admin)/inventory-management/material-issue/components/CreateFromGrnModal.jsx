@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Form, Row, Col, Table, Badge, Spinner } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import InfoAlert from '@/components/ui/InfoAlert'
+import ModalActions from '@/components/modals/ModalActions'
 import { showToast } from '@/utils/toast'
 import { materialIssueApi } from '../utils/materialIssueApi'
 
@@ -418,17 +418,14 @@ const CreateFromGrnModal = ({ show, onHide, companyId }) => {
               {selectedCount} line{selectedCount === 1 ? '' : 's'} to issue
             </span>
           )}
-          <AppButton variant="outline-secondary" size="sm" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting || !grnId || issuableRows.length === 0}
-          >
-            {submitting ? 'Creating…' : 'Create Material Issue'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Create Material Issue"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !grnId || issuableRows.length === 0}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

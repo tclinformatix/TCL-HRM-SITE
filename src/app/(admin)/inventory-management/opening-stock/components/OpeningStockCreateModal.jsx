@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { Modal, Form, Row, Col } from 'react-bootstrap'
 import { useRouter } from 'next/navigation'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalActions from '@/components/modals/ModalActions'
 import useOpt from '@/hooks/useOpt'
 import { showToast } from '@/utils/toast'
 import { openingStockApi } from '../utils/opening-stockApi'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
   const router = useRouter()
@@ -191,26 +190,16 @@ export const OpeningStockCreateModal = ({ show, onHide, companyId }) => {
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting || !costCenter || !warehouse || !equityAccount}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-            {submitting ? 'Creating...' : 'Create'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            cancelProps={{ icon: 'solar:close-circle-broken' }}
+            primaryType="submit"
+            primaryLabel="Create"
+            primaryIcon="solar:diskette-broken"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !costCenter || !warehouse || !equityAccount}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

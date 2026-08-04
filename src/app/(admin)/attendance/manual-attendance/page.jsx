@@ -404,45 +404,39 @@ const ManualAttendancePage = () => {
           window.__pendingInterceptorToasts = []
         }
 
-        const { summary = {} } = res || {}
+        const { summary = {}, errors = [] } = res || {}
         const errorsCount = summary.errors_count || 0
-        const successfulCreations = summary.successful_creations || 0
 
         if (errorsCount > 0) {
-          setBulkResult(res)
-          if (successfulCreations > 0) {
-            showToast(`Bulk Attendance: ${successfulCreations} successfully created, ${errorsCount} failed`, 'warning')
-          } else {
-            showToast('Failed to create bulk attendance records', 'danger')
-          }
+          const firstErrorMsg = errors[0]?.error || 'Failed to create attendance record'
+          showToast(firstErrorMsg, 'danger')
         } else {
           showToast('Attendance record created successfully', 'success')
-        }
-
-        setEditingId(null)
-        
-        // Optimistically update the list locally to trigger row re-render immediately
-        setDataList((prev) =>
-          prev.map((item) => {
-            if (item.employee_id === record.employee_id) {
-              return {
-                ...item,
-                status: editingData.status,
-                check_in_time: editingData.check_in_time,
-                check_out_time: editingData.check_out_time,
-                check_in_location: editingData.check_in_location || '',
-                check_out_location: editingData.check_out_location || '',
-                manually_attendance_notes: editingData.manually_attendance_notes || '',
-                existing_record: true,
-                leave_id: editingData.leave_id || null,
+          setEditingId(null)
+          
+          // Optimistically update the list locally to trigger row re-render immediately
+          setDataList((prev) =>
+            prev.map((item) => {
+              if (item.employee_id === record.employee_id) {
+                return {
+                  ...item,
+                  status: editingData.status,
+                  check_in_time: editingData.check_in_time,
+                  check_out_time: editingData.check_out_time,
+                  check_in_location: editingData.check_in_location || '',
+                  check_out_location: editingData.check_out_location || '',
+                  manually_attendance_notes: editingData.manually_attendance_notes || '',
+                  existing_record: true,
+                  leave_id: editingData.leave_id || null,
+                }
               }
-            }
-            return item
-          })
-        )
+              return item
+            })
+          )
 
-        // Silent refresh in background to fetch updated calculated metrics (like workhours/overtime)
-        fetchListSilent()
+          // Silent refresh in background to fetch updated calculated metrics (like workhours/overtime)
+          fetchListSilent()
+        }
       } catch (err) {
         showToast(err.message || 'Failed to create attendance record', 'danger')
       } finally {

@@ -2,11 +2,9 @@
 
 import { useMemo } from 'react'
 import { Col, Row, Form } from 'react-bootstrap'
-import Button from '@/components/ui/AppButton'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import FilterContainer from '@/components/ui/FilterContainer'
-import ModelHistoryButton from '@/components/ui/ModelHistoryButton'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const StockTransferFilters = ({
@@ -158,31 +156,18 @@ const StockTransferFilters = ({
 
       {/* Action Buttons Row */}
       <Row className="mt-2">
-        <Col xs={12} className="d-flex justify-content-end gap-2 pb-1">
-          {canCreate && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onCreateClick}
-              style={{ height: 38 }}
-              className="d-inline-flex align-items-center gap-1"
-              disabled={!company}
-            >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" />
-              Create Stock Transfer
-            </Button>
-          )}
-          <Button
-            variant="outline-secondary"
-            size="sm"
-            onClick={onClearFilters}
-            style={{ height: 38 }}
-            className="d-inline-flex align-items-center gap-1"
-            disabled={!company}
-          >
-            <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-          </Button>
-          <ModelHistoryButton show={canAuditViewModel} onClick={onOpenHistory} />
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset
+            onReset={onClearFilters}
+            resetDisabled={!company}
+            showHistory={canAuditViewModel}
+            onHistory={onOpenHistory}
+            showCreate={canCreate}
+            onCreate={onCreateClick}
+            createLabel="Create Stock Transfer"
+            createDisabled={!company}
+          />
         </Col>
       </Row>
     </FilterContainer>

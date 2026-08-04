@@ -6,8 +6,8 @@ import { useSearchParams } from 'next/navigation'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
 import PageTitle from '@/components/ui/PageTitle'
-import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
 import useModulePermissions from '@/hooks/useModulePermissions'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import useOpt from '@/hooks/useOpt'
@@ -174,20 +174,12 @@ const InventoryReportsPage = () => {
               </>
             ) : (
               <>
-                <div className="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
-                  <div className="d-flex align-items-center gap-2">
-                    <AppButton variant="light" onClick={closeReport}>
-                      <IconifyIcon icon="solar:alt-arrow-left-broken" className="me-1" />
-                      All Reports
-                    </AppButton>
-                    <div>
-                      <div className="fw-bold text-dark fs-18" style={{ fontFamily: 'Outfit, sans-serif' }}>
-                        {activeReport.title}
-                      </div>
-                      <div className="text-muted fs-13">{activeReport.description}</div>
-                    </div>
-                  </div>
-                  {!Interactive && (
+                <DetailsPageHeader
+                  actions={[]}
+                  title={activeReport.title}
+                  subTitle={activeReport.description}
+                  onBack={closeReport}
+                  extraActions={!Interactive && (
                     <ReportExportBar
                       report={activeReport}
                       companyId={company}
@@ -196,7 +188,7 @@ const InventoryReportsPage = () => {
                       canExport={Boolean(can?.export)}
                     />
                   )}
-                </div>
+                />
 
                 {Interactive ? (
                   <Interactive

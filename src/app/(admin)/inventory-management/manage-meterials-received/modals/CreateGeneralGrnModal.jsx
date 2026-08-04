@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col, Spinner, Table } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalActions from '@/components/modals/ModalActions'
 import { grnApi } from '../utils/grnApi'
 import { showToast } from '@/utils/toast'
 
@@ -27,13 +27,12 @@ const CreateGeneralGrnModal = ({
   const [receiveDate, setReceiveDate] = useState('')
   const [remarks, setRemarks] = useState('')
 
-  const [requisitionOptions, setRequisitionOptions] = useState([])
   const [warehouseOptions, setWarehouseOptions] = useState([])
   const [lines, setLines] = useState([])
-  const [loadingReqs, setLoadingReqs] = useState(false)
   const [loadingLines, setLoadingLines] = useState(false)
 
-  // Reset + load requisitions/warehouses when the modal opens.
+  // Reset + load warehouses when the modal opens. Requisitions are backend-searched
+  // via grnApi.lookups.requisitions, not preloaded.
   useEffect(() => {
     if (!show) return
     setRequisitionId('')
@@ -44,19 +43,13 @@ const CreateGeneralGrnModal = ({
 
     if (!companyId) return
     ;(async () => {
-      setLoadingReqs(true)
       try {
         const data = await grnApi.getUtils(companyId)
-        setRequisitionOptions(
-          (data.requisitions_general || []).map((r) => ({ value: r.id, label: r.requisition_no }))
-        )
         setWarehouseOptions(
           (data.warehouse || []).map((w) => ({ value: w.id, label: `${w.code || ''} - ${w.name || ''}` }))
         )
       } catch (err) {
-        showToast(err.message || 'Failed to load requisitions.', 'danger')
-      } finally {
-        setLoadingReqs(false)
+        showToast(err.message || 'Failed to load warehouses.', 'danger')
       }
     })()
   }, [show, companyId])
@@ -156,12 +149,15 @@ const CreateGeneralGrnModal = ({
           <Row className="g-3">
             <Col md={6}>
               <UniversalSearchableDropdown
+                key={`req-${companyId}`}
+                valueKey="id"
+                labelKey="label"
                 label="Requisition"
                 required
-                options={requisitionOptions}
+                fetchOptions={(search, page) => grnApi.lookups.requisitions({ company_id: companyId }, search, page)}
                 value={requisitionId}
                 onChange={(e) => setRequisitionId(e.target.value)}
-                placeholder={loadingReqs ? 'Loading...' : 'Select Requisition (general items)'}
+                placeholder="Search Requisition (general items)"
                 showIcon={false}
               />
             </Col>
@@ -286,17 +282,14 @@ const CreateGeneralGrnModal = ({
           )}
         </Modal.Body>
         <Modal.Footer className="border-top py-2.5">
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            className="d-inline-flex align-items-center gap-1"
-            disabled={submitting || !requisitionId || !warehouseId || loadingLines}>
-            {submitting && <Spinner animation="border" size="sm" />}
-            <span>Receive General Items</span>
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Receive General Items"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !requisitionId || !warehouseId || loadingLines}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

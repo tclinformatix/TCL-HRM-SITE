@@ -2,12 +2,11 @@
 
 import React, { useState, useEffect } from 'react'
 import { Form, Modal, Row, Col } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import ModalActions from '@/components/modals/ModalActions'
 import { openingStockApi } from '../utils/opening-stockApi'
 import { showToast } from '@/utils/toast'
 import useOpt from '@/hooks/useOpt'
-import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
 const LineEditorModal = ({
   show,
@@ -256,26 +255,16 @@ const LineEditorModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="py-2">
-          <AppButton
-            variant="outline-secondary"
-            size="sm"
-            onClick={onHide}
-            disabled={submitting}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:close-circle-broken" className="fs-16" />
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            type="submit"
-            disabled={submitting || !itemId || !quantity || !unitCost}
-            className="d-inline-flex align-items-center gap-1"
-          >
-            <IconifyIcon icon="solar:diskette-broken" className="fs-16" />
-            {submitting ? 'Saving...' : 'Save'}
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            cancelProps={{ icon: 'solar:close-circle-broken' }}
+            primaryType="submit"
+            primaryLabel="Save"
+            primaryIcon="solar:diskette-broken"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !itemId || !quantity || !unitCost}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

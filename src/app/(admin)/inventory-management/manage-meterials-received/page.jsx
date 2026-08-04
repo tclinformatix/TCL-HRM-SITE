@@ -24,6 +24,7 @@ import SmartTableSection from '@/components/table/SmartTableSection'
 import { useGrnTableConfig } from './hooks/useGrnTableConfig'
 import useUrlFilter from '@/hooks/useUrlFilter'
 import { showToast } from '@/utils/toast'
+import { openPdfPreview } from '@/utils/openPdfPreview'
 import useOpt from '@/hooks/useOpt'
 import CreateGrnModal from './modals/CreateGrnModal'
 import CreateGeneralGrnModal from './modals/CreateGeneralGrnModal'
@@ -35,13 +36,14 @@ const GrnPage = () => {
   const patchUrl = useUrlFilter()
 
   const { loading: permissionsLoading, can } = useModulePermissions('manage-meterials-received', [
-    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit',
+    'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'submit', 'export',
     'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json', 'bulk-submit'
   ])
 
   // URL States
   const status = searchParams.get('status') || ''
   const purchaseOrder = searchParams.get('purchase_order') || ''
+  const requisition = searchParams.get('requisition') || ''
   const warehouse = searchParams.get('warehouse') || ''
   const dateFrom = searchParams.get('date_from') || ''
   const dateTo = searchParams.get('date_to') || ''
@@ -60,13 +62,13 @@ const GrnPage = () => {
 
   // Filter Dropdowns
   const [grnStatuses, setGrnStatuses] = useState({})
-  const [purchaseOrders, setPurchaseOrders] = useState([])
   const [warehouses, setWarehouses] = useState([])
   const [currencies, setCurrencies] = useState([])
   const [searchText, setSearchText] = useState(searchTextFromUrl)
 
   const [selectedGrn, setSelectedGrn] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [exportingId, setExportingId] = useState(null)
 
   // Modals
   const createModal = useModal()
@@ -89,7 +91,11 @@ const GrnPage = () => {
     setTableLoading(true)
     try {
       const data = await grnApi.list(companyId, size, pageNum, filters)
-      setGrnList(data.results || [])
+      // A GRN has either a purchase_order or a requisition, never both, so the "PO /
+      // Requisition No" column can key off `po_no` alone once it falls back here —
+      // this also makes the column's copy-to-clipboard button copy the right number
+      // for a requisition-sourced receipt instead of copying nothing.
+      setGrnList((data.results || []).map((row) => ({ ...row, po_no: row.po_no || row.requisition_no })))
       setPagination({
         currentPage: data.pagination?.current_page ?? 1,
         totalPage: data.pagination?.total_pages ?? 1,
@@ -111,7 +117,6 @@ const GrnPage = () => {
   const loadOptions = useCallback(async (companyId) => {
     if (!companyId) {
       setGrnStatuses({})
-      setPurchaseOrders([])
       setWarehouses([])
       setCurrencies([])
       return
@@ -120,7 +125,6 @@ const GrnPage = () => {
     try {
       const utils = await grnApi.getUtils(companyId)
       setGrnStatuses(utils?.goods_receipt_note_status || {})
-      setPurchaseOrders(Array.isArray(utils?.purchase_orders) ? utils.purchase_orders : [])
       setWarehouses(Array.isArray(utils?.warehouse) ? utils.warehouse : [])
       setCurrencies(Array.isArray(utils?.currency) ? utils.currency : [])
     } catch (err) {
@@ -171,13 +175,14 @@ const GrnPage = () => {
     const filters = {}
     if (status) filters.status = status
     if (purchaseOrder) filters.purchase_order = purchaseOrder
+    if (requisition) filters.requisition = requisition
     if (warehouse) filters.warehouse = warehouse
     if (dateFrom) filters.date_from = dateFrom
     if (dateTo) filters.date_to = dateTo
     if (isReversed) filters.is_reversed = isReversed
     if (searchTextFromUrl) filters.search = searchTextFromUrl
     return filters
-  }, [status, purchaseOrder, warehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
+  }, [status, purchaseOrder, requisition, warehouse, dateFrom, dateTo, isReversed, searchTextFromUrl])
 
   // Fetch list with debouncing when parameters change
   useEffect(() => {
@@ -207,7 +212,7 @@ const GrnPage = () => {
       setPagination(EMPTY_PAGINATION)
       setSearchText('')
       await loadOptions(id)
-      patchUrl({ company: id }, ['status', 'purchase_order', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
+      patchUrl({ company: id }, ['status', 'purchase_order', 'requisition', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
     },
     [patchUrl, loadOptions],
   )
@@ -221,7 +226,7 @@ const GrnPage = () => {
 
   const handleResetFilter = useCallback(async () => {
     setSearchText('')
-    patchUrl({}, ['status', 'purchase_order', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
+    patchUrl({}, ['status', 'purchase_order', 'requisition', 'warehouse', 'date_from', 'date_to', 'is_reversed', 'search', 'page'])
   }, [patchUrl])
 
   // Form Submission for Create GRN
@@ -281,6 +286,21 @@ const GrnPage = () => {
     }
   }
 
+  // Open the receipt PDF in a new tab, via the same proxy the details page uses
+  // so the tab has a real URL and the download keeps the backend's filename.
+  const handleExportPdf = useCallback((row) => {
+    if (!row?.id) return
+    setExportingId(row.id)
+    try {
+      openPdfPreview({ source: grnApi.pdfPreviewSource, id: row.id })
+      showToast('Materials Received receipt opened in a new tab.', 'success')
+    } catch (err) {
+      showToast(err.message || 'Failed to export the receipt to PDF.', 'danger')
+    } finally {
+      setExportingId(null)
+    }
+  }, [])
+
   // Options arrays constructed via useOpt or useMemo
   const companyOptions = useOpt(companies, 'id', 'company_name')
 
@@ -290,13 +310,6 @@ const GrnPage = () => {
       label: value,
     }))
   }, [grnStatuses])
-
-  const poOptions = useMemo(() => {
-    return purchaseOrders.map((po) => ({
-      value: po.id,
-      label: po.po_no,
-    }))
-  }, [purchaseOrders])
 
   const warehouseOptions = useMemo(() => {
     return warehouses.map((w) => ({
@@ -347,6 +360,9 @@ const GrnPage = () => {
       setSelectedGrn(row)
       deleteConfirmModal.show()
     },
+    onExportPdf: handleExportPdf,
+    canExport: can.export,
+    exportingId,
     selectedIds,
     onSelectRow: handleSelectRow,
     isAllSelected: selectableRows.length > 0 && validSelectedIds.length === selectableRows.length,
@@ -381,11 +397,11 @@ const GrnPage = () => {
             company={company}
             onCompanyChange={handleCompanyChange}
             statusOptions={statusOptions}
-            poOptions={poOptions}
             warehouseOptions={warehouseOptions}
             filters={{
               status,
               purchase_order: purchaseOrder,
+              requisition,
               warehouse,
               date_from: dateFrom,
               date_to: dateTo,
@@ -465,7 +481,6 @@ const GrnPage = () => {
         onHide={createModal.hide}
         onSubmit={handleCreateGrn}
         companyId={company}
-        purchaseOrderOptions={poOptions}
         warehouseOptions={warehouseOptions}
         currencyOptions={currencyOptions}
         submitting={submitting}

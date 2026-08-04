@@ -1,6 +1,6 @@
 'use client'
 
-import { memo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import Button from '@/components/ui/AppButton';
 import { Spinner } from 'react-bootstrap'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -87,6 +87,16 @@ const STANDARD_ACTIONS = {
     title: 'Clone'
   }
 }
+
+// Canonical row-action render order: neutral/utility actions leftmost, negative/undo actions
+// in the middle, forward/workflow-progressing actions rightmost (ending on the strongest
+// positive action). Enforced regardless of the order the `actions` prop lists them in, so
+// every table renders consistently. Unknown/custom keys fall through to the end (rightmost).
+const ROW_ACTION_ORDER = [
+  'view', 'edit', 'clone', 'history', 'export', 'exportPdf', // neutral / utility
+  'cancel', 'delete', // negative / undo
+  'save', 'acknowledge', 'assess', 'resolve', 'submit', 'close', 'budgeting', 'raiseForPo', // forward / positive
+]
 
 const ActionButton = memo(({ action, record, can }) => {
   const standard = STANDARD_ACTIONS[action.key] || {}
@@ -271,6 +281,14 @@ const TableView = ({
   can = null, // ← NEW: pass can object for standard permission checking
   wrapperStyle = null,
 }) => {
+  const orderedActions = useMemo(() => {
+    return [...actions].sort((a, b) => {
+      const ai = ROW_ACTION_ORDER.indexOf(a.key)
+      const bi = ROW_ACTION_ORDER.indexOf(b.key)
+      return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)
+    })
+  }, [actions])
+
   const [clickedRowId, setClickedRowId] = useState(null)
 
   const handleRowClick = async (record, idx, e) => {
@@ -474,7 +492,7 @@ const TableView = ({
               width: 1
             }} onClick={(e) => e.stopPropagation?.()}>
               <div className="d-flex gap-1 align-items-center justify-content-end">
-                {actions.map((action) => (
+                {orderedActions.map((action) => (
                   <ActionButton key={action.key} action={action} record={record} can={can} />
                 ))}
               </div>

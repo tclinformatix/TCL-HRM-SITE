@@ -13,6 +13,7 @@ const SOURCE_PATHS = {
   'purchase-order': (id) => `/api/procurement/reports/purchase-order-export/pdf/?purchase_order_id=${id}`,
   requisition: (id) => `/api/requisition-management/requisitions-export/pdf/?requisition_id=${id}`,
   voucher: (id) => `/api/accounting/journal-entry/${id}/export-journal-entry/`,
+  'goods-receipt-note': (id) => `/api/inventory-management/receiving/grn-export/pdf/?grn_id=${id}`,
 }
 
 export const ALLOWED_PATH_PREFIXES = ['/api/inventory-management/reports/']

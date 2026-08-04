@@ -1,8 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Form, Modal, Row, Col, Spinner } from 'react-bootstrap'
-import AppButton from '@/components/ui/AppButton'
+import { Form, Modal, Row, Col } from 'react-bootstrap'
+import ModalActions from '@/components/modals/ModalActions'
 
 const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) => {
   const [formData, setFormData] = useState({
@@ -56,13 +56,14 @@ const CloneItemModal = ({ show, onHide, onSubmit, item, submitting = false }) =>
           </Row>
         </Modal.Body>
         <Modal.Footer>
-          <AppButton variant="light" onClick={onHide} disabled={submitting}>
-            Cancel
-          </AppButton>
-          <AppButton variant="primary" type="submit" disabled={submitting}>
-            {submitting ? <Spinner animation="border" size="sm" className="me-1" /> : null}
-            Clone Item
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            primaryType="submit"
+            primaryLabel="Clone Item"
+            primaryLoading={submitting}
+            primaryDisabled={submitting}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

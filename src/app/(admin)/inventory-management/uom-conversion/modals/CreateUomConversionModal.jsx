@@ -1,8 +1,9 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
-import { Form, Modal, Row, Col, Spinner, OverlayTrigger, Tooltip } from 'react-bootstrap'
+import { Form, Modal, Row, Col, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import AppButton from '@/components/ui/AppButton'
+import ModalActions from '@/components/modals/ModalActions'
 import { showToast } from '@/utils/toast'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
@@ -915,17 +916,16 @@ const CreateUomConversionModal = ({
           </Row>
         </Modal.Body>
         <Modal.Footer className="border-top bg-light">
-          <AppButton variant="light" onClick={onHide} disabled={submitting} className="px-3">
-            Cancel
-          </AppButton>
-          <AppButton
-            variant="primary"
-            type="submit"
-            className="d-inline-flex align-items-center gap-1 px-3"
-            disabled={submitting || !formData.from_uom || !formData.to_uom || (formData.conversion_type === 'FACTOR' ? !formData.factor : (!formData.formula || !formData.inverse_formula))}>
-            {submitting && <Spinner animation="border" size="sm" />}
-            <span>Create Conversion</span>
-          </AppButton>
+          <ModalActions
+            onCancel={onHide}
+            cancelDisabled={submitting}
+            cancelProps={{ className: 'px-3' }}
+            primaryType="submit"
+            primaryLabel="Create Conversion"
+            primaryLoading={submitting}
+            primaryDisabled={submitting || !formData.from_uom || !formData.to_uom || (formData.conversion_type === 'FACTOR' ? !formData.factor : (!formData.formula || !formData.inverse_formula))}
+            primaryProps={{ className: 'px-3' }}
+          />
         </Modal.Footer>
       </Form>
     </Modal>

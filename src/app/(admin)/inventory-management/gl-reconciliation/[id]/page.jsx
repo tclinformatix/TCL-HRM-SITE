@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Card, CardBody, Row, Col, Badge, Button, Alert, Modal, Form } from 'react-bootstrap'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import PageTitle from '@/components/ui/PageTitle'
+import ModalActions from '@/components/modals/ModalActions'
 import LoadingComponent from '@/components/ui/LoadingComponent'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 import useModulePermissions from '@/hooks/useModulePermissions'
@@ -68,18 +69,17 @@ const ReasonModal = ({ show, onHide, title, label, confirmLabel, variant, onConf
         <Form.Control as="textarea" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
       </Modal.Body>
       <Modal.Footer>
-        <Button variant="light" onClick={onHide}>
-          Cancel
-        </Button>
-        <Button
-          variant={variant}
-          disabled={!reason.trim()}
-          onClick={() => {
+        <ModalActions
+          onCancel={onHide}
+          primaryType="button"
+          primaryLabel={confirmLabel}
+          primaryVariant={variant}
+          primaryDisabled={!reason.trim()}
+          onPrimarySubmit={() => {
             onConfirm(reason)
             onHide()
-          }}>
-          {confirmLabel}
-        </Button>
+          }}
+        />
       </Modal.Footer>
     </Modal>
   )
@@ -240,15 +240,15 @@ const ReconciliationDetail = () => {
                 )}
                 {recon.status === 'PENDING_APPROVAL' && can.approve && (
                   <>
+                    <Button variant="soft-danger" className="rounded-3" disabled={busy} onClick={() => setModal('reject')}>
+                      Reject
+                    </Button>
                     <Button
                       variant="success"
                       className="rounded-3"
                       disabled={busy}
                       onClick={() => act(() => glReconciliationApi.approve(recon.id), 'Reconciliation closed.')}>
                       Approve &amp; close
-                    </Button>
-                    <Button variant="soft-danger" className="rounded-3" disabled={busy} onClick={() => setModal('reject')}>
-                      Reject
                     </Button>
                   </>
                 )}
