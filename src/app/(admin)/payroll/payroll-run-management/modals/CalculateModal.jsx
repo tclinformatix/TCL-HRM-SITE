@@ -45,6 +45,8 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
                 skip_loan_for_employee: initialData.skip_loan_for_employee ?? false,
                 skip_loans_for_employees: initialData.skip_loans_for_employees || initialData.skip_loan_for_employee_list || initialData.skip_loans_for_employees || [],
             });
+            setLoanEmployees([]);
+            setRebateEmployees([]);
         }
     }, [show, initialData]);
 
@@ -75,15 +77,25 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
     }, [config.skip_loan_for_employee]);
 
     useEffect(() => {
-        if (show && config.override_rebate_requirement && initialData) {
-            const list = (initialData.employee_details || []).map(emp => ({
-                id: String(emp.employee_id || emp.id || ''),
-                name: emp.employee_full_name || emp.name || '',
-                subtitle: `${emp.designation || ''}${emp.department ? ` (${emp.department})` : ''}`,
-            }));
-            setRebateEmployees(list);
+        if (show && config.override_rebate_requirement && initialData?.id && rebateEmployees.length === 0) {
+            setLoadingRebateEmployees(true);
+            payrollRunApi.fetchPayrollEmployees(initialData.id)
+                .then(data => {
+                    const list = Object.entries(data || {}).map(([employeeId, info]) => ({
+                        id: String(employeeId),
+                        name: info.employee_full_name || '',
+                        subtitle: `${info.employee_designation || ''}${info.employee_department ? ` (${info.employee_department})` : ''}`,
+                    }));
+                    setRebateEmployees(list);
+                })
+                .catch(err => {
+                    console.error('Failed to load employees for rebate', err);
+                })
+                .finally(() => {
+                    setLoadingRebateEmployees(false);
+                });
         }
-    }, [show, config.override_rebate_requirement, initialData]);
+    }, [show, config.override_rebate_requirement, initialData?.id, rebateEmployees.length]);
 
 
     useEffect(() => {
