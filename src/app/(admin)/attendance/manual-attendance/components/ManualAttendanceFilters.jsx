@@ -112,7 +112,7 @@ const ManualAttendanceFilters = ({
               onClick={onCreateClick}
               style={{ height: 38 }}
             >
-              <IconifyIcon icon="solar:add-circle-broken" className="fs-16" /> Bulk Add
+              <IconifyIcon icon="solar:refresh-square-broken" className="fs-16" /> Bulk Update
             </AppButton>
           )}
 

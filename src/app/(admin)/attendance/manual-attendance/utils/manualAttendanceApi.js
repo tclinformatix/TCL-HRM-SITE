@@ -88,4 +88,13 @@ export const manualAttendanceApi = {
     })
     return handleApiError(response)
   },
+
+  bulkUpdate: async (data) => {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/bulk-update/`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(data),
+    })
+    return handleApiError(response)
+  },
 }

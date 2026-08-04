@@ -322,7 +322,7 @@ const ManualAttendancePage = () => {
   const handleCreateSubmit = async (payload) => {
     try {
       setModalSubmitting(true)
-      const res = await manualAttendanceApi.create(payload)
+      const res = await manualAttendanceApi.bulkUpdate(payload)
 
       // Cancel automatic success toast from fetch interceptor
       if (typeof window !== 'undefined' && window.__pendingInterceptorToasts) {
@@ -332,23 +332,25 @@ const ManualAttendancePage = () => {
       
       const { summary = {} } = res || {}
       const errorsCount = summary.errors_count || 0
-      const successfulCreations = summary.successful_creations || 0
+      const successfulCreations = summary.total_created || 0
+      const successfulUpdates = summary.total_updated || 0
+      const totalSuccessful = successfulCreations + successfulUpdates
 
       if (errorsCount > 0) {
         setBulkResult(res)
-        if (successfulCreations > 0) {
-          showToast(`Bulk Attendance: ${successfulCreations} successfully created, ${errorsCount} failed`, 'warning')
+        if (totalSuccessful > 0) {
+          showToast(`Bulk Attendance: ${totalSuccessful} successfully processed, ${errorsCount} failed`, 'warning')
         } else {
-          showToast('Failed to create bulk attendance records', 'danger')
+          showToast('Failed to process bulk attendance records', 'danger')
         }
       } else {
-        showToast('All attendance records created successfully', 'success')
+        showToast('All bulk attendance records processed successfully', 'success')
       }
 
       createModal.hide()
       fetchList()
     } catch (err) {
-      showToast(err.message || 'Failed to create attendance record', 'danger')
+      showToast(err.message || 'Failed to bulk update attendance records', 'danger')
     } finally {
       setModalSubmitting(false)
     }
