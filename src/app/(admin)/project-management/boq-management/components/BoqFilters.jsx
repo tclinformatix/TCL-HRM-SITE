@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
 import CompanyFilter from '@/components/ui/CompanyFilter';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const BoqFilters = ({
     companyOptions = [],
@@ -22,6 +23,9 @@ const BoqFilters = ({
     onCreateBoqHeader,
     onOpenHistory,
     utilsLoading = false,
+    can = {},
+    onBulkUpload,
+    onBulkHistory,
 }) => {
     const filterFieldMeta = [
         { key: 'project', label: 'Project', value: project, options: projectOptions, onChange: onProjectChange },
@@ -94,7 +98,14 @@ const BoqFilters = ({
                         
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        <BulkActionsDropdown
+                            can={can}
+                            onUpload={onBulkUpload}
+                            onHistory={onBulkHistory}
+                            disabled={!company}
+                        />
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

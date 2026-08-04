@@ -3,6 +3,7 @@ import { Col, Row } from 'react-bootstrap';
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const ProjectTypeFilters = ({
     companyOptions = [],
@@ -13,6 +14,9 @@ const ProjectTypeFilters = ({
     onCreateProjectType,
     onOpenHistory,
     utilsLoading = false,
+    can = {},
+    onBulkUpload,
+    onBulkHistory,
 }) => {
     return (
         <FilterContainer activeFilterCount={0}>
@@ -37,7 +41,14 @@ const ProjectTypeFilters = ({
                         createDisabled={!company || utilsLoading}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        <BulkActionsDropdown
+                            can={can}
+                            onUpload={onBulkUpload}
+                            onHistory={onBulkHistory}
+                            disabled={!company}
+                        />
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { secureTokenManager } from '@/utils/secureTokenManager';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const API_BASE_URL = ERP_BASE_URL;
 
@@ -121,3 +122,5 @@ export const workBreakdownApi = {
         return handleApiError(response);
     },
 };
+
+export const workBreakdownBulkApi = createBulkApi('/api/project-management/work-breakdowns/bulk');

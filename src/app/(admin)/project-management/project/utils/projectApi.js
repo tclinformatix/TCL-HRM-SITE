@@ -1,5 +1,6 @@
 import { ERP_BASE_URL } from '@/components/utils/BaseURL';
 import { getHeaders, handleApiError } from '@/utils/api';
+import { createBulkApi } from '@/components/bulk/bulkUploadApi';
 
 const API_BASE_URL = ERP_BASE_URL;
 
@@ -112,3 +113,9 @@ export const projectApi = {
         return handleApiError(response);
     },
 };
+
+export const projectBulkApi = createBulkApi('/api/project-management/projects/bulk');
+
+// The master template — Works + BOQ Headers + BOQ Items + Budget Items from one
+// multi-sheet workbook, scoped to a single project via `params.project_code`.
+export const projectMasterBulkApi = createBulkApi('/api/project-management/projects/master-bulk');

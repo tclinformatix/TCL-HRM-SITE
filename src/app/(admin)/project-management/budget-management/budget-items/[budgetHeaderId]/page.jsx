@@ -28,6 +28,7 @@ const BudgetItemsPage = () => {
     const { loading: permLoading, can } = useModulePermissions('budget-items', [
         'view', 'create', 'update', 'delete',
         'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     const { loading: budgetMgmtPermLoading, can: canBudgetManagement } = useModulePermissions('budget-management', [

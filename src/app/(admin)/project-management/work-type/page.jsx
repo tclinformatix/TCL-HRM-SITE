@@ -12,19 +12,24 @@ import useCompanyFilter from '@/hooks/useCompanyFilter';
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns';
 import useFetchList from '@/hooks/useFetchList';
 import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
-import { workTypeApi } from './utils/workTypeApi';
+import { workTypeApi, workTypeBulkApi } from './utils/workTypeApi';
 import WorkTypeFilters from './components/WorkTypeFilters';
 import CreateWorkTypeModal from './modals/CreateWorkTypeModal';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useWorkTypeTableConfig } from './hooks/useWorkTypeTableConfig';
 import { showToast } from '@/utils/toast';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const WorkTypePage = () => {
     const FEATURE_NAME = 'work-type';
     const router = useRouter();
 
     // ── Permissions ───────────────────────────────────────────────────────────
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
+    ]);
 
     // ── Cascading Dropdown Schema ──────────────────────────────────────────────
     const dropdownFields = useMemo(() => ({
@@ -99,6 +104,8 @@ const WorkTypePage = () => {
 
     // ── Modals & Row Actions Setup ────────────────────────────────────────────
     const createModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
     const [submitting, setSubmitting] = useState(false);
 
     const recordActions = useRecordActions({
@@ -168,6 +175,9 @@ const WorkTypePage = () => {
                             onCreateWorkType={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                         />
 
                         <SmartTableSection
@@ -201,6 +211,23 @@ const WorkTypePage = () => {
                     companies={companies}
                     preselectedCompany={company}
                     submitting={submitting}
+                />
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={workTypeBulkApi}
+                    company={company}
+                    title="Bulk Upload Work Types"
+                    onCompleted={() => fetchWorkTypes(company, pageNo, pageSize, activeFilters)}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={workTypeBulkApi}
+                    company={company}
+                    title="Work Type Bulk Upload History"
                 />
 
                 <ModuleActionModals recordActions={recordActions} />

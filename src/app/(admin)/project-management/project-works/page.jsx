@@ -16,19 +16,24 @@ import useRecordActions, { ModuleActionModals } from '@/hooks/useRecordActions';
 import { showToast } from '@/utils/toast';
 
 // Module-Specific API, Components, and Table Config
-import { projectWorkApi } from './utils/projectWorkApi';
+import { projectWorkApi, projectWorkBulkApi } from './utils/projectWorkApi';
 import { boqApi } from '../boq-management/utils/boqApi';
 import CreateWorkModal from './modals/CreateWorkModal';
 import EditWorkModal from './modals/EditWorkModal';
 import ProjectWorksFilters from './components/ProjectWorksFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useProjectWorksTableConfig } from './hooks/useProjectWorksTableConfig';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const ProjectWorksPage = () => {
     const router = useRouter();
 
     const FEATURE_NAME = 'project-works';
-    const { loading: permissionsLoading, can: worksCan } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can: worksCan } = useModulePermissions(FEATURE_NAME, [
+        'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
+    ]);
     const { permissions: boqItemsPerm } = usePagePermissions('boq-items', ['view']);
     const { permissions: boqMgmtPerm } = usePagePermissions('boq-management', ['create']);
 
@@ -151,6 +156,8 @@ const ProjectWorksPage = () => {
     // Modals setup
     const createModal = useModal();
     const editModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
     const [selectedRecord, setSelectedRecord] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [creatingBoqRowId, setCreatingBoqRowId] = useState(null);
@@ -280,6 +287,9 @@ const ProjectWorksPage = () => {
                             canAuditViewModel={can.auditViewModel}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
+                            can={can}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                         />
 
                         <SmartTableSection
@@ -329,6 +339,23 @@ const ProjectWorksPage = () => {
                     work={selectedRecord}
                     statusOptions={statusOptions}
                     submitting={submitting}
+                />
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={projectWorkBulkApi}
+                    company={company}
+                    title="Bulk Upload Project Works"
+                    onCompleted={() => fetchWorks(company, pageNo, pageSize, activeFilters)}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={projectWorkBulkApi}
+                    company={company}
+                    title="Project Work Bulk Upload History"
                 />
 
                 {/* Global Action Modals (Delete / History / Model History) */}

@@ -4,6 +4,7 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import CompanyFilter from '@/components/ui/CompanyFilter';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const WorkTypeFilters = ({
     companyOptions = [],
@@ -19,6 +20,9 @@ const WorkTypeFilters = ({
     onCreateWorkType,
     onOpenHistory,
     utilsLoading = false,
+    can = {},
+    onBulkUpload,
+    onBulkHistory,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -73,7 +77,14 @@ const WorkTypeFilters = ({
                         createDisabled={!company || utilsLoading}
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        <BulkActionsDropdown
+                            can={can}
+                            onUpload={onBulkUpload}
+                            onHistory={onBulkHistory}
+                            disabled={!company}
+                        />
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

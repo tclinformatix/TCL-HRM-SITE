@@ -24,6 +24,7 @@ const BoqItemsPage = () => {
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: itemsPermLoading, can: canBoqItems } = useModulePermissions('boq-items', [
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     const { loading: boqPermLoading, can: canBoqManagement } = useModulePermissions('boq-management', [
@@ -37,6 +38,10 @@ const BoqItemsPage = () => {
         canAuditView: canBoqItems?.auditView,
         canAuditViewModel: canBoqItems?.auditViewModel,
         canExport: canBoqItems?.export,
+        bulkUploadExcel: canBoqItems?.bulkUploadExcel,
+        bulkUploadCsv: canBoqItems?.bulkUploadCsv,
+        bulkUploadJson: canBoqItems?.bulkUploadJson,
+        view: canBoqItems?.view,
     }), [canBoqItems]);
 
     // ── Data ──────────────────────────────────────────────────────────────────

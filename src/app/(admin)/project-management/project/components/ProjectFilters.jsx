@@ -4,6 +4,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
 import FilterContainer from '@/components/ui/FilterContainer';
 import FilterActionButtons from '@/components/ui/FilterActionButtons';
+import BulkActionsDropdown from '@/components/bulk/BulkActionsDropdown';
 
 const ProjectFilters = ({
     companyOptions = [],
@@ -18,6 +19,9 @@ const ProjectFilters = ({
     canAuditViewModel = false,
     onCreateProject,
     onOpenHistory,
+    can = {},
+    onBulkUpload,
+    onBulkHistory,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');
@@ -70,7 +74,14 @@ const ProjectFilters = ({
                         
                         showHistory={canAuditViewModel}
                         onHistory={onOpenHistory}
-                    />
+                    >
+                        <BulkActionsDropdown
+                            can={can}
+                            onUpload={onBulkUpload}
+                            onHistory={onBulkHistory}
+                            disabled={!company}
+                        />
+                    </FilterActionButtons>
                 </Col>
             </Row>
         </FilterContainer>

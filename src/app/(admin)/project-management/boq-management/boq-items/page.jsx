@@ -16,12 +16,14 @@ import { useBulkPagePermissions } from '@/hooks/usePermissions';
 import { showToast } from '@/utils/toast';
 
 // Module-Specific API, Components, and Table Config
-import { boqLineItemApi, boqBudgetingApi } from './utils/boqItemApi';
+import { boqLineItemApi, boqBudgetingApi, boqLineItemBulkApi } from './utils/boqItemApi';
 import CreateBoqItemModal from './modals/CreateBoqItemModal';
 import EditBoqItemModal from './modals/EditBoqItemModal';
 import BoqItemFilters from './components/BoqItemFilters';
 import SmartTableSection from '@/components/table/SmartTableSection';
 import { useBoqItemTableConfig } from './hooks/useBoqItemTableConfig';
+import BulkUploadModal from '@/components/bulk/BulkUploadModal';
+import BulkJobHistoryModal from '@/components/bulk/BulkJobHistoryModal';
 
 const BoqItemsAllPage = () => {
     const FEATURE_NAME = 'boq-items';
@@ -30,6 +32,7 @@ const BoqItemsAllPage = () => {
     // ── Permissions ───────────────────────────────────────────────────────────
     const { loading: permissionsLoading, can: uiPermissions } = useModulePermissions(FEATURE_NAME, [
         'view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'export',
+        'bulk-upload-excel', 'bulk-upload-csv', 'bulk-upload-json',
     ]);
 
     // Feature permissions for inline create
@@ -155,6 +158,8 @@ const BoqItemsAllPage = () => {
 
     // Modals & Record Actions setup
     const itemModal = useModal();
+    const bulkUploadModal = useModal();
+    const bulkHistoryModal = useModal();
     const [selectedRecord, setSelectedRecord] = useState(null);
     const [modalMode, setModalMode] = useState('create');
     const [submitting, setSubmitting] = useState(false);
@@ -326,6 +331,9 @@ const BoqItemsAllPage = () => {
                             onCreateClick={openCreateModal}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             utilsLoading={initLoading}
+                            can={uiPermissions}
+                            onBulkUpload={bulkUploadModal.show}
+                            onBulkHistory={bulkHistoryModal.show}
                         />
 
                         <SmartTableSection
@@ -378,6 +386,28 @@ const BoqItemsAllPage = () => {
                     canCreateUnit={canCreateUnit}
                     submitting={submitting}
                     onRefreshUtils={refreshItemUtils}
+                />
+
+                <BulkUploadModal
+                    show={bulkUploadModal.open}
+                    onHide={bulkUploadModal.hide}
+                    api={boqLineItemBulkApi}
+                    company={company}
+                    title="Bulk Upload BOQ Items"
+                    onCompleted={() => fetchItems(company, pageNo, pageSize, {
+                        projectCode: activeFilters.project_code || undefined,
+                        boqHeaderCode: activeFilters.boq_header_code || undefined,
+                        workBreakdownId: activeFilters.work_breakdown_id || undefined,
+                        search: activeFilters.search || undefined,
+                    })}
+                />
+
+                <BulkJobHistoryModal
+                    show={bulkHistoryModal.open}
+                    onHide={bulkHistoryModal.hide}
+                    api={boqLineItemBulkApi}
+                    company={company}
+                    title="BOQ Item Bulk Upload History"
                 />
 
                 <ModuleActionModals recordActions={recordActions} />
