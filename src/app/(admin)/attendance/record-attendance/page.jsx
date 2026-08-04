@@ -2140,26 +2140,22 @@ const AttendanceRecordPage = () => {
                     /* Fix Lock/Unlock and Export dropdown toggle colors on active/show/hover states */
                     .custom-export-dropdown .btn-outline-danger.show,
                     .custom-export-dropdown .btn-outline-danger:hover,
-                    .custom-export-dropdown .btn-outline-danger:active,
-                    .custom-export-dropdown .btn-outline-danger:focus {
+                    .custom-export-dropdown .btn-outline-danger:active {
                         color: #ffffff !important;
                     }
                     .custom-export-dropdown .btn-outline-danger.show svg,
                     .custom-export-dropdown .btn-outline-danger:hover svg,
-                    .custom-export-dropdown .btn-outline-danger:active svg,
-                    .custom-export-dropdown .btn-outline-danger:focus svg {
+                    .custom-export-dropdown .btn-outline-danger:active svg {
                         color: #ffffff !important;
                     }
                     .custom-export-dropdown .btn-outline-primary.show,
                     .custom-export-dropdown .btn-outline-primary:hover,
-                    .custom-export-dropdown .btn-outline-primary:active,
-                    .custom-export-dropdown .btn-outline-primary:focus {
+                    .custom-export-dropdown .btn-outline-primary:active {
                         color: #ffffff !important;
                     }
                     .custom-export-dropdown .btn-outline-primary.show svg,
                     .custom-export-dropdown .btn-outline-primary:hover svg,
-                    .custom-export-dropdown .btn-outline-primary:active svg,
-                    .custom-export-dropdown .btn-outline-primary:focus svg {
+                    .custom-export-dropdown .btn-outline-primary:active svg {
                         color: #ffffff !important;
                     }
                     
