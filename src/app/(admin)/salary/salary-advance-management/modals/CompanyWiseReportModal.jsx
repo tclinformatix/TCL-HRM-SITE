@@ -20,6 +20,7 @@ const CompanyWiseReportModal = ({
     onExport,
     exportFormat = null,
     canExport = false,
+    canExcelExport = false,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [selectedStatus, setSelectedStatus] = useState(preselectedFilters?.status || '');
@@ -109,7 +110,7 @@ const CompanyWiseReportModal = ({
                     <div className="d-flex align-items-center gap-2">
                         <ExportDropdown
                             onExport={handleTriggerExport}
-                            can={{ export: canExport, excel_export: false }}
+                            can={{ export: canExport, excel_export: canExcelExport }}
                             exportFormat={exportFormat}
                             disabled={exporting || !selectedCompany}
                             label="Export"

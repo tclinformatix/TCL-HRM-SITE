@@ -21,7 +21,6 @@ const SalaryAdvanceFilters = ({
     onOpenHistory,
     canExport = false,
     onExportClick,
-    onExportPeriodicClick,
 }) => {
     const handleRemoveFilter = (key) => {
         onFilterChange(key, '');

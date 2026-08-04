@@ -38,7 +38,7 @@ const SalaryAdvanceManagementPage = () => {
     const router = useRouter();
 
     // 1. RBAC Permissions
-    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export'], []);
+    const customActions = useMemo(() => ['view', 'create', 'update', 'delete', 'audit-view', 'audit-view-model', 'approve', 'reject', 'export', 'excel_export'], []);
     const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, customActions);
 
     // 2. Cascading Dropdown Schema
@@ -241,8 +241,8 @@ const SalaryAdvanceManagementPage = () => {
     const handleExportCompanyReport = async (format, modalFilters) => {
         setExportingType('company');
         try {
-            await salaryAdvanceApi.exportCompanyReport(modalFilters);
-            showToast('PDF downloaded successfully', 'success');
+            await salaryAdvanceApi.exportCompanyReport(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
         } catch (err) {
             console.error('Failed to export company salary advances report:', err);
             showToast(err.message || 'Report generation failed', 'danger');
@@ -254,8 +254,8 @@ const SalaryAdvanceManagementPage = () => {
     const handleExportPayPeriodReport = async (format, modalFilters) => {
         setExportingType('pay-period');
         try {
-            await salaryAdvanceApi.exportPayPeriodReport(modalFilters);
-            showToast('PDF downloaded successfully', 'success');
+            await salaryAdvanceApi.exportPayPeriodReport(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
         } catch (err) {
             console.error('Failed to export pay period salary advances report:', err);
             showToast(err.message || 'Report generation failed', 'danger');
@@ -267,8 +267,8 @@ const SalaryAdvanceManagementPage = () => {
     const handleExportEmployeeReport = async (format, modalFilters) => {
         setExportingType('employee');
         try {
-            await salaryAdvanceApi.exportEmployeeReport(modalFilters);
-            showToast('PDF downloaded successfully', 'success');
+            await salaryAdvanceApi.exportEmployeeReport(format, modalFilters);
+            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
         } catch (err) {
             console.error('Failed to export employee salary advances report:', err);
             showToast(err.message || 'Report generation failed', 'danger');
@@ -441,6 +441,7 @@ const SalaryAdvanceManagementPage = () => {
                     onExport={handleExportCompanyReport}
                     exportFormat={exportingType === 'company' ? 'pdf' : null}
                     canExport={can.export}
+                    canExcelExport={can.excel_export}
                 />
 
                 <PayPeriodWiseReportModal
@@ -458,6 +459,7 @@ const SalaryAdvanceManagementPage = () => {
                     onExport={handleExportPayPeriodReport}
                     exportFormat={exportingType === 'pay-period' ? 'pdf' : null}
                     canExport={can.export}
+                    canExcelExport={can.excel_export}
                 />
 
                 <EmployeeWiseReportModal
@@ -477,9 +479,8 @@ const SalaryAdvanceManagementPage = () => {
                     onExport={handleExportEmployeeReport}
                     exportFormat={exportingType === 'employee' ? 'pdf' : null}
                     canExport={can.export}
+                    canExcelExport={can.excel_export}
                 />
-
-
 
                 <ModuleActionModals recordActions={recordActions} />
             </ModuleStateGuard>

@@ -20,6 +20,7 @@ const EmployeeWiseReportModal = ({
     onExport,
     exportFormat = null,
     canExport = false,
+    canExcelExport = false,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [selectedEmployee, setSelectedEmployee] = useState(preselectedFilters?.employee_id || '');
@@ -104,7 +105,7 @@ const EmployeeWiseReportModal = ({
                     <div className="d-flex align-items-center gap-2">
                         <ExportDropdown
                             onExport={handleTriggerExport}
-                            can={{ export: canExport, excel_export: false }}
+                            can={{ export: canExport, excel_export: canExcelExport }}
                             exportFormat={exportFormat}
                             disabled={exporting || !selectedCompany || !selectedEmployee}
                             label="Export"

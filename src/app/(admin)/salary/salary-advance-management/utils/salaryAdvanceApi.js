@@ -240,7 +240,7 @@ export const salaryAdvanceApi = {
         return downloadBlobResponse(response, fallbackFilename);
     },
 
-    exportCompanyReport: async (params = {}) => {
+    exportCompanyReport: async (format, params = {}) => {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
@@ -248,15 +248,17 @@ export const salaryAdvanceApi = {
                 queryParams.append(apiKey, value);
             }
         });
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/company/?${queryParams.toString()}`;
+        const pathSuffix = format === 'excel' ? 'company/excel/' : 'company/';
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${pathSuffix}?${queryParams.toString()}`;
         const token = secureTokenManager.getToken('access_token');
         const response = await fetch(url, {
             headers: { Authorization: `Bearer ${token}` }
         });
-        return downloadBlobResponse(response, 'company_wise_salary_advance_report.pdf');
+        const fallbackFilename = format === 'excel' ? 'company_wise_salary_advance_report.xlsx' : 'company_wise_salary_advance_report.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
     },
 
-    exportPayPeriodReport: async (params = {}) => {
+    exportPayPeriodReport: async (format, params = {}) => {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
@@ -264,15 +266,17 @@ export const salaryAdvanceApi = {
                 queryParams.append(apiKey, value);
             }
         });
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/pay-period/?${queryParams.toString()}`;
+        const pathSuffix = format === 'excel' ? 'pay-period/excel/' : 'pay-period/';
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${pathSuffix}?${queryParams.toString()}`;
         const token = secureTokenManager.getToken('access_token');
         const response = await fetch(url, {
             headers: { Authorization: `Bearer ${token}` }
         });
-        return downloadBlobResponse(response, 'pay_period_wise_salary_advance_report.pdf');
+        const fallbackFilename = format === 'excel' ? 'pay_period_wise_salary_advance_report.xlsx' : 'pay_period_wise_salary_advance_report.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
     },
 
-    exportEmployeeReport: async (params = {}) => {
+    exportEmployeeReport: async (format, params = {}) => {
         const queryParams = new URLSearchParams();
         Object.entries(params).forEach(([key, value]) => {
             if (value !== undefined && value !== null && value !== '') {
@@ -280,12 +284,14 @@ export const salaryAdvanceApi = {
                 queryParams.append(apiKey, value);
             }
         });
-        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/employee/?${queryParams.toString()}`;
+        const pathSuffix = format === 'excel' ? 'employee/excel/' : 'employee/';
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${pathSuffix}?${queryParams.toString()}`;
         const token = secureTokenManager.getToken('access_token');
         const response = await fetch(url, {
             headers: { Authorization: `Bearer ${token}` }
         });
-        return downloadBlobResponse(response, 'employee_wise_salary_advance_report.pdf');
+        const fallbackFilename = format === 'excel' ? 'employee_wise_salary_advance_report.xlsx' : 'employee_wise_salary_advance_report.pdf';
+        return downloadBlobResponse(response, fallbackFilename);
     },
 
     exportPdf: async (id) => {
@@ -297,6 +303,19 @@ export const salaryAdvanceApi = {
         if (!response.ok) {
             const error = await response.json().catch(() => ({}));
             throw new Error(error.error || error.detail || 'Failed to export salary advance details to PDF.');
+        }
+        return response.blob();
+    },
+
+    exportExcel: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${id}/advance-detail/excel/`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to export salary advance details to Excel.');
         }
         return response.blob();
     },

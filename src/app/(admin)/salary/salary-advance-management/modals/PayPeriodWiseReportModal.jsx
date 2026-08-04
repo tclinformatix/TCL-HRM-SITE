@@ -20,6 +20,7 @@ const PayPeriodWiseReportModal = ({
     onExport,
     exportFormat = null,
     canExport = false,
+    canExcelExport = false,
 }) => {
     const [selectedCompany, setSelectedCompany] = useState(preselectedCompany || '');
     const [selectedPayPeriod, setSelectedPayPeriod] = useState(preselectedFilters?.pay_period_id || '');
@@ -117,7 +118,7 @@ const PayPeriodWiseReportModal = ({
                     <div className="d-flex align-items-center gap-2">
                         <ExportDropdown
                             onExport={handleTriggerExport}
-                            can={{ export: canExport, excel_export: false }}
+                            can={{ export: canExport, excel_export: canExcelExport }}
                             exportFormat={exportFormat}
                             disabled={exporting || !selectedCompany || !selectedPayPeriod}
                             label="Export"
