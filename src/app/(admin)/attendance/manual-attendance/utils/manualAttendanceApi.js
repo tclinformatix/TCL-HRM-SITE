@@ -43,12 +43,6 @@ export const manualAttendanceApi = {
     return handleApiError(response)
   },
 
-  getLeaveTypes: async (companyId) => {
-    const response = await fetch(`${API_BASE_URL}/api/service_leave_management/policies/fetch-all/?company_id=${companyId}`, {
-      headers: getHeaders(),
-    })
-    return handleApiError(response)
-  },
 
   list: async (params = {}) => {
     const { companyId, date, page, pageSize, ...rest } = params

@@ -132,12 +132,12 @@ const CreateManualAttendanceModal = ({
   useEffect(() => {
     if (show && companyId && formData.status === 'on leave') {
       manualAttendanceApi
-        .getLeaveTypes(companyId)
+        .getUtils({ company_id: companyId, leave: 'true' })
         .then((res) => {
           setLeaveTypes(
-            (res || []).map((policy) => ({
+            (res?.leave?.results || []).map((policy) => ({
               value: policy.id,
-              label: policy.leave_type || policy.name || '',
+              label: policy.leave_type || '',
             }))
           )
         })
