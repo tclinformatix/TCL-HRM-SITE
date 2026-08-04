@@ -119,18 +119,6 @@ const SalaryAdvanceFilters = ({
                             </AppButton>
                         )}
 
-                        {canExport && (
-                            <AppButton
-                                variant="outline-primary"
-                                onClick={onExportPeriodicClick}
-                                disabled={!company}
-                                icon="solar:calendar-date-broken"
-                                style={{ height: 38 }}
-                            >
-                                Export Periodic Breakdown
-                            </AppButton>
-                        )}
-
                         {canCreate && (
                             <AppButton
                                 variant="primary"

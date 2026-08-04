@@ -59,6 +59,7 @@ const SalaryAdvanceDetailsPage = () => {
     'delete',
     'audit-view',
     'submit',
+    'export',
   ]);
 
   const [details, setDetails] = useState(null);

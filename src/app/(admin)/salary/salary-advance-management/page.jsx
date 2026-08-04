@@ -28,8 +28,10 @@ import { useSalaryAdvanceTableConfig } from './hooks/useSalaryAdvanceTableConfig
 
 // Extracted Modals
 import CreateSalaryAdvanceModal from './modals/CreateSalaryAdvanceModal';
-import ExportSalaryAdvanceReportModal from './modals/ExportSalaryAdvanceReportModal';
-import ExportSalaryAdvancePeriodicBreakdownModal from './modals/ExportSalaryAdvancePeriodicBreakdownModal';
+import SalaryAdvanceReportSelectionModal from './modals/SalaryAdvanceReportSelectionModal';
+import CompanyWiseReportModal from './modals/CompanyWiseReportModal';
+import PayPeriodWiseReportModal from './modals/PayPeriodWiseReportModal';
+import EmployeeWiseReportModal from './modals/EmployeeWiseReportModal';
 
 const SalaryAdvanceManagementPage = () => {
     const FEATURE_NAME = 'salary-advance-management';
@@ -216,39 +218,62 @@ const SalaryAdvanceManagementPage = () => {
     // 7. States for local data and modals
     const [submitting, setSubmitting] = useState(false);
     const [formErrors, setFormErrors] = useState({});
-    const [exportFormat, setExportFormat] = useState(null);
-    const [exportPeriodicFormat, setExportPeriodicFormat] = useState(null);
+    const [exportingType, setExportingType] = useState(null);
 
     // Modal controllers
     const createModal = useModal();
-    const exportModal = useModal();
-    const exportPeriodicModal = useModal();
+    const reportSelectionModal = useModal();
+    const companyWiseModal = useModal();
+    const payPeriodWiseModal = useModal();
+    const employeeWiseModal = useModal();
 
-    const handleExportReports = async (format, modalFilters) => {
-        setExportFormat(format);
-        try {
-            await salaryAdvanceApi.exportReports(format, modalFilters);
-            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-            exportModal.hide();
-        } catch (err) {
-            console.error('Failed to export salary advances report:', err);
-            showToast(err.message || 'Report generation failed', 'danger');
-        } finally {
-            setExportFormat(null);
+    const handleSelectReportType = (type) => {
+        reportSelectionModal.hide();
+        if (type === 'company') {
+            companyWiseModal.show();
+        } else if (type === 'pay-period') {
+            payPeriodWiseModal.show();
+        } else if (type === 'employee') {
+            employeeWiseModal.show();
         }
     };
 
-    const handleExportPeriodicBreakdown = async (format, modalFilters) => {
-        setExportPeriodicFormat(format);
+    const handleExportCompanyReport = async (format, modalFilters) => {
+        setExportingType('company');
         try {
-            await salaryAdvanceApi.exportPeriodicBreakdown(format, modalFilters);
-            showToast(`${format === 'excel' ? 'Excel' : 'PDF'} downloaded successfully`, 'success');
-            exportPeriodicModal.hide();
+            await salaryAdvanceApi.exportCompanyReport(modalFilters);
+            showToast('PDF downloaded successfully', 'success');
         } catch (err) {
-            // console.error('Failed to export periodic breakdown:', err);
+            console.error('Failed to export company salary advances report:', err);
             showToast(err.message || 'Report generation failed', 'danger');
         } finally {
-            setExportPeriodicFormat(null);
+            setExportingType(null);
+        }
+    };
+
+    const handleExportPayPeriodReport = async (format, modalFilters) => {
+        setExportingType('pay-period');
+        try {
+            await salaryAdvanceApi.exportPayPeriodReport(modalFilters);
+            showToast('PDF downloaded successfully', 'success');
+        } catch (err) {
+            console.error('Failed to export pay period salary advances report:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportingType(null);
+        }
+    };
+
+    const handleExportEmployeeReport = async (format, modalFilters) => {
+        setExportingType('employee');
+        try {
+            await salaryAdvanceApi.exportEmployeeReport(modalFilters);
+            showToast('PDF downloaded successfully', 'success');
+        } catch (err) {
+            console.error('Failed to export employee salary advances report:', err);
+            showToast(err.message || 'Report generation failed', 'danger');
+        } finally {
+            setExportingType(null);
         }
     };
 
@@ -322,8 +347,7 @@ const SalaryAdvanceManagementPage = () => {
                             onCreateClick={createModal.show}
                             onOpenHistory={recordActions.modelHistoryModal.show}
                             canExport={can.export}
-                            onExportClick={exportModal.show}
-                            onExportPeriodicClick={exportPeriodicModal.show}
+                            onExportClick={reportSelectionModal.show}
                         />
 
                         <div className="d-flex justify-content-end mt-2">
@@ -393,40 +417,67 @@ const SalaryAdvanceManagementPage = () => {
                     formErrors={formErrors}
                 />
 
-                {exportModal.open && (
-                    <ExportSalaryAdvanceReportModal
-                        show={exportModal.open}
-                        onHide={exportModal.hide}
-                        companies={companies}
-                        preselectedCompany={company}
-                        preselectedFilters={{
-                            status: activeFilters.status,
-                            employee_id: activeFilters.employee_id,
-                            start_date: activeFilters.start_date,
-                            end_date: activeFilters.end_date,
-                        }}
-                        onExport={handleExportReports}
-                        exportFormat={exportFormat}
-                        canExcelExport={can.excelExport || can.excel_export || can.export}
-                    />
-                )}
+                <SalaryAdvanceReportSelectionModal
+                    show={reportSelectionModal.open}
+                    onHide={reportSelectionModal.hide}
+                    selectedCompany={company}
+                    companies={companies}
+                    onSelectReportType={handleSelectReportType}
+                />
 
-                {exportPeriodicModal.open && (
-                    <ExportSalaryAdvancePeriodicBreakdownModal
-                        show={exportPeriodicModal.open}
-                        onHide={exportPeriodicModal.hide}
-                        companies={companies}
-                        preselectedCompany={company}
-                        preselectedFilters={{
-                            status: activeFilters.status,
-                            employee_id: activeFilters.employee_id,
-                            pay_period_id: activeFilters.pay_period_id,
-                        }}
-                        onExport={handleExportPeriodicBreakdown}
-                        exportFormat={exportPeriodicFormat}
-                        canExcelExport={can.excelExport || can.excel_export || can.export}
-                    />
-                )}
+                 <CompanyWiseReportModal
+                    show={companyWiseModal.open}
+                    onHide={() => {
+                        companyWiseModal.hide();
+                        reportSelectionModal.show();
+                    }}
+                    companies={companies}
+                    preselectedCompany={company}
+                    preselectedFilters={{
+                        status: activeFilters.status,
+                        start_date: activeFilters.start_date,
+                        end_date: activeFilters.end_date,
+                    }}
+                    onExport={handleExportCompanyReport}
+                    exportFormat={exportingType === 'company' ? 'pdf' : null}
+                    canExport={can.export}
+                />
+
+                <PayPeriodWiseReportModal
+                    show={payPeriodWiseModal.open}
+                    onHide={() => {
+                        payPeriodWiseModal.hide();
+                        reportSelectionModal.show();
+                    }}
+                    companies={companies}
+                    preselectedCompany={company}
+                    preselectedFilters={{
+                        status: activeFilters.status,
+                        pay_period_id: activeFilters.pay_period_id,
+                    }}
+                    onExport={handleExportPayPeriodReport}
+                    exportFormat={exportingType === 'pay-period' ? 'pdf' : null}
+                    canExport={can.export}
+                />
+
+                <EmployeeWiseReportModal
+                    show={employeeWiseModal.open}
+                    onHide={() => {
+                        employeeWiseModal.hide();
+                        reportSelectionModal.show();
+                    }}
+                    companies={companies}
+                    preselectedCompany={company}
+                    preselectedFilters={{
+                        status: activeFilters.status,
+                        employee_id: activeFilters.employee_id,
+                        start_date: activeFilters.start_date,
+                        end_date: activeFilters.end_date,
+                    }}
+                    onExport={handleExportEmployeeReport}
+                    exportFormat={exportingType === 'employee' ? 'pdf' : null}
+                    canExport={can.export}
+                />
 
 
 

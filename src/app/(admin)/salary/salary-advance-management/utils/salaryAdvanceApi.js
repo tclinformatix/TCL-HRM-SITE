@@ -23,13 +23,8 @@ export const salaryAdvanceApi = {
             }
         });
 
-        const isEmployeeQuery = params.employee === 'true' || params.employee === true || params.apiKey === 'employee';
-        const endpointPath = isEmployeeQuery
-            ? '/api/service_payroll/salary-advances/employee/fetch-employee-utils/'
-            : '/api/service_payroll/salary-advances/utils/';
-
         const response = await fetch(
-            `${API_BASE_URL}${endpointPath}${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
+            `${API_BASE_URL}/api/service_payroll/salary-advances/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''}`,
             { headers: getHeaders() }
         );
         return handleApiError(response);
@@ -243,5 +238,66 @@ export const salaryAdvanceApi = {
 
         const fallbackFilename = format === 'excel' ? 'salary_advance_periodic_breakdown.xlsx' : 'salary_advance_periodic_breakdown.pdf';
         return downloadBlobResponse(response, fallbackFilename);
+    },
+
+    exportCompanyReport: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = key === 'companyId' ? 'company_id' : key;
+                queryParams.append(apiKey, value);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/company/?${queryParams.toString()}`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        return downloadBlobResponse(response, 'company_wise_salary_advance_report.pdf');
+    },
+
+    exportPayPeriodReport: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' ? 'company_id' : (key === 'payPeriodId' || key === 'pay_period_id' ? 'pay_period_id' : key));
+                queryParams.append(apiKey, value);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/pay-period/?${queryParams.toString()}`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        return downloadBlobResponse(response, 'pay_period_wise_salary_advance_report.pdf');
+    },
+
+    exportEmployeeReport: async (params = {}) => {
+        const queryParams = new URLSearchParams();
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                const apiKey = (key === 'companyId' ? 'company_id' : (key === 'employeeId' || key === 'employee_id' ? 'employee_id' : key));
+                queryParams.append(apiKey, value);
+            }
+        });
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/employee/?${queryParams.toString()}`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        return downloadBlobResponse(response, 'employee_wise_salary_advance_report.pdf');
+    },
+
+    exportPdf: async (id) => {
+        const url = `${API_BASE_URL}/api/service_payroll/salary-advances/reports/${id}/advance-detail/`;
+        const token = secureTokenManager.getToken('access_token');
+        const response = await fetch(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!response.ok) {
+            const error = await response.json().catch(() => ({}));
+            throw new Error(error.error || error.detail || 'Failed to export salary advance details to PDF.');
+        }
+        return response.blob();
     },
 };
