@@ -43,27 +43,27 @@ const OpeningStockPage = () => {
   } = useModuleFilters({
     selectedCompany,
     setSelectedCompany,
-    filterKeys: ['status', 'cost_center', 'warehouse', 'is_reversed'],
+    filterKeys: ['status', 'project', 'warehouse', 'is_reversed'],
   })
 
   const {
     initLoading,
     companies,
     statuses,
-    costCenters,
+    projects,
     warehouses,
   } = useModuleUtils(
     openingStockApi.getUtils,
     {
       companies: [],
       statuses: { default: {}, key: 'opening_stock_status' },
-      costCenters: { default: [], deps: [selectedCompany], key: 'cost_centers' },
+      projects: { default: [], deps: [selectedCompany], key: 'projects' },
       warehouses: {
         default: [],
         deps: [
-          selectedCompany && activeFilters?.cost_center ? selectedCompany : '',
+          selectedCompany && activeFilters?.project ? selectedCompany : '',
           '',
-          activeFilters?.cost_center || ''
+          activeFilters?.project || ''
         ],
         key: 'warehouses'
       },
@@ -71,10 +71,10 @@ const OpeningStockPage = () => {
     { companyId: selectedCompany, setCompanyId: setSelectedCompany }
   )
 
-  // Custom filter change to clear warehouse when cost center changes
+  // Custom filter change to clear warehouse when project changes
   const handleCustomFilterChange = (key, value) => {
-    if (key === 'cost_center') {
-      patchUrl({ cost_center: value, warehouse: '', page: '1' })
+    if (key === 'project') {
+      patchUrl({ project: value, warehouse: '', page: '1' })
     } else {
       handleFilterChange(key, value)
     }
@@ -115,7 +115,7 @@ const OpeningStockPage = () => {
   // Mapping options for dropdown components
   const companyOptions = useOpt(companies, 'id', 'company_name')
   const statusOptions = useOpt(statuses)
-  const costCenterOptions = useOpt(costCenters, 'id', 'cost_center_name')
+  const projectOptions = useOpt(projects, 'project_code', 'project_name')
   const warehouseOptions = useOpt(warehouses, 'id', (w) => w.code ? `${w.code} - ${w.name}` : w.name)
 
   const { columns, actions, searchPlaceholder } = useOpeningStockTableConfig({
@@ -146,7 +146,7 @@ const OpeningStockPage = () => {
                 company={selectedCompany}
                 companyOptions={companyOptions}
                 onCompanyChange={handleCompanyChange}
-                costCenterOptions={costCenterOptions}
+                projectOptions={projectOptions}
                 warehouseOptions={warehouseOptions}
                 statusOptions={statusOptions}
                 canCreate={can.create}
