@@ -91,7 +91,7 @@ export const manualAttendanceApi = {
 
   bulkUpdate: async (data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/bulk-update/`, {
-      method: 'POST',
+      method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data),
     })
