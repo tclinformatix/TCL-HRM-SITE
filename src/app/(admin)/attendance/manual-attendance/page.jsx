@@ -64,8 +64,12 @@ const ManualAttendancePage = () => {
             .join(' ')}`,
       },
       status: {
+        apiKey: 'static',
         queryParamKey: 'status',
+        responseKey: 'status',
         label: 'Status',
+        valueKey: 'id',
+        labelKey: 'name',
       },
       date: {
         queryParamKey: 'date',
@@ -277,6 +281,12 @@ const ManualAttendancePage = () => {
     }
   }
 
+  const selectedEmployeeLabel = useMemo(() => {
+    if (!activeFilters.employee_id) return ''
+    const emp = dataList.find((e) => e.employee_id === activeFilters.employee_id)
+    return emp ? `${emp.employee_id} - ${emp.employee_name}` : `ID: ${activeFilters.employee_id}`
+  }, [dataList, activeFilters.employee_id])
+
   // Client-side search logic to search within the fetched list
   const filteredData = useMemo(() => {
     if (!searchText.trim()) return dataList
@@ -313,6 +323,7 @@ const ManualAttendancePage = () => {
               appliedFilters={appliedFilters}
               canCreate={can.create}
               onCreateClick={handleGeneralCreate}
+              selectedEmployeeLabel={selectedEmployeeLabel}
             />
 
             <SmartTableSection

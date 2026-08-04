@@ -8,16 +8,6 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
 
-const statusOptions = [
-  { value: 'present', label: 'Present' },
-  { value: 'absent', label: 'Absent' },
-  { value: 'late', label: 'Late' },
-  { value: 'half day', label: 'Half Day' },
-  { value: 'on leave', label: 'On Leave' },
-  { value: 'exchanged leave', label: 'Exchanged Leave' },
-  { value: 'holiday', label: 'Holiday' },
-]
-
 const ManualAttendanceFilters = ({
   companyOptions = [],
   company = '',
@@ -30,10 +20,8 @@ const ManualAttendanceFilters = ({
   appliedFilters = [],
   canCreate = false,
   onCreateClick = () => {},
+  selectedEmployeeLabel = '',
 }) => {
-  const locationField = useMemo(() => fields.find((f) => f.queryParamKey === 'location_id'), [fields])
-  const departmentField = useMemo(() => fields.find((f) => f.queryParamKey === 'department_id'), [fields])
-  const employeeField = useMemo(() => fields.find((f) => f.queryParamKey === 'employee_id'), [fields])
 
   const handleRemoveFilter = (key) => {
     // If the key is 'date', we don't clear it because it's mandatory, instead we reset to today.
@@ -84,78 +72,32 @@ const ManualAttendanceFilters = ({
               </Form.Group>
             </Col>
 
-            {/* Location Filter */}
-            <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Location</Form.Label>
-                <UniversalSearchableDropdown
-                  options={locationField?.options || []}
-                  fetchOptions={locationField?.fetchOptions}
-                  value={filters.location_id || ''}
-                  onChange={(e) => onFilterChange('location_id', e.target.value)}
-                  placeholder="All Locations"
-                  showIcon={false}
-                  isClearable={true}
-                  name="location"
-                  hasMore={locationField?.hasMore}
-                  nextUrl={locationField?.nextUrl}
-                />
-              </Form.Group>
-            </Col>
+            {/* Dynamically Rendered Dropdown Filters */}
+            {fields.map((field) => {
+              if (field.queryParamKey === 'date') return null
 
-            {/* Department Filter */}
-            <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Department</Form.Label>
-                <UniversalSearchableDropdown
-                  options={departmentField?.options || []}
-                  fetchOptions={departmentField?.fetchOptions}
-                  value={filters.department_id || ''}
-                  onChange={(e) => onFilterChange('department_id', e.target.value)}
-                  placeholder="All Departments"
-                  showIcon={false}
-                  isClearable={true}
-                  name="department"
-                  hasMore={departmentField?.hasMore}
-                  nextUrl={departmentField?.nextUrl}
-                />
-              </Form.Group>
-            </Col>
-
-            {/* Employee Filter */}
-            <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Employee</Form.Label>
-                <UniversalSearchableDropdown
-                  options={employeeField?.options || []}
-                  fetchOptions={employeeField?.fetchOptions}
-                  value={filters.employee_id || ''}
-                  onChange={(e) => onFilterChange('employee_id', e.target.value)}
-                  placeholder="All Employees"
-                  showIcon={false}
-                  isClearable={true}
-                  name="employee"
-                  hasMore={employeeField?.hasMore}
-                  nextUrl={employeeField?.nextUrl}
-                />
-              </Form.Group>
-            </Col>
-
-            {/* Status Filter */}
-            <Col xs={12} sm={6} md={3} lg={2}>
-              <Form.Group>
-                <Form.Label className="fs-12 text-muted fw-semibold">Status</Form.Label>
-                <UniversalSearchableDropdown
-                  options={statusOptions}
-                  value={filters.status || ''}
-                  onChange={(e) => onFilterChange('status', e.target.value)}
-                  placeholder="All Statuses"
-                  showIcon={false}
-                  isClearable={true}
-                  name="status"
-                />
-              </Form.Group>
-            </Col>
+              return (
+                <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey}>
+                  <Form.Group>
+                    <Form.Label className="fs-12 text-muted fw-semibold">{field.label}</Form.Label>
+                    <UniversalSearchableDropdown
+                      options={field.options || []}
+                      fetchOptions={field.fetchOptions}
+                      value={field.value || ''}
+                      onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
+                      placeholder={`All ${field.label}${field.label.endsWith('s') ? 'es' : 's'}`}
+                      showIcon={false}
+                      isClearable={true}
+                      name={field.queryParamKey.replace('_id', '')}
+                      hasMore={field.hasMore}
+                      nextUrl={field.nextUrl}
+                      disabled={field.disabled}
+                      initialLabel={field.queryParamKey === 'employee_id' ? selectedEmployeeLabel : undefined}
+                    />
+                  </Form.Group>
+                </Col>
+              )
+            })}
           </>
         )}
       </Row>
