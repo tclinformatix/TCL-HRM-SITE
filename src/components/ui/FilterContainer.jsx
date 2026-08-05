@@ -28,6 +28,7 @@ const FilterBadge = ({ filter, onRemoveFilter }) => (
  * @param {Array<{key: string, label: string, value: string}>} props.appliedFilters - Optional list of active filters shown as badges when collapsed
  * @param {(key: string) => void} props.onRemoveFilter - Called with the filter key when a badge's clear button is clicked
  * @param {string} [props.stickyFillerBackground] - Override for the sticky gap-cover color; by default it's auto-detected from the nearest ancestor with an opaque background
+ * @param {boolean} [props.sticky] - Whether the panel sticks to the topbar while scrolling (default true)
  */
 const FilterContainer = ({
   children,
@@ -37,6 +38,7 @@ const FilterContainer = ({
   appliedFilters = [],
   onRemoveFilter,
   stickyFillerBackground,
+  sticky = true,
 }) => {
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [transitioning, setTransitioning] = useState(false)
@@ -104,14 +106,12 @@ const FilterContainer = ({
   return (
     <div
       ref={wrapperRef}
-      style={{
-        position: 'sticky',
-        top: 'var(--bs-topbar-height, 90px)',
-        zIndex: 990,
-      }}
+      style={sticky ? { position: 'sticky', top: 'var(--bs-topbar-height, 90px)', zIndex: 990 } : undefined}
     >
       {/* Opaque cover for the gap between the topbar and the card so scrolling content underneath doesn't show through */}
-      <div style={{ height: '1.25rem', background: stickyFillerBackground || detectedBg || 'var(--bs-body-bg)' }} />
+      {sticky && (
+        <div style={{ height: '1.25rem', background: stickyFillerBackground || detectedBg || 'var(--bs-body-bg)' }} />
+      )}
       <Card className="mb-3 border">
         <CardHeader className="py-2 border-bottom">
           <div ref={headerRowRef} className="d-flex align-items-center justify-content-between gap-2">

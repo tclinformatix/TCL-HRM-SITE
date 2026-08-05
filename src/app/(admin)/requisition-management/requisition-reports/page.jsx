@@ -1,0 +1,206 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { Card, CardBody } from 'react-bootstrap'
+import { useSearchParams } from 'next/navigation'
+import PageAccessGuard from '@/components/guards/PageAccessGuard'
+import ModuleStateGuard from '@/components/guards/ModuleStateGuard'
+import PageTitle from '@/components/ui/PageTitle'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import DetailsPageHeader from '@/components/details/DetailsPageHeader'
+import useModulePermissions from '@/hooks/useModulePermissions'
+import useUrlFilter from '@/hooks/useUrlFilter'
+import useOpt from '@/hooks/useOpt'
+import { showToast } from '@/utils/toast'
+import ReportCatalogue from '@/components/reports/ReportCatalogue'
+import ReportFilterPanel from '@/components/reports/ReportFilterPanel'
+import ReportPreview from '@/components/reports/ReportPreview'
+import ReportExportBar from '@/components/reports/ReportExportBar'
+import { requisitionReportApi } from './utils/requisitionReportApi'
+
+const defaultFilterValues = (report) => {
+  const values = {}
+  ;(report?.filters || []).forEach((filter) => {
+    if (filter.default !== undefined) values[filter.key] = filter.default
+  })
+  return values
+}
+
+const RequisitionReportsPage = () => {
+  const searchParams = useSearchParams()
+  const patchUrl = useUrlFilter()
+  const { can, loading: permissionsLoading } = useModulePermissions('requisition-reports', ['view', 'export'])
+
+  const [apiError, setApiError] = useState(null)
+  const [initLoading, setInitLoading] = useState(true)
+  const [companies, setCompanies] = useState([])
+  const [company, setCompany] = useState(searchParams.get('company') || '')
+  const [groups, setGroups] = useState([])
+  const [filterOptions, setFilterOptions] = useState({})
+
+  const [activeReport, setActiveReport] = useState(null)
+  const [filterValues, setFilterValues] = useState({})
+  const [preview, setPreview] = useState(null)
+  const [previewLoading, setPreviewLoading] = useState(false)
+  const [previewError, setPreviewError] = useState('')
+
+  // ── bootstrap: catalogue + companies ──────────────────────────────────────
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const [catalogue, companyList] = await Promise.all([
+          requisitionReportApi.getCatalogue(),
+          requisitionReportApi.getCompanies(),
+        ])
+        setGroups(catalogue?.groups || [])
+        setCompanies(companyList)
+
+        const urlCompany = searchParams.get('company')
+        let target = urlCompany
+        if (!target || !companyList.some((entry) => String(entry.id) === String(target))) {
+          target = companyList[0]?.id != null ? String(companyList[0].id) : ''
+        }
+        if (target) {
+          setCompany(target)
+          if (!urlCompany) patchUrl({ company: target })
+        }
+      } catch (err) {
+        if (err.status === 404 || err.status === 500) setApiError(err)
+        else showToast(err.message || 'Failed to load the report catalogue.', 'danger')
+      } finally {
+        setInitLoading(false)
+      }
+    })()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── filter option sources follow the selected company, and dependent lists
+  // (cost center, division) additionally follow the selected project ────────
+  useEffect(() => {
+    if (!company) return
+    ;(async () => {
+      try {
+        setFilterOptions(await requisitionReportApi.getFilterOptions(company, { project: filterValues.project }))
+      } catch (err) {
+        showToast(err.message || 'Failed to load report filter options.', 'danger')
+      }
+    })()
+  }, [company, filterValues.project])
+
+  const companyOptions = useOpt(companies, 'id', 'company_name')
+
+  const handleCompanyChange = (id) => {
+    setCompany(id)
+    patchUrl({ company: id })
+  }
+
+  const openReport = (report) => {
+    setActiveReport(report)
+    setFilterValues(defaultFilterValues(report))
+    setPreview(null)
+    setPreviewError('')
+  }
+
+  const closeReport = () => {
+    setActiveReport(null)
+    setPreview(null)
+    setPreviewError('')
+  }
+
+  // ── preview load ───────────────────────────────────────────────────────────
+  const loadPreview = useCallback(async () => {
+    if (!activeReport || !company) return
+    setPreviewLoading(true)
+    setPreviewError('')
+    try {
+      setPreview(await requisitionReportApi.getPreview(activeReport.slug, company, filterValues))
+    } catch (err) {
+      setPreview(null)
+      setPreviewError(err.message || 'Failed to load the report.')
+    } finally {
+      setPreviewLoading(false)
+    }
+  }, [activeReport, company, filterValues])
+
+  useEffect(() => { loadPreview() }, [loadPreview])
+
+  return (
+    <PageAccessGuard featureName="requisition-reports" requiredAction="view">
+      <ModuleStateGuard
+        apiError={apiError}
+        setApiError={setApiError}
+        initLoading={permissionsLoading || initLoading}
+        subName="Requisition Management"
+        title="Requisition Reports"
+        message={permissionsLoading ? 'Checking Permissions...' : 'Loading...'}>
+        <PageTitle title="Requisition Reports" />
+        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+        <Card>
+          <CardBody className="p-3">
+            {!activeReport ? (
+              <>
+                <div className="mb-3">
+                  <h4 className="fw-bold text-dark mb-1" style={{ fontFamily: 'Outfit, sans-serif' }}>
+                    Report Catalogue
+                  </h4>
+                  <p className="text-muted mb-0 fs-13">
+                    Pick a report to set its filters, review it on screen, then open the PDF or download the Excel workbook.
+                  </p>
+                </div>
+                <ReportCatalogue groups={groups} onSelect={openReport} />
+              </>
+            ) : (
+              <>
+                <DetailsPageHeader
+                  actions={[]}
+                  title={activeReport.title}
+                  subTitle={activeReport.description}
+                  onBack={closeReport}
+                  extraActions={(
+                    <ReportExportBar
+                      report={activeReport}
+                      companyId={company}
+                      filters={filterValues}
+                      disabled={!company || previewLoading}
+                      canExport={Boolean(can?.export)}
+                      reportApi={requisitionReportApi}
+                    />
+                  )}
+                />
+
+                <ReportFilterPanel
+                  report={activeReport}
+                  companyId={company}
+                  companyOptions={companyOptions}
+                  onCompanyChange={handleCompanyChange}
+                  options={filterOptions}
+                  values={filterValues}
+                  onChange={(key, value) => setFilterValues((current) => ({ ...current, [key]: value }))}
+                />
+
+                {!company ? (
+                  <div className="text-center py-5 text-muted">Select a company to run this report.</div>
+                ) : previewError ? (
+                  <div className="alert alert-danger d-flex align-items-center gap-2">
+                    <IconifyIcon icon="solar:danger-triangle-broken" className="fs-18" />
+                    {previewError}
+                  </div>
+                ) : previewLoading && !preview ? (
+                  <div className="text-center py-5 text-muted">
+                    <div className="spinner-border spinner-border-sm me-2" /> Building the report…
+                  </div>
+                ) : (
+                  <div className={previewLoading ? 'opacity-50' : ''}>
+                    <ReportPreview preview={preview} />
+                  </div>
+                )}
+              </>
+            )}
+          </CardBody>
+        </Card>
+      </ModuleStateGuard>
+    </PageAccessGuard>
+  )
+}
+
+export default RequisitionReportsPage

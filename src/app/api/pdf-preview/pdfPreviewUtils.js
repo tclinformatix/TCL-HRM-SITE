@@ -20,7 +20,10 @@ const SOURCE_PATHS = {
   'qc-inspection': (id) => `/api/inventory-management/quality-control/qc-export/pdf/?qc_id=${id}`,
 }
 
-export const ALLOWED_PATH_PREFIXES = ['/api/inventory-management/reports/']
+export const ALLOWED_PATH_PREFIXES = [
+  '/api/inventory-management/reports/',
+  '/api/requisition-management/reports/',
+]
 
 export const isAllowedPath = (path) => {
   if (typeof path !== 'string' || !path.startsWith('/')) return false
