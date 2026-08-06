@@ -83,37 +83,6 @@ const MyRegularizationRequestDetailsPage = () => {
         }
     };
 
-    const handleSubmitRequest = async () => {
-        if (!requestId) return;
-        setSubmittingAction(true);
-        try {
-            await myRegularizationRequestApi.submit(requestId);
-            showToast('Regularization request submitted for approval', 'success');
-            loadRequestDetails();
-        } catch (err) {
-            showToast(err.message || 'Failed to submit request', 'danger');
-        } finally {
-            setSubmittingAction(false);
-        }
-    };
-
-    const extraActions = useMemo(() => {
-        if (details?.can_submit) {
-            return (
-                <AppButton
-                    variant="soft-success"
-                    size="sm"
-                    onClick={handleSubmitRequest}
-                    icon="solar:check-circle-bold"
-                    disabled={submittingAction}
-                >
-                    Submit Request
-                </AppButton>
-            );
-        }
-        return null;
-    }, [details?.can_submit, submittingAction]);
-
     const fallbackUrl = `/attendance/my-regularization-request?company_id=${companyId}`;
 
     if (pageLoading || permissionsLoading) {
@@ -143,12 +112,12 @@ const MyRegularizationRequestDetailsPage = () => {
                 fallbackUrl={fallbackUrl}
                 onDelete={handleDelete}
                 onDeleteSuccess={handleBack}
+                onWorkflowSuccess={loadRequestDetails}
                 historyFetchData={() => myRegularizationRequestApi.getHistory(requestId)}
                 historyModelName={`Regularization Request #${details?.id}`}
                 canUpdate={can.update && details?.can_edit}
                 canDelete={can.delete && details?.can_delete}
                 deleteItemName={reg.date}
-                extraActions={extraActions}
                 subTitle={details ? `Employee ID: ${emp.employee_id || '—'} | Date: ${formatDate(reg.date || att.date, '—')}` : ''}
             />
 
@@ -227,21 +196,27 @@ const MyRegularizationRequestDetailsPage = () => {
                             value={reg.requested_status ? <StatusBadge value={reg.requested_status} /> : '—'}
                             xl={6} lg={6} md={12} sm={12}
                         />
-                        <DetailsField
-                            label="Requested Leave Type"
-                            value={reg.requested_leave_type?.leave_type || '—'}
-                            xl={6} lg={6} md={12} sm={12}
-                        />
-                        <DetailsField
-                            label="Requested Check-in"
-                            value={reg.requested_check_in_time ? formatTime(reg.requested_check_in_time) : '—'}
-                            xl={6} lg={6} md={12} sm={12}
-                        />
-                        <DetailsField
-                            label="Requested Check-out"
-                            value={reg.requested_check_out_time ? formatTime(reg.requested_check_out_time) : '—'}
-                            xl={6} lg={6} md={12} sm={12}
-                        />
+                        {reg.requested_status === 'on_leave' && (
+                            <DetailsField
+                                label="Requested Leave Type"
+                                value={reg.requested_leave_type?.leave_type || '—'}
+                                xl={6} lg={6} md={12} sm={12}
+                            />
+                        )}
+                        {reg.requested_status !== 'on_leave' && (
+                            <>
+                                <DetailsField
+                                    label="Requested Check-in"
+                                    value={reg.requested_check_in_time ? formatTime(reg.requested_check_in_time) : '—'}
+                                    xl={6} lg={6} md={12} sm={12}
+                                />
+                                <DetailsField
+                                    label="Requested Check-out"
+                                    value={reg.requested_check_out_time ? formatTime(reg.requested_check_out_time) : '—'}
+                                    xl={6} lg={6} md={12} sm={12}
+                                />
+                            </>
+                        )}
                         <DetailsField
                             label="Created At"
                             value={reg.created_at ? formatDate(reg.created_at, '—', true) : '—'}
@@ -269,16 +244,20 @@ const MyRegularizationRequestDetailsPage = () => {
                                 value={apr.approved_requested_status ? <StatusBadge value={apr.approved_requested_status} /> : '—'}
                                 xl={4} lg={4} md={6} sm={12}
                             />
-                            <DetailsField
-                                label="Approved Check-in"
-                                value={apr.approved_check_in_time ? formatTime(apr.approved_check_in_time) : '—'}
-                                xl={4} lg={4} md={6} sm={12}
-                            />
-                            <DetailsField
-                                label="Approved Check-out"
-                                value={apr.approved_check_out_time ? formatTime(apr.approved_check_out_time) : '—'}
-                                xl={4} lg={4} md={6} sm={12}
-                            />
+                            {apr.approved_requested_status !== 'on_leave' && (
+                                <>
+                                    <DetailsField
+                                        label="Approved Check-in"
+                                        value={apr.approved_check_in_time ? formatTime(apr.approved_check_in_time) : '—'}
+                                        xl={4} lg={4} md={6} sm={12}
+                                    />
+                                    <DetailsField
+                                        label="Approved Check-out"
+                                        value={apr.approved_check_out_time ? formatTime(apr.approved_check_out_time) : '—'}
+                                        xl={4} lg={4} md={6} sm={12}
+                                    />
+                                </>
+                            )}
                             <DetailsField
                                 label="Reviewed By"
                                 value={apr.reviewed_by}

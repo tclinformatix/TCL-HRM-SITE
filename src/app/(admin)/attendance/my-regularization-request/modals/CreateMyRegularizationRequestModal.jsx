@@ -165,6 +165,7 @@ const CreateMyRegularizationRequestModal = ({
         if (!formData.requested_status) return false;
         if (formData.requested_status === 'on_leave' && !formData.leave_type) return false;
         if (formData.requested_status !== 'on_leave' && !formData.check_in_time && !formData.check_out_time) return false;
+        if (!formData.reason || !formData.reason.trim()) return false;
         return true;
     };
 
@@ -290,13 +291,14 @@ const CreateMyRegularizationRequestModal = ({
 
                         <Col md={12}>
                             <Form.Group>
-                                <Form.Label>Reason</Form.Label>
+                                <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                                 <Form.Control
                                     as="textarea"
                                     rows={3}
                                     placeholder="Enter reason for regularization"
                                     value={formData.reason}
                                     onChange={(e) => handleChange('reason', e.target.value)}
+                                    required
                                 />
                             </Form.Group>
                         </Col>
