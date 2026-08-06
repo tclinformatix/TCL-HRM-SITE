@@ -135,7 +135,6 @@ const MyRegularizationRequestPage = () => {
         }
     };
 
-    // 6. Record Actions Configuration
     const recordActions = useRecordActions({
         modelName: 'My Regularization Request',
         basePath: '/attendance/my-regularization-request',
@@ -143,6 +142,7 @@ const MyRegularizationRequestPage = () => {
         deleteApiFn: myRegularizationRequestApi.delete,
         historyApiFn: myRegularizationRequestApi.getHistory,
         modelHistoryApiFn: myRegularizationRequestApi.getHistory,
+        recordLabel: (row) => row.regularization_details?.date || `#${row.id}`,
         onDeleteSuccess: () => 
             fetchList({
                 companyId: company,
