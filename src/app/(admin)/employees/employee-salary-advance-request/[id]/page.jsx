@@ -25,7 +25,13 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
     const companyQuery = searchParams.get('company') || '';
 
     const FEATURE_NAME = 'employee-salary-advance-request';
-    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME);
+    const { loading: permissionsLoading, can } = useModulePermissions(FEATURE_NAME, [
+        'view',
+        'update',
+        'delete',
+        'audit-view',
+        'submit'
+    ]);
 
     const [record, setRecord] = useState(null);
     const [companies, setCompanies] = useState([]);
@@ -110,9 +116,11 @@ const EmployeeSalaryAdvanceRequestDetailPage = () => {
                     setIsEditing={editModal.show}
                     canUpdate={record?.can_edit && can.update}
                     canDelete={record?.can_delete && can.delete}
+                    canSubmit={record?.can_submit}
                     onDeleteSuccess={() => {
                         router.push(`/employees/employee-salary-advance-request${companyQuery ? `?company=${companyQuery}` : ''}`);
                     }}
+                    onWorkflowSuccess={fetchRecord}
                 />
 
                 {record && (
