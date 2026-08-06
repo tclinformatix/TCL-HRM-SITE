@@ -19,6 +19,23 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
 
   const isInitialMount = useRef(true)
 
+  // Lazy loading states
+  const [lazyTreeData, setLazyTreeData] = useState({
+    years: [],
+    months: {},
+    dates: {},
+    audits: {},
+  })
+  const [loadingNodes, setLoadingNodes] = useState(new Set())
+  const [lazyMetrics, setLazyMetrics] = useState({
+    totalChanges: null,
+    totalInstancesAffected: null,
+  })
+
+  const isLazy = useMemo(() => {
+    return !!(historyData && (historyData.level === 'year' || 'years' in historyData))
+  }, [historyData])
+
   const loadHistoryData = useCallback(
     async (fsStart, fsEnd, fsSearch, fsPage) => {
       setLoading(true)
@@ -65,6 +82,18 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       try {
         const data = await fetchData()
         setHistoryData(data)
+        if (data && (data.level === 'year' || 'years' in data)) {
+          setLazyTreeData({
+            years: data.years || [],
+            months: {},
+            dates: {},
+            audits: {},
+          })
+          setLazyMetrics({
+            totalChanges: null,
+            totalInstancesAffected: null,
+          })
+        }
       } catch (err) {
         setError(err.message || 'Failed to load history data')
       } finally {
@@ -75,8 +104,202 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     [fetchData, startDate, endDate, searchQuery, currentPage]
   )
 
+  // Sub-data fetch helper with dynamic url parameters interception
+  const fetchHistorySubData = useCallback(
+    async ({ year, month, date }) => {
+      const originalFetch = window.fetch
+      window.fetch = async (input, init) => {
+        let url = typeof input === 'string' ? input : input?.url
+        if (
+          url &&
+          (url.includes('/history') ||
+            url.includes('-history') ||
+            url.includes('/audit') ||
+            url.includes('model-history'))
+        ) {
+          const urlObj = new URL(url, window.location.origin)
+          if (startDate) urlObj.searchParams.set('start_date', startDate)
+          if (endDate) urlObj.searchParams.set('end_date', endDate)
+          if (searchQuery) urlObj.searchParams.set('search', searchQuery)
+          if (currentPage) urlObj.searchParams.set('page', String(currentPage))
+
+          if (year !== undefined) urlObj.searchParams.set('year', String(year))
+          if (month !== undefined) urlObj.searchParams.set('month', String(month))
+          if (date !== undefined) urlObj.searchParams.set('date', String(date))
+
+          url = urlObj.toString()
+          if (typeof input === 'string') {
+            input = url
+          } else if (input) {
+            input = new Request(url, input)
+          }
+        }
+        return originalFetch(input, init)
+      }
+
+      try {
+        return await fetchData()
+      } finally {
+        window.fetch = originalFetch
+      }
+    },
+    [fetchData, startDate, endDate, searchQuery, currentPage]
+  )
+
+  const toggleExpand = (key) => {
+    setExpandedKeys((prev) => {
+      const newSet = new Set(prev)
+      if (newSet.has(key)) {
+        newSet.delete(key)
+      } else {
+        newSet.add(key)
+      }
+      return newSet
+    })
+  }
+
+  // Lazy tree load-on-expand actions
+  const onExpandYear = async (year) => {
+    if (expandedKeys.has(year)) {
+      toggleExpand(year)
+      return
+    }
+
+    if (lazyTreeData.months[year]) {
+      toggleExpand(year)
+      return
+    }
+
+    setLoadingNodes((prev) => {
+      const next = new Set(prev)
+      next.add(year)
+      return next
+    })
+
+    try {
+      const res = await fetchHistorySubData({ year })
+      if (res && res.months) {
+        setLazyTreeData((prev) => ({
+          ...prev,
+          months: {
+            ...prev.months,
+            [year]: res.months,
+          },
+        }))
+      }
+      toggleExpand(year)
+    } catch (err) {
+      setError(err.message || `Failed to load months for ${year}`)
+    } finally {
+      setLoadingNodes((prev) => {
+        const next = new Set(prev)
+        next.delete(year)
+        return next
+      })
+    }
+  }
+
+  const onExpandMonth = async (year, monthNum, monthName) => {
+    const monthKey = `${year}-${monthNum}`
+    if (expandedKeys.has(monthKey)) {
+      toggleExpand(monthKey)
+      return
+    }
+
+    if (lazyTreeData.dates[monthKey]) {
+      toggleExpand(monthKey)
+      return
+    }
+
+    setLoadingNodes((prev) => {
+      const next = new Set(prev)
+      next.add(monthKey)
+      return next
+    })
+
+    try {
+      const res = await fetchHistorySubData({ year, month: monthNum })
+      if (res && res.dates) {
+        setLazyTreeData((prev) => ({
+          ...prev,
+          dates: {
+            ...prev.dates,
+            [monthKey]: res.dates,
+          },
+        }))
+      }
+      toggleExpand(monthKey)
+    } catch (err) {
+      setError(err.message || `Failed to load dates for ${monthName} ${year}`)
+    } finally {
+      setLoadingNodes((prev) => {
+        const next = new Set(prev)
+        next.delete(monthKey)
+        return next
+      })
+    }
+  }
+
+  const onExpandDate = async (year, monthNum, dateNum) => {
+    const dateKey = `${year}-${monthNum}-${dateNum}`
+    if (expandedKeys.has(dateKey)) {
+      toggleExpand(dateKey)
+      return
+    }
+
+    if (lazyTreeData.audits[dateKey]) {
+      toggleExpand(dateKey)
+      return
+    }
+
+    setLoadingNodes((prev) => {
+      const next = new Set(prev)
+      next.add(dateKey)
+      return next
+    })
+
+    try {
+      const res = await fetchHistorySubData({ year, month: monthNum, date: dateNum })
+      if (res && res.history) {
+        setLazyTreeData((prev) => ({
+          ...prev,
+          audits: {
+            ...prev.audits,
+            [dateKey]: res.history,
+          },
+        }))
+        if (res.total_changes !== undefined) {
+          setLazyMetrics({
+            totalChanges: res.total_changes,
+            totalInstancesAffected: res.total_instances_affected,
+          })
+        }
+      }
+      toggleExpand(dateKey)
+    } catch (err) {
+      setError(err.message || `Failed to load audit history for date ${dateNum}`)
+    } finally {
+      setLoadingNodes((prev) => {
+        const next = new Set(prev)
+        next.delete(dateKey)
+        return next
+      })
+    }
+  }
+
   // Real-time client-side filter computation
   const filteredHistoryData = useMemo(() => {
+    if (!historyData) return null
+
+    if (isLazy) {
+      return {
+        model_name: historyData.model_name,
+        total_changes: lazyMetrics.totalChanges,
+        total_instances_affected: lazyMetrics.totalInstancesAffected,
+        history: null,
+      }
+    }
+
     const isPaginated = !!(historyData && 'results' in historyData && historyData.results && 'history' in historyData.results)
     const historyRoot = isPaginated ? historyData.results : historyData
 
@@ -147,7 +370,7 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       total_instances_affected: isPaginated ? (historyRoot.total_records_affected ?? historyRoot.total_instances_affected) : affectedInstances.size,
       history: filtered,
     }
-  }, [historyData, startDate, endDate, searchQuery, actionFilter])
+  }, [historyData, isLazy, lazyMetrics, startDate, endDate, searchQuery, actionFilter])
 
   const paginationInfo = useMemo(() => {
     if (!historyData || !('results' in historyData)) return null
@@ -187,6 +410,17 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       setSearchQuery('')
       setActionFilter('ALL')
       setCurrentPage(1)
+      setLazyTreeData({
+        years: [],
+        months: {},
+        dates: {},
+        audits: {},
+      })
+      setLoadingNodes(new Set())
+      setLazyMetrics({
+        totalChanges: null,
+        totalInstancesAffected: null,
+      })
     }
   }, [show])
 
@@ -203,32 +437,37 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
     loadHistoryData(startDate, endDate, searchQuery, newPage)
   }
 
-  const toggleExpand = (key) => {
-    setExpandedKeys((prev) => {
-      const newSet = new Set(prev)
-      if (newSet.has(key)) {
-        newSet.delete(key)
-      } else {
-        newSet.add(key)
-      }
-      return newSet
-    })
-  }
-
   const handleExpandAll = () => {
-    if (!filteredHistoryData?.history) return
-    const keys = new Set()
-    Object.entries(filteredHistoryData.history).forEach(([year, months]) => {
-      keys.add(year)
-      Object.entries(months).forEach(([month, days]) => {
-        const monthKey = `${year}-${month}`
-        keys.add(monthKey)
-        Object.keys(days).forEach((day) => {
-          keys.add(`${monthKey}-${day}`)
+    if (isLazy) {
+      const keys = new Set()
+      lazyTreeData.years.forEach((year) => {
+        keys.add(year)
+        const yearMonths = lazyTreeData.months[year] || []
+        yearMonths.forEach((m) => {
+          const monthKey = `${year}-${m.month}`
+          keys.add(monthKey)
+          const monthDates = lazyTreeData.dates[monthKey] || []
+          monthDates.forEach((d) => {
+            keys.add(`${monthKey}-${d}`)
+          })
         })
       })
-    })
-    setExpandedKeys(keys)
+      setExpandedKeys(keys)
+    } else {
+      if (!filteredHistoryData?.history) return
+      const keys = new Set()
+      Object.entries(filteredHistoryData.history).forEach(([year, months]) => {
+        keys.add(year)
+        Object.entries(months).forEach(([month, days]) => {
+          const monthKey = `${year}-${month}`
+          keys.add(monthKey)
+          Object.keys(days).forEach((day) => {
+            keys.add(`${monthKey}-${day}`)
+          })
+        })
+      })
+      setExpandedKeys(keys)
+    }
   }
 
   const handleCollapseAll = () => {
@@ -305,14 +544,14 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
               <div className="border-start ps-3 ms-1">
                 <small className="text-muted d-block fs-11 text-uppercase">Total Changes</small>
                 <span className="badge bg-primary-subtle text-primary border border-primary-subtle fs-13 fw-normal py-1 px-2.5">
-                  {filteredHistoryData.total_changes || 0}
+                  {filteredHistoryData.total_changes ?? '—'}
                 </span>
               </div>
 
               <div className="border-start ps-3 ms-1">
                 <small className="text-muted d-block fs-11 text-uppercase">Instances Affected</small>
                 <span className="badge bg-info-subtle text-info border border-info-subtle fs-13 fw-normal py-1 px-2.5">
-                  {filteredHistoryData.total_instances_affected || 0}
+                  {filteredHistoryData.total_instances_affected ?? '—'}
                 </span>
               </div>
             </div>
@@ -374,6 +613,12 @@ const HistoryViewModal = ({ show, onHide, fetchData }) => {
       {!loading && !error && (
         <>
           <HistoryTree
+            isLazy={isLazy}
+            lazyTreeData={lazyTreeData}
+            loadingNodes={loadingNodes}
+            onExpandYear={onExpandYear}
+            onExpandMonth={onExpandMonth}
+            onExpandDate={onExpandDate}
             filteredHistoryData={filteredHistoryData}
             expandedKeys={expandedKeys}
             toggleExpand={toggleExpand}

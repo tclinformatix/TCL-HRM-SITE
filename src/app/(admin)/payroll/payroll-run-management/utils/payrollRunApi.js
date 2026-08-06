@@ -194,8 +194,11 @@ export const payrollRunApi = {
         return handleApiError(response);
     },
 
-    fetchEmployeesDueLoan: async () => {
-        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/`;
+    fetchEmployeesDueLoan: async (companyId) => {
+        if (!companyId) {
+            throw new Error('company_id is required');
+        }
+        const url = `${API_BASE_URL}/api/service_payroll/payroll-runs/employees-loans/?company_id=${companyId}`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
