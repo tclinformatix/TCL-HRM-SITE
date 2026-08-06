@@ -147,7 +147,7 @@ const CreatePayrollRunModal = ({
                 pay_period_id: payPeriodId,
                 location_ids: selectedLocations,
                 page: pageNum,
-                search: searchVal,
+                employee_search: searchVal,
             });
             
             const mappedResults = (res?.results || []).map(emp => ({
