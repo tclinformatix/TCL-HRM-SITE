@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
+import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import CompanyFilter from '@/components/ui/CompanyFilter'
 
 const CALCULATION_TYPE_CHOICES = [
@@ -148,19 +149,23 @@ const CreateEditOvertimeTypeModal = ({
         </Col>
 
         <Col xs={12} md={6}>
-          <Form.Group controlId="calculation_type">
+          <Form.Group>
             <Form.Label className="fs-13 text-dark fw-medium">Calculation Type <span className="text-danger">*</span></Form.Label>
-            <Form.Select
-              name="calculation_type"
+            <UniversalSearchableDropdown
+              options={CALCULATION_TYPE_CHOICES}
               value={formData.calculation_type}
-              onChange={handleInputChange}
+              onChange={(e) => {
+                const val = e?.target ? e.target.value : e
+                setFormData(prev => ({ ...prev, calculation_type: val }))
+                if (formErrors.calculation_type) setFormErrors(prev => ({ ...prev, calculation_type: '' }))
+              }}
+              placeholder="Select Calculation Type"
+              showIcon={false}
               isInvalid={!!formErrors.calculation_type}
-            >
-              {CALCULATION_TYPE_CHOICES.map(c => (
-                <option key={c.value} value={c.value}>{c.label}</option>
-              ))}
-            </Form.Select>
-            <Form.Control.Feedback type="invalid">{formErrors.calculation_type}</Form.Control.Feedback>
+            />
+            {formErrors.calculation_type && (
+              <div className="text-danger mt-1 fs-12">{formErrors.calculation_type}</div>
+            )}
           </Form.Group>
         </Col>
 

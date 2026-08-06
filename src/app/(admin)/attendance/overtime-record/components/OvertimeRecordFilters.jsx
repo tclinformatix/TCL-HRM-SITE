@@ -61,7 +61,7 @@ const OvertimeRecordFilters = ({
       onRemoveFilter={handleRemoveFilter}
     >
       <Row className="align-items-end g-2">
-        <Col xs={12} sm={6} md={4} lg={3}>
+        <Col xs={12} md={3}>
           <CompanyFilter
             options={companies}
             value={company}
@@ -72,7 +72,7 @@ const OvertimeRecordFilters = ({
         </Col>
 
         {fields.map((field) => (
-          <Col xs={12} sm={6} md={3} lg={2} key={field.queryParamKey}>
+          <Col xs={12} md={3} key={field.queryParamKey}>
             <UniversalSearchableDropdown
               label={field.label}
               options={field.options}
@@ -80,31 +80,30 @@ const OvertimeRecordFilters = ({
               value={field.value}
               onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
               placeholder={field.placeholder}
-              showIcon={true}
+              showIcon={false}
               disabled={field.disabled || !company}
               valueKey={field.valueKey || 'value'}
               labelKey={field.labelKey || 'label'}
-              icon={field.queryParamKey === 'employee_id' ? 'solar:user-broken' : 'solar:clock-square-broken'}
               hasMore={field.hasMore}
               nextUrl={field.nextUrl}
             />
           </Col>
         ))}
 
-        <Col xs={12} sm={6} md={3} lg={2}>
+        <Col xs={12} md={3}>
           <Form.Group>
             <Form.Label className="fs-12 text-muted mb-1">Status</Form.Label>
-            <Form.Select
+            <UniversalSearchableDropdown
+              options={STATUS_CHOICES}
               value={status}
-              onChange={(e) => onStatusChange(e.target.value)}
+              onChange={(e) => {
+                const val = e?.target ? e.target.value : e
+                onStatusChange(val)
+              }}
+              placeholder="All Statuses"
               disabled={!company}
-              className="fs-13"
-            >
-              <option value="">All Statuses</option>
-              {STATUS_CHOICES.map((s) => (
-                <option key={s.value} value={s.value}>{s.label}</option>
-              ))}
-            </Form.Select>
+              showIcon={false}
+            />
           </Form.Group>
         </Col>
       </Row>

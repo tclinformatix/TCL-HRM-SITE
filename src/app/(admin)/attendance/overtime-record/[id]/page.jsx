@@ -82,6 +82,10 @@ const OvertimeRecordDetailsPage = () => {
     if (e && typeof e.preventDefault === 'function') {
       e.preventDefault()
     }
+    if (approvalType === 'REJECTED' && !remarks.trim()) {
+      showToast('Remarks/Comment is mandatory for rejection.', 'danger')
+      return
+    }
     setActionLoading(true)
     try {
       await overtimeRecordApi.approveReject(requestId, approvalType, remarks)
@@ -198,13 +202,7 @@ const OvertimeRecordDetailsPage = () => {
               <DetailsField
                 label="Overtime Type"
                 value={record?.overtime_type_name}
-                xl={6} lg={6} md={12} sm={12}
-              />
-              <DetailsField
-                label="Overtime Code"
-                value={record?.overtime_code}
-                fontMonospace
-                xl={6} lg={6} md={12} sm={12}
+                xl={12} lg={12} md={12} sm={12}
               />
               <DetailsField
                 label="Overtime Date"
@@ -293,14 +291,17 @@ const OvertimeRecordDetailsPage = () => {
             </Modal.Header>
             <Modal.Body>
               <Form.Group controlId="remarks">
-                <Form.Label className="fs-13 text-dark fw-medium">Remarks (Optional)</Form.Label>
+                <Form.Label className="fs-13 text-dark fw-medium">
+                  Remarks {approvalType === 'REJECTED' ? <span className="text-danger">*</span> : '(Optional)'}
+                </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
                   value={remarks}
                   onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Provide decision comments..."
+                  placeholder={approvalType === 'REJECTED' ? 'Please provide rejection remarks...' : 'Provide decision comments...'}
                   disabled={actionLoading}
+                  required={approvalType === 'REJECTED'}
                 />
               </Form.Group>
             </Modal.Body>
@@ -318,6 +319,7 @@ const OvertimeRecordDetailsPage = () => {
                 size="sm"
                 type="submit"
                 loading={actionLoading}
+                disabled={actionLoading || (approvalType === 'REJECTED' && !remarks.trim())}
               >
                 Confirm
               </AppButton>

@@ -78,7 +78,7 @@ const CreateEditOvertimeRecordModal = ({
           employee: '',
           overtime_type: '',
           pay_period: '',
-          overtime_date: '',
+          overtime_date: new Date().toISOString().split('T')[0],
           hours_worked: '',
           hourly_rate: '',
         })
@@ -204,7 +204,7 @@ const CreateEditOvertimeRecordModal = ({
                       return `${name} (ID: ${emp.employee_id})${details ? ` | ${details}` : ''}`
                     }}
                     isInvalid={!!formErrors.employee}
-                    icon="solar:user-broken"
+                    showIcon={false}
                   />
                   {formErrors.employee && (
                     <div className="text-danger mt-1 fs-12">{formErrors.employee}</div>
@@ -215,38 +215,56 @@ const CreateEditOvertimeRecordModal = ({
           </Col>
 
           <Col xs={12}>
-            <Form.Group controlId="overtime_type">
+            <Form.Group>
               <Form.Label className="fs-13 text-dark fw-medium">Overtime Type <span className="text-danger">*</span></Form.Label>
-              <Form.Select
-                name="overtime_type"
+              <UniversalSearchableDropdown
+                options={overtimeTypes}
                 value={formData.overtime_type}
-                onChange={handleInputChange}
+                onChange={(e) => {
+                  const val = e?.target ? e.target.value : e
+                  setFormData(prev => ({ ...prev, overtime_type: val }))
+                  if (formErrors.overtime_type) setFormErrors(prev => ({ ...prev, overtime_type: '' }))
+                }}
+                placeholder="Select Overtime Type"
+                valueKey="id"
+                labelKey={(o) => o ? o.overtime_name : ''}
                 isInvalid={!!formErrors.overtime_type}
-              >
-                <option value="">Select Overtime Type</option>
-                {overtimeTypes.map(o => (
-                  <option key={o.id} value={o.id}>{o.overtime_name} ({o.overtime_code})</option>
-                ))}
-              </Form.Select>
-              <Form.Control.Feedback type="invalid">{formErrors.overtime_type}</Form.Control.Feedback>
+                showIcon={false}
+              />
+              {formErrors.overtime_type && (
+                <div className="text-danger mt-1 fs-12">{formErrors.overtime_type}</div>
+              )}
             </Form.Group>
           </Col>
 
           <Col xs={12}>
-            <Form.Group controlId="pay_period">
+            <Form.Group>
               <Form.Label className="fs-13 text-dark fw-medium">Pay Period <span className="text-danger">*</span></Form.Label>
-              <Form.Select
-                name="pay_period"
+              <UniversalSearchableDropdown
+                options={payPeriods}
                 value={formData.pay_period}
-                onChange={handleInputChange}
+                onChange={(e) => {
+                  const val = e?.target ? e.target.value : e
+                  setFormData(prev => {
+                    const match = payPeriods.find(p => String(p.id) === String(val))
+                    return {
+                      ...prev,
+                      pay_period: val,
+                      overtime_date: match && match.start_date ? match.start_date : new Date().toISOString().split('T')[0]
+                    }
+                  })
+                  if (formErrors.pay_period) setFormErrors(prev => ({ ...prev, pay_period: '' }))
+                  if (formErrors.overtime_date) setFormErrors(prev => ({ ...prev, overtime_date: '' }))
+                }}
+                placeholder="Select Pay Period"
+                valueKey="id"
+                labelKey={(p) => p ? `${p.period_name} (${p.start_date} to ${p.end_date})` : ''}
                 isInvalid={!!formErrors.pay_period}
-              >
-                <option value="">Select Pay Period</option>
-                {payPeriods.map(p => (
-                  <option key={p.id} value={p.id}>{p.period_name} ({p.start_date} to {p.end_date})</option>
-                ))}
-              </Form.Select>
-              <Form.Control.Feedback type="invalid">{formErrors.pay_period}</Form.Control.Feedback>
+                showIcon={false}
+              />
+              {formErrors.pay_period && (
+                <div className="text-danger mt-1 fs-12">{formErrors.pay_period}</div>
+              )}
             </Form.Group>
           </Col>
 
