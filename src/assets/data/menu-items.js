@@ -248,9 +248,9 @@ export const MENU_ITEMS = [
         parentKey: 'attendance',
       },
       {
-        key: 'attendance-regularization-request',
-        label: 'Regularization Request',
-        url: '/attendance/attendance-regularization-request',
+        key: 'attendance-regularization',
+        label: 'Employee Regularization',
+        url: '/attendance/employee-regularization',
         parentKey: 'attendance',
       },
       {
