@@ -46,14 +46,25 @@ export const useManualAttendanceTableConfig = ({
       {
         key: 'designation_department',
         label: 'Designation & Department',
-        render: (_, record) => (
-          <div className="d-flex flex-column">
-            <span className="text-dark fw-semibold fs-12">{record.designation || 'Not Assigned'}</span>
-            <span className="text-muted fs-11">
-              {record.department || 'Not Assigned'} • {record.location || 'Not Assigned'}
-            </span>
-          </div>
-        ),
+        width: '160px',
+        whiteSpace: 'normal',
+        render: (_, record) => {
+          const deptLoc = [record.department, record.location]
+            .filter((val) => val && val !== 'Not Assigned')
+            .join(' • ')
+          return (
+            <div className="d-flex flex-column" style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
+              <span className="text-dark fw-semibold fs-12 text-wrap">
+                {record.designation && record.designation !== 'Not Assigned' ? record.designation : 'Not Assigned'}
+              </span>
+              {deptLoc && (
+                <span className="text-muted fs-11 text-wrap">
+                  {deptLoc}
+                </span>
+              )}
+            </div>
+          )
+        },
       },
       {
         key: 'status',
@@ -260,6 +271,8 @@ export const useManualAttendanceTableConfig = ({
       },
       {
         key: 'manually_attendance_notes',
+        width: '260px',
+        whiteSpace: 'normal',
         label: (
           <span>
             Remarks <span className="text-danger">*</span>
@@ -269,7 +282,7 @@ export const useManualAttendanceTableConfig = ({
           if (editingId === record.id) {
             const hasRemarks = !!editingData.manually_attendance_notes?.trim()
             return (
-              <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '150px' }}>
+              <div onClick={(e) => e.stopPropagation()} style={{ minWidth: '220px' }}>
                 <Form.Control
                   as="textarea"
                   rows={2}
@@ -286,7 +299,7 @@ export const useManualAttendanceTableConfig = ({
           }
           if (!val) return <span className="text-muted">—</span>
           return (
-            <span className="text-dark fs-12 text-wrap d-inline-block" style={{ maxWidth: 200 }} title={val}>
+            <span className="text-dark fs-12 text-wrap d-inline-block" style={{ maxWidth: 240 }} title={val}>
               {val}
             </span>
           )
