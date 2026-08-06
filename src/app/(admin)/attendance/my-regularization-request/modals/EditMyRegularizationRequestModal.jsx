@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
+import { useSearchParams } from 'next/navigation';
 import AppModal from '@/components/ui/AppModal';
 import { myRegularizationRequestApi } from '../utils/myRegularizationRequestApi';
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown';
@@ -11,6 +12,7 @@ const EditMyRegularizationRequestModal = ({
     record = null,
     submitting = false,
 }) => {
+    const searchParams = useSearchParams();
     const [formData, setFormData] = useState({
         requested_status: '',
         leave_type: '',
@@ -44,7 +46,7 @@ const EditMyRegularizationRequestModal = ({
 
     // Fetch leave types when record and company are available
     useEffect(() => {
-        const companyId = record?.employee_details?.company_id || record?.company_id || record?.company;
+        const companyId = searchParams.get('company_id') || searchParams.get('company') || record?.employee_details?.company_id || record?.company_id || record?.company;
         if (show && companyId) {
             myRegularizationRequestApi.getUtils({ companyId, leave: 'true' })
                 .then((res) => {
@@ -56,7 +58,7 @@ const EditMyRegularizationRequestModal = ({
                     console.error('Failed to fetch leave types', err);
                 });
         }
-    }, [show, record]);
+    }, [show, record, searchParams]);
 
     // Pre-fill form when record changes
     useEffect(() => {
@@ -129,6 +131,7 @@ const EditMyRegularizationRequestModal = ({
         if (!formData.requested_status) return false;
         if (formData.requested_status === 'on_leave' && !formData.leave_type) return false;
         if (formData.requested_status !== 'on_leave' && !formData.check_in_time && !formData.check_out_time) return false;
+        if (!formData.reason || !formData.reason.trim()) return false;
         return true;
     };
 
@@ -201,13 +204,14 @@ const EditMyRegularizationRequestModal = ({
 
                 <Col md={12}>
                     <Form.Group>
-                        <Form.Label>Reason</Form.Label>
+                        <Form.Label>Reason <span className="text-danger">*</span></Form.Label>
                         <Form.Control
                             as="textarea"
                             rows={3}
                             placeholder="Enter reason for regularization"
                             value={formData.reason}
                             onChange={(e) => handleChange('reason', e.target.value)}
+                            required
                         />
                     </Form.Group>
                 </Col>

@@ -34,9 +34,8 @@ export const myRegularizationRequestApi = {
                 queryParams.append(apiKey, val);
             }
         });
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/utils/${
-            queryParams.toString() ? '?' + queryParams.toString() : ''
-        }`;
+        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/utils/${queryParams.toString() ? '?' + queryParams.toString() : ''
+            }`;
         const response = await fetch(url, { headers: getHeaders() });
         const data = await handleApiError(response);
         if (data) {
@@ -70,9 +69,8 @@ export const myRegularizationRequestApi = {
             }
         });
 
-        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/fetch-all/${
-            queryParams.toString() ? '?' + queryParams.toString() : ''
-        }`;
+        const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/fetch-all/${queryParams.toString() ? '?' + queryParams.toString() : ''
+            }`;
         const response = await fetch(url, { headers: getHeaders() });
         return handleApiError(response);
     },
@@ -115,7 +113,7 @@ export const myRegularizationRequestApi = {
     submit: async (id) => {
         const url = `${API_BASE_URL}/api/service_attendance/my-regularization-request/${id}/submit/`;
         const response = await fetch(url, {
-            method: 'POST',
+            method: 'PATCH',
             headers: getHeaders(),
         });
         return handleApiError(response);
