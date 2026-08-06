@@ -8,13 +8,13 @@ import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDr
 import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
 import { manualAttendanceApi } from '../utils/manualAttendanceApi'
 
-const statusOptions = [
+const defaultStatusOptions = [
   { value: 'present', label: 'Present' },
   { value: 'absent', label: 'Absent' },
   { value: 'late', label: 'Late' },
-  { value: 'half day', label: 'Half Day' },
-  { value: 'on leave', label: 'On Leave' },
-  { value: 'exchanged leave', label: 'Exchanged Leave' },
+  { value: 'half_day', label: 'Half Day' },
+  { value: 'on_leave', label: 'On Leave' },
+  { value: 'exchanged_leave', label: 'Exchanged Leave' },
   { value: 'holiday', label: 'Holiday' },
 ]
 
@@ -29,7 +29,9 @@ const CreateManualAttendanceModal = ({
   submitting = false,
   locationId = '',
   departmentId = '',
+  statusOptions = [],
 }) => {
+  const optionsToUse = statusOptions && statusOptions.length > 0 ? statusOptions : defaultStatusOptions
   const [formData, setFormData] = useState({
     status: 'present',
     check_in_time: '09:00',
@@ -134,7 +136,7 @@ const CreateManualAttendanceModal = ({
   }, [show, preselectedEmployee, locationId, departmentId, preselectedDate])
 
   useEffect(() => {
-    if (show && companyId && formData.status === 'on leave') {
+    if (show && companyId && formData.status === 'on_leave') {
       manualAttendanceApi
         .getUtils({ company_id: companyId, leave: 'true' })
         .then((res) => {
@@ -257,7 +259,7 @@ const CreateManualAttendanceModal = ({
   const handleStatusChange = (status) => {
     setFormData((prev) => {
       const updates = { status }
-      if (['absent', 'holiday', 'on leave'].includes(status)) {
+      if (['absent', 'holiday', 'on_leave'].includes(status)) {
         updates.check_in_time = ''
         updates.check_out_time = ''
         updates.check_in_location = ''
@@ -268,7 +270,7 @@ const CreateManualAttendanceModal = ({
         updates.check_in_location = prev.check_in_location || 'Manual Entry'
         updates.check_out_location = prev.check_out_location || 'Manual Entry'
       }
-      if (status !== 'on leave') {
+      if (status !== 'on_leave') {
         updates.leave_id = ''
       }
       return { ...prev, ...updates }
@@ -299,19 +301,19 @@ const CreateManualAttendanceModal = ({
       remarks: formData.manually_attendance_notes || '',
     }
 
-    if (formData.status === 'on leave') {
+    if (formData.status === 'on_leave') {
       payload.leave_id = formData.leave_id ? Number(formData.leave_id) : null
     }
 
     onSubmit(payload)
   }
 
-  const isTimeFieldsRequired = !['absent', 'holiday', 'on leave'].includes(formData.status)
+  const isTimeFieldsRequired = !['absent', 'holiday', 'on_leave'].includes(formData.status)
   const submitDisabled =
     !startDate ||
     !endDate ||
     selectedEmployeeIds.length === 0 ||
-    (formData.status === 'on leave' && !formData.leave_id) ||
+    (formData.status === 'on_leave' && !formData.leave_id) ||
     (isTimeFieldsRequired && (!formData.check_in_time || !formData.check_out_time))
 
   return (
@@ -331,7 +333,7 @@ const CreateManualAttendanceModal = ({
             <CompanyFilter
               options={companies}
               value={companyId}
-              onChange={() => {}}
+              onChange={() => { }}
               disabled
               placeholder="Select company..."
               valueKey="id"
@@ -347,6 +349,7 @@ const CreateManualAttendanceModal = ({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
+              max={new Date().toISOString().split('T')[0]}
               required
             />
           </Form.Group>
@@ -359,6 +362,7 @@ const CreateManualAttendanceModal = ({
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
+              max={new Date().toISOString().split('T')[0]}
               required
             />
           </Form.Group>
@@ -417,7 +421,7 @@ const CreateManualAttendanceModal = ({
           <Form.Group>
             <Form.Label>Status <span className="text-danger">*</span></Form.Label>
             <UniversalSearchableDropdown
-              options={statusOptions}
+              options={optionsToUse}
               value={formData.status}
               onChange={(e) => handleStatusChange(e.target.value)}
               placeholder="Select Status"
@@ -427,7 +431,7 @@ const CreateManualAttendanceModal = ({
           </Form.Group>
         </Col>
 
-        {formData.status === 'on leave' && (
+        {formData.status === 'on_leave' && (
           <Col md={12}>
             <Form.Group>
               <Form.Label>Leave Type <span className="text-danger">*</span></Form.Label>

@@ -93,8 +93,8 @@ const STANDARD_ACTIONS = {
 // positive action). Enforced regardless of the order the `actions` prop lists them in, so
 // every table renders consistently. Unknown/custom keys fall through to the end (rightmost).
 const ROW_ACTION_ORDER = [
-  'view', 'edit', 'clone', 'history', 'export', 'exportPdf', // neutral / utility
-  'cancel', 'delete', // negative / undo
+  'view', 'edit', 'clone', 'export', 'exportPdf', // neutral / utility
+  'cancel', 'delete', 'history', // negative / undo / history
   'save', 'acknowledge', 'assess', 'resolve', 'submit', 'close', 'budgeting', 'raiseForPo', // forward / positive
 ]
 
@@ -283,6 +283,8 @@ const TableView = ({
 }) => {
   const orderedActions = useMemo(() => {
     return [...actions].sort((a, b) => {
+      if (a.key === 'history' && b.key !== 'history') return 1
+      if (b.key === 'history' && a.key !== 'history') return -1
       const ai = ROW_ACTION_ORDER.indexOf(a.key)
       const bi = ROW_ACTION_ORDER.indexOf(b.key)
       return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)

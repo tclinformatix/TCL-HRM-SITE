@@ -27,15 +27,16 @@ import {
 import Button from '@/components/ui/AppButton'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useSearchParams, usePathname, useRouter } from 'next/navigation'
-import { usePagePermissions } from '@/hooks/usePermissions'
+import useModulePermissions from '@/hooks/useModulePermissions'
 import PageAccessGuard from '@/components/guards/PageAccessGuard'
 import dynamic from 'next/dynamic'
 import BaseURL from '@/components/utils/BaseURL'
-import { secureTokenManager } from '@/utils/secureTokenManager'
+import { secureTokenManager, authManager } from '@/utils/secureTokenManager'
 import { showToast } from '@/utils/toast'
 import useCompanyFilter from '@/hooks/useCompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import useFetchList from '@/hooks/useFetchList'
+import { useRecordActions, ModuleActionModals } from '@/hooks/useRecordActions'
 import { attendanceRecordApi } from './utils/attendanceRecordApi'
 import SyncModal from './modals/SyncModal'
 import LockModal from './modals/LockModal'
@@ -68,6 +69,7 @@ import {
   RadialLinearScale,
   PointElement,
 } from 'chart.js'
+import { usePagePermissions } from '@/hooks/usePermissions'
 
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, ChartTooltip, Legend, ArcElement, RadialLinearScale, PointElement)
@@ -111,7 +113,7 @@ const AttendanceRecordPage = () => {
     hasPermission,
     hasAnyPermission,
     isSuperUser,
-  } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'lock_unlock_attendance'])
+  } = usePagePermissions('record-attendance', ['view', 'update', 'export', 'excel_export', 'lock_unlock_attendance', 'audit-view', 'audit-view-model'])
 
   const uiPermissions = useMemo(
     () => ({
@@ -121,6 +123,8 @@ const AttendanceRecordPage = () => {
       canExportExcel: hasPermission('excel_export'),
       canReport: hasPermission('export'),
       canLockUnlockAttendance: hasPermission('lock_unlock_attendance'),
+      canAuditView: hasPermission('audit-view'),
+      canAuditViewModel: hasPermission('audit-view-model'),
       canManage: hasAnyPermission(),
       isReadOnly: hasPermission('view') && !hasAnyPermission(['update', 'export']),
       isSuperUser: isSuperUser,
@@ -244,6 +248,14 @@ const AttendanceRecordPage = () => {
   const locations = dropdownOptions.location_id || []
   const departments = dropdownOptions.department || []
 
+  const recordActions = useRecordActions({
+    modelName: 'Attendance Record',
+    selectedCompany: company,
+    historyApiFn: attendanceRecordApi.getHistory,
+    modelHistoryApiFn: attendanceRecordApi.getModelHistory,
+    recordLabel: (row) => row?.employee_name ? `${row.employee_name} (${row.employee})` : `#${row.id}`,
+  })
+
   const selectedCompany = company
   const selectedLocation = searchParams.get('location_id') || ''
   const selectedDepartment = searchParams.get('department_id') || ''
@@ -289,7 +301,7 @@ const AttendanceRecordPage = () => {
     mapData: (res) => {
       if (res?.summary) {
         const results = (res.paginated_data?.results || res.results || [])
-        
+
         let departmentBreakdown = res.summary.department_breakdown || res.department_breakdown || {}
         if (Object.keys(departmentBreakdown).length === 0 && results.length > 0) {
           departmentBreakdown = {}
@@ -1171,25 +1183,25 @@ const AttendanceRecordPage = () => {
 
       showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
 
-      // Run task asynchronously in the background to trigger generation
-      ;(async () => {
-        try {
-          const params = new URLSearchParams({
-            employee_id: employeeId,
-            date: date,
-            company_id: selectedCompany,
-          })
+        // Run task asynchronously in the background to trigger generation
+        ; (async () => {
+          try {
+            const params = new URLSearchParams({
+              employee_id: employeeId,
+              date: date,
+              company_id: selectedCompany,
+            })
 
-          const endpoint = `employee-${reportType}-excel`
-          await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
-            headers: {
-              Authorization: `Bearer ${API_TOKEN}`,
-            },
-          })
-        } catch (error) {
-          console.error(`Error triggering ${reportType} Excel:`, error)
-        }
-      })()
+            const endpoint = `employee-${reportType}-excel`
+            await fetch(`${API_BASE_URL}/api/service_attendance/attendance-records/${endpoint}/?${params}`, {
+              headers: {
+                Authorization: `Bearer ${API_TOKEN}`,
+              },
+            })
+          } catch (error) {
+            console.error(`Error triggering ${reportType} Excel:`, error)
+          }
+        })()
     },
     [uiPermissions.canExportExcel, selectedCompany, API_BASE_URL, API_TOKEN, showAlert],
   )
@@ -1211,24 +1223,24 @@ const AttendanceRecordPage = () => {
         showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
         setShowMonthlyExportModal(false)
 
-        // Run task asynchronously in the background to trigger generation
-        ;(async () => {
-          try {
-            const date = selectedDate
-            const companyId = selectedCompany
-            const locationId = selectedLocation
-            const departmentId = selectedDepartment
-            const status = selectedStatus
+          // Run task asynchronously in the background to trigger generation
+          ; (async () => {
+            try {
+              const date = selectedDate
+              const companyId = selectedCompany
+              const locationId = selectedLocation
+              const departmentId = selectedDepartment
+              const status = selectedStatus
 
-            if (subtype === 'summarized') {
-              await attendanceRecordApi.companyMonthlySummaryExcel({ date, companyId, locationId, departmentId, status })
-            } else {
-              await attendanceRecordApi.companyMonthlyCalendarExcel({ date, companyId, locationId, departmentId, status })
+              if (subtype === 'summarized') {
+                await attendanceRecordApi.companyMonthlySummaryExcel({ date, companyId, locationId, departmentId, status })
+              } else {
+                await attendanceRecordApi.companyMonthlyCalendarExcel({ date, companyId, locationId, departmentId, status })
+              }
+            } catch (error) {
+              console.error(`Error triggering monthly ${subtype} Excel:`, error)
             }
-          } catch (error) {
-            console.error(`Error triggering monthly ${subtype} Excel:`, error)
-          }
-        })()
+          })()
         return
       }
 
@@ -1293,23 +1305,23 @@ const AttendanceRecordPage = () => {
         showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
         setShowCustomRangeModal(false)
 
-        // Run task asynchronously in the background to trigger generation
-        ;(async () => {
-          try {
-            const companyId = selectedCompany
-            const locationId = selectedLocation
-            const departmentId = selectedDepartment
-            const status = selectedStatus
+          // Run task asynchronously in the background to trigger generation
+          ; (async () => {
+            try {
+              const companyId = selectedCompany
+              const locationId = selectedLocation
+              const departmentId = selectedDepartment
+              const status = selectedStatus
 
-            if (type === 'employee') {
-              await attendanceRecordApi.employeeCustomRangeExcel({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
-            } else {
-              await attendanceRecordApi.companyCustomRangeExcel({ startDate, endDate, companyId, locationId, departmentId, status })
+              if (type === 'employee') {
+                await attendanceRecordApi.employeeCustomRangeExcel({ employeeId, startDate, endDate, companyId, locationId, departmentId, status })
+              } else {
+                await attendanceRecordApi.companyCustomRangeExcel({ startDate, endDate, companyId, locationId, departmentId, status })
+              }
+            } catch (error) {
+              console.error(`Error triggering custom range Excel:`, error)
             }
-          } catch (error) {
-            console.error(`Error triggering custom range Excel:`, error)
-          }
-        })()
+          })()
         return
       }
 
@@ -1373,25 +1385,25 @@ const AttendanceRecordPage = () => {
         showAlert("Excel report is being created. As soon as it's ready, you will get a notification.", 'success')
         setShowCompanyExportModal(false)
 
-        // Run task asynchronously in the background to trigger generation
-        ;(async () => {
-          try {
-            const date = selectedDate
-            const companyId = selectedCompany
-            const locationId = selectedLocation
-            const departmentId = selectedDepartment
-            const status = selectedStatus
-            const search = searchText.trim()
+          // Run task asynchronously in the background to trigger generation
+          ; (async () => {
+            try {
+              const date = selectedDate
+              const companyId = selectedCompany
+              const locationId = selectedLocation
+              const departmentId = selectedDepartment
+              const status = selectedStatus
+              const search = searchText.trim()
 
-            if (reportType === 'daily') {
-              await attendanceRecordApi.companyDailyExcel({ date, companyId, locationId, departmentId, status, search })
-            } else {
-              await attendanceRecordApi.companyMonthlyExcel({ date, companyId, locationId, departmentId, status, search })
+              if (reportType === 'daily') {
+                await attendanceRecordApi.companyDailyExcel({ date, companyId, locationId, departmentId, status, search })
+              } else {
+                await attendanceRecordApi.companyMonthlyExcel({ date, companyId, locationId, departmentId, status, search })
+              }
+            } catch (error) {
+              console.error(`Error triggering ${reportType} company Excel:`, error)
             }
-          } catch (error) {
-            console.error(`Error triggering ${reportType} company Excel:`, error)
-          }
-        })()
+          })()
         return
       }
 
@@ -2050,7 +2062,7 @@ const AttendanceRecordPage = () => {
     }
   }, [])
 
-   const { columns, actions } = useAttendanceRecordTableConfig({
+  const { columns, actions } = useAttendanceRecordTableConfig({
     formatTime,
     formatTimeHours,
     getStatusColor,
@@ -2060,6 +2072,7 @@ const AttendanceRecordPage = () => {
     handleEmployeeAction,
     currentPage,
     pageSize,
+    onHistory: recordActions.recordHistoryModal.show,
   })
 
   const headerActions = useMemo(() => {
@@ -2139,6 +2152,20 @@ const AttendanceRecordPage = () => {
             Export Reports
           </Button>
         )}
+
+        {/* Model Audit History Button */}
+        {uiPermissions.canAuditViewModel && (
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            className="d-inline-flex align-items-center gap-1"
+            onClick={recordActions.modelHistoryModal.show}
+            disabled={!selectedCompany}
+          >
+            <IconifyIcon icon="solar:history-broken" className="fs-16" />
+            Audit History
+          </Button>
+        )}
       </div>
     )
   }, [
@@ -2152,6 +2179,7 @@ const AttendanceRecordPage = () => {
     handleSyncClick,
     handleCompanyReport,
     handleExportClick,
+    recordActions,
   ])
 
   if (permissionsLoading) {
@@ -2504,6 +2532,8 @@ const AttendanceRecordPage = () => {
           preselectedEndDate={selectedDate}
           submitting={loadingStates.sync}
         />
+
+        <ModuleActionModals recordActions={recordActions} />
 
         <style jsx>{`
           .hover-card:hover {

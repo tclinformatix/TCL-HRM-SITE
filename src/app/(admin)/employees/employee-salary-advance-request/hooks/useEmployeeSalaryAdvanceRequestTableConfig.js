@@ -65,38 +65,7 @@ export const useEmployeeSalaryAdvanceRequestTableConfig = ({
                     );
                 },
             },
-            {
-                key: 'status',
-                label: 'Status',
-                render: (val) => (
-                    <StatusBadge value={val} />
-                ),
-            },
-            {
-                key: 'approvals',
-                label: 'Approval Progress',
-                width: 180,
-                render: (val, row) => {
-                    const approvals = row.approvals || [];
-                    if (approvals.length === 0) {
-                        return <small className="text-muted">No approval layers</small>;
-                    }
-                    const approvedCount = approvals.filter(a => a.layer_status === 'Approved').length;
-                    const percent = (approvedCount / approvals.length) * 100;
-                    return (
-                        <div style={{ minWidth: 120 }}>
-                            <small className="text-muted d-block mb-1">
-                                {approvedCount} / {approvals.length} Approved
-                            </small>
-                            <ProgressBar
-                                now={percent}
-                                style={{ height: '6px' }}
-                                variant="info"
-                            />
-                        </div>
-                    );
-                },
-            },
+
             {
                 key: 'reason',
                 label: 'Reason',
@@ -105,6 +74,11 @@ export const useEmployeeSalaryAdvanceRequestTableConfig = ({
                         {val || '—'}
                     </span>
                 ),
+            },
+
+            {
+                key: 'status',
+                label: 'Status',
             },
         ],
         []

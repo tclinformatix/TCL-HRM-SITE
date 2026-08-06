@@ -8,24 +8,9 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import { useLoanRepaymentTableConfig } from '../hooks/useLoanRepaymentTableConfig';
 
 const PayPeriodStatistics = ({ statistics, loading, onView }) => {
-    if (loading) {
-        return (
-            <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
-                <CardBody className="d-flex justify-content-center align-items-center py-4">
-                    <div className="spinner-border text-primary spinner-border-sm" role="status">
-                        <span className="visually-hidden">Loading...</span>
-                    </div>
-                    <span className="ms-2 text-muted fw-medium fs-13">Loading pay period statistics...</span>
-                </CardBody>
-            </Card>
-        );
-    }
-
-    if (!statistics) return null;
-
-    const { pay_period, is_processed, entries = [], total = 0, total_remaining = 0 } = statistics;
-
     const [searchTerm, setSearchTerm] = useState('');
+
+    const { pay_period, is_processed, entries = [], total = 0, total_remaining = 0 } = statistics || {};
 
     const filteredEntries = useMemo(() => {
         if (!searchTerm.trim()) return entries;
@@ -66,6 +51,21 @@ const PayPeriodStatistics = ({ statistics, loading, onView }) => {
     }, [total, total_remaining]);
 
     const { columns: tableColumns } = useLoanRepaymentTableConfig({ is_processed, onView });
+
+    if (loading) {
+        return (
+            <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>
+                <CardBody className="d-flex justify-content-center align-items-center py-4">
+                    <div className="spinner-border text-primary spinner-border-sm" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                    </div>
+                    <span className="ms-2 text-muted fw-medium fs-13">Loading pay period statistics...</span>
+                </CardBody>
+            </Card>
+        );
+    }
+
+    if (!statistics) return null;
 
     return (
         <Card className="border shadow-none mb-4" style={{ borderRadius: '8px' }}>

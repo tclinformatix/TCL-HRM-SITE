@@ -66,6 +66,7 @@ export default function DetailsActionsRenderer({
   historyVariant = 'soft-secondary',
 
   // Custom permission and visibility overrides
+  canSubmit,
   canUpdate,
   canDelete,
   canHistory,
@@ -125,7 +126,7 @@ export default function DetailsActionsRenderer({
   const resolvedEnableWorkflow = enableWorkflow !== undefined ? enableWorkflow : !!onWorkflowSuccess
 
   // Permission Checkers
-  const resolvedCanSubmit = (can?.submit || false) && resolvedEnableWorkflow
+  const resolvedCanSubmit = (canSubmit !== undefined ? canSubmit : (can?.submit || false)) && resolvedEnableWorkflow
   const resolvedCanResubmit = (can?.resubmit || false) && resolvedEnableWorkflow
   // Reopen is opt-in: only shown when the backend explicitly returns record.can_reopen
   // (see resolvedCanReopenDetail below) AND the api exposes a reopen method.

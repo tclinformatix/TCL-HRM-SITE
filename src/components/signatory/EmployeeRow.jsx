@@ -75,7 +75,7 @@ const EmployeeRow = ({ emp, uiPermissions, onAction, actionLoading, isMultiAppro
           {approver.comments && (
             <div
               className={`small mt-1 p-1 px-2 rounded-2 ${empStatus === 'Rejected'
-                ? 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-10 fw-medium'
+                ? 'bg-danger-subtle text-danger-emphasis border border-danger-subtle fw-medium'
                 : 'text-muted bg-light border'
                 }`}
               style={{ fontSize: 11, width: 'fit-content' }}>

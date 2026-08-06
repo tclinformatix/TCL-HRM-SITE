@@ -32,6 +32,7 @@ const EmployeeLoanDetailsPage = () => {
     'update',
     'delete',
     'audit-view',
+    'submit'
   ]);
 
   const [details, setDetails] = useState(null);
@@ -132,10 +133,10 @@ const EmployeeLoanDetailsPage = () => {
           setIsEditing={editModal.show}
           fallbackUrl={fallbackUrl}
           onDeleteSuccess={handleDeleteSuccess}
-          historyFetchData={() => employeeLoanApi.getHistory(requestId)}
-          historyModelName={`Employee Loan Request #${details?.id}`}
+          onWorkflowSuccess={loadRequest}
           canUpdate={can.update && details?.can_edit}
           canDelete={can.delete && details?.can_delete}
+          canSubmit={details?.can_submit}
           subTitle={details ? `Employee ID: ${details.employee_details?.employee_id || details?.employee} | Loan Amount: ${formatCurrency(details.loan_amount)}` : ''}
         />
 

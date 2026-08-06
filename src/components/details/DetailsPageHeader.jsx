@@ -49,6 +49,7 @@ const DetailsPageHeader = ({
   saveConfirmActionName = 'Save Changes',
 
   // DetailsPageActions props
+  canSubmit,
   canDelete,
   canHistory = false,
   showDelete = true,
@@ -195,6 +196,7 @@ const DetailsPageHeader = ({
                     historyModelName={resolvedHistoryModelName}
                     historyLabel={historyLabel}
                     historyVariant={historyVariant}
+                    canSubmit={canSubmit}
                     canUpdate={resolvedCanUpdate}
                     canDelete={resolvedCanDelete}
                     canHistory={resolvedCanHistory}

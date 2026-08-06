@@ -38,8 +38,13 @@ const LayerCard = ({ seq, employees, uiPermissions, onAction, actionLoading }) =
         onClick={() => setExpanded((prev) => !prev)}>
         <span className="fw-semibold d-flex align-items-center gap-2 min-w-0" style={{ fontSize: 13 }}>
           <span
-            className={`rounded-circle bg-${bg} text-${text} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
-            style={{ width: 22, height: 22, fontSize: 11 }}>
+            className={`rounded-circle bg-${bg} d-flex align-items-center justify-content-center fw-bold flex-shrink-0`}
+            style={{ 
+              width: 22, 
+              height: 22, 
+              fontSize: 11,
+              color: text === 'dark' ? '#0f172a' : '#ffffff'
+            }}>
             {seq}
           </span>
           <span className="flex-shrink-0">Layer {seq}</span>
