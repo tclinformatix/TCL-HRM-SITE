@@ -254,6 +254,12 @@ export const MENU_ITEMS = [
         parentKey: 'attendance',
       },
       {
+        key: 'attendance-regularization-request',
+        label: 'My Regularization Request',
+        url: '/attendance/my-regularization-request',
+        parentKey: 'attendance',
+      },
+      {
         key: 'overtime-types',
         label: 'Overtime Types',
         url: '/attendance/overtime-types',
