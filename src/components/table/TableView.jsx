@@ -93,8 +93,8 @@ const STANDARD_ACTIONS = {
 // positive action). Enforced regardless of the order the `actions` prop lists them in, so
 // every table renders consistently. Unknown/custom keys fall through to the end (rightmost).
 const ROW_ACTION_ORDER = [
-  'view', 'edit', 'clone', 'history', 'export', 'exportPdf', // neutral / utility
-  'cancel', 'delete', // negative / undo
+  'view', 'edit', 'clone', 'export', 'exportPdf', // neutral / utility
+  'cancel', 'delete', 'history', // negative / undo / history
   'save', 'acknowledge', 'assess', 'resolve', 'submit', 'close', 'budgeting', 'raiseForPo', // forward / positive
 ]
 

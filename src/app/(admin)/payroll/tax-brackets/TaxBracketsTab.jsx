@@ -233,6 +233,7 @@ export const TaxBracketsTab = ({ isTab = false }) => {
                     onHide={createModal.hide}
                     onSubmit={handleCreate}
                     companies={companies}
+                    companyId={company}
                     genderOptions={genderOptions}
                     submitting={submitting}
                 />
