@@ -27,6 +27,7 @@ export const useManualAttendanceTableConfig = ({
   leaveTypes = [],
   onSaveInline = () => {},
   submittingInline = false,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -305,6 +306,7 @@ export const useManualAttendanceTableConfig = ({
         onClick: (record) => onSaveInline(record),
         disabled: (record) => {
           if (submittingInline) return true
+          if (!editingData.manually_attendance_notes || !editingData.manually_attendance_notes.trim()) return true
 
           const parseTime = (timeStr) => {
             if (!timeStr) return ''
@@ -369,8 +371,15 @@ export const useManualAttendanceTableConfig = ({
           })
         },
       },
+      {
+        key: 'history',
+        title: 'History',
+        onClick: onHistory,
+        visible: (record) => record.existing_record && !!can?.auditView,
+        visibleWhen: (record) => record.id !== editingId,
+      },
     ],
-    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline]
+    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory]
   )
 
   return { columns, actions }

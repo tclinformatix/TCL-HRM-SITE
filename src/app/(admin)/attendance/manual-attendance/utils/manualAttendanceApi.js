@@ -97,4 +97,18 @@ export const manualAttendanceApi = {
     })
     return handleApiError(response)
   },
+
+  getHistory: async (pk) => {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/${pk}/history/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
+
+  getModelHistory: async () => {
+    const response = await fetch(`${API_BASE_URL}/api/service_attendance/manual-attendance/model-history/`, {
+      headers: getHeaders(),
+    })
+    return handleApiError(response)
+  },
 }
