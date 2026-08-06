@@ -41,10 +41,7 @@ const ViewEmployeeSpecificHolidayModal = ({
             <Col xs={4} className="fw-semibold">Employee ID:</Col>
             <Col xs={8} className="text-muted font-monospace">{record.employee || '—'}</Col>
           </Row>
-          <Row className="mb-3">
-            <Col xs={4} className="fw-semibold">Company:</Col>
-            <Col xs={8} className="text-muted">{record.employee_details?.company_name || '—'}</Col>
-          </Row>
+
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Holiday Days:</Col>
             <Col xs={8}>

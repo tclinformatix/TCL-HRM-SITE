@@ -30,10 +30,7 @@ const ViewCompanyHolidayModal = ({
             <Col xs={4} className="fw-semibold">Holiday Name:</Col>
             <Col xs={8} className="text-muted">{record.name || '—'}</Col>
           </Row>
-          <Row className="mb-3">
-            <Col xs={4} className="fw-semibold">Company:</Col>
-            <Col xs={8} className="text-muted">{record.company_info?.name || record.company?.name || '—'}</Col>
-          </Row>
+
           <Row className="mb-3">
             <Col xs={4} className="fw-semibold">Location:</Col>
             <Col xs={8} className="text-muted">{record.location_info?.name || record.location?.name || 'All Locations'}</Col>
