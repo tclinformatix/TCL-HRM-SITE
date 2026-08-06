@@ -3,8 +3,10 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Row, Col, Form } from 'react-bootstrap'
 import AppModal from '@/components/ui/AppModal'
-import AppButton from '@/components/ui/AppButton'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
+import SearchableCheckboxList from '@/components/form/SearchableCheckboxList'
+import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import CompanyFilter from '@/components/ui/CompanyFilter'
 import useDependencyDropdowns from '@/hooks/useDependencyDropdowns'
 import { employeeSpecificHolidayApi } from '../utils/employeeSpecificHolidayApi'
 
@@ -46,7 +48,8 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
       labelKey: 'name',
     },
     department_id: {
-      dependsOn: 'location_id',
+      dependsOn: 'company',
+      optionalDependsOn: 'location_id',
       apiKey: 'department',
       queryParamKey: 'department_id',
       responseKey: 'departments',
@@ -55,7 +58,8 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
       labelKey: 'name',
     },
     designation_id: {
-      dependsOn: 'department_id',
+      dependsOn: 'company',
+      optionalDependsOn: ['location_id', 'department_id'],
       apiKey: 'designation',
       queryParamKey: 'designation_id',
       responseKey: 'designations',
@@ -73,9 +77,9 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
     employeeSpecificHolidayApi.getUtils,
     {
       company: { value: bulkCompanyFilter, queryParamKey: 'company_id' },
-      location_id: dropdownFields.location_id,
-      department_id: dropdownFields.department_id,
-      designation_id: dropdownFields.designation_id,
+      location_id: { ...dropdownFields.location_id, value: bulkLocationFilter },
+      department_id: { ...dropdownFields.department_id, value: bulkDepartmentFilter },
+      designation_id: { ...dropdownFields.designation_id, value: bulkDesignationFilter },
     },
     { syncUrl: false }
   )
@@ -87,20 +91,27 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
       setSelectedDays([])
       setEmployeeSearchTerm('')
       setBulkCompanyFilter(companyId || '')
+      setBulkLocationFilter('')
       setBulkDepartmentFilter('')
       setBulkDesignationFilter('')
-      setBulkLocationFilter('')
     }
   }, [show, companyId])
 
   // Clear selections when filters change
   useEffect(() => {
-    if (bulkCompanyFilter) {
-      setBulkDepartmentFilter('')
-      setBulkDesignationFilter('')
-      setBulkLocationFilter('')
-    }
+    setBulkLocationFilter('')
+    setBulkDepartmentFilter('')
+    setBulkDesignationFilter('')
   }, [bulkCompanyFilter])
+
+  useEffect(() => {
+    setBulkDepartmentFilter('')
+    setBulkDesignationFilter('')
+  }, [bulkLocationFilter])
+
+  useEffect(() => {
+    setBulkDesignationFilter('')
+  }, [bulkDepartmentFilter])
 
   // Fetch employees list dynamically based on all selected filter states
   const [employees, setEmployees] = useState([])
@@ -138,10 +149,11 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
 
   const handleEmployeeToggle = (employeeId) => {
     setSelectedEmployees(prev => {
-      if (prev.includes(employeeId)) {
-        return prev.filter(id => id !== employeeId)
+      const idStr = String(employeeId)
+      if (prev.includes(idStr)) {
+        return prev.filter(id => id !== idStr)
       } else {
-        return [...prev, employeeId]
+        return [...prev, idStr]
       }
     })
   }
@@ -164,6 +176,20 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
     onSubmit({ employees: employeesData })
   }
 
+  // Format dynamic employees list for SearchableCheckboxList component
+  const checkboxListItems = useMemo(() => {
+    return employees.map((emp) => {
+      const name = getEmployeeName(emp)
+      const dept = emp.employee_department__name || ''
+      const desig = emp.employee_designation__title || ''
+      return {
+        id: String(emp.employee_id),
+        name: name,
+        subtitle: [dept, desig].filter(Boolean).join(' | '),
+      }
+    })
+  }, [employees])
+
   return (
     <AppModal
       show={show}
@@ -176,125 +202,135 @@ const BulkUpdateEmployeeSpecificHolidayModal = ({
       submitDisabled={selectedEmployees.length === 0 || selectedDays.length === 0}
     >
       <Row className="g-3">
-        <Col lg={4} className="border-end">
-          <h5 className="mb-3 fs-14 fw-semibold text-primary">1. Filter Employees</h5>
-          <Form.Group className="mb-3">
-            <Form.Label className="fs-12 text-muted fw-semibold">Company</Form.Label>
-            <UniversalSearchableDropdown
-              options={companies}
-              value={bulkCompanyFilter}
-              onChange={(e) => setBulkCompanyFilter(e.target.value)}
-              placeholder="All Companies"
-              valueKey="id"
-              labelKey={(c) => c.name || c.company_name}
-              icon="solar:buildings-broken"
-            />
-          </Form.Group>
+        {/* Step 1: Filter Employees */}
+        <Col lg={4}>
+          <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+            <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
+              <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+                1
+              </div>
+              <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Filter Employees</h6>
+            </div>
 
-          {fields.map((field) => (
-            <Form.Group className="mb-3" key={field.queryParamKey}>
-              <Form.Label className="fs-12 text-muted fw-semibold">{field.label}</Form.Label>
-              <UniversalSearchableDropdown
-                options={field.options}
-                value={field.value}
-                onChange={(e) => {
-                  handleFilterChange(field.queryParamKey, e.target.value)
-                  if (field.queryParamKey === 'location_id') setBulkLocationFilter(e.target.value)
-                  if (field.queryParamKey === 'department_id') setBulkDepartmentFilter(e.target.value)
-                  if (field.queryParamKey === 'designation_id') setBulkDesignationFilter(e.target.value)
-                }}
-                placeholder={field.placeholder}
-                disabled={field.disabled}
-                valueKey="value"
-                labelKey="label"
-                icon={
-                  field.queryParamKey === 'location_id'
-                    ? 'solar:map-point-broken'
-                    : field.queryParamKey === 'department_id'
-                    ? 'solar:structure-broken'
-                    : 'solar:shield-user-broken'
-                }
+            <Form.Group className="mb-3">
+              <CompanyFilter
+                options={companies}
+                value={bulkCompanyFilter}
+                onChange={(e) => setBulkCompanyFilter(e.target.value)}
+                valueKey="id"
+                labelKey={(c) => c.name || c.company_name}
               />
             </Form.Group>
-          ))}
-        </Col>
 
-        <Col lg={4} className="border-end">
-          <h5 className="mb-3 fs-14 fw-semibold text-primary">2. Select Employees ({selectedEmployees.length})</h5>
-          <Form.Group className="mb-3">
-            <Form.Control
-              type="text"
-              placeholder="Search employees in list..."
-              value={employeeSearchTerm}
-              onChange={(e) => setEmployeeSearchTerm(e.target.value)}
-            />
-          </Form.Group>
-
-          <div className="border rounded p-2 bg-light-subtle" style={{ height: '300px', overflowY: 'auto' }}>
-            {loadingEmployees ? (
-              <div className="text-muted text-center py-5">Loading employees...</div>
-            ) : employees.length === 0 ? (
-              <div className="text-muted text-center py-5">No matching employees</div>
-            ) : (
-              employees.map(emp => (
-                <Form.Check
-                  key={emp.employee_id}
-                  type="checkbox"
-                  id={`bulk-emp-${emp.employee_id}`}
-                  checked={selectedEmployees.includes(emp.employee_id)}
-                  onChange={() => handleEmployeeToggle(emp.employee_id)}
-                  label={
-                    <div>
-                      <span className="fw-medium text-dark">{getEmployeeName(emp)}</span>{' '}
-                      <small className="text-muted">({emp.employee_id})</small>
-                      {(emp.employee_department__name || emp.employee_designation__title) && (
-                        <div className="text-muted fs-11" style={{ marginTop: '-2px' }}>
-                          {[emp.employee_department__name, emp.employee_designation__title].filter(Boolean).join(' | ')}
-                        </div>
-                      )}
-                    </div>
+            {fields.map((field) => (
+              <Form.Group className="mb-3" key={field.queryParamKey}>
+                <Form.Label className="fs-12 text-muted fw-semibold mb-1.5">{field.label}</Form.Label>
+                <UniversalSearchableDropdown
+                  options={field.options}
+                  value={field.value}
+                  onChange={(e) => {
+                    handleFilterChange(field.queryParamKey, e.target.value)
+                    if (field.queryParamKey === 'location_id') setBulkLocationFilter(e.target.value)
+                    if (field.queryParamKey === 'department_id') setBulkDepartmentFilter(e.target.value)
+                    if (field.queryParamKey === 'designation_id') setBulkDesignationFilter(e.target.value)
+                  }}
+                  placeholder={field.placeholder}
+                  disabled={field.disabled}
+                  valueKey="value"
+                  labelKey="label"
+                  icon={
+                    field.queryParamKey === 'location_id'
+                      ? 'solar:map-point-broken'
+                      : field.queryParamKey === 'department_id'
+                      ? 'solar:structure-broken'
+                      : 'solar:shield-user-broken'
                   }
-                  className="mb-2 fs-13"
                 />
-              ))
-            )}
-          </div>
-
-          <div className="mt-2 d-flex justify-content-between">
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              onClick={() => setSelectedEmployees(employees.map(e => e.employee_id))}
-              disabled={employees.length === 0}
-            >
-              Select All
-            </AppButton>
-            <AppButton
-              variant="soft-secondary"
-              size="sm"
-              onClick={() => setSelectedEmployees([])}
-            >
-              Clear Selection
-            </AppButton>
+              </Form.Group>
+            ))}
           </div>
         </Col>
 
+        {/* Step 2: Select Employees */}
         <Col lg={4}>
-          <h5 className="mb-3 fs-14 fw-semibold text-primary">3. Define Holiday Days</h5>
-          <Row className="g-2">
-            {dayChoices.map(day => (
-              <Col key={day.value} xs={12}>
-                <Form.Check
-                  type="checkbox"
-                  id={`bulk-day-${day.value}`}
-                  checked={selectedDays.includes(day.value)}
-                  onChange={() => handleBulkDayToggle(day.value)}
-                  label={day.label}
-                  className="fs-13"
-                />
-              </Col>
-            ))}
-          </Row>
+          <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+            <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
+              <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+                2
+              </div>
+              <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Select Employees</h6>
+            </div>
+
+            <div className="flex-grow-1">
+              <SearchableCheckboxList
+                items={checkboxListItems}
+                selectedIds={selectedEmployees}
+                onToggle={handleEmployeeToggle}
+                onSelectAll={(ids, select) => {
+                  if (select) {
+                    setSelectedEmployees(prev => {
+                      const next = [...prev]
+                      ids.forEach(id => {
+                        const idStr = String(id)
+                        if (!next.includes(idStr)) next.push(idStr)
+                      })
+                      return next
+                    })
+                  } else {
+                    setSelectedEmployees(prev => prev.filter(id => !ids.includes(String(id))))
+                  }
+                }}
+                onSearchChange={(search) => {
+                  setEmployeeSearchTerm(search)
+                }}
+                placeholder="Search employees in list..."
+                maxHeight="320px"
+                disabled={loadingEmployees}
+                showIdBadge={true}
+                emptyText={loadingEmployees ? "Loading employees..." : "No matching employees"}
+                gridMinWidth="100%"
+              />
+            </div>
+          </div>
+        </Col>
+
+        {/* Step 3: Define Holiday Days */}
+        <Col lg={4}>
+          <div className="d-flex flex-column h-100 bg-light-subtle rounded-3 p-3 border border-light-subtle shadow-sm">
+            <div className="d-flex align-items-center mb-3 pb-2 border-bottom">
+              <div className="d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-circle fw-bold fs-14" style={{ width: '28px', height: '28px' }}>
+                3
+              </div>
+              <h6 className="mb-0 fw-bold text-dark fs-14 ms-2">Define Holiday Days</h6>
+            </div>
+
+            <div className="d-flex flex-column gap-2 overflow-y-auto" style={{ maxHeight: '420px' }}>
+              {dayChoices.map(day => {
+                const isChecked = selectedDays.includes(day.value)
+                return (
+                  <div
+                    key={day.value}
+                    onClick={() => handleBulkDayToggle(day.value)}
+                    className={`d-flex align-items-center justify-content-between rounded-3 border list-item-interactive ${
+                      isChecked ? 'border-primary bg-primary bg-opacity-10 text-primary fw-semibold' : 'border-light-subtle bg-white text-dark'
+                    }`}
+                    style={{
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease-in-out',
+                      padding: '12px 16px',
+                    }}
+                  >
+                    <span className="fs-13">{day.label}</span>
+                    {isChecked ? (
+                      <IconifyIcon icon="solar:check-circle-bold" className="text-primary fs-18 animate-scale-in" />
+                    ) : (
+                      <div className="checkbox-outline-custom bg-light-subtle" style={{ border: '2px solid var(--bs-border-color)' }} />
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </Col>
       </Row>
     </AppModal>

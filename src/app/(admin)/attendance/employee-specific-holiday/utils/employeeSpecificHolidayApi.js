@@ -69,7 +69,7 @@ export const employeeSpecificHolidayApi = {
 
   update: async (id, data) => {
     const response = await fetch(`${API_BASE_URL}/api/service_attendance/employee-specific-holiday/${id}/update-employee-specific-holidays/`, {
-      method: 'PUT',
+      method: 'PATCH',
       headers: getHeaders(),
       body: JSON.stringify(data)
     })
