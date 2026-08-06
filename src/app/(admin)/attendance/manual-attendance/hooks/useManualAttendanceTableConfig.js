@@ -35,17 +35,9 @@ export const useManualAttendanceTableConfig = ({
         key: 'employee',
         label: 'Employee',
         render: (_, record) => (
-          <div className="d-flex align-items-center gap-2">
-            <div
-              className="avatar-sm d-flex align-items-center justify-content-center bg-light rounded-circle fw-bold text-primary"
-              style={{ width: 32, height: 32, flexShrink: 0 }}
-            >
-              {record.employee_name?.charAt(0).toUpperCase() || 'E'}
-            </div>
-            <div className="d-flex flex-column">
-              <span className="fw-semibold text-dark fs-13">{record.employee_name || 'Unknown'}</span>
-              <span className="text-muted fs-11 font-monospace">{record.employee_id}</span>
-            </div>
+          <div className="d-flex flex-column">
+            <span className="fw-semibold text-dark fs-13">{record.employee_name || 'Unknown'}</span>
+            <span className="text-muted fs-11 font-monospace">{record.employee_id}</span>
           </div>
         ),
       },
