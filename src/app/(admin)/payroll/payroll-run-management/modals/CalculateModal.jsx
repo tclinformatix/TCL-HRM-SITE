@@ -51,9 +51,10 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
     }, [show, initialData]);
 
     useEffect(() => {
-        if (config.skip_loan_for_employee && loanEmployees.length === 0) {
+        const companyId = initialData?.company || initialData?.company_id;
+        if (config.skip_loan_for_employee && loanEmployees.length === 0 && companyId) {
             setLoadingLoanEmployees(true);
-            payrollRunApi.fetchEmployeesDueLoan()
+            payrollRunApi.fetchEmployeesDueLoan(companyId)
                 .then(data => {
                     const list = Object.entries(data || {}).map(([key, info]) => ({
                         id: String(info.emloyee_id || info.employee_id || ''),
@@ -74,7 +75,7 @@ export const CalculateModal = ({ show, onHide, onSubmit, initialData, submitting
         if (!config.skip_loan_for_employee) {
             setConfig(prev => ({ ...prev, skip_loans_for_employees: [] }));
         }
-    }, [config.skip_loan_for_employee]);
+    }, [config.skip_loan_for_employee, initialData]);
 
     useEffect(() => {
         if (show && config.override_rebate_requirement && initialData?.id && rebateEmployees.length === 0) {
