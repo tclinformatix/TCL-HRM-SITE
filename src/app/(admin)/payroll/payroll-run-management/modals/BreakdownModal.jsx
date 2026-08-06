@@ -110,7 +110,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
             cancelLabel="Close"
             size="xl"
         >
-            <style dangerouslySetInnerHTML={{ __html: `
+            <style dangerouslySetInnerHTML={{
+                __html: `
                 .breakdown-row {
                     cursor: pointer;
                     transition: background-color 0.15s ease;
@@ -193,7 +194,8 @@ export const BreakdownModal = ({ show, onHide, records, dynamicKeys }) => {
                 .progress-bar-custom {
                     animation: growBar 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
                 }
-            `}} />
+            `
+            }} />
             <div className="d-flex flex-column gap-3">
                 {/* Overall Summary Dashboard */}
                 {summary.length > 0 && (
