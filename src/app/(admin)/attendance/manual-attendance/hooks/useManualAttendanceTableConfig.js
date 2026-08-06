@@ -266,19 +266,26 @@ export const useManualAttendanceTableConfig = ({
       },
       {
         key: 'manually_attendance_notes',
-        label: 'Remarks',
+        label: (
+          <span>
+            Remarks <span className="text-danger">*</span>
+          </span>
+        ),
         render: (val, record) => {
           if (editingId === record.id) {
+            const hasRemarks = !!editingData.manually_attendance_notes?.trim()
             return (
               <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '150px' }}>
                 <Form.Control
                   as="textarea"
                   rows={2}
                   size="sm"
-                  placeholder="Remarks"
+                  placeholder="Remarks (Required) *"
                   style={{ fontSize: '11px', resize: 'vertical' }}
                   value={editingData.manually_attendance_notes}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, manually_attendance_notes: e.target.value }))}
+                  required
+                  isInvalid={!hasRemarks}
                 />
               </div>
             )
