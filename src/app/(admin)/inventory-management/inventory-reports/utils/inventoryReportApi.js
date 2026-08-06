@@ -27,6 +27,7 @@ export const inventoryReportApi = {
   getFilterOptions: base.getFilterOptions,
   getPreview: base.getPreview,
   downloadExcel: base.downloadExcel,
+  reportPdfPath: base.reportPdfPath,
 
   // ── legacy interactive views (unchanged services) ────────────────────────
   getCompanies: async () => {
