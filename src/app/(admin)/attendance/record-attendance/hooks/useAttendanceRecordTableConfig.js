@@ -46,6 +46,7 @@ export const useAttendanceRecordTableConfig = ({
     handleEmployeeAction,
     currentPage = 1,
     pageSize = 10,
+    onHistory,
 }) => {
     const columns = useMemo(() => [
         {
@@ -187,8 +188,13 @@ export const useAttendanceRecordTableConfig = ({
             visible: uiPermissions.canReport,
             disabled: loadingStates.report,
             onClick: (record) => handleEmployeeAction(record.employee)
+        },
+        {
+            key: 'history',
+            onClick: onHistory,
+            visible: uiPermissions.canAuditView,
         }
-    ], [uiPermissions.canReport, loadingStates.report, handleEmployeeAction]);
+    ], [uiPermissions.canReport, uiPermissions.canAuditView, loadingStates.report, handleEmployeeAction, onHistory]);
 
     return { columns, actions };
 };

@@ -56,7 +56,7 @@ const EmployeeSpecificHolidayFilters = ({
               value={field.value}
               onChange={(e) => onFilterChange(field.queryParamKey, e.target.value)}
               placeholder={field.placeholder}
-              showIcon={true}
+              showIcon={false}
               disabled={field.disabled || !company}
               valueKey="value"
               labelKey="label"

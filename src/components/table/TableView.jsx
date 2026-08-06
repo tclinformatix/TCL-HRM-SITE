@@ -283,6 +283,8 @@ const TableView = ({
 }) => {
   const orderedActions = useMemo(() => {
     return [...actions].sort((a, b) => {
+      if (a.key === 'history' && b.key !== 'history') return 1
+      if (b.key === 'history' && a.key !== 'history') return -1
       const ai = ROW_ACTION_ORDER.indexOf(a.key)
       const bi = ROW_ACTION_ORDER.indexOf(b.key)
       return (ai === -1 ? Infinity : ai) - (bi === -1 ? Infinity : bi)

@@ -27,6 +27,7 @@ export const useManualAttendanceTableConfig = ({
   leaveTypes = [],
   onSaveInline = () => {},
   submittingInline = false,
+  onHistory,
 }) => {
   const columns = useMemo(
     () => [
@@ -34,17 +35,9 @@ export const useManualAttendanceTableConfig = ({
         key: 'employee',
         label: 'Employee',
         render: (_, record) => (
-          <div className="d-flex align-items-center gap-2">
-            <div
-              className="avatar-sm d-flex align-items-center justify-content-center bg-light rounded-circle fw-bold text-primary"
-              style={{ width: 32, height: 32, flexShrink: 0 }}
-            >
-              {record.employee_name?.charAt(0).toUpperCase() || 'E'}
-            </div>
-            <div className="d-flex flex-column">
-              <span className="fw-semibold text-dark fs-13">{record.employee_name || 'Unknown'}</span>
-              <span className="text-muted fs-11 font-monospace">{record.employee_id}</span>
-            </div>
+          <div className="d-flex flex-column">
+            <span className="fw-semibold text-dark fs-13">{record.employee_name || 'Unknown'}</span>
+            <span className="text-muted fs-11 font-monospace">{record.employee_id}</span>
           </div>
         ),
       },
@@ -265,19 +258,26 @@ export const useManualAttendanceTableConfig = ({
       },
       {
         key: 'manually_attendance_notes',
-        label: 'Remarks',
+        label: (
+          <span>
+            Remarks <span className="text-danger">*</span>
+          </span>
+        ),
         render: (val, record) => {
           if (editingId === record.id) {
+            const hasRemarks = !!editingData.manually_attendance_notes?.trim()
             return (
               <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '150px' }}>
                 <Form.Control
                   as="textarea"
                   rows={2}
                   size="sm"
-                  placeholder="Remarks"
+                  placeholder="Remarks (Required) *"
                   style={{ fontSize: '11px', resize: 'vertical' }}
                   value={editingData.manually_attendance_notes}
                   onChange={(e) => setEditingData((prev) => ({ ...prev, manually_attendance_notes: e.target.value }))}
+                  required
+                  isInvalid={!hasRemarks}
                 />
               </div>
             )
@@ -305,6 +305,7 @@ export const useManualAttendanceTableConfig = ({
         onClick: (record) => onSaveInline(record),
         disabled: (record) => {
           if (submittingInline) return true
+          if (!editingData.manually_attendance_notes || !editingData.manually_attendance_notes.trim()) return true
 
           const parseTime = (timeStr) => {
             if (!timeStr) return ''
@@ -369,8 +370,15 @@ export const useManualAttendanceTableConfig = ({
           })
         },
       },
+      {
+        key: 'history',
+        title: 'History',
+        onClick: onHistory,
+        visible: (record) => record.existing_record && !!can?.auditView,
+        visibleWhen: (record) => record.id !== editingId,
+      },
     ],
-    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline]
+    [editingId, onSaveInline, setEditingId, setEditingData, can, submittingInline, onHistory]
   )
 
   return { columns, actions }

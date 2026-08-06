@@ -7,6 +7,7 @@ import CompanyFilter from '@/components/ui/CompanyFilter'
 import UniversalSearchableDropdown from '@/components/form/UniversalSearchableDropdown'
 import AppButton from '@/components/ui/AppButton'
 import IconifyIcon from '@/components/wrappers/IconifyIcon'
+import FilterActionButtons from '@/components/ui/FilterActionButtons'
 
 const ManualAttendanceFilters = ({
   companyOptions = [],
@@ -21,6 +22,8 @@ const ManualAttendanceFilters = ({
   canCreate = false,
   onCreateClick = () => { },
   selectedEmployeeLabel = '',
+  onShowHistory = () => { },
+  canShowHistory = false,
 }) => {
 
   const handleRemoveFilter = (key) => {
@@ -103,30 +106,17 @@ const ManualAttendanceFilters = ({
       </Row>
 
       <Row className="mt-3">
-        <Col xs={12} className="d-flex justify-content-end align-items-center gap-2 flex-wrap pb-1">
-          {canCreate && !!company && (
-            <AppButton
-              variant="primary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={onCreateClick}
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:refresh-square-broken" className="fs-16" /> Bulk Update
-            </AppButton>
-          )}
-
-          {!!company && (
-            <AppButton
-              variant="outline-secondary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-1"
-              onClick={onResetFilters}
-              style={{ height: 38 }}
-            >
-              <IconifyIcon icon="solar:restart-broken" className="fs-16" /> Reset
-            </AppButton>
-          )}
+        <Col xs={12}>
+          <FilterActionButtons
+            showReset={!!company}
+            onReset={onResetFilters}
+            showHistory={canShowHistory && !!company}
+            onHistory={onShowHistory}
+            showCreate={canCreate && !!company}
+            onCreate={onCreateClick}
+            createLabel="Bulk Update"
+            createIcon="solar:refresh-square-broken"
+          />
         </Col>
       </Row>
     </FilterContainer>

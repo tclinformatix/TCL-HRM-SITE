@@ -17,20 +17,15 @@ export const useCompanyHolidayTableConfig = ({
         width: 180,
         whiteSpace: 'normal',
         render: (value, record) => (
-          <div className="d-flex align-items-center gap-3">
-            <div className="avatar-sm bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center text-primary fs-18" style={{ width: 36, height: 36 }}>
-              <IconifyIcon icon="solar:calendar-broken" className="text-primary fs-18" />
-            </div>
-            <div>
-              <span className="text-dark fw-medium fs-15 d-block">
-                {record.name || '—'}
-              </span>
-              {record.non_working_days && (
-                <p className="text-muted mb-0 fs-12">
-                  {record.non_working_days.split(',').map(day => day.trim().charAt(0).toUpperCase() + day.trim().slice(1)).join(', ')}
-                </p>
-              )}
-            </div>
+          <div>
+            <span className="text-dark fw-medium fs-15 d-block">
+              {record.name || '—'}
+            </span>
+            {record.non_working_days && (
+              <p className="text-muted mb-0 fs-12">
+                {record.non_working_days.split(',').map(day => day.trim().charAt(0).toUpperCase() + day.trim().slice(1)).join(', ')}
+              </p>
+            )}
           </div>
         ),
       },

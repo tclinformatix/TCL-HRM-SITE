@@ -23,16 +23,9 @@ export const useOvertimeTypeTableConfig = ({
         width: 220,
         whiteSpace: 'normal',
         render: (value, record) => (
-          <div className="d-flex align-items-center gap-3">
-            <div className="avatar-sm bg-primary bg-opacity-10 rounded d-flex align-items-center justify-content-center text-primary fs-18" style={{ width: 36, height: 36 }}>
-              <IconifyIcon icon="solar:clock-square-broken" className="text-primary fs-18" />
-            </div>
-            <div>
-              <span className="text-dark fw-medium fs-14 d-block">
-                {record.overtime_name || '—'}
-              </span>
-            </div>
-          </div>
+          <span className="text-dark fw-medium fs-14">
+            {record.overtime_name || '—'}
+          </span>
         ),
       },
       {
